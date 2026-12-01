@@ -82,7 +82,7 @@
         },
         {
           "label": "Emergency access",
-          "description": "Shown instead of the form while your use on this ticket is in force, with the time it ends. A form opened earlier and sent now starts nothing: you return to the ticket with Your emergency access to this ticket is already in force until the time it ends."
+          "description": "Shown instead of the form while your use on this ticket is in force, with the time it ends. A form opened earlier and sent now starts nothing: you return to the ticket with Your emergency access to this ticket is already in force until the time it ends, unless you can now view patient information, when the page shows Not needed instead."
         }
       ]
     },
