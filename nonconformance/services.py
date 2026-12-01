@@ -1,4 +1,4 @@
-"""Changes to nonconformances, their actions and their linked tickets.
+"""Changes to nonconformances, their actions, their linked tickets and their files.
 
 Every change runs in one transaction: it holds the module's switch (core.modules.lock_enabled),
 locks the record, compares the revision the page showed, decides who may make the change from
@@ -11,7 +11,8 @@ of its own.
 Who does what (docs/product.md "Nonconformance and corrective action"): every staff role raises
 a record and reads every record. The owner or a supervisor works it. A supervisor chooses the
 owner, and a supervisor who is not the owner closes it or reopens it with a reason. An action's
-assignee may also mark it done.
+assignee may also mark it done. The owner or a supervisor adds files to an open record; a
+supervisor withdraws one, with a reason, also from a closed record.
 """
 
 from django.core.exceptions import PermissionDenied, ValidationError
@@ -21,6 +22,7 @@ from django.utils import timezone
 
 from accounts.acting import acting_change
 from accounts.roles import ROLES, has_role, require_staff
+from attachments.services import check_batch
 from core.audit import record_event, snapshot
 from core.modules import lock_enabled
 from desk import services as desk_services
@@ -38,6 +40,8 @@ from .models import (
     Effectiveness,
     Impact,
     Nonconformance,
+    RecordFile,
+    RecordFileBlob,
     Severity,
     Source,
     Status,
@@ -703,3 +707,84 @@ def unlink_ticket(*, actor, nc, expected_revision, link, reason):
     _ticket_event(actor, ticket, "nonconformance_unlinked", nc)
     _save(nc)
     return link
+
+
+# Files
+
+
+FILE_WITHDRAWER = "A supervisor withdraws a file."
+DESCRIPTION_LIMIT = 200
+
+
+def _file_payload(record_file):
+    """What the change history keeps of a file: its id, size, type and checksum, never its name,
+    its description or its content."""
+    return {
+        "file_id": record_file.pk,
+        "size": record_file.size,
+        "content_type": record_file.content_type,
+        "sha256": record_file.sha256,
+    }
+
+
+@acting_change
+def add_files(*, actor, nc, expected_revision, description, files):
+    """Add one or more files to an open record, with one description, in one change: the owner or
+    a supervisor. `files` are attachments.inspection.Inspected; their bytes are inspected again
+    here under the limits in force, and the result is what is stored."""
+    nc, actor = _work(actor, nc, expected_revision)
+    description = _text(description, "description", "A description", DESCRIPTION_LIMIT)
+    files = check_batch(files)
+    if not files:
+        raise ValidationError({"files": "Choose at least one file."})
+    stored = []
+    for item in files:
+        record_file = RecordFile.objects.create(
+            nonconformance=nc,
+            description=description,
+            original_name=item.name,
+            extension=item.extension,
+            content_type=item.content_type,
+            size=item.size,
+            sha256=item.sha256,
+            added_by=actor,
+        )
+        RecordFileBlob.objects.create(file=record_file, data=item.data)
+        record_event(
+            actor=actor,
+            action="nonconformance.file_added",
+            obj=nc,
+            after=_file_payload(record_file),
+        )
+        stored.append(record_file)
+    _save(nc)
+    return stored
+
+
+@acting_change
+def withdraw_file(*, actor, nc, expected_revision, record_file, reason):
+    """A supervisor withdraws a file, with a reason, from an open or a closed record. It stays
+    listed, labelled, with the reason; only a supervisor can still download it."""
+    nc, actor = _lock(actor, nc, expected_revision)
+    if not is_supervisor(actor):
+        raise PermissionDenied(FILE_WITHDRAWER)
+    locked = (
+        RecordFile.objects.select_for_update().filter(pk=record_file.pk, nonconformance=nc).first()
+    )
+    if locked is None:
+        raise Http404("No such file.")
+    if locked.withdrawn_at is not None:
+        raise ValidationError("This file was already withdrawn.")
+    locked.withdrawn_at, locked.withdrawn_by = timezone.now(), actor
+    locked.withdrawal_reason = _reason(reason)
+    locked.save(update_fields=["withdrawn_at", "withdrawn_by", "withdrawal_reason"])
+    record_event(
+        actor=actor,
+        action="nonconformance.file_withdrawn",
+        obj=nc,
+        before={**_file_payload(locked), "withdrawn": False},
+        after={**_file_payload(locked), "withdrawn": True},
+        reason=locked.withdrawal_reason,
+    )
+    _save(nc)
+    return locked

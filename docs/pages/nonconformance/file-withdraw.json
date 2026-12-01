@@ -1,0 +1,94 @@
+{
+  "id": "nonconformance-file-withdraw",
+  "routes": [
+    "nonconformance:file-withdraw"
+  ],
+  "title": "Withdraw file",
+  "purpose": "Withdraw a file on a nonconformance, with a reason; it stays listed as Withdrawn and only supervisors can still download it.",
+  "summary": "Withdraw a file added to a nonconformance by mistake, with a reason. It stays listed as Withdrawn, and only supervisors can still download it. Only supervisors withdraw files.",
+  "tasks": [
+    {
+      "title": "Withdraw a file",
+      "steps": [
+        "Under Files on the record select [[Withdraw]] beside the file.",
+        "Check the [[File]], [[Description]] and [[Added]] shown, explain in [[Reason]] and select [[Withdraw file]]."
+      ]
+    },
+    {
+      "title": "Keep the right file instead",
+      "steps": [
+        "On an open record, the owner or a supervisor selects [[Add files]] under Files and adds the right file."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Withdrawing cannot be undone. The file is never deleted or replaced.",
+    "Other staff still see the file's name, labelled Withdrawn with your reason, but can no longer download it.",
+    "You can withdraw a file on a closed record too. It counts as a change to the record and is kept in its history."
+  ],
+  "sections": [
+    {
+      "title": "Access",
+      "paragraphs": [
+        "Opens from Withdraw beside a file under Files on the record, as a dialog or a full page. Only a supervisor (the admin role included) may open it, on an open or a closed record; anyone else is refused. A file that is not on this record answers Not found. Opened for a file already withdrawn, it returns to the record with This file was already withdrawn. While the optional nonconformance module is off it answers Not found."
+      ]
+    },
+    {
+      "title": "Fields and actions",
+      "items": [
+        {
+          "label": "File, Description, Added",
+          "description": "The file you are withdrawing: its name as it was added, what it shows, and when and by whom it was added."
+        },
+        {
+          "label": "Reason",
+          "description": "Required, up to 4,000 characters. Kept with the file, which stays listed as Withdrawn with the date, your name and the reason, and kept in the record's history."
+        },
+        {
+          "label": "Withdraw file",
+          "description": "Withdraws the file at once, records you and the time, and confirms File withdrawn. The record's history records File withdrawn with the file's name and your reason."
+        },
+        {
+          "label": "Cancel",
+          "description": "Returns to the record and leaves the file as it is."
+        }
+      ]
+    },
+    {
+      "title": "Rules",
+      "items": [
+        {
+          "label": "Once only",
+          "description": "A file is withdrawn once, and the withdrawal cannot be changed. Opening this form for a file already withdrawn returns to the record with This file was already withdrawn. If someone withdrew it after you opened the form, saving is refused as stale (Versions, below)."
+        },
+        {
+          "label": "After withdrawal",
+          "description": "Supervisors still download the file. Other staff see its name without a link, and its download address answers You do not have access to this page. Its size, type and checksum stay on record, and nothing of it is deleted."
+        },
+        {
+          "label": "Versions",
+          "description": "Withdrawing advances the version of the record, so forms opened on it earlier are refused as stale and must be reloaded. If the record changed after you opened this form: This nonconformance changed after you opened it. Reload it and review the latest details. Your reason is kept on the form."
+        },
+        {
+          "label": "Signed out by a time limit",
+          "description": "When a time limit signs you out, what you typed here is kept for 24 hours, for you in that browser only, and comes back on this page when you sign in again there (a form open in a dialog opens again on its own page). It keeps the version of the record you typed against: if the record changed since, the page says This record changed after you typed it, and saving is refused with your typing on the form. Copy what you need, then select Discard on the notice, or after a refused save go back to the record, to see it as it stands. It comes back even where the form is no longer offered, for example after someone else withdrew the file."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "nonconformance/urls.py",
+    "nonconformance/views.py",
+    "nonconformance/forms.py",
+    "nonconformance/services.py",
+    "nonconformance/models.py",
+    "nonconformance/selectors.py",
+    "nonconformance/migrations/0002_files.py",
+    "nonconformance/templates/nonconformance/action_form.html",
+    "nonconformance/templates/nonconformance/nonconformance_detail.html",
+    "nonconformance/tests/test_files.py",
+    "core/form_surfaces.py",
+    "accounts/kept.py",
+    "templates/includes/kept_notice.html"
+  ]
+}

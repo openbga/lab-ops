@@ -10,7 +10,7 @@ download is recorded as an access record (core.access), never with the file's na
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import ObjectDoesNotExist, ValidationError
-from django.http import Http404, HttpResponse
+from django.http import Http404
 from django.shortcuts import redirect, render
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET
@@ -23,6 +23,7 @@ from desk.emergency import opening_id
 from desk.permissions import is_supervisor
 from desk.selectors import staff_requests
 
+from .downloads import file_response
 from .forms import WithdrawForm
 from .models import Attachment
 from .services import file_bytes, is_portal_account, readable_attachment, withdraw_attachment
@@ -58,14 +59,12 @@ def download(request, pk):
         target=attachment,
         emergency_use=opened,
     )
-    response = HttpResponse(bytes(data), content_type=attachment.content_type)
-    response["Content-Disposition"] = f'attachment; filename="{attachment.download_name}"'
-    response["Content-Length"] = str(attachment.size)
-    response["X-Content-Type-Options"] = "nosniff"
-    response["Content-Security-Policy"] = "default-src 'none'; sandbox"
-    response["Cache-Control"] = "private, no-store"
-    response["Cross-Origin-Resource-Policy"] = "same-origin"
-    return response
+    return file_response(
+        data,
+        content_type=attachment.content_type,
+        size=attachment.size,
+        filename=attachment.download_name,
+    )
 
 
 @login_required

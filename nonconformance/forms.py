@@ -4,6 +4,7 @@ nonconformance.services, whose refusals the views show on these forms."""
 
 from django import forms
 
+from attachments.forms import AttachmentsField
 from core.forms import REASON_HELP, SearchFilter, StaffChoiceField, StyledForm
 
 from .models import (
@@ -245,6 +246,35 @@ class LinkTicketForm(RevisionForm):
 
 class ReasonForm(RevisionForm):
     reason = _reason()
+
+
+NO_PATIENT_FILES = (
+    "Do not add a file that names a patient or shows their identifiers: cover them first, or "
+    "refer to the order, sample or ticket number instead."
+)
+
+
+class FilesForm(RevisionForm):
+    """Add files to a record (services.add_files): one description for the files chosen."""
+
+    files = AttachmentsField(
+        label="Files",
+        required=True,
+        help_text="Photos, scans, printouts, logs or reports that show what happened or what was "
+        "done.",
+    )
+    description = forms.CharField(
+        label="Description",
+        max_length=200,
+        help_text="What the files show, such as Temperature log for 3 to 4 March.",
+    )
+
+
+class WithdrawFileForm(RevisionForm):
+    reason = _reason(
+        help_text="Kept with the file, which stays listed as Withdrawn. Only a supervisor can "
+        "still download it."
+    )
 
 
 class EffectivenessForm(RevisionForm):

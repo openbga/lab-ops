@@ -177,8 +177,26 @@ also be linked to other tickets. Linking, unlinking and opening from a complaint
 the ticket's timeline. A linked ticket shows on the record only to staff who may open that
 ticket. Raise records about restricted tickets with care: every staff member reads every record.
 
+The owner or a supervisor adds files to a record that is not closed, such as photos, printouts,
+logs or reports that show what happened or what was done: several at a time within the attachment
+limits (by default 5 files and 10 MB together), with one description of at most 200 characters
+for the files chosen. Each file is checked from its bytes as a ticket's files are, and kept with
+its SHA-256 checksum, marked Not scanned. A file is never changed or deleted. A supervisor can
+withdraw one with a reason, on an open or a closed record: it stays listed as withdrawn, with who
+withdrew it, when and why, and only supervisors can still download it. Every staff role downloads
+the other files, under a name made from the record's number and the file's number, never the
+file's own name. Adding or withdrawing a file is a change to the record: it is refused when the
+record changed after the form was opened, and the history shows File added or File withdrawn with
+the file's name, and the reason for a withdrawal. Its change event keeps the file's size, type and
+checksum, never its name, description or content.
+
 Refer to orders, samples and reports by their numbers. Do not enter patient names or
-identifiers in a nonconformance. Its text is shown to all staff and kept in its history.
+identifiers in a nonconformance, or add a file that names a patient or shows their identifiers.
+Its text is shown to all staff and kept in its history, and every staff role downloads its files.
+Each download of one of its files is recorded with the account, the time, the file and the request
+ID, never what the file holds, and the database refuses to change or delete these records.
+Supervisors read them, newest first, on the record's Who downloaded its files page. They are not
+access records: the Audit review workspace does not list them. Opening the record is not recorded.
 A summary page counts records by month raised, source and area. As on every list, the words
 typed in a list's search box go into the page's address, so a search can be bookmarked; the
 application's request log records the page only, without its search.
@@ -241,7 +259,7 @@ laboratory profile, for reference (Security settings and contacts, below).
 | --- | --- |
 | Any staff role | Read and work authorized tickets. Log contact, assign tickets, manage non-person links, fill form details and save personal views. |
 | Client services or account manager | Maintain client organizations, sites, contacts and portal access. Import organization data. |
-| Supervisor | Read restricted tickets across teams, review eligible complaints, withdraw replies or files, read a ticket's audit history and who opened it, share saved views and manage team membership. Choose the owner of a nonconformance, close one they do not own and reopen one. Manage controlled documents: add them, upload versions, send them for approval, set the day each takes effect, withdraw versions and retire documents. |
+| Supervisor | Read restricted tickets across teams, review eligible complaints, withdraw replies or files, read a ticket's audit history and who opened it, share saved views and manage team membership. Choose the owner of a nonconformance, close one they do not own, reopen one and withdraw its files. Manage controlled documents: add them, upload versions, send them for approval, set the day each takes effect, withdraw versions and retire documents. |
 | Administrator role | All operational roles plus laboratory settings, security and privacy contacts, the laboratory director, the Security settings page, optional modules, teams, taxonomy, forms, catalogs, external systems, business calendars, targets and scheduled jobs. |
 | Superuser | Manage identities and explicit grants through the admin console, including an optional last day for a capability given directly to an account. The staff workspace still requires a role. |
 | Can view patient information | An explicit grant to a staff account or group. It permits protected person-link actions and protected form-field actions on authorized records. |
@@ -359,8 +377,8 @@ the longest session ends; the admin console does not warn. Opening a page, savin
 activity; reading or typing on a page does not. Signing in again returns to the page. When a limit
 signs the person out, what they were typing in a ticket's reply, note or logged contact, in a new
 ticket, in a reply in the portal, in a new portal ticket, or in a nonconformance form (the record,
-its investigation, impact, status, owner, effectiveness check, closing and reopening, its actions
-and linked tickets) is kept for 24 hours, in the database
+its investigation, impact, status, owner, effectiveness check, closing and reopening, its actions,
+linked tickets and files) is kept for 24 hours, in the database
 and for that account in that browser only: it comes back in the same form the next time they sign
 in there and open the page, with a notice and Discard, and also when they press Send after the
 sign-out. Ticked choices and quantities come back with the text. A new ticket comes back with its
@@ -505,7 +523,9 @@ whose record cannot be written is not shown. Records are kept apart from the cha
 ticket's audit history still lists only its changes; the database refuses to change or delete
 them, and they have no retention period. Supervisors read a ticket's records, newest first, on its
 Who opened it page, from the ticket's More menu. Rows shown in a list or a search, the search text
-and the action pages that show only a ticket's number are not recorded. Each change event recorded
+and the action pages that show only a ticket's number are not recorded. A download of a
+nonconformance's file is recorded on that record instead (Nonconformance and corrective action,
+above). Each change event recorded
 from this release on also keeps the ID of the request that made it, which the server's access log
 line and the X-Request-ID response header carry; events of scheduled jobs and commands have none.
 

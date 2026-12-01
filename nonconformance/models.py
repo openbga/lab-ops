@@ -11,6 +11,10 @@ nonconformance.selectors. docs/product.md "Nonconformance and corrective action"
 from django.conf import settings
 from django.db import models
 from django.db.models import F, Q
+from django.db.models.functions import Now
+
+from attachments.limits import CEILING_BYTES
+from attachments.models import ScanStatus
 
 NUMBER_PREFIX = "NC-"
 
@@ -310,3 +314,116 @@ class TicketLink(models.Model):
                 name="nonconformance_ticket_link_removed",
             ),
         ]
+
+
+class RecordFile(models.Model):
+    """A file kept on a nonconformance: a photo, a printout, a log or a report that shows what
+    happened or what was done. Added by the owner or a supervisor while the record is open, with a
+    short description; inspected from its bytes and given a checksum as a ticket's files are
+    (attachments.inspection). Never changed or deleted: a supervisor may withdraw it once, with a
+    reason (migration 0002's trigger allows only that). The bytes are in RecordFileBlob, a separate
+    table, so no query on files or records loads them by accident; only the download reads them,
+    one file at a time."""
+
+    nonconformance = models.ForeignKey(
+        Nonconformance, on_delete=models.PROTECT, related_name="files"
+    )
+    description = models.CharField(max_length=200)
+    # Shown to readers of the record; never used for storage or the download name.
+    original_name = models.CharField(max_length=200)
+    extension = models.CharField(max_length=8)
+    content_type = models.CharField(max_length=100)
+    size = models.PositiveIntegerField()
+    sha256 = models.CharField(max_length=64)
+    scan_status = models.CharField(
+        max_length=20, choices=ScanStatus.choices, default=ScanStatus.NOT_SCANNED
+    )
+    added_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+"
+    )
+    added_at = models.DateTimeField(auto_now_add=True)
+    withdrawn_at = models.DateTimeField(null=True, blank=True)
+    withdrawn_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )
+    withdrawal_reason = models.TextField(blank=True)
+
+    class Meta:
+        ordering = ["added_at", "pk"]
+        verbose_name = "nonconformance file"
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(size__gt=0, size__lte=CEILING_BYTES), name="nonconformance_file_size"
+            ),
+            models.CheckConstraint(
+                condition=Q(
+                    withdrawn_at__isnull=True, withdrawn_by__isnull=True, withdrawal_reason=""
+                )
+                | Q(withdrawn_at__isnull=False, withdrawn_by__isnull=False)
+                & ~Q(withdrawal_reason=""),
+                name="nonconformance_file_withdrawal_complete",
+            ),
+        ]
+
+    def __str__(self):
+        # Never the file name or description: they reach admin titles and logs.
+        return f"File {self.pk}"
+
+    @property
+    def is_withdrawn(self):
+        return self.withdrawn_at is not None
+
+    @property
+    def download_name(self):
+        """A generated name from the record's number and the file's id, never the file's own
+        name: "NC-000123-file-7.pdf"."""
+        return f"{self.nonconformance.number or 'nonconformance'}-file-{self.pk}.{self.extension}"
+
+
+class RecordFileBlob(models.Model):
+    file = models.OneToOneField(
+        RecordFile, primary_key=True, on_delete=models.PROTECT, related_name="blob"
+    )
+    data = models.BinaryField()
+
+    def __str__(self):
+        return f"Bytes of nonconformance file {self.file_id}"
+
+
+class FileDownload(models.Model):
+    """One download of a nonconformance's file (views.file_download): who, when, which file and
+    the request ID; never what the file holds. Supervisors read them on the record's Who downloaded
+    its files page.
+
+    History: the database refuses to change or delete a row (migration 0002); reset_demo empties
+    the table with TRUNCATE, which row triggers do not see. Written with the answer it is about
+    (core.access.keep), so a download that is not sent leaves none, and one whose record cannot be
+    written is not sent."""
+
+    id = models.BigAutoField(primary_key=True)
+    # By the database's clock, when the record is written, just after the file was read.
+    occurred_at = models.DateTimeField(db_default=Now())
+    # The account, by id, as for access records (core.models.AccessRecord): a record outlives its
+    # account, and writing one waits for nothing on the account's row.
+    account = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.DO_NOTHING,
+        db_constraint=False,
+        db_index=False,
+        related_name="+",
+    )
+    nonconformance = models.ForeignKey(
+        Nonconformance, on_delete=models.PROTECT, db_index=False, related_name="+"
+    )
+    file = models.ForeignKey(RecordFile, on_delete=models.PROTECT, related_name="downloads")
+    request_ref = models.CharField("request ID", max_length=32, blank=True)
+
+    class Meta:
+        # Written only by views.file_download: no model permission to grant, and no admin.
+        default_permissions = ()
+        indexes = [
+            models.Index(fields=["nonconformance", "-id"], name="nc_file_download_record"),
+        ]
+
+    def __str__(self):
+        return f"Download {self.pk} of file {self.file_id}"

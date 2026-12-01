@@ -1,0 +1,100 @@
+{
+  "id": "nonconformance-file-downloads",
+  "routes": [
+    "nonconformance:file-downloads"
+  ],
+  "title": "Who downloaded the files",
+  "purpose": "See each download of a nonconformance's files: when, by whom, which file and the request ID. Supervisors only.",
+  "summary": "Each time someone downloaded one of this nonconformance's files, newest first: when, who, which file and the request ID. Only supervisors see this page; it never shows what a file holds.",
+  "tasks": [
+    {
+      "title": "See who downloaded a file",
+      "steps": [
+        "On the record, under Files, select [[Who downloaded its files]].",
+        "Read [[When]], [[Person]] and [[File]] for each row, newest first. Use the pager below the table for older rows."
+      ]
+    },
+    {
+      "title": "Match a row with the server's logs",
+      "steps": [
+        "Give the [[Request ID]] of the row to whoever runs the deployment. The same ID is in the access log line of that request."
+      ]
+    },
+    {
+      "title": "See downloads made since you opened the page",
+      "steps": [
+        "Go back to the record and select [[Who downloaded its files]] again."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Every download of the record's files is listed, by any staff role, withdrawn files included. Opening the record itself is not recorded.",
+    "Rows are never changed or deleted. They are kept apart from the record's history, and the Audit review workspace does not list them.",
+    "A row records who downloaded which file and when, never what the file holds.",
+    "The pages stay as they were when you opened the first one, so a new download never moves a row to the next page."
+  ],
+  "sections": [
+    {
+      "title": "Access",
+      "paragraphs": [
+        "Only supervisors (the admin role included) open this page, from Who downloaded its files under Files on the record, shown once the record has at least one file. Other staff are refused. While the optional nonconformance module is off it answers Not found."
+      ]
+    },
+    {
+      "title": "What is recorded",
+      "paragraphs": [
+        "Each download of one of the record's files, by any staff role, writes a row with the account, the time, the file and the request ID, never the file's content. A supervisor's download of a withdrawn file is recorded too. A download refused, one that failed with a server error, or one whose row cannot be written records nothing; in the last case the file is not sent either.",
+        "These rows are not access records: a ticket's Who opened it and the Audit review workspace do not list them. The database refuses to change or delete them, and the application keeps them with no retention period."
+      ]
+    },
+    {
+      "title": "Columns",
+      "items": [
+        {
+          "label": "When",
+          "description": "The date and time to the second, in the laboratory's time zone, by the database's clock when the row was written, just after the file was read."
+        },
+        {
+          "label": "Person",
+          "description": "The account's name and username as they stand now, or Account no longer there."
+        },
+        {
+          "label": "File",
+          "description": "The file's name as the record's Files panel lists it, and Withdrawn under it once the file is withdrawn."
+        },
+        {
+          "label": "Request ID",
+          "description": "The identifier the server gave the download's request, also sent to the browser in the X-Request-ID header and written in the server's access log. Not recorded for a row written without one."
+        }
+      ]
+    },
+    {
+      "title": "Paging and navigation",
+      "items": [
+        {
+          "label": "Downloads",
+          "description": "The panel's heading, with the number of downloads listed. With none: No downloads yet. Nobody has downloaded a file of this nonconformance."
+        },
+        {
+          "label": "Pager",
+          "description": "25 rows a page, newest first; the page size cannot be changed. Every page is drawn as of when the first page was opened, so downloads recorded since never move a row to the next page. Open the page again from the record to see them."
+        },
+        {
+          "label": "Back to the record",
+          "description": "The link above the table, with the record's number, returns to the record."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "nonconformance/urls.py",
+    "nonconformance/views.py",
+    "nonconformance/selectors.py",
+    "nonconformance/models.py",
+    "nonconformance/migrations/0002_files.py",
+    "nonconformance/templates/nonconformance/file_downloads.html",
+    "nonconformance/templates/nonconformance/nonconformance_detail.html",
+    "core/access.py",
+    "templates/includes/pagination.html"
+  ]
+}

@@ -20,6 +20,7 @@ from core.page_docs import (
 NON_PAGE_ROUTES = {
     "attachments:download": "Binary file download from a ticket entry's file list",
     "documents:version-file": "Binary file download of a controlled document's version",
+    "nonconformance:file-download": "Binary file download from a nonconformance's Files panel",
     "audit_review:changes-export": "CSV download of the audit review's Changes list",
     "audit_review:access-export": "CSV download of the audit review's Access records list",
     "audit_review:sign-ins-export": "CSV download of the audit review's Sign-ins list",

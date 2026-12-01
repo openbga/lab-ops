@@ -147,6 +147,9 @@ STAFF_NAV = (
             "nonconformance:action-cancel",
             "nonconformance:ticket-link",
             "nonconformance:ticket-unlink",
+            "nonconformance:files-add",
+            "nonconformance:file-downloads",
+            "nonconformance:file-withdraw",
         ),
     ),
     # Quality (optional module "documents", core.modules)

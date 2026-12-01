@@ -4,7 +4,7 @@
 
 Changes to OpenBGA Lab Ops, grouped by month and impact.
 
-## December 2026 (2026-12-01)
+## December 2026 (2026-12-01 to 2026-12-02)
 
 ### High impact
 
@@ -25,6 +25,18 @@ Changes to OpenBGA Lab Ops, grouped by month and impact.
   <details><summary>Technical notes</summary>
 
   Migration `core.0011_access_record_emergency_use` adds the nullable column `emergency_use_id` to `core_accessrecord` (the use of emergency access by which a staff account opened a restricted ticket, by id, without a foreign key), the check constraint `access_record_emergency_staff`, which allows a value only on a record of capacity `laboratory`, and the partial index `access_record_emergency` on that column with `occurred_at`; no existing row is rewritten. Migration `desk.0009_emergency_restricted_ticket` widens the check constraint `emergency_kind` on `desk_emergencyaccess` (dropped and recreated) to allow the kind `restricted_ticket`; reversing it fails once a use of that kind is recorded. Nothing is needed besides migrating: no new setting or environment variable, and a use still lasts 60 minutes (`desk.emergency.MINUTES`). Starting a use of the new kind records the change event `emergency_access.started` with the kind `restricted_ticket`, and its notices under the outbox topic `desk.emergency` carry the new event `emergency_ticket`. New route `requests/<id>/emergency/open/`.
+
+  </details>
+
+### Medium impact
+
+- **Added:** Keep photos, logs and reports on a nonconformance (2026-12-02, Nonconformances)
+
+  The owner or a supervisor adds files that show what happened. Every staff role downloads them, and supervisors see who downloaded each one.
+
+  <details><summary>Technical notes</summary>
+
+  Migration `nonconformance.0002_files` adds three tables: `nonconformance_recordfile` (a file's description, its name for display, its type, size and SHA-256 checksum, who added it and its withdrawal), `nonconformance_recordfileblob` (its bytes) and `nonconformance_filedownload` (one row for each download sent: the account, the time by the database's clock, the record, the file and the request ID, never the file's name or content). Its triggers `nonconformance_file_immutable` and `nonconformance_file_blob_immutable` refuse deleting a file or its bytes, changing the bytes, and any change to a file other than its one withdrawal, and `nonconformance_file_download_immutable` (core's `prevent_record_mutation`) refuses `UPDATE` and `DELETE` of a download row. It rewrites no existing row; reversing it is refused while a file exists. No new setting or environment variable: files go through the attachment inspection and its limits (`ATTACHMENT_MAX_FILE_BYTES`, `ATTACHMENT_MAX_ENTRY_BYTES`, `ATTACHMENT_MAX_FILES`). Changes are recorded on the record as the change events `nonconformance.file_added` and `nonconformance.file_withdrawn`, which hold the file's id, size, type and checksum, never its name, description or content. Download rows are not access records: supervisors read them on the record's Who downloaded its files page, and the Audit review workspace does not list them. At its next reset the demonstration seed adds one synthetic temperature log (PDF), added by `demo_technical`, to the specimen refrigerator nonconformance.
 
   </details>
 

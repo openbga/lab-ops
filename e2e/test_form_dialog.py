@@ -366,6 +366,7 @@ def nonconformance_surfaces():
     """Form surfaces of the optional nonconformance module (on in the demo), each on a record whose
     state offers that form to the administrator (a supervisor who owns none of them)."""
     from accounts.models import User
+    from attachments.inspection import inspect_bytes
     from core.modules import MODULES
     from desk.services import create_request
     from nonconformance import services
@@ -388,6 +389,14 @@ def nonconformance_surfaces():
     link = services.link_ticket(
         actor=admin, nc=unowned, expected_revision=unowned.revision, request=ticket
     )
+    unowned.refresh_from_db()
+    record_file = services.add_files(
+        actor=admin,
+        nc=unowned,
+        expected_revision=unowned.revision,
+        description="Synthetic.",
+        files=[inspect_bytes("log.txt", b"Synthetic log.\n")],
+    )[0]
     ready = services.raise_nonconformance(
         actor=admin,
         owner=agent,
@@ -423,6 +432,7 @@ def nonconformance_surfaces():
         "impact": record,
         "action-add": record,
         "ticket-link": record,
+        "files-add": record,
         "effectiveness": ready.pk,
         "close": ready.pk,
         "reopen": closed.pk,
@@ -435,6 +445,9 @@ def nonconformance_surfaces():
         surfaces[f"nonconformance:{name}"] = reverse(
             f"nonconformance:{name}", args=[action.nonconformance_id, action.pk]
         )
+    surfaces["nonconformance:file-withdraw"] = reverse(
+        "nonconformance:file-withdraw", args=[record, record_file.pk]
+    )
     return {
         **surfaces,
         "nonconformance:create": reverse("nonconformance:create"),

@@ -92,6 +92,22 @@ def linked(owned, plain_ticket, lead):
 
 
 @pytest.fixture
+def stored_file(linked, owned, lead):
+    """A file on the record (files on a nonconformance, added after the first review)."""
+    from attachments.inspection import inspect_bytes
+
+    [item] = services.add_files(
+        actor=lead,
+        nc=owned,
+        expected_revision=owned.revision,
+        description="Synthetic log",
+        files=[inspect_bytes("synthetic-log.txt", b"08:00 4.1 C\n")],
+    )
+    owned.refresh_from_db()
+    return item
+
+
+@pytest.fixture
 def other(make_user):
     return make_user("elsewhere", "account_manager")
 
@@ -127,7 +143,11 @@ def login(client, request, who):
         client.force_login(request.getfixturevalue(who))
 
 
-def routes(owned, action, linked, complaint):
+# Downloads and the download list answer GET only (405 to any other method, once signed in).
+GET_ONLY = {"file-download", "file-downloads"}
+
+
+def routes(owned, action, linked, complaint, stored_file):
     targets = {
         "list": ((), STAFF),
         "action-list": ((), STAFF),
@@ -139,6 +159,9 @@ def routes(owned, action, linked, complaint):
         "action-cancel": ((owned.pk, action.pk), WORKERS),
         "action-done": ((owned.pk, action.pk), WORKERS | {"tech"}),
         "ticket-unlink": ((owned.pk, linked.pk), WORKERS),
+        "file-download": ((owned.pk, stored_file.pk), STAFF),
+        "file-withdraw": ((owned.pk, stored_file.pk), SUPERVISORS),
+        "file-downloads": ((owned.pk,), SUPERVISORS),
     }
     for name in ("owner", "close", "reopen"):
         targets[name] = ((owned.pk,), SUPERVISORS)
@@ -150,6 +173,7 @@ def routes(owned, action, linked, complaint):
         "effectiveness",
         "action-add",
         "ticket-link",
+        "files-add",
     ):
         targets[name] = ((owned.pk,), WORKERS)
     assert set(targets) == {route.name for route in urlpatterns}
@@ -158,7 +182,9 @@ def routes(owned, action, linked, complaint):
 
 @pytest.mark.parametrize("who", AUDIENCES)
 @pytest.mark.parametrize("enabled", [True, False], ids=["on", "off"])
-def test_direct_quality_pages(client, request, who, enabled, owned, action, linked, complaint):
+def test_direct_quality_pages(
+    client, request, who, enabled, owned, action, linked, complaint, stored_file
+):
     login(client, request, who)
     if not enabled:
         LabModule.objects.update(is_enabled=False)
@@ -166,13 +192,15 @@ def test_direct_quality_pages(client, request, who, enabled, owned, action, link
     # independently supplies valid mutations for allowed and disallowed roles.
     before = (owned.revision, AuditEvent.objects.count(), TicketLink.objects.count())
     wrong = []
-    for name, (args, allowed) in routes(owned, action, linked, complaint).items():
+    for name, (args, allowed) in routes(owned, action, linked, complaint, stored_file).items():
         url = nc_url(name, *args)
         for method in ("get", "post"):
             if not enabled:
                 expected = 404
             elif who == "anonymous":
                 expected = 302
+            elif method == "post" and name in GET_ONLY:
+                expected = 405
             elif who not in allowed:
                 expected = 403
             elif method == "get" and name in {"close", "reopen", "effectiveness"}:

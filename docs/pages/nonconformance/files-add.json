@@ -1,0 +1,113 @@
+{
+  "id": "nonconformance-files-add",
+  "routes": [
+    "nonconformance:files-add"
+  ],
+  "title": "Add files",
+  "purpose": "Add photos, printouts, logs or reports that show what happened or what was done to a nonconformance, with one description.",
+  "summary": "Keep files that show what happened or what was done with the record, such as photos, logs or reports, with a short description. The owner or a supervisor adds them while the record is open.",
+  "tasks": [
+    {
+      "title": "Add files to the record",
+      "steps": [
+        "Under Files on the record select [[Add files]].",
+        "Choose one or more files in [[Files]]. On a phone you can take a photo or pick one from your library.",
+        "Say what the files show in [[Description]], such as Temperature log for 3 to 4 March, and select [[Add files]]."
+      ]
+    },
+    {
+      "title": "Replace a file added by mistake",
+      "steps": [
+        "Add the right file here.",
+        "Ask a supervisor to select [[Withdraw]] beside the wrong one on the record and give a reason."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Do not add a file that names a patient or shows their identifiers: every staff role can download it. Cover them first, or refer to the order, sample or ticket number.",
+    "A file is kept as added: it cannot be changed or deleted. Only a supervisor can withdraw it, with a reason.",
+    "Files you choose together share one description. Add them separately if each needs its own.",
+    "After a refused save, your description is kept but the browser clears the files: choose them again."
+  ],
+  "sections": [
+    {
+      "title": "Access",
+      "paragraphs": [
+        "Opens from Add files under Files on the record, as a dialog or a full page. Only the owner or a supervisor (the admin role included) may open it; anyone else is refused. On a closed record it is not offered, and opening it returns to the record with A closed nonconformance does not change. A supervisor can reopen it. While the optional nonconformance module is off it answers Not found."
+      ]
+    },
+    {
+      "title": "Fields and actions",
+      "items": [
+        {
+          "label": "Files",
+          "description": "Required: at least one file. PDF, PNG, JPEG, GIF, WebP, TIFF, text, CSV, Word (.docx) or Excel (.xlsx), up to 5 files and 10 MB together, and 10 MB for each file, unless the deployment sets other limits; the field's Add photos or files box states the number of files and the total in force. On a phone the picker offers the camera and the photo library. Each file is checked by its content and refused, with its name in the message, when it is empty, too large, of a type not accepted or not what its name says; an image may have at most 100 pages or frames. Files are not scanned for viruses."
+        },
+        {
+          "label": "Description",
+          "description": "Required, up to 200 characters. What the files show, such as Temperature log for 3 to 4 March. It applies to each file chosen and is shown beside each one under Files on the record."
+        },
+        {
+          "label": "Add files",
+          "description": "Checks each file again, stores it with its size, its type as decided from its content, its SHA-256 checksum and Not scanned, and confirms Saved to the record's files. The record's history records File added with the file's name, once for each file."
+        },
+        {
+          "label": "Cancel",
+          "description": "Returns to the record without adding anything."
+        }
+      ]
+    },
+    {
+      "title": "Rules",
+      "items": [
+        {
+          "label": "Patient information",
+          "description": "The form says: Do not add a file that names a patient or shows their identifiers: cover them first, or refer to the order, sample or ticket number instead. Every staff role reads every record and downloads its files."
+        },
+        {
+          "label": "Kept as added",
+          "description": "A file cannot be changed or deleted, and neither can its description. A supervisor can withdraw it with a reason; it then stays listed as Withdrawn, and only supervisors can still download it."
+        },
+        {
+          "label": "Downloads",
+          "description": "Every staff role downloads the record's files from Files on the record, under a name made from the record's number and the file's number, such as NC-000123-file-7.pdf, never the file's own name. Each download is recorded, and supervisors see who downloaded which file on Who downloaded the files."
+        },
+        {
+          "label": "Choosing the files again",
+          "description": "When the save is refused (a file refused, a field missing, or the record changed), the form comes back with your description and lists the files you had chosen: the browser does not keep them. Choose each one again, or check Leave out any listed files I do not choose again to save without the ones you do not choose."
+        },
+        {
+          "label": "Versions",
+          "description": "Adding files advances the version of the record, so forms opened on it earlier are refused as stale and must be reloaded. If the record changed after you opened this form: This nonconformance changed after you opened it. Reload it and review the latest details. Nothing is added."
+        },
+        {
+          "label": "Closed record",
+          "description": "A closed nonconformance does not change. A supervisor can reopen it."
+        },
+        {
+          "label": "Signed out by a time limit",
+          "description": "When a time limit signs you out, the description you typed here is kept for 24 hours, for you in that browser only, and comes back on this page when you sign in again there (a form open in a dialog opens again on its own page). The files you had chosen are not kept: choose them again. It keeps the version of the record you typed against: if the record changed since, the page says This record changed after you typed it, and saving is refused with your typing on the form. Copy what you need, then select Discard on the notice, or after a refused save go back to the record, to see it as it stands."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "nonconformance/urls.py",
+    "nonconformance/views.py",
+    "nonconformance/forms.py",
+    "nonconformance/services.py",
+    "nonconformance/models.py",
+    "nonconformance/selectors.py",
+    "nonconformance/templates/nonconformance/action_form.html",
+    "nonconformance/templates/nonconformance/nonconformance_detail.html",
+    "nonconformance/tests/test_files.py",
+    "attachments/forms.py",
+    "attachments/inspection.py",
+    "attachments/limits.py",
+    "attachments/services.py",
+    "templates/django/forms/widgets/attachment_files.html",
+    "core/form_surfaces.py",
+    "accounts/kept.py",
+    "templates/includes/kept_notice.html"
+  ]
+}

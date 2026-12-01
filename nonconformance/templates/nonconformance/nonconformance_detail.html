@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load ui nonconformance desk %}
+{% load attachment_files ui nonconformance desk %}
 {% comment %}
 One nonconformance (docs/ui-standards.md section 6). Everything here comes from one reading of the
 record (nonconformance.views.nonconformance_detail); its related rows are read after it, so a form
@@ -7,7 +7,9 @@ opened from this page posts a revision no newer than what the page shows. Contex
 (each with can_change: the owner or a supervisor on an open action of an open record, and
 can_finish: also its assignee), open_count, overdue_count, overdue_label ("2 overdue actions";
 "" when none or closed), today, links (linked tickets the reader
-may open now, each with can_remove), opened_from (the complaint ticket it was opened from, only
+may open now, each with can_remove), files (every file, withdrawn ones included: a withdrawn file
+links to its download for a supervisor only), files_empty (the Files panel's empty text for this
+reader), opened_from (the complaint ticket it was opened from, only
 when the reader may open it), can_work, is_supervisor, is_closed, in_verification, close_refusal
 (why this supervisor may not close it now; "" when they may or are no supervisor), next_step
 (reopen | close | effectiveness | status | ""), has_own_actions, history (items: title, at,
@@ -38,7 +40,7 @@ with the reason beside it. The server checks every change again.
 {% endblock %}
 {% block content %}
 {% page_toc items=toc %}
-{% if is_closed %}{% notice tone="neutral" label="Closed" %}This nonconformance is closed and does not change. A supervisor can reopen it with a reason.{% endnotice %}
+{% if is_closed %}{% notice tone="neutral" label="Closed" %}This nonconformance is closed and does not change, except that a supervisor can withdraw one of its files. A supervisor can reopen it with a reason.{% endnotice %}
 {% elif not can_work %}{% notice tone="info" label="Read only" %}Its owner or a supervisor works this nonconformance.{% if has_own_actions %} You can mark done the actions assigned to you.{% endif %}{% endnotice %}{% endif %}
 {% if overdue_label %}{% notice tone="danger" label="Overdue" %}{{ overdue_label|capfirst }} on this nonconformance: see the Due column under Actions.{% endnotice %}{% endif %}
 {% record_layout %}
@@ -140,6 +142,33 @@ with the reason beside it. The server checks every change again.
       </table>
     </div>
     {% endlist_results %}
+  {% endpanel %}
+
+  {% panel title="Files" heading_id="files-heading" count=files|length table=True flush=True class="mb-3" %}
+    {% fill actions %}{% if can_work %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'nonconformance:files-add' nc.pk %}">Add files</a>{% endif %}{% endfill %}
+    {% list_results items=files empty_title="No files yet" empty_body=files_empty %}
+    <div class="vr-table-wrap">
+      <table class="table vr-table" aria-labelledby="files-heading">
+        <thead><tr>
+          <th scope="col">File</th>
+          <th scope="col">Description</th>
+          <th scope="col" data-vr-col-priority="low">Added</th>
+          <th scope="col" class="text-end"><span class="visually-hidden">Actions</span></th>
+        </tr></thead>
+        <tbody>
+          {% for file in files %}
+          <tr>
+            <th scope="row" class="vr-wrap">{% if file.withdrawn_at and not is_supervisor %}<span class="vr-break-anywhere">{{ file.original_name }}</span>{% else %}<a class="vr-break-anywhere" href="{% url 'nonconformance:file-download' nc.pk file.pk %}" download>{{ file.original_name }}<span class="visually-hidden"> (download)</span></a>{% endif %}<br><span class="vr-muted small">{{ file.size|file_size }} · {{ file.get_scan_status_display }}</span>{% if file.withdrawn_at %}<br>{% status label="Withdrawn" tone="neutral" plain=True %}{% endif %}</th>
+            <td class="vr-wrap">{{ file.description }}{% if file.withdrawn_at %}<br><span class="vr-muted small">Withdrawn <time datetime="{{ file.withdrawn_at|date:'c' }}">{{ file.withdrawn_at|date:"Y-m-d" }}</time> by {{ file.withdrawn_by|person }}: {{ file.withdrawal_reason }}</span>{% endif %}</td>
+            <td class="vr-nowrap"><time datetime="{{ file.added_at|date:'c' }}">{{ file.added_at|date:"Y-m-d" }}</time> by {{ file.added_by|person }}</td>
+            <td class="text-end vr-nowrap">{% if is_supervisor and not file.withdrawn_at %}<a class="btn btn-sm btn-outline-danger" href="{% url 'nonconformance:file-withdraw' nc.pk file.pk %}">Withdraw<span class="visually-hidden"> {{ file.original_name }}</span></a>{% endif %}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% endlist_results %}
+    {% fill footer %}{% if is_supervisor and files %}<p class="vr-muted small mb-0">Each download is recorded: <a href="{% url 'nonconformance:file-downloads' nc.pk %}">Who downloaded its files</a>.</p>{% endif %}{% endfill %}
   {% endpanel %}
 
   {% panel title="Effectiveness check" heading_id="effectiveness-heading" class="mb-3" %}
