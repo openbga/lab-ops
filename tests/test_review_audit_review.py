@@ -1230,7 +1230,8 @@ def test_reversing_workspace_migrations_removes_grants_and_preserves_prior_histo
         migrate("accounts", "0009_sign_in_history")
         assert review_relations() == [False] * 4
         assert AuditEvent.objects.get(pk=changes.pk).action == "test.saved"
-        assert AccessRecord.objects.get(pk=read.pk).ticket_id == 17
+        # Only the columns 0009 has (later migrations add more).
+        assert AccessRecord.objects.values_list("ticket_id", flat=True).get(pk=read.pk) == 17
         assert SignInEvent.objects.get(pk=sign_in.pk).kind == "failed"
         retained_grants = (
             account.user_permissions.filter(pk=permission.pk).count(),

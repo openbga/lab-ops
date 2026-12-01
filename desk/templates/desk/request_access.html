@@ -3,7 +3,8 @@
 {% comment %}
 Who opened a ticket (desk.views.request_access), for supervisors: the ticket's access records
 (core.access, desk.opened), newest first, a fixed 25 per page. Each row: when (by the database's
-clock), the person (name and username as they stand now), the capacity they read in, what they
+clock), the person (name and username as they stand now), the capacity they read in (with the use
+of emergency access by number when they read a restricted ticket they opened that way), what they
 read (with the file's generated download name or the answer's label) and the request ID. Never
 what was shown. Context: req, page_obj (a Page of desk.opened.Opened rows), record_url,
 history_url, list_url. Read-only; opening it is recorded too.
@@ -28,7 +29,7 @@ history_url, list_url. Read-only; opening it is recorded too.
         <tr>
           <th scope="row" class="vr-nowrap"><time datetime="{{ row.occurred_at|date:'c' }}">{{ row.occurred_at|date:"Y-m-d H:i:s" }}</time></th>
           <td class="vr-wrap"><span class="vr-break-anywhere">{{ row.person }}<span class="d-block vr-muted small">{{ row.username }}</span></span></td>
-          <td class="vr-nowrap">{{ row.capacity }}</td>
+          <td class="vr-wrap"><div>{{ row.capacity_label }}{% if row.emergency_use %}<span class="d-block vr-muted small">Emergency access <span class="vr-nowrap">{{ row.emergency_use }}</span></span>{% endif %}</div></td>
           <td class="vr-wrap"><span class="vr-break-anywhere">{{ row.what }}{% if row.detail %}<span class="d-block vr-muted small">{{ row.detail }}</span>{% endif %}</span></td>
           <td class="vr-wrap">{% if row.request_ref %}<code class="vr-request-id">{{ row.request_ref }}</code>{% else %}<span class="vr-muted">Not recorded</span>{% endif %}</td>
         </tr>

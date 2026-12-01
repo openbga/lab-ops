@@ -20,8 +20,9 @@ account has an authenticator app, unless they confirmed in that browser in the l
 Staff can work tickets within their scope. Supervisors can work across restricted teams and
 review eligible complaints. Client portal accounts belong to one organization. The separate
 **Can view patient information** grant controls staff access to person-level links and marked
-form answers. The **Can use emergency access** grant lets staff without it reveal the marked
-answers and person-level key of one ticket for 60 minutes in an emergency (journey 14). The
+form answers. The **Can use emergency access** grant lets staff, in an emergency and for 60
+minutes, reveal the marked answers and person-level key of one ticket when they lack that grant, or
+read one restricted ticket outside their team without changing it (journey 14). The
 **Can review access and audit records** grant opens **Audit review**, under
 Oversight in the sidebar: choose **Changes**, **Access records**, **Sign-ins** or **Workspace use**,
 narrow it by person, organization, action, ticket number, days or **Outside the hours of** a
@@ -204,10 +205,22 @@ link; each reveal is recorded. Nothing else opens: other tickets, **Find by pati
 link pages stay closed. Where the deployment sends email, supervisors and reviewers are sent a
 notice.
 
+The same grant lets staff read a restricted ticket outside their team when nobody on its team and no
+supervisor is available. Type the ticket's number in the search box and select **Find**. The notice
+**Restricted ticket** offers **Use emergency access**; the page it opens shows only the
+ticket's number and team. Give the reason and describe the emergency as above, confirm it is you if
+the page asks, and select **Open with emergency access**. For the next 60 minutes the ticket opens
+read-only, with a banner saying until when: read its conversation, details, form details and links,
+and download its files. Nothing on it can be changed, and it stays out of your lists and searches,
+so open it again from **Find** by its number. Its patient information stays hidden unless you can
+view patient information; on the ticket, **Use emergency access** starts a separate use for it. The
+record of each time you open the ticket or download one of its files names the use.
+
 Once the use has ended, a holder of **Can review access and audit records** other than the person
 who used it opens **Access review**, then **Emergency access**, chooses **Waiting for review** in
 **Status** and selects **Show**. Open the use and read who used it, the reason and explanation, and
-what was revealed under it. Choose the **Outcome** and write **What you checked and found**, for
+what was revealed under it, or, for a use that opened a restricted ticket, what was opened under
+it. Choose the **Outcome** and write **What you checked and found**, for
 example whom you asked and whether the reason held, without patient information, then select
 **Record review**. The review cannot be changed, and what follows a use found not appropriate is
 the laboratory's to decide.

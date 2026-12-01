@@ -335,8 +335,8 @@ class AccessRecord(models.Model):
     """One sensitive read (core.access): a staff or portal account opened a ticket, its audit
     history, who opened it or its form details, downloaded a file, was shown a patient-marked
     answer or a person-level key, or was shown the ticket's entries on its client organization's
-    timeline. Who, when,
-    in which capacity, which record and the request ID; never what was shown.
+    timeline. Who, when, in which capacity, which record, the request ID and, for a restricted
+    ticket opened by emergency access, which use; never what was shown.
 
     History, kept apart from the change history (AuditEvent) so that a record's changes stay
     readable: the database refuses to change or delete a row (migration 0009); reset_demo empties
@@ -367,6 +367,9 @@ class AccessRecord(models.Model):
     object_type = models.CharField(max_length=100, blank=True)
     object_id = models.CharField(max_length=64, blank=True)
     request_ref = models.CharField("request ID", max_length=32, blank=True)
+    # The use of emergency access (desk.models.EmergencyAccess, by id) by which a staff account
+    # opened the ticket, when it opened a restricted ticket that way; null for every other read.
+    emergency_use_id = models.BigIntegerField(null=True, blank=True)
 
     class Meta:
         # Written only by core.access: no model permission to grant, and no admin.
@@ -376,6 +379,12 @@ class AccessRecord(models.Model):
             models.Index(fields=["account", "-occurred_at"], name="access_record_account"),
             # Every record, newest first: the audit review workspace (audit_review).
             models.Index(fields=["-occurred_at"], name="access_record_recent"),
+            # What one use of emergency access opened (audit_review.emergency).
+            models.Index(
+                fields=["emergency_use_id", "occurred_at"],
+                condition=models.Q(emergency_use_id__isnull=False),
+                name="access_record_emergency",
+            ),
         ]
         constraints = [
             models.CheckConstraint(
@@ -397,6 +406,12 @@ class AccessRecord(models.Model):
                     ),
                 ),
                 name="access_record_object",
+            ),
+            # Only laboratory staff use emergency access.
+            models.CheckConstraint(
+                condition=models.Q(emergency_use_id__isnull=True)
+                | models.Q(capacity=AccessCapacity.LABORATORY),
+                name="access_record_emergency_staff",
             ),
         ]
 

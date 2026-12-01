@@ -1,7 +1,9 @@
 """Who opened a ticket: its access records (core.access) as the supervisors' page shows them.
 
 Newest first, a fixed page of rows. Each row names the account (its name and username as they
-stand now: a record keeps the account's id, not its name), the capacity and what was read; a file
+stand now: a record keeps the account's id, not its name), the capacity (with the use of emergency
+access, by number, when a staff account read a restricted ticket it opened that way) and what was
+read; a file
 by its generated download name (the ticket number and the file's id, never the name it was
 uploaded with) and an answer by the label its form gave it. Nothing a record points at is shown
 beyond that, and nothing is read for a record of another ticket.
@@ -16,6 +18,8 @@ from django.core.paginator import Paginator
 from attachments.models import Attachment
 from core.models import AccessKind, AccessRecord
 from request_forms.models import FieldValue
+
+from .models import EMERGENCY_PREFIX
 
 PAGE_SIZE = 25
 
@@ -32,6 +36,10 @@ class Opened:
     what: str
     detail: str
     request_ref: str
+    # The capacity alone, and the use of emergency access by number ("" when none), for pages that
+    # draw them apart; `capacity` holds both as one text.
+    capacity_label: str = ""
+    emergency_use: str = ""
 
 
 def newest(ticket):
@@ -101,11 +109,17 @@ def _opened(row, accounts, files, answers):
         detail = answers.get(key) or f"Answer {row.object_id}"
     elif row.kind == AccessKind.PERSON_KEY:
         detail = f"Link {row.object_id}"  # never the key or its masked label
+    label = row.get_capacity_display()
+    use = (
+        f"{EMERGENCY_PREFIX}{row.emergency_use_id:06d}" if row.emergency_use_id is not None else ""
+    )
     return Opened(
         occurred_at=row.occurred_at,
         person=person,
         username=username,
-        capacity=row.get_capacity_display(),
+        capacity=f"{label}, emergency access {use}" if use else label,
+        capacity_label=label,
+        emergency_use=use,
         what=row.get_kind_display(),
         detail=detail,
         request_ref=row.request_ref,

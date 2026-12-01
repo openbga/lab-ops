@@ -4,13 +4,13 @@
     "access_review:emergency-use"
   ],
   "title": "Emergency access use",
-  "purpose": "Read one use of emergency access: who used it, on which ticket, why, when it started and ended and what was revealed under it, and record its review once it has ended. For holders of the review capability only.",
-  "summary": "One use of emergency access: who used it, the ticket, the reason and explanation, its times, what was revealed under it, and its review. Record the review here once the use has ended.",
+  "purpose": "Read one use of emergency access: who used it, on which ticket, why, when it started and ended and what was revealed or opened under it, and record its review once it has ended. For holders of the review capability only.",
+  "summary": "One use of emergency access: who used it, the ticket, the reason and explanation, its times, what was revealed or opened under it, and its review. Record the review here once the use has ended.",
   "tasks": [
     {
       "title": "Review a use",
       "steps": [
-        "Read [[The use]] for who, which ticket and why, and [[Revealed during the use]] for what was shown.",
+        "Read [[The use]] for who, which ticket and why, and [[Revealed during the use]] or, for a restricted ticket, [[Opened during the use]] for what was shown or read.",
         "Under [[Review]], choose the [[Outcome]] and write [[What you checked and found]], without patient information.",
         "Select [[Record review]]. The review cannot be changed afterwards."
       ]
@@ -31,7 +31,7 @@
   "good_to_know": [
     "A use can be reviewed only once it has ended, and only by someone other than the person who used it.",
     "Each use has one review. Neither the use nor its review can be changed or removed.",
-    "Revealed during the use names each field or record type that was revealed, never the value.",
+    "Revealed during the use names each field or record type revealed, and Opened during the use each read, never the value or what was shown.",
     "The outcome is a record only. The application does nothing further with Not appropriate: what follows is the laboratory's.",
     "Opening this page is recorded, and other reviewers see it under Workspace use in [[Audit review]]."
   ],
@@ -62,7 +62,7 @@
         },
         {
           "label": "What it gave",
-          "description": "Patient information on the ticket: its patient-marked answers and its person-level key, each revealed one at a time."
+          "description": "Patient information on the ticket: its patient-marked answers and its person-level key, each revealed one at a time. Or Opening the restricted ticket: reading the ticket, without changing it, and downloading its files, by someone who could not otherwise open it."
         },
         {
           "label": "Reason",
@@ -81,8 +81,15 @@
     {
       "title": "Revealed during the use",
       "paragraphs": [
-        "Each reveal made under this use, oldest first, with its time to the second: Patient-marked answer followed by the field's label, or Person-level key followed by the link's record type, both as they stand now, never the value or the key. A patient-marked answer or a person-level key that can no longer be found reads A patient-marked answer or A person-level key. The count beside the heading is how many there are. When there are none: Nothing has been revealed under this use.",
+        "Shown for a use of the patient information. Each reveal made under this use, oldest first, with its time to the second: Patient-marked answer followed by the field's label, or Person-level key followed by the link's record type, both as they stand now, never the value or the key. A patient-marked answer or a person-level key that can no longer be found reads A patient-marked answer or A person-level key. The count beside the heading is how many there are. When there are none: Nothing has been revealed under this use.",
         "The list is read from the change history: the reveal events that name this use. Each reveal also left an access record, which supervisors read on the ticket's Who opened it page."
+      ]
+    },
+    {
+      "title": "Opened during the use",
+      "paragraphs": [
+        "Shown instead of Revealed during the use for a use that opened a restricted ticket. Each read the person made on the ticket under this use, oldest first, with its time to the second: Opened the ticket; Downloaded a file, followed by the file's download name (the ticket number and the file's number); Shown a patient-marked answer, followed by the field's label; or Shown a person-level key, followed by the link's number. Never what was shown. The count beside the heading is how many there are. When there are none: Nothing has been opened under this use.",
+        "The list is read from the access records of that person and that ticket that name this use, named as on the ticket's Who opened it page. A reveal made there under a separate use of emergency access to the ticket's patient information is listed here as a read, and on that other use's page as a reveal."
       ]
     },
     {
@@ -139,7 +146,7 @@
       "title": "Who can use this page",
       "paragraphs": [
         "Staff with a laboratory role who hold the capability Can review access and audit records, as for the rest of Access review. Everyone else is refused. A number that names no use shows Not found.",
-        "Each time the page is shown is recorded under Workspace use in Audit review, with the source Access review: emergency access and how many reveals were listed. If the record cannot be written, nothing is shown."
+        "Each time the page is shown is recorded under Workspace use in Audit review, with the source Access review: emergency access and how many reveals, or reads for a use that opened a restricted ticket, were listed. If the record cannot be written, nothing is shown."
       ]
     }
   ],
@@ -153,6 +160,9 @@
     "desk/emergency.py",
     "desk/models.py",
     "desk/migrations/0008_emergency_access.py",
-    "desk/tests/test_emergency_access.py"
+    "desk/tests/test_emergency_access.py",
+    "core/access.py",
+    "desk/opened.py",
+    "desk/tests/test_emergency_restricted.py"
   ]
 }

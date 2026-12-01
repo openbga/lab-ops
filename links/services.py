@@ -572,11 +572,15 @@ def update_link(
 
 @acting_change
 def reveal_person_key(*, actor, attachment_id):
-    """The full key of a person-level link on a request the actor may read, for an actor holding
-    the capability or with emergency access in force on that request (desk.emergency). Audited;
+    """The full key of a person-level link on a request the actor may open (one it may read, or a
+    restricted ticket it opened with emergency access), for an actor holding the capability or
+    with emergency access in force on that request's patient information (desk.emergency). Audited;
     the event names the link and the request, never the key, and the emergency access use when one
-    gave it (`emergency`)."""
-    from desk.emergency import emergency_marker, is_eligible, patient_grant
+    gave it (`emergency`). The link's `emergency_opening` is the use by which the actor opened a
+    restricted ticket, when that is how it may open it, taken from the same decision as the access
+    (desk.emergency.open_grant), for the reveal's access record."""
+    from desk.emergency import emergency_marker, is_eligible, open_grant, opening_of, patient_grant
+    from desk.models import ServiceRequest
 
     require_staff(actor)
     actor = _reread(actor)  # the account as held (accounts.acting), not the request's copy
@@ -589,7 +593,10 @@ def reveal_person_key(*, actor, attachment_id):
         or attachment.removed_at is not None  # a removed person link is no longer revealable
     ):
         raise LinkAttachment.DoesNotExist
-    staff_requests(actor).get(pk=attachment.request_id)
+    # A reveal only reads: also on a restricted ticket opened by emergency access.
+    opened = open_grant(actor, attachment.request_id)
+    if opened is None:
+        raise ServiceRequest.DoesNotExist("No such ticket.")
     grant = patient_grant(actor, attachment.request_id)
     if grant is None:
         require_capability(actor, CAPABILITY)  # refused: neither it nor emergency access here
@@ -603,7 +610,9 @@ def reveal_person_key(*, actor, attachment_id):
             **emergency_marker(grant),
         },
     )
-    return attachment.link
+    link = attachment.link
+    link.emergency_opening = opening_of(opened)
+    return link
 
 
 # Searches (L3, L5) -------------------------------------------------------------------------

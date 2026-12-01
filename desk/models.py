@@ -422,9 +422,11 @@ EMERGENCY_PREFIX = "EA-"
 
 
 class EmergencyKind(models.TextChoices):
-    """What an emergency access use gives on its ticket."""
+    """What an emergency access use gives on its ticket: its patient information, or opening it
+    when it is a restricted ticket the person cannot otherwise open."""
 
     PATIENT_INFORMATION = "patient_information", "Patient information on the ticket"
+    RESTRICTED_TICKET = "restricted_ticket", "Opening the restricted ticket"
 
 
 class EmergencyReason(models.TextChoices):
@@ -445,10 +447,11 @@ class EmergencyOutcome(models.TextChoices):
 class EmergencyAccess(models.Model):
     """One use of emergency access (desk.emergency): a person without the usual grant gave a reason
     and, from `started_at` until `ends_at` (by the database's clock), may reveal the patient
-    information on one ticket. Who it was, by name, username and roles, is kept as it stood when
-    they started. Written once: the database refuses to change or delete a row (migration 0008),
-    and a review is a row of its own (EmergencyReview). reset_demo empties the table with TRUNCATE,
-    which row triggers do not see."""
+    information on one ticket, or open one restricted ticket (`kind`). Who it was, by name,
+    username and roles, is kept as it stood when they started. Written once: the database refuses
+    to change or delete a row (migration 0008), and a review is a row of its own
+    (EmergencyReview). reset_demo empties the table with TRUNCATE, which row triggers do not
+    see."""
 
     id = models.BigAutoField(primary_key=True)
     # By id, as for the access records: a record outlives what it names.

@@ -87,7 +87,10 @@ as one, so after a zone change an unedited day sent with an emptied shown day is
 the new zone.
 
 Use the same scoped query in lists, pages, lookups, counts and actions. Staff ticket
-queries start with `staff_requests`. Portal queries start with `portal_requests`, which combines
+queries start with `staff_requests`. A ticket's own page and what it shows (its files, form
+details, links and the reveals of its patient information) start from `openable_requests`, which
+adds each restricted ticket the account opened with emergency access; every list, search, count,
+timeline, notice and change stays on `staff_requests`. Portal queries start with `portal_requests`, which combines
 organization, site grants, the originating account and the ticket's restriction. Client-visible
 conversation is defined in `desk/visibility.py`. Checking the ticket URL alone is insufficient
 for a file download. It must also pass the visibility rules for the entry and file.
@@ -141,8 +144,10 @@ keeps it in `process_view`, so a page that signs the browser out while it is dra
 recorded for it; by id, no database constraint, as for the sign-in history), the capacity
 (laboratory or client; an account's kind never changes), the kind of read,
 the ticket's id, the file, answer or person-level link read (`object_type`, `object_id`, checked
-against the kind by a constraint) and the request ID that `core.request_logging` generates, never
-what was shown. The views call `access.note` once access is decided and what they show is read:
+against the kind by a constraint), the request ID that `core.request_logging` generates and, for a
+read of a restricted ticket a staff account opened with emergency access, that use
+(`emergency_use_id`, by id; a constraint allows it only on a laboratory record), never what was
+shown. The views call `access.note` once access is decided and what they show is read:
 the staff and portal ticket pages (also when drawn again after a refused entry or reply), the audit
 history, Who opened it (`desk.views.request_access`, `desk.opened`, whose pager draws every page as
 of the newest record when the first was drawn, so new records never move a row to the next page),
@@ -377,15 +382,16 @@ page's save; the account page, portal access and every removal take the gate.
 
 ## Emergency access
 
-`desk.emergency` gives a staff account without `view_patient_information` what that capability gives
-on one ticket, for `MINUTES` (60, fixed in this release, not a setting): reveals of the ticket's
-patient-marked answers and person-level key, one at a time. It is for an active staff account with a
+`desk.emergency` gives, for `MINUTES` (60, fixed in this release, not a setting), one of two things
+on one ticket: to a staff account without `view_patient_information`, what that capability gives
+there (reveals of the ticket's patient-marked answers and person-level key, one at a time); or, to
+an account that cannot read a restricted ticket, opening it read-only (below). It is for an active staff account with a
 laboratory role that holds `use_emergency_access` (`accounts.roles.EMERGENCY_CAPABILITY`,
 `is_eligible`); accounts migration 0013 declares the permission and gives it to nobody, and
 reversing it deletes the permission with its grants. `desk.models.EmergencyAccess` is one use: the
 account by id without a database constraint (as for access records), its name, username and roles
 (`audit_review.reviews.roles_label`) as they stood, the ticket (`PROTECT`), the kind
-(`EmergencyKind`, only `patient_information` in this release), the reason as a code
+(`EmergencyKind`: `patient_information` or `restricted_ticket`), the reason as a code
 (`EmergencyReason`), the explanation (at most 1,000 characters), `started_at`, `ends_at` and the
 request ID. `EmergencyReview` is its review, keyed by the use: the reviewer by id and as they stood,
 the outcome (`EmergencyOutcome`), the note (at most 2,000 characters) and `reviewed_at`. Check
@@ -398,7 +404,7 @@ insert, and every check reads the use in the statement that compares `ends_at` w
 `transaction_timestamp()`. `patient_grant(user, ticket_id)` is the one decision: `BY_CAPABILITY`
 when `request_forms.selectors.may_see_patient_information` holds, otherwise the account's latest use
 in force on the ticket (`in_force`) while `is_eligible` holds, otherwise None; the caller has
-decided that the account may read the ticket. `revealable_value` (with `reveal_value`),
+decided that the account may open the ticket (`openable_requests`). `revealable_value` (with `reveal_value`),
 `staff_values`, the Form details page's earlier values, `links.services.reveal_person_key`,
 `links.views._attachment_for(reveal=True)` and the Links section (`links.templatetags.record_links`)
 ask it; under a use the Links section shows a current person-level row's masked label as text and
@@ -419,15 +425,15 @@ ticket and a current person-level link or a current patient-marked answer with a
 ticket shows (a cleared answer shows nothing; `has_hidden_patient_information`).
 
 `desk.emergency_views.request_emergency` (`desk:request-emergency`, a form dialog surface) draws its
-page in one reading (`one_reading`, `reading_account`): 404 for a ticket `staff_requests` does not
+page in one reading (`one_reading`, `reading_account`): 404 for a ticket `openable_requests` does not
 return, 403 for an account `is_eligible` refuses, and no form for an account with the capability, a
 use in force or a ticket with nothing hidden from it (`nothing_hidden`, Nothing to reveal).
 `EmergencyAccessForm` mixes in `ConfirmIdentity`. A POST decides access before the form is built:
-the ticket (`_request_or_404`, 404) and `is_eligible` (403), so a refused request checks no
+the ticket (`_openable_or_404`, 404) and `is_eligible` (403), so a refused request checks no
 password; `start` then decides again under its locks. `start` holds the acting account, then takes
 `START_LOCK`, the advisory lock `pg_advisory_xact_lock(19570, id)` keyed by the account (its id
 modulo 2^31 - 1), so two starts by one person take turns; then it reads the account again
-(`desk.services.current_staff`), checks the capability and the ticket through `staff_requests`,
+(`desk.services.current_staff`), checks the capability and the ticket through `openable_requests`,
 refuses an account holding `view_patient_information`, one with a use already in force on the ticket
 (`AlreadyInForce`, which the view answers with a redirect to the ticket) and a ticket with no
 patient information hidden from it (`NOTHING_HIDDEN`, from `has_hidden_patient_information`), and
@@ -479,9 +485,48 @@ Desk migration 0008 adds the two tables and their triggers: `emergency_access_im
 `emergency_review_immutable` refuse `UPDATE` and `DELETE` with core's `prevent_record_mutation`, and
 `emergency_review_allowed` refuses a review whose reviewer is the person who used the access or
 whose use has not ended by `transaction_timestamp()`. Reversing it is refused once a use is
-recorded; `reset_demo`'s `TRUNCATE` is not seen by the row triggers. Not built: opening a ticket
-that `staff_requests` does not return (a restricted ticket) by emergency access, the remaining part
-of the roadmap item.
+recorded; `reset_demo`'s `TRUNCATE` is not seen by the row triggers. Desk migration 0009 widens the
+kind's check constraint to both kinds.
+
+Opening a restricted ticket is a use of kind `restricted_ticket`. `openable_requests(user)` is
+`staff_requests` plus `opened_ticket_ids(user)`: the tickets of the account's uses of that kind that have started and whose
+`ends_at` has not passed by `transaction_timestamp()`, with `is_eligible` decided inside the same
+subquery, read in the statement that decides, so removing the capability or the role, or deactivating the account,
+stops it at once and giving them back before the end gives it again. Only the ticket's page
+(`desk.views._openable_or_404`), its downloads (`attachments.services.readable_attachment`), the
+form details it shows (`request_forms.selectors.staff_values`), the reveals
+(`revealable`, `links.services.reveal_person_key`, `links.views._attachment_for(reveal=True)`) and
+the patient-information start page read through it; the action routes, the Form details page, the
+link pages, the complaint forms, the audit history and Who opened it keep `staff_requests`, so they
+answer 404. A caller that records the read takes the use for `access.note(emergency_use=...)` from
+the same reading as its access decision (`opening`, `open_grant`), so a record names the use exactly
+when the use let the account in; an account that joins the team meanwhile reads it the usual way and
+its records name none. The page drawn for a use (`ticket_state`'s `opened`, the template's `read_only`) draws no
+action, composer, Edit form details, link action or link to a link page (`record_links`'
+`can_change` and `link_pages`) and no complaint action, and shows the banner; patient information
+stays on `patient_grant`, so a use of the other kind can be started on the opened ticket and its
+reveal events name that use while their access records name the opening. `desk.opened` gives such a
+row the use's number beside its capacity: Who opened it draws it under the capacity, and the Audit
+review workspace's Access records list and export read `Laboratory staff, emergency access
+EA-000012`.
+
+`desk.emergency_views.request_emergency_open` (`desk:request-emergency-open`, a form dialog surface)
+is reached from Find, which, for a number the account cannot open, offers it only when
+`may_offer_opening` holds (an eligible account, a ticket that exists); to anyone else a ticket it
+cannot open answers 404 there, as everywhere, and one it can read without the capability 403
+(`_open_access`). The page shows the ticket's number and team only, Not needed when the account can
+open it already and the end of a use in force; a POST decides access before the form is built, then
+`start(kind=RESTRICTED_TICKET)` decides again under the same locks: an eligible account
+(`view_patient_information` does not matter), a ticket that exists and that `staff_requests` does not
+return (`OPEN_NOT_NEEDED` otherwise) and no use of that kind in force on it (`AlreadyInForce`). The
+notices are those of the other kind with the event `emergency_ticket` (`PHRASES["emergency_ticket"]`;
+the Scheduled jobs page's label Emergency access used to open a restricted ticket).
+`audit_review.emergency.activity(use)` gives a use's page its reveals for the other kind and, for this
+one, `opened(use)`: the access records naming the use, of its person and ticket, described by
+`desk.opened.describe`. Core migration 0011 adds `AccessRecord.emergency_use_id` (nullable, no
+database constraint to the use, as for the account), the check constraint
+`access_record_emergency_staff` (null or a laboratory record) and a partial index on it with
+`occurred_at`.
 [Emergency access](../desk/emergency.py)
 
 ## Security settings

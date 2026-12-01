@@ -11,9 +11,12 @@ a change event (`emergency_access.reviewed`, with the outcome, never the note) i
 The database refuses a review by the person who used it or of a use still in force (desk migration
 0008).
 
-The reveals a use gave are read from the change history: the events of revealing a patient-marked
-answer or a person-level key that name the use (`emergency` in `after`), described by the field's
-label or the link's record type as they stand now, never by a value.
+The reveals a use of the patient information gave are read from the change history: the events of
+revealing a patient-marked answer or a person-level key that name the use (`emergency` in `after`),
+described by the field's label or the link's record type as they stand now, never by a value. What
+a person read on a restricted ticket opened by a use is read from the access records that name the
+use (core.models.AccessRecord.emergency_use_id), described as the ticket's Who opened it page
+describes them (desk.opened), never by what was shown.
 """
 
 from django.core.exceptions import PermissionDenied, ValidationError
@@ -21,8 +24,8 @@ from django.db.models import BooleanField, Case, Exists, OuterRef, Value, When
 
 from accounts.acting import acting_change
 from accounts.grant_ends import TransactionTime
-from core.models import AuditEvent
-from desk.models import EmergencyAccess, EmergencyOutcome, EmergencyReview
+from core.models import AccessRecord, AuditEvent
+from desk.models import EmergencyAccess, EmergencyKind, EmergencyOutcome, EmergencyReview
 
 from .permissions import may_review
 
@@ -119,6 +122,33 @@ def reveals(use):
             what = f"Person-level key: {label}" if label else "A person-level key"
         rows.append((event.occurred_at, what))
     return rows
+
+
+def opened(use):
+    """[(time, description)] of what the person read under `use`, a use that opened a restricted
+    ticket, oldest first: the access records that name it, of its person and its ticket, each
+    described by what was read and, for a file, an answer or a person-level key, which one as Who
+    opened it names it (desk.opened.describe), never by what was shown. Empty for a use of the
+    patient information (`reveals`)."""
+    from desk.opened import describe
+
+    if use.kind != EmergencyKind.RESTRICTED_TICKET:
+        return []
+    records = list(
+        AccessRecord.objects.filter(
+            emergency_use_id=use.pk, account_id=use.user_id, ticket_id=use.ticket_id
+        ).order_by("occurred_at", "pk")
+    )
+    return [
+        (row.occurred_at, f"{row.what}: {row.detail}" if row.detail else row.what)
+        for row in describe(records)
+    ]
+
+
+def activity(use):
+    """What the use gave, oldest first, as (time, description) pairs: the reveals for a use of the
+    patient information, what was read for a use that opened a restricted ticket."""
+    return opened(use) if use.kind == EmergencyKind.RESTRICTED_TICKET else reveals(use)
 
 
 # Recording a review ------------------------------------------------------------------------

@@ -15,8 +15,9 @@ answers without the page.
 Each record holds the account that made the request (as signed in when its view was called), the
 capacity it read in (laboratory staff or client portal; an account's kind never changes), what was
 read (the kind, the ticket and, for a file, an answer or a person-level link, which one), the
-request ID (core.request_logging) and the time by the database's clock. Never what was shown: no
-subject, text, file name, value or key, and nothing about the record is logged.
+request ID (core.request_logging), the time by the database's clock and, when a staff account read
+a restricted ticket it opened by emergency access, that use (desk.emergency.opening). Never what
+was shown: no subject, text, file name, value or key, and nothing about the record is logged.
 
 A view, or a template tag drawing part of a page, calls `note` once access has been decided and
 what it shows has been read, so a refusal (404, 403) or a redirect to confirm it is you first
@@ -76,12 +77,14 @@ def capacity_of(account):
     return AccessCapacity.CLIENT if account.client_id is not None else AccessCapacity.LABORATORY
 
 
-def note(request, kind, *, ticket_id, target=None, account=None):
+def note(request, kind, *, ticket_id, target=None, account=None, emergency_use=None):
     """Note that the request read `kind` of ticket `ticket_id` (for a file, an answer or a
     person-level link, `target`: the Attachment, FieldValue or LinkAttachment). The record names
     the account that made the request (ACCOUNT), or `account` where a caller without the
-    middleware gives one. Written with the answer the view returns (see the module's docstring).
-    The same read noted twice in one request is recorded once."""
+    middleware gives one, and `emergency_use`, the id of the use of emergency access by which a
+    staff account opened a restricted ticket (desk.emergency.opening), when it read that way.
+    Written with the answer the view returns (see the module's docstring). The same read noted
+    twice in one request is recorded once."""
     if kind not in AccessKind.values:
         raise ValueError(f"Unknown access kind {kind!r}.")
     # The account captured when the view was called wins; `account` only stands in for it where
@@ -102,6 +105,7 @@ def note(request, kind, *, ticket_id, target=None, account=None):
         object_type=object_type,
         object_id=str(object_id) if object_type else "",
         request_ref=getattr(request, "request_id", "") or "",
+        emergency_use_id=emergency_use,
     )
 
 

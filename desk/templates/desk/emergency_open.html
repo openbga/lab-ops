@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% load ui %}
+{% comment %}
+Open a restricted ticket with emergency access (desk.emergency_views.request_emergency_open): what
+it gives and what follows, then why (a reason and the person's own words) and Confirm it is you. A
+form in the shared form dialog (core.form_surfaces), a full page without script. Reached from Find
+by the ticket's number, only by staff who may use emergency access; anyone else gets 404 for a
+ticket they cannot open (403 for one they can read). It shows the ticket's number and team and
+nothing else of it. Context: number, team, form (desk.forms.EmergencyAccessForm, or None when the
+person can open the ticket already), readable (they read it the usual way), use (their use in force
+on it, or None), minutes, ticket_url, cancel_url, crumbs.
+{% endcomment %}
+{% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
+{% block page_intro %}<p class="vr-page-intro">For an emergency when nobody who can open this restricted ticket is available.</p>{% endblock %}
+{% block content %}
+{% if readable %}
+{% notice tone="info" label="Not needed" %}You can open {{ number }} without emergency access.{% endnotice %}
+<p><a class="btn btn-primary" href="{{ ticket_url }}">Go to {{ number }}</a></p>
+{% elif use %}
+{% notice tone="warning" label="Emergency access" %}Your emergency access to {{ number }} is in force until <time datetime="{{ use.ends_at|date:'c' }}">{{ use.ends_at|date:"H:i" }}</time>.{% endnotice %}
+<p><a class="btn btn-primary" href="{{ ticket_url }}">Go to {{ number }}</a></p>
+{% elif form %}
+{% form_page form=form cancel_url=cancel_url submit_label="Open with emergency access" note="Starting it is recorded, with your reason." %}
+  <div class="vr-form-note mb-4">
+    <p>{{ number }} is in a restricted category: members of its team, {{ team }}, and supervisors open it. For the next {{ minutes }} minutes you can read it as they do: its conversation, details, form details, links and files. You cannot change it, and it does not appear in your lists or searches.</p>
+    <ul class="mb-0">
+      <li>Each time you open it or download one of its files, the record names this use.</li>
+      <li>Its patient information, if it holds any, stays hidden unless you can view patient information; where some is hidden from you, the ticket offers emergency access to it as well.</li>
+      <li>Supervisors and reviewers are sent an email notice at once, where the laboratory sends email.</li>
+      <li>This use waits under Access review until someone other than you reviews it.</li>
+    </ul>
+  </div>
+  {% form_sections form=form %}
+{% endform_page %}
+{% endif %}
+{% endblock %}

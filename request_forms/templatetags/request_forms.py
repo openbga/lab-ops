@@ -67,7 +67,12 @@ def request_form_details(context, service_request, embedded=False):
     if user is None or not user.is_authenticated or service_request is None:
         return {"details": None}
     staff = not is_portal_account(user)
-    details = (staff_values if staff else client_values)(service_request, user)
+    # The staff ticket page also draws a restricted ticket opened with emergency access, read-only.
+    details = (
+        staff_values(service_request, user, opened=True)
+        if staff
+        else client_values(service_request, user)
+    )
     if details is not None and not staff:
         # Each patient-marked answer a portal account is shown is recorded (core.access). Staff
         # are never shown one here: they reveal it, which records it (request_views.reveal_value).

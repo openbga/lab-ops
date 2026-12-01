@@ -872,9 +872,10 @@ def test_storage_0009_upgrade_overlapping_old_writer_and_reverse():
             object_id="1",
             request_ref="1" * 32,
         )
-        AccessRecord.objects.create(
-            account=actor, capacity="laboratory", kind="ticket", ticket_id=1
-        )
+        # As 0009 left the table (later migrations add columns).
+        executor.loader.project_state(migration).apps.get_model(
+            "core", "AccessRecord"
+        ).objects.create(account_id=actor.pk, capacity="laboratory", kind="ticket", ticket_id=1)
 
         MigrationExecutor(connection).migrate(previous)
         assert AccessRecord._meta.db_table not in connection.introspection.table_names()

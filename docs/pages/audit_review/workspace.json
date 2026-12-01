@@ -107,7 +107,7 @@
         },
         {
           "label": "Capacity",
-          "description": "On Access records: Laboratory staff or Client portal."
+          "description": "On Access records: Laboratory staff or Client portal. A read of a restricted ticket that a staff member opened with emergency access adds the use, as Laboratory staff, emergency access EA-000012."
         },
         {
           "label": "Ticket",

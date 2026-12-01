@@ -192,18 +192,27 @@ def _client_visible(row):
     return row.audience in CLIENT_SEES and row.field.audience in CLIENT_SEES
 
 
-def staff_values(service_request, user, *, defn=None, current=None):
+def staff_values(service_request, user, *, defn=None, current=None, opened=False):
     """What staff see of a request's form, or None. The caller has already authorized the
-    request; this checks again through desk.selectors.staff_requests. A page that captures
-    values passes the reading it is drawn from: `defn` (its definition) and `current` (its
-    current value rows, by field id), so what it says is missing describes the fields it shows."""
-    from desk.selectors import staff_requests
+    request; this checks again through desk.selectors.staff_requests, or, with `opened` (the
+    ticket page's Form details panel, which only reads), desk.selectors.openable_requests, so a
+    restricted ticket the person opened with emergency access is shown too, without Edit form
+    details. Every other caller, the correction page among them, keeps the usual scope. A page
+    that captures values passes the reading it is drawn from: `defn` (its definition) and
+    `current` (its current value rows, by field id), so what it says is missing describes the
+    fields it shows."""
+    from desk.emergency import opening
+    from desk.selectors import openable_requests, staff_requests
 
     if is_portal_account(user) or not has_role(user, *ROLES):
         return None
     filled = _filled(service_request)
-    if filled is None or not staff_requests(user).filter(pk=service_request.pk).exists():
+    scope = openable_requests(user) if opened else staff_requests(user)
+    if filled is None or not scope.filter(pk=service_request.pk).exists():
         return None
+    # Opened by emergency access: only read, so no Edit form details (whose page reads the tickets
+    # the person may read).
+    opened = opened and opening(user, service_request.pk) is not None
     # The capability, or emergency access in force on this ticket (desk.emergency).
     sees_patient = sees_patient_information(user, service_request.pk)
     values = current if current is not None else current_values(filled)
@@ -254,7 +263,7 @@ def staff_values(service_request, user, *, defn=None, current=None):
         rows=rows,
         missing=missing,
         # A closed request's form values are frozen, as its links are.
-        can_edit=not _closed(service_request),
+        can_edit=not _closed(service_request) and not opened,
     )
 
 
@@ -385,18 +394,21 @@ def repeat_from(template, user, number, defn=None):
 
 def revealable_value(user, value_id):
     """The current patient-information value row `value_id` on a request this staff account may
-    read, for an audited reveal; None when it is not one (another request, not patient
-    information, superseded, cleared (a value the ticket does not show), neither the capability
-    nor emergency access there). `revealable` also says what lets the account see it."""
+    open (desk.selectors.openable_requests), for an audited reveal; None when it is not one
+    (another request, not patient information, superseded, cleared (a value the ticket does not
+    show), neither the capability nor emergency access there). `revealable` also says what lets
+    the account see it."""
     return revealable(user, value_id)[0]
 
 
 def revealable(user, value_id):
     """(row, grant): `revealable_value`'s row and what lets this account see the patient
     information on its request (desk.emergency.patient_grant: the capability, or emergency access
-    in force there); (None, None) when the row is not revealable to it."""
-    from desk.emergency import patient_grant
-    from desk.selectors import staff_requests
+    in force there); (None, None) when the row is not revealable to it. The row's
+    `emergency_opening` is the use by which the account opened its restricted ticket, when that
+    is how it may open it, taken from the same decision as the access (desk.emergency.open_grant),
+    for the reveal's access record."""
+    from desk.emergency import open_grant, opening_of, patient_grant
 
     row = (
         FieldValue.objects.filter(pk=value_id, superseded_at__isnull=True)
@@ -406,11 +418,14 @@ def revealable(user, value_id):
     # Only an answer the ticket shows (staff_values): a cleared one has nothing to reveal.
     if row is None or not _patient(row) or not kinds.display(row.kind, row.value):
         return None, None
-    if not staff_requests(user).filter(pk=row.filled_form.request_id).exists():
+    # A reveal only reads: also on a restricted ticket opened by emergency access.
+    opened = open_grant(user, row.filled_form.request_id)
+    if opened is None:
         return None, None
     grant = patient_grant(user, row.filled_form.request_id)
     if grant is None:
         return None, None
+    row.emergency_opening = opening_of(opened)
     return row, grant
 
 

@@ -36,6 +36,7 @@ FORM_SURFACES = {
     "desk:complaint-record": "lg",
     "desk:complaint-review": "lg",
     "desk:request-emergency": "lg",
+    "desk:request-emergency-open": "lg",
     "desk:entry-withdraw": "lg",
     "desk:view-create": "lg",
     "desk:view-edit": "lg",

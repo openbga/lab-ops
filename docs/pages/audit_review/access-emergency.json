@@ -4,8 +4,8 @@
     "access_review:emergency"
   ],
   "title": "Access review: emergency access",
-  "purpose": "See each use of emergency access, who used it, on which ticket and why, and which uses wait for a review. For holders of the review capability only.",
-  "summary": "Every use of emergency access, newest first: who used it, on which ticket, why, when it started, and whether it is in force, waiting for review or reviewed.",
+  "purpose": "See each use of emergency access, who used it, on which ticket, what it gave and why, and which uses wait for a review. For holders of the review capability only.",
+  "summary": "Every use of emergency access, newest first: who used it, on which ticket and what it gave, why, when it started, and whether it is in force, waiting for review or reviewed.",
   "tasks": [
     {
       "title": "Find the uses that wait for a review",
@@ -37,7 +37,7 @@
     {
       "title": "The Emergency access tab",
       "paragraphs": [
-        "The fourth tab of Access review, after Accounts, Unused accounts and Reviews. A use of emergency access is one start by a member of staff who holds Can use emergency access and cannot view patient information: for 60 minutes from its start they could reveal the patient-marked answers and the person-level key of one ticket they may read. Each use waits here until someone other than the person who used it records a review on its page.",
+        "The fourth tab of Access review, after Accounts, Unused accounts and Reviews. A use of emergency access is one start by a member of staff who holds Can use emergency access, for one ticket, for 60 minutes from its start. It gave one of two things: the patient information on the ticket (its patient-marked answers and person-level key, revealed one at a time) to someone who cannot view patient information, or opening the restricted ticket, read-only, to someone who could not otherwise open it. Each use waits here until someone other than the person who used it records a review on its page.",
         "Nothing on this tab changes an account or a ticket. To take emergency access away from someone, a superuser removes Can use emergency access on the account's page in the admin console, which also stops at once what a use in force gives; the use is still listed as In force until its end."
       ]
     },
@@ -62,7 +62,7 @@
         },
         {
           "label": "Ticket",
-          "description": "The ticket's number, as text. Open the use to reach the ticket, when you may read it."
+          "description": "The ticket's number, as text, with what the use gave below it: Patient information on the ticket, or Opening the restricted ticket. Open the use to reach the ticket, when you may read it."
         },
         {
           "label": "Reason",
@@ -126,6 +126,8 @@
     "core/templatetags/navigation.py",
     "desk/emergency.py",
     "desk/models.py",
-    "desk/tests/test_emergency_access.py"
+    "desk/tests/test_emergency_access.py",
+    "desk/migrations/0009_emergency_restricted_ticket.py",
+    "desk/tests/test_emergency_restricted.py"
   ]
 }

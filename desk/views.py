@@ -2,7 +2,10 @@
 request page with its composer and action forms, and the request's audit history.
 
 Every read starts from desk.selectors.staff_requests (or desk.lists, which does), so a request
-the user may not read answers 404 on every route. Every change goes through desk.services.
+the user may not read answers 404 on every route. The ticket's page alone starts from
+openable_requests, which adds a restricted ticket the user opened with emergency access
+(desk.emergency): drawn then with nothing to change, and every action route still answers 404.
+Every change goes through desk.services.
 """
 
 from urllib.parse import parse_qsl, urlencode
@@ -75,7 +78,7 @@ from .lists import (
 )
 from .models import ComplaintReview, EntryKind, RequestEntry, SavedView, ServiceRequest, Status
 from .permissions import is_supervisor
-from .selectors import portal_audience, staff_requests
+from .selectors import openable_requests, portal_audience, staff_requests
 from .timeline import audit_changes, describe
 
 NEIGHBOUR_WINDOW = 2000  # requests of the list scanned for previous and next
@@ -93,6 +96,21 @@ def _request_or_404(user, pk):
     try:
         return (
             staff_requests(user)
+            .select_related(
+                "client", "site", "contact", "category__parent", "team", "assignee", "created_by"
+            )
+            .get(pk=pk)
+        )
+    except ServiceRequest.DoesNotExist:
+        raise Http404("No such ticket.") from None
+
+
+def _openable_or_404(user, pk):
+    """The ticket `user` may open on its own page (desk.selectors.openable_requests: one it may
+    read, or a restricted ticket it opened with emergency access), or 404."""
+    try:
+        return (
+            openable_requests(user)
             .select_related(
                 "client", "site", "contact", "category__parent", "team", "assignee", "created_by"
             )
@@ -427,6 +445,7 @@ def request_find(request):
     errors = [f"Use at most {FIND_LIMIT} characters."] if len(typed) > FIND_LIMIT else []
     visible = staff_requests(user)
     results, identifier_ids, organizations = [], [], []
+    restricted = None  # a restricted ticket by its number, offered to open by emergency access
     if term and not errors:
         organizations = Client.objects.filter(
             Q(name__icontains=term)
@@ -436,8 +455,11 @@ def request_find(request):
             | Q(city__icontains=term)
         ).order_by("-is_active", "name")[:20]
         number = _number(term)
-        if number is not None and visible.filter(pk=number).exists():
+        # A number opens the ticket, a restricted one opened by emergency access included.
+        if number is not None and openable_requests(user).filter(pk=number).exists():
             return redirect("desk:request-detail", pk=number)
+        if number is not None and emergency.may_offer_opening(user, number):
+            restricted = ServiceRequest.objects.only("pk", "number").get(pk=number)
         identifier_ids = [
             pk for pk in request_ids_for_identifier(user, term) if visible.filter(pk=pk).exists()
         ]
@@ -459,6 +481,8 @@ def request_find(request):
             "results": results,
             "identifier_ids": set(identifier_ids),
             "organizations": organizations,
+            "restricted": restricted,
+            "minutes": emergency.MINUTES,
         },
     )
 
@@ -756,10 +780,13 @@ def _detail_context(request, request_obj, composer=None):
         # back and the form's keep marker does not name it (accounts.kept).
         composer.fields.pop("new_status", None)
     supervisor = is_supervisor(user)
+    # Emergency access in force for this reader, or offered (desk.emergency). A restricted ticket
+    # opened by emergency access is drawn with nothing to change (`read_only`).
+    emergency_state = emergency.ticket_state(user, request_obj)
     return {
         **_nonconformance_context(request, request_obj),
-        # Emergency access in force for this reader, or offered (desk.emergency).
-        "emergency": emergency.ticket_state(user, request_obj),
+        "emergency": emergency_state,
+        "read_only": emergency_state["opened"] is not None,
         "page_title": f"{request_obj.number} {request_obj.subject}",
         "req": request_obj,
         "entries": entries,
@@ -825,11 +852,19 @@ def request_detail(request, pk):
     # One reading for the access check and the whole page, drawing included: every form on it
     # carries the revision of the timeline, details and links it shows, so a change committed
     # while the page is drawn is either shown with its revision or not at all.
+    # A restricted ticket the reader opened with emergency access is drawn too, with nothing to
+    # change, and its access record names the use (desk.emergency.opening).
     with one_reading():
-        request_obj = _request_or_404(reading_account(request), pk)
+        request_obj = _openable_or_404(reading_account(request), pk)
         context = _detail_context(request, request_obj)
         response = render(request, "desk/request_detail.html", context)
-        access.note(request, AccessKind.TICKET, ticket_id=request_obj.pk)
+        opened = context["emergency"]["opened"]
+        access.note(
+            request,
+            AccessKind.TICKET,
+            ticket_id=request_obj.pk,
+            emergency_use=opened.pk if opened is not None else None,
+        )
     # Never kept by a shared cache. accounts.sessions also marks it no-store, as every answer to
     # a signed-in session; a browser that restores it from its history anyway shows a revealed
     # key masked again (static/js/app.js, e2e/test_links_journey.py).

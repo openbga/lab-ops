@@ -41,14 +41,15 @@
       "paragraphs": [
         "Emergency access is for staff who cannot view patient information and need it on one ticket when nobody who can is available. A use starts when you select Start emergency access and lasts 60 minutes from then, by the database's clock. The 60 minutes are fixed in this release; no setting changes them.",
         "While the use is in force you can reveal the ticket's patient-marked answers (Reveal under Form details) and its person-level key (Reveal key under Links), one at a time, as staff with Can view patient information do. Each reveal is recorded in the same way as theirs: a change event, which also names the use, and an access record on the ticket's Who opened it page. Where the laboratory asks for it, the first reveal in a session sends you to confirm it is you first.",
-        "It gives nothing else. Other tickets stay as they were. You cannot search by patient key, open a person-level link's page, fill in or correct patient-information fields, or add, edit or remove a person-level link. Emergency access does not open a ticket you cannot read.",
+        "It gives nothing else. Other tickets stay as they were. You cannot search by patient key, open a person-level link's page, fill in or correct patient-information fields, or add, edit or remove a person-level link. To read a restricted ticket you cannot open, use Open with emergency access on Find instead: a separate use, described in that page's help.",
+        "You can also start it on a restricted ticket you opened with emergency access, while that use is in force. Your reveals' change events then name this use, and their access records name the use that opened the ticket. Once that opening ends, the ticket and its reveals answer Not found, even while this use is in force.",
         "While your account lacks Can use emergency access or a laboratory role, or is deactivated, the use gives nothing, even before its end. A reveal sent after the end, even from a page drawn before it, is refused as Not found. If you are given Can view patient information meanwhile, you reveal with that instead, and those reveals do not name the use."
       ]
     },
     {
       "title": "Fields and actions",
       "paragraphs": [
-        "Opens from Use emergency access on the ticket, as a dialog or a full page. The text above the form says what the use gives and what follows."
+        "Opens from Use emergency access on the ticket, as a dialog or a full page, also on a restricted ticket you opened with emergency access. The text above the form says what the use gives and what follows."
       ],
       "items": [
         {
@@ -81,7 +82,7 @@
         },
         {
           "label": "Emergency access",
-          "description": "Shown instead of the form while your use on this ticket is in force, with the time it ends. A form opened earlier and sent now starts nothing: you return to the ticket with Your emergency access to this ticket is already in force until the time it ends."
+          "description": "Shown instead of the form while your use on this ticket is in force, with the time it ends. A form opened earlier and sent now starts nothing: you return to the ticket with Your emergency access to this ticket is already in force until the time it ends, unless you can now view patient information, when the page shows Not needed instead."
         }
       ]
     },
@@ -96,7 +97,7 @@
       "title": "Who can use this page",
       "paragraphs": [
         "Staff with a laboratory role who hold Can use emergency access, given to the person or to a role group by a superuser in the admin console, and who do not hold Can view patient information. Nobody holds it until a superuser gives it, so emergency access is off until then. A capability given directly can have a last day, after which it gives nothing. Client portal accounts never have it.",
-        "A ticket you may not read, such as one in a restricted category whose team you do not belong to, answers Not found. An account that cannot use emergency access is refused. Both are decided before Confirm it is you, so a refused request checks no password. Emergency access starts only on a ticket that holds patient information hidden from you, and the ticket page offers Use emergency access only then."
+        "A ticket you may not open answers Not found: one you may not read, such as one in a restricted category whose team you do not belong to, unless you opened it with emergency access and that use is in force. An account that cannot use emergency access is refused. Both are decided before Confirm it is you, so a refused request checks no password. Emergency access starts only on a ticket that holds patient information hidden from you, and the ticket page offers Use emergency access only then."
       ]
     },
     {
@@ -123,6 +124,8 @@
     "request_forms/services.py",
     "request_forms/selectors.py",
     "links/services.py",
-    "links/views.py"
+    "links/views.py",
+    "desk/selectors.py",
+    "desk/tests/test_emergency_restricted.py"
   ]
 }

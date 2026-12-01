@@ -25,11 +25,19 @@
       "steps": [
         "Type the identifier from the requisition, order or sample and select [[Find]]. Matching tickets show A linked record under Found by."
       ]
+    },
+    {
+      "title": "Open a restricted ticket in an emergency",
+      "steps": [
+        "Type the ticket's number and select [[Find]].",
+        "In the Restricted ticket notice, select [[Use emergency access]], then give your reason on the page that opens."
+      ]
     }
   ],
   "good_to_know": [
-    "Typing only digits, such as 123, opens the ticket with that number when you may read it.",
+    "Typing only digits, such as 123, opens the ticket with that number when you may open it.",
     "You only find tickets you may read. A restricted ticket never appears for someone outside its team who is not a supervisor.",
+    "If you hold Can use emergency access, the number of a restricted ticket you cannot open offers [[Use emergency access]]. Nobody else is told that the ticket exists.",
     "Find returns up to 50 tickets and 20 organizations. Enter a more specific term to narrow either list. Use the Tickets list to filter tickets by status, team or assignee."
   ],
   "sections": [
@@ -41,11 +49,19 @@
       "items": [
         {
           "label": "Ticket number, organization, name, reference or identifier",
-          "description": "The search box, up to 200 characters as typed; longer text is refused with a message under the box, and nothing is searched. Spaces at either end are then ignored. A ticket number (with or without REQ- and leading zeros) that exists and that you may read opens that ticket directly. Otherwise the text is matched, ignoring case, against the number, subject, organization name and account code, contact name, the caller's name (Reported by) and the reference given. When links to orders, samples and other records exist, a matching identifier lists every ticket that carries the link. Searches by patient, participant or donor keys are for staff with the patient capability only, and are matched exactly."
+          "description": "The search box, up to 200 characters as typed; longer text is refused with a message under the box, and nothing is searched. Spaces at either end are then ignored. A ticket number (with or without REQ- and leading zeros) that exists and that you may open opens that ticket directly: one you may read, or a restricted ticket you opened with emergency access while that use is in force. Otherwise the text is matched, ignoring case, against the number, subject, organization name and account code, contact name, the caller's name (Reported by) and the reference given. When links to orders, samples and other records exist, a matching identifier lists every ticket you may read that carries the link (not a restricted ticket you opened with emergency access). Patient, participant and donor keys are never matched here: staff with the patient capability search them, exactly, with Find by patient key in a ticket's Links."
         },
         {
           "label": "Find",
           "description": "Runs the search. The address keeps your text, so the result can be bookmarked."
+        },
+        {
+          "label": "Restricted ticket",
+          "description": "A notice above Results, shown only to active staff with a laboratory role who hold Can use emergency access, when the text is the number of a restricted ticket they cannot open: for example REQ-000123 is in a restricted category, so it is not listed for you. In an emergency, when nobody who can open it is available, you can open it for 60 minutes after giving a reason. Only the ticket's number is shown. Anyone else is shown nothing about the ticket, as for a number no ticket has."
+        },
+        {
+          "label": "Use emergency access",
+          "description": "In that notice. Opens the page where you give a reason to open the ticket, read-only, for 60 minutes (see that page's help). Nothing is recorded until you start it there."
         },
         {
           "label": "Number",
@@ -106,7 +122,7 @@
       "items": [
         {
           "label": "Restricted tickets",
-          "description": "Results, the number shortcut and identifier matches all start from the tickets you may read. Tickets in a restricted category are included only for members of the ticket's team and for supervisors. The number of a ticket you may not read does not open it."
+          "description": "Results, the number shortcut and identifier matches all start from the tickets you may read. Tickets in a restricted category are included only for members of the ticket's team and for supervisors. The number of a ticket you may not read does not open it, unless it is a restricted ticket you opened with emergency access and that use is in force; such a ticket still never appears in Results or identifier matches."
         },
         {
           "label": "Result size and order",
@@ -125,6 +141,8 @@
     "docs/workflows.md",
     "desk/tests/test_find_everything.py",
     "templates/includes/client_lookup.html",
-    "templates/layouts/document.html"
+    "templates/layouts/document.html",
+    "desk/emergency.py",
+    "desk/tests/test_emergency_restricted.py"
   ]
 }

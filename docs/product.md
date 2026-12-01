@@ -33,7 +33,9 @@ Each ticket has a permanent number, a team, a category, a status and a priority.
 if any, must be an active member of its team. When the assignee leaves the team or their
 account is deactivated, work that is still open or resolved returns to the team's queue.
 A restricted ticket appears only to the responsible team's members and supervisors on staff,
-and only to the account that raised it in the client portal.
+and only to the account that raised it in the client portal. Staff the laboratory names can open
+one restricted ticket for a short time with emergency access (below), to read it without changing
+it; it still appears in none of their lists.
 
 | Status | Who acts next |
 | --- | --- |
@@ -191,7 +193,7 @@ application's request log records the page only, without its search.
 | Administrator role | All operational roles plus laboratory settings, security and privacy contacts, the Security settings page, optional modules, teams, taxonomy, forms, catalogs, external systems, business calendars, targets and scheduled jobs. |
 | Superuser | Manage identities and explicit grants through the admin console, including an optional last day for a capability given directly to an account. The staff workspace still requires a role. |
 | Can view patient information | An explicit grant to a staff account or group. It permits protected person-link actions and protected form-field actions on authorized records. |
-| Can use emergency access | An explicit grant to a staff account or group, effective with a laboratory role for an account without Can view patient information. Nobody holds it until a superuser gives it. Its holder can start emergency access on a ticket they may read and, for 60 minutes, reveal that ticket's patient-marked answers and person-level key (Emergency access, below). |
+| Can use emergency access | An explicit grant to a staff account or group, effective with a laboratory role. Nobody holds it until a superuser gives it. After giving a reason, its holder can, for 60 minutes, open one restricted ticket they cannot otherwise open, to read it without changing it, and, without Can view patient information, reveal the patient-marked answers and person-level key of one ticket they may open (Emergency access, below). |
 | Can review access and audit records | An explicit grant to a staff account or group, effective with a laboratory role. It opens the Audit review workspace: every change event, access record and account's sign-in history, filtered and exported, and counts of them by person over a period, with each use recorded. Its holders also record and sign reviews of these records, add notes to them and set how often reviews are due. They also open Access review: every account with what it holds and who gave it, and the accounts unused for a period they set; and they record and sign access reviews there, deciding to keep or remove each grant the accounts hold, and review each use of emergency access. |
 | Client account | Raise, read and reply to tickets within its portal scope. |
 
@@ -436,7 +438,8 @@ person-level key (a staff reveal, which also records a change event), is shown i
 client organization's timeline (once per ticket for each page drawn) or opens a new ticket with
 Request again from it, the application records the account, the time by the database's clock, the
 capacity it read in (laboratory staff or client portal), the ticket, the file, answer or link, and
-the server's ID for the request. A record never holds what was shown: no subject, text, answer,
+the server's ID for the request, and, when a staff account read a restricted ticket it opened with
+emergency access, that use (Emergency access, below). A record never holds what was shown: no subject, text, answer,
 file name, key or content. A read that is refused records nothing, nor does a HEAD request or a
 page replaced before it was sent (a session signed out in another tab while it was drawn); a page
 whose record cannot be written is not shown. Records are kept apart from the change history, so a
@@ -586,65 +589,98 @@ laboratory and its host.
 
 ### Emergency access
 
-Staff who cannot see patient information sometimes need it on a ticket urgently, when nobody who can
-see it is available. Emergency access lets staff the laboratory names reveal it on that one ticket
-for a short time, with a reason, and keeps each use for a review by someone else. The emergency
-access procedure (45 CFR §164.312(a)(2)(ii), required) is the laboratory's; this gives it a recorded
-means in the application.
+Staff sometimes need, urgently and when nobody who can is available, the patient information on a
+ticket that is hidden from them, or a restricted ticket outside their team. Emergency access lets
+staff the laboratory names reveal the patient information on one ticket, or open one restricted
+ticket, for a short time, with a reason, and keeps each use for a review by someone else. The
+emergency access procedure (45 CFR §164.312(a)(2)(ii), required) is the laboratory's; this gives it
+a recorded means in the application.
 
 A superuser gives the capability "Can use emergency access" to a person or to a role group in the
 admin console, as for the other capabilities; given to the person, it can have a last day. Nobody
 holds it until then, so emergency access is off. It works for an active staff account with a
-laboratory role that does not hold "Can view patient information"; a client portal account never has
-it. Security settings shows how many active staff accounts hold it. On a ticket the person may read
-that holds a person-level link or a patient-marked answer with a value (a cleared answer has none)
-hidden from them, the ticket's page shows
-Patient information hidden with **Use emergency access**; emergency access starts only on such a
-ticket. Whether the person may read the ticket and use emergency access is decided before they
-confirm it is them, so a refused request checks no password. The person chooses a reason (reporting
-a critical or urgent result, an urgent request from someone treating the patient, an urgent problem
-identifying a sample or a patient, or another emergency), says in their own words what the emergency
-is, without patient information, and confirms it is them (their password, and a code where they have
-an authenticator app, unless they confirmed in that browser in the last 5 minutes).
+laboratory role; a client portal account never has it. Security settings shows how many active staff
+accounts hold it. Each use is for one ticket and gives one of two things: the patient information on
+the ticket, to a person who does not hold "Can view patient information", or opening the restricted
+ticket, to a person who cannot otherwise open it, whether or not they hold "Can view patient
+information". For either, the person chooses a reason (reporting a critical or urgent result, an
+urgent request from someone treating the patient, an urgent problem identifying a sample or a
+patient, or another emergency), says in their own words what the emergency is, without patient
+information, and confirms it is them (their password, and a code where they have an authenticator
+app, unless they confirmed in that browser in the last 5 minutes). Whether the person may use
+emergency access on that ticket is decided before they confirm it is them, so a refused request
+checks no password. A use lasts 60 minutes from its start, by the database's clock, fixed in this
+release, and a banner on the ticket says until when. Removing the capability or the role, or
+deactivating the account, stops what a use gives at once; given back before the use's end, it gives
+again until then. Starting again on the same ticket while a use of the same kind is in force starts
+nothing.
 
-For 60 minutes from the start, by the database's clock, they can then reveal that ticket's
-patient-marked answers and person-level key, one at a time, and a banner on the ticket says until
-when. In the ticket's Links, the current person-level link then shows its masked label and Reveal
-key, without its link page or actions; a removed one still shows only that a patient was linked. The
-60 minutes are fixed in this release. Each reveal is recorded as any reveal is, with an access
-record on Who opened it and a change event that also names the use; where the laboratory asks for
-it, the first reveal in a session asks the person to confirm it is them. It gives nothing else: no
-other ticket, no Find by patient key, no person-level link page, no entering or correcting patient
-information and no adding, changing or removing a person-level link. It does not open a ticket the
-person cannot read: opening a restricted ticket by emergency access is planned on the
-[roadmap](roadmap.md). Removing the capability or the role, or deactivating the account, stops what
-a use gives at once; given back before the use's end, it gives again until then. Starting again on
-the same ticket while a use is in force starts nothing.
+On a ticket the person may open that holds a person-level link or a patient-marked answer with a
+value (a cleared answer has none) hidden from them, the ticket's page shows Patient information
+hidden with **Use emergency access**; emergency access to the patient information starts only on
+such a ticket. During the use they can reveal that ticket's patient-marked answers and person-level
+key, one at a time. In the ticket's Links, the current person-level link then shows its masked label
+and Reveal key, without its link page or actions; a removed one still shows only that a patient was
+linked. Each reveal is recorded as any reveal is, with an access record on Who opened it and a
+change event that also names the use; where the laboratory asks for it, the first reveal in a
+session asks the person to confirm it is them. It gives nothing else: no other ticket, no Find by
+patient key, no person-level link page, no entering or correcting patient information and no adding,
+changing or removing a person-level link.
+
+To open a restricted ticket, the person types its number in Find. To a person who may use emergency
+access and cannot open the ticket, Find says that it is in a restricted category, so it is not
+listed for them, and offers **Use emergency access**; it shows the ticket's number and nothing
+else of it. Anyone else is told nothing about the ticket, as for a number no ticket has. The page
+that follows shows only the ticket's number and its team; when the person can open the ticket
+already, it says so instead. During the use, the ticket's number in Find opens the ticket, and the
+person reads it as its team's members do: its details, conversation, form details and links, and its
+files, which download. They change nothing: the page offers no Take it, Assign, Status, More menu,
+Add entry or entry form, no Edit form details, no link actions or links to link pages and no
+complaint actions, and every request that would change the ticket answers Not found to them. Its
+audit history and Who opened it stay with supervisors. Its patient information stays hidden unless
+the person holds "Can view patient information"; from the opened ticket they can start emergency
+access to its patient information as well, a separate use with its own reason, notices and review.
+The ticket stays out of the person's lists, search results, counts, client organization timelines
+and notices. Each access record of what they read on it that way (opening the ticket, downloading a
+file, being shown a patient-marked answer or the person-level key) names the use, and Who opened it
+and the Audit review workspace show the use's number, such as EA-000012, with the record's capacity.
+A person who joins the ticket's team meanwhile reads it the usual way, and their records
+then name no use.
 
 Starting a use records, in one step, the use (the person's name, username and roles as they stood,
-the ticket, the reason, the explanation, the start and the end), a change event with the reason and
-the times but not the explanation, and an email notice to every active supervisor (the supervisor or
-admin role) and every staff member with a laboratory role who holds "Can review access and audit
-records", except the person, who has an email address. The notice gives the ticket number, a fixed
-sentence, the laboratory's name and a sign-in link: to the use's page for a reviewer, to the
-ticket's Who opened it page for other supervisors. It never holds the person's name, reason or
-explanation, and it is sent whatever each recipient chose for their own email notices. With email
-off, as on the public demonstration, it is recorded as not sent.
+the ticket, what it gives, the reason, the explanation, the start and the end), a change event with
+what it gives, the reason and the times but not the explanation, and an email notice to every active
+supervisor (the supervisor or admin role) and every staff member with a laboratory role who holds
+"Can review access and audit records", except the person, who has an email address. The notice gives
+the ticket number, a fixed sentence (that a member of staff used emergency access to the patient
+information on the ticket, or to open the restricted ticket), the laboratory's name and a sign-in
+link: to the use's page for a reviewer, to the ticket's Who opened it page for other supervisors. It
+never holds the person's name, reason or explanation, and it is sent whatever each recipient chose
+for their own email notices. With email off, as on the public demonstration, it is recorded as not
+sent.
 
 Holders of "Can review access and audit records" find every use on the Emergency access tab of
 Access review, newest first, 50 a page, by status (In force, Waiting for review or Reviewed), with
-how many wait for review. A use's page shows who used it, the ticket, the reason and explanation,
-the start and end, and what was revealed under it, read from the change history and named by the
-field's label or the link's record type, never by the value. Once the use has ended, someone other
-than the person who used it records its review: an outcome (Appropriate, or Not appropriate:
-follow-up needed) and a note of what they checked and found, with their name, username and roles and
-the time. Each use has one review; of two sent at the same moment, the second is refused. The
-database refuses to change or delete a use or a review, a review by the person who used it and a
-review of a use still in force. Each page of the tab and each use's page shown is recorded as
-Workspace use, and starting and reviewing are change events. The application does nothing further
-with the outcome, sends no reminder about uses waiting for review and sets no time to review them.
-Who is eligible, when to use emergency access, how to follow up a use found not appropriate and how
-staff obtain information while the application is unavailable stay with the laboratory.
+what each gave under its ticket and how many wait for review. A use's page shows who used it, the
+ticket, what it gave, the reason and explanation, the start and end, and what was revealed under it,
+read from the change history and named by the field's label or the link's record type, never by the
+value; for a use that opened a restricted ticket, it shows instead what the person opened under it,
+read from the access records that name the use and named as on Who opened it, never by what was
+shown. Once the use has ended, someone other than the person who used it records its review: an
+outcome (Appropriate, or Not appropriate: follow-up needed) and a note of what they checked and
+found, with their name, username and roles and the time. Each use has one review; of two sent at the
+same moment, the second is refused. The database refuses to change or delete a use or a review, a
+review by the person who used it and a review of a use still in force. Each page of the tab and each
+use's page shown is recorded as Workspace use, and starting and reviewing are change events. The
+application does nothing further with the outcome, sends no reminder about uses waiting for review
+and sets no time to review them.
+
+Emergency access gives no way to change a ticket, is not available to client portal accounts and
+gives no access while the application is unavailable. The second-factor rule's choice of staff who can view
+patient information does not cover holders of "Can use emergency access" who lack that permission;
+an administrator who wants them covered chooses their role or every staff account. Who is eligible,
+when to use emergency access, how to follow up a use found not appropriate and how staff obtain
+information while the application is unavailable stay with the laboratory.
 
 ## Record keeping and laboratory policy
 
