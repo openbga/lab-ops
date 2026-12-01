@@ -803,10 +803,21 @@ def test_concurrent_sign_in_and_deactivation_account_for_each_session(make_user)
     assert all(row.ending == AccountSession.Ending.DEACTIVATED for row in rows)
     for row in rows:
         events = _session_events(row)
-        assert [(kind, ending, at) for kind, _factor, ending, at, _ua, _ip in events] == [
+        recorded = [(kind, ending, at) for kind, _factor, ending, at, _ua, _ip in events]
+        signed_in_then_out = [
             (SignInEvent.Kind.SIGNED_IN, "", row.started_at),
             (SignInEvent.Kind.SIGNED_OUT, AccountSession.Ending.DEACTIVATED, row.ended_at),
         ]
+        # The third order: the incoming password was checked while the account was active, and
+        # the deactivation committed before its session started, so the sign-in is refused and
+        # its session starts ended with one refusal (accounts.sessions.start_session). Seen once
+        # in a full local run under load (2026-12-01).
+        refused_at_start = [
+            (SignInEvent.Kind.REFUSED, AccountSession.Ending.DEACTIVATED, row.started_at)
+        ]
+        assert recorded == signed_in_then_out or (
+            str(row.pk) != earlier_id and recorded == refused_at_start
+        )
     if len(rows) == 1:
         assert str(rows[0].pk) == earlier_id
         refused = SignInEvent.objects.get(user=account, session__isnull=True)
