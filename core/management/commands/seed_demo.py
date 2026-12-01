@@ -541,6 +541,7 @@ def held_reach(user):
     from taxonomy.models import RequestCategory
 
     patient = may_see_patient_information(user) or can_see_person_links(user)
+    documents_on = is_enabled("documents")  # read once: both document facts follow one reading
     if user.client_id is None:
         # Restricted tickets it reads now, or will as soon as one arrives in its team. None:
         # the account reads no tickets at all (it holds no staff role).
@@ -558,9 +559,9 @@ def held_reach(user):
             "restricted tickets": reads_restricted,
             "audit review": may_review(user),
             "emergency access": is_eligible(user),
-            "controlled documents": is_enabled("documents") and has_role(user, *ROLES),
+            "controlled documents": documents_on and has_role(user, *ROLES),
             "document approvals": (
-                frozenset(approvable_types(user)) if is_enabled("documents") else frozenset()
+                frozenset(approvable_types(user)) if documents_on else frozenset()
             ),
         }
     others = portal_requests(user).exclude(raised_by(user))

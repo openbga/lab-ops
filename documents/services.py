@@ -315,9 +315,13 @@ def edit_document(*, actor, document, title, owner_team, expected_revision):
         if getattr(owner_team, "pk", owner_team) == document.owner_team_id
         else _team(owner_team)
     )
-    before = _document_payload(document)
     if title == document.title and team.pk == document.owner_team_id:
         return document, False
+    # Both teams' names from one statement, so the event never pairs names from two moments.
+    names = dict(
+        Team.objects.filter(pk__in=[document.owner_team_id, team.pk]).values_list("pk", "name")
+    )
+    before = {**_document_payload(document), "owner_team_name": names.get(document.owner_team_id)}
     document.title = title
     document.owner_team = team
     document.revision += 1
@@ -327,7 +331,7 @@ def edit_document(*, actor, document, title, owner_team, expected_revision):
         action="document.edited",
         obj=document,
         before=before,
-        after=_document_payload(document),
+        after={**_document_payload(document), "owner_team_name": names.get(team.pk)},
     )
     return document, True
 

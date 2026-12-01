@@ -108,7 +108,7 @@
         },
         {
           "label": "Only a version in review is approved.",
-          "description": "The version was approved or withdrawn by someone else meanwhile. Your password is not checked for it. The form is shown again without Sign approval."
+          "description": "The version was approved or withdrawn by someone else meanwhile. When the change was saved before you selected Sign approval, your password is not checked for it; when it was saved while your password was being checked, the check runs and the signing is still refused. The form is shown again without Sign approval."
         },
         {
           "label": "Does not match what was signed",

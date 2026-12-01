@@ -7,7 +7,7 @@ expected_revision is the revision of the document the page read; a stale save is
 input kept and the form drawn again with the document as it now stands.
 Context: page_title, form, document, version (with status_label and status_tone), submit_label,
 destructive, cancel_url, crumbs, unavailable (why the version's state no longer allows the step,
-after a refusal: no submit is offered).
+after a refusal: no submit is offered; what was typed stays in its fields to copy).
 {% endcomment %}
 {% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
 {% block content %}

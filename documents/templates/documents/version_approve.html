@@ -28,11 +28,11 @@ None), submit_label, cancel_url, crumbs.
       {% if director %}{% fact label="Laboratory director" %}{{ director.name }}{% if director.title %}, {{ director.title }}{% endif %}{% endfact %}{% endif %}
     </dl>
   </fieldset>
-  <fieldset class="vr-form-section">
+  {% if not unavailable %}<fieldset class="vr-form-section">
     <legend>Sign-off</legend>
     <p class="vr-form-note">By entering your password you sign version <span class="vr-break-anywhere">{{ version.label }}</span> of <span class="vr-break-anywhere">{{ document.number }}</span> as <strong>approved</strong> by you, <span class="vr-break-anywhere">{{ signer.get_full_name|default:signer.username }}</span>. The record keeps your name, username and roles as they are now, the time and a checksum of what you signed. An approval cannot be changed or taken back; the version then takes effect on the day a supervisor sets.</p>
     {{ form.password.as_field_group }}
-  </fieldset>
+  </fieldset>{% endif %}
   {% for field in form.hidden_fields %}{{ field }}{% endfor %}
 {% endform_page %}
 {% endblock %}

@@ -54,6 +54,7 @@ from .forms import (
 from .models import STATUS_LABELS, DocumentType, Version, VersionState
 
 LIST_TITLE = "Controlled documents"
+NOT_YOURS = "You can no longer make this change to this version."
 STATUS_TONES = {
     "draft": "neutral",
     "in_review": "progress",
@@ -766,7 +767,9 @@ def _version_form(
         document = _document_or_404(user, pk)
         version = _version_or_404(user, document, version_pk, timezone.localdate())
         _carry_revision(form, document.revision)
-        unavailable = available(document, version)
+        unavailable = available(document, version) or (
+            "" if allowed(user, document, version) else NOT_YOURS
+        )
         if unavailable and unavailable not in form.non_field_errors():
             form.add_error(None, unavailable)
         return draw(document, version, user, unavailable)
