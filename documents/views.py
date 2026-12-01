@@ -35,7 +35,6 @@ from core.ids import whole_number
 from core.lists import list_response
 from core.models import AuditEvent
 from core.modules import ModuleOff
-from teams.models import Team
 
 from . import selectors, services
 from .forms import (
@@ -153,7 +152,12 @@ def _posted_earlier(request, current):
 
 
 def _carry_revision(form, revision):
-    """A form drawn again after a refusal posts the revision of the document as it now shows."""
+    """A form drawn again after a refusal posts the revision of the document as it now shows. When
+    that is not the revision the form was sent with, the document changed since the form was
+    drawn, so it says so (whatever else was refused): the values typed may no longer match it."""
+    posted = whole_number(str(form.data.get("expected_revision", "")))
+    if posted is not None and posted != revision and services.STALE not in form.non_field_errors():
+        form.add_error(None, services.STALE)
     form.data = form.data.copy()
     form.data["expected_revision"] = str(revision)
 
@@ -244,8 +248,20 @@ def document_list(request):
                 "today": today,
                 "can_manage": manages,
                 "review_types": set(DocumentType.values) if manages else types,
-                # Whether any document exists: a view that shows none then says none match.
-                "any_documents": every.exists(),
+                # A view that shows none while documents exist says none match it.
+                **(
+                    {
+                        "empty_title": "No documents match",
+                        "empty_body": "Nothing in this view matches. Show All to include retired "
+                        "documents.",
+                    }
+                    if every.exists()
+                    else {
+                        "empty_title": "No documents yet",
+                        "empty_body": "Supervisors add the laboratory's procedures, policies, "
+                        "forms and external documents here.",
+                    }
+                ),
             },
         )
 
@@ -262,13 +278,6 @@ def _history(document):
         .order_by("occurred_at")
     )
     labels = dict(Version.objects.filter(document=document).values_list("pk", "label"))
-    team_ids = {
-        data.get("owner_team")
-        for event in events
-        if event.action == "document.edited"
-        for data in (event.before or {}, event.after or {})
-    }
-    teams = dict(Team.objects.filter(pk__in=[t for t in team_ids if t]).values_list("pk", "name"))
     items = []
     for event in events:
         after, before = event.after or {}, event.before or {}
@@ -279,11 +288,12 @@ def _history(document):
             if before.get("title") != after.get("title"):
                 changes.append(("Title", before.get("title", ""), after.get("title", "")))
             if before.get("owner_team") != after.get("owner_team"):
+                # The names the event recorded: a team renamed later does not change them.
                 changes.append(
                     (
                         "Owner team",
-                        teams.get(before.get("owner_team"), ""),
-                        teams.get(after.get("owner_team"), ""),
+                        before.get("owner_team_name", ""),
+                        after.get("owner_team_name", ""),
                     )
                 )
         if event.action == "document.version_scheduled" and after.get("effective_from"):
@@ -380,9 +390,9 @@ def _signed_document(sign_off, document):
     document as it stands now ("" when they are the same)."""
     try:
         signed = signoffs.signed(sign_off)["record"]["document"]
-    except KeyError, TypeError, ValueError:
+        number, title = str(signed.get("number", "")), str(signed.get("title", ""))
+    except AttributeError, KeyError, TypeError, ValueError:
         return ""
-    number, title = signed.get("number", ""), signed.get("title", "")
     if number == document.number and title == document.title:
         return ""
     return f"{number} {title}".strip()
@@ -513,29 +523,32 @@ def _document_form(
             return done
     elif _posted_earlier(request, document.revision):
         form.add_error(None, services.STALE)
-    if request.method == "POST":
-        # Drawn again as the document now stands, with what the page shows of it, from one
-        # reading, posting its revision.
-        with one_reading():
-            document = _document_or_404(user, pk)
-            values = (extra(document) if callable(extra) else extra) or {}
+
+    def draw(document):
+        return _render(
+            request,
+            template,
+            {
+                "page_title": title,
+                "form": form,
+                "document": document,
+                "submit_label": submit_label,
+                "destructive": destructive,
+                "cancel_url": _document_url(document),
+                "crumbs": _crumbs(document, title),
+                **((extra(document) if callable(extra) else extra) or {}),
+            },
+        )
+
+    if request.method != "POST":
+        return draw(document)
+    # Drawn again as the document now stands, with what the page shows of it and the form's
+    # choices, from one reading, posting its revision.
+    with one_reading():
+        reading_account(request)
+        document = _document_or_404(request.user, pk)
         _carry_revision(form, document.revision)
-    else:
-        values = (extra(document) if callable(extra) else extra) or {}
-    return _render(
-        request,
-        template,
-        {
-            "page_title": title,
-            "form": form,
-            "document": document,
-            "submit_label": submit_label,
-            "destructive": destructive,
-            "cancel_url": _document_url(document),
-            "crumbs": _crumbs(document, title),
-            **values,
-        },
-    )
+        return draw(document)
 
 
 @login_required
@@ -723,28 +736,40 @@ def _version_form(
                 return done
         elif _posted_earlier(request, document.revision):
             form.add_error(None, services.STALE)
-    if request.method == "POST":
-        # Drawn again as the document now stands, from one reading, posting its revision.
-        with one_reading():
-            document = _document_or_404(user, pk)
-            version = _version_or_404(user, document, version_pk, today)
+
+    def draw(document, version, user, unavailable=""):
+        return _render(
+            request,
+            template,
+            {
+                "page_title": title,
+                "form": form,
+                "document": document,
+                "version": version,
+                "submit_label": submit_label,
+                "destructive": destructive,
+                "cancel_url": _document_url(document),
+                "crumbs": _crumbs(document, title),
+                "signer": user,
+                "director": _director(),
+                "unavailable": unavailable,
+            },
+        )
+
+    if request.method != "POST":
+        return draw(document, version, user)
+    # Drawn again as the document, the version and the signer now stand, on today's date, from
+    # one reading, posting its revision; a version whose state no longer allows the step says so
+    # and offers no submit.
+    with one_reading():
+        user = reading_account(request)
+        document = _document_or_404(user, pk)
+        version = _version_or_404(user, document, version_pk, timezone.localdate())
         _carry_revision(form, document.revision)
-    return _render(
-        request,
-        template,
-        {
-            "page_title": title,
-            "form": form,
-            "document": document,
-            "version": version,
-            "submit_label": submit_label,
-            "destructive": destructive,
-            "cancel_url": _document_url(document),
-            "crumbs": _crumbs(document, title),
-            "signer": user,
-            "director": _director(),
-        },
-    )
+        unavailable = available(document, version)
+        if unavailable and unavailable not in form.non_field_errors():
+            form.add_error(None, unavailable)
+        return draw(document, version, user, unavailable)
 
 
 def _is_manager(user, document, version):

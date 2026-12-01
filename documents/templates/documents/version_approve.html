@@ -6,12 +6,13 @@ approves the document's type: a form in the shared form dialog, a full page with
 shows exactly what the signature covers (documents.services.signed_facts): a change to the
 document after the page was drawn advances its revision and refuses the signing. Signing asks for
 the password every time. Context: page_title, form (documents.forms.ApproveForm), document,
-version, signer (the signed-in account), director (the laboratory profile's director contact, or
+version, signer (the signed-in account, as the page's reading holds it), unavailable (why the
+version can no longer be approved, after a refusal: no submit is offered), director (the laboratory profile's director contact, or
 None), submit_label, cancel_url, crumbs.
 {% endcomment %}
 {% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
 {% block content %}
-{% form_page form=form cancel_url=cancel_url submit_label=submit_label %}
+{% form_page form=form cancel_url=cancel_url submit_label=submit_label no_submit=unavailable %}
   <p class="vr-form-note">Read the file before you sign: <a href="{% url 'documents:version-file' document.pk version.pk %}">download version {{ version.label }}</a>.</p>
   <fieldset class="vr-form-section">
     <legend>What you sign</legend>
@@ -29,7 +30,7 @@ None), submit_label, cancel_url, crumbs.
   </fieldset>
   <fieldset class="vr-form-section">
     <legend>Sign-off</legend>
-    <p class="vr-form-note">By entering your password you sign version {{ version.label }} of {{ document.number }} as <strong>approved</strong> by you, <span class="vr-break-anywhere">{{ signer.get_full_name|default:signer.username }}</span>. The record keeps your name, username and roles as they are now, the time and a checksum of what you signed. An approval cannot be changed or taken back; the version then takes effect on the day a supervisor sets.</p>
+    <p class="vr-form-note">By entering your password you sign version <span class="vr-break-anywhere">{{ version.label }}</span> of <span class="vr-break-anywhere">{{ document.number }}</span> as <strong>approved</strong> by you, <span class="vr-break-anywhere">{{ signer.get_full_name|default:signer.username }}</span>. The record keeps your name, username and roles as they are now, the time and a checksum of what you signed. An approval cannot be changed or taken back; the version then takes effect on the day a supervisor sets.</p>
     {{ form.password.as_field_group }}
   </fieldset>
   {% for field in form.hidden_fields %}{{ field }}{% endfor %}

@@ -96,7 +96,7 @@
       "items": [
         {
           "label": "Stale form",
-          "description": "If the document or any of its versions changed after the form was drawn (a new title or owner team included), signing is refused with This document changed after you opened this page and nothing is signed. The form is shown again with what you would now sign; enter your password again and sign. A form drawn before such a change is refused before your password is checked, so no attempt is counted; it is shown again with the document as it now stands."
+          "description": "If the document or any of its versions changed after the form was drawn (a new title or owner team included), signing is refused with This document changed after you opened this page and nothing is signed. The form is shown again with what you would now sign; enter your password again and sign. A change saved before you select Sign approval is refused before your password is checked, so no attempt is counted; one saved while your password is being checked is refused after the check. Either way the form is shown again with the document as it now stands."
         },
         {
           "label": "Your password changed while this page was open.",
@@ -108,7 +108,7 @@
         },
         {
           "label": "Only a version in review is approved.",
-          "description": "The version was approved or withdrawn by someone else meanwhile. Your password is not checked for it."
+          "description": "The version was approved or withdrawn by someone else meanwhile. Your password is not checked for it. The form is shown again without Sign approval."
         },
         {
           "label": "Does not match what was signed",

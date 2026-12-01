@@ -958,14 +958,19 @@ included. A page, and a form opened with GET, is drawn in one reading with the a
 from one moment; the list's count and rows too. A form refused and drawn again reads the document,
 and what the form shows of it, in a new reading and posts that reading's revision. A signing drawn
 from an earlier revision, or of a version no longer in review, is refused before its password is
-checked; one that changes between that decision and the service's lock is refused by the service
-after the check. The download serves the stored bytes as an attachment under a generated name (the
+checked; a change saved after that decision, while the password is being checked, is refused by the
+service after the check. The download serves the stored bytes as an attachment under a generated name (the
 document's number and the version's label), with the type decided at upload, `nosniff`, a sandboxing
 content security policy and no caching. Managing needs the supervisor role, which the admin role
 includes (`may_manage`); approving needs a laboratory role and the type's capability
-(`may_approve`). The demonstration seed (`documents.seed`) switches the module on, names a
-director, gives `demo_technical` the four capabilities and writes five synthetic documents through
-the services. [Controlled documents](../documents/services.py) and [sign-offs](../core/signoffs.py)
+(`may_approve`). The demonstration seed (`documents.seed`) switches the module on, gives
+`demo_technical` the four capabilities and writes five synthetic documents through the services; it
+leaves the laboratory director unnamed (the profile's own seed records contacts only on a profile
+never changed). A form refused and drawn again rereads the document, the version and the account,
+on that day's date, and says the document changed when its revision is no longer the one the form
+was sent with. Under `ATOMIC_REQUESTS`, which this project does not use, the list and a redrawn form
+read inside the request's transaction at READ COMMITTED, so their parts can come from different
+moments; every save is still decided under the document's lock against the revision it posts. [Controlled documents](../documents/services.py) and [sign-offs](../core/signoffs.py)
 
 ## Services and hooks
 

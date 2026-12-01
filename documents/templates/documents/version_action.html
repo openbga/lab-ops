@@ -6,11 +6,12 @@ in the shared form dialog (core.form_surfaces), a full page without script. The 
 expected_revision is the revision of the document the page read; a stale save is refused with the
 input kept and the form drawn again with the document as it now stands.
 Context: page_title, form, document, version (with status_label and status_tone), submit_label,
-destructive, cancel_url, crumbs.
+destructive, cancel_url, crumbs, unavailable (why the version's state no longer allows the step,
+after a refusal: no submit is offered).
 {% endcomment %}
 {% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
 {% block content %}
-{% form_page form=form cancel_url=cancel_url submit_label=submit_label destructive=destructive %}
+{% form_page form=form cancel_url=cancel_url submit_label=submit_label destructive=destructive no_submit=unavailable %}
   <dl class="vr-facts">
     {% fact label="Document" %}<span class="vr-break-anywhere">{{ document.number }}</span> {{ document.title }}{% endfact %}
     {% fact label="Version" value=version.label %}

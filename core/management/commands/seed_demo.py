@@ -559,7 +559,9 @@ def held_reach(user):
             "audit review": may_review(user),
             "emergency access": is_eligible(user),
             "controlled documents": is_enabled("documents") and has_role(user, *ROLES),
-            "document approvals": frozenset(approvable_types(user)),
+            "document approvals": (
+                frozenset(approvable_types(user)) if is_enabled("documents") else frozenset()
+            ),
         }
     others = portal_requests(user).exclude(raised_by(user))
     sites = frozenset(portal_sites(user).values_list("code", flat=True))

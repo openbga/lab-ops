@@ -258,6 +258,8 @@ def _document_payload(document):
         "title": document.title,
         "doc_type": document.doc_type,
         "owner_team": document.owner_team_id,
+        # As named at the change: the history shows it, whatever the team is called later.
+        "owner_team_name": document.owner_team.name,
     }
 
 
