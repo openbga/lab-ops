@@ -28,6 +28,7 @@ from django.utils.cache import add_never_cache_headers
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET
 
+from accounts import confirmation
 from accounts.roles import ROLES, has_role, roles_and_capabilities
 from core import lab_profile, signoffs
 from core.concurrency import one_reading, reading_account
@@ -772,6 +773,10 @@ def _version_form(
         )
         if unavailable and unavailable not in form.non_field_errors():
             form.add_error(None, unavailable)
+        if unavailable:
+            # The sign-off section is not drawn when signing is unavailable: no error may point
+            # at its password field.
+            form.errors.pop(confirmation.PASSWORD_FIELD, None)
         return draw(document, version, user, unavailable)
 
 
