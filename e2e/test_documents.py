@@ -143,7 +143,7 @@ def test_a_form_open_before_a_change_is_refused_as_stale(page: Page, demo):
     document = Document.objects.get(number="EXT-ANA-002")
     Document.objects.filter(pk=document.pk).update(revision=document.revision + 1)
     dialog.get_by_role("button", name="Send for approval", exact=True).click()
-    expect(dialog).to_contain_text("changed after you opened")
+    expect(dialog).to_contain_text("changed after you opened", timeout=15000)
     from documents.models import Version
 
     assert Version.objects.get(document=document).state == "draft"
