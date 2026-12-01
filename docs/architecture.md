@@ -489,9 +489,9 @@ recorded; `reset_demo`'s `TRUNCATE` is not seen by the row triggers. Desk migrat
 kind's check constraint to both kinds.
 
 Opening a restricted ticket is a use of kind `restricted_ticket`. `openable_requests(user)` is
-`staff_requests` plus `opened_ticket_ids(user)`: the tickets of the account's uses of that kind whose
-`ends_at` has not passed by `transaction_timestamp()`, or nothing while `is_eligible` refuses, read in
-the statement that decides, so removing the capability or the role, or deactivating the account,
+`staff_requests` plus `opened_ticket_ids(user)`: the tickets of the account's uses of that kind that have started and whose
+`ends_at` has not passed by `transaction_timestamp()`, with `is_eligible` decided inside the same
+subquery, read in the statement that decides, so removing the capability or the role, or deactivating the account,
 stops it at once and giving them back before the end gives it again. Only the ticket's page
 (`desk.views._openable_or_404`), its downloads (`attachments.services.readable_attachment`), the
 form details it shows (`request_forms.selectors.staff_values`), the reveals

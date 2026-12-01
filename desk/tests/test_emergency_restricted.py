@@ -650,3 +650,46 @@ def test_the_form_details_panel_shows_on_the_opened_ticket_read_only(client, eli
     assert 'id="form-details-heading"' in page
     assert "Patient identifier" in page and PATIENT_SENTINEL not in page
     assert reverse("request_details:edit", args=[ticket.number]) not in page
+
+
+@pytest.mark.confirmation
+def test_a_stale_patient_information_form_after_the_capability_checks_no_password(
+    client, eligible, restricted
+):
+    # Verification neighbour: the patient-information page settles this before the password too.
+    from unittest.mock import patch
+
+    from allauth.account.adapter import get_adapter
+
+    ticket, _, _ = restricted
+    opened(eligible, ticket)
+    start = reverse("desk:request-emergency", args=[ticket.pk])
+    client.force_login(eligible)
+    assert client.get(start).context["form"] is not None
+    grant(eligible, "view_patient_information")
+    with patch.object(type(get_adapter()), "reauthenticate", autospec=True) as check:
+        response = client.post(
+            start, {"reason": "other", "explanation": EXPLANATION, "confirm_password": "wrong"}
+        )
+    assert response.status_code == 200 and check.call_count == 0
+    assert response.context["holds"]
+    assert not EmergencyAccess.objects.filter(kind=EmergencyKind.PATIENT_INFORMATION).exists()
+
+
+def test_a_redrawn_patient_form_keeps_what_was_typed(client, eligible, restricted, monkeypatch):
+    # Verification neighbour: a form settled as nothing to start, then offered again, keeps the
+    # reason and explanation (never a confirmation field).
+    ticket, _, _ = restricted
+    opened(eligible, ticket)
+    client.force_login(eligible)
+    start = reverse("desk:request-emergency", args=[ticket.pk])
+    calls = iter([False, True])
+    real = emergency.has_hidden_patient_information
+    monkeypatch.setattr(
+        emergency, "has_hidden_patient_information", lambda t: next(calls, True) and real(t)
+    )
+    response = client.post(start, {"reason": "critical_result", "explanation": EXPLANATION})
+    form = response.context["form"]
+    assert form is not None and not form.is_bound
+    assert form.initial == {"reason": "critical_result", "explanation": EXPLANATION}
+    assert not EmergencyAccess.objects.filter(kind=EmergencyKind.PATIENT_INFORMATION).exists()

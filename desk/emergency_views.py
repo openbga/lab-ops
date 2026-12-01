@@ -8,7 +8,9 @@ read, or a restricted ticket it opened with emergency access) answers 404, an ac
 use emergency access 403.
 An account that can see the patient information already, or has a use in force on the ticket, is
 told so and offered no form, as is one for which the ticket holds no patient information hidden.
-A form sent is checked for access (the ticket, the capability) before its password, then decided
+A form sent is checked for access (the ticket, the capability) before its password, and one with
+nothing left to start (a use in force, the capability to view patient information, nothing hidden)
+returns to the ticket or draws the page again, checking no password; otherwise it is decided
 by desk.emergency.start, which holds the account and reads it and the ticket again as they stand;
 a refusal draws the page again from a new reading, with what was typed and the confirmation fields
 as accounts.confirmation draws a refused form (none once its confirmation was accepted).
@@ -39,7 +41,7 @@ from core.concurrency import one_reading, reading_account
 
 from . import emergency
 from .forms import EmergencyAccessForm
-from .models import EmergencyKind, ServiceRequest
+from .models import EmergencyAccess, EmergencyKind, ServiceRequest
 from .selectors import openable_requests, staff_requests
 from .views import _back, _errors, _openable_or_404, _queue_url, _record_url
 
@@ -48,7 +50,13 @@ def _local(moment):
     return timezone.localtime(moment).strftime("%H:%M")
 
 
-def _draw(request, pk, form):
+def _typed(request):
+    """What was typed in a form sent with nothing left to start, to show again if the page offers
+    the form after all: the reason and the explanation, never a confirmation field."""
+    return {name: request.POST.get(name, "") for name in ("reason", "explanation")}
+
+
+def _draw(request, pk, form, initial=None):
     with one_reading():
         account = reading_account(request)
         require_staff(account)
@@ -57,7 +65,7 @@ def _draw(request, pk, form):
             raise PermissionDenied(emergency.NOT_ELIGIBLE)
         if form is None:
             # Drawn in the reading, so the confirmation fields it asks for match the account.
-            form = EmergencyAccessForm()
+            form = EmergencyAccessForm(initial=initial)
         grant = emergency.patient_grant(account, ticket.pk)
         hidden = grant is None and emergency.has_hidden_patient_information(ticket)
         record_url = _record_url(ticket, _back(request))
@@ -89,10 +97,18 @@ def request_emergency(request, pk):
     require_staff(request.user)
     if request.method == "POST":
         # Access is decided before the form checks a password (accounts.confirmation): a request
-        # refused here checks none.
-        _openable_or_404(request.user, pk)
+        # refused here checks none. So is a form with nothing left to start (a use in force,
+        # perhaps started in another tab, the capability to view patient information, or nothing
+        # hidden any more): it checks no password either.
+        ticket = _openable_or_404(request.user, pk)
         if not emergency.is_eligible(request.user):
             raise PermissionDenied(emergency.NOT_ELIGIBLE)
+        grant = emergency.patient_grant(request.user, ticket.pk)
+        if isinstance(grant, EmergencyAccess):
+            messages.info(request, _already(grant))
+            return redirect(_record_url(ticket, _back(request)))
+        if grant is not None or not emergency.has_hidden_patient_information(ticket):
+            return _draw(request, pk, None, initial=_typed(request))
     form = EmergencyAccessForm(request.POST) if request.method == "POST" else None
     if form is not None and form.is_valid():
         try:
@@ -105,11 +121,7 @@ def request_emergency(request, pk):
         except ServiceRequest.DoesNotExist:
             raise Http404("No such ticket.") from None
         except emergency.AlreadyInForce as exc:
-            messages.info(
-                request,
-                f"Your emergency access to this ticket is already in force until "
-                f"{_local(exc.use.ends_at)}.",
-            )
+            messages.info(request, _already(exc.use))
             return redirect(_record_url(exc.use.ticket, _back(request)))
         except ValidationError as exc:
             _errors(form, exc)
@@ -147,13 +159,15 @@ def _already(use):
     return f"Your emergency access to this ticket is already in force until {_local(use.ends_at)}."
 
 
-def _draw_open(request, pk, form):
+def _draw_open(request, pk, form, initial=None):
     with one_reading():
         account = reading_account(request)
         require_staff(account)
         ticket, openable = _open_access(account, pk)
         if form is None:
-            form = EmergencyAccessForm()  # in the reading, as the patient-information page
+            # In the reading, as the patient-information page, with what was typed in a form
+            # sent with nothing left to start (`initial`), should the form be offered again.
+            form = EmergencyAccessForm(initial=initial)
         readable = openable and staff_requests(account).filter(pk=ticket.pk).exists()
         use = None if readable or not openable else emergency.opening(account, ticket.pk)
         ticket_url = reverse("desk:request-detail", args=[ticket.pk])
@@ -195,7 +209,7 @@ def request_emergency_open(request, pk):
             if use is not None:
                 messages.info(request, _already(use))
                 return redirect("desk:request-detail", pk=ticket.pk)
-            return _draw_open(request, pk, None)
+            return _draw_open(request, pk, None, initial=_typed(request))
     form = EmergencyAccessForm(request.POST) if request.method == "POST" else None
     if form is not None and form.is_valid():
         try:

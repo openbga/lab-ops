@@ -10,20 +10,20 @@
     {
       "title": "Find the uses that wait for a review",
       "steps": [
-        "Choose Waiting for review in [[Status]] and select [[Apply]]. On a phone, open [[Filter and sort]] first.",
+        "Choose Waiting for review in [[Status]] and select [[Show]].",
         "Select a use's number, such as EA-000001, to open it and record your review there."
       ]
     },
     {
       "title": "Check who has emergency access now",
       "steps": [
-        "Choose In force in [[Status]] and select [[Apply]]. The time under the status is when the use ends."
+        "Choose In force in [[Status]] and select [[Show]]. The time under the status is when the use ends."
       ]
     },
     {
       "title": "See every use",
       "steps": [
-        "Select [[Clear all]], or choose Any status in [[Status]] and select [[Apply]]."
+        "Choose Any status in [[Status]] and select [[Show]]."
       ]
     }
   ],
@@ -50,7 +50,7 @@
         },
         {
           "label": "Status",
-          "description": "Any status, In force, Waiting for review or Reviewed. Apply applies it; the status chosen shows as a chip, and Clear all removes it. On a phone the filter is behind Filter and sort, with a summary of the status chosen."
+          "description": "Any status, In force, Waiting for review or Reviewed. Show applies it."
         },
         {
           "label": "Use",
