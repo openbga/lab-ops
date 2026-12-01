@@ -881,7 +881,9 @@ def _when(start, minutes, calendar, now):
 def grant_capability(day=None):
     """ "Can view patient information" and "Can review access and audit records" for
     demo_supervisor, and "Can use emergency access" for demo_client_services, each audited like an
-    admin grant, in one transaction: run on its own, a grant is never kept without its event."""
+    admin grant, in one transaction: run on its own, a grant is never kept without its event. Each
+    holder's row is locked before its grant is checked, so two runs at once take turns and the
+    second finds the grant made (one event for each grant)."""
     with transaction.atomic():
         _grant_capabilities(day)
 
@@ -900,7 +902,8 @@ def _grant_capabilities(day):
             "Demonstration seed: client services may use emergency access",
         ),
     ):
-        holder = User.objects.filter(username=username).first()
+        # NO KEY: a sign-in or an access record naming the account does not wait for the seed.
+        holder = User.objects.select_for_update(no_key=True).filter(username=username).first()
         if holder is None:  # a seed step run on its own, without every demonstration account
             continue
         permission = Permission.objects.get(
