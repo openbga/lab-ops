@@ -12,7 +12,7 @@ from core.models import LabContact, LabModule, SignOff
 from documents import services
 from documents.models import Version
 
-from .conftest import PASSWORD
+from .conftest import PASSWORD, grant
 
 
 def fresh(obj):
@@ -264,3 +264,150 @@ def test_list_filters(client, document, lead, director, tech, team, pdf):
     page = client.get(reverse("documents:list"), {"q": "glucose"})
     assert b"SOP-CHEM-012" in page.content and b"FRM-007" not in page.content
     assert other.pk
+
+
+@pytest.mark.django_db
+def test_an_approvers_withdrawal_posted_after_the_approval_keeps_the_reason(
+    client, document, lead, director, make_user, pdf
+):
+    """Two approvers open the version in review; one approves it; the other's withdrawal, drawn
+    before, is refused as stale with its reason kept, and nothing is withdrawn."""
+    other = grant(make_user("approver2", "technical"), "approve_procedures")
+    version = submitted(lead, document, pdf)
+    drawn = fresh(document).revision
+    services.approve_version(
+        actor=director, document=fresh(document), version_id=version.pk, expected_revision=drawn
+    )
+    signed_in(client, other)
+    answer = client.post(
+        reverse("documents:version-withdraw", args=[document.pk, version.pk]),
+        {"expected_revision": drawn, "reason": "Section 4 needs the new reagent."},
+    )
+    assert answer.status_code == 200
+    assert b"changed after you opened" in answer.content
+    assert b"Section 4 needs the new reagent." in answer.content
+    assert fresh(version).state == "approved"
+
+
+@pytest.mark.django_db
+def test_a_supervisor_role_removed_while_the_form_was_open(client, document, lead, team):
+    drawn = fresh(document).revision
+    signed_in(client, lead)
+    lead.groups.clear()
+    from django.contrib.auth.models import Group
+
+    lead.groups.add(Group.objects.get_or_create(name="technical")[0])
+    url = reverse("documents:edit", args=[document.pk])
+    # Same revision: the change is simply not theirs any more.
+    answer = client.post(
+        url, {"title": "Renamed", "owner_team": team.pk, "expected_revision": drawn}
+    )
+    assert answer.status_code == 403
+    assert fresh(document).title == "Glucose assay"
+
+
+@pytest.mark.django_db
+def test_a_service_refusal_keeps_the_typing(client, document, lead, team):
+    """The role is removed after the view read the account and before the service held it: the
+    service refuses, and the form is drawn again with what was typed."""
+    from unittest import mock
+
+    from django.core.exceptions import PermissionDenied
+
+    signed_in(client, lead)
+    url = reverse("documents:edit", args=[document.pk])
+    with mock.patch(
+        "documents.services.edit_document", side_effect=PermissionDenied(services.MANAGE_REFUSAL)
+    ):
+        answer = client.post(
+            url,
+            {"title": "Glucose, typed", "owner_team": team.pk, "expected_revision": 1},
+        )
+    assert answer.status_code == 200 and b"Glucose, typed" in answer.content
+
+
+@pytest.mark.django_db
+def test_a_wrong_password_on_a_stale_form_says_it_changed_and_posts_the_current_revision(
+    client, document, lead, director, team, pdf
+):
+    version = submitted(lead, document, pdf)
+    drawn = fresh(document).revision
+    services.edit_document(
+        actor=lead,
+        document=fresh(document),
+        title="Glucose, new title",
+        owner_team=team,
+        expected_revision=drawn,
+    )
+    signed_in(client, director)
+    url = reverse("documents:version-approve", args=[document.pk, version.pk])
+    answer = client.post(url, {"expected_revision": drawn, "confirm_password": "wrong"})
+    assert answer.status_code == 200
+    assert b"changed after you opened" in answer.content
+    assert b"Glucose, new title" in answer.content
+    assert f'value="{fresh(document).revision}"'.encode() in answer.content
+
+
+@pytest.mark.django_db
+def test_withdrawn_and_retired_versions_are_for_supervisors_and_approvers_only(
+    client, document, lead, director, tech, pdf
+):
+    first = effective(lead, director, document, pdf, label="1")
+    second = effective(lead, director, document, pdf, label="2")
+    withdrawn = upload(lead, document, pdf, label="3")
+    services.withdraw_version(
+        actor=lead,
+        document=fresh(document),
+        version_id=withdrawn.pk,
+        reason="Wrong file.",
+        expected_revision=fresh(document).revision,
+    )
+    assert fresh(first).status(timezone.localdate()) == "retired"
+    for account, expected in ((tech, 404), (lead, 200), (director, 200)):
+        signed_in(client, account)
+        for version in (first, withdrawn):
+            url = reverse("documents:version-file", args=[document.pk, version.pk])
+            assert client.get(url).status_code == expected, (account, version.label)
+        url = reverse("documents:version-file", args=[document.pk, second.pk])
+        assert client.get(url).status_code == 200
+    # A version's file is reached only under its own document.
+    other = services.create_document(
+        actor=lead, number="FRM-001", title="Log", doc_type="form", owner_team=document.owner_team
+    )
+    signed_in(client, lead)
+    assert (
+        client.get(reverse("documents:version-file", args=[other.pk, second.pk])).status_code == 404
+    )
+
+
+@pytest.mark.django_db
+def test_retired_documents_leave_the_current_list(client, document, lead, director, tech, pdf):
+    effective(lead, director, document, pdf)
+    services.retire_document(
+        actor=lead,
+        document=fresh(document),
+        retired_on=timezone.localdate(),
+        reason="No longer performed.",
+        expected_revision=fresh(document).revision,
+    )
+    signed_in(client, tech)
+    assert b"SOP-CHEM-012" not in client.get(reverse("documents:list")).content
+    page = client.get(reverse("documents:list"), {"show": "retired"})
+    assert b"SOP-CHEM-012" in page.content
+    page = client.get(reverse("documents:detail", args=[document.pk]))
+    assert b"This document was retired on" in page.content
+
+
+@pytest.mark.django_db
+def test_the_director_is_on_the_profile_and_not_on_security_settings(client, admin, module_on):
+    from core.models import Lab
+
+    Lab.objects.get_or_create(pk=1, defaults={"name": "Example Laboratory"})
+    LabContact.objects.create(kind="director", name="Dr. Example Director")
+    signed_in(client, admin)
+    profile = client.get(reverse("lab-profile"))
+    assert b"Laboratory director" in profile.content and b"Dr. Example Director" in profile.content
+    settings_page = client.get(reverse("security-settings"))
+    assert settings_page.status_code == 200 and b"Dr. Example Director" not in settings_page.content
+    form = client.get(reverse("lab-contact-edit", args=["director"]))
+    assert form.status_code == 200 and b"laboratory director" in form.content.lower()

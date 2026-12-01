@@ -46,6 +46,11 @@ def test_demo_seed_creates_synthetic_records_and_preserves_existing_data(
         ("demo_supervisor", "view_patient_information"),
         ("demo_supervisor", "review_audit_records"),
         ("demo_client_services", "use_emergency_access"),
+        # documents.seed: technical staff approve every type of controlled document
+        ("demo_technical", "approve_procedures"),
+        ("demo_technical", "approve_policies"),
+        ("demo_technical", "approve_forms"),
+        ("demo_technical", "approve_external_documents"),
     }
 
     organizations = {c.account_number: c for c in Client.objects.all()}

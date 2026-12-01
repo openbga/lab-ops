@@ -29,6 +29,7 @@ from django.views.decorators.http import require_GET
 from accounts.roles import ROLES, has_role, roles_and_capabilities
 from core import lab_profile, signoffs
 from core.concurrency import one_reading, reading_account
+from core.ids import whole_number
 from core.lists import list_response
 from core.models import AuditEvent
 from core.modules import ModuleOff
@@ -136,6 +137,15 @@ def _render(request, template, context):
     response = render(request, template, context)
     add_never_cache_headers(response)  # a refused page shows what was typed again
     return response
+
+
+def _posted_earlier(request, current):
+    """Whether a POST carries the revision of an earlier reading: a whole number below
+    `current`."""
+    if request.method != "POST":
+        return False
+    posted = whole_number(request.POST.get("expected_revision"))
+    return posted is not None and 1 <= posted < current
 
 
 def _carry_revision(form, revision):
@@ -425,7 +435,6 @@ def _document_form(
     with the reason; a POST is still decided by the service, which says the same)."""
     user = request.user
     document = _document_or_404(user, pk)
-    _manager_or_403(user)
     form_kwargs = form_kwargs or {}
     sent = request.POST if request.method == "POST" else None
     form = form_class(
@@ -435,15 +444,25 @@ def _document_form(
         **form_kwargs,
     )
     reason = available(document)
-    if reason and request.method != "POST":
+    if not services.may_manage(user):
+        # A form drawn from an earlier reading, when the reader may still have managed
+        # documents, is shown again with the stale message and the input kept.
+        if not _posted_earlier(request, document.revision):
+            raise PermissionDenied(services.MANAGE_REFUSAL)
+        form.is_valid()
+        form.add_error(None, services.STALE)
+    elif reason and request.method != "POST":
         messages.info(request, reason)
         return redirect(_document_url(document))
-    if request.method == "POST" and form.is_valid():
+    elif request.method == "POST" and form.is_valid():
         done = _apply(
             request, form, lambda data: apply(document, data), success, _document_url(document)
         )
         if done is not None:
             return done
+    elif _posted_earlier(request, document.revision):
+        form.add_error(None, services.STALE)
+    if request.method == "POST":
         document = _document_or_404(user, pk)  # drawn again as it now stands
         _carry_revision(form, document.revision)
     return _render(
@@ -606,32 +625,42 @@ def _version_form(
     document = _document_or_404(user, pk)
     today = timezone.localdate()
     version = _version_or_404(user, document, version_pk, today)
-    if not allowed(user, document, version):
-        raise PermissionDenied("You cannot make this change to this version.")
     sent = request.POST if request.method == "POST" else None
     form = form_class(
         sent,
         initial={"expected_revision": document.revision, **(initial or {})},
         **(form_kwargs or {}),
     )
-    reason = available(document, version)
-    if reason and request.method != "POST":
-        messages.info(request, reason)
-        return redirect(_document_url(document))
-    check = getattr(form, "check_password", None)
-    valid = request.method == "POST" and (check() if check else form.is_valid())
-    if valid:
-        done = _apply(
-            request,
-            form,
-            lambda data: apply(document, version, data, form),
-            success,
-            _document_url(document),
-        )
-        if done is not None:
-            return done
-        document = _document_or_404(user, pk)
-        version = _version_or_404(user, document, version_pk, today)
+    if not allowed(user, document, version):
+        # A form drawn from an earlier reading, when the reader may have been allowed, is shown
+        # again with the stale message and the input kept; otherwise the change is not theirs.
+        if not _posted_earlier(request, document.revision):
+            raise PermissionDenied("You cannot make this change to this version.")
+        form.is_valid()
+        form.add_error(None, services.STALE)
+    else:
+        reason = available(document, version)
+        if reason and request.method != "POST":
+            messages.info(request, reason)
+            return redirect(_document_url(document))
+        check = getattr(form, "check_password", None)
+        if request.method == "POST" and (check() if check else form.is_valid()):
+            done = _apply(
+                request,
+                form,
+                lambda data: apply(document, version, data, form),
+                success,
+                _document_url(document),
+            )
+            if done is not None:
+                return done
+        elif _posted_earlier(request, document.revision):
+            form.add_error(None, services.STALE)
+    if request.method == "POST":
+        # Drawn again as the document now stands, from one reading, posting its revision.
+        with one_reading():
+            document = _document_or_404(user, pk)
+            version = _version_or_404(user, document, version_pk, today)
         _carry_revision(form, document.revision)
     return _render(
         request,

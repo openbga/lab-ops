@@ -405,7 +405,7 @@ def add_version(*, actor, document, label, change_summary, upload, expected_revi
         actor=current,
         action="document.version_added",
         obj=document,
-        after={**_version_payload(version), "change_summary": change_summary},
+        after=_version_payload(version),
     )
     return version
 
