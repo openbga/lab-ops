@@ -571,8 +571,9 @@ pages, each review shown and each export are recorded as Workspace use, and sign
 interval changes are change events. The application keeps every review; how long to keep them is
 the laboratory's (§164.316(b)(2)(i) names six years from creation or from when the record was last
 in effect, whichever is later). Nothing reminds anyone when a review is due, a review has no second
-approver, and counts are not stored with it. A sign-off for other records, such as controlled
-documents, is planned on the [roadmap](roadmap.md).
+approver, and counts are not stored with it. Reviews keep their own signature columns rather than
+the sign-off record that controlled documents use; moving them onto it is planned on the
+[roadmap](roadmap.md).
 
 Access review, also under Oversight and for the same holders, shows who can do what. Its Accounts
 tab lists every account, staff, client portal and the scheduled jobs' own, with its kind and
