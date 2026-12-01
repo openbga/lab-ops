@@ -38,7 +38,7 @@ revision, so its save is refused as changed since with the typing kept.
   </dl>{% endif %}
   {% if record_file %}<dl class="vr-facts">
     {% fact label="File" %}<span class="vr-break-anywhere">{{ record_file.original_name }}</span>{% endfact %}
-    {% fact label="Description" wide=True value=record_file.description %}
+    {% fact label="Description" wide=True %}<span class="vr-break-anywhere">{{ record_file.description }}</span>{% endfact %}
     {% fact label="Added" %}<time datetime="{{ record_file.added_at|date:'c' }}">{{ record_file.added_at|date:"Y-m-d H:i" }}</time> by {{ record_file.added_by|person }}{% endfact %}
   </dl>{% endif %}
   {% if link %}<dl class="vr-facts">

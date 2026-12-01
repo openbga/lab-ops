@@ -249,8 +249,9 @@ class ReasonForm(RevisionForm):
 
 
 NO_PATIENT_FILES = (
-    "Do not add a file that names a patient or shows their identifiers: cover them first, or "
-    "refer to the order, sample or ticket number instead."
+    "Every staff role can download the files you add. Do not add a file that names a patient or "
+    "shows their identifiers: cover them first, or refer to the order, sample or ticket number "
+    "instead."
 )
 
 

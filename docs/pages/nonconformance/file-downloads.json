@@ -77,7 +77,7 @@
         },
         {
           "label": "Pager",
-          "description": "25 rows a page, newest first; the page size cannot be changed. Every page is drawn as of when the first page was opened, so downloads recorded since never move a row to the next page. Open the page again from the record to see them."
+          "description": "25 rows a page, newest first; the page size cannot be changed. Every page is drawn as of when the first page was opened, so downloads recorded since never move a row to the next page. Open the page again from the record to see them. A download that was being recorded at the very moment the first page was drawn can still appear on a later page."
         },
         {
           "label": "Back to the record",

@@ -187,8 +187,8 @@ withdrew it, when and why, and only supervisors can still download it. Every sta
 the other files, under a name made from the record's number and the file's number, never the
 file's own name. Adding or withdrawing a file is a change to the record: it is refused when the
 record changed after the form was opened, and the history shows File added or File withdrawn with
-the file's name, and the reason for a withdrawal. Its change event keeps the file's size, type and
-checksum, never its name, description or content.
+the file's name, and the reason for a withdrawal. Its change event's values keep the file's size,
+type and checksum, never its name, description or content; a withdrawal's reason is kept as typed.
 
 Refer to orders, samples and reports by their numbers. Do not enter patient names or
 identifiers in a nonconformance, or add a file that names a patient or shows their identifiers.

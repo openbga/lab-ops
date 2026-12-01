@@ -41,7 +41,7 @@
       "items": [
         {
           "label": "Files",
-          "description": "Required: at least one file. PDF, PNG, JPEG, GIF, WebP, TIFF, text, CSV, Word (.docx) or Excel (.xlsx), up to 5 files and 10 MB together, and 10 MB for each file, unless the deployment sets other limits; the field's Add photos or files box states the number of files and the total in force. On a phone the picker offers the camera and the photo library. Each file is checked by its content and refused, with its name in the message, when it is empty, too large, of a type not accepted or not what its name says; an image may have at most 100 pages or frames. Files are not scanned for viruses."
+          "description": "Required: at least one file. PDF, PNG, JPEG, GIF, WebP, TIFF, text, CSV, Word (.docx) or Excel (.xlsx), up to 5 files and 10 MB together, and 10 MB for each file, unless the deployment sets other limits; the field's Add photos or files box states the number of files and the total in force. On a phone the picker offers the camera and the photo library. Each file is checked by its content for the type its extension names and refused when it is empty, of a type not accepted, or not a valid file of that type (a file that is valid as text is kept as text whatever it holds); a file larger than the limit for one file is refused with its name in the message, unless the files chosen together already exceed the total, which is refused for all of them; an image may have at most 100 pages or frames. Files are not scanned for viruses."
         },
         {
           "label": "Description",
@@ -62,7 +62,7 @@
       "items": [
         {
           "label": "Patient information",
-          "description": "The form says: Do not add a file that names a patient or shows their identifiers: cover them first, or refer to the order, sample or ticket number instead. Every staff role reads every record and downloads its files."
+          "description": "The form says: Every staff role can download the files you add. Do not add a file that names a patient or shows their identifiers: cover them first, or refer to the order, sample or ticket number instead."
         },
         {
           "label": "Kept as added",

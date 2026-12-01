@@ -1211,7 +1211,8 @@ set together, once). Its bytes are in `RecordFileBlob`, a table of their own, re
 download, one file at a time. `nonconformance.services.add_files` and `withdraw_file` hold the
 module's switch and lock the record as the module's other changes do, compare the revision the form
 posted, record `nonconformance.file_added` or `nonconformance.file_withdrawn` on the record with the
-file's id, size, type and checksum (never its name, description or content), and advance the
+file's id, size, type and checksum in its values (never its name, description or content; a
+withdrawal's reason is kept as typed), and advance the
 record's revision; `add_files` inspects each file again under the limits in force
 (`attachments.services.check_batch`). `nonconformance.selectors.readable_file` decides a download:
 a staff role (403 otherwise), the module on and the file under the record in the address (404
@@ -1219,7 +1220,13 @@ otherwise), and the supervisor role for a withdrawn file (403). Each download it
 `FileDownload` row (the account by id without a database constraint, as for access records, the
 record, the file, the request ID and the database's time) through `core.access.keep`, so the file
 is not sent when the row cannot be written; `views.file_downloads` lists them for supervisors, 25 a
-page, every page as of the newest row when the first was drawn. The triggers
+page, every page as of the newest row when the first was drawn. Not covered, as on a ticket's Who
+opened it: a download whose row was being written, in another request, when the first page was
+drawn can still take a place in the later pages (ids are given out before a write commits), and
+under `ATOMIC_REQUESTS`, which this project does not use, the page's readings are not one moment.
+The row is written after the file is read, by its ids: on the demonstration, a reset that falls
+between the two (it restarts the ids and seeds again) can name a seeded file in a download of the
+file it replaced. The triggers
 `nonconformance_file_immutable`, `nonconformance_file_blob_immutable` and
 `nonconformance_file_download_immutable` (nonconformance migration 0002, the last with core's
 `prevent_record_mutation`) refuse deleting a file, its bytes or a download row, changing the bytes

@@ -16,7 +16,6 @@ from core.models import AuditEvent, LabModule
 from nonconformance import services
 from nonconformance.models import (
     FileDownload,
-    Nonconformance,
     RecordFile,
     RecordFileBlob,
     Status,
@@ -497,8 +496,9 @@ class TestAddFilesPage:
             },
         )
         assert response.status_code == 200
-        assert services.STALE in text(response)
-        assert "Printer test page" in text(response)
+        assert services.STALE in response.context["form"].non_field_errors()
+        assert services.STALE in main(response)
+        assert "Printer test page" in main(response)
         assert not RecordFile.objects.exists()
 
     def test_a_refused_file_type_is_named_and_nothing_stored(self, client, owned, agent):
@@ -604,8 +604,9 @@ class TestWithdrawPage:
             {"expected_revision": drawn.revision, "reason": "Wrong log, typed earlier."},
         )
         assert response.status_code == 200
-        assert services.STALE in text(response)
-        assert "Wrong log, typed earlier." in text(response)
+        assert services.STALE in response.context["form"].non_field_errors()
+        assert services.STALE in main(response)
+        assert "Wrong log, typed earlier." in main(response)
         assert fresh(stored).withdrawn_at is None
 
 
@@ -613,12 +614,17 @@ class TestDownload:
     def url(self, nc, record_file):
         return reverse("nonconformance:file-download", args=[nc.pk, record_file.pk])
 
-    @pytest.mark.parametrize("who", ["tech", "agent", "lead", "admin"])
+    @pytest.mark.parametrize("who", ["tech", "agent", "lead", "admin", "account_manager"])
     def test_every_staff_role_downloads_with_a_generated_name(
-        self, client, owned, agent, who, request
+        self, client, owned, agent, who, request, make_user
     ):
         [stored] = add(agent, owned)
-        client.force_login(request.getfixturevalue(who))
+        reader = (
+            make_user("manager", "account_manager")
+            if who == "account_manager"
+            else request.getfixturevalue(who)
+        )
+        client.force_login(reader)
         response = client.get(self.url(owned, stored))
         assert response.status_code == 200
         assert response.content == LOG
@@ -682,16 +688,6 @@ class TestDownload:
         assert client.post(self.url(owned, stored)).status_code == 405
 
 
-def test_the_demo_seed_adds_one_synthetic_temperature_log(db):
-    """The seed's file goes through the service like any other (the seed's own tests run the
-    whole seed)."""
-    from nonconformance.seed import _temperature_log
-
-    inspected = inspect_bytes("specimen-refrigerator-temperature-log.pdf", _temperature_log())
-    assert inspected.content_type == "application/pdf"
-    assert Nonconformance.objects.count() == 0
-
-
 # ------------------------------------------------------------------------------ download records
 
 
@@ -706,9 +702,13 @@ class TestDownloadRecords:
         client.force_login(tech)
         response = client.get(self.url(owned, stored))
         assert response.status_code == 200
-        client.get(self.url(owned, stored))
+        again = client.get(self.url(owned, stored))
         rows = list(FileDownload.objects.order_by("id"))
         assert len(rows) == 2
+        assert [row.request_ref for row in rows] == [
+            response["X-Request-ID"],
+            again["X-Request-ID"],
+        ]
         assert {row.account_id for row in rows} == {tech.pk}
         assert {row.file_id for row in rows} == {stored.pk}
         assert {row.nonconformance_id for row in rows} == {owned.pk}
