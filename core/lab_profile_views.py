@@ -232,8 +232,9 @@ def _never_stored(view):
 @login_required
 def lab_contact_edit(request, kind):
     """Record, change or clear the security contact, the privacy contact or the laboratory director
-    (the admin role), with a reason. The title, the initial values and the revision the form carries all come from one
-    reading of the contact; a change saved in between is refused with the input kept."""
+    (the admin role), with a reason. The title, the initial values and the revision the form
+    carries all come from one reading of the contact; a change saved in between is refused with
+    the input kept."""
     require_role(request.user, *service.PROFILE_ROLES)
     if kind not in LabContact.Kind.values:
         raise Http404("No such contact.")
