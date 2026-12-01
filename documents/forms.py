@@ -17,10 +17,12 @@ NO_PASSWORD_TO_SIGN = (
     "Your account has no password to sign with, so this approval cannot be signed. Set a "
     "password on Change password first."
 )
-SHOW_CURRENT = "current"
+# The default view, Current, is the empty value: a chip and Clear all show only for a view that
+# differs from it (core.grids.active_filters leaves out empty values).
+SHOW_CURRENT = ""
 SHOW_REVIEW = "review"
 SHOW_RETIRED = "retired"
-SHOW_ALL = "all"
+SHOW_ALL = "every"
 
 
 class DocumentFilter(SearchFilter):

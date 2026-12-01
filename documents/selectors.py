@@ -1,6 +1,6 @@
 """Reads of controlled documents. Every page, list and download of the module starts here: the
-reader must be a staff account with a laboratory role and the module on (404 otherwise, so its
-addresses do not exist while it is off).
+module must be on (404 otherwise, so its addresses do not exist while it is off) and the reader a
+staff account with a laboratory role (403 otherwise).
 
 Every staff role reads every document and the version in effect on it. The other versions (drafts,
 versions in review, approved ones not yet in effect, withdrawn and retired ones) are read by

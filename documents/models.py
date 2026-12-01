@@ -185,9 +185,24 @@ class Version(models.Model):
                 name="document_version_approved_signed",
             ),
             models.CheckConstraint(
-                condition=Q(state__in=OPEN_STATES)
-                | Q(state=VersionState.WITHDRAWN)
-                | Q(submitted_at__isnull=False, submitted_by__isnull=False),
+                condition=Q(
+                    state=VersionState.DRAFT, submitted_at__isnull=True, submitted_by__isnull=True
+                )
+                | Q(
+                    state__in=(VersionState.IN_REVIEW, VersionState.APPROVED),
+                    submitted_at__isnull=False,
+                    submitted_by__isnull=False,
+                )
+                | Q(
+                    state=VersionState.WITHDRAWN,
+                    submitted_at__isnull=True,
+                    submitted_by__isnull=True,
+                )
+                | Q(
+                    state=VersionState.WITHDRAWN,
+                    submitted_at__isnull=False,
+                    submitted_by__isnull=False,
+                ),
                 name="document_version_submitted",
             ),
             models.CheckConstraint(
@@ -204,7 +219,11 @@ class Version(models.Model):
                 name="document_version_withdrawn",
             ),
             models.CheckConstraint(
-                condition=Q(effective_from__isnull=True, scheduled_by__isnull=True)
+                condition=Q(
+                    effective_from__isnull=True,
+                    scheduled_by__isnull=True,
+                    scheduled_at__isnull=True,
+                )
                 | Q(
                     effective_from__isnull=False,
                     scheduled_by__isnull=False,

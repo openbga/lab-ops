@@ -182,6 +182,14 @@ def test_the_clean_seed_reads_exactly_what_it_announces(demo_env):
         "restricted tickets": True,
         "audit review": True,
         "emergency access": False,
+        "controlled documents": True,
+        "document approvals": frozenset(),
+    }
+    assert seed_demo.seeded_reach("demo_technical")["document approvals"] == {
+        "procedure",
+        "policy",
+        "form",
+        "external",
     }
     assert seed_demo.seeded_reach("demo_client_services")["emergency access"] is True
     assert seed_demo.seeded_reach("demo_technical")["emergency access"] is False

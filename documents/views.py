@@ -11,6 +11,7 @@ it now stands and its current revision, so sending it again applies to what it t
 Messages are fixed text, and a save redirects to the document's address only.
 """
 
+from datetime import date
 from functools import wraps
 
 from django.contrib import messages
@@ -18,6 +19,7 @@ from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import connection, transaction
 from django.db.models import Case, IntegerField, Value, When
+from django.db.models.functions import Coalesce
 from django.http import Http404, HttpResponse
 from django.shortcuts import redirect, render
 from django.urls import reverse
@@ -33,10 +35,12 @@ from core.ids import whole_number
 from core.lists import list_response
 from core.models import AuditEvent
 from core.modules import ModuleOff
+from teams.models import Team
 
 from . import selectors, services
 from .forms import (
     SHOW_ALL,
+    SHOW_CURRENT,
     SHOW_RETIRED,
     SHOW_REVIEW,
     ApproveForm,
@@ -176,14 +180,14 @@ COLUMNS = {
     "doc_type": "doc_type",
     "owner_team": "owner_team__name",
     "version": "current_label",
-    "effective": "current_from",
+    "effective": "effective_rank",
     "status": "status_rank",
 }
 
 
 def _refine(today, types, manages):
     def refine(queryset, cleaned):
-        show = cleaned.get("show") or "current"
+        show = cleaned.get("show") or SHOW_CURRENT
         if show == SHOW_RETIRED:
             return queryset.filter(retired_on__lte=today)
         if show == SHOW_REVIEW:
@@ -196,45 +200,54 @@ def _refine(today, types, manages):
     return refine
 
 
+@never_cache
 @login_required
 def document_list(request):
-    user = request.user
-    today = timezone.localdate()
-    _, capabilities = roles_and_capabilities(user)
-    types = services.approvable_types(user, capabilities)
-    manages = services.may_manage(user)
-    documents = (
-        selectors.with_current(selectors.staff_documents(user), today)
-        .select_related("owner_team")
-        .annotate(
-            status_rank=Case(
-                When(retired_on__lte=today, then=Value(2)),
-                When(current_id__isnull=False, then=Value(0)),
-                default=Value(1),
-                output_field=IntegerField(),
+    """The list, drawn in one reading with the account read in it: the count, the rows and the
+    controls come from one moment."""
+    with one_reading():
+        user = reading_account(request)
+        today = timezone.localdate()
+        _, capabilities = roles_and_capabilities(user)
+        types = services.approvable_types(user, capabilities)
+        manages = services.may_manage(user)
+        every = selectors.staff_documents(user)
+        documents = (
+            selectors.with_current(every, today)
+            .select_related("owner_team")
+            .annotate(
+                status_rank=Case(
+                    When(retired_on__lte=today, then=Value(2)),
+                    When(current_id__isnull=False, then=Value(0)),
+                    default=Value(1),
+                    output_field=IntegerField(),
+                ),
+                # Undated documents sort as the oldest: last when the newest come first.
+                effective_rank=Coalesce("current_from", Value(date.min)),
             )
         )
-    )
-    return list_response(
-        request,
-        queryset=documents,
-        columns=COLUMNS,
-        default_sort="number",
-        form_class=DocumentFilter,
-        search_fields=("number", "title"),
-        filter_fields={"doc_type": "doc_type", "owner_team": "owner_team"},
-        template="documents/document_list.html",
-        title=LIST_TITLE,
-        inline=("show", "doc_type"),
-        more=("owner_team",),
-        placeholder="Number or title",
-        refine=_refine(today, types, manages),
-        extra={
-            "today": today,
-            "can_manage": manages,
-            "review_types": set(DocumentType.values) if manages else types,
-        },
-    )
+        return list_response(
+            request,
+            queryset=documents,
+            columns=COLUMNS,
+            default_sort="number",
+            form_class=DocumentFilter,
+            search_fields=("number", "title"),
+            filter_fields={"doc_type": "doc_type", "owner_team": "owner_team"},
+            template="documents/document_list.html",
+            title=LIST_TITLE,
+            inline=("show", "doc_type"),
+            more=("owner_team",),
+            placeholder="Number or title",
+            refine=_refine(today, types, manages),
+            extra={
+                "today": today,
+                "can_manage": manages,
+                "review_types": set(DocumentType.values) if manages else types,
+                # Whether any document exists: a view that shows none then says none match.
+                "any_documents": every.exists(),
+            },
+        )
 
 
 # ------------------------------------------------------------------------------ the page
@@ -249,11 +262,30 @@ def _history(document):
         .order_by("occurred_at")
     )
     labels = dict(Version.objects.filter(document=document).values_list("pk", "label"))
+    team_ids = {
+        data.get("owner_team")
+        for event in events
+        if event.action == "document.edited"
+        for data in (event.before or {}, event.after or {})
+    }
+    teams = dict(Team.objects.filter(pk__in=[t for t in team_ids if t]).values_list("pk", "name"))
     items = []
     for event in events:
         after, before = event.after or {}, event.before or {}
         version = after.get("version") or before.get("version")
         detail = f"Version {labels[version]}" if version in labels else ""
+        changes = []
+        if event.action == "document.edited":
+            if before.get("title") != after.get("title"):
+                changes.append(("Title", before.get("title", ""), after.get("title", "")))
+            if before.get("owner_team") != after.get("owner_team"):
+                changes.append(
+                    (
+                        "Owner team",
+                        teams.get(before.get("owner_team"), ""),
+                        teams.get(after.get("owner_team"), ""),
+                    )
+                )
         if event.action == "document.version_scheduled" and after.get("effective_from"):
             detail += f", effective from {after['effective_from']}"
         if event.action == "document.retired" and after.get("retired_on"):
@@ -265,6 +297,7 @@ def _history(document):
                 "actor": event.actor,
                 "reason": event.reason,
                 "detail": detail,
+                "changes": changes,
             }
         )
     return items
@@ -304,6 +337,7 @@ def document_detail(request, pk):
             if version.approval_id:
                 sign_off = version.approval
                 sign_off.is_intact = signoffs.intact(sign_off)
+                sign_off.signed_document = _signed_document(sign_off, document)
                 sign_offs[version.pk] = version.sign_off = sign_off
         retired = document.is_retired(today)
         if on_way is not None:
@@ -339,6 +373,19 @@ def document_detail(request, pk):
         }
         response = render(request, "documents/document_detail.html", context)
     return response
+
+
+def _signed_document(sign_off, document):
+    """The document's number and title as the signer signed them, when either differs from the
+    document as it stands now ("" when they are the same)."""
+    try:
+        signed = signoffs.signed(sign_off)["record"]["document"]
+    except KeyError, TypeError, ValueError:
+        return ""
+    number, title = signed.get("number", ""), signed.get("title", "")
+    if number == document.number and title == document.title:
+        return ""
+    return f"{number} {title}".strip()
 
 
 def _capability_label(doc_type):
@@ -467,8 +514,14 @@ def _document_form(
     elif _posted_earlier(request, document.revision):
         form.add_error(None, services.STALE)
     if request.method == "POST":
-        document = _document_or_404(user, pk)  # drawn again as it now stands
+        # Drawn again as the document now stands, with what the page shows of it, from one
+        # reading, posting its revision.
+        with one_reading():
+            document = _document_or_404(user, pk)
+            values = (extra(document) if callable(extra) else extra) or {}
         _carry_revision(form, document.revision)
+    else:
+        values = (extra(document) if callable(extra) else extra) or {}
     return _render(
         request,
         template,
@@ -480,7 +533,7 @@ def _document_form(
             "destructive": destructive,
             "cancel_url": _document_url(document),
             "crumbs": _crumbs(document, title),
-            **((extra(document) if callable(extra) else extra) or {}),
+            **values,
         },
     )
 
@@ -652,7 +705,13 @@ def _version_form(
             messages.info(request, reason)
             return redirect(_document_url(document))
         check = getattr(form, "check_password", None)
-        if request.method == "POST" and (check() if check else form.is_valid()):
+        earlier = _posted_earlier(request, document.revision)
+        if check and request.method == "POST" and (reason or earlier):
+            # A signing drawn from an earlier reading, or of a version no longer in review, is
+            # refused before its password is checked: no attempt is spent on it.
+            form.is_valid()
+            form.add_error(None, services.STALE if earlier else reason)
+        elif request.method == "POST" and (check() if check else form.is_valid()):
             done = _apply(
                 request,
                 form,

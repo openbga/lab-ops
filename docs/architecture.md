@@ -949,14 +949,18 @@ when the account as held no longer has the password hash that was checked. What 
 is `services.signed_facts`: the document's number, title and type, and the version's label, change
 summary and file checksum, size and type.
 
-Reads start from `documents.selectors`. `staff_documents` needs a laboratory role and the module on
-(404 otherwise). Every staff role reads every document and its version in effect; supervisors and
+Reads start from `documents.selectors`. `staff_documents` needs the module on (404 otherwise, for
+every audience) and a laboratory role (403 for a signed-in account without one). Every staff role reads every document and its version in effect; supervisors and
 holders of the approval capability for the document's type read every version
 (`reads_every_version`), and `readable_version` answers 404 for any other version, its download
 included. A page, and a form opened with GET, is drawn in one reading with the account read in it
 (`core.concurrency.one_reading`), so its facts, its controls and the revision its forms post come
-from one moment. The download serves the stored bytes as an attachment under a generated name (the
-document's number and the version's id), with the type decided at upload, `nosniff`, a sandboxing
+from one moment; the list's count and rows too. A form refused and drawn again reads the document,
+and what the form shows of it, in a new reading and posts that reading's revision. A signing drawn
+from an earlier revision, or of a version no longer in review, is refused before its password is
+checked; one that changes between that decision and the service's lock is refused by the service
+after the check. The download serves the stored bytes as an attachment under a generated name (the
+document's number and the version's label), with the type decided at upload, `nosniff`, a sandboxing
 content security policy and no caching. Managing needs the supervisor role, which the admin role
 includes (`may_manage`); approving needs a laboratory role and the type's capability
 (`may_approve`). The demonstration seed (`documents.seed`) switches the module on, names a

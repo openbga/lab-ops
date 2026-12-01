@@ -276,7 +276,7 @@ def test_list_filters(client, document, lead, director, tech, team, pdf):
     signed_in(client, tech)
 
     def rows(answer):
-        return answer.content.decode().count('class="vr-row-link vr-id"'), answer.content.decode()
+        return answer.content.decode().count('class="vr-row-link'), answer.content.decode()
 
     count, html = rows(client.get(reverse("documents:list"), {"doc_type": "form"}))
     assert count == 1 and ">FRM-007</a>" in html

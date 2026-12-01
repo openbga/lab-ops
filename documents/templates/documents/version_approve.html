@@ -16,10 +16,12 @@ None), submit_label, cancel_url, crumbs.
   <fieldset class="vr-form-section">
     <legend>What you sign</legend>
     <dl class="vr-facts">
-      {% fact label="Document" %}<span class="vr-id">{{ document.number }}</span> {{ document.title }}{% endfact %}
+      {% fact label="Document" %}<span class="vr-break-anywhere">{{ document.number }}</span> {{ document.title }}{% endfact %}
       {% fact label="Type" value=document.get_doc_type_display %}
       {% fact label="Version" value=version.label %}
-      {% fact label="File" %}<span class="vr-break-anywhere">{{ version.original_name }}</span><br><span class="vr-muted small">{{ version.extension|upper }}, {{ version.size|filesizeformat }}</span>{% endfact %}
+      {% fact label="File" %}<span class="vr-break-anywhere">{{ version.original_name }}</span>{% endfact %}
+      {% fact label="File size" %}{{ version.size|stringformat:"d" }} bytes{% endfact %}
+      {% fact label="File type" value=version.content_type %}
       {% fact label="File checksum (SHA-256)" wide=True %}<span class="vr-break-anywhere">{{ version.sha256 }}</span>{% endfact %}
       {% fact label="Change summary" wide=True value=version.change_summary|linebreaksbr %}
       {% if director %}{% fact label="Laboratory director" %}{{ director.name }}{% if director.title %}, {{ director.title }}{% endif %}{% endfact %}{% endif %}

@@ -75,7 +75,7 @@
         },
         {
           "label": "Apply, Clear all and filter chips",
-          "description": "Apply combines the search and filters across every document and returns to page 1. Clear all restores the unfiltered list (Current) and the default sort. Removing a chip clears one criterion."
+          "description": "Apply combines the search and filters across every document and returns to page 1. Clear all removes the search and the filters and returns to Current; the sort stays as you chose it. Removing a chip clears one criterion."
         },
         {
           "label": "Filter and sort (phones)",
@@ -111,7 +111,7 @@
         },
         {
           "label": "Effective from",
-          "description": "The day the version in effect took effect, or a dash. Its first sort puts the newest first."
+          "description": "The day the version in effect took effect, or a dash. Its first sort puts the newest first; documents with no version in effect sort as the oldest, so they come last."
         },
         {
           "label": "Status",

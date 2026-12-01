@@ -12,7 +12,7 @@ destructive, cancel_url, crumbs.
 {% block content %}
 {% form_page form=form cancel_url=cancel_url submit_label=submit_label destructive=destructive %}
   <dl class="vr-facts">
-    {% fact label="Document" %}<span class="vr-id">{{ document.number }}</span> {{ document.title }}{% endfact %}
+    {% fact label="Document" %}<span class="vr-break-anywhere">{{ document.number }}</span> {{ document.title }}{% endfact %}
     {% fact label="Version" value=version.label %}
     {% fact label="Status" %}{% status label=version.status_label tone=version.status_tone plain=True %}{% endfact %}
     {% fact label="Uploaded" %}<time datetime="{{ version.created_at|date:'c' }}">{{ version.created_at|date:"Y-m-d H:i" }}</time> by {{ version.created_by|person }}{% endfact %}

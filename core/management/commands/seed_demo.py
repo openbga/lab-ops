@@ -482,12 +482,15 @@ def seeded_reach(username):
 
     Staff: patient information only for the capability holder; restricted tickets only for a
     supervising role (the story keeps restricted work in Quality, whose members supervise); audit
-    review and emergency access only for their capabilities' holders, while they hold them.
+    review and emergency access only for their capabilities' holders, while they hold them;
+    controlled documents for every staff account while the module is on, and approving a type of
+    document only for the holders of its capability (documents.seed), while they hold it.
     Portal: its own organization, and the listed sites, or every active site of a
     whole-organization grant.
     """
     from clients.models import ClientSite
     from desk.story import CAPABILITY, EMERGENCY_CAPABILITY, REVIEW_CAPABILITY
+    from documents.models import APPROVER_CAPABILITIES
 
     authority = seeded_authority(username)
     patient = CAPABILITY in authority["capabilities"]
@@ -499,6 +502,14 @@ def seeded_reach(username):
             and bool(authority["roles"]),
             "emergency access": EMERGENCY_CAPABILITY in authority["capabilities"]
             and bool(authority["roles"]),
+            # The seed switches the controlled documents module on (documents.seed), and the
+            # announcement describes document work.
+            "controlled documents": bool(authority["roles"]),
+            "document approvals": frozenset(
+                kind
+                for kind, codename in APPROVER_CAPABILITIES.items()
+                if codename in authority["capabilities"] and authority["roles"]
+            ),
         }
     code, _, sites = authority["portal"]
     if sites is None:
@@ -517,11 +528,14 @@ def seeded_reach(username):
 
 def held_reach(user):
     """What `user` can read now, evaluated with the selectors every page uses."""
+    from accounts.roles import has_role
     from audit_review.permissions import may_review
     from clients.portal import current_access
+    from core.modules import is_enabled
     from desk.emergency import is_eligible
     from desk.portal_scope import portal_requests, portal_sites, raised_by
     from desk.selectors import staff_requests
+    from documents.services import approvable_types
     from links.services import can_see_person_links
     from request_forms.selectors import may_see_patient_information
     from taxonomy.models import RequestCategory
@@ -544,6 +558,8 @@ def held_reach(user):
             "restricted tickets": reads_restricted,
             "audit review": may_review(user),
             "emergency access": is_eligible(user),
+            "controlled documents": is_enabled("documents") and has_role(user, *ROLES),
+            "document approvals": frozenset(approvable_types(user)),
         }
     others = portal_requests(user).exclude(raised_by(user))
     sites = frozenset(portal_sites(user).values_list("code", flat=True))

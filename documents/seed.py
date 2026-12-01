@@ -1,8 +1,10 @@
-"""Demonstration data for controlled documents (core.seeding): the module switched on, the
-laboratory director named in the profile, demo_technical given the four capabilities that approve
-documents, and five synthetic documents at different steps, written through the audited services
-as if each step had happened on its day. demo_supervisor, who manages documents by role, can take a
-version through every step; demo_technical approves the procedure waiting in review.
+"""Demonstration data for controlled documents (core.seeding): the module switched on,
+demo_technical given the four capabilities that approve documents, and five synthetic documents
+at different steps, written through the audited services as if each step had happened on its day.
+The laboratory director is left for the demonstration's administrator to name: the profile's own
+seed (seed_demo) records its contacts only on a profile never changed. demo_supervisor, who
+manages documents by role, can take a version through every step; demo_technical approves the
+procedure waiting in review.
 
 Every file is a one-page synthetic PDF (documents.sample) that names itself a demonstration
 document. Nothing here is a laboratory's real procedure.
@@ -19,9 +21,9 @@ from django.utils import timezone
 
 from accounts.models import User
 from attachments.inspection import inspect_bytes
-from core import lab_profile, modules
+from core import modules
 from core.audit import record_event
-from core.models import LabContact, LabModule
+from core.models import LabModule
 from teams.models import Team
 
 from . import services
@@ -37,8 +39,6 @@ APPROVER_CAPABILITIES = (
     "approve_forms",
     "approve_external_documents",
 )
-DIRECTOR_NAME = "Demo Technical staff"
-DIRECTOR_TITLE = "Laboratory director (demonstration)"
 
 
 def seed_setup(ctx):
@@ -79,18 +79,6 @@ def grant_approver():
                 after={"capability": codename},
                 reason="Demonstration seed: technical staff approve controlled documents",
             )
-
-
-def _name_director(admin):
-    if LabContact.objects.filter(kind=LabContact.Kind.DIRECTOR).exists():
-        return
-    lab_profile.save_contact(
-        actor=admin,
-        kind=LabContact.Kind.DIRECTOR,
-        values={"name": DIRECTOR_NAME, "title": DIRECTOR_TITLE, "email": "", "phone": ""},
-        expected_revision=0,
-        reason="Demonstration seed: the laboratory director",
-    )
 
 
 @contextmanager
@@ -195,8 +183,7 @@ def seed_records(ctx):
     if len(users) < 3:  # a seed step run on its own, without every demonstration account
         return
     grant_approver()
-    manager, approver, admin = users[MANAGER], users[APPROVER], users["demo_admin"]
-    _name_director(admin)
+    manager, approver = users[MANAGER], users[APPROVER]
     approver = User.objects.get(pk=approver.pk)  # with the grants just given
     teams = {team.slug: team for team in Team.objects.filter(is_active=True)}
     technical = teams.get("technical") or teams.get("quality")

@@ -111,7 +111,7 @@
         },
         {
           "label": "Approved",
-          "description": "Who signed the approval, with the roles they held when they signed, and the date and time."
+          "description": "Who signed the approval, with the roles they held when they signed, and the date and time. When the document's number or title has changed since, Signed as gives them as the signer signed them."
         },
         {
           "label": "Does not match what was signed",
@@ -196,7 +196,7 @@
         },
         {
           "label": "Approved",
-          "description": "Who signed the approval, with their roles then, and when, once it is approved."
+          "description": "Who signed the approval, with their roles then, and when, once it is approved. When the document's number or title has changed since, Signed as gives them as the signer signed them."
         },
         {
           "label": "File, Change summary and Download version",
@@ -232,7 +232,7 @@
         },
         {
           "label": "Approved",
-          "description": "Who signed the approval and on which day, or a dash."
+          "description": "Who signed the approval and on which day, or a dash. When the document's number or title has changed since, Signed as gives them as the signer signed them. Each approval shows the signer's roles as they stood and the day and time of signing."
         },
         {
           "label": "Change summary",
@@ -292,7 +292,7 @@
       "items": [
         {
           "label": "Event titles",
-          "description": "Document added; Details edited; Version uploaded; Version sent for approval; Version approved and signed; Version withdrawn; Effective date set, with the version and the day it takes effect; Document retired, with the day. Events about a version name its label."
+          "description": "Document added; Details edited; Version uploaded; Version sent for approval; Version approved and signed; Version withdrawn; Effective date set, with the version and the day it takes effect; Document retired, with the day. Events about a version name its label. Details edited lists the title and the owner team before and after when they changed."
         }
       ]
     },

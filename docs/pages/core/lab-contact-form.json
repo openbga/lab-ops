@@ -77,7 +77,7 @@
         },
         {
           "label": "History",
-          "description": "Each change records the values before and after, the reason, the time and the administrator, as Lab contact changed with the contact's name in the laboratory profile's history and on Security settings. A change to the laboratory director is listed there too."
+          "description": "Each change records the values before and after, the reason, the time and the administrator, as Lab contact changed with the contact's name in the laboratory profile's history and, for the security and privacy contacts, on Security settings. A change to the laboratory director is listed in the laboratory profile's history only."
         }
       ]
     }
