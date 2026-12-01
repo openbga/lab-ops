@@ -7,7 +7,7 @@ to the server unchanged.
 
 import io
 import re
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 
 import pytest
 from django.urls import reverse
@@ -174,11 +174,13 @@ def test_date_time_picker_typed_entry_keyboard_shortcut_and_validation_in_a_dial
     expect(until).to_have_attribute("aria-invalid", "true")
     assert not Announcement.objects.filter(title="E2E controls notice").exists()
 
-    until.fill("2026-12-01 18:00")
+    # An end that is always ahead of the laboratory's clock: tomorrow at 18:00.
+    ends = (datetime.now(LAB_TZ) + timedelta(days=1)).strftime("%Y-%m-%d 18:00")
+    until.fill(ends)
     dialog.get_by_role("button", name=re.compile("^(Post|Save|Publish)")).click()
     expect(dialog).to_be_hidden()
     saved = Announcement.objects.get(title="E2E controls notice")
-    assert saved.ends_at.astimezone(LAB_TZ).strftime("%Y-%m-%d %H:%M") == "2026-12-01 18:00"
+    assert saved.ends_at.astimezone(LAB_TZ).strftime("%Y-%m-%d %H:%M") == ends
 
 
 def test_date_picker_shortcut_and_typed_dates_in_the_certificate_dialog(page: Page, sign_in_as):
