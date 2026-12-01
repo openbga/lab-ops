@@ -64,7 +64,7 @@
       "items": [
         {
           "label": "Refusals",
-          "description": "The current status: It already has this status. A closed record: A closed nonconformance does not change. A supervisor can reopen it."
+          "description": "The current status: It already has this status. A closed record: This nonconformance is closed. A supervisor can reopen it."
         },
         {
           "label": "Stale form",

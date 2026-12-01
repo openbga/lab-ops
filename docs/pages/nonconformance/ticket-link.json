@@ -68,7 +68,7 @@
         },
         {
           "label": "Closed record",
-          "description": "A closed nonconformance does not change. A supervisor can reopen it."
+          "description": "This nonconformance is closed. A supervisor can reopen it."
         },
         {
           "label": "Signed out by a time limit",

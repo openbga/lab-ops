@@ -80,7 +80,7 @@
       "items": [
         {
           "label": "Refusals",
-          "description": "An edit that changes nothing: Change at least one detail before saving. An action already done or cancelled: Only an open action changes. A closed record: A closed nonconformance does not change. A supervisor can reopen it."
+          "description": "An edit that changes nothing: Change at least one detail before saving. An action already done or cancelled: Only an open action changes. A closed record: This nonconformance is closed. A supervisor can reopen it."
         },
         {
           "label": "Stale form",

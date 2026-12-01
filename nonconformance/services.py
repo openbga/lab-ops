@@ -50,7 +50,7 @@ from .models import (
 
 MODULE = "nonconformance"
 STALE = "This nonconformance changed after you opened it. Reload it and review the latest details."
-CLOSED = "A closed nonconformance does not change. A supervisor can reopen it."
+CLOSED = "This nonconformance is closed. A supervisor can reopen it."
 TEXT_LIMIT = 4000
 
 

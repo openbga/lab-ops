@@ -604,7 +604,8 @@ def _history(user, nc, actions):
 def nonconformance_detail(request, pk):
     """The record page, drawn in one reading (core.concurrency.one_reading) with the account read
     in it: the record, its actions, linked tickets, files and history, and what the reader may do,
-    all come from one moment, so a file listed as current is never shown withdrawn in History."""
+    all come from one moment, so a file listed as current is never shown withdrawn in History
+    (not under ATOMIC_REQUESTS, which this project does not use: docs/architecture.md)."""
     with one_reading():
         reading_account(request)
         return _detail_page(request, pk)
@@ -613,8 +614,8 @@ def nonconformance_detail(request, pk):
 def _detail_page(request, pk):
     user = request.user
     nc = _record_or_404(user, pk)
-    # The forms opened from this page post the revision it shows: anything changed since is
-    # refused as stale by the service, never saved over.
+    # Each form opened from this page carries the record's revision as it stands when the form is
+    # opened: anything changed after that is refused as stale by the service, never saved over.
     actions = list(nc.actions.select_related("assignee", "finished_by"))
     today = timezone.localdate()
     closed = nc.is_closed
