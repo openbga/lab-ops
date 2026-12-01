@@ -17,6 +17,20 @@ from links.models import LinkAttachment
 pytestmark = pytest.mark.django_db(transaction=True)
 
 
+def filter_status(page, label):
+    """Choose a status in the list toolbar and apply it; on a phone the toolbar is behind Filter and
+    sort (adapted by the coordinator: the list uses the shared toolbar since round 1 of the
+    restricted-ticket review, which replaced its own Show button)."""
+    toggle = page.get_by_role("button", name=re.compile(r"^Filter and sort"))
+    scope = page
+    if toggle.is_visible():
+        toggle.click()
+        scope = page.get_by_role("dialog", name="Filter and sort")
+        expect(scope).to_be_visible()
+    pick(field(scope, "Status"), label=label)
+    scope.get_by_role("button", name="Apply", exact=True).click()
+
+
 def check_layout(page, view):
     expect(page.locator("html")).to_have_attribute("data-bs-theme", view.theme)
     assert page.evaluate("window.innerWidth") == view.viewport["width"]
@@ -81,8 +95,7 @@ def test_reviewer_filters_and_reviews_an_ended_use_with_other_uses_in_force(page
     expect(table).not_to_contain_text(past.explanation)
     check_layout(page, view)
 
-    pick(field(page, "Status"), label="Waiting for review")
-    page.get_by_role("button", name="Show", exact=True).click()
+    filter_status(page, "Waiting for review")
     expect(table.get_by_role("link")).to_have_text([past.number])
     table.get_by_role("link", name=past.number).click()
     expect(page.get_by_text(past.explanation, exact=True)).to_be_visible()
@@ -105,8 +118,7 @@ def test_reviewer_filters_and_reviews_an_ended_use_with_other_uses_in_force(page
     expect(submit).to_have_count(0)
     check_layout(page, view)
     page.goto(reverse("access_review:emergency"))
-    pick(field(page, "Status"), label="Reviewed")
-    page.get_by_role("button", name="Show", exact=True).click()
+    filter_status(page, "Reviewed")
     expect(table.get_by_role("link")).to_have_text([past.number])
     expect(table).not_to_contain_text(note)
     assert page.console_errors == []
@@ -126,8 +138,7 @@ def test_filter_before_the_first_use_shows_the_documented_empty_queue(page, demo
     page.goto(reverse("access_review:emergency"))
     empty = page.get_by_text("No emergency access used yet", exact=True)
     expect(empty).to_be_visible()
-    pick(field(page, "Status"), label="Waiting for review")
-    page.get_by_role("button", name="Show", exact=True).click()
+    filter_status(page, "Waiting for review")
     expect(empty).to_be_visible()
 
 

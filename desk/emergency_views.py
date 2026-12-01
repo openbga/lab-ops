@@ -13,13 +13,14 @@ by desk.emergency.start, which holds the account and reads it and the ticket aga
 a refusal draws the page again from a new reading, with what was typed and the confirmation fields
 as accounts.confirmation draws a refused form (none once its confirmation was accepted).
 
-The page that opens a restricted ticket is reached from Find, by the ticket's number. To an account
-that may not use emergency access, a ticket it cannot open answers 404, as everywhere, so the page
-says nothing about which tickets exist; one it can read answers 403. To an eligible account it
-shows only the ticket's number and team: told so and offered no form when it can open the ticket
+The page that opens a restricted ticket is reached from Find, by the ticket's number. To a staff
+account that may not use emergency access, a ticket it cannot open answers 404, as everywhere, so
+the page says nothing about which tickets exist; one it can read answers 403. To an eligible account
+it shows only the ticket's number and team: told so and offered no form when it can open the ticket
 already (its use in force included), otherwise the form. A form sent is decided the same way before
-its password is checked, then by desk.emergency.start, which reads the account and the ticket again
-as they stand.
+its password is checked: one with nothing left to start draws the page again (the ticket can be
+read) or returns to the ticket (a use is in force), checking no password. Otherwise
+desk.emergency.start decides, reading the account and the ticket again as they stand.
 """
 
 from django.contrib import messages
@@ -142,6 +143,10 @@ def _open_access(account, pk):
     return ticket, openable
 
 
+def _already(use):
+    return f"Your emergency access to this ticket is already in force until {_local(use.ends_at)}."
+
+
 def _draw_open(request, pk, form):
     with one_reading():
         account = reading_account(request)
@@ -181,8 +186,16 @@ def request_emergency_open(request, pk):
     if request.method == "POST":
         # Access is decided before the form checks a password (accounts.confirmation): a request
         # refused here checks none, and a ticket the account cannot open stays a 404 to anyone
-        # who may not use emergency access.
-        _open_access(request.user, pk)
+        # who may not use emergency access. So is a form with nothing left to start (the person
+        # joined the team, the category stopped being restricted, or another tab started a use):
+        # it checks no password either.
+        ticket, openable = _open_access(request.user, pk)
+        if openable:
+            use = emergency.opening(request.user, ticket.pk)
+            if use is not None:
+                messages.info(request, _already(use))
+                return redirect("desk:request-detail", pk=ticket.pk)
+            return _draw_open(request, pk, None)
     form = EmergencyAccessForm(request.POST) if request.method == "POST" else None
     if form is not None and form.is_valid():
         try:
@@ -196,11 +209,7 @@ def request_emergency_open(request, pk):
         except ServiceRequest.DoesNotExist:
             raise Http404("No such ticket.") from None
         except emergency.AlreadyInForce as exc:
-            messages.info(
-                request,
-                f"Your emergency access to this ticket is already in force until "
-                f"{_local(exc.use.ends_at)}.",
-            )
+            messages.info(request, _already(exc.use))
             return redirect("desk:request-detail", pk=exc.use.ticket_id)
         except ValidationError as exc:
             _errors(form, exc)

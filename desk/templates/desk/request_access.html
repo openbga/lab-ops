@@ -29,7 +29,7 @@ history_url, list_url. Read-only; opening it is recorded too.
         <tr>
           <th scope="row" class="vr-nowrap"><time datetime="{{ row.occurred_at|date:'c' }}">{{ row.occurred_at|date:"Y-m-d H:i:s" }}</time></th>
           <td class="vr-wrap"><span class="vr-break-anywhere">{{ row.person }}<span class="d-block vr-muted small">{{ row.username }}</span></span></td>
-          <td class="vr-wrap">{{ row.capacity_label }}{% if row.emergency_use %}<span class="d-block vr-muted small">Emergency access <span class="vr-nowrap">{{ row.emergency_use }}</span></span>{% endif %}</td>
+          <td class="vr-wrap"><div>{{ row.capacity_label }}{% if row.emergency_use %}<span class="d-block vr-muted small">Emergency access <span class="vr-nowrap">{{ row.emergency_use }}</span></span>{% endif %}</div></td>
           <td class="vr-wrap"><span class="vr-break-anywhere">{{ row.what }}{% if row.detail %}<span class="d-block vr-muted small">{{ row.detail }}</span>{% endif %}</span></td>
           <td class="vr-wrap">{% if row.request_ref %}<code class="vr-request-id">{{ row.request_ref }}</code>{% else %}<span class="vr-muted">Not recorded</span>{% endif %}</td>
         </tr>

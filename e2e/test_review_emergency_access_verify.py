@@ -20,7 +20,8 @@ def test_reviewer_can_recover_from_an_invalid_filter_and_return_to_the_full_list
     expect(page.get_by_role("table", name="Uses of emergency access")).to_have_count(0)
 
     pick(field(page, "Status"), label="Reviewed")
-    page.get_by_role("button", name="Show", exact=True).click()
+    # Adapted (coordinator): the list's shared toolbar applies a filter with Apply.
+    page.get_by_role("button", name="Apply", exact=True).click()
     expect(page.get_by_text("No use has this status", exact=True)).to_be_visible()
     page.get_by_role("link", name="Clear filters", exact=True).click()
     table = page.get_by_role("table", name="Uses of emergency access")

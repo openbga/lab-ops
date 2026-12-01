@@ -17,7 +17,7 @@ from django.views.decorators.http import require_GET
 
 from accounts.roles import require_staff
 from core import access
-from core.concurrency import one_reading
+from core.concurrency import one_reading, reading_account
 from core.models import AccessKind
 from desk.emergency import opening_id
 from desk.permissions import is_supervisor
@@ -39,15 +39,15 @@ def request_page(service_request):
 @require_GET
 def download(request, pk):
     try:
-        # One reading: the access decision and, on a restricted ticket opened by emergency access,
-        # the use its record names (desk.emergency.opening) agree.
+        # One reading, with the account read in it (its status, roles and grants as they stand
+        # then): the access decision and, on a restricted ticket opened by emergency access, the
+        # use its record names (desk.emergency.opening) agree.
         with one_reading():
-            attachment = readable_attachment(request.user, pk)
+            account = reading_account(request)
+            attachment = readable_attachment(account, pk)
             data = file_bytes(attachment)
             opened = (
-                None
-                if is_portal_account(request.user)
-                else opening_id(request.user, attachment.request_id)
+                None if is_portal_account(account) else opening_id(account, attachment.request_id)
             )
     except ObjectDoesNotExist as error:
         raise Http404 from error

@@ -266,7 +266,7 @@ def test_starting_records_the_use_an_event_and_notices_then_opens_the_ticket_rea
     assert record.emergency_use_id == use.pk and record.capacity == AccessCapacity.LABORATORY
 
 
-def test_every_change_route_still_answers_404_during_the_use(client, eligible, restricted):
+def test_the_main_change_routes_still_answer_404_during_the_use(client, eligible, restricted):
     ticket, _, _ = restricted
     opened(eligible, ticket)
     client.force_login(eligible)
@@ -362,7 +362,7 @@ def test_removing_what_makes_one_eligible_stops_it_at_once(client, eligible, res
         eligible.save()
     eligible.refresh_from_db()
     assert emergency.opening(eligible, ticket.pk) is None
-    assert emergency.opened_ticket_ids(eligible) is None
+    assert not emergency.opened_ticket_ids(eligible).exists()
     response = client.get(detail_url(ticket))
     assert response.status_code in (302, 403, 404)  # signed out, no role, or no ticket
     if change == "capability":
@@ -429,7 +429,9 @@ def test_an_explanation_and_a_reason_are_required(client, eligible, restricted):
     client.force_login(eligible)
     response = client.post(open_url(ticket), {"reason": "", "explanation": " "})
     assert response.status_code == 200
-    assert response.context["form"].errors
+    errors = response.context["form"].errors
+    assert errors["reason"] == [emergency.REASON_REQUIRED]
+    assert errors["explanation"] == [emergency.EXPLANATION_REQUIRED]
     assert not EmergencyAccess.objects.exists()
 
 
@@ -479,8 +481,10 @@ def test_a_holder_of_the_patient_capability_reveals_on_the_opened_ticket(
     shown = client.post(reverse("request_details:reveal", args=[row.pk]), HTTP_HX_REQUEST="true")
     assert shown.status_code == 200 and PATIENT_SENTINEL in shown.content.decode()
     assert AccessRecord.objects.get(kind=AccessKind.PATIENT_ANSWER).emergency_use_id == use.pk
-    # Nothing beyond that ticket: no link page, no Find by patient key result.
+    # Nothing beyond that ticket: no link page, and Find by patient key does not list it.
     assert client.get(reverse("link_records:link-detail", args=[link.link_id])).status_code == 404
+    found = client.post(reverse("link_records:person-search"), {"key": PATIENT_KEY})
+    assert found.status_code == 200 and found.context["results"] == []
 
 
 def test_a_patient_use_on_the_opened_ticket_gives_nothing_once_the_opening_ends(
@@ -579,3 +583,70 @@ def test_one_decision_gives_both_the_access_and_the_use_its_record_names(
     found, _ = revealable(eligible, row.pk)
     assert found.emergency_opening is None
     assert emergency.opening(eligible, ticket.pk) is None
+
+
+@pytest.mark.parametrize("change", ["capability", "role", "deactivate"])
+def test_a_query_built_before_eligibility_ends_runs_without_the_ticket(
+    eligible, restricted, change
+):
+    # Round 1 neighbour: eligibility is read when the query runs, in both directions.
+    ticket, _, _ = restricted
+    opened(eligible, ticket)
+    tickets = openable_requests(eligible)
+    if change == "capability":
+        revoke(eligible, "use_emergency_access")
+    elif change == "role":
+        eligible.groups.remove(Group.objects.get(name="client_services"))
+    else:
+        type(eligible).objects.filter(pk=eligible.pk).update(is_active=False)
+    assert not tickets.filter(pk=ticket.pk).exists()
+
+
+@pytest.mark.confirmation
+def test_a_form_sent_after_the_use_ended_starts_a_new_one_with_the_password(
+    client, eligible, restricted
+):
+    from request_forms.tests.conftest import PASSWORD
+
+    ticket, _, _ = restricted
+    written_use(eligible, ticket, started_ago=timedelta(minutes=61), ends_in=-timedelta(minutes=1))
+    client.force_login(eligible)
+    data = {"reason": "other", "explanation": EXPLANATION}
+    refused = client.post(open_url(ticket), data)  # no password: the form asks for it
+    assert refused.status_code == 200 and refused.context["form"].errors
+    response = client.post(open_url(ticket), data | {"confirm_password": PASSWORD})
+    assert response.status_code == 302 and response.url == detail_url(ticket)
+    assert EmergencyAccess.objects.filter(ends_at__gt=timezone.now()).count() == 1
+
+
+@pytest.mark.confirmation
+def test_a_form_sent_once_readable_with_a_use_in_force_checks_no_password(
+    client, eligible, restricted, logistics
+):
+    from unittest.mock import patch
+
+    from allauth.account.adapter import get_adapter
+
+    ticket, _, _ = restricted
+    opened(eligible, ticket)
+    TeamMembership.objects.create(team=logistics, user=eligible)
+    client.force_login(eligible)
+    adapter = type(get_adapter())
+    with patch.object(adapter, "reauthenticate", autospec=True) as check:
+        response = client.post(
+            open_url(ticket),
+            {"reason": "other", "explanation": EXPLANATION, "confirm_password": "wrong"},
+        )
+    assert response.status_code == 200 and response.context["readable"]
+    assert check.call_count == 0
+    assert EmergencyAccess.objects.count() == 1
+
+
+def test_the_form_details_panel_shows_on_the_opened_ticket_read_only(client, eligible, restricted):
+    ticket, _, _ = restricted
+    opened(eligible, ticket)
+    client.force_login(eligible)
+    page = client.get(detail_url(ticket)).content.decode()
+    assert 'id="form-details-heading"' in page
+    assert "Patient identifier" in page and PATIENT_SENTINEL not in page
+    assert reverse("request_details:edit", args=[ticket.number]) not in page

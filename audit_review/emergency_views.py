@@ -27,12 +27,14 @@ from django.views.decorators.http import require_GET, require_http_methods
 from core import access
 from core.concurrency import one_reading, reading_account
 from core.ids import whole_number
+from core.lists import toolbar_context
 from desk.models import EmergencyAccess, EmergencyOutcome
 
 from . import emergency
 from .models import Source, UseKind, WorkspaceUse
 from .permissions import require_reviewer
 from .sources import PAGE_SIZE
+from .views import _chips
 
 LIST_TITLE = "Access review: emergency access"
 
@@ -109,6 +111,10 @@ def uses_page(request):
             total = page_obj.paginator.count
         # With no use at all, the list says so whatever the status chosen.
         any_use = EmergencyAccess.objects.filter(pk__lte=upto).exists()
+        # The status filter in the list toolbar, behind Filter and sort on a phone; removing its
+        # chip starts a new reading.
+        shown = form if form.is_bound else StatusForm()
+        chips = _chips(request, form, ("upto", "page")) if form.is_bound else []
         query = request.GET.copy()
         query["upto"] = str(upto)
         request.GET = query  # the pager's links carry the reading's moment
@@ -116,8 +122,11 @@ def uses_page(request):
             request,
             "audit_review/access_emergency.html",
             {
+                **toolbar_context(shown, chips, inline=("status",)),
+                "active_filters": chips,
+                "filter_form": shown,
                 "page_title": LIST_TITLE,
-                "form": form if form.is_bound else StatusForm(),
+                "form": shown,
                 "status": status,
                 "invalid": invalid,
                 "filtered": bool(status) and any_use,

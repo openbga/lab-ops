@@ -121,16 +121,24 @@ def is_eligible(user):
     )
 
 
-def in_force(user, ticket_id, kind=EmergencyKind.PATIENT_INFORMATION):
-    """The person's use of `kind` on the ticket whose end has not passed by the database's clock at
-    the start of this transaction (the latest, should there be two), or None. Says nothing about
+def _in_force_now():
+    """A use in force by the database's clock at the start of this transaction: started by then
+    (a use another transaction recorded later is not one yet) and not ended."""
+    now = TransactionTime()
+    return Q(started_at__lte=now, ends_at__gt=now)
+
+
+def in_force(user, ticket_id, kind=EmergencyKind.PATIENT_INFORMATION, *, begun=True):
+    """The person's use of `kind` on the ticket in force by the database's clock at the start of
+    this transaction (the latest, should there be two), or None. With `begun=False`, also a use
+    another transaction started since that moment: `start` takes such a use as one in force, so a
+    start that waited for another start of the same person starts nothing. Says nothing about
     whether the account may still use it (`patient_grant`)."""
     if not user.is_authenticated or ticket_id is None:
         return None
+    when = _in_force_now() if begun else Q(ends_at__gt=TransactionTime())
     return (
-        EmergencyAccess.objects.filter(
-            user_id=user.pk, ticket_id=ticket_id, kind=kind, ends_at__gt=TransactionTime()
-        )
+        EmergencyAccess.objects.filter(when, user_id=user.pk, ticket_id=ticket_id, kind=kind)
         .order_by("-ends_at", "-pk")
         .first()
     )
@@ -157,13 +165,45 @@ def sees_patient_information(user, ticket_id):
 def opened_ticket_ids(user):
     """The ids of the tickets this account opened with emergency access whose use is in force by
     the database's clock at the start of this transaction, as a subquery
-    (desk.selectors.openable_requests); None while the account may not use emergency access, so
-    removing the capability, the role or the account itself stops every such use at once."""
-    if not is_eligible(user):
+    (desk.selectors.openable_requests), or None for an account that is not a staff account. Whether
+    the account may use emergency access (`is_eligible`: active, a laboratory role, the capability
+    given directly and not ended, or through a group) is decided inside the subquery, in the
+    statement that runs it, not when the query is built: removing the capability, the role or the
+    account itself stops every such use at the next statement, and giving it back before the use's
+    end gives again, also for a query built before."""
+    from django.contrib.auth import get_user_model
+    from django.contrib.auth.models import Group
+    from django.db.models import Exists, OuterRef
+
+    from accounts.roles import direct_grants
+
+    if getattr(user, "pk", None) is None or not user.is_authenticated:
         return None
-    return EmergencyAccess.objects.filter(
-        user_id=user.pk, kind=EmergencyKind.RESTRICTED_TICKET, ends_at__gt=TransactionTime()
-    ).values("ticket_id")
+    if user.client_id is not None:
+        return None
+    account = get_user_model()
+    grant = {
+        "permission__codename": EMERGENCY_CAPABILITY,
+        "permission__content_type__app_label": "accounts",
+    }
+    active_staff = Exists(
+        account.objects.filter(pk=OuterRef("user_id"), is_active=True, client_id__isnull=True)
+    )
+    role = Exists(
+        account.groups.through.objects.filter(user_id=OuterRef("user_id"), group__name__in=ROLES)
+    )
+    direct = Exists(direct_grants(user_id=OuterRef("user_id"), **grant))
+    through_group = Exists(
+        Group.permissions.through.objects.filter(group__user=OuterRef("user_id"), **grant)
+    )
+    return (
+        EmergencyAccess.objects.filter(
+            _in_force_now(), user_id=user.pk, kind=EmergencyKind.RESTRICTED_TICKET
+        )
+        .filter(active_staff, role)
+        .filter(direct | through_group)
+        .values("ticket_id")
+    )
 
 
 # The grant `open_grant` found: the account reads the ticket the usual way, rather than by a use.
@@ -348,7 +388,7 @@ def start(*, actor, ticket_id, reason, explanation, kind=EmergencyKind.PATIENT_I
             raise ServiceRequest.DoesNotExist("No such ticket.")
         if staff_requests(actor).filter(pk=ticket.pk).exists():
             raise ValidationError(OPEN_NOT_NEEDED)
-        existing = in_force(actor, ticket.pk, kind=kind)
+        existing = in_force(actor, ticket.pk, kind=kind, begun=False)
         if existing is not None:
             raise AlreadyInForce(existing)
     else:
@@ -357,7 +397,7 @@ def start(*, actor, ticket_id, reason, explanation, kind=EmergencyKind.PATIENT_I
             raise ServiceRequest.DoesNotExist("No such ticket.")
         if may_see_patient_information(actor):
             raise ValidationError(ALREADY_HOLDS)
-        existing = in_force(actor, ticket.pk)
+        existing = in_force(actor, ticket.pk, begun=False)
         if existing is not None:
             raise AlreadyInForce(existing)
         if not has_hidden_patient_information(ticket):

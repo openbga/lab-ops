@@ -239,7 +239,7 @@
         },
         {
           "label": "Person-level link under emergency access",
-          "description": "While your emergency access on this ticket is in force, its current person-level link shows its masked label, as text, and Reveal key, with no link to the link's page and no Actions menu. A removed person-level link still shows only Patient linked."
+          "description": "While your emergency access to the patient information on this ticket is in force, its current person-level link shows its masked label, as text, and Reveal key, with no link to the link's page and no Actions menu. A removed person-level link still shows only Patient linked."
         },
         {
           "label": "Links on a restricted ticket opened with emergency access",
