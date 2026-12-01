@@ -509,6 +509,83 @@ def audit_review_surfaces():
     }
 
 
+def documents_surfaces():
+    """Form surfaces of the optional controlled documents module (on in the demo), each on a
+    document in the state that offers that form: one with no version (edit, retire, upload), one
+    with a draft (send, withdraw), one in review (approve) and one approved (set the date)."""
+    from accounts.models import User
+    from attachments.inspection import inspect_bytes
+    from documents import services
+    from documents.models import Document
+    from documents.sample import text_pdf
+    from teams.models import Team
+
+    manager = User.objects.get(username="demo_supervisor")
+    approver = User.objects.get(username="demo_technical")
+    team = Team.objects.filter(is_active=True).first()
+
+    def new(number):
+        return services.create_document(
+            actor=manager,
+            number=number,
+            title="E2E surface document",
+            doc_type="procedure",
+            owner_team=team,
+        )
+
+    def draft(document):
+        document = Document.objects.get(pk=document.pk)
+        return services.add_version(
+            actor=manager,
+            document=document,
+            label="1",
+            change_summary="Synthetic.",
+            upload=inspect_bytes("surface.pdf", text_pdf(["Synthetic surface document"])),
+            expected_revision=document.revision,
+        )
+
+    def send(document, version):
+        document = Document.objects.get(pk=document.pk)
+        services.submit_version(
+            actor=manager,
+            document=document,
+            version_id=version.pk,
+            expected_revision=document.revision,
+        )
+
+    bare, drafted, reviewed, approved = (new(f"E2E-SURF-{n}") for n in range(1, 5))
+    version_drafted = draft(drafted)
+    version_reviewed = draft(reviewed)
+    send(reviewed, version_reviewed)
+    version_approved = draft(approved)
+    send(approved, version_approved)
+    document = Document.objects.get(pk=approved.pk)
+    services.approve_version(
+        actor=approver,
+        document=document,
+        version_id=version_approved.pk,
+        expected_revision=document.revision,
+    )
+    return {
+        "documents:create": reverse("documents:create"),
+        "documents:edit": reverse("documents:edit", args=[bare.pk]),
+        "documents:retire": reverse("documents:retire", args=[bare.pk]),
+        "documents:version-add": reverse("documents:version-add", args=[bare.pk]),
+        "documents:version-submit": reverse(
+            "documents:version-submit", args=[drafted.pk, version_drafted.pk]
+        ),
+        "documents:version-withdraw": reverse(
+            "documents:version-withdraw", args=[drafted.pk, version_drafted.pk]
+        ),
+        "documents:version-approve": reverse(
+            "documents:version-approve", args=[reviewed.pk, version_reviewed.pk]
+        ),
+        "documents:version-schedule": reverse(
+            "documents:version-schedule", args=[approved.pk, version_approved.pk]
+        ),
+    }
+
+
 def test_every_form_surface_opens_as_a_dialog_and_cancel_leaves_it(page: Page, sign_in_as, demo):
     from accounts.models import User
     from clients.models import Client, ClientContact
@@ -581,6 +658,7 @@ def test_every_form_surface_opens_as_a_dialog_and_cancel_leaves_it(page: Page, s
         **setup_and_link_surfaces(client),
         **nonconformance_surfaces(),
         **audit_review_surfaces(),
+        **documents_surfaces(),
     }
     assert set(paths) == set(FORM_SURFACES), "A form route was added or removed: update this test."
     dialog = page.locator("#vr-form-dialog")
@@ -599,6 +677,7 @@ def test_every_form_surface_opens_as_a_dialog_and_cancel_leaves_it(page: Page, s
         for name, path in paths.items()
         if name.startswith(("audit_review:", "access_review:"))
     }
+    approver_only = {"documents:version-approve": paths["documents:version-approve"]}
     agent_only = {
         name: paths[name] for name in ("desk:request-emergency", "desk:request-emergency-open")
     }
@@ -606,7 +685,7 @@ def test_every_form_surface_opens_as_a_dialog_and_cancel_leaves_it(page: Page, s
         {
             name: path
             for name, path in paths.items()
-            if name not in reviewer_only and name not in agent_only
+            if name not in reviewer_only and name not in agent_only and name not in approver_only
         }
     )
     page.wait_for_load_state("networkidle")
@@ -619,4 +698,10 @@ def test_every_form_surface_opens_as_a_dialog_and_cancel_leaves_it(page: Page, s
     page.context.clear_cookies()
     sign_in(page, "demo_supervisor", demo.password)
     open_and_cancel(reviewer_only)
+    # Approving a version needs the capability that approves its type, which the demonstration
+    # gives demo_technical.
+    page.wait_for_load_state("networkidle")
+    page.context.clear_cookies()
+    sign_in(page, "demo_technical", demo.password)
+    open_and_cancel(approver_only)
     assert page.console_errors == []

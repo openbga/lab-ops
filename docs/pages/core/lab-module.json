@@ -78,6 +78,10 @@
         {
           "label": "Nonconformance and corrective action",
           "description": "Records of problems found in the laboratory's work. While it is on, every staff role sees Nonconformances under Quality in the sidebar, and complaint tickets offer Open nonconformance. While it is off, complaint tickets keep the free-text Corrective action reference instead."
+        },
+        {
+          "label": "Controlled documents",
+          "description": "Procedures, policies, forms and external documents under the laboratory's own numbers, with versions uploaded as files, approved and signed by the staff allowed to approve each type, and an effective date. While it is on, every staff role sees Controlled documents under Quality in the sidebar. Turning it on gives nobody the right to approve: a superuser gives Can approve procedures, Can approve policies, Can approve forms or Can approve external documents in the admin console. The laboratory director on the laboratory profile stays there whether the module is on or off."
         }
       ]
     }
@@ -92,6 +96,8 @@
     "core/templatetags/navigation.py",
     "core/templatetags/ui.py",
     "desk/views.py",
-    "desk/templates/desk/request_detail.html"
+    "desk/templates/desk/request_detail.html",
+    "documents/urls.py",
+    "accounts/roles.py"
   ]
 }

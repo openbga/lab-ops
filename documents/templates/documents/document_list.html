@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% load ui navigation desk %}
+{% comment %}
+Controlled documents (docs/ui-standards.md section 5), the second of the Quality section's items.
+Every staff role reads every document and the version in effect on it; supervisors add documents.
+Context (core.lists.list_response): page_obj (Document, annotated by documents.selectors.
+with_current with current_id, current_label, current_from and has_review, and status_rank),
+filter_form (documents.forms.DocumentFilter: show, doc_type, owner_team), q, sort, per_page,
+active_filters, the toolbar context, today, can_manage, review_types (the types whose versions in
+review the reader sees: every type for a supervisor, those they approve for an approver),
+empty_title and empty_body (what the default view says when it lists none: none match while
+documents exist, none yet otherwise).
+{% endcomment %}
+{% block page_actions %}{% if can_manage %}<a class="btn btn-primary" href="{% url 'documents:create' %}">{% icon name="plus-lg" %}New document</a>{% endif %}{% endblock %}
+{% block content %}
+{% if can_manage %}{% url 'documents:create' as create_url %}{% endif %}
+{% panel title=page_title table=True hidden_title=True %}
+  {% grid_toolbar label="Filter documents" grid="documents.list" invalid=filter_form.errors chips=active_filters sort=sort %}
+  {% list_results items=page_obj noun="documents" filtered=active_filters|default:q invalid=filter_form.errors clear_url=request.path error_body="Correct the highlighted filter above: no documents are listed until it is corrected." no_results_title="No documents match" no_results_body="Nothing in this view matches. Show All to include retired documents." empty_title=empty_title empty_body=empty_body action_url=create_url action_label="New document" %}
+  <div class="vr-table-wrap">
+    <table class="table table-hover vr-table" data-vr-grid="documents.list" data-vr-grid-version="1" aria-label="{{ page_title }}">
+      <thead>
+        <tr>
+          {% sort_header label="Number" asc="number" desc="-number" col="number" locked=True %}
+          {% sort_header label="Title" asc="title" desc="-title" col="title" %}
+          {% sort_header label="Type" asc="doc_type" desc="-doc_type" col="doc_type" %}
+          {% sort_header label="Owner team" asc="owner_team" desc="-owner_team" col="owner_team" priority="low" %}
+          {% sort_header label="Version" asc="version" desc="-version" col="version" %}
+          {% sort_header label="Effective from" asc="effective" desc="-effective" col="effective" first="desc" %}
+          {% sort_header label="Status" asc="status" desc="-status" col="status" %}
+        </tr>
+      </thead>
+      <tbody>
+        {% for document in page_obj %}
+        <tr>
+          <th scope="row"><a class="vr-row-link vr-id vr-id-wrap" href="{% url 'documents:detail' document.pk %}">{{ document.number }}</a></th>
+          <td class="vr-wrap">{{ document.title }}</td>
+          <td>{{ document.get_doc_type_display }}</td>
+          <td>{{ document.owner_team.name }}</td>
+          <td>{% if document.current_label %}{{ document.current_label }}{% else %}<span class="vr-muted">—</span>{% endif %}</td>
+          <td class="vr-nowrap">{% if document.current_from %}<time datetime="{{ document.current_from|date:'Y-m-d' }}">{{ document.current_from|date:"Y-m-d" }}</time>{% else %}<span class="vr-muted">—</span>{% endif %}</td>
+          <td>{% if document.retired_on and document.retired_on <= today %}{% status label="Retired" tone="neutral" plain=True %}{% elif document.current_id %}{% status label="Effective" tone="success" plain=True %}{% else %}{% status label="No version in effect" tone="warning" plain=True %}{% endif %}{% if document.has_review and document.doc_type in review_types %}<br><span class="vr-muted small">A version is in review</span>{% endif %}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% endlist_results %}
+{% endpanel %}
+{% endblock %}

@@ -26,6 +26,9 @@ SEED_APPS = (
     "nonconformance",
     # After desk, whose story grants the reviewer the capability.
     "audit_review",
+    # After teams (its documents' owner teams) and the profile; grants demo_technical the
+    # capabilities that approve documents.
+    "documents",
 )
 PHASES = ("seed_setup", "seed_records")
 

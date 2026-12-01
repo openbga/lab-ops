@@ -1,0 +1,616 @@
+"""Changes to controlled documents (docs/product.md "Controlled documents").
+
+Who. Supervisors (the admin role included) manage documents: they add one, edit its title and
+owner team, upload a version, send it for approval, set the day it takes effect, withdraw a
+version that will not be used and retire a document. A version is approved by an account with a
+laboratory role that holds the capability for the document's type ("Can approve procedures" and
+the others, accounts.roles), who may also withdraw a version sent to them. Nobody holds those
+capabilities until the laboratory gives them. The person who uploaded or sent a version may
+approve it when they hold the capability: the product does not decide that the author and the
+approver must differ.
+
+How. Every change runs in one transaction that holds the acting account first
+(accounts.acting.hold_actor) and decides from the account as it is held, then takes the module's
+switch shared (core.modules.lock_enabled) and locks the document's row. It is refused when the
+document's revision is not the one the form showed (every change to a document or its versions
+advances it), and is audited with the values before and after. File names never reach an audit
+event.
+
+Approving signs. The approver enters their password again at signing; the form checks it
+(audit_review.review_forms.signing_refusal) and the service refuses when the account as held no
+longer has the password that was checked. The sign-off (core.signoffs) records the signer, their
+roles as they stand, the meaning Approved, the time and a checksum of what was signed: the
+document's number, title and type, the version's label and change summary, and its file's
+SHA-256 checksum, size and type.
+
+Dates. A version takes effect on a day the manager sets after approval, today or later, by the
+deployment's calendar; the version in effect before it is retired that day. A document is
+retired from a day set the same way. Both are set once. Statuses follow from the dates
+(models.Version.status), so nothing has to run on the day.
+"""
+
+import re
+from datetime import timedelta
+
+from django.core.exceptions import PermissionDenied, ValidationError
+from django.db import IntegrityError, transaction
+from django.db.models import Q
+from django.http import Http404
+from django.utils import timezone
+
+from accounts.acting import hold_actor
+from accounts.roles import ROLES, has_capability, has_role
+from attachments.inspection import Inspected, inspect_bytes
+from core import signoffs
+from core.audit import record_event
+from core.models import SignOffMeaning
+from core.modules import lock_enabled
+from teams.models import Team
+
+from .models import (
+    APPROVER_CAPABILITIES,
+    OPEN_STATES,
+    Document,
+    DocumentType,
+    Version,
+    VersionFile,
+    VersionState,
+)
+
+MODULE = "documents"
+MANAGER_ROLES = ("supervisor",)  # the admin role does a supervisor's work too
+SIGNED_RECORD = "documents.version"
+# How far ahead an effective or retirement date may be set, in days.
+MOST_DAYS_AHEAD = 366
+TEXT_LIMIT = 2000
+NUMBER = re.compile(r"^[A-Za-z0-9](?:[A-Za-z0-9._ -]{0,38}[A-Za-z0-9])?$")
+LABEL = re.compile(r"^[A-Za-z0-9](?:[A-Za-z0-9._ -]{0,18}[A-Za-z0-9])?$")
+
+MANAGE_REFUSAL = "Supervisors manage controlled documents."
+APPROVE_REFUSAL = "This needs an explicit permission: {capability}."
+STALE = (
+    "This document changed after you opened this page. Your input has been kept: read the "
+    "document as it now stands, then try again."
+)
+PASSWORD_CHANGED = (
+    "Your password changed while this page was open. Enter your password again to sign."
+)
+RETIRED = "This document is retired: it takes no new version."
+OPEN_VERSION = (
+    "This document already has a version on its way. Withdraw it, or let it take effect, before "
+    "adding another."
+)
+SCHEDULED_VERSION = (
+    "Version {label} of this document takes effect on {day}: add another version or retire the "
+    "document from that day on."
+)
+NOT_FOUND = "No such version of this document."
+
+
+# ------------------------------------------------------------------------------ who
+
+
+def may_manage(user):
+    return has_role(user, *MANAGER_ROLES)
+
+
+def capability_for(doc_type):
+    return APPROVER_CAPABILITIES[DocumentType(doc_type)]
+
+
+def may_approve(user, doc_type):
+    """An active staff account with a laboratory role that holds the capability for this type of
+    document, directly (while the grant has not ended) or through a group."""
+    return has_role(user, *ROLES) and has_capability(user, capability_for(doc_type))
+
+
+def approvable_types(user, capabilities=None):
+    """The types of document `user` may approve (`capabilities` as accounts.roles.
+    roles_and_capabilities reads them, when the caller has them)."""
+    if not has_role(user, *ROLES):
+        return set()
+    if capabilities is None:
+        return {kind for kind in DocumentType.values if has_capability(user, capability_for(kind))}
+    return {kind for kind in DocumentType.values if capability_for(kind) in capabilities}
+
+
+def _manager(actor):
+    """The acting account as held for this change (hold_actor, before anything else), if it
+    manages documents."""
+    current = hold_actor(actor)
+    if current is None or not may_manage(current):
+        raise PermissionDenied(MANAGE_REFUSAL)
+    return current
+
+
+def _approval_refusal(doc_type):
+    from accounts.roles import CAPABILITIES
+
+    return APPROVE_REFUSAL.format(capability=CAPABILITIES[capability_for(doc_type)])
+
+
+# ------------------------------------------------------------------------------ checks
+
+
+def _text(value, field_name, label, limit, required=True):
+    value = (value or "").strip()
+    if required and not value:
+        raise ValidationError({field_name: f"{label} is required."})
+    if len(value) > limit:
+        raise ValidationError({field_name: f"{label} takes at most {limit:,} characters."})
+    return value
+
+
+def clean_number(value):
+    value = " ".join((value or "").split())
+    if not value:
+        raise ValidationError({"number": "Give the document's number."})
+    if not NUMBER.match(value):
+        raise ValidationError(
+            {
+                "number": "Use up to 40 letters, digits, spaces, dots, hyphens and underscores, "
+                "starting and ending with a letter or digit."
+            }
+        )
+    return value
+
+
+def clean_label(value):
+    value = " ".join((value or "").split())
+    if not value:
+        raise ValidationError({"label": "Give the version as the document names it."})
+    if not LABEL.match(value):
+        raise ValidationError(
+            {
+                "label": "Use up to 20 letters, digits, spaces, dots, hyphens and underscores, "
+                "starting and ending with a letter or digit."
+            }
+        )
+    return value
+
+
+def _team(team):
+    pk = getattr(team, "pk", team)
+    found = Team.objects.filter(pk=pk, is_active=True).first() if pk is not None else None
+    if found is None:
+        raise ValidationError({"owner_team": "Choose an active team."})
+    return found
+
+
+def check_day(day, field_name, today=None):
+    """A day from today to MOST_DAYS_AHEAD days ahead (the deployment's calendar)."""
+    today = today or timezone.localdate()
+    if day is None:
+        raise ValidationError({field_name: "Choose a day."})
+    if day < today:
+        raise ValidationError({field_name: "Choose today or a later day."})
+    if day > today + timedelta(days=MOST_DAYS_AHEAD):
+        raise ValidationError(
+            {field_name: f"Choose a day at most {MOST_DAYS_AHEAD} days from today."}
+        )
+    return day
+
+
+def _locked(document):
+    """The document's row, locked for this change (404 when it does not exist)."""
+    pk = getattr(document, "pk", document)
+    locked = Document.objects.select_for_update().filter(pk=pk).first() if pk else None
+    if locked is None:
+        raise Http404("No such document.")
+    return locked
+
+
+def _check_revision(document, expected_revision):
+    if expected_revision is None or document.revision != expected_revision:
+        raise ValidationError(STALE)
+
+
+def _version(document, version_id):
+    found = (
+        Version.objects.select_for_update().filter(document=document, pk=version_id).first()
+        if version_id
+        else None
+    )
+    if found is None:
+        raise Http404(NOT_FOUND)
+    return found
+
+
+def open_version(document, today=None):
+    """The version of `document` on its way, if any: a draft, one in review, one approved without
+    an effective date, or one effective from a later day."""
+    today = today or timezone.localdate()
+    return (
+        Version.objects.filter(document=document)
+        .filter(
+            Q(state__in=OPEN_STATES)
+            | Q(state=VersionState.APPROVED, effective_from__isnull=True)
+            | Q(state=VersionState.APPROVED, effective_from__gt=today)
+        )
+        .order_by("-pk")
+        .first()
+    )
+
+
+def waiting_message(version):
+    """Why nothing new can start while `version` is on its way."""
+    if version.effective_from is not None:
+        return SCHEDULED_VERSION.format(label=version.label, day=version.effective_from.isoformat())
+    return OPEN_VERSION
+
+
+def unretired_version(document):
+    """The version in effect or due to take effect that has no retirement date yet (at most one,
+    constraint document_one_unretired_version)."""
+    return Version.objects.filter(
+        document=document, effective_from__isnull=False, retired_on__isnull=True
+    ).first()
+
+
+def _advance(document):
+    document.revision += 1
+    document.save(update_fields=["revision"])
+
+
+def _document_payload(document):
+    return {
+        "number": document.number,
+        "title": document.title,
+        "doc_type": document.doc_type,
+        "owner_team": document.owner_team_id,
+        # As named at the change: the history shows it, whatever the team is called later.
+        "owner_team_name": document.owner_team.name,
+    }
+
+
+def _version_payload(version):
+    return {
+        "document": version.document_id,
+        "version": version.pk,
+        "label": version.label,
+        "state": version.state,
+        "size": version.size,
+        "content_type": version.content_type,
+        "sha256": version.sha256,
+    }
+
+
+# ------------------------------------------------------------------------------ documents
+
+
+@transaction.atomic
+def create_document(*, actor, number, title, doc_type, owner_team):
+    current = _manager(actor)
+    lock_enabled(MODULE)
+    number = clean_number(number)
+    title = _text(title, "title", "A title", 200)
+    if doc_type not in DocumentType.values:
+        raise ValidationError({"doc_type": "Choose the type."})
+    team = _team(owner_team)
+    if Document.objects.filter(number__iexact=number).exists():
+        raise ValidationError({"number": "Another document has this number."})
+    try:
+        with transaction.atomic():
+            document = Document.objects.create(
+                number=number, title=title, doc_type=doc_type, owner_team=team, created_by=current
+            )
+    except IntegrityError as error:  # the same number added at the same moment
+        raise ValidationError({"number": "Another document has this number."}) from error
+    record_event(
+        actor=current, action="document.created", obj=document, after=_document_payload(document)
+    )
+    return document
+
+
+@transaction.atomic
+def edit_document(*, actor, document, title, owner_team, expected_revision):
+    """Change the title and the owner team. Returns (document, changed)."""
+    current = _manager(actor)
+    lock_enabled(MODULE)
+    document = _locked(document)
+    _check_revision(document, expected_revision)
+    title = _text(title, "title", "A title", 200)
+    team = (
+        document.owner_team
+        if getattr(owner_team, "pk", owner_team) == document.owner_team_id
+        else _team(owner_team)
+    )
+    if title == document.title and team.pk == document.owner_team_id:
+        return document, False
+    # Both teams' names from one statement, so the event never pairs names from two moments.
+    names = dict(
+        Team.objects.filter(pk__in=[document.owner_team_id, team.pk]).values_list("pk", "name")
+    )
+    before = {**_document_payload(document), "owner_team_name": names.get(document.owner_team_id)}
+    document.title = title
+    document.owner_team = team
+    document.revision += 1
+    document.save(update_fields=["title", "owner_team", "revision"])
+    record_event(
+        actor=current,
+        action="document.edited",
+        obj=document,
+        before=before,
+        after={**_document_payload(document), "owner_team_name": names.get(team.pk)},
+    )
+    return document, True
+
+
+@transaction.atomic
+def retire_document(*, actor, document, retired_on, reason, expected_revision):
+    """Retire the document from `retired_on` (today or later), with a reason: its version in
+    effect is retired that day. Refused while a version is on its way."""
+    current = _manager(actor)
+    lock_enabled(MODULE)
+    document = _locked(document)
+    _check_revision(document, expected_revision)
+    today = timezone.localdate()
+    if document.retired_on is not None:
+        raise ValidationError("This document is already retired.")
+    check_day(retired_on, "retired_on", today)
+    reason = _text(reason, "reason", "A reason", TEXT_LIMIT)
+    on_way = open_version(document, today)
+    if on_way is not None:
+        if on_way.effective_from is not None:
+            raise ValidationError(waiting_message(on_way))
+        raise ValidationError(
+            "This document has a version on its way. Withdraw it, or let it take effect, before "
+            "retiring the document."
+        )
+    in_effect = unretired_version(document)
+    if in_effect is not None:
+        in_effect.retired_on = retired_on
+        in_effect.save(update_fields=["retired_on"])
+    document.retired_on = retired_on
+    document.retired_by = current
+    document.retirement_reason = reason
+    document.revision += 1
+    document.save(update_fields=["retired_on", "retired_by", "retirement_reason", "revision"])
+    record_event(
+        actor=current,
+        action="document.retired",
+        obj=document,
+        before={"retired_on": None},
+        after={
+            "retired_on": retired_on.isoformat(),
+            "version": in_effect.pk if in_effect else None,
+        },
+        reason=reason,
+    )
+    return document
+
+
+# ------------------------------------------------------------------------------ versions
+
+
+@transaction.atomic
+def add_version(*, actor, document, label, change_summary, upload, expected_revision):
+    """Upload a version as a draft. `upload` is an attachments.inspection.Inspected; its bytes
+    are inspected again here and the result is what is stored."""
+    current = _manager(actor)
+    lock_enabled(MODULE)
+    document = _locked(document)
+    _check_revision(document, expected_revision)
+    today = timezone.localdate()
+    if document.retired_on is not None:
+        raise ValidationError(RETIRED)
+    on_way = open_version(document, today)
+    if on_way is not None:
+        raise ValidationError(waiting_message(on_way))
+    label = clean_label(label)
+    change_summary = _text(change_summary, "change_summary", "A change summary", TEXT_LIMIT)
+    if not isinstance(upload, Inspected):
+        raise TypeError("Pass the file through attachments.inspection first.")
+    upload = inspect_bytes(upload.name, bytes(upload.data))
+    taken = (
+        Version.objects.filter(document=document, label__iexact=label)
+        .exclude(state=VersionState.WITHDRAWN)
+        .exists()
+    )
+    if taken:
+        raise ValidationError({"label": "Another version of this document has this label."})
+    version = Version.objects.create(
+        document=document,
+        label=label,
+        change_summary=change_summary,
+        original_name=upload.name,
+        extension=upload.extension,
+        content_type=upload.content_type,
+        size=upload.size,
+        sha256=upload.sha256,
+        created_by=current,
+    )
+    VersionFile.objects.create(version=version, data=upload.data)
+    _advance(document)
+    record_event(
+        actor=current,
+        action="document.version_added",
+        obj=document,
+        after=_version_payload(version),
+    )
+    return version
+
+
+@transaction.atomic
+def submit_version(*, actor, document, version_id, expected_revision):
+    """Send a draft for approval."""
+    current = _manager(actor)
+    lock_enabled(MODULE)
+    document = _locked(document)
+    _check_revision(document, expected_revision)
+    version = _version(document, version_id)
+    if version.state != VersionState.DRAFT:
+        raise ValidationError("Only a draft is sent for approval.")
+    version.state = VersionState.IN_REVIEW
+    version.submitted_by = current
+    version.submitted_at = timezone.now()
+    version.save(update_fields=["state", "submitted_by", "submitted_at"])
+    _advance(document)
+    record_event(
+        actor=current,
+        action="document.version_submitted",
+        obj=document,
+        before={"version": version.pk, "state": VersionState.DRAFT},
+        after=_version_payload(version),
+    )
+    return version
+
+
+def signed_facts(document, version):
+    """What an approver signs: the document and the version as the page showed them."""
+    return {
+        "document": {
+            "id": document.pk,
+            "number": document.number,
+            "title": document.title,
+            "type": document.doc_type,
+        },
+        "version": {
+            "id": version.pk,
+            "label": version.label,
+            "change_summary": version.change_summary,
+            "file": {
+                "sha256": version.sha256,
+                "size": version.size,
+                "content_type": version.content_type,
+            },
+        },
+    }
+
+
+@transaction.atomic
+def approve_version(
+    *, actor, document, version_id, expected_revision, password_hash=None, request_ref=""
+):
+    """Approve a version in review, signed by `actor` (see the module docstring). The caller
+    checked the password entered at signing; `password_hash` is the stored hash that check
+    accepted, and the account as held must still have it. Returns the version."""
+    signer = hold_actor(actor)  # first: before anything else this change locks
+    if signer is None:
+        raise PermissionDenied(MANAGE_REFUSAL)
+    lock_enabled(MODULE)
+    document = _locked(document)
+    if not may_approve(signer, document.doc_type):
+        raise PermissionDenied(_approval_refusal(document.doc_type))
+    if password_hash is not None and signer.password != password_hash:
+        raise ValidationError({"confirm_password": PASSWORD_CHANGED})
+    _check_revision(document, expected_revision)
+    version = _version(document, version_id)
+    if version.state != VersionState.IN_REVIEW:
+        raise ValidationError("Only a version in review is approved.")
+    sign_off = signoffs.sign(
+        signer=signer,
+        meaning=SignOffMeaning.APPROVED,
+        record_type=SIGNED_RECORD,
+        record_id=version.pk,
+        facts=signed_facts(document, version),
+        request_ref=request_ref,
+    )
+    version.state = VersionState.APPROVED
+    version.approval = sign_off
+    version.save(update_fields=["state", "approval"])
+    _advance(document)
+    record_event(
+        actor=signer,
+        action="document.version_approved",
+        obj=document,
+        before={"version": version.pk, "state": VersionState.IN_REVIEW},
+        after={
+            **_version_payload(version),
+            "sign_off": sign_off.pk,
+            "meaning": sign_off.meaning,
+            "signer_roles": sign_off.signer_roles,
+            "signed_at": sign_off.signed_at.isoformat(),
+            "checksum": sign_off.checksum,
+        },
+    )
+    return version
+
+
+def withdrawable(user, document, version, today=None):
+    """Whether `user` may withdraw `version` now: a manager a draft, a version in review or one
+    approved without an effective date; an approver of the document's type a version in review."""
+    if version.state == VersionState.IN_REVIEW and may_approve(user, document.doc_type):
+        return True
+    if not may_manage(user):
+        return False
+    return version.state in OPEN_STATES or (
+        version.state == VersionState.APPROVED and version.effective_from is None
+    )
+
+
+@transaction.atomic
+def withdraw_version(*, actor, document, version_id, reason, expected_revision):
+    """Withdraw a version that will not be used, with a reason. It is kept, shown as Withdrawn."""
+    current = hold_actor(actor)
+    if current is None:
+        raise PermissionDenied(MANAGE_REFUSAL)
+    lock_enabled(MODULE)
+    document = _locked(document)
+    if not may_manage(current) and not may_approve(current, document.doc_type):
+        raise PermissionDenied(MANAGE_REFUSAL)
+    _check_revision(document, expected_revision)
+    version = _version(document, version_id)
+    reason = _text(reason, "reason", "A reason", TEXT_LIMIT)
+    if not withdrawable(current, document, version):
+        if version.state == VersionState.WITHDRAWN:
+            raise ValidationError("This version is already withdrawn.")
+        if version.state == VersionState.APPROVED and version.effective_from is not None:
+            raise ValidationError("A version with an effective date is not withdrawn.")
+        raise PermissionDenied(MANAGE_REFUSAL)
+    before = version.state
+    version.state = VersionState.WITHDRAWN
+    version.withdrawn_by = current
+    version.withdrawn_at = timezone.now()
+    version.withdrawal_reason = reason
+    version.save(update_fields=["state", "withdrawn_by", "withdrawn_at", "withdrawal_reason"])
+    _advance(document)
+    record_event(
+        actor=current,
+        action="document.version_withdrawn",
+        obj=document,
+        before={"version": version.pk, "state": before},
+        after=_version_payload(version),
+        reason=reason,
+    )
+    return version
+
+
+@transaction.atomic
+def schedule_version(*, actor, document, version_id, effective_from, expected_revision):
+    """Set the day an approved version takes effect (today or later); the version in effect is
+    retired that day."""
+    current = _manager(actor)
+    lock_enabled(MODULE)
+    document = _locked(document)
+    _check_revision(document, expected_revision)
+    today = timezone.localdate()
+    if document.retired_on is not None:
+        raise ValidationError(RETIRED)
+    version = _version(document, version_id)
+    if version.state != VersionState.APPROVED or version.effective_from is not None:
+        raise ValidationError("Only an approved version without an effective date takes one.")
+    check_day(effective_from, "effective_from", today)
+    replaced = unretired_version(document)
+    if replaced is not None:
+        if replaced.effective_from > effective_from:  # cannot happen: one version on its way
+            raise ValidationError("The version in effect starts later than this day.")
+        replaced.retired_on = effective_from
+        replaced.save(update_fields=["retired_on"])
+    version.effective_from = effective_from
+    version.scheduled_by = current
+    version.scheduled_at = timezone.now()
+    version.save(update_fields=["effective_from", "scheduled_by", "scheduled_at"])
+    _advance(document)
+    record_event(
+        actor=current,
+        action="document.version_scheduled",
+        obj=document,
+        before={"version": version.pk, "effective_from": None},
+        after={
+            **_version_payload(version),
+            "effective_from": effective_from.isoformat(),
+            "replaces": replaced.pk if replaced else None,
+        },
+    )
+    return version

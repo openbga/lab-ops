@@ -476,7 +476,12 @@ def assert_seed_grants(accounts, day):
         pk__in=[u.pk for u in accounts.values()], user_permissions__isnull=False
     )
     assert set(grants.values_list("pk", "user_permissions__codename")) == expected
-    events = AuditEvent.objects.filter(action="account.capability_granted")
+    # Adapted (controlled documents): the grants of the accounts given, as the query above; the
+    # demonstration also gives demo_technical the approval capabilities (documents.seed).
+    events = AuditEvent.objects.filter(
+        action="account.capability_granted",
+        object_id__in=[str(u.pk) for u in accounts.values()],
+    )
     assert Counter((int(e.object_id), e.after["capability"]) for e in events) == Counter(expected)
     assert all(e.actor_id == accounts["admin"].pk for e in events)
     ends = CapabilityEnd.objects.filter(permission__codename=story.CAPABILITY)

@@ -78,8 +78,19 @@ def test_the_story_covers_what_a_visitor_should_see(monkeypatch):
         for code in CAPABILITIES
         if has_capability(user, code)
     }
-    # Client services holds emergency access only, so the demonstration can show it.
-    assert {name for name, _ in holders} == {"demo_supervisor", "demo_client_services"}
+    # Client services holds emergency access only, so the demonstration can show it. Technical
+    # staff approve controlled documents (documents.seed).
+    assert {name for name, _ in holders} == {
+        "demo_supervisor",
+        "demo_client_services",
+        "demo_technical",
+    }
+    assert {code for name, code in holders if name == "demo_technical"} == {
+        "approve_procedures",
+        "approve_policies",
+        "approve_forms",
+        "approve_external_documents",
+    }
     assert {code for name, code in holders if name == "demo_client_services"} == {
         "use_emergency_access"
     }

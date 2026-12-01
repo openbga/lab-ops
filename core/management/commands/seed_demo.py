@@ -61,14 +61,18 @@ ANNOUNCED_ACCOUNTS = (
     (
         "demo_supervisor",
         "supervisor: every ticket, restricted ones too, complaints awaiting review, patient "
-        "links, audit review",
+        "links, audit review, controlled documents",
     ),
     (
         "demo_client_services",
         "client services: the desk queues, calls, replies and assignments, emergency access",
     ),
     ("demo_account_manager", "account manager: organizations, sites, contacts, portal access"),
-    ("demo_technical", "technical staff: technical questions; restricted tickets stay hidden"),
+    (
+        "demo_technical",
+        "technical staff: technical questions, approves controlled documents; restricted "
+        "tickets stay hidden",
+    ),
     ("demo_client", "client portal of a clinic, whole organization"),
     ("demo_client_water", "client portal of a water utility, one plant only"),
 )
@@ -401,8 +405,9 @@ def seeded_authority(username):
     """Everything that decides what `username` can read or do, as the seed defines it.
 
     Derived from the seed's own definitions, so the announcement can only describe what the seed
-    built: the staff role in the account's name (this command), the capability grant
-    (desk.story), team memberships (teams.seed) and the portal grant (clients.seed). A portal
+    built: the staff role in the account's name (this command), the capability grants
+    (desk.story; documents.seed for approving documents), team memberships (teams.seed) and the
+    portal grant (clients.seed). A portal
     grant is (account code, linked contact's email, site codes or None for the whole
     organization).
     """
@@ -415,6 +420,7 @@ def seeded_authority(username):
         REVIEW_CAPABILITY,
         REVIEW_HOLDER,
     )
+    from documents.seed import APPROVER, APPROVER_CAPABILITIES
     from teams.seed import DEMO_MEMBERS
 
     portal = {row[0]: (row[3], row[4], row[5]) for row in DEMO_PORTAL_ACCOUNTS}
@@ -426,7 +432,8 @@ def seeded_authority(username):
         "roles": roles,
         "capabilities": ({CAPABILITY} if username == CAPABILITY_HOLDER else set())
         | ({REVIEW_CAPABILITY} if username == REVIEW_HOLDER else set())
-        | ({EMERGENCY_CAPABILITY} if username == EMERGENCY_HOLDER else set()),
+        | ({EMERGENCY_CAPABILITY} if username == EMERGENCY_HOLDER else set())
+        | (set(APPROVER_CAPABILITIES) if username == APPROVER else set()),
         "teams": {
             (slug, lead)
             for slug, _, members in DEMO_MEMBERS
@@ -475,12 +482,15 @@ def seeded_reach(username):
 
     Staff: patient information only for the capability holder; restricted tickets only for a
     supervising role (the story keeps restricted work in Quality, whose members supervise); audit
-    review and emergency access only for their capabilities' holders, while they hold them.
+    review and emergency access only for their capabilities' holders, while they hold them;
+    controlled documents for every staff account while the module is on, and approving a type of
+    document only for the holders of its capability (documents.seed), while they hold it.
     Portal: its own organization, and the listed sites, or every active site of a
     whole-organization grant.
     """
     from clients.models import ClientSite
     from desk.story import CAPABILITY, EMERGENCY_CAPABILITY, REVIEW_CAPABILITY
+    from documents.models import APPROVER_CAPABILITIES
 
     authority = seeded_authority(username)
     patient = CAPABILITY in authority["capabilities"]
@@ -492,6 +502,14 @@ def seeded_reach(username):
             and bool(authority["roles"]),
             "emergency access": EMERGENCY_CAPABILITY in authority["capabilities"]
             and bool(authority["roles"]),
+            # The seed switches the controlled documents module on (documents.seed), and the
+            # announcement describes document work.
+            "controlled documents": bool(authority["roles"]),
+            "document approvals": frozenset(
+                kind
+                for kind, codename in APPROVER_CAPABILITIES.items()
+                if codename in authority["capabilities"] and authority["roles"]
+            ),
         }
     code, _, sites = authority["portal"]
     if sites is None:
@@ -510,16 +528,20 @@ def seeded_reach(username):
 
 def held_reach(user):
     """What `user` can read now, evaluated with the selectors every page uses."""
+    from accounts.roles import has_role
     from audit_review.permissions import may_review
     from clients.portal import current_access
+    from core.modules import is_enabled
     from desk.emergency import is_eligible
     from desk.portal_scope import portal_requests, portal_sites, raised_by
     from desk.selectors import staff_requests
+    from documents.services import approvable_types
     from links.services import can_see_person_links
     from request_forms.selectors import may_see_patient_information
     from taxonomy.models import RequestCategory
 
     patient = may_see_patient_information(user) or can_see_person_links(user)
+    documents_on = is_enabled("documents")  # read once: both document facts follow one reading
     if user.client_id is None:
         # Restricted tickets it reads now, or will as soon as one arrives in its team. None:
         # the account reads no tickets at all (it holds no staff role).
@@ -537,6 +559,10 @@ def held_reach(user):
             "restricted tickets": reads_restricted,
             "audit review": may_review(user),
             "emergency access": is_eligible(user),
+            "controlled documents": documents_on and has_role(user, *ROLES),
+            "document approvals": (
+                frozenset(approvable_types(user)) if documents_on else frozenset()
+            ),
         }
     others = portal_requests(user).exclude(raised_by(user))
     sites = frozenset(portal_sites(user).values_list("code", flat=True))

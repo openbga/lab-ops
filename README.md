@@ -17,7 +17,7 @@ sites. Each deployment serves one laboratory.
 | Service desk | Route tickets to teams and staff. Record calls, send client-visible replies, attach files and keep internal notes. Filter work queues, save views and review complaints. |
 | Service requests | Offer pickup, supply order and other forms through the portal. Configure required fields and orderable items. |
 | Targets and references | Measure first response and resolution on the lab's business calendar, and tell the people responsible when a target passes. Link tickets to orders, samples and reports in existing systems. |
-| Quality records | Optionally record nonconformances with containment, impact on reported results, root cause, actions, an effectiveness check and independent closing. Open one from a complaint. |
+| Quality records | Optionally record nonconformances with containment, impact on reported results, root cause, actions, an effectiveness check and independent closing. Open one from a complaint. Optionally control procedures, policies, forms and external documents: upload each version as a file, have it approved and signed by the people you name for its type, set the day it takes effect, and let every staff member read the version in effect. |
 | Administration | Set up roles, account permissions, announcements and the lab's contact details. Review attributed changes in the audit history, and who opened each ticket, downloaded its files or was shown its patient-marked answers. Holders of an explicit review grant filter and export every change, access record and sign-in across the laboratory in Audit review, and count them by person over a period, including what happened outside business hours. List every account's roles and capabilities with who gave them, and the accounts with no sign-in for a period the laboratory sets, in Access review, and record a signed access review deciding whether each grant is kept or removed. Give a capability or a portal account's access a last day, after which it gives nothing. Deactivate an account with a reason, and its page keeps what it held then. Let staff you name, in an emergency and for 60 minutes after giving a reason, reveal the patient information on one ticket or read one restricted ticket outside their team, and review each use in Access review. Record each review of these records with its findings, signed with the reviewer's password, and see when the next one is due. Follow scheduled jobs and email notices that need attention, and close resolved tickets automatically after a set period. |
 
 ## Hosted demo
@@ -49,10 +49,10 @@ following accounts. Running it again preserves their passwords and records.
 | Account | Where to start |
 | --- | --- |
 | `demo_admin` | Laboratory profile, teams, categories and service targets |
-| `demo_supervisor` | Complaints awaiting review, restricted ticket details, Audit review, with an example signed review, and Access review, with an example unused account and an example signed access review |
+| `demo_supervisor` | Complaints awaiting review, restricted ticket details, Audit review, with an example signed review, Access review, with an example unused account and an example signed access review, and Controlled documents, taking a version from upload to the day it takes effect |
 | `demo_client_services` | Desk queues, calls, replies and assignments, and emergency access on a ticket whose patient information is hidden from it or on a restricted ticket it cannot open |
 | `demo_account_manager` | Client organizations, sites, contacts and portal access |
-| `demo_technical` | Technical questions assigned to the team |
+| `demo_technical` | Technical questions assigned to the team, and approving the controlled document waiting in review |
 | `demo_client` | Portal for the whole example clinic |
 | `demo_client_water` | Portal for one site of the example water utility |
 
@@ -99,6 +99,8 @@ characters and must not be a common or predictable password. For unattended setu
 can enrol an authenticator app, and **Security settings** chooses which accounts must have one. Staff need an explicit **Can view patient information** grant
 to access person-level identifiers, including staff with the administrator role, and an explicit
 **Can review access and audit records** grant to open **Audit review** and **Access review**.
+With the controlled documents module on, **Can approve procedures**, **Can approve policies**,
+**Can approve forms** and **Can approve external documents** name who approves each type of document.
 
 Under **Setup**, enter your laboratory profile, configure teams and choose ticket categories.
 Add client organizations and contacts, then grant portal access to the appropriate organization

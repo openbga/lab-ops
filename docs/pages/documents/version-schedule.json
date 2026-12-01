@@ -1,0 +1,90 @@
+{
+  "id": "documents-version-schedule",
+  "routes": [
+    "documents:version-schedule"
+  ],
+  "title": "Set effective date",
+  "purpose": "Set the day an approved version of a controlled document takes effect; the version in effect before it is retired that day.",
+  "summary": "Choose the day this approved version takes effect, today or up to 366 days ahead. The version in effect now is retired that day. Only supervisors and the admin role set it.",
+  "tasks": [
+    {
+      "title": "Put the version in effect today",
+      "steps": [
+        "Leave [[Effective from]] at today's date and select [[Set effective date]]."
+      ]
+    },
+    {
+      "title": "Put the version in effect on a later day",
+      "steps": [
+        "Choose the day in [[Effective from]] and select [[Set effective date]]. Staff keep reading the current version until then."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "The date is set once. It cannot be changed or cleared afterwards, so check it before you save.",
+    "Once a date is set the version cannot be withdrawn, and the document takes no new version or retirement until it takes effect.",
+    "Nothing has to run on the day: from that date the page shows the new version in effect and the one before it as Retired.",
+    "Days follow the laboratory's time zone."
+  ],
+  "sections": [
+    {
+      "title": "Access",
+      "paragraphs": [
+        "Only supervisors and the admin role may open this form; anyone else is refused. It opens from Set effective date on the document's page, as a dialog or a full page, only for an approved version without an effective date on a document that is not retired; opened otherwise, it returns to the document with the reason. While the optional controlled documents module is off it answers Not found."
+      ]
+    },
+    {
+      "title": "Fields and actions",
+      "items": [
+        {
+          "label": "Document, Version, Status, Uploaded and Change summary",
+          "description": "The approved version you give a date to."
+        },
+        {
+          "label": "Effective from",
+          "description": "Required; today by default. Today or a later day, at most 366 days ahead, by the laboratory's time zone. From that day the version is in effect, and the version in effect now, if any, is retired that day."
+        },
+        {
+          "label": "Set effective date",
+          "description": "Records the day with you and the time, sets the retirement day of the version it replaces, confirms Effective date set. and returns to the document. The history records Effective date set with the version and the day. Until the day, the version shows as Approved, effective later."
+        },
+        {
+          "label": "Cancel",
+          "description": "Returns to the document without setting a date."
+        }
+      ]
+    },
+    {
+      "title": "Rules",
+      "items": [
+        {
+          "label": "Only an approved version without an effective date takes one.",
+          "description": "The version is not approved, was withdrawn, or already has its day."
+        },
+        {
+          "label": "This document is retired: it takes no new version.",
+          "description": "A retirement day was set for the document."
+        },
+        {
+          "label": "Choose today or a later day. / Choose a day at most 366 days from today.",
+          "description": "The day is in the past or more than 366 days ahead."
+        },
+        {
+          "label": "Stale form",
+          "description": "If the document or one of its versions changed after you opened this form, it is refused with This document changed after you opened this page, nothing changes and the day you chose is kept. The form is shown again as the document now stands."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "documents/urls.py",
+    "documents/views.py",
+    "documents/forms.py",
+    "documents/services.py",
+    "documents/models.py",
+    "documents/selectors.py",
+    "documents/migrations/0001_initial.py",
+    "documents/templates/documents/version_action.html",
+    "documents/tests/test_pages.py"
+  ]
+}

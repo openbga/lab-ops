@@ -26,6 +26,15 @@ FORM_SURFACES = {
     "session-limits-edit": "lg",
     "second-factor-edit": "lg",
     "reveal-confirmation-edit": "lg",
+    # Controlled documents (optional module)
+    "documents:create": "lg",
+    "documents:edit": "lg",
+    "documents:retire": "lg",
+    "documents:version-add": "lg",
+    "documents:version-submit": "lg",
+    "documents:version-approve": "lg",
+    "documents:version-withdraw": "lg",
+    "documents:version-schedule": "lg",
     # Request desk
     "desk:request-create": "lg",
     "desk:request-assign": "lg",

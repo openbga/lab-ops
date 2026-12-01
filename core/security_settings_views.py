@@ -144,7 +144,8 @@ def reveal_rule_label(event):
 def history(limit=HISTORY_LIMIT):
     """The newest changes to the security and privacy contacts, the session limits, the
     second-factor rule and the confirmation before revealing patient information, newest first,
-    each with `detail` naming what changed."""
+    each with `detail` naming what changed. Changes to the laboratory director, a contact listed
+    on the laboratory profile only, are left out."""
     events = list(
         AuditEvent.objects.filter(
             action__in=(
@@ -154,6 +155,7 @@ def history(limit=HISTORY_LIMIT):
                 reveal_confirmation.ACTION,
             )
         )
+        .exclude(action=CONTACT_ACTION, after__kind="director")
         .select_related("actor")
         .order_by("-occurred_at")[:limit]
     )

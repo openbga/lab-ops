@@ -120,6 +120,7 @@ LISTS = [
     "/audit-review/sign-ins/",
     "/audit-review/people/",
     "/audit-review/uses/",
+    "/documents/",
 ]
 # Lists opened by another account than demo_admin: the audit review needs its capability, which
 # the demonstration gives demo_supervisor. They have no search box, and only People sorts.

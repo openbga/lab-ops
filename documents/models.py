@@ -1,0 +1,292 @@
+"""Controlled documents: an optional module (core.modules key "documents").
+
+A document is one procedure, policy, form or external document the laboratory controls, under
+the number the laboratory gives it. Its content is a file, uploaded as a version with a change
+summary. A version goes from Draft to In review, is approved by someone allowed to approve that
+type of document (a sign-off with the password entered again, core.signoffs), and takes effect on
+a date; the version it replaces is retired on that date. A version that will not be used is
+withdrawn with a reason. Nothing is deleted, and a version's file and facts never change after
+upload (database triggers, migration 0001).
+
+Changes go through documents.services, each audited with the values before and after; reads
+through documents.selectors. docs/product.md "Controlled documents".
+"""
+
+from django.conf import settings
+from django.db import models
+from django.db.models import F, Q
+from django.db.models.functions import Lower
+
+from attachments.limits import CEILING_BYTES
+
+
+class DocumentType(models.TextChoices):
+    PROCEDURE = "procedure", "Procedure"
+    POLICY = "policy", "Policy"
+    FORM = "form", "Form"
+    EXTERNAL = "external", "External document"
+
+
+# The capability (accounts.roles.CAPABILITIES) that allows approving each type.
+APPROVER_CAPABILITIES = {
+    DocumentType.PROCEDURE: "approve_procedures",
+    DocumentType.POLICY: "approve_policies",
+    DocumentType.FORM: "approve_forms",
+    DocumentType.EXTERNAL: "approve_external_documents",
+}
+
+
+class VersionState(models.TextChoices):
+    """The stored state of a version. An approved version is Approved until an effective date is
+    set, then Effective from that date and Retired from its retirement date (Version.status)."""
+
+    DRAFT = "draft", "Draft"
+    IN_REVIEW = "in_review", "In review"
+    APPROVED = "approved", "Approved"
+    WITHDRAWN = "withdrawn", "Withdrawn"
+
+
+# Versions not yet effective that block a new one: at most one per document (constraint
+# document_one_open; a version scheduled for a later date is checked by the service).
+OPEN_STATES = (VersionState.DRAFT, VersionState.IN_REVIEW)
+
+
+class Document(models.Model):
+    number = models.CharField(
+        max_length=40,
+        help_text="The laboratory's own number for the document, such as SOP-CHEM-012.",
+    )
+    title = models.CharField(max_length=200)
+    doc_type = models.CharField("type", max_length=20, choices=DocumentType.choices)
+    owner_team = models.ForeignKey(
+        "teams.Team", on_delete=models.PROTECT, related_name="documents", verbose_name="owner team"
+    )
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+"
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+    # From this day on (the deployment's calendar) the document is retired: no version of it is
+    # current and it takes no new version. Set once, with who and why.
+    retired_on = models.DateField(null=True, blank=True)
+    retired_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )
+    retirement_reason = models.TextField(blank=True, max_length=2000)
+    # Advances with every change to the document or one of its versions: the stale-edit check of
+    # every form of its page.
+    revision = models.PositiveIntegerField(default=1)
+
+    class Meta:
+        ordering = ["number", "pk"]
+        verbose_name = "controlled document"
+        constraints = [
+            models.UniqueConstraint(
+                Lower("number"),
+                name="document_number_unique",
+                violation_error_message="Another document has this number.",
+            ),
+            models.CheckConstraint(
+                condition=Q(doc_type__in=DocumentType.values), name="document_type"
+            ),
+            models.CheckConstraint(
+                condition=Q(retired_on__isnull=True, retired_by__isnull=True, retirement_reason="")
+                | Q(retired_on__isnull=False, retired_by__isnull=False) & ~Q(retirement_reason=""),
+                name="document_retirement_complete",
+            ),
+        ]
+        indexes = [models.Index(fields=["doc_type", "number"], name="document_type_number")]
+
+    def __str__(self):
+        return self.number
+
+    def is_retired(self, today):
+        return self.retired_on is not None and self.retired_on <= today
+
+
+class Version(models.Model):
+    """One version of a document: its file, as uploaded, and where it stands. The file's bytes are
+    in VersionFile, a separate table, so no query on versions loads them by accident."""
+
+    document = models.ForeignKey(Document, on_delete=models.PROTECT, related_name="versions")
+    label = models.CharField(
+        "version",
+        max_length=20,
+        help_text="As the document itself names it, such as 3 or 2.1.",
+    )
+    change_summary = models.TextField(max_length=2000)
+    state = models.CharField(
+        max_length=20, choices=VersionState.choices, default=VersionState.DRAFT
+    )
+    # The file, decided from its bytes at upload (attachments.inspection). The name is shown to
+    # readers of the version; the download uses a generated name.
+    original_name = models.CharField(max_length=200)
+    extension = models.CharField(max_length=8)
+    content_type = models.CharField(max_length=100)
+    size = models.PositiveIntegerField()
+    sha256 = models.CharField(max_length=64)
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+"
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+    submitted_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )
+    submitted_at = models.DateTimeField(null=True, blank=True)
+    # The approver's sign-off (core.signoffs), with what they signed.
+    approval = models.OneToOneField(
+        "core.SignOff", null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )
+    withdrawn_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )
+    withdrawn_at = models.DateTimeField(null=True, blank=True)
+    withdrawal_reason = models.TextField(blank=True, max_length=2000)
+    # The first day it is in effect (the deployment's calendar), set once after approval.
+    effective_from = models.DateField(null=True, blank=True)
+    scheduled_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )
+    scheduled_at = models.DateTimeField(null=True, blank=True)
+    # The first day it is no longer in effect: the effective date of the version that replaces
+    # it, or the document's retirement date. Set once.
+    retired_on = models.DateField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["document", "pk"]
+        verbose_name = "document version"
+        constraints = [
+            models.UniqueConstraint(
+                "document",
+                Lower("label"),
+                condition=~Q(state=VersionState.WITHDRAWN),
+                name="document_version_label_unique",
+                violation_error_message="Another version of this document has this label.",
+            ),
+            models.UniqueConstraint(
+                fields=["document"],
+                condition=Q(state__in=OPEN_STATES)
+                | Q(state=VersionState.APPROVED, effective_from__isnull=True),
+                name="document_one_open_version",
+                violation_error_message="This document already has a version on its way.",
+            ),
+            models.UniqueConstraint(
+                fields=["document"],
+                condition=Q(effective_from__isnull=False, retired_on__isnull=True),
+                name="document_one_unretired_version",
+            ),
+            models.CheckConstraint(
+                condition=Q(state__in=VersionState.values), name="document_version_state"
+            ),
+            models.CheckConstraint(
+                condition=Q(size__gt=0, size__lte=CEILING_BYTES), name="document_version_size"
+            ),
+            models.CheckConstraint(
+                condition=~Q(state=VersionState.APPROVED) | Q(approval__isnull=False),
+                name="document_version_approved_signed",
+            ),
+            models.CheckConstraint(
+                condition=Q(
+                    state=VersionState.DRAFT, submitted_at__isnull=True, submitted_by__isnull=True
+                )
+                | Q(
+                    state__in=(VersionState.IN_REVIEW, VersionState.APPROVED),
+                    submitted_at__isnull=False,
+                    submitted_by__isnull=False,
+                )
+                | Q(
+                    state=VersionState.WITHDRAWN,
+                    submitted_at__isnull=True,
+                    submitted_by__isnull=True,
+                )
+                | Q(
+                    state=VersionState.WITHDRAWN,
+                    submitted_at__isnull=False,
+                    submitted_by__isnull=False,
+                ),
+                name="document_version_submitted",
+            ),
+            models.CheckConstraint(
+                condition=Q(
+                    withdrawn_at__isnull=True, withdrawn_by__isnull=True, withdrawal_reason=""
+                )
+                | Q(state=VersionState.WITHDRAWN, withdrawn_at__isnull=False)
+                & Q(withdrawn_by__isnull=False)
+                & ~Q(withdrawal_reason=""),
+                name="document_version_withdrawal_complete",
+            ),
+            models.CheckConstraint(
+                condition=~Q(state=VersionState.WITHDRAWN) | Q(withdrawn_at__isnull=False),
+                name="document_version_withdrawn",
+            ),
+            models.CheckConstraint(
+                condition=Q(
+                    effective_from__isnull=True,
+                    scheduled_by__isnull=True,
+                    scheduled_at__isnull=True,
+                )
+                | Q(
+                    effective_from__isnull=False,
+                    scheduled_by__isnull=False,
+                    scheduled_at__isnull=False,
+                    state=VersionState.APPROVED,
+                ),
+                name="document_version_effective_complete",
+            ),
+            models.CheckConstraint(
+                condition=Q(retired_on__isnull=True)
+                | Q(effective_from__isnull=False, retired_on__gte=F("effective_from")),
+                name="document_version_retired_after_effective",
+            ),
+        ]
+        indexes = [
+            models.Index(fields=["state", "document"], name="document_version_state_doc"),
+        ]
+
+    def __str__(self):
+        # Never the file name: it reaches admin titles and logs.
+        return f"Version {self.pk}"
+
+    def status(self, today):
+        """Where the version stands on `today`: draft, in_review, withdrawn, approved (no
+        effective date yet), scheduled (effective from a later day), effective or retired."""
+        if self.state != VersionState.APPROVED:
+            return self.state
+        if self.effective_from is None:
+            return "approved"
+        if self.effective_from > today:
+            return "scheduled"
+        if self.retired_on is not None and self.retired_on <= today:
+            return "retired"
+        return "effective"
+
+    @property
+    def download_name(self):
+        """A generated name from the document's number and the version's label, never the file's
+        own name: "SOP-CHEM-012-version-2.1.pdf"."""
+
+        def safe(text):
+            return "".join(c if c.isalnum() or c in "-_." else "-" for c in text)
+
+        number = safe(self.document.number) or "document"
+        return f"{number}-version-{safe(self.label)}.{self.extension}"
+
+
+STATUS_LABELS = {
+    "draft": "Draft",
+    "in_review": "In review",
+    "withdrawn": "Withdrawn",
+    "approved": "Approved",
+    "scheduled": "Approved, effective later",
+    "effective": "Effective",
+    "retired": "Retired",
+}
+
+
+class VersionFile(models.Model):
+    version = models.OneToOneField(
+        Version, primary_key=True, on_delete=models.PROTECT, related_name="file"
+    )
+    data = models.BinaryField()
+
+    def __str__(self):
+        return f"Bytes of document version {self.version_id}"

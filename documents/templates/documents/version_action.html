@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% load ui desk %}
+{% comment %}
+One step of a version (documents.views): Send for approval, Withdraw version and Set effective date,
+in the shared form dialog (core.form_surfaces), a full page without script. The hidden
+expected_revision is the revision of the document the page read; a stale save is refused with the
+input kept and the form drawn again with the document as it now stands.
+Context: page_title, form, document, version (with status_label and status_tone), submit_label,
+destructive, cancel_url, crumbs, unavailable (why the version's state no longer allows the step,
+after a refusal: no submit is offered; what was typed stays in its fields to copy).
+{% endcomment %}
+{% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
+{% block content %}
+{% form_page form=form cancel_url=cancel_url submit_label=submit_label destructive=destructive no_submit=unavailable %}
+  <dl class="vr-facts">
+    {% fact label="Document" %}<span class="vr-break-anywhere">{{ document.number }}</span> {{ document.title }}{% endfact %}
+    {% fact label="Version" value=version.label %}
+    {% fact label="Status" %}{% status label=version.status_label tone=version.status_tone plain=True %}{% endfact %}
+    {% fact label="Uploaded" %}<time datetime="{{ version.created_at|date:'c' }}">{{ version.created_at|date:"Y-m-d H:i" }}</time> by {{ version.created_by|person }}{% endfact %}
+    {% fact label="Change summary" wide=True value=version.change_summary|linebreaksbr %}
+  </dl>
+  {% if form.visible_fields %}<fieldset class="vr-form-section">
+    {% for field in form.visible_fields %}{{ field.as_field_group }}{% endfor %}
+  </fieldset>{% endif %}
+  {% for field in form.hidden_fields %}{{ field }}{% endfor %}
+{% endform_page %}
+{% endblock %}

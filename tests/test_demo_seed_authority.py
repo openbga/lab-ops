@@ -171,7 +171,12 @@ def test_announced_authority_is_derived_from_the_seed():
     technical = seed_demo.seeded_authority("demo_technical")
     assert technical == {
         "roles": {"technical"},
-        "capabilities": set(),
+        "capabilities": {
+            "approve_procedures",
+            "approve_policies",
+            "approve_forms",
+            "approve_external_documents",
+        },
         "teams": {("technical", True)},
         "portal": None,
     }

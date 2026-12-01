@@ -1,0 +1,338 @@
+{
+  "id": "documents-detail",
+  "routes": [
+    "documents:detail"
+  ],
+  "title": "Controlled document",
+  "purpose": "Read one controlled document with the version in effect and its approval, and, for supervisors and approvers, take a new version from upload through approval to the day it takes effect.",
+  "summary": "One document: its details and the version in effect, with who approved it and when. Supervisors and the approvers of its type also see the version on its way, every version and the history.",
+  "tasks": [
+    {
+      "title": "Download the version in effect",
+      "steps": [
+        "Under Version in effect, select the Download button, which names the version, such as Download version 3."
+      ]
+    },
+    {
+      "title": "Put a new version in place",
+      "steps": [
+        "Select [[Upload a version]], choose the file, give the [[Version]] and [[Change summary]], and select [[Upload version]].",
+        "When the draft is ready, select [[Send for approval]] and confirm.",
+        "Once it is approved, select [[Set effective date]], choose the day and confirm. The version in effect before it is retired that day."
+      ]
+    },
+    {
+      "title": "Approve a version sent to you",
+      "steps": [
+        "Select [[Approve version]], download the file from the form and read it.",
+        "Check [[What you sign]], enter [[Your password]] and select [[Sign approval]]."
+      ]
+    },
+    {
+      "title": "Withdraw a version that will not be used",
+      "steps": [
+        "Under Version on its way, select [[Withdraw version]], give the [[Reason]] and select [[Withdraw version]]."
+      ]
+    },
+    {
+      "title": "Retire the document",
+      "steps": [
+        "Open [[More]] and select [[Retire document]].",
+        "Choose the day in [[Retire from]], give the [[Reason]] and select [[Retire document]]."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Every staff role reads this page and downloads the version in effect. Drafts, versions in review, older versions and the history are for supervisors and the type's approvers.",
+    "A version is in effect once it is approved and its effective date has come. Nothing has to run on the day: the page works it out from the dates.",
+    "A document has one version on its way at a time. Withdraw it, or let it take effect, before uploading another or retiring the document.",
+    "An approval cannot be changed or taken back, and nothing here is deleted. A withdrawn version stays listed with its reason.",
+    "If someone changed the document after you opened a form, your save is refused and your input kept. Read the page as it now stands, then try again."
+  ],
+  "sections": [
+    {
+      "title": "Access",
+      "paragraphs": [
+        "Every staff role opens every document while the optional controlled documents module is on. While it is off, this page answers Not found and the document is kept unchanged. Accounts without a staff role and client portal accounts cannot open it. Controls a role can never use are not shown, and a step that is not possible in the document's current state is not offered; the server checks every change again.",
+        "Who does what: supervisors (the admin role included) add a document, edit its title and owner team, upload a version, send it for approval, set the day it takes effect, withdraw a version and retire the document. Staff with a laboratory role who hold the approval permission for the document's type (Can approve procedures, Can approve policies, Can approve forms or Can approve external documents) approve a version in review, and may withdraw it instead. A superuser gives those permissions in the admin console. The person who uploaded or sent a version may also approve it when they hold the permission: the application does not require a different approver.",
+        "What each reader sees: every staff role sees the details and the version in effect, with its file and its approval. Supervisors and the approvers of this document's type also see Version on its way, All versions and History. Anyone else cannot open or download a draft, a version in review, a withdrawn or retired version or one not in effect yet: those answer Not found."
+      ]
+    },
+    {
+      "title": "Header and actions",
+      "items": [
+        {
+          "label": "Heading and badges",
+          "description": "The document's number and title, then its status (Effective, No version in effect or Retired), its type, its owner team and, when one is in effect, the version's label."
+        },
+        {
+          "label": "Edit details",
+          "description": "Supervisors only. Opens the form to change the title and the owner team (see Edit details). Offered for a retired document too."
+        },
+        {
+          "label": "More",
+          "description": "Supervisors only. Holds Retire document, offered while the document is not retired and has no version on its way (see Retire document)."
+        },
+        {
+          "label": "Main button",
+          "description": "At most one, for the next step of the version on its way: Approve version for an approver of this type when a version is in review; otherwise, for a supervisor, Set effective date for an approved version without a date, Send for approval for a draft, or Upload a version when the document is not retired and no version is on its way."
+        },
+        {
+          "label": "Retired",
+          "description": "A notice when the document's retirement day has come: it has no version in effect and takes no new version."
+        },
+        {
+          "label": "Retiring",
+          "description": "A notice when the document has a retirement day still to come. Until then its version in effect stays in use."
+        },
+        {
+          "label": "No version in effect",
+          "description": "A warning when no version is in effect today. Supervisors and approvers of the type read where the version on its way stands, for example Version 2 is in review; anyone else reads No version of this document is in effect yet. Ask a supervisor if you need it."
+        },
+        {
+          "label": "Waiting for approval",
+          "description": "Shown to an approver of this type while a version is in review: it waits for approval by a holder of the permission, such as you."
+        }
+      ]
+    },
+    {
+      "title": "Version in effect",
+      "paragraphs": [
+        "The version staff use today: approved, with an effective date that has come, and not retired. Every staff role sees this panel."
+      ],
+      "items": [
+        {
+          "label": "Version",
+          "description": "The version's label, as the document itself names it."
+        },
+        {
+          "label": "Effective from",
+          "description": "The first day it is in effect, with retired from and a later day when a newer version or the document's retirement is set to end it."
+        },
+        {
+          "label": "Approved",
+          "description": "Who signed the approval, with the roles they held when they signed, and the date and time. When the document's number or title has changed since, Signed as gives them as the signer signed them."
+        },
+        {
+          "label": "Does not match what was signed",
+          "description": "Shown beside an approval when the stored sign-off no longer matches the checksum of what was signed, or its signer, meaning, time or record differ from what was signed. Report it to your administrator."
+        },
+        {
+          "label": "File",
+          "description": "The name the file had when it was uploaded, its type and its size."
+        },
+        {
+          "label": "Change summary",
+          "description": "What changed from the version before, as written at upload."
+        },
+        {
+          "label": "Download version",
+          "description": "Downloads the file exactly as uploaded. It is saved under a name made from the document's number and the version's label, for example SOP-CHEM-012-version-2.pdf, not under its own file name."
+        },
+        {
+          "label": "No version in effect",
+          "description": "Empty state when no version is in effect: a version is in effect once it is approved and its effective date has come."
+        }
+      ]
+    },
+    {
+      "title": "Details",
+      "items": [
+        {
+          "label": "Number",
+          "description": "The laboratory's own number for the document. It cannot be changed."
+        },
+        {
+          "label": "Type",
+          "description": "Procedure, Policy, Form or External document. It cannot be changed."
+        },
+        {
+          "label": "Owner team",
+          "description": "The team responsible for the document's content. A supervisor changes it with Edit details."
+        },
+        {
+          "label": "Approved by",
+          "description": "Who may approve its versions: Holders of the permission for its type, for example Holders of Can approve procedures."
+        },
+        {
+          "label": "Laboratory director",
+          "description": "The laboratory director as recorded on the laboratory profile, with their title, shown when one is recorded. It is for reference: the application checks nothing against it and it gives no account any right."
+        },
+        {
+          "label": "Retired from",
+          "description": "Once a supervisor retires the document: the first day it is no longer used and who retired it."
+        },
+        {
+          "label": "Why retired",
+          "description": "The reason given when the document was retired."
+        }
+      ]
+    },
+    {
+      "title": "Version on its way",
+      "paragraphs": [
+        "Supervisors and approvers of this type only. The one version that is not in effect yet and still moving: a draft, a version in review, an approved version without an effective date, or one approved for a later day."
+      ],
+      "items": [
+        {
+          "label": "Withdraw version",
+          "description": "Opens the form to withdraw the version with a reason (see Withdraw version). Supervisors see it for a draft, a version in review or an approved version without an effective date; approvers of the type for a version in review."
+        },
+        {
+          "label": "Version",
+          "description": "The version's label."
+        },
+        {
+          "label": "Status",
+          "description": "Draft, In review, Approved, or Approved, effective later with the day it takes effect."
+        },
+        {
+          "label": "Uploaded",
+          "description": "When it was uploaded and by whom."
+        },
+        {
+          "label": "Sent for approval",
+          "description": "When it was sent for approval and by whom, once it has been."
+        },
+        {
+          "label": "Approved",
+          "description": "Who signed the approval, with their roles then, and when, once it is approved. When the document's number or title has changed since, Signed as gives them as the signer signed them."
+        },
+        {
+          "label": "File, Change summary and Download version",
+          "description": "As for the version in effect. Read the file before approving it."
+        },
+        {
+          "label": "Waiting notes",
+          "description": "Waiting for approval by a holder of the permission for this type, when you are not one; Approved. A supervisor sets the day it takes effect, when you are not a supervisor."
+        },
+        {
+          "label": "No version on its way",
+          "description": "Empty state. A new version is uploaded as a draft, sent for approval, approved and given an effective date."
+        }
+      ]
+    },
+    {
+      "title": "All versions",
+      "paragraphs": [
+        "Supervisors and approvers of this type only. Every version ever uploaded, newest first, withdrawn and retired ones included."
+      ],
+      "items": [
+        {
+          "label": "Version",
+          "description": "The version's label."
+        },
+        {
+          "label": "Status",
+          "description": "Where the version stands today (see Statuses). A withdrawn version shows the reason it was withdrawn below its status."
+        },
+        {
+          "label": "In effect",
+          "description": "The day it took or takes effect and, once set, the day it was or will be retired, or a dash."
+        },
+        {
+          "label": "Approved",
+          "description": "Who signed the approval and on which day, or a dash. When the document's number or title has changed since, Signed as gives them as the signer signed them. Each approval shows the signer's roles as they stood and the day and time of signing."
+        },
+        {
+          "label": "Change summary",
+          "description": "What changed, as written at upload."
+        },
+        {
+          "label": "File",
+          "description": "Download, for any version, as for the version in effect."
+        },
+        {
+          "label": "No versions yet",
+          "description": "Empty state of a new document: upload its file as its first version."
+        }
+      ]
+    },
+    {
+      "title": "Statuses",
+      "paragraphs": [
+        "A version's status is worked out from what was recorded and from today's date in the laboratory's time zone, so it changes on the day without anything having to run."
+      ],
+      "items": [
+        {
+          "label": "Draft",
+          "description": "Uploaded. A supervisor sends it for approval or withdraws it."
+        },
+        {
+          "label": "In review",
+          "description": "Sent for approval. An approver of the type approves it, or an approver or a supervisor withdraws it. It cannot go back to Draft."
+        },
+        {
+          "label": "Approved",
+          "description": "Signed by an approver. A supervisor sets the day it takes effect, or withdraws it."
+        },
+        {
+          "label": "Approved, effective later",
+          "description": "Approved with an effective date still to come. It can no longer be withdrawn."
+        },
+        {
+          "label": "Effective",
+          "description": "In effect today. Every staff role reads and downloads it."
+        },
+        {
+          "label": "Retired",
+          "description": "Its retirement day has come: the effective date of the version that replaced it, or the document's retirement day."
+        },
+        {
+          "label": "Withdrawn",
+          "description": "Will not be used, with a reason. Final: it is kept and never changes again."
+        }
+      ]
+    },
+    {
+      "title": "History",
+      "paragraphs": [
+        "Supervisors and approvers of this type only. Every change to the document and its versions, oldest first, with who made it, when and, for a withdrawal or a retirement, the reason."
+      ],
+      "items": [
+        {
+          "label": "Event titles",
+          "description": "Document added; Details edited; Version uploaded; Version sent for approval; Version approved and signed; Version withdrawn; Effective date set, with the version and the day it takes effect; Document retired, with the day. Events about a version name its label. Details edited lists the title and the owner team before and after when they changed."
+        }
+      ]
+    },
+    {
+      "title": "Rules",
+      "items": [
+        {
+          "label": "Stale forms",
+          "description": "Every form opened from this page carries the version of the document it showed, and every change to the document or any of its versions makes that out of date. A form sent after such a change is refused with This document changed after you opened this page, nothing is saved and your input is kept; the form is shown again as the document now stands, so sending it again applies to what it then shows."
+        },
+        {
+          "label": "One version on its way",
+          "description": "A document has at most one version that is a draft, in review, approved without a date or approved for a later day. Uploading another and retiring the document are refused until it is withdrawn or takes effect; one approved for a later day cannot be withdrawn, so wait for its day."
+        },
+        {
+          "label": "Nothing deleted",
+          "description": "Documents, versions, their files and approvals are never deleted, and the database refuses to change a version's file, label, change summary or uploader, or a recorded step, once it is saved. A withdrawn version and a retired document stay on record."
+        },
+        {
+          "label": "Notices",
+          "description": "The application sends no email or other notice about documents. Tell the approvers when a version waits for them; they find it with Show In review on Controlled documents."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "documents/urls.py",
+    "documents/views.py",
+    "documents/services.py",
+    "documents/selectors.py",
+    "documents/models.py",
+    "documents/migrations/0001_initial.py",
+    "documents/templates/documents/document_detail.html",
+    "documents/tests/test_pages.py",
+    "documents/tests/test_flow.py",
+    "core/signoffs.py",
+    "core/lab_profile.py",
+    "core/modules.py",
+    "accounts/roles.py",
+    "templates/includes/more_actions.html",
+    "templates/includes/history_panel.html"
+  ]
+}

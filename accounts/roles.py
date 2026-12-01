@@ -32,6 +32,12 @@ CAPABILITIES = {
     # information on one ticket without view_patient_information. Nobody holds it until the
     # laboratory names eligible staff.
     "use_emergency_access": "Can use emergency access",
+    # Controlled documents (documents.services): approving a version of a document of one type,
+    # with a sign-off. Nobody holds them until the laboratory names its approvers.
+    "approve_procedures": "Can approve procedures",
+    "approve_policies": "Can approve policies",
+    "approve_forms": "Can approve forms",
+    "approve_external_documents": "Can approve external documents",
 }
 REVIEW_CAPABILITY = "review_audit_records"
 EMERGENCY_CAPABILITY = "use_emergency_access"

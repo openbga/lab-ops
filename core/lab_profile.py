@@ -311,11 +311,27 @@ def history(limit=20):
     )
 
 
+# The contacts Security settings and the profile list together; the laboratory director is listed
+# on its own (director()).
+CONTACT_KINDS = (LabContact.Kind.SECURITY, LabContact.Kind.PRIVACY)
+
+
 def contacts():
     """The security contact and the privacy contact, in that order. One never recorded is an
     unsaved LabContact with revision 0, whose fields are blank."""
-    rows = {row.kind: row for row in LabContact.objects.all()}
-    return [rows.get(kind) or LabContact(kind=kind) for kind in LabContact.Kind.values]
+    rows = {row.kind: row for row in LabContact.objects.filter(kind__in=CONTACT_KINDS)}
+    return [rows.get(kind) or LabContact(kind=kind) for kind in CONTACT_KINDS]
+
+
+def contact(kind):
+    """One contact, or an unsaved one with revision 0 and blank fields when never recorded."""
+    return LabContact.objects.filter(kind=kind).first() or LabContact(kind=kind)
+
+
+def director():
+    """The laboratory director the laboratory names (a contact like the others: the application
+    checks nothing against it and it gives no account any right)."""
+    return contact(LabContact.Kind.DIRECTOR)
 
 
 def contact_values(contact):

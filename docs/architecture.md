@@ -12,7 +12,7 @@ served locally. [Browser dependency versions and licenses](../static/vendor/READ
 | --- | --- |
 | `config` | Runtime settings, URL configuration and logging |
 | `accounts` | User identities, roles, capabilities, authentication, sessions and their limits, and initial setup |
-| `core` | Laboratory profile and contacts, the security settings facts and session limits, optional module switches, audit events, navigation, preferences, page help, announcements, What's new, shared controls and demonstration commands |
+| `core` | Laboratory profile and contacts (the laboratory director included), the security settings facts and session limits, optional module switches, audit events, sign-offs, navigation, preferences, page help, announcements, What's new, shared controls and demonstration commands |
 | `clients` | Organization directory, sites, contacts and portal access grants |
 | `teams` and `taxonomy` | Team membership, ticket categories, priorities and laboratory presets |
 | `desk` | Ticket lifecycle, conversation, assignment, complaint records, saved views, search, notices and emergency access |
@@ -22,6 +22,7 @@ served locally. [Browser dependency versions and licenses](../static/vendor/READ
 | `dataimport` | CSV previews and transactional updates for the client directory |
 | `jobs` | The notification outbox, the scheduled jobs command, its settings and the account the jobs act as |
 | `nonconformance` | The optional nonconformance and corrective action module: records, actions, linked tickets and monthly counts |
+| `documents` | The optional controlled documents module: documents, their versions and files, approval with a sign-off, effective and retirement dates, and the download of a version's file |
 | `audit_review` | The audit review workspace over the change history, access records and sign-in history, its counts by person, its exports and the record of its own use, and the signed review records with their notes and the review interval; the Access review section (`access_review` URLs at `/access-review/`): the access report, the unused accounts with their period, the signed access reviews, and the uses of emergency access with their reviews |
 
 Views and forms handle HTTP input, display and validation. Domain services use the Django ORM,
@@ -46,7 +47,10 @@ records the zone selected at setup.
 Role and capability checks live in [accounts/roles.py](../accounts/roles.py). An admin role
 includes the operational roles. A person or group needs an explicit grant for patient
 information; emergency access (below) gives what it gives on one ticket, for a fixed time, to an
-account holding another explicit grant, `use_emergency_access`. A superuser can administer accounts. Portal accounts have a client organization
+account holding another explicit grant, `use_emergency_access`. Four more grants, one for each
+type of controlled document (`approve_procedures`, `approve_policies`, `approve_forms`,
+`approve_external_documents`), let an account with a laboratory role approve versions of that
+type. A superuser can administer accounts. Portal accounts have a client organization
 and cannot hold staff roles or capabilities.
 
 A capability given directly (`accounts.models.CapabilityEnd`) and a portal access
@@ -890,6 +894,84 @@ that answer 404 while it is off, and menu and page links check the same switch. 
 a shared lock on the switch, so turning a module off waits for writes already under way. A
 module's records stay in place while it is off. [Optional modules](../core/modules.py)
 
+## Sign-offs and controlled documents
+
+A sign-off (`core.models.SignOff`, written only by `core.signoffs.sign`) is one person's signature
+on one record, named by `record_type` (an app label and model name) and `record_id` without a
+foreign key, so one table serves every module that asks for a signature. The module decides who may
+sign, checks the password entered again (`audit_review.review_forms.signing_refusal`, as for signed
+reviews), holds the acting account and locks its record, then calls `sign()` in the transaction of
+the change the signature makes and its audit event; `sign()` refuses to run outside one. `content`
+is exactly what was signed: the facts the module passes, the record named, the meaning (`approved`,
+`reviewed` or `acknowledged`), and the signer's id, name, username and roles as they stood
+(`roles_label`), with the time by the application's clock, as JSON with sorted keys and no spaces.
+`checksum` is its SHA-256. The signer is kept by id without a foreign key constraint, as for access
+records. Pages show who signed, with which roles and when, from the sign-off's own columns, and `intact()`
+compares those columns with the content and the content with the checksum. The trigger
+`sign_off_immutable` (core migration 0012, core's `prevent_record_mutation`) refuses `UPDATE` and
+`DELETE`; reversing the migration is refused while a sign-off or a laboratory director is recorded,
+and `reset_demo`'s `TRUNCATE` is not seen by row triggers. Only controlled documents sign so far,
+with the meaning Approved. The same migration adds the director as a third `LabContact` kind;
+`core.lab_profile.contacts()`, which Security settings and the profile's contacts panel list, leaves
+it out, and `director()` reads it.
+
+The `documents` app is the optional module `documents`. A `Document` holds the laboratory's number
+(unique ignoring case), title, type, owner team, its retirement (day, who and why, set once) and a
+`revision`. A `Version` holds one upload: its label (unique within the document, ignoring case,
+among versions not withdrawn), change summary and the file's inspected facts, a stored state
+(`draft`, `in_review`, `approved`, `withdrawn`), and who did each step and when: sent for approval,
+the approval (a one-to-one link to its `SignOff`), withdrawal with a reason, the effective date and
+the retirement day. The bytes are in `VersionFile`, a table of their own, so no query on versions
+loads them. `Version.status(today)` works out Approved, Approved effective later, Effective and
+Retired from the dates by the deployment's calendar, so no job runs on the day. Partial unique
+constraints keep one version on its way per document (`document_one_open_version`: a draft, one in
+review or one approved without a date; the services also count one approved for a later day) and
+one version with an effective date and no retirement day (`document_one_unretired_version`); the
+next effective date, or the document's retirement, sets that version's retirement day. Triggers
+from documents migration 0001 refuse deleting a document, a version or a file; changing a
+document's number, type or creator, or its retirement once set; changing a version's file, label,
+change summary or uploader; changing a withdrawn version; going back a step (from approved to
+anything but withdrawn, from in review to draft); changing a step once recorded; and changing a
+file's bytes. Reversing the migration is refused while a document exists.
+
+Every change goes through `documents.services` in one transaction, which takes its locks in one
+order: the acting account first (`hold_actor`), deciding from the account as held; then the
+module's switch, shared (`core.modules.lock_enabled`), so turning the module off waits for changes
+under way and refuses later ones; then the document's row, and a version's row after it. The
+document's `revision` advances with every change to the document or any of its versions, and each
+form posts the revision its page showed, so it is the stale-edit check of every form of the
+document's page: a different revision is refused with the input kept and the form drawn again as
+the document now stands. A title changed after the approval form was drawn therefore refuses the
+signing. Each change records a `document.*` audit event on the document with the values before
+and after; a file's name never reaches an event. Approving checks the password in the view
+(`signing_refusal`, so a refusal counts as a failed re-authentication), and the service refuses
+when the account as held no longer has the password hash that was checked. What an approver signs
+is `services.signed_facts`: the document's number, title and type, and the version's label, change
+summary and file checksum, size and type.
+
+Reads start from `documents.selectors`. `staff_documents` needs the module on (404 otherwise, for
+every audience) and a laboratory role (403 for a signed-in account without one). Every staff role reads every document and its version in effect; supervisors and
+holders of the approval capability for the document's type read every version
+(`reads_every_version`), and `readable_version` answers 404 for any other version, its download
+included. A page, and a form opened with GET, is drawn in one reading with the account read in it
+(`core.concurrency.one_reading`), so its facts, its controls and the revision its forms post come
+from one moment; the list's count and rows too. A form refused and drawn again reads the document,
+and what the form shows of it, in a new reading and posts that reading's revision. A signing drawn
+from an earlier revision, or of a version no longer in review, is refused before its password is
+checked; a change saved after that decision, while the password is being checked, is refused by the
+service after the check. The download serves the stored bytes as an attachment under a generated name (the
+document's number and the version's label), with the type decided at upload, `nosniff`, a sandboxing
+content security policy and no caching. Managing needs the supervisor role, which the admin role
+includes (`may_manage`); approving needs a laboratory role and the type's capability
+(`may_approve`). The demonstration seed (`documents.seed`) switches the module on, gives
+`demo_technical` the four capabilities and writes five synthetic documents through the services; it
+leaves the laboratory director unnamed (the profile's own seed records contacts only on a profile
+never changed). A form refused and drawn again rereads the document, the version and the account,
+on that day's date, and says the document changed when its revision is no longer the one the form
+was sent with. Under `ATOMIC_REQUESTS`, which this project does not use, the list and a redrawn form
+read inside the request's transaction at READ COMMITTED, so their parts can come from different
+moments; every save is still decided under the document's lock against the revision it posts. [Controlled documents](../documents/services.py) and [sign-offs](../core/signoffs.py)
+
 ## Services and hooks
 
 The ticket service owns the transaction for a new ticket or entry. It checks scope, revision and
@@ -1104,14 +1186,14 @@ response marked `no-store`. [Form services](../request_forms/services.py) and
 
 Operational entries present the conversation and state changes. Audit events record who acted,
 when and why. Database triggers protect history, including audit rows, ticket entries, form
-values and attachment bytes. A withdrawal or correction preserves prior material. Database
-administrators with control of the tables and triggers remain within the deployment's trust
-boundary. [Backup and restore](operations.md)
+values, attachment bytes, sign-offs and controlled documents with their versions and files. A
+withdrawal or correction preserves prior material. Database administrators with control of the
+tables and triggers remain within the deployment's trust boundary. [Backup and restore](operations.md)
 
-Logos and attachments live in PostgreSQL with their hashes and metadata, so a database backup
-includes the files. Lists read metadata separately from file contents. Attachment intake checks
-size, count, file extension and type-specific properties of the bytes. That inspection is a
-format check. Downloads pass through a permission check on each request.
+Logos, attachments and the files of controlled documents live in PostgreSQL with their hashes and
+metadata, so a database backup includes the files. Lists read metadata separately from file
+contents. Attachment intake, which a controlled document's version goes through too, checks size,
+count, file extension and type-specific properties of the bytes. That inspection is a format check. Downloads pass through a permission check on each request.
 [Attachment inspection](../attachments/inspection.py) and [file access](../attachments/services.py)
 
 The directory import validates CSV rows and presents their proposed changes. On confirmation it

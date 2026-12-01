@@ -1,0 +1,74 @@
+{
+  "id": "documents-version-submit",
+  "routes": [
+    "documents:version-submit"
+  ],
+  "title": "Send for approval",
+  "purpose": "Send a draft version of a controlled document for approval by the holders of the approval permission for its type.",
+  "summary": "Send this draft to the people who approve documents of its type. Only supervisors and the admin role send versions for approval.",
+  "tasks": [
+    {
+      "title": "Send the draft",
+      "steps": [
+        "Check the version and the change summary shown, then select [[Send for approval]]."
+      ]
+    },
+    {
+      "title": "Correct the draft instead",
+      "steps": [
+        "Select [[Cancel]]. On the document's page select [[Withdraw version]], give the reason, then upload the corrected file with [[Upload a version]]."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "The application sends no notice. Tell the approvers; they find the version with Show In review on Controlled documents.",
+    "A version in review cannot go back to Draft. To change it, withdraw it and upload again.",
+    "If you also hold the approval permission for this type, you can approve the version yourself. The application does not require a different approver; your laboratory decides that."
+  ],
+  "sections": [
+    {
+      "title": "Access",
+      "paragraphs": [
+        "Only supervisors and the admin role may open this form; other staff roles are refused. It opens from Send for approval on the document's page, as a dialog or a full page. It is offered only for a draft; opened for a version in another state, it returns to the document with Only a draft is sent for approval. While the optional controlled documents module is off it answers Not found."
+      ]
+    },
+    {
+      "title": "Fields and actions",
+      "items": [
+        {
+          "label": "Document, Version, Status, Uploaded and Change summary",
+          "description": "The version you send, as it stands: its label, Draft, when and by whom it was uploaded, and what changed. There is nothing to fill in."
+        },
+        {
+          "label": "Send for approval",
+          "description": "Moves the version to In review, records you and the time as Sent for approval, confirms Version sent for approval. and returns to the document. The history records Version sent for approval. Holders of the approval permission for the document's type then see Approve version on its page."
+        },
+        {
+          "label": "Cancel",
+          "description": "Returns to the document; the version stays a draft."
+        }
+      ]
+    },
+    {
+      "title": "Rules",
+      "items": [
+        {
+          "label": "Stale form",
+          "description": "If the document or one of its versions changed after you opened this form, sending is refused with This document changed after you opened this page and nothing changes. The form is shown again as the document now stands."
+        },
+        {
+          "label": "Only a draft is sent for approval.",
+          "description": "The version was sent, approved or withdrawn meanwhile."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "documents/urls.py",
+    "documents/views.py",
+    "documents/forms.py",
+    "documents/services.py",
+    "documents/migrations/0001_initial.py",
+    "documents/templates/documents/version_action.html"
+  ]
+}

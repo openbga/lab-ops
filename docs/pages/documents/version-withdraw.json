@@ -1,0 +1,91 @@
+{
+  "id": "documents-version-withdraw",
+  "routes": [
+    "documents:version-withdraw"
+  ],
+  "title": "Withdraw version",
+  "purpose": "Withdraw a version of a controlled document that will not be used, with a reason; it stays on record as Withdrawn.",
+  "summary": "Mark a version that will not be used as Withdrawn, with a reason. It stays on record. Supervisors withdraw a version not yet given an effective date; approvers, one in review.",
+  "tasks": [
+    {
+      "title": "Withdraw the version",
+      "steps": [
+        "Explain in [[Reason]] why this version will not be used.",
+        "Select [[Withdraw version]]."
+      ]
+    },
+    {
+      "title": "Replace it with a corrected version",
+      "steps": [
+        "After withdrawing, select [[Upload a version]] on the document's page and upload the corrected file. The withdrawn version's label can be used again."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Withdrawing is final. The version stays in All versions with your reason and is never sent or approved again.",
+    "A version with an effective date cannot be withdrawn. Once it has taken effect, upload a newer version or retire the document.",
+    "An approver can withdraw only a version in review of a type they approve. A supervisor can also withdraw a draft or an approved version without a date."
+  ],
+  "sections": [
+    {
+      "title": "Access",
+      "paragraphs": [
+        "Supervisors and the admin role withdraw a draft, a version in review or an approved version without an effective date. Staff with a laboratory role who hold the approval permission for the document's type withdraw a version in review. Anyone else who reads the document's versions is refused, and anyone who does not gets Not found.",
+        "It opens from Withdraw version under Version on its way on the document's page, as a dialog or a full page. Opened for a version already withdrawn or one with an effective date, it returns to the document with the reason. While the optional controlled documents module is off it answers Not found."
+      ]
+    },
+    {
+      "title": "Fields and actions",
+      "items": [
+        {
+          "label": "Document, Version, Status, Uploaded and Change summary",
+          "description": "The version you withdraw, as it stands."
+        },
+        {
+          "label": "Reason",
+          "description": "Required, up to 2,000 characters. Why this version will not be used. Shown under Withdrawn in All versions and kept in the document's history."
+        },
+        {
+          "label": "Withdraw version",
+          "description": "Marks the version Withdrawn with you, the time and the reason, confirms Version withdrawn. It stays on record. and returns to the document. The document can then take a new version. The history records Version withdrawn with the reason."
+        },
+        {
+          "label": "Cancel",
+          "description": "Returns to the document without withdrawing."
+        }
+      ]
+    },
+    {
+      "title": "Rules",
+      "items": [
+        {
+          "label": "This version is already withdrawn.",
+          "description": "Someone withdrew it after you opened the form. A withdrawal cannot be changed."
+        },
+        {
+          "label": "A version with an effective date is not withdrawn.",
+          "description": "A supervisor set its effective date meanwhile. It takes effect on that day; a newer version or the document's retirement can end it after that."
+        },
+        {
+          "label": "Stale form",
+          "description": "If the document or one of its versions changed after you opened this form, withdrawing is refused with This document changed after you opened this page, nothing changes and your reason is kept. The form is shown again as the document now stands."
+        },
+        {
+          "label": "An approval stays",
+          "description": "Withdrawing an approved version does not remove its approval: the sign-off is kept with it."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "documents/urls.py",
+    "documents/views.py",
+    "documents/forms.py",
+    "documents/services.py",
+    "documents/models.py",
+    "documents/migrations/0001_initial.py",
+    "documents/templates/documents/version_action.html",
+    "documents/templates/documents/document_detail.html",
+    "documents/tests/test_flow.py"
+  ]
+}

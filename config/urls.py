@@ -161,6 +161,7 @@ urlpatterns = [
     # Optional modules (core.modules): their pages answer 404 while the module is off.
     # Optional module: its addresses are Not found while it is off (core.modules).
     path("quality/", include("nonconformance.urls")),
+    path("documents/", include("documents.urls")),
     path("audit-review/", include("audit_review.urls")),
     path("access-review/", include("audit_review.access_urls")),
 ]

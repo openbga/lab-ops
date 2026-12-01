@@ -1,0 +1,84 @@
+{
+  "id": "documents-edit",
+  "routes": [
+    "documents:edit"
+  ],
+  "title": "Edit details",
+  "purpose": "Change a controlled document's title or its owner team.",
+  "summary": "Change the document's title or the team responsible for it. The number and the type stay as they are. Only supervisors and the admin role edit documents.",
+  "tasks": [
+    {
+      "title": "Change the title",
+      "steps": [
+        "Change [[Title]] and select [[Save details]]."
+      ]
+    },
+    {
+      "title": "Hand the document to another team",
+      "steps": [
+        "Choose the new [[Owner team]] and select [[Save details]]."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "The number and the type cannot be changed. If either is wrong, add a new document and retire this one.",
+    "An approval keeps the title it was signed with. A new title does not change what an approver signed.",
+    "Saving a change here makes any form already open on this document out of date, an approval in progress included: it is refused and has to be sent again.",
+    "The change is kept in the document's history with the title and team before and after."
+  ],
+  "sections": [
+    {
+      "title": "Access",
+      "paragraphs": [
+        "Only supervisors and the admin role may open this form; other staff roles are refused. It opens from Edit details on the document's page, as a dialog or a full page, also for a retired document. While the optional controlled documents module is off it answers Not found."
+      ]
+    },
+    {
+      "title": "Fields and actions",
+      "items": [
+        {
+          "label": "Document and Type",
+          "description": "The document's number and title as the form opened, and its type, for reference."
+        },
+        {
+          "label": "Title",
+          "description": "Required, up to 200 characters."
+        },
+        {
+          "label": "Owner team",
+          "description": "Required. One of the active teams. A document whose owner team has since been deactivated needs an active team chosen before it can be saved."
+        },
+        {
+          "label": "Save details",
+          "description": "Saves the title and owner team, confirms Details saved. and returns to the document. The history records Details edited with the values before and after. When nothing differs from the document as it stands, nothing is recorded and the page says No changes to save."
+        },
+        {
+          "label": "Cancel",
+          "description": "Returns to the document without saving."
+        }
+      ]
+    },
+    {
+      "title": "Rules",
+      "items": [
+        {
+          "label": "Stale form",
+          "description": "If the document or one of its versions changed after you opened this form, saving is refused with This document changed after you opened this page, nothing is saved and your input is kept. The form is shown again as the document now stands; send it again to apply your change to that."
+        },
+        {
+          "label": "Number and type",
+          "description": "Not on this form. The database refuses any change to a document's number or type."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "documents/urls.py",
+    "documents/views.py",
+    "documents/forms.py",
+    "documents/services.py",
+    "documents/migrations/0001_initial.py",
+    "documents/templates/documents/document_form.html",
+    "core/signoffs.py"
+  ]
+}
