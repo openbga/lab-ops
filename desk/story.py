@@ -881,7 +881,12 @@ def _when(start, minutes, calendar, now):
 def grant_capability(day=None):
     """ "Can view patient information" and "Can review access and audit records" for
     demo_supervisor, and "Can use emergency access" for demo_client_services, each audited like an
-    admin grant."""
+    admin grant, in one transaction: run on its own, a grant is never kept without its event."""
+    with transaction.atomic():
+        _grant_capabilities(day)
+
+
+def _grant_capabilities(day):
     for codename, username, reason in (
         (CAPABILITY, CAPABILITY_HOLDER, "Demonstration seed: the supervisor sees patient links"),
         (

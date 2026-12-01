@@ -8,8 +8,7 @@ told so and offered no form, as is one for which the ticket holds no patient inf
 A form sent is checked for access (the ticket, the capability) before its password, then decided
 by desk.emergency.start, which holds the account and reads it and the ticket again as they stand;
 a refusal draws the page again from a new reading, with what was typed and the confirmation fields
-as accounts.confirmation draws a refused form (those the form asked for when it was sent, none once
-its confirmation was accepted).
+as accounts.confirmation draws a refused form (none once its confirmation was accepted).
 """
 
 from django.contrib import messages
