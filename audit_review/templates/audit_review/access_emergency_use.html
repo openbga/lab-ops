@@ -3,11 +3,12 @@
 {% comment %}
 One use of emergency access (audit_review.emergency_views.use_page), for holders of "Can review
 access and audit records": who used it (as they stood when they started), on which ticket, why,
-when it started and ended, what it revealed (from the change history, never a value), and its
-review, or the form to record one once it has ended (not to the person who used it). Context: use
-(desk.models.EmergencyAccess), status, status_label, review (EmergencyReview or None), own (the
-reader used it), form (ReviewForm, or None when no review can be recorded), reveals ((time,
-description) pairs), ticket_readable (the reader may open the ticket), refusal (why a review sent
+when it started and ended, what it revealed (from the change history, never a value) or, for a use
+that opened a restricted ticket, what the person read there (from the access records that name the
+use, never what was shown), and its review, or the form to record one once it has ended (not to the
+person who used it). Context: use (desk.models.EmergencyAccess), status, status_label, review
+(EmergencyReview or None), own (the reader used it), form (ReviewForm, or None when no review can
+be recorded), reveals ((time, description) pairs: audit_review.emergency.activity), ticket_readable (the reader may open the ticket), refusal (why a review sent
 was not recorded, when the form is no longer offered), list_url. Showing it is recorded
 (WorkspaceUse).
 {% endcomment %}
@@ -31,6 +32,18 @@ was not recorded, when the form is no longer offered), list_url. Showing it is r
   </dl>
   {% fill footer %}<p class="vr-muted small mb-0">The person's name and roles are as they stood when they started. A use cannot be changed or removed.</p>{% endfill %}
 {% endpanel %}
+{% if use.kind == "restricted_ticket" %}
+{% panel title="Opened during the use" heading_id="reveals-heading" count=reveals|length class="mb-3" %}
+  {% if reveals %}
+  <ul class="list-unstyled mb-0">
+    {% for when, what in reveals %}<li><time class="vr-nowrap" datetime="{{ when|date:'c' }}">{{ when|date:"Y-m-d H:i:s" }}</time> · <span class="vr-break-anywhere">{{ what }}</span></li>{% endfor %}
+  </ul>
+  {% else %}
+  <p class="vr-muted mb-0">Nothing has been opened under this use.</p>
+  {% endif %}
+  {% fill footer %}<p class="vr-muted small mb-0">From the access records: each time the person opened the ticket, downloaded one of its files or was shown its patient information under this use, named as on the ticket's Who opened it page, never by what was shown.</p>{% endfill %}
+{% endpanel %}
+{% else %}
 {% panel title="Revealed during the use" heading_id="reveals-heading" count=reveals|length class="mb-3" %}
   {% if reveals %}
   <ul class="list-unstyled mb-0">
@@ -41,6 +54,7 @@ was not recorded, when the form is no longer offered), list_url. Showing it is r
   {% endif %}
   {% fill footer %}<p class="vr-muted small mb-0">From the change history: each patient-marked answer and person-level key revealed under this use, named by the field or the record type as they stand now, never by the value.</p>{% endfill %}
 {% endpanel %}
+{% endif %}
 {% panel title="Review" heading_id="review-heading" class="mb-3" %}
   {% for message in refusal %}{% notice tone="danger" label="Not recorded" %}{{ message }}{% endnotice %}{% endfor %}
   {% if review %}

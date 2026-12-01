@@ -153,7 +153,7 @@
         },
         {
           "label": "Notice",
-          "description": "What the notice was about: Reply, Waiting on client, Resolved, Assigned, Client reply, First-response target passed or Resolution target passed for a ticket; Password marked as compromised, Authenticator removed, Authenticator added or New recovery codes for an account notice; Emergency access used for a notice to supervisors and reviewers that someone started emergency access. One account notice can list two, such as Authenticator added, New recovery codes when an app was added with new recovery codes."
+          "description": "What the notice was about: Reply, Waiting on client, Resolved, Assigned, Client reply, First-response target passed or Resolution target passed for a ticket; Password marked as compromised, Authenticator removed, Authenticator added or New recovery codes for an account notice; Emergency access used for a notice to supervisors and reviewers that someone started emergency access to a ticket's patient information, or Emergency access used to open a restricted ticket. One account notice can list two, such as Authenticator added, New recovery codes when an app was added with new recovery codes."
         },
         {
           "label": "Status",

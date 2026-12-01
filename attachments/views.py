@@ -17,13 +17,15 @@ from django.views.decorators.http import require_GET
 
 from accounts.roles import require_staff
 from core import access
+from core.concurrency import one_reading
 from core.models import AccessKind
+from desk.emergency import opening_id
 from desk.permissions import is_supervisor
 from desk.selectors import staff_requests
 
 from .forms import WithdrawForm
 from .models import Attachment
-from .services import file_bytes, readable_attachment, withdraw_attachment
+from .services import file_bytes, is_portal_account, readable_attachment, withdraw_attachment
 
 
 def request_page(service_request):
@@ -37,11 +39,25 @@ def request_page(service_request):
 @require_GET
 def download(request, pk):
     try:
-        attachment = readable_attachment(request.user, pk)
-        data = file_bytes(attachment)
+        # One reading: the access decision and, on a restricted ticket opened by emergency access,
+        # the use its record names (desk.emergency.opening) agree.
+        with one_reading():
+            attachment = readable_attachment(request.user, pk)
+            data = file_bytes(attachment)
+            opened = (
+                None
+                if is_portal_account(request.user)
+                else opening_id(request.user, attachment.request_id)
+            )
     except ObjectDoesNotExist as error:
         raise Http404 from error
-    access.note(request, AccessKind.FILE, ticket_id=attachment.request_id, target=attachment)
+    access.note(
+        request,
+        AccessKind.FILE,
+        ticket_id=attachment.request_id,
+        target=attachment,
+        emergency_use=opened,
+    )
     response = HttpResponse(bytes(data), content_type=attachment.content_type)
     response["Content-Disposition"] = f'attachment; filename="{attachment.download_name}"'
     response["Content-Length"] = str(attachment.size)

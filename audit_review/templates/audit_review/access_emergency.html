@@ -9,7 +9,7 @@ status_label; [] when the status is refused), form (StatusForm), status, invalid
 refused), filtered (a status is chosen and some use exists), total, waiting (uses waiting for
 review now). Showing a page is recorded (WorkspaceUse).
 {% endcomment %}
-{% block page_intro %}<p class="vr-page-intro">Each time someone without the usual grant started emergency access to the patient information on a ticket, with their reason. Each use waits here until someone other than the person who used it records a review; its page shows what was revealed, if anything.</p>{% endblock %}
+{% block page_intro %}<p class="vr-page-intro">Each time someone without the usual grant started emergency access to the patient information on a ticket, or opened a restricted ticket with it, with their reason. Each use waits here until someone other than the person who used it records a review; its page shows what was revealed or opened, if anything.</p>{% endblock %}
 {% block content %}
 {% section_tabs "access-review" %}
 {% if waiting %}{% notice tone="warning" label="Waiting for review" %}{{ waiting }} use{{ waiting|pluralize }} of emergency access {{ waiting|pluralize:"is,are" }} waiting for review.{% endnotice %}{% endif %}
@@ -37,7 +37,7 @@ review now). Showing a page is recorded (WorkspaceUse).
         <tr>
           <th scope="row"><a class="vr-row-link vr-id" href="{% url 'access_review:emergency-use' use.pk %}">{{ use.number }}</a></th>
           <td class="vr-wrap"><span class="vr-break-anywhere">{{ use.user_name }}<span class="d-block vr-muted small">{{ use.user_roles }}</span></span></td>
-          <td class="vr-nowrap"><span class="vr-id">{{ use.ticket.number }}</span></td>
+          <td class="vr-wrap"><span class="vr-id">{{ use.ticket.number }}</span><span class="d-block vr-muted small">{{ use.get_kind_display }}</span></td>
           <td class="vr-wrap">{{ use.get_reason_display }}</td>
           <td class="vr-nowrap"><time datetime="{{ use.started_at|date:'c' }}">{{ use.started_at|date:"Y-m-d H:i" }}</time></td>
           <td class="vr-wrap">{% if use.status == "in_force" %}{% status label="In force" tone="progress" %}<span class="d-block vr-muted small">until <time datetime="{{ use.ends_at|date:'c' }}">{{ use.ends_at|date:"H:i" }}</time></span>{% elif use.status == "waiting" %}{% status label="Waiting for review" tone="warning" %}{% else %}{% status label="Reviewed" tone="success" %}<span class="d-block vr-muted small">{{ use.review.get_outcome_display }}</span>{% endif %}</td>

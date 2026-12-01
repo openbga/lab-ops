@@ -12,7 +12,9 @@ show only then), nonconformance_opened (the nonconformance opened from this comp
 part of the complaint's record, its number shown as text while the module is off) and
 nonconformances (the nonconformances linked to this ticket, empty while the module is off);
 emergency (desk.emergency.ticket_state: the reader's emergency access in force here, shown as a
-banner, or whether to offer it).
+banner, or whether to offer it); read_only (the reader opened this restricted ticket with emergency
+access: no action, composer or other control to change it is drawn, and every action route
+answers 404 to them anyway).
 The facts and conversation share a column beside the composer. On a phone the composer
 follows the conversation. Add entry jumps directly to it.
 {% endcomment %}
@@ -27,7 +29,7 @@ follows the conversation. Add entry jumps directly to it.
   {% if req.is_complaint %}<li>{% status label="Complaint" tone="warning" plain=True %}</li>{% endif %}
   <li>{{ req.team.name }}{% if req.assignee %} · {{ req.assignee|person }}{% else %} · <span class="vr-muted">nobody assigned</span>{% endif %}</li>
 {% endpage_meta %}{% endblock %}
-{% block page_actions %}
+{% block page_actions %}{% if not read_only %}
 {% if not is_closed %}
 {% if is_member and req.assignee_id != user.pk %}{# form: button-target #}
 <form method="post" action="{% url 'desk:request-take' req.pk %}" class="d-inline">{% csrf_token %}<input type="hidden" name="expected_revision" value="{{ req.revision|unlocalize }}"><input type="hidden" name="list" value="{{ list_query }}"><button class="btn btn-outline-secondary" type="submit">Take it</button></form>{% endif %}
@@ -41,9 +43,10 @@ follows the conversation. Add entry jumps directly to it.
   <li><a class="dropdown-item" href="{% url 'desk:request-access' req.pk %}?list={{ list_query|urlencode }}">Who opened it</a></li>{% endif %}
 {% endmore_actions %}
 {% if not is_closed %}<a class="btn btn-primary" href="#composer">Add entry</a>{% endif %}
-{% endblock %}
+{% endif %}{% endblock %}
 {% block content %}
-{% if is_closed %}{% notice tone="neutral" label="Closed" %}This ticket is closed. Internal notes can still be added; for anything the client needs, log a new ticket.{% endnotice %}{% endif %}
+{% if is_closed %}{% notice tone="neutral" label="Closed" %}This ticket is closed.{% if not read_only %} Internal notes can still be added; for anything the client needs, log a new ticket.{% endif %}{% endnotice %}{% endif %}
+{% if emergency.opened %}{% notice tone="warning" label="Emergency access" %}You opened this restricted ticket with emergency access until <time datetime="{{ emergency.opened.ends_at|date:'c' }}">{{ emergency.opened.ends_at|date:"H:i" }}</time>. You can read it and download its files; changes are left to its team and supervisors. What you open is recorded, and this use waits for a review by someone other than you.{% endnotice %}{% endif %}
 {% if emergency.use %}{% notice tone="warning" label="Emergency access" %}You can reveal the patient information on this ticket until <time datetime="{{ emergency.use.ends_at|date:'c' }}">{{ emergency.use.ends_at|date:"H:i" }}</time>. Each reveal is recorded, and this use waits for a review by someone other than you.{% endnotice %}
 {% elif emergency.offer %}{% notice tone="neutral" label="Patient information hidden" %}<p class="mb-2">Patient information on this ticket is hidden from you. In an emergency, when nobody who can see it is available, you can reveal it for a short time after giving a reason.</p><a class="btn btn-sm btn-outline-secondary" href="{% url 'desk:request-emergency' req.pk %}?list={{ list_query|urlencode }}">Use emergency access</a>{% endnotice %}{% endif %}
 {% record_layout aside_label=composer_title stacked_lead=True %}
@@ -107,7 +110,7 @@ follows the conversation. Add entry jumps directly to it.
     {% endfor %}
   {% endpanel %}
   {% endfill %}
-  {% fill aside %}
+  {% fill aside %}{% if not read_only %}
   {% panel title=composer_title id="composer" heading_id="composer-heading" %}
     {% if is_closed %}<p class="vr-form-note">The ticket is closed: only internal notes can be added.</p>{% endif %}
     {% if not audience and not is_closed %}{% notice tone="info" label="Nobody in the portal sees this ticket" %}A reply is recorded but reaches nobody. Call the client and log the contact instead.{% endnotice %}{% endif %}
@@ -133,7 +136,7 @@ follows the conversation. Add entry jumps directly to it.
       {% if not is_closed and req.status != "resolved" %}<fieldset class="vr-form-section">{{ composer.new_status.as_field_group }}</fieldset>{% endif %}
     {% endform_page %}
   {% endpanel %}
-  {% endfill %}
+  {% endif %}{% endfill %}
 
   {% include "links/_request_links.html" with request=req %}
 
@@ -145,7 +148,7 @@ follows the conversation. Add entry jumps directly to it.
 
   {% if req.is_complaint %}
   {% panel title="Complaint" heading_id="complaint-heading" class="mb-3" %}
-    {% fill actions %}{% if can_record_complaint %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'desk:complaint-decision' req.pk %}?list={{ list_query|urlencode }}">{% if review.decision %}Revise decision{% else %}Record decision{% endif %}</a> <a class="btn btn-sm btn-outline-secondary" href="{% url 'desk:complaint-record' req.pk %}?list={{ list_query|urlencode }}">Findings and outcome</a>{% if nonconformance_module and not nonconformance_opened %} <a class="btn btn-sm btn-outline-secondary" href="{% url 'nonconformance:from-ticket' req.pk %}">{% icon name="plus-lg" %}Open nonconformance</a>{% endif %}{% endif %}{% if not review_refusal %} <a class="btn btn-sm btn-outline-secondary" href="{% url 'desk:complaint-review' req.pk %}?list={{ list_query|urlencode }}">Review</a>{% endif %}{% endfill %}
+    {% fill actions %}{% if read_only %}{% elif can_record_complaint %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'desk:complaint-decision' req.pk %}?list={{ list_query|urlencode }}">{% if review.decision %}Revise decision{% else %}Record decision{% endif %}</a> <a class="btn btn-sm btn-outline-secondary" href="{% url 'desk:complaint-record' req.pk %}?list={{ list_query|urlencode }}">Findings and outcome</a>{% if nonconformance_module and not nonconformance_opened %} <a class="btn btn-sm btn-outline-secondary" href="{% url 'nonconformance:from-ticket' req.pk %}">{% icon name="plus-lg" %}Open nonconformance</a>{% endif %}{% endif %}{% if not review_refusal and not read_only %} <a class="btn btn-sm btn-outline-secondary" href="{% url 'desk:complaint-review' req.pk %}?list={{ list_query|urlencode }}">Review</a>{% endif %}{% endfill %}
     <dl class="vr-facts">
       {% fact label="Decision" empty="Not recorded yet" %}{% if review.decision %}{{ review.get_decision_display }} · {{ review.decided_by|person }}, <time datetime="{{ review.decided_at|date:'c' }}">{{ review.decided_at|date:"Y-m-d H:i" }}</time>{% endif %}{% endfact %}
       {% if review.rationale %}{% fact label="Rationale" wide=True value=review.rationale|linebreaksbr %}{% endif %}
@@ -157,7 +160,7 @@ follows the conversation. Add entry jumps directly to it.
       {% if review.review_note %}{% fact label="Review note" wide=True value=review.review_note|linebreaksbr %}{% endif %}
     </dl>
     {% if review.is_reviewed and not review_counts %}{% notice tone="warning" label="Review no longer counts" %}The reviewer has been assigned this ticket or has recorded its decision, so the complaint needs a new review by another supervisor before it can close.{% endnotice %}{% endif %}
-    {% if review_refusal and not review_counts %}<p class="vr-form-note mb-0">Review: {{ review_refusal }}</p>{% endif %}
+    {% if review_refusal and not review_counts and not read_only %}<p class="vr-form-note mb-0">Review: {{ review_refusal }}</p>{% endif %}
   {% endpanel %}
   {% endif %}
 

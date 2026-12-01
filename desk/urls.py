@@ -31,4 +31,9 @@ urlpatterns = [
     path("<int:pk>/history/", views.request_history, name="request-history"),
     path("<int:pk>/access/", views.request_access, name="request-access"),
     path("<int:pk>/emergency/", emergency_views.request_emergency, name="request-emergency"),
+    path(
+        "<int:pk>/emergency/open/",
+        emergency_views.request_emergency_open,
+        name="request-emergency-open",
+    ),
 ]

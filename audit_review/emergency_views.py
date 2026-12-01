@@ -145,7 +145,9 @@ def _draw_use(request, pk, form):
             raise Http404("No such use of emergency access.")
         status = emergency.status_of(use)
         own = use.user_id == account.pk
-        reveals = emergency.reveals(use)
+        # The reveals of a use of the patient information, or what was read on a restricted
+        # ticket a use opened.
+        reveals = emergency.activity(use)
         drawable = status == emergency.Status.WAITING and not own
         # A review refused because the use changed since the page was opened, drawn where the form
         # is no longer offered.
@@ -175,7 +177,8 @@ def _draw_use(request, pk, form):
 @login_required
 @require_http_methods(["GET", "HEAD", "POST"])
 def use_page(request, pk):
-    """One use: who, when, why, what it revealed, and its review or the form to record one."""
+    """One use: who, when, why, what it revealed or opened, and its review or the form to record
+    one."""
     form = ReviewForm(request.POST if request.method == "POST" else None)
     if request.method == "POST":
         require_reviewer(request.user)

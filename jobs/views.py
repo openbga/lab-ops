@@ -36,6 +36,7 @@ EVENT_LABELS = {
     "authenticator_added": "Authenticator added",
     "recovery_codes_replaced": "New recovery codes",
     "emergency_access": "Emergency access used",
+    "emergency_ticket": "Emergency access used to open a restricted ticket",
 }
 
 # A job's last-run counts in words: key -> (one, many). Keys not listed are left out.

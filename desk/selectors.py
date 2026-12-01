@@ -1,5 +1,7 @@
 """Reads of requests for staff. Every staff list, page, search, count, dashboard queue, timeline
-and partial starts from staff_requests(user); a request outside it answers 404."""
+and partial starts from staff_requests(user); a request outside it answers 404. A ticket's own page
+and what it shows start from openable_requests(user), which adds a restricted ticket the account
+opened with emergency access (desk.emergency)."""
 
 from django.core.exceptions import PermissionDenied
 from django.db.models import Exists, OuterRef, Q
@@ -21,6 +23,24 @@ def staff_requests(user, roles=None):
     (accounts.roles.held_roles), and the decision takes them from that reading; otherwise they
     are read now.
     """
+    return _staff_scope(user, roles)
+
+
+def openable_requests(user):
+    """The requests this staff account may open on their own pages: staff_requests, and each
+    restricted ticket it opened with emergency access, while that use gives access
+    (desk.emergency.opened_ticket_ids). Raises PermissionDenied for anyone else.
+
+    Only a ticket's own page and what it shows read through this: the page, its files, its form
+    details, its links and the reveals of its patient information. Every list, search, count,
+    timeline, notice and change reads staff_requests, so a ticket opened by emergency access is in
+    none of them and no change to it is accepted."""
+    from .emergency import opened_ticket_ids
+
+    return _staff_scope(user, None, opened=opened_ticket_ids(user))
+
+
+def _staff_scope(user, roles, opened=None):
     if roles is None:
         require_staff(user)
         supervisor = is_supervisor(user)
@@ -32,7 +52,10 @@ def staff_requests(user, roles=None):
     if supervisor:
         return requests
     member = TeamMembership.objects.filter(team=OuterRef("team"), user=user)
-    return requests.filter(Q(category__is_restricted=False) | Exists(member))
+    readable = Q(category__is_restricted=False) | Exists(member)
+    if opened is not None:
+        readable |= Q(pk__in=opened)
+    return requests.filter(readable)
 
 
 def locked_in_scope(scope, request_id):

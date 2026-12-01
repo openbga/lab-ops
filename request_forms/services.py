@@ -1021,9 +1021,12 @@ def correct_values(
 @acting_change
 def reveal_value(*, actor, value_id):
     """A patient-information value for a staff account holding the capability, or emergency
-    access in force on the request (desk.emergency), on a request it may read. Audited; the event
+    access in force on the request (desk.emergency), on a request it may open (one it may read, or
+    a restricted ticket it opened with emergency access). Audited; the event
     names the request, the field and the value row, never the value, and the emergency access use
-    when one gave it (`emergency`). Raises FieldValue.DoesNotExist for anything else."""
+    when one gave it (`emergency`). Raises FieldValue.DoesNotExist for anything else. The row's
+    `emergency_opening` names the use by which the actor opened a restricted ticket, when that is
+    how it may open it (request_forms.selectors.revealable), for the access record."""
     from desk.emergency import emergency_marker
     from desk.services import current_staff
 

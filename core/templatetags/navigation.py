@@ -71,6 +71,7 @@ STAFF_NAV = (
             "desk:request-history",
             "desk:request-access",
             "desk:request-emergency",
+            "desk:request-emergency-open",
             "desk:view-create",
             "desk:view-edit",
             # A complaint's nonconformance, opened from the ticket (optional module).

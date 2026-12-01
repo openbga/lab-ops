@@ -26,7 +26,7 @@ from core.ids import whole_number
 from core.lists import list_response
 from core.models import AccessKind, AuditEvent
 from desk.emergency import sees_patient_information
-from desk.selectors import staff_requests
+from desk.selectors import openable_requests, staff_requests
 
 from .forms import (
     LinkEditForm,
@@ -90,9 +90,13 @@ def request_url(service_request):
     return reverse("desk:request-detail", args=[service_request.pk])
 
 
-def _readable_request(user, pk):
+def _readable_request(user, pk, *, opened=False):
+    """The ticket `pk` if `user` may read it, or, with `opened` (a reveal, which only reads), may
+    open it (desk.selectors.openable_requests: a restricted ticket opened by emergency access
+    too); otherwise 404."""
+    scope = openable_requests(user) if opened else staff_requests(user)
     try:
-        return staff_requests(user).select_related("client").get(pk=pk)
+        return scope.select_related("client").get(pk=pk)
     except ObjectDoesNotExist as error:
         raise Http404 from error
 
@@ -313,12 +317,14 @@ def client_link_add(request, pk):
 def _attachment_for(user, pk, *, reveal=False):
     """An attachment the user may act on: its request readable, a person link only with the
     capability, or, to reveal its key (`reveal`), emergency access in force on its request
-    (desk.emergency). 404 otherwise, so a hidden record is indistinguishable from a missing one."""
+    (desk.emergency). To reveal, its request may also be a restricted ticket the user opened with
+    emergency access (desk.selectors.openable_requests). 404 otherwise, so a hidden record is
+    indistinguishable from a missing one."""
     attachment = get_object_or_404(
         LinkAttachment.objects.select_related("link", "link__system", "request", "client"), pk=pk
     )
     if attachment.request_id is not None:
-        _readable_request(user, attachment.request_id)
+        _readable_request(user, attachment.request_id, opened=reveal)
     if attachment.is_person and not can_see_person_links(user):
         if not (
             reveal
@@ -444,8 +450,15 @@ def attachment_reveal(request, pk):
             link = reveal_person_key(actor=request.user, attachment_id=attachment.pk)
         except ObjectDoesNotExist as error:  # removed, or no longer readable
             raise Http404 from error
-    # Recorded besides its change event, as a patient-marked answer's reveal (core.access).
-    access.note(request, AccessKind.PERSON_KEY, ticket_id=attachment.request_id, target=attachment)
+    # Recorded besides its change event, as a patient-marked answer's reveal (core.access); on a
+    # restricted ticket opened by emergency access, naming the use that let the account in.
+    access.note(
+        request,
+        AccessKind.PERSON_KEY,
+        ticket_id=attachment.request_id,
+        target=attachment,
+        emergency_use=link.emergency_opening.pk if link.emergency_opening else None,
+    )
     context = {"link": link, "attachment": attachment, "back": _target_url(attachment)}
     template = (
         "links/_revealed_key.html" if request.headers.get("HX-Request") else "links/revealed.html"

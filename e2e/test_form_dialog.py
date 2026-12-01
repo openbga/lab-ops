@@ -514,6 +514,8 @@ def test_every_form_surface_opens_as_a_dialog_and_cancel_leaves_it(page: Page, s
     from clients.models import Client, ClientContact
     from core.announcements import save_announcement
     from core.models import Announcement, LabCertificate
+    from desk.models import ServiceRequest
+    from desk.selectors import staff_requests
 
     sign_in_as("admin")
     client = Client.objects.get(name="Example Family Clinic")
@@ -529,6 +531,14 @@ def test_every_form_surface_opens_as_a_dialog_and_cancel_leaves_it(page: Page, s
     # Emergency access needs the capability, which the demonstration gives client services, on a
     # ticket that holds patient information hidden from them.
     emergency_ticket = hidden_patient_row().filled_form.request_id
+    # Opening a restricted ticket with it: one in a restricted category client services cannot read.
+    restricted_ticket = (
+        ServiceRequest.objects.filter(category__is_restricted=True)
+        .exclude(pk__in=staff_requests(User.objects.get(username="demo_client_services")))
+        .order_by("pk")
+        .values_list("pk", flat=True)
+        .first()
+    )
     paths = {
         "clients:client-create": reverse("clients:client-create"),
         "clients:client-edit": reverse("clients:client-edit", args=[client.pk]),
@@ -555,6 +565,9 @@ def test_every_form_surface_opens_as_a_dialog_and_cancel_leaves_it(page: Page, s
         "desk:request-assign": reverse("desk:request-assign", args=[desk_request.pk]),
         "desk:request-status": reverse("desk:request-status", args=[desk_request.pk]),
         "desk:request-emergency": reverse("desk:request-emergency", args=[emergency_ticket]),
+        "desk:request-emergency-open": reverse(
+            "desk:request-emergency-open", args=[restricted_ticket]
+        ),
         "desk:request-properties": reverse("desk:request-properties", args=[desk_request.pk]),
         "desk:complaint-mark": reverse("desk:complaint-mark", args=[desk_request.pk]),
         "desk:complaint-decision": reverse("desk:complaint-decision", args=[complaint.pk]),
@@ -586,7 +599,9 @@ def test_every_form_surface_opens_as_a_dialog_and_cancel_leaves_it(page: Page, s
         for name, path in paths.items()
         if name.startswith(("audit_review:", "access_review:"))
     }
-    agent_only = {"desk:request-emergency": paths["desk:request-emergency"]}
+    agent_only = {
+        name: paths[name] for name in ("desk:request-emergency", "desk:request-emergency-open")
+    }
     open_and_cancel(
         {
             name: path

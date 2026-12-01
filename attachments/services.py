@@ -18,7 +18,7 @@ from desk import services as desk_services
 from desk.models import AuthorCapacity, EntryKind, RequestEntry
 from desk.permissions import is_supervisor
 from desk.portal_scope import portal_requests
-from desk.selectors import staff_requests
+from desk.selectors import openable_requests
 from desk.visibility import is_client_visible
 
 from .inspection import Inspected, inspect_bytes
@@ -187,7 +187,8 @@ def withdraw_attachment(*, actor, attachment_id, reason):
 def readable_attachment(user, attachment_id):
     """The attachment `user` may download, or ObjectDoesNotExist (the view's 404).
 
-    Staff: the request is in staff_requests (restricted categories). A withdrawn file only for a
+    Staff: the request is in openable_requests (restricted categories; a restricted ticket the
+    person opened with emergency access counts, desk.emergency). A withdrawn file only for a
     supervisor (PermissionDenied for other staff, who can see that it exists). A portal account:
     the request is in portal_requests, the entry is client-visible (a reply not withdrawn) and
     the file is not withdrawn; anything else is indistinguishable from a missing file."""
@@ -204,7 +205,7 @@ def readable_attachment(user, attachment_id):
         ):
             raise Attachment.DoesNotExist
         return attachment
-    if not staff_requests(user).filter(pk=attachment.request_id).exists():
+    if not openable_requests(user).filter(pk=attachment.request_id).exists():
         raise Attachment.DoesNotExist
     if attachment.withdrawn_at is not None and not is_supervisor(user):
         raise PermissionDenied("This file was withdrawn; only a supervisor can download it.")

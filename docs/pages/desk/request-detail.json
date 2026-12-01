@@ -58,9 +58,10 @@
       "title": "Access",
       "paragraphs": [
         "Every active staff role can open a ticket it may read. A ticket outside your scope, such as one in a restricted category whose team you do not belong to, answers Not found, as if it did not exist. Supervisors (and the admin role) read restricted tickets. Client portal accounts cannot open this page. Opened from the Tickets list, the page keeps the list's filters and the order it showed, so Previous in list and Next in list can step through it and the Tickets breadcrumb returns to it. Opened any other way, such as from Find or the dashboard, it shows no Previous or Next, and the breadcrumb opens the Tickets list with your saved sort and page size.",
+        "A restricted ticket you opened with emergency access opens for you too, until that use ends, read-only: see Emergency access below. It is in none of your lists or search results; open it again by its number in Find.",
         "The page is read at one moment: its details, conversation, links and the ticket revision its forms send agree with each other, and your roles are checked in the same reading. A change saved from it is refused as stale only if the ticket changed after the page opened. When an entry is refused, the page is shown again read the same way, and the entry form keeps what you typed and the revision it was opened with.",
         "If a complaint's reviewer is later assigned the ticket, or has recorded or revised its decision, the review no longer counts: the Complaint section says so, closing is refused, and another supervisor reviews it again.",
-        "Each time the page is drawn for you, also when it is drawn again after a refused entry, the application records that you opened the ticket, with the time and your account, never what the page showed. Downloading a file and revealing a patient-marked answer or a person-level key are recorded the same way. Supervisors read these records on Who opened it."
+        "Each time the page is drawn for you, also when it is drawn again after a refused entry, the application records that you opened the ticket, with the time and your account, never what the page showed. Downloading a file and revealing a patient-marked answer or a person-level key are recorded the same way. Supervisors read these records on Who opened it. On a restricted ticket you opened with emergency access, each of these records also names that use."
       ]
     },
     {
@@ -100,7 +101,7 @@
         },
         {
           "label": "Closed notice",
-          "description": "On a closed ticket: This ticket is closed. Internal notes can still be added; for anything the client needs, log a new ticket."
+          "description": "On a closed ticket: This ticket is closed. Internal notes can still be added; for anything the client needs, log a new ticket. On a restricted ticket you opened with emergency access it says only This ticket is closed."
         }
       ]
     },
@@ -152,7 +153,7 @@
         },
         {
           "label": "Form details",
-          "description": "Shown when the ticket was raised with a ticket form: the form's name and each value under the label it had then, noting values not shown to the client, corrected values and fields no longer on the form, and the required fields still needed. Patient information shows as recorded; with Can view patient information, or emergency access in force on this ticket, select Reveal to see one value, which is recorded as a change event (kept with the form's answers, not listed in the ticket's audit history) and on Who opened it. Reveal on an answer corrected or cleared since the page was drawn answers Not found, with no record of a reveal. Where the laboratory asks for it, the first reveal in a session sends you to confirm it is you first. Edit form details fills or corrects values with a reason; it is hidden on a closed ticket, whose form details can no longer change."
+          "description": "Shown when the ticket was raised with a ticket form: the form's name and each value under the label it had then, noting values not shown to the client, corrected values and fields no longer on the form, and the required fields still needed. Patient information shows as recorded; with Can view patient information, or emergency access in force on this ticket, select Reveal to see one value, which is recorded as a change event (kept with the form's answers, not listed in the ticket's audit history) and on Who opened it. Reveal on an answer corrected or cleared since the page was drawn answers Not found, with no record of a reveal. Where the laboratory asks for it, the first reveal in a session sends you to confirm it is you first. Edit form details fills or corrects values with a reason; it is hidden on a closed ticket, whose form details can no longer change, and on a restricted ticket you opened with emergency access."
         },
         {
           "label": "First response / Resolution",
@@ -234,35 +235,43 @@
         },
         {
           "label": "Find by patient key",
-          "description": "Opens the exact-key search for staff with permission to view patient information. Not offered under emergency access."
+          "description": "Opens the exact-key search for staff with permission to view patient information. Not offered to staff who reveal under emergency access to the patient information."
         },
         {
           "label": "Person-level link under emergency access",
           "description": "While your emergency access on this ticket is in force, its current person-level link shows its masked label, as text, and Reveal key, with no link to the link's page and no Actions menu. A removed person-level link still shows only Patient linked."
+        },
+        {
+          "label": "Links on a restricted ticket opened with emergency access",
+          "description": "Each link's record shows as text, with no link to its page, and there is no Add link, Make a link or Actions menu. Where a link has an address on its system's host, its System still opens the record there."
         }
       ]
     },
     {
       "title": "Emergency access",
       "paragraphs": [
-        "For staff with a laboratory role who hold Can use emergency access and cannot view patient information. In an emergency, when nobody who can see the patient information on a ticket is available, they can reveal it on that ticket for 60 minutes after giving a reason (see the Emergency access page's help). Nobody holds the permission until a superuser gives it."
+        "For staff with a laboratory role who hold Can use emergency access. In an emergency, when nobody who can is available, they can reveal the patient information on a ticket if they cannot view patient information, or open a restricted ticket they cannot otherwise open, each for 60 minutes after giving a reason (see the help of the two Emergency access pages). Nobody holds the permission until a superuser gives it."
       ],
       "items": [
         {
           "label": "Patient information hidden",
-          "description": "A notice at the top of the page, shown only to staff who hold Can use emergency access, cannot view patient information and have no emergency access in force on this ticket, when the ticket holds a current person-level link or a current patient-marked answer with a value (a cleared answer has none)."
+          "description": "A notice at the top of the page, shown only to staff who hold Can use emergency access, cannot view patient information and have no emergency access to the patient information in force on this ticket, when the ticket holds a current person-level link or a current patient-marked answer with a value (a cleared answer has none). Also shown on a restricted ticket opened with emergency access."
         },
         {
           "label": "Use emergency access",
-          "description": "In that notice. Opens the Emergency access page, where you give a reason and start emergency access to the patient information on this ticket."
+          "description": "In that notice. Opens the Emergency access page, where you give a reason and start emergency access to the patient information on this ticket. On a restricted ticket you opened with emergency access, this is a second use, with its own reason, notices and review."
         },
         {
           "label": "Emergency access",
-          "description": "A banner at the top of the page while your emergency access on this ticket is in force: You can reveal the patient information on this ticket until the time it ends, in the laboratory's time zone. After that time, Reveal and Reveal key answer Not found, also on a page opened before it."
+          "description": "A banner at the top of the page while emergency access of yours is in force on this ticket, ending at the time it shows, in the laboratory's time zone. On a restricted ticket you opened with it: You opened this restricted ticket with emergency access until the time it ends. You can read it and download its files; changes are left to its team and supervisors. What you open is recorded, and this use waits for a review by someone other than you. With emergency access to the patient information: You can reveal the patient information on this ticket until the time it ends. Each reveal is recorded, and this use waits for a review by someone other than you. Both banners show when both uses are in force. After its time, the ticket answers Not found when opened only by that use, and Reveal and Reveal key answer Not found, also on a page opened before it."
         },
         {
-          "label": "What it gives",
+          "label": "What emergency access to the patient information gives",
           "description": "Reveal beside each patient-marked answer under Form details and Reveal key on the person-level link under Links, one at a time, each recorded as for staff with Can view patient information and naming the use in its change event. Earlier values of patient-information fields on Edit form details show who changed them, when and why, never the value. Nothing else: no other ticket, no Find by patient key, and no change to patient-information fields or person-level links."
+        },
+        {
+          "label": "Read-only, opened with emergency access",
+          "description": "On a restricted ticket you opened with emergency access, the page shows the ticket's details, conversation, form details, links and files as its team's members see them, and nothing that changes it: no Take it, Assign, Status, More menu (so no Audit history or Who opened it, which stay with supervisors), Add entry or entry form, no Edit form details, no link actions or links to link pages, and no complaint actions or Review line. Every request that would change the ticket answers Not found. Files download. Its patient information stays hidden unless you hold Can view patient information or start emergency access to it here. If you join the ticket's team meanwhile, you read it the usual way."
         }
       ]
     },
@@ -317,7 +326,7 @@
         },
         {
           "label": "Review",
-          "description": "Offered only to a supervisor who may review this complaint now. For everyone else a line starting Review: says why, for example Record the investigation decision first."
+          "description": "Offered only to a supervisor who may review this complaint now. For everyone else a line starting Review: says why, for example Record the investigation decision first. On a restricted ticket opened with emergency access neither the actions above nor this line are shown."
         }
       ]
     },
@@ -407,6 +416,9 @@
     "templates/includes/kept_typing.html",
     "core/access.py",
     "desk/emergency.py",
-    "desk/emergency_views.py"
+    "desk/emergency_views.py",
+    "desk/templates/desk/emergency_open.html",
+    "desk/opened.py",
+    "desk/tests/test_emergency_restricted.py"
   ]
 }

@@ -163,7 +163,9 @@ def edit_values(request, number):
 @require_POST
 def reveal_value(request, pk):
     """One patient-information value: an HTMX fragment, or a small page without JavaScript.
-    Staff holding view_patient_information, on a request they may read; audited; not cached.
+    Staff holding view_patient_information, or with emergency access in force there, on a request
+    they may open (a restricted ticket opened with emergency access included); audited; not
+    cached.
     Where the laboratory asks staff to confirm it is them before the first reveal in a session
     (core.reveal_confirmation), a session that has not is sent to confirm first, decided in the
     reveal's transaction before anything is read."""
@@ -179,7 +181,14 @@ def reveal_value(request, pk):
     service_request = row.filled_form.request
     # Recorded besides its change event (request_forms.services.reveal_value): the access records
     # list every patient-marked answer shown, to staff and to portal accounts alike.
-    access.note(request, AccessKind.PATIENT_ANSWER, ticket_id=service_request.pk, target=row)
+    access.note(
+        request,
+        AccessKind.PATIENT_ANSWER,
+        ticket_id=service_request.pk,
+        target=row,
+        # On a restricted ticket opened by emergency access, the use that let the account in.
+        emergency_use=row.emergency_opening.pk if row.emergency_opening else None,
+    )
     context = {
         "row": row,
         "lines": kinds.display(row.kind, row.value),

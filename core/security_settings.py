@@ -1078,12 +1078,12 @@ def _patient(facts):
             _count(emergency_capability_holders(), "active staff account"),
             "accounts",
             "A superuser grants it to a person or to a role group; no role has it otherwise. "
-            "Emergency access is off while nobody holds it. A holder without the permission to "
-            "view patient information can, after giving a reason, reveal the patient information "
-            f"on one ticket for {emergency_minutes()} minutes; supervisors and reviewers are "
-            "told, and each use waits "
-            "under Access review until someone else reviews it. Counted: active staff accounts "
-            "with a laboratory role that hold it.",
+            "Emergency access is off while nobody holds it. After giving a reason, a holder can "
+            f"for {emergency_minutes()} minutes open one restricted ticket they cannot otherwise "
+            "open, to read it without changing it, and, without the permission to view patient "
+            "information, reveal the patient information on one ticket; supervisors and "
+            "reviewers are told, and each use waits under Access review until someone else "
+            "reviews it. Counted: active staff accounts with a laboratory role that hold it.",
         ),
         Fact(
             "review-capability",
