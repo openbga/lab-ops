@@ -1,0 +1,803 @@
+"""Staff pages of the controlled documents module: the list, a document's page, its forms and the
+download of a version's file.
+
+Every view starts from documents.selectors (a laboratory role; 404 while the module is off) and
+every change goes through documents.services, which holds the acting account, locks the document
+and checks its revision again. A page, and a form opened with GET, is drawn in one reading of the
+database with the account read in it (core.concurrency.one_reading), so the facts it shows, the
+controls it offers and the revision its form posts come from one moment. A refused save shows the
+service's message with the input kept; a form refused as stale is drawn again with the document as
+it now stands and its current revision, so sending it again applies to what it then shows.
+Messages are fixed text, and a save redirects to the document's address only.
+"""
+
+from functools import wraps
+
+from django.contrib import messages
+from django.contrib.auth.decorators import login_required
+from django.core.exceptions import PermissionDenied, ValidationError
+from django.db import connection, transaction
+from django.db.models import Case, IntegerField, Value, When
+from django.http import Http404, HttpResponse
+from django.shortcuts import redirect, render
+from django.urls import reverse
+from django.utils import timezone
+from django.utils.cache import add_never_cache_headers
+from django.views.decorators.cache import never_cache
+from django.views.decorators.http import require_GET
+
+from accounts.roles import ROLES, has_role, roles_and_capabilities
+from core import lab_profile, signoffs
+from core.concurrency import one_reading, reading_account
+from core.lists import list_response
+from core.models import AuditEvent
+from core.modules import ModuleOff
+
+from . import selectors, services
+from .forms import (
+    SHOW_ALL,
+    SHOW_RETIRED,
+    SHOW_REVIEW,
+    ApproveForm,
+    DocumentFilter,
+    DocumentForm,
+    RetireForm,
+    RevisionForm,
+    ScheduleForm,
+    VersionForm,
+    WithdrawForm,
+)
+from .models import STATUS_LABELS, DocumentType, Version, VersionState
+
+LIST_TITLE = "Controlled documents"
+STATUS_TONES = {
+    "draft": "neutral",
+    "in_review": "progress",
+    "withdrawn": "neutral",
+    "approved": "info",
+    "scheduled": "info",
+    "effective": "success",
+    "retired": "neutral",
+}
+HISTORY_TITLES = {
+    "document.created": "Document added",
+    "document.edited": "Details edited",
+    "document.retired": "Document retired",
+    "document.version_added": "Version uploaded",
+    "document.version_submitted": "Version sent for approval",
+    "document.version_approved": "Version approved and signed",
+    "document.version_withdrawn": "Version withdrawn",
+    "document.version_scheduled": "Effective date set",
+}
+
+
+# ------------------------------------------------------------------------------ helpers
+
+
+def _form_reading(view):
+    """A form page opened with GET is drawn in one reading with the account read in it; a form
+    sent runs in the request's transaction where the deployment asks for one (ATOMIC_REQUESTS),
+    and its service decides with the account as it holds it."""
+
+    @wraps(view)
+    def wrapped(request, *args, **kwargs):
+        if request.method == "POST":
+            if connection.settings_dict.get("ATOMIC_REQUESTS"):
+                with transaction.atomic():
+                    return view(request, *args, **kwargs)
+            return view(request, *args, **kwargs)
+        with one_reading():
+            reading_account(request)
+            return view(request, *args, **kwargs)
+
+    return transaction.non_atomic_requests(wrapped)
+
+
+def _errors(form, exc):
+    if hasattr(exc, "error_dict"):
+        for name, errors in exc.error_dict.items():
+            target = name if name in form.fields and name != "expected_revision" else None
+            for error in errors:
+                form.add_error(target, error)
+    else:
+        for message in exc.messages:
+            form.add_error(None, message)
+
+
+def _still_staff(user):
+    from accounts.models import User
+
+    current = User.objects.filter(pk=user.pk, is_active=True, client__isnull=True).first()
+    return current is not None and has_role(current, *ROLES)
+
+
+def _document_or_404(user, pk):
+    document = (
+        selectors.staff_documents(user).select_related("owner_team", "retired_by").filter(pk=pk)
+    ).first()
+    if document is None:
+        raise Http404("No such document.")
+    return document
+
+
+def _document_url(document):
+    return reverse("documents:detail", args=[getattr(document, "pk", document)])
+
+
+def _crumbs(document, title):
+    return [
+        (LIST_TITLE, reverse("documents:list")),
+        (document.number, _document_url(document)),
+        (title, None),
+    ]
+
+
+def _render(request, template, context):
+    response = render(request, template, context)
+    add_never_cache_headers(response)  # a refused page shows what was typed again
+    return response
+
+
+def _carry_revision(form, revision):
+    """A form drawn again after a refusal posts the revision of the document as it now shows."""
+    form.data = form.data.copy()
+    form.data["expected_revision"] = str(revision)
+
+
+def _version_status(version, today):
+    status = version.status(today)
+    version.status_code = status
+    version.status_label = STATUS_LABELS[status]
+    version.status_tone = STATUS_TONES[status]
+    return version
+
+
+def _director():
+    contact = lab_profile.director()
+    return contact if contact.is_recorded else None
+
+
+# ------------------------------------------------------------------------------ the list
+
+
+COLUMNS = {
+    "number": "number",
+    "title": "title",
+    "doc_type": "doc_type",
+    "owner_team": "owner_team__name",
+    "version": "current_label",
+    "effective": "current_from",
+    "status": "status_rank",
+}
+
+
+def _refine(today, types, manages):
+    def refine(queryset, cleaned):
+        show = cleaned.get("show") or "current"
+        if show == SHOW_RETIRED:
+            return queryset.filter(retired_on__lte=today)
+        if show == SHOW_REVIEW:
+            queryset = queryset.filter(has_review=True)
+            return queryset if manages else queryset.filter(doc_type__in=types)
+        if show == SHOW_ALL:
+            return queryset
+        return selectors.not_retired(queryset, today)
+
+    return refine
+
+
+@login_required
+def document_list(request):
+    user = request.user
+    today = timezone.localdate()
+    _, capabilities = roles_and_capabilities(user)
+    types = services.approvable_types(user, capabilities)
+    manages = services.may_manage(user)
+    documents = (
+        selectors.with_current(selectors.staff_documents(user), today)
+        .select_related("owner_team")
+        .annotate(
+            status_rank=Case(
+                When(retired_on__lte=today, then=Value(2)),
+                When(current_id__isnull=False, then=Value(0)),
+                default=Value(1),
+                output_field=IntegerField(),
+            )
+        )
+    )
+    return list_response(
+        request,
+        queryset=documents,
+        columns=COLUMNS,
+        default_sort="number",
+        form_class=DocumentFilter,
+        search_fields=("number", "title"),
+        filter_fields={"doc_type": "doc_type", "owner_team": "owner_team"},
+        template="documents/document_list.html",
+        title=LIST_TITLE,
+        inline=("show", "doc_type"),
+        more=("owner_team",),
+        placeholder="Number or title",
+        refine=_refine(today, types, manages),
+        extra={
+            "today": today,
+            "can_manage": manages,
+            "review_types": set(DocumentType.values) if manages else types,
+        },
+    )
+
+
+# ------------------------------------------------------------------------------ the page
+
+
+def _history(document):
+    """The document's audit events, oldest first, as history items: what happened, who, when,
+    the reason given and the version it concerned (by label)."""
+    events = list(
+        AuditEvent.objects.filter(object_type="documents.document", object_id=str(document.pk))
+        .select_related("actor")
+        .order_by("occurred_at")
+    )
+    labels = dict(Version.objects.filter(document=document).values_list("pk", "label"))
+    items = []
+    for event in events:
+        after, before = event.after or {}, event.before or {}
+        version = after.get("version") or before.get("version")
+        detail = f"Version {labels[version]}" if version in labels else ""
+        if event.action == "document.version_scheduled" and after.get("effective_from"):
+            detail += f", effective from {after['effective_from']}"
+        if event.action == "document.retired" and after.get("retired_on"):
+            detail = f"Retired from {after['retired_on']}"
+        items.append(
+            {
+                "title": HISTORY_TITLES.get(event.action, event.action),
+                "at": event.occurred_at,
+                "actor": event.actor,
+                "reason": event.reason,
+                "detail": detail,
+            }
+        )
+    return items
+
+
+@never_cache
+@login_required
+def document_detail(request, pk):
+    with one_reading():
+        user = reading_account(request)
+        document = _document_or_404(user, pk)
+        today = timezone.localdate()
+        _, capabilities = roles_and_capabilities(user)
+        types = services.approvable_types(user, capabilities)
+        manages = services.may_manage(user)
+        every = manages or document.doc_type in types
+        versions = [
+            _version_status(version, today)
+            for version in Version.objects.filter(document=document)
+            .select_related(
+                "created_by", "submitted_by", "withdrawn_by", "scheduled_by", "approval"
+            )
+            .order_by("-pk")
+        ]
+        current = next((v for v in versions if v.status_code == "effective"), None)
+        on_way = next(
+            (
+                v
+                for v in versions
+                if v.status_code in ("draft", "in_review", "approved", "scheduled")
+            ),
+            None,
+        )
+        sign_offs = {}
+        for version in versions:
+            version.sign_off = None
+            if version.approval_id:
+                sign_off = version.approval
+                sign_off.is_intact = signoffs.intact(sign_off)
+                sign_offs[version.pk] = version.sign_off = sign_off
+        retired = document.is_retired(today)
+        if on_way is not None:
+            on_way.can_submit = manages and on_way.state == VersionState.DRAFT
+            on_way.can_approve = (
+                on_way.state == VersionState.IN_REVIEW and document.doc_type in types
+            )
+            on_way.can_withdraw = services.withdrawable(user, document, on_way)
+            on_way.can_schedule = (
+                manages
+                and on_way.state == VersionState.APPROVED
+                and on_way.effective_from is None
+                and document.retired_on is None
+            )
+        context = {
+            "page_title": f"{document.number} {document.title}",
+            "document": document,
+            "today": today,
+            "retired": retired,
+            "retiring": document.retired_on is not None and not retired,
+            "current": current,
+            "current_sign_off": sign_offs.get(current.pk) if current else None,
+            "on_way": on_way if every else None,
+            "on_way_sign_off": sign_offs.get(on_way.pk) if on_way and every else None,
+            "versions": versions if every else [],
+            "reads_every": every,
+            "can_manage": manages,
+            "can_add_version": manages and document.retired_on is None and on_way is None,
+            "can_retire": manages and document.retired_on is None and on_way is None,
+            "approver_capability": _capability_label(document.doc_type),
+            "director": _director(),
+            "history": _history(document) if every else [],
+        }
+        response = render(request, "documents/document_detail.html", context)
+    return response
+
+
+def _capability_label(doc_type):
+    from accounts.roles import CAPABILITIES
+
+    return CAPABILITIES[services.capability_for(doc_type)]
+
+
+# ------------------------------------------------------------------------------ forms
+
+
+def _manager_or_403(user):
+    if not services.may_manage(user):
+        raise PermissionDenied(services.MANAGE_REFUSAL)
+
+
+def _apply(request, form, apply, success, back):
+    """Run `apply` with the form's data; on success redirect to `back` with `success`. A refusal
+    is added to the form; a service refusing the reader as staff answers 403, the module switched
+    off 404."""
+    try:
+        apply(form.cleaned_data)
+    except ValidationError as exc:
+        _errors(form, exc)
+        return None
+    except ModuleOff:
+        raise
+    except PermissionDenied as exc:
+        if not _still_staff(request.user):
+            raise
+        form.add_error(None, str(exc))
+        return None
+    messages.success(request, success)
+    return redirect(back)
+
+
+@login_required
+@_form_reading
+def document_create(request):
+    user = request.user
+    selectors.staff_documents(user)  # 404 while the module is off
+    _manager_or_403(user)
+    form = DocumentForm(request.POST if request.method == "POST" else None)
+    if request.method == "POST" and form.is_valid():
+        try:
+            document = services.create_document(
+                actor=user,
+                number=form.cleaned_data["number"],
+                title=form.cleaned_data["title"],
+                doc_type=form.cleaned_data["doc_type"],
+                owner_team=form.cleaned_data["owner_team"],
+            )
+        except ValidationError as exc:
+            _errors(form, exc)
+        except PermissionDenied as exc:
+            if not _still_staff(user):
+                raise
+            form.add_error(None, str(exc))
+        else:
+            messages.success(request, "Document added. Upload its first version next.")
+            return redirect(_document_url(document))
+    title = "New document"
+    return _render(
+        request,
+        "documents/document_form.html",
+        {
+            "page_title": title,
+            "form": form,
+            "submit_label": "Add document",
+            "cancel_url": reverse("documents:list"),
+            "crumbs": [(LIST_TITLE, reverse("documents:list")), (title, None)],
+        },
+    )
+
+
+def _document_form(
+    request,
+    pk,
+    *,
+    form_class,
+    title,
+    submit_label,
+    initial,
+    apply,
+    success,
+    available,
+    template="documents/document_form.html",
+    extra=None,
+    destructive=False,
+    form_kwargs=None,
+):
+    """One form of a document's page. `available(document)` is "" when the change can be made on
+    this reading, otherwise why not: the form is then not offered (a GET returns to the document
+    with the reason; a POST is still decided by the service, which says the same)."""
+    user = request.user
+    document = _document_or_404(user, pk)
+    _manager_or_403(user)
+    form_kwargs = form_kwargs or {}
+    sent = request.POST if request.method == "POST" else None
+    form = form_class(
+        sent,
+        request.FILES if sent is not None else None,
+        initial={"expected_revision": document.revision, **(initial(document) or {})},
+        **form_kwargs,
+    )
+    reason = available(document)
+    if reason and request.method != "POST":
+        messages.info(request, reason)
+        return redirect(_document_url(document))
+    if request.method == "POST" and form.is_valid():
+        done = _apply(
+            request, form, lambda data: apply(document, data), success, _document_url(document)
+        )
+        if done is not None:
+            return done
+        document = _document_or_404(user, pk)  # drawn again as it now stands
+        _carry_revision(form, document.revision)
+    return _render(
+        request,
+        template,
+        {
+            "page_title": title,
+            "form": form,
+            "document": document,
+            "submit_label": submit_label,
+            "destructive": destructive,
+            "cancel_url": _document_url(document),
+            "crumbs": _crumbs(document, title),
+            **((extra(document) if callable(extra) else extra) or {}),
+        },
+    )
+
+
+@login_required
+@_form_reading
+def document_edit(request, pk):
+    return _document_form(
+        request,
+        pk,
+        form_class=DocumentForm,
+        form_kwargs={"editing": True},
+        title="Edit details",
+        submit_label="Save details",
+        initial=lambda d: {"title": d.title, "owner_team": d.owner_team_id},
+        apply=lambda d, data: services.edit_document(
+            actor=request.user,
+            document=d,
+            title=data["title"],
+            owner_team=data["owner_team"],
+            expected_revision=data["expected_revision"],
+        ),
+        success="Details saved.",
+        available=lambda d: "",
+    )
+
+
+def _no_new_version(document):
+    today = timezone.localdate()
+    if document.retired_on is not None:
+        return services.RETIRED
+    if services.open_version(document, today) is not None:
+        return services.OPEN_VERSION
+    return ""
+
+
+@login_required
+@_form_reading
+def version_add(request, pk):
+    return _document_form(
+        request,
+        pk,
+        form_class=VersionForm,
+        title="Upload a version",
+        submit_label="Upload version",
+        initial=lambda d: {"label": _next_label(d)},
+        apply=lambda d, data: services.add_version(
+            actor=request.user,
+            document=d,
+            label=data["label"],
+            change_summary=data["change_summary"],
+            upload=data["upload"],
+            expected_revision=data["expected_revision"],
+        ),
+        success="Version uploaded as a draft. Send it for approval when it is ready.",
+        available=_no_new_version,
+        template="documents/version_form.html",
+        extra=lambda d: {"current": _current(d)},
+    )
+
+
+def _next_label(document):
+    """A first suggestion for the version label: one more than the number of versions that
+    were not withdrawn."""
+    count = Version.objects.filter(document=document).exclude(state=VersionState.WITHDRAWN).count()
+    return str(count + 1)
+
+
+def _current(document):
+    today = timezone.localdate()
+    found = selectors.in_effect(today).filter(document=document).first()
+    return _version_status(found, today) if found else None
+
+
+@login_required
+@_form_reading
+def document_retire(request, pk):
+    def available(document):
+        if document.retired_on is not None:
+            return "This document is already retired."
+        if services.open_version(document) is not None:
+            return (
+                "This document has a version on its way. Withdraw it, or let it take effect, "
+                "before retiring the document."
+            )
+        return ""
+
+    return _document_form(
+        request,
+        pk,
+        form_class=RetireForm,
+        title="Retire document",
+        submit_label="Retire document",
+        initial=lambda d: {"retired_on": timezone.localdate()},
+        apply=lambda d, data: services.retire_document(
+            actor=request.user,
+            document=d,
+            retired_on=data["retired_on"],
+            reason=data["reason"],
+            expected_revision=data["expected_revision"],
+        ),
+        success="Document retired from the day you chose.",
+        available=available,
+        destructive=True,
+        extra=lambda d: {"current": _current(d)},
+    )
+
+
+# ------------------------------------------------------------------------------ a version
+
+
+def _version_or_404(user, document, version_pk, today):
+    """A version of `document` that `user` reads (every version for managers and approvers of
+    its type; none of the others reach a version's form): 404 otherwise."""
+    version = (
+        Version.objects.select_related("created_by", "submitted_by", "approval")
+        .filter(document=document, pk=version_pk)
+        .first()
+    )
+    if version is None or not selectors.reads_every_version(user, document):
+        raise Http404(services.NOT_FOUND)
+    return _version_status(version, today)
+
+
+def _version_form(
+    request,
+    pk,
+    version_pk,
+    *,
+    form_class,
+    title,
+    submit_label,
+    allowed,
+    available,
+    apply,
+    success,
+    template="documents/version_action.html",
+    destructive=False,
+    initial=None,
+    form_kwargs=None,
+):
+    """One form about one version. `allowed(user, document, version)` is whether the reader may
+    ever make this change (403 otherwise); `available(document, version)` is why the version's
+    state makes it impossible now ("" when it does not)."""
+    user = request.user
+    document = _document_or_404(user, pk)
+    today = timezone.localdate()
+    version = _version_or_404(user, document, version_pk, today)
+    if not allowed(user, document, version):
+        raise PermissionDenied("You cannot make this change to this version.")
+    sent = request.POST if request.method == "POST" else None
+    form = form_class(
+        sent,
+        initial={"expected_revision": document.revision, **(initial or {})},
+        **(form_kwargs or {}),
+    )
+    reason = available(document, version)
+    if reason and request.method != "POST":
+        messages.info(request, reason)
+        return redirect(_document_url(document))
+    check = getattr(form, "check_password", None)
+    valid = request.method == "POST" and (check() if check else form.is_valid())
+    if valid:
+        done = _apply(
+            request,
+            form,
+            lambda data: apply(document, version, data, form),
+            success,
+            _document_url(document),
+        )
+        if done is not None:
+            return done
+        document = _document_or_404(user, pk)
+        version = _version_or_404(user, document, version_pk, today)
+        _carry_revision(form, document.revision)
+    return _render(
+        request,
+        template,
+        {
+            "page_title": title,
+            "form": form,
+            "document": document,
+            "version": version,
+            "submit_label": submit_label,
+            "destructive": destructive,
+            "cancel_url": _document_url(document),
+            "crumbs": _crumbs(document, title),
+            "signer": user,
+            "director": _director(),
+        },
+    )
+
+
+def _is_manager(user, document, version):
+    return services.may_manage(user)
+
+
+@login_required
+@_form_reading
+def version_submit(request, pk, version_pk):
+    return _version_form(
+        request,
+        pk,
+        version_pk,
+        form_class=RevisionForm,
+        title="Send for approval",
+        submit_label="Send for approval",
+        allowed=_is_manager,
+        available=lambda d, v: (
+            "" if v.state == VersionState.DRAFT else "Only a draft is sent for approval."
+        ),
+        apply=lambda d, v, data, form: services.submit_version(
+            actor=request.user,
+            document=d,
+            version_id=v.pk,
+            expected_revision=data["expected_revision"],
+        ),
+        success="Version sent for approval.",
+    )
+
+
+@login_required
+@_form_reading
+def version_approve(request, pk, version_pk):
+    return _version_form(
+        request,
+        pk,
+        version_pk,
+        form_class=ApproveForm,
+        form_kwargs={"request": request},
+        title="Approve version",
+        submit_label="Sign approval",
+        allowed=lambda user, d, v: services.may_approve(user, d.doc_type),
+        available=lambda d, v: (
+            "" if v.state == VersionState.IN_REVIEW else "Only a version in review is approved."
+        ),
+        apply=lambda d, v, data, form: services.approve_version(
+            actor=request.user,
+            document=d,
+            version_id=v.pk,
+            expected_revision=data["expected_revision"],
+            password_hash=form.checked_hash,
+            request_ref=getattr(request, "request_id", "") or "",
+        ),
+        success="Version approved. Set the day it takes effect next.",
+        template="documents/version_approve.html",
+    )
+
+
+@login_required
+@_form_reading
+def version_withdraw(request, pk, version_pk):
+    def available(document, version):
+        if version.state == VersionState.WITHDRAWN:
+            return "This version is already withdrawn."
+        if version.state == VersionState.APPROVED and version.effective_from is not None:
+            return "A version with an effective date is not withdrawn."
+        return ""
+
+    def allowed(user, document, version):
+        return services.may_manage(user) or (
+            services.may_approve(user, document.doc_type)
+            and version.state == VersionState.IN_REVIEW
+        )
+
+    return _version_form(
+        request,
+        pk,
+        version_pk,
+        form_class=WithdrawForm,
+        title="Withdraw version",
+        submit_label="Withdraw version",
+        allowed=allowed,
+        available=available,
+        apply=lambda d, v, data, form: services.withdraw_version(
+            actor=request.user,
+            document=d,
+            version_id=v.pk,
+            reason=data["reason"],
+            expected_revision=data["expected_revision"],
+        ),
+        success="Version withdrawn. It stays on record.",
+        destructive=True,
+    )
+
+
+@login_required
+@_form_reading
+def version_schedule(request, pk, version_pk):
+    def available(document, version):
+        if document.retired_on is not None:
+            return services.RETIRED
+        if version.state != VersionState.APPROVED or version.effective_from is not None:
+            return "Only an approved version without an effective date takes one."
+        return ""
+
+    return _version_form(
+        request,
+        pk,
+        version_pk,
+        form_class=ScheduleForm,
+        title="Set effective date",
+        submit_label="Set effective date",
+        allowed=_is_manager,
+        available=available,
+        initial={"effective_from": timezone.localdate()},
+        apply=lambda d, v, data, form: services.schedule_version(
+            actor=request.user,
+            document=d,
+            version_id=v.pk,
+            effective_from=data["effective_from"],
+            expected_revision=data["expected_revision"],
+        ),
+        success="Effective date set.",
+    )
+
+
+# ------------------------------------------------------------------------------ the file
+
+
+@never_cache
+@login_required
+@require_GET
+def version_file(request, pk, version_pk):
+    """Download a version's file: served as an attachment with a generated name, the type
+    decided at upload, no sniffing, no caching and a sandboxing content policy."""
+    with one_reading():
+        account = reading_account(request)
+        try:
+            version = selectors.readable_version(account, version_pk)
+        except Version.DoesNotExist as error:
+            raise Http404(services.NOT_FOUND) from error
+        if version.document_id != pk:
+            raise Http404(services.NOT_FOUND)
+        data = selectors.file_bytes(version)
+    response = HttpResponse(bytes(data), content_type=version.content_type)
+    response["Content-Disposition"] = f'attachment; filename="{version.download_name}"'
+    response["Content-Length"] = str(version.size)
+    response["X-Content-Type-Options"] = "nosniff"
+    response["Content-Security-Policy"] = "default-src 'none'; sandbox"
+    response["Cache-Control"] = "private, no-store"
+    response["Cross-Origin-Resource-Policy"] = "same-origin"
+    return response

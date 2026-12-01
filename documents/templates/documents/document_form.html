@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% load ui %}
+{% comment %}
+A form about a whole document (documents.views): New document, Edit details and Retire document,
+in the shared form dialog (core.form_surfaces), a full page without script. The hidden
+expected_revision is the revision of the document the page read; a stale save is refused with the
+input kept and the form drawn again with the document as it now stands.
+Context: page_title, form, submit_label, cancel_url, crumbs; for a document's form also document,
+destructive and current (the version in effect, on Retire document).
+{% endcomment %}
+{% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
+{% block content %}
+{% form_page form=form cancel_url=cancel_url submit_label=submit_label destructive=destructive %}
+  {% if document %}<dl class="vr-facts">
+    {% fact label="Document" %}<span class="vr-id">{{ document.number }}</span> {{ document.title }}{% endfact %}
+    {% fact label="Type" value=document.get_doc_type_display %}
+    {% if current %}{% fact label="Version in effect" %}{{ current.label }}, from <time datetime="{{ current.effective_from|date:'Y-m-d' }}">{{ current.effective_from|date:"Y-m-d" }}</time>{% endfact %}{% endif %}
+  </dl>{% endif %}
+  <fieldset class="vr-form-section">
+    {% for field in form.visible_fields %}{{ field.as_field_group }}{% endfor %}
+  </fieldset>
+  {% for field in form.hidden_fields %}{{ field }}{% endfor %}
+{% endform_page %}
+{% endblock %}

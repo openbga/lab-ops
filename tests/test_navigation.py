@@ -93,6 +93,8 @@ NON_PAGE_ROUTES = {
     "dataimport:template",
     # Attachments (M2-B): a binary download
     "attachments:download",
+    # Controlled documents: a version's file, a binary download
+    "documents:version-file",
     # Audit review: CSV exports of its lists
     "audit_review:changes-export",
     "audit_review:access-export",
@@ -131,6 +133,7 @@ def modules_on(db):
     from core.models import LabModule
 
     LabModule.objects.create(key="nonconformance", is_enabled=True, revision=1)
+    LabModule.objects.create(key="documents", is_enabled=True, revision=1)
 
 
 @pytest.fixture
@@ -249,7 +252,15 @@ def test_every_staff_destination_has_an_explicit_menu_rule_and_one_section():
 
 
 # Every staff role reads these.
-COMMON_MENU = {"dashboard", "requests", "teams", "clients", "lab-profile", "nonconformances"}
+COMMON_MENU = {
+    "dashboard",
+    "requests",
+    "teams",
+    "clients",
+    "lab-profile",
+    "nonconformances",
+    "documents",
+}
 ROLE_MENUS = {
     "supervisor": COMMON_MENU,
     "client_services": COMMON_MENU | {"import"},  # spreadsheet import (M2-A)

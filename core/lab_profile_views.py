@@ -135,6 +135,7 @@ def lab_profile(request):
             "can_manage": can_manage,
             "lab_token": record_token(lab) if can_manage else "",
             "contacts": service.contacts() if lab else [],
+            "directors": [service.director()] if lab else [],
             "history": _history() if lab else [],
             "modules": modules.states(),
             "can_manage_modules": modules.can_manage(reader),
@@ -230,15 +231,15 @@ def _never_stored(view):
 @_never_stored
 @login_required
 def lab_contact_edit(request, kind):
-    """Record, change or clear the security contact or the privacy contact (the admin role), with
-    a reason. The title, the initial values and the revision the form carries all come from one
+    """Record, change or clear the security contact, the privacy contact or the laboratory director
+    (the admin role), with a reason. The title, the initial values and the revision the form carries all come from one
     reading of the contact; a change saved in between is refused with the input kept."""
     require_role(request.user, *service.PROFILE_ROLES)
     if kind not in LabContact.Kind.values:
         raise Http404("No such contact.")
     origin = request.GET.get("from", "")
     back = CONTACT_RETURNS.get(origin, "lab-profile")
-    contact = next(row for row in service.contacts() if row.kind == kind)
+    contact = service.contact(kind)
     label = contact.get_kind_display()
     form = None
     if _lab() is not None:

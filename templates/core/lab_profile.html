@@ -7,6 +7,7 @@ Context: lab (or None), logo (sha256, content_type, width, height, or None), cer
 order, each with state, state_label, state_tone, label and token (stale-edit token for removing
 it)), can_manage, lab_token (stale-edit token for removing the logo), contacts (the security
 and privacy contacts, for core/_contacts_panel.html; their names link to the contact form for can_manage),
+directors (the laboratory director contact, alone in a list, for the same panel),
 history (AuditEvent newest first; certificate, contact and module events carry detail), modules
 (core.modules.states(): key, name, description, is_enabled) and can_manage_modules (the admin
 role, core.modules.can_manage: renders Turn on / Turn off, which open core/lab_module_form.html).
@@ -50,6 +51,7 @@ role, core.modules.can_manage: renders Turn on / Turn off, which open core/lab_m
 </div>
 
 {% include "core/_contacts_panel.html" with can_edit_contacts=can_manage contact_from="" %}
+{% include "core/_contacts_panel.html" with contacts=directors can_edit_contacts=can_manage contact_from="" contacts_title="Laboratory director" contacts_heading="director-heading" contacts_note="The laboratory director as the laboratory names them. Controlled documents show this name beside approvals; the application checks nothing against it and it gives no account any right. Only the admin role changes it, with a reason." %}
 
 {% if can_manage %}{% url 'lab-certificate-create' as create_url %}{% endif %}
 {% panel title="Certificates" heading_id="certificates-heading" count=certificates|length table=True flush=True class="mb-3" %}

@@ -21,6 +21,7 @@
 !links/**/*.py
 !nonconformance/**/*.py
 !audit_review/**/*.py
+!documents/**/*.py
 !request_forms/**/*.py
 !service_levels/**/*.py
 !taxonomy/**/*.py

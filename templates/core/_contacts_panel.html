@@ -5,11 +5,13 @@ laboratory profile (every staff role) and on Security settings (the admin role);
 client portal. Context: contacts (the list from one call to core.lab_profile.contacts(); a contact
 never recorded has blank fields), can_edit_contacts (the admin role with a laboratory set up:
 the row header links to core/lab_contact_form.html, ui-standards section 5 rule 3), contact_from (optional fixed marker,
-"security", so the form returns to Security settings).
+"security", so the form returns to Security settings). The laboratory profile also draws its
+laboratory director (core.lab_profile.director()) with this panel: contacts_title, contacts_heading
+and contacts_note then replace the panel's title, heading id and footer.
 {% endcomment %}
-{% panel title="Security and privacy contacts" heading_id="contacts-heading" table=True flush=True class="mb-3" %}
+{% panel title=contacts_title|default:"Security and privacy contacts" heading_id=contacts_heading|default:"contacts-heading" table=True flush=True class="mb-3" %}
   <div class="vr-table-wrap">
-    <table class="table vr-table" aria-labelledby="contacts-heading">
+    <table class="table vr-table" aria-labelledby="{{ contacts_heading|default:'contacts-heading' }}">
       <thead><tr>
         <th scope="col">Contact</th>
         <th scope="col">Name or office</th>
@@ -30,5 +32,5 @@ the row header links to core/lab_contact_form.html, ui-standards section 5 rule 
       </tbody>
     </table>
   </div>
-  {% fill footer %}<p class="vr-muted small mb-0">Who staff turn to about the security of the laboratory's systems and about the privacy of patient information. Client portal accounts do not see them. Only the admin role changes them, with a reason.</p>{% endfill %}
+  {% fill footer %}<p class="vr-muted small mb-0">{% if contacts_note %}{{ contacts_note }}{% else %}Who staff turn to about the security of the laboratory's systems and about the privacy of patient information. Client portal accounts do not see them. Only the admin role changes them, with a reason.{% endif %}</p>{% endfill %}
 {% endpanel %}

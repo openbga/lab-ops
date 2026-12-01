@@ -141,6 +141,9 @@ class LabContact(models.Model):
     class Kind(models.TextChoices):
         SECURITY = "security", "Security contact"
         PRIVACY = "privacy", "Privacy contact"
+        # Named for the record (controlled documents show it); like the other contacts, nothing
+        # is checked against it and it gives no account any right.
+        DIRECTOR = "director", "Laboratory director"
 
     kind = models.CharField(max_length=20, choices=Kind.choices, unique=True)
     name = models.CharField("Name or office", max_length=160, blank=True)
@@ -479,3 +482,69 @@ class UserPreference(models.Model):
 
     def __str__(self):
         return f"{self.user} {self.key}"
+
+
+class SignOffMeaning(models.TextChoices):
+    """What a sign-off means (core.signoffs). Approved: the signer approves what was signed for
+    use. Reviewed: the signer reviewed it. Acknowledged: the signer read it."""
+
+    APPROVED = "approved", "Approved"
+    REVIEWED = "reviewed", "Reviewed"
+    ACKNOWLEDGED = "acknowledged", "Acknowledged"
+
+
+class SignOff(models.Model):
+    """One person's signature on one record (core.signoffs): who signed, by name, username and the
+    roles they held as they stood when they signed, what the signature means, when, and exactly
+    what was signed (`content`, the bytes of a JSON document, which names the record) with its
+    SHA-256 checksum. The password was entered again at signing. Written once: the database
+    refuses to change or delete a row (migration 0012). reset_demo empties the table with
+    TRUNCATE, which row triggers do not see.
+
+    The record signed is named by its kind (`record_type`, an app label and model name) and its
+    id, with no foreign key: a sign-off outlives nothing it names, since nothing it names is
+    deleted, and one table serves every module that asks for a signature."""
+
+    Meaning = SignOffMeaning
+
+    id = models.BigAutoField(primary_key=True)
+    record_type = models.CharField(max_length=60)
+    record_id = models.BigIntegerField()
+    meaning = models.CharField(max_length=20, choices=SignOffMeaning.choices)
+    # The signer, by id as for access records: a record outlives its account. Its name, username
+    # and roles are kept as they stood when it signed: they are part of what was signed.
+    signed_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.DO_NOTHING,
+        db_constraint=False,
+        related_name="+",
+    )
+    signer_name = models.TextField()
+    signer_username = models.CharField(max_length=150)
+    signer_roles = models.CharField(max_length=200)
+    # By the application's clock, as change events are timed.
+    signed_at = models.DateTimeField()
+    # Exactly what was signed: the record's facts and the sign-off itself, as JSON with sorted
+    # keys and no spaces (core.signoffs.signed_content).
+    content = models.TextField()
+    checksum = models.CharField("SHA-256 checksum", max_length=64)
+    request_ref = models.CharField("request ID", max_length=32, blank=True)
+
+    class Meta:
+        # Written only by core.signoffs: no model permission to grant, and no admin.
+        default_permissions = ()
+        verbose_name = "sign-off"
+        indexes = [
+            models.Index(fields=["record_type", "record_id", "signed_at"], name="sign_off_record")
+        ]
+        constraints = [
+            models.CheckConstraint(
+                condition=models.Q(meaning__in=SignOffMeaning.values), name="sign_off_meaning"
+            ),
+            models.CheckConstraint(
+                condition=models.Q(checksum__regex=r"^[0-9a-f]{64}$"), name="sign_off_checksum"
+            ),
+        ]
+
+    def __str__(self):
+        return f"{self.get_meaning_display()} by account {self.signed_by_id}"

@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% load ui %}
+{% comment %}
+Upload a version of a document as a draft (documents.views.version_add), in the shared form dialog
+(core.form_surfaces), a full page without script. The file is inspected from its bytes
+(attachments.inspection); a browser cannot keep a chosen file after an error, so it is chosen
+again. Context: page_title, form (documents.forms.VersionForm), document, current (the version in
+effect, or None), submit_label, cancel_url, crumbs.
+{% endcomment %}
+{% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
+{% block content %}
+{% form_page form=form cancel_url=cancel_url submit_label=submit_label multipart=True %}
+  <dl class="vr-facts">
+    {% fact label="Document" %}<span class="vr-id">{{ document.number }}</span> {{ document.title }}{% endfact %}
+    {% fact label="Version in effect" empty="None yet" %}{% if current %}{{ current.label }}, from <time datetime="{{ current.effective_from|date:'Y-m-d' }}">{{ current.effective_from|date:"Y-m-d" }}</time>{% endif %}{% endfact %}
+  </dl>
+  <p class="vr-form-note">The version is kept as a draft until you send it for approval. Its file and summary cannot be changed after upload: withdraw it and upload another instead.</p>
+  <fieldset class="vr-form-section">
+    {{ form.upload.as_field_group }}
+    {{ form.label.as_field_group }}
+    {{ form.change_summary.as_field_group }}
+  </fieldset>
+  {% for field in form.hidden_fields %}{{ field }}{% endfor %}
+{% endform_page %}
+{% endblock %}

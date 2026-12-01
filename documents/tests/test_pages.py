@@ -1,0 +1,266 @@
+"""The module's pages as each audience reaches them: who sees what, who is offered which control,
+what each address answers to someone who may not use it, the approval with the password entered
+again, and the download of a version's file."""
+
+from datetime import timedelta
+
+import pytest
+from django.urls import reverse
+from django.utils import timezone
+
+from core.models import LabContact, LabModule, SignOff
+from documents import services
+from documents.models import Version
+
+from .conftest import PASSWORD
+
+
+def fresh(obj):
+    return type(obj).objects.get(pk=obj.pk)
+
+
+@pytest.fixture
+def document(module_on, lead, team):
+    return services.create_document(
+        actor=lead,
+        number="SOP-CHEM-012",
+        title="Glucose assay",
+        doc_type="procedure",
+        owner_team=team,
+    )
+
+
+def upload(lead, document, pdf, label="1"):
+    document = fresh(document)
+    return services.add_version(
+        actor=lead,
+        document=document,
+        label=label,
+        change_summary="First issue.",
+        upload=pdf,
+        expected_revision=document.revision,
+    )
+
+
+def submitted(lead, document, pdf, label="1"):
+    version = upload(lead, document, pdf, label)
+    document = fresh(document)
+    services.submit_version(
+        actor=lead, document=document, version_id=version.pk, expected_revision=document.revision
+    )
+    return fresh(version)
+
+
+def effective(lead, director, document, pdf, label="1", day=None):
+    version = submitted(lead, document, pdf, label)
+    document = fresh(document)
+    services.approve_version(
+        actor=director,
+        document=document,
+        version_id=version.pk,
+        expected_revision=document.revision,
+    )
+    document = fresh(document)
+    services.schedule_version(
+        actor=lead,
+        document=document,
+        version_id=version.pk,
+        effective_from=day or timezone.localdate(),
+        expected_revision=document.revision,
+    )
+    return fresh(version)
+
+
+def signed_in(client, user):
+    client.force_login(user)
+    return client
+
+
+@pytest.mark.django_db
+def test_every_staff_role_reads_the_list_and_the_version_in_effect(
+    client, document, lead, director, tech, agent, pdf
+):
+    current = effective(lead, director, document, pdf)
+    draft = upload(lead, document, pdf, label="2")
+    for account in (tech, agent):
+        signed_in(client, account)
+        listing = client.get(reverse("documents:list"))
+        assert listing.status_code == 200 and b"SOP-CHEM-012" in listing.content
+        page = client.get(reverse("documents:detail", args=[document.pk]))
+        assert page.status_code == 200
+        assert b"Version in effect" in page.content and b"All versions" not in page.content
+        assert b"Upload a version" not in page.content and b"Edit details" not in page.content
+        answer = client.get(reverse("documents:version-file", args=[document.pk, current.pk]))
+        assert answer.status_code == 200 and answer["Content-Disposition"].startswith("attachment")
+        assert answer["X-Content-Type-Options"] == "nosniff"
+        assert bytes(answer.content) == bytes(pdf.data)
+        # A draft is not theirs to read: it does not exist for them.
+        assert (
+            client.get(reverse("documents:version-file", args=[document.pk, draft.pk])).status_code
+            == 404
+        )
+        for name in ("version-submit", "version-approve", "version-withdraw", "version-schedule"):
+            assert (
+                client.get(reverse(f"documents:{name}", args=[document.pk, draft.pk])).status_code
+                == 404
+            )
+        for name in ("edit", "retire", "version-add"):
+            assert client.get(reverse(f"documents:{name}", args=[document.pk])).status_code == 403
+        assert client.get(reverse("documents:create")).status_code == 403
+
+
+@pytest.mark.django_db
+def test_no_role_and_portal_accounts_reach_nothing(
+    client, document, lead, director, no_role, portal, pdf
+):
+    current = effective(lead, director, document, pdf)
+    urls = [
+        reverse("documents:list"),
+        reverse("documents:create"),
+        reverse("documents:detail", args=[document.pk]),
+        reverse("documents:version-file", args=[document.pk, current.pk]),
+        reverse("documents:version-add", args=[document.pk]),
+    ]
+    for account in (no_role, portal):
+        signed_in(client, account)
+        for url in urls:
+            assert client.get(url).status_code in (403, 404), (account, url)
+
+
+@pytest.mark.django_db
+def test_module_off_every_address_is_not_found(client, document, lead, module_on):
+    LabModule.objects.filter(key="documents").update(is_enabled=False)
+    signed_in(client, lead)
+    for url in (
+        reverse("documents:list"),
+        reverse("documents:detail", args=[document.pk]),
+        reverse("documents:create"),
+    ):
+        assert client.get(url).status_code == 404
+        assert client.post(url).status_code == 404
+
+
+@pytest.mark.django_db
+def test_a_supervisor_adds_a_document_and_uploads_a_version(client, module_on, lead, team, pdf):
+    signed_in(client, lead)
+    answer = client.post(
+        reverse("documents:create"),
+        {
+            "number": "POL-001",
+            "title": "Privacy policy",
+            "doc_type": "policy",
+            "owner_team": team.pk,
+        },
+    )
+    assert answer.status_code == 302
+    document = services.Document.objects.get(number="POL-001")
+    page = client.get(reverse("documents:version-add", args=[document.pk]))
+    assert page.status_code == 200
+    from django.core.files.uploadedfile import SimpleUploadedFile
+
+    answer = client.post(
+        reverse("documents:version-add", args=[document.pk]),
+        {
+            "label": "1",
+            "change_summary": "First issue.",
+            "expected_revision": document.revision,
+            "upload": SimpleUploadedFile("policy.pdf", bytes(pdf.data), "application/pdf"),
+        },
+    )
+    assert answer.status_code == 302, answer.content.decode()[:2000]
+    version = Version.objects.get(document=document)
+    assert version.state == "draft" and version.original_name == "policy.pdf"
+    page = client.get(reverse("documents:detail", args=[document.pk]))
+    assert b"Send for approval" in page.content and b"All versions" in page.content
+
+
+@pytest.mark.django_db
+def test_an_approver_signs_with_the_password_entered_again(client, document, lead, director, pdf):
+    version = submitted(lead, document, pdf)
+    LabContact.objects.create(kind="director", name="Dr. Example Director", title="CLIA director")
+    signed_in(client, director)
+    page = client.get(reverse("documents:detail", args=[document.pk]))
+    assert b"Approve version" in page.content
+    url = reverse("documents:version-approve", args=[document.pk, version.pk])
+    form = client.get(url)
+    assert form.status_code == 200
+    assert version.sha256.encode() in form.content and b"Dr. Example Director" in form.content
+    revision = fresh(document).revision
+    wrong = client.post(url, {"expected_revision": revision, "confirm_password": "not-it"})
+    assert wrong.status_code == 200 and b"Incorrect password" in wrong.content
+    assert not SignOff.objects.exists()
+    right = client.post(url, {"expected_revision": revision, "confirm_password": PASSWORD})
+    assert right.status_code == 302
+    version = fresh(version)
+    assert version.state == "approved" and version.approval.signed_by_id == director.pk
+
+
+@pytest.mark.django_db
+def test_a_stale_approval_form_is_drawn_again_with_the_document_as_it_stands(
+    client, document, lead, director, team, pdf
+):
+    version = submitted(lead, document, pdf)
+    drawn = fresh(document).revision
+    services.edit_document(
+        actor=lead,
+        document=fresh(document),
+        title="Glucose assay, revised title",
+        owner_team=team,
+        expected_revision=drawn,
+    )
+    signed_in(client, director)
+    url = reverse("documents:version-approve", args=[document.pk, version.pk])
+    answer = client.post(url, {"expected_revision": drawn, "confirm_password": PASSWORD})
+    assert answer.status_code == 200
+    assert b"changed after you opened" in answer.content
+    assert b"Glucose assay, revised title" in answer.content
+    assert f'value="{fresh(document).revision}"'.encode() in answer.content
+    assert not SignOff.objects.exists()
+
+
+@pytest.mark.django_db
+def test_an_approver_of_another_type_reads_only_the_version_in_effect(
+    client, document, lead, director, policy_approver, pdf
+):
+    version = submitted(lead, document, pdf)
+    signed_in(client, policy_approver)
+    assert (
+        client.get(reverse("documents:version-approve", args=[document.pk, version.pk])).status_code
+        == 404
+    )
+    assert (
+        client.get(reverse("documents:version-file", args=[document.pk, version.pk])).status_code
+        == 404
+    )
+
+
+@pytest.mark.django_db
+def test_a_scheduled_version_is_not_in_effect_before_its_day(
+    client, document, lead, director, tech, pdf
+):
+    later = effective(lead, director, document, pdf, day=timezone.localdate() + timedelta(days=3))
+    signed_in(client, tech)
+    page = client.get(reverse("documents:detail", args=[document.pk]))
+    assert b"No version in effect" in page.content
+    assert (
+        client.get(reverse("documents:version-file", args=[document.pk, later.pk])).status_code
+        == 404
+    )
+
+
+@pytest.mark.django_db
+def test_list_filters(client, document, lead, director, tech, team, pdf):
+    effective(lead, director, document, pdf)
+    other = services.create_document(
+        actor=lead,
+        number="FRM-007",
+        title="Specimen rejection log",
+        doc_type="form",
+        owner_team=team,
+    )
+    signed_in(client, tech)
+    page = client.get(reverse("documents:list"), {"doc_type": "form"})
+    assert b"FRM-007" in page.content and b"SOP-CHEM-012" not in page.content
+    page = client.get(reverse("documents:list"), {"q": "glucose"})
+    assert b"SOP-CHEM-012" in page.content and b"FRM-007" not in page.content
+    assert other.pk

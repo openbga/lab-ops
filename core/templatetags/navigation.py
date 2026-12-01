@@ -149,6 +149,24 @@ STAFF_NAV = (
             "nonconformance:ticket-unlink",
         ),
     ),
+    # Quality (optional module "documents", core.modules)
+    NavItem(
+        "documents",
+        "Controlled documents",
+        "documents:list",
+        "file-earmark-text",
+        (
+            "documents:create",
+            "documents:detail",
+            "documents:edit",
+            "documents:retire",
+            "documents:version-add",
+            "documents:version-submit",
+            "documents:version-approve",
+            "documents:version-withdraw",
+            "documents:version-schedule",
+        ),
+    ),
     # Oversight: the audit review workspace (audit_review), for holders of its capability
     NavItem(
         "audit-review",
@@ -316,7 +334,7 @@ STAFF_SECTIONS = (
     ("home", "", ("dashboard",)),
     ("desk", "Service desk", ("requests", "teams")),
     ("clients", "Clients", ("clients", "import")),
-    ("quality", "Quality", ("nonconformances",)),
+    ("quality", "Quality", ("nonconformances", "documents")),
     ("oversight", "Oversight", ("audit-review", "access-review")),
     (
         "setup",
@@ -345,6 +363,8 @@ STAFF_MENU_ROLES = {
     "import": ("account_manager", "client_services"),  # clients.permissions.MANAGE_ROLES
     # Quality: every staff role raises and reads nonconformances, while the module is on
     "nonconformances": ROLES,
+    # Every staff role reads controlled documents, while the module is on
+    "documents": ROLES,
     # Oversight: any staff role, with the capability below (CAPABILITY_ITEMS)
     "audit-review": ROLES,
     "access-review": ROLES,
@@ -364,7 +384,7 @@ STAFF_MENU_ROLES = {
 
 
 # Items of an optional module (core.modules key): shown only while the module is on.
-MODULE_ITEMS = {"nonconformances": "nonconformance"}
+MODULE_ITEMS = {"nonconformances": "nonconformance", "documents": "documents"}
 # Items that also need an explicit capability (accounts.roles.CAPABILITIES): shown only to an
 # account that holds it, directly or through a group.
 CAPABILITY_ITEMS = {

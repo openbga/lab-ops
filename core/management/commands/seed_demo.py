@@ -61,14 +61,18 @@ ANNOUNCED_ACCOUNTS = (
     (
         "demo_supervisor",
         "supervisor: every ticket, restricted ones too, complaints awaiting review, patient "
-        "links, audit review",
+        "links, audit review, controlled documents",
     ),
     (
         "demo_client_services",
         "client services: the desk queues, calls, replies and assignments, emergency access",
     ),
     ("demo_account_manager", "account manager: organizations, sites, contacts, portal access"),
-    ("demo_technical", "technical staff: technical questions; restricted tickets stay hidden"),
+    (
+        "demo_technical",
+        "technical staff: technical questions, approves controlled documents; restricted "
+        "tickets stay hidden",
+    ),
     ("demo_client", "client portal of a clinic, whole organization"),
     ("demo_client_water", "client portal of a water utility, one plant only"),
 )
@@ -401,8 +405,9 @@ def seeded_authority(username):
     """Everything that decides what `username` can read or do, as the seed defines it.
 
     Derived from the seed's own definitions, so the announcement can only describe what the seed
-    built: the staff role in the account's name (this command), the capability grant
-    (desk.story), team memberships (teams.seed) and the portal grant (clients.seed). A portal
+    built: the staff role in the account's name (this command), the capability grants
+    (desk.story; documents.seed for approving documents), team memberships (teams.seed) and the
+    portal grant (clients.seed). A portal
     grant is (account code, linked contact's email, site codes or None for the whole
     organization).
     """
@@ -415,6 +420,7 @@ def seeded_authority(username):
         REVIEW_CAPABILITY,
         REVIEW_HOLDER,
     )
+    from documents.seed import APPROVER, APPROVER_CAPABILITIES
     from teams.seed import DEMO_MEMBERS
 
     portal = {row[0]: (row[3], row[4], row[5]) for row in DEMO_PORTAL_ACCOUNTS}
@@ -426,7 +432,8 @@ def seeded_authority(username):
         "roles": roles,
         "capabilities": ({CAPABILITY} if username == CAPABILITY_HOLDER else set())
         | ({REVIEW_CAPABILITY} if username == REVIEW_HOLDER else set())
-        | ({EMERGENCY_CAPABILITY} if username == EMERGENCY_HOLDER else set()),
+        | ({EMERGENCY_CAPABILITY} if username == EMERGENCY_HOLDER else set())
+        | (set(APPROVER_CAPABILITIES) if username == APPROVER else set()),
         "teams": {
             (slug, lead)
             for slug, _, members in DEMO_MEMBERS

@@ -155,7 +155,7 @@ def test_a_switch_has_no_other_side_effect(admin):
 
 
 def test_states_lists_a_module_with_revision_zero_before_its_first_switch():
-    (state,) = modules.states()
+    (state,) = [row for row in modules.states() if row["key"] == KEY]
     assert state["key"] == KEY
     assert state["is_enabled"] is False and state["revision"] == 0
     assert state["name"] and state["description"]
@@ -163,7 +163,7 @@ def test_states_lists_a_module_with_revision_zero_before_its_first_switch():
 
 def test_states_follows_the_switch(admin):
     switch(admin)
-    (state,) = modules.states()
+    (state,) = [row for row in modules.states() if row["key"] == KEY]
     assert state["is_enabled"] is True and state["revision"] == 1
 
 
