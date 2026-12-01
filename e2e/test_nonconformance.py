@@ -86,7 +86,8 @@ def test_switching_the_module_off_hides_it_and_keeps_its_records(page: Page, dem
     expect(page.get_by_role("link", name="Nonconformances", exact=True)).to_be_visible()
     page.goto("/lab/profile/")
     modules = page.get_by_role("region", name=re.compile("^Optional modules"))
-    modules.get_by_role("link", name=re.compile("^Turn off")).click()
+    # The demonstration has two modules on (controlled documents too): this one is turned off.
+    modules.get_by_role("link", name=re.compile("^Turn off Nonconformance")).click()
     dialog = page.locator("#vr-form-dialog")
     expect(dialog).to_be_visible()
     field(dialog, "Reason").fill("Synthetic check: the laboratory pauses the module.")

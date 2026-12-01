@@ -98,8 +98,10 @@ def test_command_reenters_seed_lock_and_serializes_standalone_grant(command, dem
         other.result(timeout=15)
 
     assert len({xid for xid, held in acquisitions}) == 1
+    # Adapted (controlled documents): documents.seed's grant of the approval capabilities re-enters
+    # the seed lock too, once, in the same transaction.
     assert [held for xid, held in acquisitions] == (
-        [False, True] if command == "seed_demo" else [False, True, True]
+        [False, True, True] if command == "seed_demo" else [False, True, True, True]
     )
     assert len(seed_days) == 1
     accounts = {
