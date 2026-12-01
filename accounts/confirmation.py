@@ -50,10 +50,13 @@ the password proof is one digest per session, so only a server clock set back be
 re-authentications with different passwords lets the older one's time stand for the newer; a
 confirmation refused before its final reading (a field left empty, a wrong password or code)
 while the account gains or loses a method is drawn again with the fields it asked for (the save is
-refused, and the next form asks for what the account has); a failure of the server
-or of the session's storage after a code was accepted can leave it used without the confirmation
-recorded (allauth's own pages too), and an admin console save refused after its form was checked
-can keep the confirmation while its transaction gives the code back: the person confirms again;
+refused, and the next form asks for what the account has); a form whose confirmation was
+accepted and whose own fields were refused is drawn again without confirmation fields, whatever
+method the account gained meanwhile, and its next save asks for what the account has then; a
+failure of the server or of the session's storage after a code was accepted can leave it used
+without the confirmation recorded (allauth's own pages too), and an admin console save refused
+after its form was checked can keep the confirmation while its transaction gives the code back:
+the person confirms again;
 a recovery-code proof stored in the session counts for a replacement app added at the very same
 instant as the app it replaced (app times are compared, not their ids, for a stored proof); a
 session interrupted while a confirmation is recorded can be written again by the response, which is

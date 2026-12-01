@@ -181,7 +181,10 @@ def test_the_clean_seed_reads_exactly_what_it_announces(demo_env):
         "patient information": True,
         "restricted tickets": True,
         "audit review": True,
+        "emergency access": False,
     }
+    assert seed_demo.seeded_reach("demo_client_services")["emergency access"] is True
+    assert seed_demo.seeded_reach("demo_technical")["emergency access"] is False
     assert seed_demo.seeded_reach("demo_technical")["restricted tickets"] is False
     assert seed_demo.seeded_reach("demo_client_water")["sites"] == {"NORTH"}
     whole = seed_demo.seeded_reach("demo_client")

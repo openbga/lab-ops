@@ -73,12 +73,16 @@ def test_the_story_covers_what_a_visitor_should_see(monkeypatch):
     assert LinkAttachment.objects.filter(link__record_type="sample").exists()
     assert LinkAttachment.objects.filter(link__record_type="report").count() >= 2
     holders = {
-        user.username
+        (user.username, code)
         for user in User.objects.all()
         for code in CAPABILITIES
         if has_capability(user, code)
     }
-    assert holders == {"demo_supervisor"}
+    # Client services holds emergency access only, so the demonstration can show it.
+    assert {name for name, _ in holders} == {"demo_supervisor", "demo_client_services"}
+    assert {code for name, code in holders if name == "demo_client_services"} == {
+        "use_emergency_access"
+    }
 
 
 @pytest.mark.django_db

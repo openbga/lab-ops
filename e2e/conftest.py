@@ -176,10 +176,26 @@ class Lab:
     password: str
 
 
+def demo_password():
+    """A random password the seed accepts for every account it publishes it for: about one draw in
+    five thousand is refused by the password rule's similarity check, so draw again."""
+    from django.core.management.base import CommandError
+
+    from core.management.commands.seed_demo import check_published_passwords
+
+    while True:
+        password = secrets.token_urlsafe(18)
+        try:
+            check_published_passwords(password, None)
+        except CommandError:
+            continue
+        return password
+
+
 @pytest.fixture
 def demo(transactional_db, monkeypatch):
     """Synthetic demo laboratory via the real seed commands, with a per-run random password."""
-    password = secrets.token_urlsafe(18)
+    password = demo_password()
     monkeypatch.setenv("DEMO_PASSWORD", password)
     call_command("seed_demo", verbosity=0)
     return Lab(password=password)

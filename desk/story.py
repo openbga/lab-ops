@@ -40,6 +40,10 @@ CAPABILITY_HOLDER = "demo_supervisor"
 # work includes reviewing who opened and changed what.
 REVIEW_CAPABILITY = "review_audit_records"
 REVIEW_HOLDER = "demo_supervisor"
+# "Can use emergency access" (desk.emergency), for the client services account, which cannot see
+# patient information: the demonstration shows the emergency access journey and its review.
+EMERGENCY_CAPABILITY = "use_emergency_access"
+EMERGENCY_HOLDER = "demo_client_services"
 # The patient-information grant is time-limited (accounts.grant_ends): its last day is this many
 # days after the seed's day, so the demonstration, reset each day, shows an end to come.
 CAPABILITY_DAYS = 90
@@ -876,7 +880,18 @@ def _when(start, minutes, calendar, now):
 
 def grant_capability(day=None):
     """ "Can view patient information" and "Can review access and audit records" for
-    demo_supervisor only, each audited like an admin grant."""
+    demo_supervisor, and "Can use emergency access" for demo_client_services, each audited like an
+    admin grant, in one transaction: run on its own, a grant is never kept without its event. It
+    takes the seed's lock first (core.demo.hold_seed_lock, which seed_demo already holds), so two
+    runs at once take turns and the second finds the grant made (one event for each grant)."""
+    from core.demo import hold_seed_lock
+
+    with transaction.atomic():
+        hold_seed_lock()
+        _grant_capabilities(day)
+
+
+def _grant_capabilities(day):
     for codename, username, reason in (
         (CAPABILITY, CAPABILITY_HOLDER, "Demonstration seed: the supervisor sees patient links"),
         (
@@ -884,8 +899,15 @@ def grant_capability(day=None):
             REVIEW_HOLDER,
             "Demonstration seed: the supervisor reviews access and audit records",
         ),
+        (
+            EMERGENCY_CAPABILITY,
+            EMERGENCY_HOLDER,
+            "Demonstration seed: client services may use emergency access",
+        ),
     ):
-        holder = User.objects.get(username=username)
+        holder = User.objects.filter(username=username).first()
+        if holder is None:  # a seed step run on its own, without every demonstration account
+            continue
         permission = Permission.objects.get(
             codename=codename, content_type__app_label="accounts", content_type__model="user"
         )
@@ -910,7 +932,9 @@ def end_capability(day=None):
     from accounts.grant_ends import end_of, iso, later_today
     from accounts.models import CapabilityEnd
 
-    holder = User.objects.get(username=CAPABILITY_HOLDER)
+    holder = User.objects.filter(username=CAPABILITY_HOLDER).first()
+    if holder is None:  # a seed step run on its own, without every demonstration account
+        return
     permission = Permission.objects.get(
         codename=CAPABILITY, content_type__app_label="accounts", content_type__model="user"
     )
