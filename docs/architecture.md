@@ -445,10 +445,11 @@ reviewer (`audit_review.permissions.may_review`) nor a supervisor
 (`desk.permissions.is_supervisor`); otherwise it words it from `desk.notifications`' allow-list (the
 ticket number, `PHRASES["emergency_access"]`, the laboratory's name and a sign-in link to
 `access_review:emergency-use` for a reviewer, `desk:request-access` for a supervisor who is not
-one). Before deciding, it holds without waiting the recipient's account row, its roles
-(`held_roles`) and its grants of `review_audit_records`, its own and its groups', until the notice is
-sent (`_hold_recipient`, the outbox's contract), so a change to any of them under way leaves the
-notice for a later attempt. It reads no notice preference, so the notices go whatever the
+one). Before deciding, it holds without waiting the recipient's account row, its group memberships
+(`jobs.locks.hold_group_names`, which give its roles) and its grants of `review_audit_records`, its
+own in force and those of the groups held, until the notice is sent (`_hold_recipient`, the outbox's
+contract), and decides from the rows it holds alone: a change to any of them under way leaves the
+notice for a later attempt, and a grant given after the reading does not choose the review page. It reads no notice preference, so the notices go whatever the
 recipients chose for their own email notices. The Scheduled jobs page
 (`jobs.selectors.notices_needing_attention`) names the ticket of a failed or retrying emergency
 notice through its use, to a reader who may read that ticket, with the event Emergency access used.

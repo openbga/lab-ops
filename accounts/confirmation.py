@@ -48,9 +48,10 @@ does not read the everything marker its admin add and password views set before 
 (a refusal there is a 403, for which no error report is made, and this deployment sends none);
 the password proof is one digest per session, so only a server clock set back between two
 re-authentications with different passwords lets the older one's time stand for the newer; a
-confirmation refused before its final reading (a field left empty, a wrong password or code)
-while the account gains or loses a method is drawn again with the fields it asked for (the save is
-refused, and the next form asks for what the account has); a failure of the server
+form drawn again after a refusal (its confirmation not accepted, or another of its fields refused
+once it was) shows the confirmation fields it asked for when it was sent, or none once its
+confirmation was accepted, whatever method the account gained or lost meanwhile, and the next save
+asks for what the account has then; a failure of the server
 or of the session's storage after a code was accepted can leave it used without the confirmation
 recorded (allauth's own pages too), and an admin console save refused after its form was checked
 can keep the confirmation while its transaction gives the code back: the person confirms again;

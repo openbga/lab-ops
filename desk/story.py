@@ -922,7 +922,9 @@ def end_capability(day=None):
     from accounts.grant_ends import end_of, iso, later_today
     from accounts.models import CapabilityEnd
 
-    holder = User.objects.get(username=CAPABILITY_HOLDER)
+    holder = User.objects.filter(username=CAPABILITY_HOLDER).first()
+    if holder is None:  # a seed step run on its own, without every demonstration account
+        return
     permission = Permission.objects.get(
         codename=CAPABILITY, content_type__app_label="accounts", content_type__model="user"
     )

@@ -386,8 +386,8 @@ def repeat_from(template, user, number, defn=None):
 def revealable_value(user, value_id):
     """The current patient-information value row `value_id` on a request this staff account may
     read, for an audited reveal; None when it is not one (another request, not patient
-    information, superseded, neither the capability nor emergency access there). `revealable`
-    also says what lets the account see it."""
+    information, superseded, cleared (a value the ticket does not show), neither the capability
+    nor emergency access there). `revealable` also says what lets the account see it."""
     return revealable(user, value_id)[0]
 
 
@@ -403,7 +403,8 @@ def revealable(user, value_id):
         .select_related("field", "filled_form__request")
         .first()
     )
-    if row is None or not _patient(row):
+    # Only an answer the ticket shows (staff_values): a cleared one has nothing to reveal.
+    if row is None or not _patient(row) or not kinds.display(row.kind, row.value):
         return None, None
     if not staff_requests(user).filter(pk=row.filled_form.request_id).exists():
         return None, None

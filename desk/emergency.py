@@ -136,21 +136,36 @@ def emergency_marker(grant):
 def has_hidden_patient_information(ticket):
     """Whether the ticket holds patient information a person without the grant sees only as a
     placeholder: a current person-level link, or a current patient-marked answer with a value
-    (a cleared one shows nothing)."""
+    (a cleared one shows nothing). The links and the answers are read in one statement, so a
+    change saved meanwhile (a link added, then an answer cleared) is seen whole or not at all."""
+    from django.contrib.postgres.expressions import ArraySubquery
+    from django.db.models import Exists, F, OuterRef
+    from django.db.models.functions import JSONObject
+
     from links.models import LinkAttachment
     from request_forms import kinds
     from request_forms.models import FieldValue
 
-    links = LinkAttachment.objects.filter(request=ticket, is_person=True, removed_at__isnull=True)
-    if links.exists():
-        return True
-    answers = (
-        FieldValue.objects.filter(filled_form__request=ticket, superseded_at__isnull=True)
-        .filter(Q(holds_patient_information=True) | Q(field__holds_patient_information=True))
-        .only("kind", "value")
+    links = LinkAttachment.objects.filter(
+        request=OuterRef("pk"), is_person=True, removed_at__isnull=True
     )
+    answers = (
+        FieldValue.objects.filter(filled_form__request=OuterRef("pk"), superseded_at__isnull=True)
+        .filter(Q(holds_patient_information=True) | Q(field__holds_patient_information=True))
+        .values(answer=JSONObject(kind=F("kind"), value=F("value")))
+    )
+    reading = (
+        ServiceRequest.objects.filter(pk=ticket.pk)
+        .annotate(person_link=Exists(links), answers=ArraySubquery(answers))
+        .values("person_link", "answers")
+        .first()
+    )
+    if reading is None:
+        return False
+    if reading["person_link"]:
+        return True
     # Only an answer the ticket shows (request_forms.selectors.staff_values): a cleared one is none.
-    return any(kinds.display(row.kind, row.value) for row in answers)
+    return any(kinds.display(answer["kind"], answer["value"]) for answer in reading["answers"])
 
 
 def ticket_state(user, ticket):
@@ -332,16 +347,18 @@ def _review_path(use_id):
 
 def _hold_recipient(recipient_id):
     """Hold, until the attempt's transaction ends (jobs.outbox), the rows the decision about a
-    notice's recipient rests on, and read the account after them: its account row (an address
-    change, a deactivation), its roles, read and held in one statement (accounts.roles.held_roles),
-    and its grants of "Can review access and audit records", its own and its roles'. Taken without
-    waiting, so a row someone is changing leaves the notice for a later attempt. Returns (account,
-    roles), or (None, set())."""
+    notice's recipient rests on, and decide from them alone: its account row (an address change,
+    a deactivation), read after it is held; its group memberships, read and held in one statement
+    (jobs.locks.hold_group_names), which give its roles; and its grants of "Can review access and
+    audit records", its own (in force) and those of the groups held, of which only the rows found
+    when held count, so a grant given after this reading does not choose the review page. Taken
+    without waiting, so a row someone is changing leaves the notice for a later attempt. Returns
+    (account, roles, reviewer), or (None, set(), False)."""
     from django.contrib.auth.models import Group
 
     from accounts.models import User
-    from accounts.roles import held_roles
-    from jobs.locks import share_lock
+    from accounts.roles import direct_grants, expand_roles
+    from jobs.locks import hold_group_names, share_lock
 
     share_lock(User, [recipient_id], nowait=True)
     account = (
@@ -350,17 +367,19 @@ def _hold_recipient(recipient_id):
         .first()
     )
     if account is None:
-        return None, set()
-    roles = held_roles(account, nowait=True, mode="key share")
+        return None, set(), False
+    names = hold_group_names(account.pk, nowait=True, mode="key share")
     grant = {
         "permission__codename": REVIEW_CAPABILITY,
         "permission__content_type__app_label": "accounts",
     }
-    direct = User.user_permissions.through.objects.filter(user_id=account.pk, **grant)
-    share_lock(User.user_permissions.through, direct.values_list("pk", flat=True), nowait=True)
-    through_groups = Group.permissions.through.objects.filter(group__user=account, **grant)
-    share_lock(Group.permissions.through, through_groups.values_list("pk", flat=True), nowait=True)
-    return account, roles
+    direct = direct_grants(user_id=account.pk, **grant).values_list("pk", flat=True)
+    held_direct = share_lock(User.user_permissions.through, direct, nowait=True)
+    through_groups = Group.permissions.through.objects.filter(group__name__in=names, **grant)
+    held_groups = share_lock(
+        Group.permissions.through, through_groups.values_list("pk", flat=True), nowait=True
+    )
+    return account, expand_roles(names), bool(held_direct or held_groups)
 
 
 def prepare_emergency_notice(notice):
@@ -381,10 +400,10 @@ def prepare_emergency_notice(notice):
     use = EmergencyAccess.objects.select_related("ticket").filter(pk=notice.object_id).first()
     if use is None or notice.recipient_id == use.user_id:
         return None
-    recipient, roles = _hold_recipient(notice.recipient_id)
+    recipient, roles, reviewer = _hold_recipient(notice.recipient_id)
     if recipient is None or not roles.intersection(ROLES):
         return None
-    if has_capability(recipient, REVIEW_CAPABILITY):
+    if reviewer:
         path = _review_path(use.pk)
     elif roles.intersection(SUPERVISOR_ROLES):
         path = reverse("desk:request-access", args=[use.ticket_id])

@@ -12,7 +12,7 @@ from django.urls import reverse
 from django.utils import timezone
 
 from audit_review import emergency as review
-from core.models import AccessRecord, AuditEvent
+from core.models import AccessKind, AccessRecord, AuditEvent
 from desk import emergency
 from desk.models import EmergencyAccess, EmergencyReview
 from jobs.models import Notice
@@ -447,3 +447,162 @@ def test_the_workspace_use_and_changes_lists_name_the_use(
         reverse("audit_review:changes"), {"ticket": ticket.number}
     ).content.decode()
     assert f"Emergency access {use.number} on {ticket.number}" in changes
+
+
+# Second review round: the cases next to each fix ---------------------------------------------
+
+
+def _clear(ticket, row, actor):
+    """Clear a patient-marked answer through Form details' service; the new (empty) row."""
+    from request_forms.services import correct_values
+    from request_forms.tests.conftest import definition_of
+
+    correct_values(
+        actor=actor,
+        request=ticket,
+        expected_definition=definition_of(ticket),
+        expected={row.key: row.pk},
+        values={row.key: ""},
+        reason="",
+        reason_code="typing",
+    )
+    return FieldValue.objects.get(filled_form__request=ticket, key=row.key, superseded_at=None)
+
+
+def test_whether_anything_is_hidden_is_read_in_one_statement(capable, patient_ticket):
+    from django.test.utils import CaptureQueriesContext
+
+    from links.services import remove_link
+
+    ticket, row, link = patient_ticket
+
+    def reading():
+        with CaptureQueriesContext(connection) as queries:
+            hidden = emergency.has_hidden_patient_information(ticket)
+        assert len(queries) == 1
+        return hidden
+
+    assert reading() is True  # a link and an answer
+    remove_link(actor=capable, attachment_id=link.pk, reason_code="entered_in_error")
+    assert reading() is True  # the answer alone
+    _clear(ticket, row, capable)
+    assert reading() is False  # a cleared answer and a removed link
+
+
+def test_a_cleared_answer_is_revealed_to_nobody_and_nothing_is_recorded(
+    client, capable, eligible, patient_ticket
+):
+    ticket, row, _ = patient_ticket
+    cleared = _clear(ticket, row, capable)
+    assert cleared.value is None
+    use = started(eligible, ticket)  # the person-level link is still hidden from it
+    url = reverse("request_details:reveal", args=[cleared.pk])
+    for reader in (capable, eligible):  # the capability, and emergency access in force
+        client.force_login(reader)
+        assert client.post(url).status_code == 404
+    assert not AuditEvent.objects.filter(action="request_form.value_revealed").exists()
+    assert not AccessRecord.objects.filter(kind=AccessKind.PATIENT_ANSWER).exists()
+    assert list(review.reveals(use)) == []
+    # The answer replaced by the clearing is not current either.
+    assert client.post(reverse("request_details:reveal", args=[row.pk])).status_code == 404
+
+
+def test_an_answer_with_a_value_is_still_revealed_to_both_readers(
+    client, capable, eligible, patient_ticket
+):
+    ticket, row, _ = patient_ticket
+    started(eligible, ticket)
+    url = reverse("request_details:reveal", args=[row.pk])
+    for reader in (capable, eligible):
+        client.force_login(reader)
+        response = client.post(url)
+        assert response.status_code == 200 and PATIENT_SENTINEL in response.content.decode()
+    assert AuditEvent.objects.filter(action="request_form.value_revealed").count() == 2
+
+
+@pytest.mark.parametrize("held", ["direct", "group", "ended"])
+def test_the_notice_links_the_review_page_only_for_a_review_grant_in_force(
+    held, make_user, eligible, patient_ticket, supervisor
+):
+    from accounts.models import CapabilityEnd
+
+    permission = Permission.objects.get(
+        codename="review_audit_records", content_type__app_label="accounts"
+    )
+    if held == "group":
+        rotation = Group.objects.create(name="Synthetic review rotation")
+        rotation.permissions.add(permission)
+        supervisor.groups.add(rotation)
+    else:
+        supervisor.user_permissions.add(permission)
+    if held == "ended":
+        CapabilityEnd.objects.create(
+            user=supervisor, permission=permission, ends_at=timezone.now() - timedelta(days=1)
+        )
+    ticket, _, _ = patient_ticket
+    use = started(eligible, ticket)
+    notice = Notice.objects.get(topic=emergency.TOPIC, recipient=supervisor)
+    with transaction.atomic():
+        body = emergency.prepare_emergency_notice(notice).body
+    review_page = reverse("access_review:emergency-use", args=[use.pk]).replace("/", "%2F")
+    ticket_page = reverse("desk:request-access", args=[ticket.pk]).replace("/", "%2F")
+    if held == "ended":
+        assert ticket_page in body and review_page not in body
+    else:
+        assert review_page in body and ticket_page not in body
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_direct_review_grant_given_after_the_reading_does_not_choose_the_review_page(
+    make_user, eligible, patient_ticket, supervisor, monkeypatch
+):
+    """A grant committed by another connection once the notice's grants are held is not one of
+    them: the notice links the supervisor's page (before the fix, a later reading chose it)."""
+    from concurrent.futures import ThreadPoolExecutor
+
+    from django.db import connections
+
+    from accounts.models import User
+    from jobs import locks, outbox
+
+    permission = Permission.objects.get(
+        codename="review_audit_records", content_type__app_label="accounts"
+    )
+    with monkeypatch.context() as patch:
+        patch.setattr(outbox, "send_after_commit", lambda ids: None)
+        use = started(eligible, patient_ticket[0])
+    notice = Notice.objects.get(topic=emergency.TOPIC, recipient=supervisor)
+
+    def grant_elsewhere():
+        try:
+            User.user_permissions.through.objects.create(
+                user_id=supervisor.pk, permission_id=permission.pk
+            )
+        finally:
+            connections.close_all()
+
+    original = locks.share_lock
+
+    def then_grant(model, pks, **kwargs):
+        held = original(model, pks, **kwargs)
+        if model is Group.permissions.through:  # the last rows the decision holds
+            with ThreadPoolExecutor(max_workers=1) as pool:
+                pool.submit(grant_elsewhere).result(timeout=10)
+        return held
+
+    monkeypatch.setattr(locks, "share_lock", then_grant)
+    with transaction.atomic():
+        body = emergency.prepare_emergency_notice(notice).body
+    assert supervisor.user_permissions.filter(pk=permission.pk).exists()
+    assert reverse("desk:request-access", args=[use.ticket_id]).replace("/", "%2F") in body
+    assert reverse("access_review:emergency-use", args=[use.pk]).replace("/", "%2F") not in body
+
+
+def test_the_seed_steps_skip_a_missing_supervisor(make_user):
+    from desk import story
+
+    make_user("demo_admin", "admin")
+    holder = make_user("demo_client_services", "client_services")
+    story.grant_capability()
+    story.end_capability()
+    assert emergency.is_eligible(holder)
