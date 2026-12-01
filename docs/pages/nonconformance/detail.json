@@ -342,7 +342,7 @@
         },
         {
           "label": "Closed record",
-          "description": "Forms that change a closed record are refused and say it is closed. A supervisor can reopen it. The one change a closed record still takes is a supervisor withdrawing a file, which is kept in its history."
+          "description": "A closed record takes no changes until a supervisor reopens it. The one change it still takes is a supervisor withdrawing a file, which is kept in its history."
         },
         {
           "label": "Patient data",

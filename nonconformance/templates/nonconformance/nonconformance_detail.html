@@ -3,7 +3,8 @@
 {% comment %}
 One nonconformance (docs/ui-standards.md section 6). Everything here comes from one reading
 (nonconformance.views.nonconformance_detail: the record, its related rows, its history and the
-reader's account); each form opened from this page takes the record's revision when the form opens. Context: nc, actions
+reader's account); each form opened from this page takes the record's revision when the form opens, except
+that typing kept across a time-limit sign-out keeps the revision it was typed against. Context: nc, actions
 (each with can_change: the owner or a supervisor on an open action of an open record, and
 can_finish: also its assignee), open_count, overdue_count, overdue_label ("2 overdue actions";
 "" when none or closed), today, links (linked tickets the reader
