@@ -1,0 +1,156 @@
+{
+  "id": "documents-list",
+  "routes": [
+    "documents:list"
+  ],
+  "title": "Controlled documents",
+  "purpose": "Find the laboratory's procedures, policies, forms and external documents, see which version of each is in effect, and add a new document.",
+  "summary": "The laboratory's procedures, policies, forms and external documents, with the version in effect on each. Every staff role reads them; supervisors add and manage them.",
+  "tasks": [
+    {
+      "title": "Find a document",
+      "steps": [
+        "Type a number such as SOP-CHEM-012, or words from the title, in [[Search]] and select [[Apply]].",
+        "To narrow the list, choose a [[Type]], or open [[More filters]] and choose the [[Owner team]].",
+        "Select the document's number to open it and download the version in effect."
+      ]
+    },
+    {
+      "title": "Add a document",
+      "steps": [
+        "Select [[New document]], enter the number, title, type and owner team, and select [[Create document]].",
+        "On the document's page that opens, select [[Upload a version]] to upload its first version."
+      ]
+    },
+    {
+      "title": "See what waits for approval",
+      "steps": [
+        "Set [[Show]] to [[In review]] and select [[Apply]]. Supervisors see every document with a version in review; approvers see those of the types they approve."
+      ]
+    },
+    {
+      "title": "Find a retired document",
+      "steps": [
+        "Set [[Show]] to [[Retired]], or to [[All]] for every document, and select [[Apply]]."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "The list opens on Current, which leaves out retired documents. Choose Retired or All in Show to see them.",
+    "Version and Effective from show the version in effect today. A version approved for a later day shows here only from that day.",
+    "Drafts and versions in review are seen only by supervisors and the approvers of the document's type. Everyone else sees the version in effect.",
+    "If your laboratory turns the controlled documents module off, this page answers Not found. The documents are kept and come back when it is turned on again."
+  ],
+  "sections": [
+    {
+      "title": "Access",
+      "paragraphs": [
+        "This page exists only while the optional controlled documents module is on. Every staff role can open it; the sidebar lists it as Controlled documents under Quality. Accounts without a staff role and client portal accounts cannot open it.",
+        "While the module is off, the menu entry is gone, this address and every document's page answer Not found, and every document is kept unchanged until the module is turned on again.",
+        "Supervisors (the admin role included) add documents and take their versions through to the day they take effect. Staff who hold Can approve procedures, Can approve policies, Can approve forms or Can approve external documents approve versions of that type. A superuser gives these in the admin console, to a person or a role group; they count only for an account with a laboratory role, and nobody holds them until they are given."
+      ]
+    },
+    {
+      "title": "Search and actions",
+      "items": [
+        {
+          "label": "New document",
+          "description": "Supervisors and the admin role only. Opens the form to add a document (see New document). Hidden from other roles; the server refuses their requests too."
+        },
+        {
+          "label": "Search",
+          "description": "Matches the document's number or title, ignoring letter case (placeholder: Number or title). It does not search change summaries or the files."
+        },
+        {
+          "label": "Show",
+          "description": "Current (the default): documents not retired by today, including one whose retirement day is still to come. In review: documents with a version in review; a supervisor sees every one, an approver those of the types they approve, and anyone else none. Retired: documents whose retirement day has come. All: every document."
+        },
+        {
+          "label": "Type",
+          "description": "Any type, or one of Procedure, Policy, Form or External document."
+        },
+        {
+          "label": "Owner team",
+          "description": "Under More filters: Any team, or the team responsible for the document's content."
+        },
+        {
+          "label": "Apply, Clear all and filter chips",
+          "description": "Apply combines the search and filters across every document and returns to page 1. Clear all restores the unfiltered list (Current) and the default sort. Removing a chip clears one criterion."
+        },
+        {
+          "label": "Filter and sort (phones)",
+          "description": "On a phone the search, filters, Apply, Clear all, Columns and the sort choices are behind one Filter and sort button, which shows how many filters are active."
+        }
+      ]
+    },
+    {
+      "title": "Columns",
+      "paragraphs": [
+        "The list is sorted by Number, A to Z, unless you sort another column. Status sorts Effective first, then No version in effect, then Retired. Sorting covers every matching document, not just the visible page."
+      ],
+      "items": [
+        {
+          "label": "Number",
+          "description": "The laboratory's own number for the document, for example SOP-CHEM-012. It opens the document and always stays visible."
+        },
+        {
+          "label": "Title",
+          "description": "The document's title as it stands now."
+        },
+        {
+          "label": "Type",
+          "description": "Procedure, Policy, Form or External document. The type decides who may approve its versions."
+        },
+        {
+          "label": "Owner team",
+          "description": "The team responsible for the document's content."
+        },
+        {
+          "label": "Version",
+          "description": "The label of the version in effect today, such as 3 or 2.1, or a dash when none is."
+        },
+        {
+          "label": "Effective from",
+          "description": "The day the version in effect took effect, or a dash. Its first sort puts the newest first."
+        },
+        {
+          "label": "Status",
+          "description": "Worked out for today's date in the laboratory's time zone. Effective: a version is in effect. No version in effect: no version has been approved and reached its effective date yet. Retired: the document's retirement day has come. Supervisors, and approvers of the document's type, also see A version is in review below it."
+        }
+      ]
+    },
+    {
+      "title": "Table controls",
+      "items": [
+        {
+          "label": "Columns",
+          "description": "Show, hide or reorder columns. Number always stays. The layout is saved for your account and changes no data."
+        },
+        {
+          "label": "Rows per page and pagination",
+          "description": "25 rows by default; choose 25, 50 or 100. First, Previous, Next and Last keep the filters and sort; the footer gives the range and the total."
+        },
+        {
+          "label": "Empty states",
+          "description": "No documents yet when none has been added, with New document for supervisors. No documents match when the search and filters hide every document; Show All includes retired documents. An invalid filter shows an error and no rows."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "config/urls.py",
+    "documents/urls.py",
+    "documents/views.py",
+    "documents/forms.py",
+    "documents/models.py",
+    "documents/selectors.py",
+    "documents/services.py",
+    "documents/templates/documents/document_list.html",
+    "accounts/roles.py",
+    "core/modules.py",
+    "core/lists.py",
+    "core/grids.py",
+    "core/templatetags/navigation.py",
+    "templates/includes/grid_toolbar.html"
+  ]
+}

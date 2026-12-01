@@ -5,7 +5,7 @@ from django.views.decorators.debug import sensitive_variables
 
 from accounts import confirmation
 from attachments.forms import AttachmentsField
-from audit_review.review_forms import signing_refusal
+from audit_review.review_forms import NO_PASSWORD, signing_refusal
 from core.forms import SearchFilter, StyledForm
 from teams.models import Team
 
@@ -13,6 +13,10 @@ from . import services
 from .models import DocumentType
 
 DATE = {"type": "date"}
+NO_PASSWORD_TO_SIGN = (
+    "Your account has no password to sign with, so this approval cannot be signed. Set a "
+    "password on Change password first."
+)
 SHOW_CURRENT = "current"
 SHOW_REVIEW = "review"
 SHOW_RETIRED = "retired"
@@ -184,6 +188,8 @@ class ApproveForm(StyledForm, forms.Form):
         if not self.is_valid():
             return False
         refusal = signing_refusal(self.request, self.cleaned_data.pop(name, ""))
+        if refusal == NO_PASSWORD:
+            refusal = NO_PASSWORD_TO_SIGN
         if refusal:
             self.add_error(name, refusal)
             return False

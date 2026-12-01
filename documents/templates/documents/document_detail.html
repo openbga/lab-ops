@@ -85,6 +85,7 @@ can never use are not rendered; the server checks every change again.
     <p><a class="btn btn-outline-secondary" href="{% url 'documents:version-file' document.pk on_way.pk %}">{% icon name="download" %}Download version {{ on_way.label }}</a></p>
     {% if on_way.status_code == "in_review" and not on_way.can_approve %}<p class="vr-form-note">Waiting for approval by a holder of {{ approver_capability }}.</p>{% endif %}
     {% if on_way.status_code == "approved" and not on_way.can_schedule %}<p class="vr-form-note">Approved. A supervisor sets the day it takes effect.</p>{% endif %}
+    {% if can_manage and document.retired_on is None %}<p class="vr-form-note" id="on-way-blocks">{% if on_way.status_code == "scheduled" %}Upload a version and Retire document are available from <time datetime="{{ on_way.effective_from|date:'Y-m-d' }}">{{ on_way.effective_from|date:"Y-m-d" }}</time>, when this version takes effect.{% else %}Upload a version and Retire document are available once this version is withdrawn or takes effect.{% endif %}</p>{% endif %}
     {% else %}
     {% empty_state kind="empty" title="No version on its way" body="A new version is uploaded as a draft, sent for approval, approved and given an effective date." action_url=None clear_url=None %}
     {% endif %}

@@ -242,10 +242,14 @@ class Version(models.Model):
 
     @property
     def download_name(self):
-        """A generated name from the document's number and the version's id, never the file's
-        own name: "SOP-CHEM-012-v14.pdf"."""
-        number = "".join(c if c.isalnum() or c in "-_." else "-" for c in self.document.number)
-        return f"{number or 'document'}-v{self.pk}.{self.extension}"
+        """A generated name from the document's number and the version's label, never the file's
+        own name: "SOP-CHEM-012-version-2.1.pdf"."""
+
+        def safe(text):
+            return "".join(c if c.isalnum() or c in "-_." else "-" for c in text)
+
+        number = safe(self.document.number) or "document"
+        return f"{number}-version-{safe(self.label)}.{self.extension}"
 
 
 STATUS_LABELS = {

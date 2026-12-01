@@ -1,0 +1,137 @@
+{
+  "id": "documents-version-approve",
+  "routes": [
+    "documents:version-approve"
+  ],
+  "title": "Approve version",
+  "purpose": "Approve a version of a controlled document that is in review, signing the approval with your password.",
+  "summary": "Read the version's file and what you sign, then sign the approval with your password. Only staff who hold the approval permission for this document's type can approve.",
+  "tasks": [
+    {
+      "title": "Approve the version",
+      "steps": [
+        "Download the file with the link at the top of the form and read it.",
+        "Check [[What you sign]]: the document, the version, the file and its checksum, and the change summary.",
+        "Enter [[Your password]] and select [[Sign approval]]."
+      ]
+    },
+    {
+      "title": "Decline the version",
+      "steps": [
+        "Select [[Cancel]]. On the document's page select [[Withdraw version]] and give the reason."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "An approval cannot be changed or taken back. The version then takes effect on the day a supervisor sets.",
+    "The record keeps your name, username and roles as they are now, the time and a checksum of exactly what you signed.",
+    "If the document changed after this form opened, signing is refused. Read it as it now stands and sign again.",
+    "A wrong password counts toward the failed sign-in limit. After too many tries, wait a minute.",
+    "The laboratory director is shown for reference. The application checks nothing against it."
+  ],
+  "sections": [
+    {
+      "title": "Access",
+      "paragraphs": [
+        "Staff with a laboratory role who hold the approval permission for the document's type: Can approve procedures, Can approve policies, Can approve forms or Can approve external documents. A superuser gives it in the admin console, to a person or to a role group; nobody holds it until then. Supervisors who do not hold it are refused, and anyone who does not read this document's versions gets Not found.",
+        "It opens from Approve version on the document's page, as a dialog or a full page, only while the version is in review; opened for a version in another state, it returns to the document with Only a version in review is approved. Your access is checked again when you sign: if the permission or your role was removed meanwhile, nothing is signed. The person who uploaded or sent the version may approve it when they hold the permission. While the optional controlled documents module is off it answers Not found."
+      ]
+    },
+    {
+      "title": "What you sign",
+      "items": [
+        {
+          "label": "download version",
+          "description": "Read the file before you sign: the link downloads the version's file exactly as uploaded."
+        },
+        {
+          "label": "Document",
+          "description": "The document's number and title as they stand when the form is drawn."
+        },
+        {
+          "label": "Type",
+          "description": "Procedure, Policy, Form or External document."
+        },
+        {
+          "label": "Version",
+          "description": "The version's label."
+        },
+        {
+          "label": "File",
+          "description": "The file's name as uploaded, its type and its size."
+        },
+        {
+          "label": "File checksum (SHA-256)",
+          "description": "A fingerprint of the file's content, worked out at upload. Your approval covers the file with this checksum, so any other file would not match it."
+        },
+        {
+          "label": "Change summary",
+          "description": "What changed, as written at upload."
+        },
+        {
+          "label": "Laboratory director",
+          "description": "Shown when the laboratory profile records one: the director's name and title, for reference. It gives no right, and nothing is checked against it: who approves is decided by who holds the permission."
+        }
+      ]
+    },
+    {
+      "title": "Sign-off",
+      "items": [
+        {
+          "label": "Your password",
+          "description": "Your own password, entered at each signing. It is checked only once the rest of the form is accepted. A password not accepted shows Incorrect password., signs nothing, and is written to your sign-in history as a failed re-authentication, where it counts toward the failed sign-in limit. After too many attempts: Too many attempts to enter your password. Wait a minute, then try again. An account without a password cannot sign. The second factor is not asked, and signing does not count as confirming it is you for other changes."
+        },
+        {
+          "label": "Sign approval",
+          "description": "Reads the document and the version again and, when they are what the form showed, approves the version in one step: a sign-off with the meaning Approved, your name, username and roles as they are now, the time by the application's clock, the document's number, title and type, the version's label and change summary, the file's checksum, size and type, and a SHA-256 checksum of all of it. It confirms Version approved. Set the day it takes effect next. and returns to the document, where the version shows as Approved and the history records Version approved and signed. The database refuses to change or delete a sign-off."
+        },
+        {
+          "label": "Cancel",
+          "description": "Returns to the document without signing."
+        }
+      ]
+    },
+    {
+      "title": "Rules",
+      "items": [
+        {
+          "label": "Stale form",
+          "description": "If the document or any of its versions changed after the form was drawn (a new title or owner team included), signing is refused with This document changed after you opened this page and nothing is signed. The form is shown again with what you would now sign; enter your password again and sign."
+        },
+        {
+          "label": "Your password changed while this page was open.",
+          "description": "Your password was changed between the check and the signing. Enter your password again to sign."
+        },
+        {
+          "label": "This needs an explicit permission",
+          "description": "Shown with the permission's name, for example Can approve procedures, when you no longer hold it as you sign."
+        },
+        {
+          "label": "Only a version in review is approved.",
+          "description": "The version was approved or withdrawn by someone else meanwhile."
+        },
+        {
+          "label": "Does not match what was signed",
+          "description": "Shown later beside an approval on the document's page when the stored sign-off no longer matches what was signed."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "documents/urls.py",
+    "documents/views.py",
+    "documents/forms.py",
+    "documents/services.py",
+    "documents/selectors.py",
+    "documents/templates/documents/version_approve.html",
+    "documents/tests/test_pages.py",
+    "documents/tests/test_flow.py",
+    "core/signoffs.py",
+    "core/models.py",
+    "core/migrations/0012_signoff_and_director.py",
+    "core/lab_profile.py",
+    "audit_review/review_forms.py",
+    "accounts/confirmation.py",
+    "accounts/roles.py"
+  ]
+}

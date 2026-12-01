@@ -34,7 +34,9 @@ there and each export is itself recorded. The same grant opens **Access review**
 account with its roles and capabilities and who gave them, **Unused accounts** lists active
 accounts with no sign-in for the laboratory's period, **Reviews** keeps the signed access
 reviews (journey 13), and **Emergency access** lists each use of emergency access for its review
-(journey 14).
+(journey 14). Where the controlled documents module is on, the grants **Can approve procedures**,
+**Can approve policies**, **Can approve forms** and **Can approve external documents** name who
+approves versions of each type of document (journey 15).
 [Full access table](product.md#roles-and-capabilities)
 
 ## Staff journeys
@@ -225,15 +227,39 @@ example whom you asked and whether the reason held, without patient information,
 **Record review**. The review cannot be changed, and what follows a use found not appropriate is
 the laboratory's to decide.
 
+### 15. Control a document
+
+Where the laboratory uses the controlled documents module, a supervisor opens **Controlled
+documents** under Quality and selects **New document**. Enter the laboratory's own **Number**, such
+as SOP-CHEM-012, the **Title**, the **Type** and the **Owner team**, and select **Create document**;
+the number and type cannot be changed later. On the document's page, select **Upload a version**,
+choose the file, check the **Version** label, describe what changed in **Change summary** and select
+**Upload version**. The version is a draft. When it is ready, select **Send for approval**. The
+application sends no notice, so tell the approvers.
+
+An approver holds the grant for the document's type. They find the version with **Show** set to
+**In review**, open the document and select **Approve version**. Download the file from the form,
+read it, check **What you sign**, enter **Your password** and select **Sign approval**. The approval
+cannot be changed or taken back. A version that should not be used is withdrawn instead, with
+**Withdraw version** and a reason; a supervisor can also withdraw a draft or an approved version
+that has no effective date yet.
+
+The supervisor then selects **Set effective date** and chooses the day, today or up to 366 days
+ahead. From that day the version is in effect and the one before it is retired; until then staff
+keep reading the old version. Every staff member reads the version in effect on the document's page
+and downloads it there. To stop using a document, a supervisor opens **More**, selects **Retire
+document**, chooses the day in **Retire from** and gives a reason, once no version is on its way.
+Nothing is deleted, and the document's history keeps each step with who took it and when.
+
 ## Client journeys
 
-### 15. Sign in and see open tickets
+### 16. Sign in and see open tickets
 
 The portal home offers services and lists open tickets, including those waiting for you. Choose
 **Tickets** for the fuller list. Access depends on the organization and sites assigned to your
 account. A restricted ticket appears only to the client account that raised it.
 
-### 16. Raise a ticket
+### 17. Raise a ticket
 
 Select a service, such as **Request a pickup**, or use **New ticket** for another topic. Choose
 a site when asked. Fill the required details, include an order or sample number in **Your
@@ -241,7 +267,7 @@ reference** if relevant and send. Keep the ticket number for follow-up. If a for
 available, **Request again** on a previous ticket starts another with eligible answers copied.
 Check them and enter any dates, times, confirmations or patient details again.
 
-### 17. Follow a ticket and reply
+### 18. Follow a ticket and reply
 
 Open a ticket to see its status, the conversation and any form details, files or references
 shared with you. Send a reply to answer the laboratory. Replying to a resolved ticket or one
@@ -262,8 +288,10 @@ service target. The demonstration sends no email.
 ## Laboratory information
 
 Staff can consult the laboratory profile, its recorded certificates, its security and privacy
-contacts and its retention statement. An administrator keeps the contacts current from the profile
-or from Setup > Security settings, giving a reason for each change. Security settings also lists
+contacts, its laboratory director and its retention statement. An administrator keeps the contacts
+current from the profile or from Setup > Security settings, and the laboratory director from the
+profile, giving a reason for each change. Naming a director gives no one any right; controlled
+documents show the name beside approvals. Security settings also lists
 what protects sign-in, sessions and patient information and who sets each item, and there an
 administrator sets after how long without activity, and after how long at most, staff and client
 portal sessions are signed out. Pages warn before signing out and offer Stay signed in. Each

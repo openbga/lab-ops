@@ -71,6 +71,10 @@ def effective(lead, director, document, pdf, label="1", day=None):
     return fresh(version)
 
 
+def url_of_approval(document, version):
+    return reverse("documents:version-approve", args=[document.pk, version.pk])
+
+
 def signed_in(client, user):
     client.force_login(user)
     return client
@@ -88,8 +92,12 @@ def test_every_staff_role_reads_the_list_and_the_version_in_effect(
         assert listing.status_code == 200 and b"SOP-CHEM-012" in listing.content
         page = client.get(reverse("documents:detail", args=[document.pk]))
         assert page.status_code == 200
-        assert b"Version in effect" in page.content and b"All versions" not in page.content
-        assert b"Upload a version" not in page.content and b"Edit details" not in page.content
+        # Markup, not words: the page's help quotes every label.
+        assert b'id="current-heading"' in page.content
+        assert b'id="versions-heading"' not in page.content
+        assert b'id="history-heading"' not in page.content
+        for name in ("version-add", "edit", "retire"):
+            assert reverse(f"documents:{name}", args=[document.pk]).encode() not in page.content
         answer = client.get(reverse("documents:version-file", args=[document.pk, current.pk]))
         assert answer.status_code == 200 and answer["Content-Disposition"].startswith("attachment")
         assert answer["X-Content-Type-Options"] == "nosniff"
@@ -171,7 +179,11 @@ def test_a_supervisor_adds_a_document_and_uploads_a_version(client, module_on, l
     version = Version.objects.get(document=document)
     assert version.state == "draft" and version.original_name == "policy.pdf"
     page = client.get(reverse("documents:detail", args=[document.pk]))
-    assert b"Send for approval" in page.content and b"All versions" in page.content
+    version = Version.objects.get(document=document)
+    assert (
+        reverse("documents:version-submit", args=[document.pk, version.pk]).encode() in page.content
+    )
+    assert b'id="versions-heading"' in page.content
 
 
 @pytest.mark.django_db
@@ -180,7 +192,7 @@ def test_an_approver_signs_with_the_password_entered_again(client, document, lea
     LabContact.objects.create(kind="director", name="Dr. Example Director", title="CLIA director")
     signed_in(client, director)
     page = client.get(reverse("documents:detail", args=[document.pk]))
-    assert b"Approve version" in page.content
+    assert url_of_approval(document, version).encode() in page.content
     url = reverse("documents:version-approve", args=[document.pk, version.pk])
     form = client.get(url)
     assert form.status_code == 200
@@ -241,7 +253,10 @@ def test_a_scheduled_version_is_not_in_effect_before_its_day(
     later = effective(lead, director, document, pdf, day=timezone.localdate() + timedelta(days=3))
     signed_in(client, tech)
     page = client.get(reverse("documents:detail", args=[document.pk]))
-    assert b"No version in effect" in page.content
+    assert b'id="current-heading"' in page.content
+    assert (
+        reverse("documents:version-file", args=[document.pk, later.pk]).encode() not in page.content
+    )
     assert (
         client.get(reverse("documents:version-file", args=[document.pk, later.pk])).status_code
         == 404
@@ -259,10 +274,14 @@ def test_list_filters(client, document, lead, director, tech, team, pdf):
         owner_team=team,
     )
     signed_in(client, tech)
-    page = client.get(reverse("documents:list"), {"doc_type": "form"})
-    assert b"FRM-007" in page.content and b"SOP-CHEM-012" not in page.content
-    page = client.get(reverse("documents:list"), {"q": "glucose"})
-    assert b"SOP-CHEM-012" in page.content and b"FRM-007" not in page.content
+
+    def rows(answer):
+        return answer.content.decode().count('class="vr-row-link vr-id"'), answer.content.decode()
+
+    count, html = rows(client.get(reverse("documents:list"), {"doc_type": "form"}))
+    assert count == 1 and ">FRM-007</a>" in html
+    count, html = rows(client.get(reverse("documents:list"), {"q": "glucose"}))
+    assert count == 1 and ">SOP-CHEM-012</a>" in html
     assert other.pk
 
 
@@ -391,11 +410,11 @@ def test_retired_documents_leave_the_current_list(client, document, lead, direct
         expected_revision=fresh(document).revision,
     )
     signed_in(client, tech)
-    assert b"SOP-CHEM-012" not in client.get(reverse("documents:list")).content
+    assert b">SOP-CHEM-012</a>" not in client.get(reverse("documents:list")).content
     page = client.get(reverse("documents:list"), {"show": "retired"})
-    assert b"SOP-CHEM-012" in page.content
+    assert b">SOP-CHEM-012</a>" in page.content
     page = client.get(reverse("documents:detail", args=[document.pk]))
-    assert b"This document was retired on" in page.content
+    assert b"This document was retired on <time" in page.content
 
 
 @pytest.mark.django_db
@@ -411,3 +430,48 @@ def test_the_director_is_on_the_profile_and_not_on_security_settings(client, adm
     assert settings_page.status_code == 200 and b"Dr. Example Director" not in settings_page.content
     form = client.get(reverse("lab-contact-edit", args=["director"]))
     assert form.status_code == 200 and b"laboratory director" in form.content.lower()
+
+
+@pytest.mark.django_db
+def test_the_download_is_named_after_the_number_and_label(client, document, lead, director, pdf):
+    current = effective(lead, director, document, pdf, label="2.1")
+    signed_in(client, lead)
+    answer = client.get(reverse("documents:version-file", args=[document.pk, current.pk]))
+    assert answer["Content-Disposition"] == 'attachment; filename="SOP-CHEM-012-version-2.1.pdf"'
+
+
+@pytest.mark.django_db
+def test_a_director_change_stays_out_of_the_security_settings_history(admin, module_on):
+    from core import lab_profile
+    from core.models import Lab
+    from core.security_settings_views import history
+
+    Lab.objects.get_or_create(pk=1, defaults={"name": "Example Laboratory"})
+    for kind in ("director", "security"):
+        lab_profile.save_contact(
+            actor=admin,
+            kind=kind,
+            values={"name": f"Example {kind}"},
+            expected_revision=0,
+            reason="Synthetic.",
+        )
+    kinds = [event.after.get("kind") for event in history()]
+    assert kinds == ["security"]
+
+
+@pytest.mark.django_db
+@pytest.mark.confirmation
+def test_an_account_without_a_password_is_told_it_cannot_sign_an_approval(
+    client, document, lead, director, pdf
+):
+    version = submitted(lead, document, pdf)
+    director.set_unusable_password()
+    director.save()
+    signed_in(client, director)
+    url = url_of_approval(document, version)
+    answer = client.post(
+        url, {"expected_revision": fresh(document).revision, "confirm_password": "anything-1"}
+    )
+    assert answer.status_code == 200
+    assert b"this approval cannot be signed" in answer.content
+    assert fresh(version).state == "in_review"

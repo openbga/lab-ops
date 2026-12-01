@@ -52,7 +52,7 @@ def test_a_document_goes_from_draft_to_in_effect_and_is_read_by_everyone(page: P
     field(dialog, "Title").fill(TITLE)
     pick(field(dialog, "Type"), label="Procedure")
     pick(field(dialog, "Owner team"), index=1)
-    dialog.get_by_role("button", name="Add document", exact=True).click()
+    dialog.get_by_role("button", name="Create document", exact=True).click()
     expect(page.get_by_text("Document added.", exact=False)).to_be_visible()
     expect(page.get_by_role("heading", level=1)).to_contain_text(NUMBER)
     expect(page.get_by_text("No version in effect").first).to_be_visible()

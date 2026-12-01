@@ -80,6 +80,10 @@ OPEN_VERSION = (
     "This document already has a version on its way. Withdraw it, or let it take effect, before "
     "adding another."
 )
+SCHEDULED_VERSION = (
+    "Version {label} of this document takes effect on {day}: add another version or retire the "
+    "document from that day on."
+)
 NOT_FOUND = "No such version of this document."
 
 
@@ -228,6 +232,13 @@ def open_version(document, today=None):
     )
 
 
+def waiting_message(version):
+    """Why nothing new can start while `version` is on its way."""
+    if version.effective_from is not None:
+        return SCHEDULED_VERSION.format(label=version.label, day=version.effective_from.isoformat())
+    return OPEN_VERSION
+
+
 def unretired_version(document):
     """The version in effect or due to take effect that has no retirement date yet (at most one,
     constraint document_one_unretired_version)."""
@@ -332,7 +343,10 @@ def retire_document(*, actor, document, retired_on, reason, expected_revision):
         raise ValidationError("This document is already retired.")
     check_day(retired_on, "retired_on", today)
     reason = _text(reason, "reason", "A reason", TEXT_LIMIT)
-    if open_version(document, today) is not None:
+    on_way = open_version(document, today)
+    if on_way is not None:
+        if on_way.effective_from is not None:
+            raise ValidationError(waiting_message(on_way))
         raise ValidationError(
             "This document has a version on its way. Withdraw it, or let it take effect, before "
             "retiring the document."
@@ -374,8 +388,9 @@ def add_version(*, actor, document, label, change_summary, upload, expected_revi
     today = timezone.localdate()
     if document.retired_on is not None:
         raise ValidationError(RETIRED)
-    if open_version(document, today) is not None:
-        raise ValidationError(OPEN_VERSION)
+    on_way = open_version(document, today)
+    if on_way is not None:
+        raise ValidationError(waiting_message(on_way))
     label = clean_label(label)
     change_summary = _text(change_summary, "change_summary", "A change summary", TEXT_LIMIT)
     if not isinstance(upload, Inspected):

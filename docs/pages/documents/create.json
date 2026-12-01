@@ -1,0 +1,94 @@
+{
+  "id": "documents-create",
+  "routes": [
+    "documents:create"
+  ],
+  "title": "New document",
+  "purpose": "Add a controlled document under the laboratory's own number, with its title, type and owner team, before uploading its first version.",
+  "summary": "Add a procedure, policy, form or external document under the number your laboratory gives it. Only supervisors and the admin role add documents.",
+  "tasks": [
+    {
+      "title": "Add a document",
+      "steps": [
+        "Enter the [[Number]] and the [[Title]], then choose the [[Type]] and the [[Owner team]].",
+        "Select [[Create document]]. The document's page opens: select [[Upload a version]] there to upload its first version."
+      ]
+    },
+    {
+      "title": "Choose the right type",
+      "steps": [
+        "Choose Procedure, Policy, Form or External document in [[Type]]. Its versions are approved by holders of the matching permission, such as Can approve procedures."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "The number and the type cannot be changed later. Check them before you add the document.",
+    "Numbers are unique whatever the letter case: SOP-CHEM-012 and sop-chem-012 are the same number.",
+    "A new document has no version in effect until a version is uploaded, approved and given an effective date.",
+    "Who approves each type is not set here: a superuser gives the approval permissions in the admin console."
+  ],
+  "sections": [
+    {
+      "title": "Access",
+      "paragraphs": [
+        "Only supervisors and the admin role may open this form; other staff roles are refused, and so is a save from anyone who no longer has the role when it arrives. It opens from New document on Controlled documents, as a dialog or a full page. While the optional controlled documents module is off it answers Not found."
+      ]
+    },
+    {
+      "title": "Fields and actions",
+      "items": [
+        {
+          "label": "Number",
+          "description": "Required. The laboratory's own number, such as SOP-CHEM-012: up to 40 letters, digits, spaces, dots, hyphens and underscores, starting and ending with a letter or digit. Spaces in a row are kept as one. It must differ from every other document's number, ignoring letter case, retired documents included. It cannot be changed later."
+        },
+        {
+          "label": "Title",
+          "description": "Required, up to 200 characters. A supervisor can change it later with Edit details."
+        },
+        {
+          "label": "Type",
+          "description": "Required: Procedure, Policy, Form or External document. Who may approve its versions depends on the type (Can approve procedures, Can approve policies, Can approve forms or Can approve external documents). It cannot be changed later."
+        },
+        {
+          "label": "Owner team",
+          "description": "Required. One of the active teams: the team responsible for the document's content. A supervisor can change it later."
+        },
+        {
+          "label": "Create document",
+          "description": "Adds the document, confirms Document added. Upload its first version next. and opens its page. The document's history records Document added with you and the time."
+        },
+        {
+          "label": "Cancel",
+          "description": "Returns to Controlled documents without adding anything."
+        }
+      ]
+    },
+    {
+      "title": "Rules",
+      "items": [
+        {
+          "label": "Another document has this number.",
+          "description": "The number is already used by another document, in any letter case. This is also the answer when two people add the same number at the same moment."
+        },
+        {
+          "label": "Choose an active team.",
+          "description": "The team chosen was deactivated after the form was opened. Choose another."
+        },
+        {
+          "label": "Supervisors manage controlled documents.",
+          "description": "Your supervisor role was removed after the form was opened. Nothing is added."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "documents/urls.py",
+    "documents/views.py",
+    "documents/forms.py",
+    "documents/services.py",
+    "documents/models.py",
+    "documents/templates/documents/document_form.html",
+    "documents/tests/test_flow.py",
+    "core/form_surfaces.py"
+  ]
+}

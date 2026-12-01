@@ -1,0 +1,100 @@
+{
+  "id": "documents-retire",
+  "routes": [
+    "documents:retire"
+  ],
+  "title": "Retire document",
+  "purpose": "Retire a controlled document from a chosen day, with a reason, so that it has no version in effect from then on.",
+  "summary": "Stop using a document from a day you choose, today or later, with a reason. Its version in effect is retired that day. Only supervisors and the admin role retire documents.",
+  "tasks": [
+    {
+      "title": "Retire the document",
+      "steps": [
+        "Choose the first day it is no longer used in [[Retire from]].",
+        "Explain why in [[Reason]] and select [[Retire document]]."
+      ]
+    },
+    {
+      "title": "Retire a document that has a version on its way",
+      "steps": [
+        "On the document's page, withdraw that version with [[Withdraw version]], or wait until it takes effect.",
+        "Then open [[More]], select [[Retire document]] and retire it."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Retirement is set once. The day and the reason cannot be changed afterwards, and the document takes no new version.",
+    "Until the day comes, the version in effect stays in use and the document's page says it is retiring.",
+    "A version approved for a later day cannot be withdrawn. Retire the document once that version has taken effect.",
+    "The document and its versions stay on record. Every staff role still finds the document with Show Retired on Controlled documents."
+  ],
+  "sections": [
+    {
+      "title": "Access",
+      "paragraphs": [
+        "Only supervisors and the admin role may open this form; other staff roles are refused. It opens from More, Retire document, on the document's page, as a dialog or a full page. It is offered only while the document is not retired and has no version on its way; opened otherwise, it returns to the document with the reason. While the optional controlled documents module is off it answers Not found."
+      ]
+    },
+    {
+      "title": "Fields and actions",
+      "items": [
+        {
+          "label": "Document, Type and Version in effect",
+          "description": "The document, its type and, when there is one, the version in effect with the day it took effect: the version this retirement ends."
+        },
+        {
+          "label": "Retire from",
+          "description": "Required; today by default. Today or a later day, at most 366 days ahead, by the laboratory's time zone. From that day the document has no version in effect."
+        },
+        {
+          "label": "Reason",
+          "description": "Required, up to 2,000 characters. Why the document is no longer used. Shown as Why retired on the document's page and kept in its history."
+        },
+        {
+          "label": "Retire document",
+          "description": "Retires the document from the day chosen, together with its version in effect, confirms Document retired from the day you chose. and returns to the document. The history records Document retired with the day, you and the reason."
+        },
+        {
+          "label": "Cancel",
+          "description": "Returns to the document without retiring it."
+        }
+      ]
+    },
+    {
+      "title": "Rules",
+      "items": [
+        {
+          "label": "This document has a version on its way.",
+          "description": "A draft, a version in review, an approved version without an effective date or one approved for a later day blocks retirement. Withdraw it, or let it take effect, before retiring the document."
+        },
+        {
+          "label": "This document is already retired.",
+          "description": "Its retirement was set earlier, possibly by someone else after you opened the form. It cannot be set again or changed."
+        },
+        {
+          "label": "Choose today or a later day. / Choose a day at most 366 days from today.",
+          "description": "The day is in the past or more than 366 days ahead."
+        },
+        {
+          "label": "Stale form",
+          "description": "If the document or one of its versions changed after you opened this form, it is refused with This document changed after you opened this page, nothing is saved and your input is kept. Read the document as it now stands, then try again."
+        },
+        {
+          "label": "On the day",
+          "description": "Nothing has to run: from the day chosen the document shows as Retired and its last version as Retired, worked out from the dates."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "documents/urls.py",
+    "documents/views.py",
+    "documents/forms.py",
+    "documents/services.py",
+    "documents/models.py",
+    "documents/migrations/0001_initial.py",
+    "documents/templates/documents/document_form.html",
+    "documents/templates/documents/document_detail.html",
+    "documents/tests/test_flow.py"
+  ]
+}

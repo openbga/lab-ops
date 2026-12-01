@@ -183,18 +183,71 @@ A summary page counts records by month raised, source and area. As on every list
 typed in a list's search box go into the page's address, so a search can be bookmarked; the
 application's request log records the page only, without its search.
 
+### Controlled documents
+
+The controlled documents module keeps the laboratory's procedures, policies, forms and external
+documents, such as a manufacturer's manual. Each has the number the laboratory gives it, such as
+`SOP-CHEM-012`, a title, a type and an owner team. Its content is a file: each version is one
+uploaded file, with its label as the document names it (3, 2.1) and a summary of what changed. The
+file is checked like a ticket's attachments. A version's file, label and summary never change after
+upload, and neither do a document's number and type.
+
+Supervisors, the admin role included, add documents, change their title and owner team, upload
+versions and take each version through its steps. Approving needs one of four explicit grants, one
+for each type: Can approve procedures, Can approve policies, Can approve forms and Can approve
+external documents. Who must approve each type is the laboratory's decision. It names its approvers
+by giving these grants, and the application does not require the approver to differ from the person
+who uploaded or sent the version.
+
+| Status | What happens |
+| --- | --- |
+| Draft | Uploaded by a supervisor, who sends it for approval or withdraws it. |
+| In review | Sent for approval. An approver of the type approves it, or an approver or a supervisor withdraws it. |
+| Approved | Signed by the approver. A supervisor sets the day it takes effect, today or up to 366 days ahead, or withdraws it. |
+| Effective | Its effective date has come. The version in effect before it was retired that day. |
+| Retired | Replaced by a later version, or its document was retired. |
+| Withdrawn | Will not be used, with a reason. It is kept and never changes. |
+
+A document has one version on its way at a time: a draft, one in review, one approved without a
+date or one approved for a later day. Once a version has an effective date it cannot be withdrawn.
+Statuses follow from the recorded dates, in the laboratory's time zone, so nothing has to run on the
+day.
+
+The approver reads the file and the form shows what the signature covers: the document's number,
+title and type, the version's label and change summary, and the file's SHA-256 checksum, size and
+type. They sign by entering their password again. The sign-off keeps the signer's name, username and
+roles as they stood, the meaning Approved, the time, exactly what was signed and its checksum. It
+cannot be changed or taken back. Signing is refused when the document changed after the form was
+opened. The document's page shows each approval with its signer and time, and marks one whose
+stored record no longer matches what was signed. The sign-off record also has the meanings Reviewed
+and Acknowledged, which nothing uses yet.
+
+A supervisor retires a document from a day, today or up to 366 days ahead, with a reason, once no
+version is on its way. Its version in effect is retired that day, and it takes no new version.
+Nothing in the module is deleted. The document's history keeps every change with who made it and
+when, and the reason for a withdrawal or a retirement.
+
+Every staff role reads the list of documents and, on each document, the version in effect with its
+approval, and downloads its file. Drafts, versions in review, withdrawn and retired versions, the
+list of every version and the history are shown only to supervisors and to the approvers of the
+document's type. The list opens on current documents and filters by type and owner team, by
+documents with a version in review, and by retired documents. The application sends no notice
+about documents. A document's page and the approval form show the laboratory director named on the
+laboratory profile, for reference (Security settings and contacts, below).
+
 ## Roles and capabilities
 
 | Account or grant | Access |
 | --- | --- |
 | Any staff role | Read and work authorized tickets. Log contact, assign tickets, manage non-person links, fill form details and save personal views. |
 | Client services or account manager | Maintain client organizations, sites, contacts and portal access. Import organization data. |
-| Supervisor | Read restricted tickets across teams, review eligible complaints, withdraw replies or files, read a ticket's audit history and who opened it, share saved views and manage team membership. Choose the owner of a nonconformance, close one they do not own and reopen one. |
-| Administrator role | All operational roles plus laboratory settings, security and privacy contacts, the Security settings page, optional modules, teams, taxonomy, forms, catalogs, external systems, business calendars, targets and scheduled jobs. |
+| Supervisor | Read restricted tickets across teams, review eligible complaints, withdraw replies or files, read a ticket's audit history and who opened it, share saved views and manage team membership. Choose the owner of a nonconformance, close one they do not own and reopen one. Manage controlled documents: add them, upload versions, send them for approval, set the day each takes effect, withdraw versions and retire documents. |
+| Administrator role | All operational roles plus laboratory settings, security and privacy contacts, the laboratory director, the Security settings page, optional modules, teams, taxonomy, forms, catalogs, external systems, business calendars, targets and scheduled jobs. |
 | Superuser | Manage identities and explicit grants through the admin console, including an optional last day for a capability given directly to an account. The staff workspace still requires a role. |
 | Can view patient information | An explicit grant to a staff account or group. It permits protected person-link actions and protected form-field actions on authorized records. |
 | Can use emergency access | An explicit grant to a staff account or group, effective with a laboratory role. Nobody holds it until a superuser gives it. After giving a reason, its holder can, for 60 minutes, open one restricted ticket they cannot otherwise open, to read it without changing it, and, without Can view patient information, reveal the patient-marked answers and person-level key of one ticket they may open (Emergency access, below). |
 | Can review access and audit records | An explicit grant to a staff account or group, effective with a laboratory role. It opens the Audit review workspace: every change event, access record and account's sign-in history, filtered and exported, and counts of them by person over a period, with each use recorded. Its holders also record and sign reviews of these records, add notes to them and set how often reviews are due. They also open Access review: every account with what it holds and who gave it, and the accounts unused for a period they set; and they record and sign access reviews there, deciding to keep or remove each grant the accounts hold, and review each use of emergency access. |
+| Can approve procedures, Can approve policies, Can approve forms, Can approve external documents | Explicit grants to a staff account or group, one for each type of controlled document, effective with a laboratory role. Nobody holds them until a superuser gives them. Their holders approve a version of a document of that type that is in review, signing with their password, or withdraw it instead, and read every version of those documents and their history. |
 | Client account | Raise, read and reply to tickets within its portal scope. |
 
 ## Client portal rules
@@ -265,6 +318,12 @@ profile. An administrator records, changes or clears a contact with a reason, an
 kept in the profile's history with the details before and after. The application designates no
 one and checks nothing against a contact. Email notices about a person's sign-in factors name the
 security contact as whom to contact.
+
+The profile also names the laboratory director, in a panel of its own, with the same details. An
+administrator records, changes or clears it the same way, with a reason. It is not listed on
+Security settings, neither among the contacts nor in that page's history. Naming a director gives
+no account any right: controlled documents show the name beside approvals for reference, and the
+application checks nothing against it.
 
 The Security settings page, for administrators, lists what protects sign-in, sessions and patient
 information in the running deployment and who sets each item: this release's code, the
@@ -702,6 +761,18 @@ and [42 CFR §493.1291(k), Test report](https://www.ecfr.gov/current/title-42/pa
 read November 17, 2026. Laboratories accredited to ISO 15189 or ISO/IEC 17025 will find the
 corresponding elements in their clauses on nonconforming work and corrective action. No source
 names who closes a record. Closing by someone other than the owner is this product's choice.
+
+Controlled documents record who approved which version, when and with what meaning, and keep every
+version. The CLIA rules ask that the laboratory director approve procedures before they are used
+([42 CFR §493.1251(d)](https://www.ecfr.gov/current/title-42/part-493/section-493.1251)), and the
+surveyors' guidance says the director cannot delegate that approval and that an annual review is
+not required ([CMS State Operations Manual, Appendix C](https://www.cms.gov/regulations-and-guidance/guidance/manuals/downloads/som107ap_c_lab.pdf),
+D5409). ISO/IEC 17025:2017 §8.3 and ISO 15189:2022 §8.3 describe the control of documents, and,
+where Part 11 applies, [21 CFR §11.50 and §11.70](https://www.ecfr.gov/current/title-21/part-11)
+describe what a signed record shows and how a signature stays linked to it. These were read on the
+dates the [roadmap's sources](roadmap.md#sources) give. The application lets the laboratory name the
+approvers of each type of document; who must approve, and whether its records meet a rule that
+applies to it, remain the laboratory's decisions.
 
 For a US deployment that handles protected health information, assess the role of the hosting,
 backup and other service providers and which business associate agreements are needed.

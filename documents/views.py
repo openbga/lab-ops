@@ -356,11 +356,11 @@ def _manager_or_403(user):
 
 
 def _apply(request, form, apply, success, back):
-    """Run `apply` with the form's data; on success redirect to `back` with `success`. A refusal
-    is added to the form; a service refusing the reader as staff answers 403, the module switched
-    off 404."""
+    """Run `apply` with the form's data; on success redirect to `back` with `success` (a message,
+    or a callable that makes one from what `apply` returned). A refusal is added to the form; a
+    service refusing the reader as staff answers 403, the module switched off 404."""
     try:
-        apply(form.cleaned_data)
+        result = apply(form.cleaned_data)
     except ValidationError as exc:
         _errors(form, exc)
         return None
@@ -371,7 +371,11 @@ def _apply(request, form, apply, success, back):
             raise
         form.add_error(None, str(exc))
         return None
-    messages.success(request, success)
+    message = success(result) if callable(success) else success
+    if message:
+        messages.success(request, message)
+    else:
+        messages.info(request, "No changes to save.")
     return redirect(back)
 
 
@@ -407,7 +411,7 @@ def document_create(request):
         {
             "page_title": title,
             "form": form,
-            "submit_label": "Add document",
+            "submit_label": "Create document",
             "cancel_url": reverse("documents:list"),
             "crumbs": [(LIST_TITLE, reverse("documents:list")), (title, None)],
         },
@@ -499,7 +503,7 @@ def document_edit(request, pk):
             owner_team=data["owner_team"],
             expected_revision=data["expected_revision"],
         ),
-        success="Details saved.",
+        success=lambda result: "Details saved." if result[1] else "",
         available=lambda d: "",
     )
 
@@ -508,8 +512,9 @@ def _no_new_version(document):
     today = timezone.localdate()
     if document.retired_on is not None:
         return services.RETIRED
-    if services.open_version(document, today) is not None:
-        return services.OPEN_VERSION
+    on_way = services.open_version(document, today)
+    if on_way is not None:
+        return services.waiting_message(on_way)
     return ""
 
 
@@ -557,7 +562,10 @@ def document_retire(request, pk):
     def available(document):
         if document.retired_on is not None:
             return "This document is already retired."
-        if services.open_version(document) is not None:
+        on_way = services.open_version(document)
+        if on_way is not None:
+            if on_way.effective_from is not None:
+                return services.waiting_message(on_way)
             return (
                 "This document has a version on its way. Withdraw it, or let it take effect, "
                 "before retiring the document."

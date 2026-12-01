@@ -3,9 +3,9 @@
   "routes": [
     "lab-contact-edit"
   ],
-  "title": "Edit security contact / Edit privacy contact",
-  "purpose": "Record, change or clear the laboratory's security contact or privacy contact, with a reason.",
-  "summary": "Record who staff turn to about security or about the privacy of patient information, or change or clear it, with a reason. Only the admin role can do this.",
+  "title": "Edit security contact / Edit privacy contact / Edit laboratory director",
+  "purpose": "Record, change or clear the laboratory's security contact, its privacy contact or its laboratory director, with a reason.",
+  "summary": "Record who staff turn to about security or about the privacy of patient information, or name the laboratory director, and change or clear it, with a reason. Only the admin role can do this.",
   "tasks": [
     {
       "title": "Record or change the contact",
@@ -25,13 +25,14 @@
     "Name or office is needed whenever any other detail is filled in.",
     "Your reason is kept with the change in the laboratory profile's history and on Security settings.",
     "If someone saved this contact after you opened the form, your change is refused and what you typed stays. Reload and compare before saving again.",
-    "Client portal accounts do not see these contacts."
+    "Client portal accounts do not see these contacts or the laboratory director.",
+    "Naming the laboratory director gives no one any right. Controlled documents show the name beside approvals, for reference only."
   ],
   "sections": [
     {
       "title": "Access",
       "paragraphs": [
-        "Only the admin role may open this form; anyone else is refused. It opens from the contact's name on the laboratory profile or on Security settings, as a dialog or a full page, and returns to the page it was opened from. The title names the contact: Edit security contact or Edit privacy contact. An unknown contact answers Not found. When the laboratory is not set up yet, the form shows No laboratory configured and saves nothing."
+        "Only the admin role may open this form; anyone else is refused. It opens from the contact's name on the laboratory profile or on Security settings, as a dialog or a full page, and returns to the page it was opened from; the laboratory director opens from its own panel on the laboratory profile. The title names the contact: Edit security contact, Edit privacy contact or Edit laboratory director. An unknown contact answers Not found. When the laboratory is not set up yet, the form shows No laboratory configured and saves nothing."
       ]
     },
     {
@@ -59,7 +60,7 @@
         },
         {
           "label": "Save changes",
-          "description": "Saves the contact, confirms Security contact saved. or Privacy contact saved. and returns to the page the form was opened from. When nothing differs from the contact as it stands it shows No changes to save. and records nothing. Extra spaces inside and around each value are removed."
+          "description": "Saves the contact, confirms Security contact saved., Privacy contact saved. or Laboratory director saved. and returns to the page the form was opened from. When nothing differs from the contact as it stands it shows No changes to save. and records nothing. Extra spaces inside and around each value are removed."
         },
         {
           "label": "Cancel",
@@ -76,7 +77,7 @@
         },
         {
           "label": "History",
-          "description": "Each change records the values before and after, the reason, the time and the administrator, as Lab contact changed with the contact's name in the laboratory profile's history and on Security settings."
+          "description": "Each change records the values before and after, the reason, the time and the administrator, as Lab contact changed with the contact's name in the laboratory profile's history and on Security settings. A change to the laboratory director is listed there too."
         }
       ]
     }
@@ -89,6 +90,8 @@
     "core/models.py",
     "templates/core/lab_contact_form.html",
     "templates/core/_contacts_panel.html",
-    "tests/test_security_settings_pages.py"
+    "tests/test_security_settings_pages.py",
+    "templates/core/lab_profile.html",
+    "core/security_settings_views.py"
   ]
 }

@@ -1,0 +1,105 @@
+{
+  "id": "documents-version-add",
+  "routes": [
+    "documents:version-add"
+  ],
+  "title": "Upload a version",
+  "purpose": "Upload a new version of a controlled document as a draft: one file, its version label and a change summary.",
+  "summary": "Upload the file of a new version with its label and what changed. It stays a draft until you send it for approval. Only supervisors and the admin role upload versions.",
+  "tasks": [
+    {
+      "title": "Upload a new version",
+      "steps": [
+        "Choose the file in [[File]].",
+        "Check [[Version]], which suggests the next number, and describe what changed in [[Change summary]].",
+        "Select [[Upload version]]. When the draft is ready, send it for approval from the document's page."
+      ]
+    },
+    {
+      "title": "Upload the first version",
+      "steps": [
+        "Choose the file, keep 1 in [[Version]] or give the document's own, write First issue in [[Change summary]] and select [[Upload version]]."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "The file, label and summary cannot be changed after upload. To correct one, withdraw the draft and upload again.",
+    "Upload one file, as it will be used. A PDF is easiest to read on a phone.",
+    "A document has one version on its way at a time. Withdraw it, or let it take effect, before uploading another.",
+    "After any error, choose the file again: the browser does not keep it."
+  ],
+  "sections": [
+    {
+      "title": "Access",
+      "paragraphs": [
+        "Only supervisors and the admin role may open this form; other staff roles are refused. It opens from Upload a version on the document's page, as a dialog or a full page. It is offered only while the document is not retired and has no version on its way; opened otherwise, it returns to the document with the reason. While the optional controlled documents module is off it answers Not found."
+      ]
+    },
+    {
+      "title": "Fields and actions",
+      "items": [
+        {
+          "label": "Document and Version in effect",
+          "description": "The document, and the version in effect with the day it took effect, or None yet."
+        },
+        {
+          "label": "File",
+          "description": "Required: exactly one file (Choose one file.). PDF, PNG, JPEG, GIF, WebP, TIFF, text, CSV, Word (.docx) or Excel (.xlsx), up to 10 MB unless the deployment sets another limit. The file is checked by its content, and refused when it is empty, too large or not what its name says. Files are not scanned for viruses. Readers see the file's own name; it downloads under a name made from the document's number."
+        },
+        {
+          "label": "Version",
+          "description": "Required. The label the document itself gives this version, such as 3 or 2.1: up to 20 letters, digits, spaces, dots, hyphens and underscores, starting and ending with a letter or digit. It suggests one more than the number of versions not withdrawn. It must differ, ignoring letter case, from the label of every other version of this document that was not withdrawn."
+        },
+        {
+          "label": "Change summary",
+          "description": "Required, up to 2,000 characters. What changed from the version before, or First issue. Approvers sign it with the file."
+        },
+        {
+          "label": "Upload version",
+          "description": "Stores the file and its facts as a draft, confirms Version uploaded as a draft. Send it for approval when it is ready. and returns to the document. The history records Version uploaded with the label."
+        },
+        {
+          "label": "Cancel",
+          "description": "Returns to the document without uploading."
+        }
+      ]
+    },
+    {
+      "title": "Rules",
+      "items": [
+        {
+          "label": "This document already has a version on its way.",
+          "description": "A draft, a version in review, an approved version without an effective date or one approved for a later day exists. Withdraw it, or let it take effect, before adding another."
+        },
+        {
+          "label": "This document is retired: it takes no new version.",
+          "description": "A retirement day is set, even one still to come."
+        },
+        {
+          "label": "Another version of this document has this label.",
+          "description": "The label is used by a version that was not withdrawn, in any letter case. A withdrawn version's label can be used again."
+        },
+        {
+          "label": "Stale form",
+          "description": "If the document or one of its versions changed after you opened this form, the upload is refused with This document changed after you opened this page and nothing is stored. Your label and summary are kept; choose the file again."
+        },
+        {
+          "label": "Kept as uploaded",
+          "description": "The database refuses any change to a version's file, label, change summary or uploader, and any deletion. A file that has to change is a new version."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "documents/urls.py",
+    "documents/views.py",
+    "documents/forms.py",
+    "documents/services.py",
+    "documents/models.py",
+    "documents/migrations/0001_initial.py",
+    "documents/templates/documents/version_form.html",
+    "attachments/forms.py",
+    "attachments/inspection.py",
+    "attachments/limits.py"
+  ]
+}
