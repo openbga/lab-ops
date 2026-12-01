@@ -67,7 +67,7 @@ def close_refusal(user, nc, open_actions):
     """Why `user` may not close `nc` now, or "" when they may. `open_actions` is the number of
     its actions still open, counted from the same reading as `nc`."""
     if nc.status == Status.CLOSED:
-        return "This nonconformance is closed."
+        return CLOSED
     if not is_supervisor(user):
         return "A supervisor closes a nonconformance."
     if nc.owner_id is None:

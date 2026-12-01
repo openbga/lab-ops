@@ -338,11 +338,11 @@
       "items": [
         {
           "label": "Stale forms",
-          "description": "Every form carries the version of the record as it stood when the form was opened. A change to the record, its actions, its linked tickets or its files advances that version. Saving after someone else changed the record since the form was opened is refused with your input kept: This nonconformance changed after you opened it. Reload it and review the latest details. That holds even if the change means you can no longer make it, such as a new owner."
+          "description": "Every form carries the version of the record as it stood when the form was opened (typing kept across a time-limit sign-out keeps the version it was typed against). A change to the record, its actions, its linked tickets or its files advances that version. Saving after someone else changed the record since the form was opened is refused with your input kept: This nonconformance changed after you opened it. Reload it and review the latest details. That holds even if the change means you can no longer make it, such as a new owner."
         },
         {
           "label": "Closed record",
-          "description": "Forms that change a closed record are refused with: This nonconformance is closed. A supervisor can reopen it. The one change a closed record still takes is a supervisor withdrawing a file, which is kept in its history."
+          "description": "Forms that change a closed record are refused and say it is closed. A supervisor can reopen it. The one change a closed record still takes is a supervisor withdrawing a file, which is kept in its history."
         },
         {
           "label": "Patient data",

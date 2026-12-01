@@ -1,9 +1,9 @@
 {% extends "base.html" %}
 {% load attachment_files ui nonconformance desk %}
 {% comment %}
-One nonconformance (docs/ui-standards.md section 6). Everything here comes from one reading of the
-record (nonconformance.views.nonconformance_detail); its related rows are read after it, so a form
-opened from this page posts a revision no newer than what the page shows. Context: nc, actions
+One nonconformance (docs/ui-standards.md section 6). Everything here comes from one reading
+(nonconformance.views.nonconformance_detail: the record, its related rows, its history and the
+reader's account); each form opened from this page takes the record's revision when the form opens. Context: nc, actions
 (each with can_change: the owner or a supervisor on an open action of an open record, and
 can_finish: also its assignee), open_count, overdue_count, overdue_label ("2 overdue actions";
 "" when none or closed), today, links (linked tickets the reader

@@ -63,7 +63,7 @@
       ],
       "items": [
         {
-          "label": "This nonconformance is closed.",
+          "label": "This nonconformance is closed. A supervisor can reopen it.",
           "description": "It is already closed."
         },
         {
