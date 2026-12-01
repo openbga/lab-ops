@@ -360,19 +360,24 @@ desk every day, so they come last.
   with a title, what happened, a source, a proposed severity, an area, a reference to its own record
   (record type, identifier and address) and the name of the person who raised it there, as text; the
   record arrives Open for a supervisor to choose its owner, like one raised by staff, and shows
-  which system and record it came from. With the scope to read, the system reads back, for records
-  it opened or that carry its reference, the number, status, whether reported results were affected,
-  the CAPAs linked with their numbers and statuses, the closing date and the effectiveness result,
-  and never the record's other text, its people, files or tickets. With the scope to link, it adds a
-  reference to another of its records, such as an impact assessment, which the CAPAs linked to that
+  which system and record it came from; the answer gives its number, status and the address of its
+  page in Lab Ops. With the scope to read, the system reads back, for records it opened or that
+  carry its reference, the number, status, whether reported results were affected, the CAPAs linked
+  with their numbers and statuses, the closing date, the effectiveness result and the address of the
+  record's page, which staff of the calling product follow after signing in to Lab Ops, and never
+  the record's other text, its people, files or tickets. With the scope to link, it adds a reference
+  to another of its records, such as an impact assessment, which the CAPAs linked to that
   nonconformance show. Each call that changes something carries an idempotency key: the same key
   with the same body returns the first answer, and the same key with another body is refused. Each
   such call writes a change event naming the system, the token by its identifier (never its secret),
   the key and the request identifier; each read writes an access record, append-only, with the
   token, the scope, the record and the result, never what was returned; both are listed in the audit
   review workspace. Calls are limited per token and in size. With the nonconformance module off, its
-  calls answer as not found and keep nothing. A field the API does not list, a person-level link and
-  a patient-marked value are refused.
+  calls answer as not found and keep nothing. Any valid token can read what it may do at that
+  moment: its scopes, its expiry, and whether each module its scopes cover is switched on, so a
+  caller tells a module switched off from a wrong address or a record not found; this read is
+  recorded like the others. A field the API does not list, a person-level link and a patient-marked
+  value are refused.
 - **Basis:** 45 CFR §164.312(b) (audit controls), §164.312(d) (person or entity authentication),
   §164.502(b) and §164.514(d) (minimum necessary); OWASP API Security Top 10 (2023), API1 to API5
   (authorization checked for each object, each property and each function on every call;
