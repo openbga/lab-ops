@@ -98,12 +98,15 @@ def close_investigation(record):
         result="effective",
         note="The collection arrived on time.",
     )
-    capa_services.record_no_capa(
-        actor=supervisor,
-        nc=record,
-        expected_revision=record.revision,
-        note="No CAPA needed: synthetic example.",
-    )
+    # Closing needs a CAPA decision that fits the links. The seeded record already records that
+    # a CAPA is needed (a CAPA was started from it); any other record records that none is.
+    if services.capa_decision_of(record) is None:
+        capa_services.record_no_capa(
+            actor=supervisor,
+            nc=record,
+            expected_revision=record.revision,
+            note="No CAPA needed: synthetic example.",
+        )
     record.refresh_from_db()
     services.close(
         actor=supervisor, nc=record, expected_revision=record.revision, note="Completed."
