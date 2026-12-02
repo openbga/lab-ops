@@ -1265,7 +1265,8 @@ def test_repeated_document_seed_and_reset_reproduce_the_five_examples(document_d
             for doc in Document.objects.all()
         } == expected
         assert VersionFile.objects.count() == Version.objects.count() == 7
-        signs = list(SignOff.objects.all())
+        # The documents' sign-offs (the seed also signs a CAPA plan's approval).
+        signs = list(SignOff.objects.filter(record_type="documents.version"))
         assert len(signs) == 5 and all(signoffs.intact(s) for s in signs)
         holder = User.objects.get(username="demo_technical")
         assert services.approvable_types(holder) == {
