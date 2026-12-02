@@ -48,11 +48,13 @@ from desk.models import NUMBER_PREFIX as TICKET_PREFIX
 from desk.models import ComplaintReview
 from desk.permissions import is_supervisor
 from desk.selectors import staff_requests
+from links.identifiers import url_on_system_host
 
 from . import selectors, services
 from .forms import (
     NO_PATIENT_DATA,
     NO_PATIENT_FILES,
+    NO_PERSON_LINKS,
     SHOW_CLOSED,
     SHOW_MINE,
     SHOW_OPEN,
@@ -66,23 +68,29 @@ from .forms import (
     FinishActionForm,
     ImpactForm,
     InvestigationForm,
+    LinkRecordForm,
     LinkTicketForm,
     NonconformanceCreateForm,
     NonconformanceFilter,
     OpenFromComplaintForm,
     OwnerForm,
     ReasonForm,
+    RelationForm,
     StatusForm,
     WithdrawFileForm,
 )
 from .models import (
     CLOSABLE_RESULTS,
+    NUMBER_PREFIX,
     ActionStatus,
     ClientNotice,
     CorrectiveAction,
     Effectiveness,
+    ExternalLink,
     FileDownload,
     Impact,
+    LinkRole,
+    Nonconformance,
     RecordFile,
     Severity,
     Source,
@@ -386,6 +394,8 @@ NC_COLUMNS = {
 
 def _nc_refine(user):
     def refine(queryset, cleaned):
+        # The search also finds a record by a linked record's identifier (selectors.matching).
+        queryset = selectors.matching(queryset, cleaned.get("q"))
         show = cleaned.get("show") or SHOW_OPEN
         if show == SHOW_OPEN:
             return selectors.active(queryset)
@@ -415,13 +425,13 @@ def nonconformance_list(request):
         columns=NC_COLUMNS,
         default_sort="-raised_at",
         form_class=NonconformanceFilter,
-        search_fields=("number", "title", "area"),
+        search_fields=(),  # in refine: number, title, area or a linked record's identifier
         filter_fields={"status": "status", "severity": "severity", "source": "source"},
         template="nonconformance/nonconformance_list.html",
         title=LIST_TITLE,
         inline=("show", "status", "severity"),
         more=("source",),
-        placeholder="Number, title or area",
+        placeholder="Number, title, area or linked record",
         refine=_nc_refine(user),
     )
 
@@ -486,6 +496,10 @@ HISTORY_TITLES = {
     "nonconformance.ticket_unlinked": "Linked ticket removed",
     "nonconformance.file_added": "File added",
     "nonconformance.file_withdrawn": "File withdrawn",
+    "nonconformance.record_linked": "Record linked",
+    "nonconformance.record_unlinked": "Linked record removed",
+    "nonconformance.relation_added": "Nonconformance linked",
+    "nonconformance.relation_removed": "Linked nonconformance removed",
     "corrective_action.added": "Action added",
     "corrective_action.updated": "Action edited",
     "corrective_action.done": "Action marked done",
@@ -513,6 +527,19 @@ def _coded(names, value):
 
 TICKET_EVENTS = ("nonconformance.ticket_linked", "nonconformance.ticket_unlinked")
 FILE_EVENTS = ("nonconformance.file_added", "nonconformance.file_withdrawn")
+RECORD_EVENTS = ("nonconformance.record_linked", "nonconformance.record_unlinked")
+RELATION_EVENTS = ("nonconformance.relation_added", "nonconformance.relation_removed")
+ROLE_LABELS = dict(LinkRole.choices)
+
+
+def _relation_detail(nc, values, numbers):
+    """How a link between two nonconformances reads on `nc`'s page: "Recurrence of NC-000001",
+    "Recurred in NC-000007" or "Related to NC-000003"."""
+    earlier, later = values.get("earlier_id"), values.get("later_id")
+    other = numbers.get(earlier if later == nc.pk else later, "")
+    if values.get("kind") != "recurrence":
+        return f"Related to {other}"
+    return f"Recurrence of {other}" if later == nc.pk else f"Recurred in {other}"
 
 
 def _history(user, nc, actions):
@@ -566,6 +593,31 @@ def _history(user, nc, actions):
             "pk", "original_name"
         )
     )
+    # A linked record is named by its link as it reads now (type and label); a linked
+    # nonconformance by its number, which never changes.
+    record_ids = {
+        (event.after or event.before or {}).get("external_link_id")
+        for event in events
+        if event.action in RECORD_EVENTS
+    }
+    records = {
+        row.pk: f"{row.link.get_record_type_display()} {row.link.display_label}"
+        for row in ExternalLink.objects.filter(
+            nonconformance=nc, pk__in=[i for i in record_ids if i]
+        ).select_related("link")
+    }
+    other_ids = {
+        values.get(key)
+        for event in events
+        if event.action in RELATION_EVENTS
+        for values in (event.after or event.before or {},)
+        for key in ("earlier_id", "later_id")
+    }
+    numbers = dict(
+        Nonconformance.objects.filter(pk__in=[i for i in other_ids if i]).values_list(
+            "pk", "number"
+        )
+    )
     items = []
     for event in events:
         before, after = event.before or {}, event.after or {}
@@ -583,6 +635,13 @@ def _history(user, nc, actions):
         detail = ""
         if event.action in FILE_EVENTS:
             detail = file_names.get((after or before).get("file_id"), "")
+        if event.action in RECORD_EVENTS:
+            values = after or before
+            detail = records.get(values.get("external_link_id"), "")
+            if role := ROLE_LABELS.get(values.get("role")):
+                detail = f"{detail} ({role})" if detail else role
+        if event.action in RELATION_EVENTS:
+            detail = _relation_detail(nc, after or before, numbers)
         if event.object_type == "nonconformance.correctiveaction":
             values = after or before
             person = people.get(values.get("assignee"), "")
@@ -631,6 +690,12 @@ def _detail_page(request, pk):
     for link in links:
         link.can_remove = work and link.request_id != nc.source_request_id
     files = list(selectors.files(nc))
+    external_links = list(selectors.external_links(nc))
+    for row in external_links:
+        row.url_on_host = bool(row.link.url) and url_on_system_host(
+            row.link.url, row.link.system.base_url
+        )
+    relations = selectors.related_records(nc)
     opened_from = (
         staff_requests(user).filter(pk=nc.source_request_id).first()
         if nc.source_request_id
@@ -655,8 +720,10 @@ def _detail_page(request, pk):
         ("details-heading", "Details"),
         ("investigation-heading", "Investigation"),
         ("impact-heading", "Impact on reported results"),
+        ("records-heading", f"Linked records ({len(external_links)})"),
         ("actions-heading", f"Actions ({len(actions)})"),
         ("tickets-heading", f"Linked tickets ({len(links)})"),
+        ("related-heading", f"Related nonconformances ({len(relations)})"),
         ("files-heading", f"Files ({len(files)})"),
         ("effectiveness-heading", "Effectiveness check"),
         ("closing-heading", "Closing"),
@@ -678,6 +745,18 @@ def _detail_page(request, pk):
             ),
             "today": today,
             "links": links,
+            "external_links": external_links,
+            "records_empty": (
+                "Link the orders, samples, reports or lots it concerns or that were reviewed."
+                if work
+                else "Its owner or a supervisor links records while it is open."
+            ),
+            "relations": relations,
+            "relations_empty": (
+                "Link a related nonconformance, or the earlier one this repeats."
+                if work
+                else "Its owner or a supervisor links other nonconformances while it is open."
+            ),
             "files": files,
             "files_empty": (
                 "Add photos, printouts, logs or reports that show what happened or what was done."
@@ -1330,6 +1409,189 @@ def ticket_unlink(request, pk, link_pk):
             if link.request_id == nc.source_request_id
             else ""
         ),
+    )
+
+
+# ------------------------------------------------------------------------------ linked records
+
+
+def _no_systems():
+    """Why no record can be linked now: "" while an external system takes new links."""
+    from links.models import ExternalSystem
+
+    if ExternalSystem.objects.filter(is_active=True).exists():
+        return ""
+    return (
+        "No external system takes new links. An administrator sets them up under External systems."
+    )
+
+
+@login_required
+@_drawn_in_reading
+def record_link(request, pk):
+    user = request.user
+    nc = _record_or_404(user, pk)
+    form = LinkRecordForm(request.POST or None, initial=_revision(nc))
+
+    def apply(data):
+        services.link_record(actor=user, nc=nc, **data)
+
+    return _form_response(
+        request,
+        nc,
+        form,
+        title="Link a record",
+        submit_label="Link record",
+        apply=apply,
+        allowed=services.can_work(user, nc),
+        refusal=WORK_REFUSAL,
+        success="Record linked.",
+        keep=_key(nc.pk, "record-link"),
+        notes=(NO_PERSON_LINKS,),
+        unavailable=_closed(nc) or _no_systems(),
+    )
+
+
+def _record_and_external(user, pk, link_pk):
+    """(record, linked record) read together in one statement, so the form's revision and the
+    record it names come from the same moment (staff only; 404 while the module is off)."""
+    records = selectors.staff_nonconformances(user)
+    external = (
+        ExternalLink.objects.filter(pk=link_pk, nonconformance_id=pk, nonconformance__in=records)
+        .select_related("nonconformance", "nonconformance__owner", "link", "link__system")
+        .first()
+    )
+    if external is None:
+        raise Http404("No such linked record.")
+    return external.nonconformance, external
+
+
+@login_required
+@_drawn_in_reading
+def record_unlink(request, pk, link_pk):
+    user = request.user
+    # What a session limit kept of this form (accounts.kept), taken first: a copy typed before the
+    # record was removed is drawn like that form's POST.
+    key = _key(pk, "record", link_pk, "remove")
+    taken = _take(request, key)
+    nc, external = _record_and_external(user, pk, link_pk)
+    drawn_before = _posted_earlier(request, nc.revision) or _typed_earlier(taken, nc.revision)
+    if external.removed_at is not None and not drawn_before:
+        raise Http404("No such linked record.")  # only a form drawn before its removal
+    form = ReasonForm(request.POST or None, initial=_revision(nc))
+
+    def apply(data):
+        if external.removed_at is not None:
+            raise ValidationError("This record is no longer linked to this nonconformance.")
+        services.unlink_record(actor=user, nc=nc, external_link=external, **data)
+
+    return _form_response(
+        request,
+        nc,
+        form,
+        title="Remove linked record",
+        submit_label="Remove record",
+        apply=apply,
+        allowed=services.can_work(user, nc),
+        refusal=WORK_REFUSAL,
+        gone="That record is no longer linked to this nonconformance.",
+        success="Linked record removed.",
+        destructive=True,
+        notes=("The link stays in the history with your reason.",),
+        extra={"external": external},
+        keep=key,
+        taken=taken,
+        unavailable=_closed(nc),
+    )
+
+
+# ------------------------------------------------------------------------------ related records
+
+NO_RECORD = "No nonconformance with that number."
+
+
+def _nc_number(raw):
+    """The nonconformance number typed (NC-000123, nc-123 or 123) in its stored form, or None."""
+    digits = (raw or "").strip().upper().removeprefix(NUMBER_PREFIX).lstrip("0")
+    number = whole_number(digits)
+    return f"{NUMBER_PREFIX}{number:06d}" if number else None
+
+
+@login_required
+@_drawn_in_reading
+def relation_add(request, pk):
+    user = request.user
+    nc = _record_or_404(user, pk)
+    form = RelationForm(request.POST or None, initial=_revision(nc))
+
+    def apply(data):
+        number = _nc_number(data["other"])
+        other = (
+            selectors.staff_nonconformances(user).filter(number=number).first() if number else None
+        )
+        if other is None:
+            raise ValidationError({"other": NO_RECORD})
+        services.add_relation(
+            actor=user,
+            nc=nc,
+            expected_revision=data["expected_revision"],
+            other=other,
+            relation=data["relation"],
+        )
+
+    return _form_response(
+        request,
+        nc,
+        form,
+        title="Link a nonconformance",
+        submit_label="Link nonconformance",
+        apply=apply,
+        allowed=services.can_work(user, nc),
+        refusal=WORK_REFUSAL,
+        success="Nonconformance linked.",
+        keep=_key(nc.pk, "relation-add"),
+        notes=("Both records list the link, and both histories record it.",),
+        unavailable=_closed(nc),
+    )
+
+
+@login_required
+@_drawn_in_reading
+def relation_remove(request, pk, relation_pk):
+    user = request.user
+    key = _key(pk, "relation", relation_pk, "remove")
+    taken = _take(request, key)
+    nc = _record_or_404(user, pk)
+    relation = selectors.related_record(nc, relation_pk)
+    if relation is None:
+        raise Http404("No such linked nonconformance.")
+    drawn_before = _posted_earlier(request, nc.revision) or _typed_earlier(taken, nc.revision)
+    if relation.removed_at is not None and not drawn_before:
+        raise Http404("No such linked nonconformance.")  # only a form drawn before its removal
+    form = ReasonForm(request.POST or None, initial=_revision(nc))
+
+    def apply(data):
+        if relation.removed_at is not None:
+            raise ValidationError("These nonconformances are no longer linked.")
+        services.remove_relation(actor=user, nc=nc, relation=relation, **data)
+
+    return _form_response(
+        request,
+        nc,
+        form,
+        title="Remove linked nonconformance",
+        submit_label="Remove link",
+        apply=apply,
+        allowed=services.can_work(user, nc),
+        refusal=WORK_REFUSAL,
+        gone="These nonconformances are no longer linked.",
+        success="Linked nonconformance removed.",
+        destructive=True,
+        notes=("Both records keep the link in their history, with your reason.",),
+        extra={"relation": relation},
+        keep=key,
+        taken=taken,
+        unavailable=_closed(nc),
     )
 
 

@@ -316,6 +316,113 @@ class TicketLink(models.Model):
         ]
 
 
+class LinkRole(models.TextChoices):
+    """What a linked record in another system is to the nonconformance."""
+
+    INVOLVED = "involved", "Involved"
+    REVIEWED = "reviewed", "Reviewed, not affected"
+    AFFECTED = "affected", "Reviewed, affected"
+    CORRECTED = "corrected", "Corrected or replacement"
+
+
+class ExternalLink(models.Model):
+    """A record in one of the laboratory's other systems (an order, sample, report, lot) that a
+    nonconformance concerns: a typed reference shared with tickets (links.ExternalRecordLink),
+    never a copy of the record. Person-level records (patient, participant, donor) are refused on
+    quality records, also by the database (migration 0003). Removing one keeps the row with who
+    removed it and why; nothing else about it changes."""
+
+    nonconformance = models.ForeignKey(
+        Nonconformance, on_delete=models.PROTECT, related_name="external_links"
+    )
+    link = models.ForeignKey(
+        "links.ExternalRecordLink", on_delete=models.PROTECT, related_name="nonconformance_links"
+    )
+    role = models.CharField(max_length=20, choices=LinkRole.choices)
+    added_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+"
+    )
+    added_at = models.DateTimeField(auto_now_add=True)
+    removed_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )
+    removed_at = models.DateTimeField(null=True, blank=True)
+    removal_reason = models.TextField(blank=True)
+
+    class Meta:
+        ordering = ["added_at", "pk"]
+        verbose_name = "linked record"
+        constraints = [
+            models.UniqueConstraint(
+                fields=["nonconformance", "link"],
+                condition=Q(removed_at__isnull=True),
+                name="nonconformance_external_link_once",
+                violation_error_message="This record is already linked.",
+            ),
+            models.CheckConstraint(
+                condition=Q(removed_at__isnull=True, removed_by__isnull=True, removal_reason="")
+                | Q(removed_at__isnull=False, removed_by__isnull=False) & ~Q(removal_reason=""),
+                name="nonconformance_external_link_removal_complete",
+            ),
+        ]
+
+    def __str__(self):
+        # Never the identifier or label: they reach admin titles and logs.
+        return f"Linked record {self.pk}"
+
+
+class RelationKind(models.TextChoices):
+    RELATED = "related", "Related"
+    RECURRENCE = "recurrence", "Recurrence"
+
+
+class Relation(models.Model):
+    """A link between two nonconformances, stored once for the pair: `earlier` is the one with the
+    lower number. Related, or a recurrence: the later record is the same problem happening again.
+    At most one current link per pair; removing one keeps the row with who removed it and why."""
+
+    earlier = models.ForeignKey(
+        Nonconformance, on_delete=models.PROTECT, related_name="later_relations"
+    )
+    later = models.ForeignKey(
+        Nonconformance, on_delete=models.PROTECT, related_name="earlier_relations"
+    )
+    kind = models.CharField(max_length=20, choices=RelationKind.choices)
+    added_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+"
+    )
+    added_at = models.DateTimeField(auto_now_add=True)
+    removed_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )
+    removed_at = models.DateTimeField(null=True, blank=True)
+    removal_reason = models.TextField(blank=True)
+
+    class Meta:
+        ordering = ["added_at", "pk"]
+        verbose_name = "related nonconformance"
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(earlier__lt=F("later")), name="nonconformance_relation_ordered"
+            ),
+            models.UniqueConstraint(
+                fields=["earlier", "later"],
+                condition=Q(removed_at__isnull=True),
+                name="nonconformance_relation_once",
+                violation_error_message="These nonconformances are already linked.",
+            ),
+            models.CheckConstraint(
+                condition=Q(removed_at__isnull=True, removed_by__isnull=True, removal_reason="")
+                | Q(removed_at__isnull=False, removed_by__isnull=False) & ~Q(removal_reason=""),
+                name="nonconformance_relation_removal_complete",
+            ),
+        ]
+        indexes = [models.Index(fields=["later", "removed_at"], name="nc_relation_later")]
+
+    def __str__(self):
+        return f"Relation {self.pk}"
+
+
 class RecordFile(models.Model):
     """A file kept on a nonconformance: a photo, a printout, a log or a report that shows what
     happened or what was done. Added by the owner or a supervisor while the record is open, with a

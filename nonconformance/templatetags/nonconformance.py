@@ -1,5 +1,6 @@
 """Display helpers for nonconformance pages: the tones of includes/status.html for a record's
-status, its severity and an action's status (the one place this module maps states to tones)."""
+status, its severity, an action's status and a linked record's role (the one place this module
+maps states to tones)."""
 
 from django import template
 
@@ -14,6 +15,12 @@ STATUS_TONES = {
 }
 SEVERITY_TONES = {"minor": "neutral", "major": "warning", "critical": "danger"}
 ACTION_TONES = {"open": "info", "done": "success", "cancelled": "neutral"}
+ROLE_TONES = {
+    "involved": "info",
+    "reviewed": "success",
+    "affected": "warning",
+    "corrected": "neutral",
+}
 
 
 @register.filter
@@ -29,3 +36,8 @@ def severity_tone(severity):
 @register.filter
 def action_tone(status):
     return ACTION_TONES.get(status, "neutral")
+
+
+@register.filter
+def record_role_tone(role):
+    return ROLE_TONES.get(role, "neutral")

@@ -108,6 +108,45 @@ def stored_file(linked, owned, lead):
 
 
 @pytest.fixture
+def linked_record(stored_file, owned, lead):
+    """A record in another system linked to it (linked records, added after the first review)."""
+    from links.models import ExternalSystem
+
+    item = services.link_record(
+        actor=lead,
+        nc=owned,
+        expected_revision=owned.revision,
+        system=ExternalSystem.objects.get(key="lis"),
+        record_type="order",
+        identifier="ORD-SYN-0042",
+        role="reviewed",
+    )
+    owned.refresh_from_db()
+    return item
+
+
+@pytest.fixture
+def related(linked_record, owned, lead):
+    """Another nonconformance linked to it as related (added after the first review)."""
+    second = services.raise_nonconformance(
+        actor=lead,
+        title="Second example label review",
+        description="Example batch.",
+        source="internal",
+        severity="minor",
+    )
+    item = services.add_relation(
+        actor=lead,
+        nc=owned,
+        expected_revision=owned.revision,
+        other=second,
+        relation="related",
+    )
+    owned.refresh_from_db()
+    return item
+
+
+@pytest.fixture
 def other(make_user):
     return make_user("elsewhere", "account_manager")
 
@@ -147,7 +186,7 @@ def login(client, request, who):
 GET_ONLY = {"file-download", "file-downloads"}
 
 
-def routes(owned, action, linked, complaint, stored_file):
+def routes(owned, action, linked, complaint, stored_file, linked_record=None, related=None):
     targets = {
         "list": ((), STAFF),
         "action-list": ((), STAFF),
@@ -162,6 +201,8 @@ def routes(owned, action, linked, complaint, stored_file):
         "file-download": ((owned.pk, stored_file.pk), STAFF),
         "file-withdraw": ((owned.pk, stored_file.pk), SUPERVISORS),
         "file-downloads": ((owned.pk,), SUPERVISORS),
+        "record-unlink": ((owned.pk, linked_record.pk), WORKERS),
+        "relation-remove": ((owned.pk, related.pk), WORKERS),
     }
     for name in ("owner", "close", "reopen"):
         targets[name] = ((owned.pk,), SUPERVISORS)
@@ -174,6 +215,8 @@ def routes(owned, action, linked, complaint, stored_file):
         "action-add",
         "ticket-link",
         "files-add",
+        "record-link",
+        "relation-add",
     ):
         targets[name] = ((owned.pk,), WORKERS)
     assert set(targets) == {route.name for route in urlpatterns}
@@ -183,7 +226,17 @@ def routes(owned, action, linked, complaint, stored_file):
 @pytest.mark.parametrize("who", AUDIENCES)
 @pytest.mark.parametrize("enabled", [True, False], ids=["on", "off"])
 def test_direct_quality_pages(
-    client, request, who, enabled, owned, action, linked, complaint, stored_file
+    client,
+    request,
+    who,
+    enabled,
+    owned,
+    action,
+    linked,
+    complaint,
+    stored_file,
+    linked_record,
+    related,
 ):
     login(client, request, who)
     if not enabled:
@@ -192,7 +245,8 @@ def test_direct_quality_pages(
     # independently supplies valid mutations for allowed and disallowed roles.
     before = (owned.revision, AuditEvent.objects.count(), TicketLink.objects.count())
     wrong = []
-    for name, (args, allowed) in routes(owned, action, linked, complaint, stored_file).items():
+    targets = routes(owned, action, linked, complaint, stored_file, linked_record, related)
+    for name, (args, allowed) in targets.items():
         url = nc_url(name, *args)
         for method in ("get", "post"):
             if not enabled:

@@ -28,6 +28,7 @@ from .models import (
     LinkAttachment,
     LinkRole,
     PersonRemovalReason,
+    RecordType,
 )
 
 CAPABILITY = "view_patient_information"
@@ -391,6 +392,67 @@ def add_link(
         _timeline(request, actor, "link.attached", attachment)
         _advance(request)
     return attachment, created
+
+
+QUALITY_PERSON_REFUSED = (
+    "Quality records take no patient, participant or donor links. Link the order, sample or "
+    "report instead."
+)
+
+
+def quality_reference(
+    actor, *, system, record_type, identifier, identifier_scheme="", display_label="", url=""
+):
+    """(link, created): the link a quality record carries (nonconformance.services), found by its
+    natural key or created, like add_link's. Only records that are not person-level: a patient,
+    participant or donor type is refused. The caller holds its own record locked and checks who
+    asks; this locks the system, then the link, as add_link does after its ticket, and records the
+    link's creation. The caller reads the acting account again after this, the change's last
+    lock."""
+    errors = {}
+    if record_type not in RecordType.values:
+        errors["record_type"] = "Choose a record type."
+    elif is_person_type(record_type):
+        errors["record_type"] = QUALITY_PERSON_REFUSED
+    if errors:
+        raise ValidationError(errors)
+    system = (
+        ExternalSystem.objects.select_for_update().filter(pk=getattr(system, "pk", None)).first()
+    )
+    if system is None:
+        raise ValidationError({"system": "Choose a system."})
+    if not system.is_active:
+        raise ValidationError({"system": "This system is inactive and takes no new links."})
+    try:
+        identifier = clean_identifier(identifier)
+    except ValidationError as error:
+        errors["identifier"] = error.messages
+    try:
+        url = check_link_url(url, system.base_url)
+    except ValidationError as error:
+        errors["url"] = error.messages
+    scheme = (identifier_scheme or "").strip()
+    if len(scheme) > 40:
+        errors["identifier_scheme"] = "Keep the identifier scheme to 40 characters."
+    label = (display_label or "").strip() or (identifier if "identifier" not in errors else "")
+    if len(label) > 120:
+        errors["display_label"] = "Keep the label to 120 characters."
+    if errors:
+        raise ValidationError(errors)
+    link, created = _find_or_create_link(
+        actor,
+        system=system,
+        record_type=record_type,
+        scheme=scheme,
+        identifier=identifier,
+        label=label,
+        url=url,
+    )
+    if created:
+        record_event(
+            actor=actor, action="external_link.created", obj=link, after=_link_snapshot(link)
+        )
+    return link, created
 
 
 def _locked_attachment(actor, attachment_id, expected_revision=None):

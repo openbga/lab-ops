@@ -6,6 +6,7 @@ from django import forms
 
 from attachments.forms import AttachmentsField
 from core.forms import REASON_HELP, SearchFilter, StaffChoiceField, StyledForm
+from links.models import NON_PERSON_TYPES, ExternalSystem
 
 from .models import (
     ACTIVE_STATUSES,
@@ -13,6 +14,7 @@ from .models import (
     ClientNotice,
     Effectiveness,
     Impact,
+    LinkRole,
     Severity,
     Source,
     Status,
@@ -181,9 +183,10 @@ class ImpactForm(RevisionForm):
         label="Decision on reported results", choices=Impact.choices, widget=forms.RadioSelect
     )
     impact_assessment = _text(
-        "What was reviewed",
+        "What was reviewed and the conclusion",
         rows=4,
-        help_text="The orders and reports reviewed and the conclusion.",
+        help_text="How the results were reviewed and what was concluded. Link the orders, "
+        "samples and reports you reviewed under Linked records, each marked affected or not.",
     )
     client_notice = forms.ChoiceField(
         required=False,
@@ -246,6 +249,89 @@ class LinkTicketForm(RevisionForm):
 
 class ReasonForm(RevisionForm):
     reason = _reason()
+
+
+NO_PERSON_LINKS = (
+    "Every staff role reads nonconformances. Link orders, samples, reports, lots and other "
+    "records by their number. Patients, research participants and donors are never linked here, "
+    "and no label names a person."
+)
+
+
+class LinkRecordForm(RevisionForm):
+    """Link a record in another system (services.link_record). Only the record types that are not
+    person-level are offered."""
+
+    kept_fetched = ("system",)
+
+    system = forms.ModelChoiceField(
+        queryset=ExternalSystem.objects.none(), empty_label="Choose a system"
+    )
+    record_type = forms.ChoiceField(
+        label="Record type", choices=[("", "Choose a record type"), *NON_PERSON_TYPES]
+    )
+    identifier = forms.CharField(
+        max_length=200,
+        help_text="As the source system writes it, such as ORD-000123.",
+        widget=forms.TextInput(attrs={"autocomplete": "off", "spellcheck": "false"}),
+    )
+    identifier_scheme = forms.CharField(
+        label="Identifier scheme",
+        max_length=40,
+        required=False,
+        help_text="Optional, when the system has several kinds of number (accession, placer "
+        "order).",
+    )
+    display_label = forms.CharField(
+        label="Label",
+        max_length=120,
+        required=False,
+        help_text="What staff see. Empty: the identifier. An existing link keeps its label.",
+    )
+    url = forms.CharField(
+        label="Address",
+        max_length=500,
+        required=False,
+        widget=forms.URLInput(attrs={"placeholder": "https://"}),
+        help_text="Optional https link to the record, on the system's own host. Only for "
+        "systems with a base address.",
+    )
+    role = forms.ChoiceField(
+        label="What it is to this nonconformance",
+        choices=LinkRole.choices,
+        widget=forms.RadioSelect,
+        help_text="Involved: where it happened or what it concerns. Reviewed: checked for an "
+        "effect on its results, and whether it was affected. Corrected: issued to correct it.",
+    )
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["system"].queryset = ExternalSystem.objects.filter(is_active=True)
+
+
+RELATION_CHOICES = (
+    ("related", "Related"),
+    ("recurrence_of", "This nonconformance is a recurrence of it"),
+    ("recurred_in", "It is a recurrence of this nonconformance"),
+)
+
+
+class RelationForm(RevisionForm):
+    """Link another nonconformance (services.add_relation)."""
+
+    other = forms.CharField(
+        label="Nonconformance number",
+        max_length=40,
+        help_text="For example NC-000123.",
+        widget=forms.TextInput(attrs={"autocomplete": "off", "spellcheck": "false"}),
+    )
+    relation = forms.ChoiceField(
+        label="How they are linked",
+        choices=RELATION_CHOICES,
+        widget=forms.RadioSelect,
+        help_text="A recurrence is the same problem happening again: the later record, with the "
+        "higher number, is the recurrence of the earlier one.",
+    )
 
 
 NO_PATIENT_FILES = (

@@ -7,7 +7,9 @@ linked tickets, effectiveness, close, reopen): a short form in the shared form d
 revision of the record the page read; a stale save is refused with the input kept.
 Context: nc, form, page_title, submit_label, destructive, notes (sentences above the fields),
 cancel_url (the record), crumbs; optional current_status, action (the action being finished),
-link (the linked ticket being removed), record_file (the file being withdrawn), multipart (the
+link (the linked ticket being removed), external (the linked record being removed), relation (the
+link to another nonconformance being removed, with other and direction), record_file (the file
+being withdrawn), multipart (the
 Add files form), closing (the Close form: the record's decision on
 reported results, client notice, action counts and effectiveness check, from the reading whose
 revision the form posts), kept (what a session limit kept of the form, accounts.kept.prepare;
@@ -30,7 +32,7 @@ revision, so its save is refused as changed since with the typing kept.
   {% if closing %}<p class="vr-form-note">You close the record as it stands below.</p>
   <dl class="vr-facts">
     {% fact label="Decision on reported results" value=nc.get_impact_display empty="Not recorded" %}
-    {% fact label="Orders and reports reviewed" wide=True value=nc.impact_assessment|linebreaksbr empty="Not recorded" %}
+    {% fact label="What was reviewed and the conclusion" wide=True value=nc.impact_assessment|linebreaksbr empty="Not recorded" %}
     {% fact label="Client told" empty="Not recorded" %}{% if nc.client_notice %}{{ nc.get_client_notice_display }}{% if nc.client_told_on %}, <time datetime="{{ nc.client_told_on|date:'Y-m-d' }}">{{ nc.client_told_on|date:"Y-m-d" }}</time>, {{ nc.client_told_how }}, {{ nc.client_told_by|person }}{% endif %}{% endif %}{% endfact %}
     {% fact label="Actions" %}{{ nc.done_action_count }} done, {{ nc.cancelled_action_count }} cancelled, {{ nc.open_action_count }} open{% endfact %}
     {% fact label="Effectiveness check" empty="Not recorded" %}{% if nc.effectiveness %}{{ nc.get_effectiveness_display }} · {{ nc.effectiveness_checked_by|person }}{% endif %}{% endfact %}
@@ -40,6 +42,16 @@ revision, so its save is refused as changed since with the typing kept.
     {% fact label="File" %}<span class="vr-break-anywhere">{{ record_file.original_name }}</span>{% endfact %}
     {% fact label="Description" wide=True %}<span class="vr-break-anywhere">{{ record_file.description }}</span>{% endfact %}
     {% fact label="Added" %}<time datetime="{{ record_file.added_at|date:'c' }}">{{ record_file.added_at|date:"Y-m-d H:i" }}</time> by {{ record_file.added_by|person }}{% endfact %}
+  </dl>{% endif %}
+  {% if external %}<dl class="vr-facts">
+    {% fact label="Record" %}<span class="vr-break-anywhere">{{ external.link.display_label }}</span>{% endfact %}
+    {% fact label="Type" value=external.link.get_record_type_display %}
+    {% fact label="System" value=external.link.system.name %}
+    {% fact label="What it is" value=external.get_role_display %}
+  </dl>{% endif %}
+  {% if relation %}<dl class="vr-facts">
+    {% fact label="Nonconformance" %}<span class="vr-id">{{ relation.other.number }}</span> {{ relation.other.title }}{% endfact %}
+    {% fact label="Link" %}{% if relation.direction == "recurrence_of" %}This is a recurrence of it{% elif relation.direction == "recurred_in" %}A recurrence of this one{% else %}Related{% endif %}{% endfact %}
   </dl>{% endif %}
   {% if link %}<dl class="vr-facts">
     {% fact label="Ticket" %}<span class="vr-id">{{ link.request.number }}</span>{% endfact %}
