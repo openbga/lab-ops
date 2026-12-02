@@ -837,38 +837,49 @@ def test_a_removal_typed_before_the_link_was_removed_comes_back_refused(owned, a
 # ------------------------------------------------------------------------------ review round 1
 
 
-def test_an_upper_case_https_scheme_is_stored_in_lower_case_everywhere(
+def test_an_upper_case_https_scheme_is_refused_on_every_path(
     owned, agent, plain_ticket, lis, admin
 ):
-    """Review round 1, M2, and its neighbours: a quality record's link, a ticket's link, a link's
-    correction and a system's base address."""
-    row = link(agent, owned, identifier="ARCH-SYN-45", url="HTTPS://lis.example.invalid/a/45")
-    assert row.link.url == "https://lis.example.invalid/a/45"
+    """Review round 1, M2, as resolved in the verification round: one rule everywhere, a scheme
+    not written https:// in lower case is refused with that reason (a quality record's link, a
+    ticket's link, a link's correction, a system's base address), never a server error."""
+    lower = ["Start the address with https:// in lower case."]
+    with pytest.raises(ValidationError) as refused:
+        link(agent, owned, identifier="ARCH-SYN-45", url="HTTPS://lis.example.invalid/a/45")
+    assert refused.value.message_dict["url"] == lower
+    with pytest.raises(ValidationError) as refused:
+        link_services.add_link(
+            actor=agent,
+            request_id=plain_ticket.pk,
+            system=lis,
+            record_type="report",
+            identifier="RPT-SYN-46",
+            url="Https://lis.example.invalid/r/46",
+        )
+    assert refused.value.message_dict["url"] == lower
     attachment, _ = link_services.add_link(
-        actor=agent,
-        request_id=plain_ticket.pk,
-        system=lis,
-        record_type="report",
-        identifier="RPT-SYN-46",
-        url="Https://lis.example.invalid/r/46",
+        actor=agent, request_id=plain_ticket.pk, system=lis, record_type="report", identifier="R-1"
     )
-    assert attachment.link.url == "https://lis.example.invalid/r/46"
-    corrected = link_services.update_link(
-        actor=agent,
-        link_id=attachment.link_id,
-        expected_revision=attachment.link.revision,
-        display_label="Report 46",
-        url="HTTPS://lis.example.invalid/r/46b",
-        reason="Archived address",
-    )
-    assert corrected.url == "https://lis.example.invalid/r/46b"
-    system = link_services.create_system(
-        actor=admin,
-        key="syn-billing",
-        name="Synthetic billing",
-        base_url="HTTPS://b.example.invalid/",
-    )
-    assert system.base_url == "https://b.example.invalid/"
+    with pytest.raises(ValidationError) as refused:
+        link_services.update_link(
+            actor=agent,
+            link_id=attachment.link_id,
+            expected_revision=attachment.link.revision,
+            display_label="Report 1",
+            url="HTTPS://lis.example.invalid/r/1",
+            reason="Archived address",
+        )
+    assert refused.value.message_dict["url"] == lower
+    with pytest.raises(ValidationError) as refused:
+        link_services.create_system(
+            actor=admin,
+            key="syn-billing",
+            name="Synthetic billing",
+            base_url="HTTPS://b.example.invalid/",
+        )
+    assert refused.value.message_dict["base_url"] == lower
+    assert not ExternalRecordLink.objects.filter(identifier__in=["ARCH-SYN-45", "RPT-SYN-46"])
+    assert not ExternalSystem.objects.filter(key="syn-billing").exists()
 
 
 def test_a_carried_link_keeps_its_record_type_in_the_database(owned, agent, plain_ticket, lis):
@@ -892,11 +903,12 @@ def test_a_carried_link_keeps_its_record_type_in_the_database(owned, agent, plai
     assert fresh(ticket_only.link).record_type == "sample"
 
 
-def test_an_existing_link_is_reused_whatever_label_or_address_is_typed(
-    owned, agent, plain_ticket, lis
+def test_an_existing_link_is_reused_with_its_own_label_and_address(
+    owned, agent, lead, plain_ticket, lis
 ):
-    """Review round 1, M4: reusing a link checks neither the typed label nor the address, which
-    are not used."""
+    """Review round 1, M4, as resolved in the verification round: as on a ticket, what is typed is
+    checked, then not used when the link exists: a long identifier needs no label, a valid label
+    and address are not used, an address off the system's host is refused."""
     long_identifier = "ORD-" + "7" * 196
     attachment, _ = link_services.add_link(
         actor=agent,
@@ -906,15 +918,58 @@ def test_an_existing_link_is_reused_whatever_label_or_address_is_typed(
         identifier=long_identifier,
         display_label="Short ticket label",
     )
+    with pytest.raises(ValidationError) as refused:
+        link(agent, owned, identifier=long_identifier, url="https://elsewhere.example.invalid/x")
+    assert "url" in refused.value.message_dict
     row = link(
         agent,
         owned,
         identifier=long_identifier,
-        display_label="X" * 200,
-        url="https://elsewhere.example.invalid/x",
+        display_label="Another label",
+        url=f"{lis.base_url}orders/7",
     )
     assert row.link_id == attachment.link_id
     assert fresh(row.link).display_label == "Short ticket label" and fresh(row.link).url == ""
+    third = raise_record(lead, title="Third", owner=agent)
+    blank = link(agent, third, identifier=long_identifier)
+    assert blank.link_id == attachment.link_id
+
+
+def test_tickets_and_organizations_take_the_shortened_default_label(
+    owned, agent, plain_ticket, clinic, lis
+):
+    """The verification round's M4 neighbours: an empty label on a ticket's or an organization's
+    link is the identifier shortened to 120 characters, as on a nonconformance."""
+    identifier = "ORD-" + "5" * 196
+    on_ticket, _ = link_services.add_link(
+        actor=agent,
+        request_id=plain_ticket.pk,
+        system=lis,
+        record_type="order",
+        identifier=identifier,
+    )
+    assert on_ticket.link.display_label == identifier[:119] + "…"
+    on_client, _ = link_services.add_link(
+        actor=agent,
+        client_id=clinic.pk,
+        system=lis,
+        record_type="sample",
+        identifier=identifier,
+    )
+    assert on_client.link.display_label == identifier[:119] + "…"
+
+
+def test_the_database_refuses_a_carrier_of_a_link_not_inserted_yet(owned, agent):
+    """The verification round's M3: the reference is checked only at commit, so the insert itself
+    refuses a link that does not exist yet (one inserted later in the same transaction could be
+    person-level)."""
+    import uuid
+
+    with pytest.raises(DatabaseError), transaction.atomic():
+        ExternalLink.objects.create(
+            nonconformance=owned, link_id=uuid.uuid4(), role="involved", added_by=agent
+        )
+    assert not ExternalLink.objects.exists()
 
 
 def test_a_new_long_identifier_gets_a_shortened_default_label(owned, agent):

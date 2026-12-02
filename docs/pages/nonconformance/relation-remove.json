@@ -68,7 +68,7 @@
       "items": [
         {
           "label": "Removed meanwhile",
-          "description": "If someone removed the link, from either record, after you opened this form, saving is refused: These nonconformances are no longer linked. Your reason is kept on the form."
+          "description": "If someone removed the link, from either record, after you opened this form, saving is refused with These nonconformances are no longer linked, or, when the removal happens while you save, with the message that the nonconformance changed after you opened it. Your reason is kept on the form."
         },
         {
           "label": "Versions",

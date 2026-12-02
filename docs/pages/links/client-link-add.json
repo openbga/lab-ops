@@ -23,7 +23,7 @@
   ],
   "good_to_know": [
     "Patient, research participant and donor records cannot be linked to an organization.",
-    "If the same record is already linked elsewhere, that link is reused and the label and address you type are ignored.",
+    "If the same record is already linked elsewhere, that link is reused: the label and address you type are checked but not used.",
     "Links on an organization are for staff. There is no Show to client choice here.",
     "The identifier is stored as typed and is not checked against the other system."
   ],
@@ -49,7 +49,7 @@
         },
         {
           "label": "Label",
-          "description": "Optional, up to 120 characters. What staff see; empty means the identifier."
+          "description": "Optional, up to 120 characters. What staff see; empty means the identifier, shortened to 120 characters when it is longer."
         },
         {
           "label": "Role",
@@ -57,7 +57,7 @@
         },
         {
           "label": "Address",
-          "description": "Optional https link to the record, up to 500 characters, with no user name or password. Only for a system with a base address, and on that host."
+          "description": "Optional https link to the record, up to 500 characters, with no user name or password. Only for a system with a base address, and on that host. Write https:// in lower case: an address starting HTTPS:// is refused."
         }
       ]
     },

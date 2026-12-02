@@ -2715,6 +2715,12 @@ a.vr-navlink[aria-current="page"]:hover {
   white-space: nowrap;
 }
 
+/* A row link that is a label the laboratory types (a linked record's) wraps, anywhere if it must,
+   so its row fits its card. */
+.vr-table .vr-row-link.vr-break-anywhere {
+  white-space: normal;
+}
+
 .vr-table caption {
   caption-side: top;
   padding: var(--vr-space-2-5) var(--vr-space-3);

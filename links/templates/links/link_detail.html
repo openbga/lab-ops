@@ -9,10 +9,11 @@ history (AuditEvent of the link and its attachments, oldest first). A person-lev
 is the record type, and its key is shown only through Reveal on a request.
 {% endcomment %}
 {% block breadcrumbs %}{% breadcrumbs crumbs=None current=page_title %}{% endblock %}
+{% block page_heading %}<span class="vr-break-anywhere">{{ page_title }}</span>{% endblock %}
 {% block page_meta %}{% page_meta %}
   <li>{{ link.get_record_type_display }}</li>
   <li>{{ link.system.name }}</li>
-  {% if not link.is_person %}<li><span class="vr-id">{{ link.identifier }}</span></li>{% endif %}
+  {% if not link.is_person %}<li><span class="vr-break-anywhere">{{ link.identifier }}</span></li>{% endif %}
 {% endpage_meta %}{% endblock %}
 {% block page_actions %}<a class="btn btn-outline-secondary" href="{% url 'link_records:link-edit' link.pk %}">Edit link</a>{% endblock %}
 {% block content %}
@@ -24,7 +25,7 @@ is the record type, and its key is shown only through Reveal on a request.
     {% if link.is_person %}
     {% fact label="Key" %}<span class="vr-muted">Revealed only from a ticket, and recorded</span>{% endfact %}
     {% else %}
-    {% fact label="Identifier" value=link.identifier class="vr-id" %}
+    {% fact label="Identifier" %}<span class="vr-break-anywhere">{{ link.identifier }}</span>{% endfact %}
     {% fact label="Identifier scheme" value=link.identifier_scheme empty="None" %}
     {% fact label="Address" %}{% if link.url and url_on_host %}<a href="{{ link.url }}" target="_blank" rel="noopener noreferrer">Record in {{ link.system.name }}<span class="visually-hidden"> (new tab)</span></a>{% elif link.url %}<span class="text-break">{{ link.url }}</span> <span class="vr-muted small">(not on the system's address; not opened from here)</span>{% endif %}{% endfact %}
     {% endif %}
@@ -41,7 +42,7 @@ is the record type, and its key is shown only through Reveal on a request.
           <th scope="row"><a class="vr-row-link" href="{{ attachment.target_url }}">{% if attachment.request_id %}{{ attachment.request.number }}{% else %}{{ attachment.client.name }}{% endif %}</a></th>
           <td>{{ attachment.get_role_display }}</td>
           <td class="vr-nowrap"><time datetime="{{ attachment.added_at|date:'c' }}">{{ attachment.added_at|date:"Y-m-d H:i" }}</time></td>
-          <td class="vr-wrap">{% if attachment.removed_at %}{% status label="Removed" tone="neutral" plain=True %} <span class="vr-muted small">{{ attachment.removal_reason }}</span>{% else %}{% status label="Current" tone="success" plain=True %}{% endif %}</td>
+          <td class="vr-wrap">{% if attachment.removed_at %}{% status label="Removed" tone="neutral" plain=True %} <span class="vr-muted small vr-break-anywhere">{{ attachment.removal_reason }}</span>{% else %}{% status label="Current" tone="success" plain=True %}{% endif %}</td>
         </tr>
         {% endfor %}
       </tbody>
@@ -58,7 +59,7 @@ is the record type, and its key is shown only through Reveal on a request.
         <th scope="row" class="vr-wrap"><a class="vr-row-link vr-id" href="{% url 'nonconformance:detail' row.nonconformance_id %}">{{ row.nonconformance.number }}</a><br><span class="small">{{ row.nonconformance.title }}</span></th>
         <td>{{ row.get_role_display }}</td>
         <td class="vr-nowrap"><time datetime="{{ row.added_at|date:'c' }}">{{ row.added_at|date:"Y-m-d H:i" }}</time></td>
-        <td class="vr-wrap">{% if row.removed_at %}{% status label="Removed" tone="neutral" plain=True %} <span class="vr-muted small">{{ row.removal_reason }}</span>{% else %}{% status label="Current" tone="success" plain=True %}{% endif %}</td>
+        <td class="vr-wrap">{% if row.removed_at %}{% status label="Removed" tone="neutral" plain=True %} <span class="vr-muted small vr-break-anywhere">{{ row.removal_reason }}</span>{% else %}{% status label="Current" tone="success" plain=True %}{% endif %}</td>
       </tr>
       {% endfor %}
     </tbody>

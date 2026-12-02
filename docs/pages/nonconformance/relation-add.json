@@ -89,7 +89,7 @@
         },
         {
           "label": "Versions",
-          "description": "Linking advances the version of both records, so forms opened on either earlier are refused as stale and must be reloaded. If this record changed after you opened this form: This nonconformance changed after you opened it. Reload it and review the latest details. Your input is kept on the form."
+          "description": "Linking advances the version of both records, so forms opened on either earlier are refused as stale and must be reloaded. If this record changed after you opened this form: This nonconformance changed after you opened it. Reload it and review the latest details. Your input is kept on the form. A change saved while your save is checked can make it refused for the number first and as changed since on the next try."
         },
         {
           "label": "Closed record",

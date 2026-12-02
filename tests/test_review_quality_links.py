@@ -282,6 +282,8 @@ def test_full_length_new_identifier_can_use_the_default_label(client, owned, age
 
 
 def test_new_link_accepts_an_https_address_with_uppercase_scheme(client, owned, agent, lis):
+    """Adapted (coordinator, verification round): the resolved contract is a refusal with its
+    reason on every path, never a server error; the input is kept and nothing is saved."""
     client.raise_request_exception = False
     client.force_login(agent)
     address = nc_url("record-link", owned.pk)
@@ -292,9 +294,11 @@ def test_new_link_accepts_an_https_address_with_uppercase_scheme(client, owned, 
         url="HTTPS://lis.example.invalid/archive/45",
     )
     response = client.post(address, data)
-    assert response.status_code == 302
-    saved = owned.external_links.get().link
-    assert saved.url.lower() == data["url"].lower()
+    assert response.status_code == 200
+    assert response.context["form"].errors["url"] == [
+        "Start the address with https:// in lower case."
+    ]
+    assert not owned.external_links.exists()
 
 
 def test_link_correction_on_its_own_page_reaches_each_carrier(

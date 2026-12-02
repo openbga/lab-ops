@@ -15,8 +15,12 @@ SQL = """
 CREATE FUNCTION nonconformance_external_link_guard() RETURNS trigger AS $$
 BEGIN
   IF TG_OP = 'INSERT' THEN
-    IF EXISTS (SELECT 1 FROM links_externalrecordlink WHERE id = NEW.link_id AND is_person) THEN
-      RAISE EXCEPTION 'Quality records take no person-level links';
+    -- The link must exist already and not be person-level; reading it FOR SHARE holds it
+    -- against a change until this transaction ends (the reference itself is checked only at
+    -- commit, so a link inserted later in the transaction is refused here).
+    PERFORM 1 FROM links_externalrecordlink WHERE id = NEW.link_id AND NOT is_person FOR SHARE;
+    IF NOT FOUND THEN
+      RAISE EXCEPTION 'Quality records take no person-level links (link %)', NEW.link_id;
     END IF;
     RETURN NEW;
   END IF;

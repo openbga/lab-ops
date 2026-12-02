@@ -286,7 +286,8 @@ class LinkRecordForm(RevisionForm):
         label="Label",
         max_length=120,
         required=False,
-        help_text="What staff see. Empty: the identifier. An existing link keeps its label.",
+        help_text="What staff see. Empty: the identifier, shortened to 120 characters if longer. "
+        "An existing link keeps its label.",
     )
     url = forms.CharField(
         label="Address",

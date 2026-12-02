@@ -45,6 +45,7 @@ revision, so its save is refused as changed since with the typing kept.
   </dl>{% endif %}
   {% if external %}<dl class="vr-facts">
     {% fact label="Record" %}<span class="vr-break-anywhere">{{ external.link.display_label }}</span>{% endfact %}
+    {% fact label="Identifier" %}<span class="vr-break-anywhere">{{ external.link.identifier }}</span>{% if external.link.identifier_scheme %} <span class="vr-muted small">{{ external.link.identifier_scheme }}</span>{% endif %}{% endfact %}
     {% fact label="Type" value=external.link.get_record_type_display %}
     {% fact label="System" value=external.link.system.name %}
     {% fact label="What it is" value=external.get_role_display %}
