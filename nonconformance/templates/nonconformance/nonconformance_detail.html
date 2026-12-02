@@ -8,7 +8,11 @@ that typing kept across a time-limit sign-out keeps the revision it was typed ag
 (each with can_change: the owner or a supervisor on an open action of an open record, and
 can_finish: also its assignee), open_count, overdue_count, overdue_label ("2 overdue actions";
 "" when none or closed), today, links (linked tickets the reader
-may open now, each with can_remove), files (every file, withdrawn ones included: a withdrawn file
+may open now, each with can_remove), external_links (current linked records in other systems, each
+with url_on_host), relations (current links to other nonconformances, each with other and
+direction: related | recurrence_of | recurred_in), records_empty and relations_empty (those
+panels' empty text for this reader), no_systems (why Link a record is unavailable to a reader who
+works the record: no external system takes new links; "" otherwise), files (every file, withdrawn ones included: a withdrawn file
 links to its download for a supervisor only), files_empty (the Files panel's empty text for this
 reader), opened_from (the complaint ticket it was opened from, only
 when the reader may open it), can_work, is_supervisor, is_closed, in_verification, close_refusal
@@ -41,7 +45,7 @@ with the reason beside it. The server checks every change again.
 {% endblock %}
 {% block content %}
 {% page_toc items=toc %}
-{% if is_closed %}{% notice tone="neutral" label="Closed" %}This nonconformance is closed and does not change, except that a supervisor can withdraw one of its files. A supervisor can reopen it with a reason.{% endnotice %}
+{% if is_closed %}{% notice tone="neutral" label="Closed" %}This nonconformance is closed and does not change, except that a supervisor can withdraw one of its files, and an open nonconformance can be linked to it or its link removed from that record. A supervisor can reopen it with a reason.{% endnotice %}
 {% elif not can_work %}{% notice tone="info" label="Read only" %}Its owner or a supervisor works this nonconformance.{% if has_own_actions %} You can mark done the actions assigned to you.{% endif %}{% endnotice %}{% endif %}
 {% if overdue_label %}{% notice tone="danger" label="Overdue" %}{{ overdue_label|capfirst }} on this nonconformance: see the Due column under Actions.{% endnotice %}{% endif %}
 {% record_layout %}
@@ -74,9 +78,40 @@ with the reason beside it. The server checks every change again.
     <dl class="vr-facts">
       {% fact label="Decision" empty="Not recorded yet" %}{% if nc.impact %}{{ nc.get_impact_display }}{% endif %}{% endfact %}
       {% if nc.impact %}{% fact label="Recorded" %}<time datetime="{{ nc.impact_recorded_at|date:'c' }}">{{ nc.impact_recorded_at|date:"Y-m-d H:i" }}</time> by {{ nc.impact_recorded_by|person }}{% endfact %}{% endif %}
-      {% fact label="What was reviewed" wide=True value=nc.impact_assessment|linebreaksbr empty="Not recorded" %}
+      {% fact label="What was reviewed and the conclusion" wide=True value=nc.impact_assessment|linebreaksbr empty="Not recorded" %}
       {% fact label="Client told" wide=True empty="Not recorded" %}{% if nc.client_notice == "told" %}Told on <time datetime="{{ nc.client_told_on|date:'Y-m-d' }}">{{ nc.client_told_on|date:"Y-m-d" }}</time>, {{ nc.client_told_how }}, by {{ nc.client_told_by|person }}{% elif nc.client_notice %}{{ nc.get_client_notice_display }}{% endif %}{% endfact %}
     </dl>
+  {% endpanel %}
+
+  {% panel title="Linked records" heading_id="records-heading" count=external_links|length table=True flush=True class="mb-3" %}
+    {% fill actions %}{% if can_work %}{% if no_systems %}<button class="btn btn-sm btn-outline-secondary" type="button" disabled aria-describedby="records-unavailable">Link a record</button>{% else %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'nonconformance:record-link' nc.pk %}">Link a record</a>{% endif %}{% endif %}{% endfill %}
+    {% if no_systems %}{% panel_section %}<p class="vr-form-note mb-0" id="records-unavailable">Link a record: {{ no_systems }}</p>{% endpanel_section %}{% endif %}
+    {% list_results items=external_links empty_title="No linked records" empty_body=records_empty %}
+    <div class="vr-table-wrap">
+      <table class="table vr-table" aria-labelledby="records-heading">
+        <thead><tr>
+          <th scope="col">Record</th>
+          <th scope="col">Type</th>
+          <th scope="col">System</th>
+          <th scope="col">What it is</th>
+          <th scope="col" data-vr-col-priority="low">Linked</th>
+          <th scope="col" class="text-end"><span class="visually-hidden">Actions</span></th>
+        </tr></thead>
+        <tbody>
+          {% for row in external_links %}
+          <tr>
+            <th scope="row" class="vr-wrap"><a class="vr-row-link vr-break-anywhere" href="{% url 'link_records:link-detail' row.link_id %}">{{ row.link.display_label }}</a>{% if row.link.display_label != row.link.identifier %}<br><span class="vr-muted small vr-break-anywhere">{{ row.link.identifier }}</span>{% endif %}</th>
+            <td>{{ row.link.get_record_type_display }}{% if row.link.identifier_scheme %} <span class="vr-muted small">{{ row.link.identifier_scheme }}</span>{% endif %}</td>
+            <td class="vr-wrap">{% if row.url_on_host %}<a href="{{ row.link.url }}" target="_blank" rel="noopener noreferrer">{{ row.link.system.name }}<span class="visually-hidden"> (opens the record in a new tab)</span></a>{% else %}{{ row.link.system.name }}{% endif %}</td>
+            <td>{% status label=row.get_role_display tone=row.role|record_role_tone plain=True %}</td>
+            <td class="vr-nowrap"><time datetime="{{ row.added_at|date:'c' }}">{{ row.added_at|date:"Y-m-d" }}</time> by {{ row.added_by|person }}</td>
+            <td class="text-end vr-nowrap">{% if can_work %}<a class="btn btn-sm btn-outline-danger" href="{% url 'nonconformance:record-unlink' nc.pk row.pk %}">Remove<span class="visually-hidden"> {{ row.link.display_label }}</span></a>{% endif %}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% endlist_results %}
   {% endpanel %}
 
   {% panel title="Actions" heading_id="actions-heading" count=actions|length table=True flush=True class="mb-3" %}
@@ -137,6 +172,34 @@ with the reason beside it. The server checks every change again.
             <td>{% status label=link.request.get_status_display tone=link.request.status|status_tone plain=True %}</td>
             <td class="vr-nowrap"><time datetime="{{ link.added_at|date:'c' }}">{{ link.added_at|date:"Y-m-d" }}</time> by {{ link.added_by|person }}</td>
             <td class="text-end vr-nowrap">{% if link.can_remove %}<a class="btn btn-sm btn-outline-danger" href="{% url 'nonconformance:ticket-unlink' nc.pk link.pk %}">Remove<span class="visually-hidden"> {{ link.request.number }}</span></a>{% endif %}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% endlist_results %}
+  {% endpanel %}
+
+  {% panel title="Related nonconformances" heading_id="related-heading" count=relations|length table=True flush=True class="mb-3" %}
+    {% fill actions %}{% if can_work %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'nonconformance:relation-add' nc.pk %}">Link a nonconformance</a>{% endif %}{% endfill %}
+    {% list_results items=relations empty_title="No related nonconformances" empty_body=relations_empty %}
+    <div class="vr-table-wrap">
+      <table class="table vr-table" aria-labelledby="related-heading">
+        <thead><tr>
+          <th scope="col">Nonconformance</th>
+          <th scope="col">Link</th>
+          <th scope="col">Status</th>
+          <th scope="col" data-vr-col-priority="low">Linked</th>
+          <th scope="col" class="text-end"><span class="visually-hidden">Actions</span></th>
+        </tr></thead>
+        <tbody>
+          {% for row in relations %}
+          <tr>
+            <th scope="row" class="vr-wrap"><a class="vr-row-link vr-id" href="{% url 'nonconformance:detail' row.other.pk %}">{{ row.other.number }}</a><br><span class="small">{{ row.other.title }}</span></th>
+            <td>{% if row.direction == "recurrence_of" %}This is a recurrence of it{% elif row.direction == "recurred_in" %}A recurrence of this one{% else %}Related{% endif %}</td>
+            <td>{% status label=row.other.get_status_display tone=row.other.status|nc_status_tone plain=True %}</td>
+            <td class="vr-nowrap"><time datetime="{{ row.added_at|date:'c' }}">{{ row.added_at|date:"Y-m-d" }}</time> by {{ row.added_by|person }}</td>
+            <td class="text-end vr-nowrap">{% if can_work %}<a class="btn btn-sm btn-outline-danger" href="{% url 'nonconformance:relation-remove' nc.pk row.pk %}">Remove<span class="visually-hidden"> {{ row.other.number }}</span></a>{% endif %}</td>
           </tr>
           {% endfor %}
         </tbody>

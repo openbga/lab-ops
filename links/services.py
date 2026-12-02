@@ -28,6 +28,7 @@ from .models import (
     LinkAttachment,
     LinkRole,
     PersonRemovalReason,
+    RecordType,
 )
 
 CAPABILITY = "view_patient_information"
@@ -224,8 +225,32 @@ def require_open(service_request):
         raise ValidationError(CLOSED_MESSAGE, code="closed")
 
 
+LABEL_LIMIT = 120
+LONG_IDENTIFIER = (
+    "Give a label of up to 120 characters: the identifier is longer than a label holds."
+)
+
+
+def _plain_label(display_label, identifier, errors):
+    """The label of a link that is not person-level: the label typed (refused over 120
+    characters), or the identifier when it is left empty and fits; "" when it is left empty and
+    the identifier is longer, which only a link that exists already allows (its own label is
+    kept): _find_or_create_link refuses to create a link without a label."""
+    label = (display_label or "").strip()
+    if label:
+        if len(label) > LABEL_LIMIT:
+            errors["display_label"] = "Keep the label to 120 characters."
+        return label
+    if "identifier" in errors:
+        return ""
+    return identifier if len(identifier) <= LABEL_LIMIT else ""
+
+
 def _find_or_create_link(actor, *, system, record_type, scheme, identifier, label, url):
-    """(link, created). Reuses the row with the same natural key, whatever its label."""
+    """(link, created). Reuses the row with the same natural key, whatever its label, locked; a new
+    link needs a label (one left empty for an identifier longer than a label holds is refused here
+    when no row has the key). Callers hold the external system's row, which orders the creation of
+    its links by the application; a row with the key found later is not this lookup's."""
     natural = {
         "system": system,
         "record_type": record_type,
@@ -235,6 +260,8 @@ def _find_or_create_link(actor, *, system, record_type, scheme, identifier, labe
     link = ExternalRecordLink.objects.select_for_update().filter(**natural).first()
     if link is not None:
         return link, False
+    if not label:
+        raise ValidationError({"display_label": LONG_IDENTIFIER})
     link = ExternalRecordLink(
         **natural,
         display_label=label,
@@ -245,9 +272,13 @@ def _find_or_create_link(actor, *, system, record_type, scheme, identifier, labe
     try:
         with transaction.atomic():
             link.save()
-    except IntegrityError:
-        # Created by someone else a moment ago: reuse theirs.
-        return ExternalRecordLink.objects.select_for_update().get(**natural), False
+    except IntegrityError as error:
+        # Created by someone else a moment ago: reuse theirs. Refused for another reason (a value
+        # a database check refuses): say so instead of failing.
+        existing = ExternalRecordLink.objects.select_for_update().filter(**natural).first()
+        if existing is None:
+            raise ValidationError("This link could not be saved. Check its details.") from error
+        return existing, False
     return link, True
 
 
@@ -326,9 +357,7 @@ def add_link(
             except ValidationError as error:
                 errors["display_label"] = error.messages
     else:
-        label = label or (identifier if "identifier" not in errors else "")
-        if len(label) > 120:
-            errors["display_label"] = "Keep the label to 120 characters."
+        label = _plain_label(label, identifier, errors)
     if errors:
         raise ValidationError(errors)
     if (
@@ -391,6 +420,67 @@ def add_link(
         _timeline(request, actor, "link.attached", attachment)
         _advance(request)
     return attachment, created
+
+
+QUALITY_PERSON_REFUSED = (
+    "Quality records take no patient, participant or donor links. Link the order, sample or "
+    "report instead."
+)
+
+
+def quality_reference(
+    actor, *, system, record_type, identifier, identifier_scheme="", display_label="", url=""
+):
+    """(link, created): the link a quality record carries (nonconformance.services), found by its
+    natural key or created, like add_link's. Only records that are not person-level: a patient,
+    participant or donor type is refused. The caller holds its own record locked and checks who
+    asks; this locks the system, then the link, as add_link does after its ticket, and records the
+    link's creation. The caller reads the acting account again after this, the change's last
+    lock."""
+    errors = {}
+    if record_type not in RecordType.values:
+        errors["record_type"] = "Choose a record type."
+    elif is_person_type(record_type):
+        errors["record_type"] = QUALITY_PERSON_REFUSED
+    if errors:
+        raise ValidationError(errors)
+    system = (
+        ExternalSystem.objects.select_for_update().filter(pk=getattr(system, "pk", None)).first()
+    )
+    if system is None:
+        raise ValidationError({"system": "Choose a system."})
+    if not system.is_active:
+        raise ValidationError({"system": "This system is inactive and takes no new links."})
+    try:
+        identifier = clean_identifier(identifier)
+    except ValidationError as error:
+        errors["identifier"] = error.messages
+    # As add_link: what is typed is checked, then an existing link is reused as it is (the label
+    # and address typed are not used).
+    try:
+        url = check_link_url(url, system.base_url)
+    except ValidationError as error:
+        errors["url"] = error.messages
+    scheme = (identifier_scheme or "").strip()
+    if len(scheme) > 40:
+        errors["identifier_scheme"] = "Keep the identifier scheme to 40 characters."
+    label = _plain_label(display_label, identifier, errors)
+    if errors:
+        raise ValidationError(errors)
+    link, created = _find_or_create_link(
+        actor,
+        system=system,
+        record_type=record_type,
+        scheme=scheme,
+        identifier=identifier,
+        label=label,
+        url=url,
+    )
+    if created:
+        record_event(
+            actor=actor, action="external_link.created", obj=link, after=_link_snapshot(link)
+        )
+    return link, created
 
 
 def _locked_attachment(actor, attachment_id, expected_revision=None):

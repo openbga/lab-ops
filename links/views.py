@@ -518,10 +518,19 @@ def link_detail(request, pk):
         object_id__in=[str(attachment.pk) for attachment in attachments],
     ).select_related("actor")
     events = sorted([*link_events, *attachment_events], key=lambda event: event.occurred_at)
+    # The nonconformances that carry it, while that module is on for the reader (every staff role
+    # reads every record; a person-level link is never on one).
+    quality = []
+    if not link.is_person:
+        from nonconformance import selectors as quality_records
+
+        if quality_records.module_on_for(request.user, request):
+            quality = list(quality_records.carrying(link))
     response = render(
         request,
         "links/link_detail.html",
         {
+            "quality": quality,
             # Never the label or key of a person-level link in the title.
             "page_title": (
                 f"{link.get_record_type_display()} link" if link.is_person else link.display_label

@@ -48,7 +48,9 @@ def _parts(url: str):
 
 
 def check_https_url(url: str) -> str:
-    """A stripped https URL with a host and no credentials ('' allowed), or ValidationError."""
+    """A stripped https URL with a host and no credentials ('' allowed), or ValidationError. The
+    scheme must be written https:// in lower case, as the database's checks require: an address
+    written HTTPS://... is refused with that reason wherever this check runs."""
     url = (url or "").strip()
     if not url:
         return ""
@@ -59,6 +61,10 @@ def check_https_url(url: str) -> str:
     parts = _parts(url)
     if parts.scheme.lower() != "https" or not parts.hostname:
         raise ValidationError("Use an https:// address.", code="https_only")
+    if not url.startswith("https://"):
+        raise ValidationError(
+            "Start the address with https:// in lower case.", code="https_lower_case"
+        )
     if parts.username or parts.password:
         raise ValidationError(
             "The address must not contain a user name or password.", code="credentials"

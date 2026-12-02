@@ -19,10 +19,12 @@ from .models import (
     ACTIVE_STATUSES,
     ActionStatus,
     CorrectiveAction,
+    ExternalLink,
     FileDownload,
     Nonconformance,
     RecordFile,
     RecordFileBlob,
+    Relation,
     TicketLink,
 )
 
@@ -81,6 +83,91 @@ def linked_tickets(user, nc, include_removed=False):
     return (
         links.filter(request__in=staff_requests(user).values("pk"))
         .select_related("request", "added_by")
+        .order_by("added_at", "pk")
+    )
+
+
+def external_links(nc, include_removed=False):
+    """The record's linked records in other systems, oldest first, current ones only unless
+    `include_removed`. The caller has read the record through staff_nonconformances: every staff
+    role reads them (none is person-level)."""
+    links = ExternalLink.objects.filter(nonconformance=nc)
+    if not include_removed:
+        links = links.filter(removed_at__isnull=True)
+    return links.select_related("link", "link__system", "added_by").order_by("added_at", "pk")
+
+
+def related_records(nc, include_removed=False):
+    """The record's links to other nonconformances, oldest first, current ones only unless
+    `include_removed`, each with `other` (the other record) and `direction`: "related",
+    "recurrence_of" (this record is a recurrence of the other) or "recurred_in" (the other is a
+    recurrence of this one). The caller has read the record through staff_nonconformances."""
+    record = getattr(nc, "pk", nc)
+    rows = Relation.objects.filter(Q(earlier_id=record) | Q(later_id=record))
+    if not include_removed:
+        rows = rows.filter(removed_at__isnull=True)
+    rows = list(
+        rows.select_related("earlier", "later", "added_by", "removed_by").order_by("added_at", "pk")
+    )
+    for row in rows:
+        this_is_later = row.later_id == record
+        row.other = row.earlier if this_is_later else row.later
+        if row.kind == "related":
+            row.direction = "related"
+        else:
+            row.direction = "recurrence_of" if this_is_later else "recurred_in"
+    return rows
+
+
+def related_record(user, nc_pk, relation_pk):
+    """(record, relation): one of record `nc_pk`'s links to another nonconformance, current or
+    removed, shaped as related_records shapes it, read in one statement with both records, so a
+    form's revision and the link it names come from the same moment; or (None, None). Staff only;
+    404 while the module is off."""
+    records = staff_nonconformances(user)
+    row = (
+        Relation.objects.filter(pk=relation_pk)
+        .filter(Q(earlier_id=nc_pk) | Q(later_id=nc_pk))
+        .filter(Q(earlier__in=records) & Q(later__in=records))
+        .select_related("earlier", "later", "earlier__owner", "later__owner", "added_by")
+        .first()
+    )
+    if row is None:
+        return None, None
+    this_is_later = row.later_id == nc_pk
+    record = row.later if this_is_later else row.earlier
+    row.other = row.earlier if this_is_later else row.later
+    if row.kind == "related":
+        row.direction = "related"
+    else:
+        row.direction = "recurrence_of" if this_is_later else "recurred_in"
+    return record, row
+
+
+def matching(records, term):
+    """`records` whose number, title or area contains `term`, or that carry a current linked record
+    whose identifier is `term` exactly, ignoring case (as a ticket's Find matches its links). An
+    empty term matches every record."""
+    term = (term or "").strip()
+    if not term:
+        return records
+    linked = ExternalLink.objects.filter(
+        nonconformance=OuterRef("pk"), removed_at__isnull=True, link__identifier__iexact=term
+    )
+    return records.filter(
+        Q(number__icontains=term)
+        | Q(title__icontains=term)
+        | Q(area__icontains=term)
+        | Exists(linked)
+    )
+
+
+def carrying(link):
+    """The records that carry `link` now or did, oldest first, with their linked-record rows: for
+    the link's own page, whose reader the caller has checked (module_on_for)."""
+    return (
+        ExternalLink.objects.filter(link=link)
+        .select_related("nonconformance", "added_by", "removed_by")
         .order_by("added_at", "pk")
     )
 

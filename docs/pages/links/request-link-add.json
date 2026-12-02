@@ -36,7 +36,7 @@
     }
   ],
   "good_to_know": [
-    "If the same record is already linked from another ticket, that link is reused and any label or address you type here is ignored.",
+    "If the same record is already linked from another ticket, that link is reused: any label or address you type here is checked but not used.",
     "Person-level types appear only for staff with the Can view patient information permission. No role, admin included, implies it.",
     "A ticket can have one person-level link at a time. A person-level link is never shown to clients.",
     "The identifier is stored as typed and is not checked against the other system. The application never opens or fetches the address.",
@@ -64,7 +64,7 @@
         },
         {
           "label": "Label",
-          "description": "Optional for most record types, up to 120 characters. What staff see; empty means the identifier. For a person-level type see the rules below."
+          "description": "Optional for most record types, up to 120 characters. What staff see; empty means the identifier. For an identifier longer than 120 characters, give a label when the link is new: Give a label of up to 120 characters: the identifier is longer than a label holds. For a person-level type see the rules below."
         },
         {
           "label": "Role",
@@ -72,7 +72,7 @@
         },
         {
           "label": "Address",
-          "description": "Optional https link to the record, up to 500 characters, with no user name or password. Only for a system with a base address, and on that host. Never for a patient, participant or donor link."
+          "description": "Optional https link to the record, up to 500 characters, with no user name or password. Only for a system with a base address, and on that host. Never for a patient, participant or donor link. Write https:// in lower case: an address starting HTTPS:// is refused."
         },
         {
           "label": "Show to client",

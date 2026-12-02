@@ -93,7 +93,9 @@ clients. Enable those fields only when that audience should see the information.
 ### Links to external records
 
 A link stores a source system, type and identifier. The same source record can be referenced by
-multiple tickets or organizations. Non-person links can have an HTTPS address on their system's
+multiple tickets, organizations and nonconformances (Nonconformance and corrective action, below),
+and the link's page lists them: the tickets its reader may read, and the nonconformances while
+that module is on. Non-person links can have an HTTPS address on their system's
 configured host. Staff choose which links a client sees. Removing a link keeps its history.
 Links on a closed ticket are frozen.
 
@@ -101,7 +103,8 @@ A ticket can have one person-level link for a patient, participant or donor. Its
 has no URL and is never shown to clients. Showing the full key or searching for an exact key
 requires the patient-information capability, or emergency access on that ticket for showing the
 key, and creates an audit event. Prefer an order,
-accession or sample reference when a person-level key is unnecessary.
+accession or sample reference when a person-level key is unnecessary. A nonconformance never
+carries a person-level link.
 
 ### Service clocks
 
@@ -151,10 +154,31 @@ owner. The owner or a supervisor works it.
 | Closed | A supervisor who is not the owner has closed it. |
 
 The record holds the decision on results the laboratory has already reported: none affected,
-some affected, or not about results, with the orders and reports that were reviewed. When
+some affected, or not about results, with how the results were reviewed and the conclusion. When
 reported results are affected, it records whether the client was told and, if so, when, how and
 by whom. Containment, root cause, similar cases and this decision can be revised while the
 record is open. Each revision is kept in the history.
+
+The orders, samples, accessions, reports, lots and other records a nonconformance concerns or
+that were reviewed for it are linked to it as records in the laboratory's other systems, sharing
+the links tickets carry (Links to external records, above). Each is marked involved, reviewed and
+not affected, reviewed and affected, or corrected or replacement. The owner or a supervisor adds
+one while the record is open, choosing among the active external systems, and removes one with a
+reason. Linking a record that already has a link reuses that link with its label and address.
+Patient, research participant and donor types are not offered, and the application and the
+database refuse them. A record can also be linked to another nonconformance by its number: as
+related, or as a recurrence, where the record with the higher number is the recurrence of the
+one with the lower number (numbers, not the dates shown as raised, decide). Two records have at most one current link, which both list. The owner or a
+supervisor of an open record adds one from its page, and the other record may be closed; either
+record's page can remove it with a reason while that record is open. Every staff role reads both
+kinds of link. Each addition or removal is a change to the record, and a link between two
+nonconformances a change to both: a form opened before it is refused, and the history records it
+with the link's type and label or the other record's number, and the reason for a removal. A
+removed link is never deleted: it stays in the history, and the link's own page shows that
+nonconformance as removed, with the reason. Text written before about the orders and reports
+reviewed stays as it was written.
+The list's search also finds a record by the exact identifier of a record linked to it now,
+ignoring case.
 
 An action's assignee, the owner or a supervisor marks it done with what was done. The owner or a
 supervisor changes an open action with a reason, or cancels it with a reason. An action is
@@ -191,7 +215,8 @@ the file's name, and the reason for a withdrawal. Its change event's values keep
 type and checksum, never its name, description or content; a withdrawal keeps its reason, which may name the file.
 
 Refer to orders, samples and reports by their numbers. Do not enter patient names or
-identifiers in a nonconformance, or add a file that names a patient or shows their identifiers.
+identifiers in a nonconformance or the label of a record linked to it, which is not checked for
+them, or add a file that names a patient or shows their identifiers.
 Its text is shown to all staff and kept in its history, and every staff role downloads its files.
 Each download of one of its files is recorded with the account, the time, the file and the request
 ID, never what the file holds, and the database refuses to change or delete these records.

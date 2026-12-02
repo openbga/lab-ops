@@ -53,7 +53,7 @@
         },
         {
           "label": "Base address",
-          "description": "Optional. An https:// address with a host and no user name or password. When set, a link's address must be on this host (and port). The application never opens or reads it itself. Changing it later leaves addresses on the former host as plain text that is no longer opened as a link."
+          "description": "Optional. An address starting https://, with https written in lower case, a host and no user name or password. When set, a link's address must be on this host (and port). The application never opens or reads it itself. Changing it later leaves addresses on the former host as plain text that is no longer opened as a link."
         },
         {
           "label": "Active",

@@ -4,14 +4,21 @@
     "nonconformance:impact"
   ],
   "title": "Record impact",
-  "purpose": "Record the decision on results the laboratory already reported, what was reviewed to reach it, and whether the client was told.",
-  "summary": "Record whether results the laboratory already reported are affected, what you reviewed to decide, and whether, when, how and by whom the client was told.",
+  "purpose": "Record the decision on results the laboratory already reported, how the results were reviewed and the conclusion, and whether the client was told.",
+  "summary": "Record whether results the laboratory already reported are affected, how you reviewed them and what you concluded, and whether, when, how and by whom the client was told.",
   "tasks": [
     {
       "title": "Record the decision on reported results",
       "steps": [
-        "Choose the [[Decision on reported results]] and describe [[What was reviewed]].",
+        "Choose the [[Decision on reported results]] and describe [[What was reviewed and the conclusion]].",
         "Select [[Save impact]]."
+      ]
+    },
+    {
+      "title": "Link the orders, samples and reports you reviewed",
+      "steps": [
+        "After saving, on the record select [[Link a record]] under Linked records for each record you reviewed.",
+        "Choose [[Reviewed, not affected]] or [[Reviewed, affected]] for each one."
       ]
     },
     {
@@ -49,8 +56,8 @@
           "description": "Required: No reported results affected, Reported results affected, or Does not concern results."
         },
         {
-          "label": "What was reviewed",
-          "description": "Required, up to 4,000 characters. The orders and reports reviewed and the conclusion."
+          "label": "What was reviewed and the conclusion",
+          "description": "Required, up to 4,000 characters. How the results were reviewed and what was concluded. The form's help adds: Link the orders, samples and reports you reviewed under Linked records, each marked affected or not. That is done on the record (see Link a record); this text does not link anything. Text written before this field had its present name stays as it was written."
         }
       ]
     },

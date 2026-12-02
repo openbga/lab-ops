@@ -5,6 +5,7 @@ from django.utils.text import slugify
 
 from core.forms import REASON_HELP, ActiveFilter, GroupedForm, StyledForm
 
+from .identifiers import check_https_url
 from .masking import PERSON_RECORD_TYPES
 from .models import (
     NON_PERSON_TYPES,
@@ -38,6 +39,9 @@ class SystemForm(GroupedForm, StyledForm, forms.ModelForm):
             "base_url": "Optional. https only. When set, every link's address must be on this "
             "host. The application never opens or reads it itself."
         }
+
+    def clean_base_url(self):
+        return check_https_url(self.cleaned_data.get("base_url"))
 
     def clean_key(self):
         key = (self.cleaned_data.get("key") or "").strip() or slugify(
@@ -97,8 +101,9 @@ class LinkForm(GroupedForm, StyledForm, forms.Form):
         label="Label",
         max_length=120,
         required=False,
-        help_text="What staff see. Empty: the identifier. For a patient, participant or donor: "
-        "the last four characters of a key of eight or more, or an alias you type.",
+        help_text="What staff see. Empty: the identifier, if it has 120 characters or fewer. For "
+        "a patient, participant or donor: the last four characters of a key of eight or more, or "
+        "an alias you type.",
     )
     role = forms.ChoiceField(choices=LinkRole.choices, initial=LinkRole.RELATED)
     url = forms.CharField(
@@ -198,6 +203,11 @@ class LinkEditForm(GroupedForm, StyledForm, forms.ModelForm):
             self.fields.pop("reason")
         else:
             self.fields.pop("reason_code")
+
+    def clean_url(self):
+        """The service's rule for an address, so the form says it rather than a database check's
+        name (the host is checked by the service)."""
+        return check_https_url(self.cleaned_data.get("url"))
 
 
 class RemoveLinkForm(StyledForm, forms.Form):

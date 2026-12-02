@@ -1,8 +1,9 @@
 """Demonstration seed for nonconformances (core.seeding): the module switched on, and four records
 in different states, worked through the audited services at moments in the past (desk.story's
-happened_at). Runs after the desk's story, whose complaints two of them concern. Synthetic data
-only: example order, accession and report numbers, no patient details; the one file is a
-generated temperature log."""
+happened_at). Runs after the desk's story, whose complaints two of them concern. Three of them
+link records in the example LIS (an order, an accession and a report), and the two about delivering
+results to a client are linked as related. Synthetic data only: example order, accession and
+report numbers, no patient details; the one file is a generated temperature log."""
 
 import itertools
 from contextlib import contextmanager
@@ -19,6 +20,7 @@ from core.models import LabModule
 from desk.models import ServiceRequest
 from desk.story import AGENT, LEAD, TECH
 from documents.sample import text_pdf
+from links.models import ExternalSystem
 
 from . import services
 from .models import Nonconformance, Status
@@ -81,6 +83,24 @@ def _step(clock, function, *, minutes=0, days=0, **kwargs):
         return function(**kwargs)
 
 
+def _link(clock, actor, nc, record_type, identifier, role, minutes=5):
+    """Link a record in the example LIS, when the seed's systems are there."""
+    system = ExternalSystem.objects.filter(key="lis", is_active=True).first()
+    if system is None:
+        return None
+    return _step(
+        clock,
+        services.link_record,
+        minutes=minutes,
+        actor=actor,
+        nc=nc,
+        system=system,
+        record_type=record_type,
+        identifier=identifier,
+        role=role,
+    )
+
+
 def _from_complaint(users, now, ticket):
     """The waiting complaint (late results): opened from its complaint record, owned by the agent,
     an action under way."""
@@ -133,6 +153,7 @@ def _from_complaint(users, now, ticket):
         client_told_how="Phone call to the practice manager",
         client_told_by=agent,
     )
+    _link(clock, agent, nc, "order", "ORD-TEST-000042", "reviewed")
     _step(
         clock,
         services.change_status,
@@ -221,6 +242,7 @@ def _equipment(users, now):
         "overnight against the laboratory's stability table: none exceeded it.",
         client_notice="not_needed",
     )
+    _link(clock, tech, nc, "accession", "ACC-TEST-000301", "reviewed")
     _step(
         clock,
         services.change_status,
@@ -306,6 +328,7 @@ def _closed(users, now, ticket):
         client_told_how="Email to the project manager",
         client_told_by=agent,
     )
+    _link(clock, agent, nc, "report", "RPT-TEST-000210", "involved")
     _step(
         clock,
         services.change_status,
@@ -377,8 +400,27 @@ def seed_records(ctx):
     stories = ctx.created.get("requests", {})
     now = timezone.now()
     _equipment(users, now)
+    late = closed = None
     if (waiting := stories.get("complaint-awaiting")) is not None:
-        _from_complaint(users, now, ServiceRequest.objects.get(pk=waiting.pk))
-    if (closed := stories.get("complaint-closed")) is not None:
-        _closed(users, now, ServiceRequest.objects.get(pk=closed.pk))
+        late = _from_complaint(users, now, ServiceRequest.objects.get(pk=waiting.pk))
+    if (reviewed := stories.get("complaint-closed")) is not None:
+        closed = _closed(users, now, ServiceRequest.objects.get(pk=reviewed.pk))
+    if late is not None and closed is not None:
+        _related(users, now, late, closed)
     _unowned(users, now)
+
+
+def _related(users, now, late, closed):
+    """The late results and the report sent to a former contact both concern delivering results
+    to a client: the late record's owner links the closed one as related, after both happened."""
+    late, closed = _fresh(late), _fresh(closed)
+    clock = _Clock(max(late.updated_at, closed.updated_at), now)
+    _step(
+        clock,
+        services.add_relation,
+        minutes=10,
+        actor=users[AGENT],
+        nc=late,
+        other=closed,
+        relation=services.RELATED,
+    )

@@ -1,22 +1,27 @@
-"""Changes to nonconformances, their actions, their linked tickets and their files.
+"""Changes to nonconformances, their actions, their linked tickets, linked records, links to
+other nonconformances and files.
 
 Every change runs in one transaction: it holds the module's switch (core.modules.lock_enabled),
 locks the record, compares the revision the page showed, decides who may make the change from
 the record and the accounts as they stand under that lock, writes the change and its audit event
-(values before and after) and advances the record's revision. A change to an action or a linked
-ticket advances the record's revision too, so one revision guards everything its page shows.
-A ticket the record is opened from or linked to gets an event on its timeline and a new revision
-of its own.
+(values before and after) and advances the record's revision. A change to an action, a linked
+ticket, a linked record or a file advances the record's revision too, so one revision guards
+everything its page shows. A ticket the record is opened from or linked to gets an event on its
+timeline and a new revision of its own; a link between two nonconformances is recorded in both
+histories and advances both revisions.
 
 Who does what (docs/product.md "Nonconformance and corrective action"): every staff role raises
 a record and reads every record. The owner or a supervisor works it. A supervisor chooses the
 owner, and a supervisor who is not the owner closes it or reopens it with a reason. An action's
 assignee may also mark it done. The owner or a supervisor adds files to an open record; a
-supervisor withdraws one, with a reason, also from a closed record.
+supervisor withdraws one, with a reason, also from a closed record. The owner or a supervisor of
+an open record links and removes records in other systems and other nonconformances (which may be
+closed).
 """
 
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import IntegrityError, transaction
+from django.db.models import Q
 from django.http import Http404
 from django.utils import timezone
 
@@ -29,6 +34,7 @@ from desk import services as desk_services
 from desk.models import ComplaintReview, ServiceRequest
 from desk.permissions import is_supervisor
 from desk.selectors import locked_in_scope, staff_requests
+from links.services import quality_reference
 
 from .models import (
     ACTIVE_STATUSES,
@@ -38,10 +44,14 @@ from .models import (
     ClientNotice,
     CorrectiveAction,
     Effectiveness,
+    ExternalLink,
     Impact,
+    LinkRole,
     Nonconformance,
     RecordFile,
     RecordFileBlob,
+    Relation,
+    RelationKind,
     Severity,
     Source,
     Status,
@@ -707,6 +717,243 @@ def unlink_ticket(*, actor, nc, expected_revision, link, reason):
     _ticket_event(actor, ticket, "nonconformance_unlinked", nc)
     _save(nc)
     return link
+
+
+# Linked records in other systems
+
+
+ALREADY_LINKED = "This record is already linked to this nonconformance."
+
+
+def _external_payload(external):
+    """What the change history keeps of a linked record: ids and codes, never its identifier or
+    label (the link's own history, links.services, has those)."""
+    return {
+        "external_link_id": external.pk,
+        "link": str(external.link_id),
+        "record_type": external.link.record_type,
+        "role": external.role,
+    }
+
+
+@acting_change
+def link_record(
+    *,
+    actor,
+    nc,
+    expected_revision,
+    system,
+    record_type,
+    identifier,
+    role,
+    identifier_scheme="",
+    display_label="",
+    url="",
+):
+    """Link a record in one of the laboratory's other systems to an open record (the owner or a
+    supervisor), reusing the link with the same system, record type, scheme and identifier, as a
+    ticket's links do. Person-level records (patient, participant, donor) are refused."""
+    nc, actor = _work(actor, nc, expected_revision)
+    if role not in LinkRole.values:
+        raise ValidationError({"role": "Choose what the record is to this nonconformance."})
+    link, _created = quality_reference(
+        actor,
+        system=system,
+        record_type=record_type,
+        identifier=identifier,
+        identifier_scheme=identifier_scheme,
+        display_label=display_label,
+        url=url,
+    )
+    actor = _recheck(actor, lambda current: can_work(current, nc), WORK)
+    if ExternalLink.objects.filter(nonconformance=nc, link=link, removed_at__isnull=True).exists():
+        raise ValidationError(ALREADY_LINKED)
+    external = ExternalLink(nonconformance=nc, link=link, role=role, added_by=actor)
+    try:
+        with transaction.atomic():
+            external.save()
+    except IntegrityError as error:
+        raise ValidationError(ALREADY_LINKED) from error
+    record_event(
+        actor=actor,
+        action="nonconformance.record_linked",
+        obj=nc,
+        after=_external_payload(external),
+    )
+    _save(nc)
+    return external
+
+
+@acting_change
+def unlink_record(*, actor, nc, expected_revision, external_link, reason):
+    """Remove a linked record from an open record, with a reason (the owner or a supervisor). The
+    row stays with who removed it and why."""
+    nc, actor = _work(actor, nc, expected_revision)
+    external = (
+        ExternalLink.objects.select_for_update()
+        .select_related("link")
+        .filter(pk=external_link.pk, nonconformance=nc, removed_at__isnull=True)
+        .first()
+    )
+    if external is None:
+        raise Http404("No such linked record.")
+    actor = _recheck(actor, lambda current: can_work(current, nc), WORK)
+    reason = _reason(reason)
+    external.removed_by, external.removed_at = actor, timezone.now()
+    external.removal_reason = reason
+    external.save(update_fields=["removed_by", "removed_at", "removal_reason"])
+    record_event(
+        actor=actor,
+        action="nonconformance.record_unlinked",
+        obj=nc,
+        before=_external_payload(external),
+        reason=reason,
+    )
+    _save(nc)
+    return external
+
+
+# Links between nonconformances
+
+
+RELATED, RECURRENCE_OF, RECURRED_IN = "related", "recurrence_of", "recurred_in"
+RELATIONS = (RELATED, RECURRENCE_OF, RECURRED_IN)
+NOT_ITSELF = "Choose another nonconformance: a record is not linked to itself."
+ALREADY_RELATED = (
+    "These nonconformances are already linked. Remove that link first to link them another way."
+)
+
+
+def _work_pair(actor, nc, other_id, expected_revision):
+    """(record, other, actor): the record whose page the change comes from and the other record,
+    both locked in number order (so two changes between the same two records, made from either
+    page, wait for each other instead of deadlocking), and the acting account read after both
+    locks; then the module, the record's revision and who may work it are checked, as _work does.
+    The other record may be closed: a link to it changes what its page lists, not the record."""
+    require_staff(actor)
+    lock_enabled(MODULE)
+    locked = {}
+    for pk in sorted({nc.pk, other_id}):
+        row = Nonconformance.objects.select_for_update().filter(pk=pk).first()
+        if row is not None:
+            locked[pk] = row
+    record = locked.get(nc.pk)
+    if record is None:
+        raise Http404("No such nonconformance.")
+    actor = _current_actor(actor)
+    if expected_revision is None or record.revision != expected_revision:
+        raise ValidationError(STALE)
+    if record.status == Status.CLOSED:
+        raise ValidationError(CLOSED)
+    if not can_work(actor, record):
+        raise PermissionDenied(WORK)
+    other = locked.get(other_id)
+    if other is None:
+        raise Http404("No such nonconformance.")
+    return record, other, actor
+
+
+def _relation_payload(relation):
+    return {
+        "relation_id": relation.pk,
+        "earlier_id": relation.earlier_id,
+        "later_id": relation.later_id,
+        "kind": relation.kind,
+    }
+
+
+@acting_change
+def add_relation(*, actor, nc, expected_revision, other, relation):
+    """Link another nonconformance to an open record (its owner or a supervisor): related, this
+    record a recurrence of an earlier one (`recurrence_of`), or a later one a recurrence of this
+    record (`recurred_in`). Earlier means a lower number. One current link per pair; both records'
+    histories record it and both advance their revision, so a page of either drawn before is
+    refused as changed since."""
+    if relation not in RELATIONS:
+        raise ValidationError({"relation": "Choose how they are linked."})
+    # Who asks and the page's revision first (_work_pair), then what was chosen.
+    nc, other, actor = _work_pair(actor, nc, other.pk, expected_revision)
+    if other.pk == nc.pk:
+        raise ValidationError({"other": NOT_ITSELF})
+    if relation == RECURRENCE_OF and other.pk > nc.pk:
+        raise ValidationError(
+            {
+                "relation": f"{other.number} has a higher number than this nonconformance, so "
+                "this one is not a recurrence of it: the recurrence is the one with the higher "
+                "number."
+            }
+        )
+    if relation == RECURRED_IN and other.pk < nc.pk:
+        raise ValidationError(
+            {
+                "relation": f"{other.number} has a lower number than this nonconformance, so it "
+                "is not a recurrence of this one: the recurrence is the one with the higher "
+                "number."
+            }
+        )
+    earlier, later = (nc, other) if nc.pk < other.pk else (other, nc)
+    if Relation.objects.filter(earlier=earlier, later=later, removed_at__isnull=True).exists():
+        raise ValidationError({"other": ALREADY_RELATED})
+    row = Relation(
+        earlier=earlier,
+        later=later,
+        kind=RelationKind.RELATED if relation == RELATED else RelationKind.RECURRENCE,
+        added_by=actor,
+    )
+    try:
+        with transaction.atomic():
+            row.save()
+    except IntegrityError as error:
+        raise ValidationError({"other": ALREADY_RELATED}) from error
+    for record in (nc, other):
+        record_event(
+            actor=actor,
+            action="nonconformance.relation_added",
+            obj=record,
+            after=_relation_payload(row),
+        )
+    _save(nc)
+    _save(other)
+    return row
+
+
+@acting_change
+def remove_relation(*, actor, nc, expected_revision, relation, reason):
+    """Remove the link between an open record and another nonconformance, with a reason (the
+    owner or a supervisor of the record whose page it comes from). The row stays with who removed
+    it and why; both records' histories record it and both advance their revision."""
+    require_staff(actor)
+    # The pair never changes, so it is read before the locks to know which records to lock.
+    pair = (
+        Relation.objects.filter(pk=relation.pk)
+        .filter(Q(earlier_id=nc.pk) | Q(later_id=nc.pk))
+        .values_list("earlier_id", "later_id")
+        .first()
+    )
+    if pair is None:
+        raise Http404("No such linked nonconformance.")
+    other_id = pair[1] if pair[0] == nc.pk else pair[0]
+    nc, other, actor = _work_pair(actor, nc, other_id, expected_revision)
+    row = (
+        Relation.objects.select_for_update().filter(pk=relation.pk, removed_at__isnull=True).first()
+    )
+    if row is None:
+        raise Http404("No such linked nonconformance.")
+    actor = _recheck(actor, lambda current: can_work(current, nc), WORK)
+    reason = _reason(reason)
+    row.removed_by, row.removed_at, row.removal_reason = actor, timezone.now(), reason
+    row.save(update_fields=["removed_by", "removed_at", "removal_reason"])
+    for record in (nc, other):
+        record_event(
+            actor=actor,
+            action="nonconformance.relation_removed",
+            obj=record,
+            before=_relation_payload(row),
+            reason=reason,
+        )
+    _save(nc)
+    _save(other)
+    return row
 
 
 # Files

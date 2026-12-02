@@ -1,0 +1,98 @@
+{
+  "id": "nonconformance-record-unlink",
+  "routes": [
+    "nonconformance:record-unlink"
+  ],
+  "title": "Remove linked record",
+  "purpose": "Remove a record in another system from a nonconformance's linked records, with a reason.",
+  "summary": "Remove a record in another system from this nonconformance's linked records, with a reason. The link stays in the history. The owner or a supervisor does this while the record is open.",
+  "tasks": [
+    {
+      "title": "Remove a linked record",
+      "steps": [
+        "Under Linked records on the record select [[Remove]] beside it.",
+        "Check the [[Record]], [[Type]], [[System]] and [[What it is]] shown, explain in [[Reason]] and select [[Remove record]]."
+      ]
+    },
+    {
+      "title": "Link it again another way",
+      "steps": [
+        "On the record select [[Link a record]], fill in the same record and choose the right [[What it is to this nonconformance]]."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "The link stays in the record's history with your reason, and the link's own page lists this nonconformance as Removed, with the reason, to every staff role.",
+    "It is removed from this nonconformance only. Tickets and other nonconformances that carry the same link keep it.",
+    "If the link was removed after you opened this form, saving is refused: This record is no longer linked to this nonconformance.",
+    "On a closed record linked records cannot be removed. A supervisor reopens it first."
+  ],
+  "sections": [
+    {
+      "title": "Access",
+      "paragraphs": [
+        "Opens from Remove beside a linked record on the record, as a dialog or a full page. Only the owner or a supervisor (the admin role included) may open it; anyone else is refused. A linked record that is not this nonconformance's answers Not found, and so does one already removed, unless this form was opened before the removal. On a closed record it is not offered, and opening it returns to the record with This nonconformance is closed. A supervisor can reopen it. While the optional nonconformance module is off it answers Not found."
+      ]
+    },
+    {
+      "title": "Fields and actions",
+      "items": [
+        {
+          "label": "Form note",
+          "description": "The form says: The link stays in the history with your reason."
+        },
+        {
+          "label": "Record, Identifier, Type, System, What it is",
+          "description": "The linked record you are removing: its label, its identifier as the source system writes it (with its identifier scheme, if any), its record type, its system and what it is to this nonconformance."
+        },
+        {
+          "label": "Reason",
+          "description": "Required, up to 4,000 characters. Kept with the removal in the record's history, and shown beside Removed on the link's own page."
+        },
+        {
+          "label": "Remove record",
+          "description": "Removes it from Linked records and confirms Linked record removed. The record's history records Linked record removed with the record's type, its label, what it was and your reason. The removal is kept with who made it and when, and nothing of the link itself changes."
+        },
+        {
+          "label": "Cancel",
+          "description": "Returns to the record and keeps the link."
+        }
+      ]
+    },
+    {
+      "title": "Rules",
+      "items": [
+        {
+          "label": "Removed meanwhile",
+          "description": "If someone removed the link after you opened this form, saving is refused with This record is no longer linked to this nonconformance, or, when the removal happens while you save, with the message that the nonconformance changed after you opened it. Your reason is kept on the form."
+        },
+        {
+          "label": "Versions",
+          "description": "Removing advances the version of the record, so forms opened on it earlier are refused as stale and must be reloaded. If the record changed after you opened this form: This nonconformance changed after you opened it. Reload it and review the latest details."
+        },
+        {
+          "label": "Closed record",
+          "description": "This nonconformance is closed. A supervisor can reopen it."
+        },
+        {
+          "label": "Signed out by a time limit",
+          "description": "When a time limit signs you out, what you typed here is kept for 24 hours, for you in that browser only, and comes back on this page when you sign in again there (a form open in a dialog opens again on its own page). It keeps the version of the record you typed against: if the record changed since, the page says This record changed after you typed it, and saving is refused with your typing on the form. Copy what you need, then select Discard on the notice, or after a refused save go back to the record, to see it as it stands. It comes back even where the form is no longer offered, for example after someone else removed the link."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "nonconformance/urls.py",
+    "nonconformance/views.py",
+    "nonconformance/forms.py",
+    "nonconformance/services.py",
+    "nonconformance/models.py",
+    "nonconformance/selectors.py",
+    "nonconformance/migrations/0003_links_and_relations.py",
+    "nonconformance/templates/nonconformance/action_form.html",
+    "nonconformance/templates/nonconformance/nonconformance_detail.html",
+    "links/templates/links/link_detail.html",
+    "accounts/kept.py",
+    "templates/includes/kept_notice.html"
+  ]
+}
