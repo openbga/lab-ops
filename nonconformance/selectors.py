@@ -2,16 +2,29 @@
 reader must be a staff account and the module on (404 otherwise, so its addresses do not exist
 while it is off). Every staff role reads every record. A linked ticket shows only to a reader who
 may read that ticket now (desk.selectors.staff_requests); one in a restricted category the
-reader cannot open is left out without a trace."""
+reader cannot open is left out without a trace. A record's files are read by every staff role; a
+withdrawn file's content only by a supervisor (readable_file)."""
 
+from django.core.exceptions import ObjectDoesNotExist, PermissionDenied
+from django.core.paginator import Paginator
 from django.db.models import Exists, OuterRef, Q
 from django.utils import timezone
 
 from accounts.roles import ROLES, has_role, require_staff
 from core.modules import enabled_for, is_enabled, require_enabled
+from desk.permissions import is_supervisor
 from desk.selectors import staff_requests
 
-from .models import ACTIVE_STATUSES, ActionStatus, CorrectiveAction, Nonconformance, TicketLink
+from .models import (
+    ACTIVE_STATUSES,
+    ActionStatus,
+    CorrectiveAction,
+    FileDownload,
+    Nonconformance,
+    RecordFile,
+    RecordFileBlob,
+    TicketLink,
+)
 
 MODULE = "nonconformance"
 
@@ -70,6 +83,79 @@ def linked_tickets(user, nc, include_removed=False):
         .select_related("request", "added_by")
         .order_by("added_at", "pk")
     )
+
+
+WITHDRAWN_FILE = "This file was withdrawn; only a supervisor can download it."
+
+
+def files(nc):
+    """The record's files, withdrawn ones included, oldest first. The caller has read the record
+    through staff_nonconformances."""
+    return (
+        # The bytes are in another table (RecordFileBlob): nothing here loads them.
+        RecordFile.objects.filter(nonconformance=nc)
+        .select_related("added_by", "withdrawn_by")
+        .order_by("added_at", "pk")
+    )
+
+
+def readable_file(user, nc_id, file_id):
+    """The file `user` may download, or RecordFile.DoesNotExist (the view's 404): a file of record
+    `nc_id`, read by a staff account while the module is on. A withdrawn file only for a
+    supervisor (PermissionDenied for other staff, who can see that it exists). The role and the
+    switch are checked before any lookup, so an account without a role learns nothing about which
+    files exist."""
+    records = staff_nonconformances(user)
+    record_file = (
+        RecordFile.objects.select_related("nonconformance")
+        .filter(pk=file_id, nonconformance_id=nc_id, nonconformance__in=records)
+        .first()
+    )
+    if record_file is None:
+        raise RecordFile.DoesNotExist
+    if record_file.withdrawn_at is not None and not is_supervisor(user):
+        raise PermissionDenied(WITHDRAWN_FILE)
+    return record_file
+
+
+def file_bytes(record_file):
+    """The bytes of one file the caller has already authorized."""
+    try:
+        return RecordFileBlob.objects.values_list("data", flat=True).get(file=record_file)
+    except ObjectDoesNotExist as error:
+        raise RecordFile.DoesNotExist from error
+
+
+DOWNLOADS_PAGE_SIZE = 25
+
+
+def newest_download(nc):
+    """The id of the record's newest file download, or 0: what a first page is drawn as of."""
+    return (
+        FileDownload.objects.filter(nonconformance=nc).order_by("-id").values_list("id", flat=True)
+    ).first() or 0
+
+
+def downloads_page(nc, number, upto):
+    """Page `number` (as typed: Django's get_page settles anything else) of the downloads of the
+    record's files with an id up to `upto`, newest first, each with its file and the account as it
+    stands now (a record keeps the account's id, not its name; None for an account no longer
+    there). The pages of one reading are all drawn as of the first (its `upto` travels in the
+    pager's links), so downloads recorded since never move a row to the next page."""
+    from accounts.models import User
+
+    records = (
+        FileDownload.objects.filter(nonconformance=nc, id__lte=upto)
+        .select_related("file")
+        .order_by("-id")
+    )
+    page = Paginator(records, DOWNLOADS_PAGE_SIZE).get_page(number)
+    rows = list(page.object_list)
+    accounts = User.objects.in_bulk({row.account_id for row in rows})
+    for row in rows:
+        row.person = accounts.get(row.account_id)
+    page.object_list = rows
+    return page
 
 
 def module_on_for(user, request=None):

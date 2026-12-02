@@ -20,7 +20,7 @@ from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import connection, transaction
 from django.db.models import Case, IntegerField, Value, When
 from django.db.models.functions import Coalesce
-from django.http import Http404, HttpResponse
+from django.http import Http404
 from django.shortcuts import redirect, render
 from django.urls import reverse
 from django.utils import timezone
@@ -30,6 +30,7 @@ from django.views.decorators.http import require_GET
 
 from accounts import confirmation
 from accounts.roles import ROLES, has_role, roles_and_capabilities
+from attachments.downloads import file_response
 from core import lab_profile, signoffs
 from core.concurrency import one_reading, reading_account
 from core.ids import whole_number
@@ -922,11 +923,6 @@ def version_file(request, pk, version_pk):
         if version.document_id != pk:
             raise Http404(services.NOT_FOUND)
         data = selectors.file_bytes(version)
-    response = HttpResponse(bytes(data), content_type=version.content_type)
-    response["Content-Disposition"] = f'attachment; filename="{version.download_name}"'
-    response["Content-Length"] = str(version.size)
-    response["X-Content-Type-Options"] = "nosniff"
-    response["Content-Security-Policy"] = "default-src 'none'; sandbox"
-    response["Cache-Control"] = "private, no-store"
-    response["Cross-Origin-Resource-Policy"] = "same-origin"
-    return response
+    return file_response(
+        data, content_type=version.content_type, size=version.size, filename=version.download_name
+    )

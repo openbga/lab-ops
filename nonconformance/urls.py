@@ -39,6 +39,10 @@ urlpatterns = [
     path(RECORD + "actions/<int:action_pk>/cancel/", views.action_cancel, name="action-cancel"),
     path(RECORD + "tickets/new/", views.ticket_link, name="ticket-link"),
     path(RECORD + "tickets/<int:link_pk>/remove/", views.ticket_unlink, name="ticket-unlink"),
+    path(RECORD + "files/new/", views.files_add, name="files-add"),
+    path(RECORD + "files/downloads/", views.file_downloads, name="file-downloads"),
+    path(RECORD + "files/<int:file_pk>/", views.file_download, name="file-download"),
+    path(RECORD + "files/<int:file_pk>/withdraw/", views.file_withdraw, name="file-withdraw"),
     path("actions/", views.action_list, name="action-list"),
     path("summary/", summary_views.summary_page, name="summary"),
 ]

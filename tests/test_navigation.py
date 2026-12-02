@@ -95,6 +95,8 @@ NON_PAGE_ROUTES = {
     "attachments:download",
     # Controlled documents: a version's file, a binary download
     "documents:version-file",
+    # Nonconformance: a record's file, a binary download
+    "nonconformance:file-download",
     # Audit review: CSV exports of its lists
     "audit_review:changes-export",
     "audit_review:access-export",

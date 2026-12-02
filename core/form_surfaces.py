@@ -87,6 +87,8 @@ FORM_SURFACES = {
     "nonconformance:action-cancel": "lg",
     "nonconformance:ticket-link": "lg",
     "nonconformance:ticket-unlink": "lg",
+    "nonconformance:files-add": "lg",
+    "nonconformance:file-withdraw": "lg",
     # Audit review records
     "audit_review:review-create": "lg",
     "audit_review:review-note": "lg",

@@ -1,7 +1,8 @@
 """Demonstration seed for nonconformances (core.seeding): the module switched on, and four records
 in different states, worked through the audited services at moments in the past (desk.story's
 happened_at). Runs after the desk's story, whose complaints two of them concern. Synthetic data
-only: example order, accession and report numbers, no patient details."""
+only: example order, accession and report numbers, no patient details; the one file is a
+generated temperature log."""
 
 import itertools
 from contextlib import contextmanager
@@ -12,10 +13,12 @@ from django.db import transaction
 from django.utils import timezone
 
 from accounts.models import User
+from attachments.inspection import inspect_bytes
 from core import modules
 from core.models import LabModule
 from desk.models import ServiceRequest
 from desk.story import AGENT, LEAD, TECH
+from documents.sample import text_pdf
 
 from . import services
 from .models import Nonconformance, Status
@@ -151,6 +154,26 @@ def _from_complaint(users, now, ticket):
     return nc
 
 
+def _temperature_log():
+    """A one-page synthetic temperature log, as a refrigerator's logger might print it."""
+    return text_pdf(
+        [
+            "Specimen storage refrigerator 2 - temperature log (synthetic example)",
+            "Acceptable range: 2.0 to 8.0 C. Readings every two hours.",
+            "",
+            "18:00   4.4 C   evening check, door closed",
+            "20:00   5.1 C",
+            "22:00   6.3 C",
+            "00:00   7.2 C",
+            "02:00   8.0 C",
+            "04:00   8.6 C   above range",
+            "06:00   9.0 C   above range",
+            "07:00   9.1 C   morning check: door not fully closed",
+            "07:10   specimens moved to the backup refrigerator",
+        ]
+    )
+
+
 def _equipment(users, now):
     """A refrigerator excursion: owned by technical staff, one action done and one overdue."""
     tech, lead = users[TECH], users[LEAD]
@@ -177,6 +200,15 @@ def _equipment(users, now):
         containment="Moved the stored specimens to the backup refrigerator at 07:10.",
         root_cause="The door seal was worn and the door did not close fully.",
         similar_cases="Checked the seals of the two other refrigerators: both intact.",
+    )
+    _step(
+        clock,
+        services.add_files,
+        minutes=10,
+        actor=tech,
+        nc=nc,
+        description="Temperature log of the specimen refrigerator for the night of the excursion.",
+        files=[inspect_bytes("specimen-refrigerator-temperature-log.pdf", _temperature_log())],
     )
     _step(
         clock,

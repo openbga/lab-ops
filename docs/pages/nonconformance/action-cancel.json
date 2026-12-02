@@ -60,7 +60,7 @@
       "items": [
         {
           "label": "Refusals",
-          "description": "An action already done or cancelled: This action is already finished. A closed record: A closed nonconformance does not change. A supervisor can reopen it."
+          "description": "An action already done or cancelled: This action is already finished. A closed record: This nonconformance is closed. A supervisor can reopen it."
         },
         {
           "label": "Stale form",

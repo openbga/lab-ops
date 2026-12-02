@@ -75,7 +75,7 @@
         },
         {
           "label": "Refusals",
-          "description": "A closed record: A closed nonconformance does not change. A supervisor can reopen it. A stale form: This nonconformance changed after you opened it. Reload it and review the latest details. Your input is kept."
+          "description": "A closed record: This nonconformance is closed. A supervisor can reopen it. A stale form: This nonconformance changed after you opened it. Reload it and review the latest details. Your input is kept."
         },
         {
           "label": "Signed out by a time limit",

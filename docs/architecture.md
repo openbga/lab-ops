@@ -18,10 +18,10 @@ served locally. [Browser dependency versions and licenses](../static/vendor/READ
 | `desk` | Ticket lifecycle, conversation, assignment, complaint records, saved views, search, notices and emergency access |
 | `service_levels` and `links` | Business calendars and ticket clocks, and references to records in external systems |
 | `request_forms` | Form definitions, offerings, catalogs and captured values |
-| `attachments` | Upload inspection, file metadata, bytes, withdrawal and authorized downloads |
+| `attachments` | Upload inspection, file metadata, bytes, withdrawal and authorized downloads, and the download answer every file download in the application uses |
 | `dataimport` | CSV previews and transactional updates for the client directory |
 | `jobs` | The notification outbox, the scheduled jobs command, its settings and the account the jobs act as |
-| `nonconformance` | The optional nonconformance and corrective action module: records, actions, linked tickets and monthly counts |
+| `nonconformance` | The optional nonconformance and corrective action module: records, actions, linked tickets, files and monthly counts |
 | `documents` | The optional controlled documents module: documents, their versions and files, approval with a sign-off, effective and retirement dates, and the download of a version's file |
 | `audit_review` | The audit review workspace over the change history, access records and sign-in history, its counts by person, its exports and the record of its own use, and the signed review records with their notes and the review interval; the Access review section (`access_review` URLs at `/access-review/`): the access report, the unused accounts with their period, the signed access reviews, and the uses of emergency access with their reviews |
 
@@ -160,8 +160,10 @@ a download after the file's bytes are read; a staff reveal of an answer or a per
 it is read in the reveal's transaction; the `request_form_details` tag for each patient-marked
 answer it draws for a portal account (`request_forms.selectors.client_values` gives each row's
 value id and mark); the client timeline for each ticket whose entries its page shows; and Request
-again for the ticket its answers come from (`request_forms.selectors.repeat_from`). A refusal
-raised before the note records nothing. `AccessBindMiddleware`, the innermost, moves what the view
+again for the ticket its answers come from (`request_forms.selectors.repeat_from`). Every access
+record is about a ticket; a download of a nonconformance's file writes a row of its own table
+instead (`nonconformance.models.FileDownload`), which `access.keep` binds to the answer in the same
+way and which the audit review workspace does not read. A refusal raised before the note records nothing. `AccessBindMiddleware`, the innermost, moves what the view
 noted onto the answer it returned, and drops it when the view raised (`process_exception`);
 `AccessRecordMiddleware`, inside the request log middleware and outside the session middleware,
 writes in one statement what the answer it is about to send carries, so a page drawn in
@@ -1186,15 +1188,52 @@ response marked `no-store`. [Form services](../request_forms/services.py) and
 
 Operational entries present the conversation and state changes. Audit events record who acted,
 when and why. Database triggers protect history, including audit rows, ticket entries, form
-values, attachment bytes, sign-offs and controlled documents with their versions and files. A
+values, attachment bytes, sign-offs, controlled documents with their versions and files, and
+nonconformance files with their bytes. A
 withdrawal or correction preserves prior material. Database administrators with control of the
 tables and triggers remain within the deployment's trust boundary. [Backup and restore](operations.md)
 
-Logos, attachments and the files of controlled documents live in PostgreSQL with their hashes and
-metadata, so a database backup includes the files. Lists read metadata separately from file
-contents. Attachment intake, which a controlled document's version goes through too, checks size,
-count, file extension and type-specific properties of the bytes. That inspection is a format check. Downloads pass through a permission check on each request.
-[Attachment inspection](../attachments/inspection.py) and [file access](../attachments/services.py)
+Logos, attachments and the files of controlled documents and of nonconformances live in PostgreSQL
+with their hashes and metadata, so a database backup includes the files. Lists read metadata
+separately from file contents. Attachment intake, which a controlled document's version and a
+nonconformance's file go through too, checks size, count, file extension and type-specific
+properties of the bytes. That inspection is a format check. Downloads pass through a permission
+check on each request, and every download is answered by `attachments.downloads.file_response`: the
+stored bytes as an attachment under a generated name, with the type decided at upload, `nosniff`, a
+sandboxing content security policy, `Cache-Control: private, no-store` and
+`Cross-Origin-Resource-Policy: same-origin`, so a browser never renders a file in the application's
+origin. [Attachment inspection](../attachments/inspection.py), [file access](../attachments/services.py)
+and [the download answer](../attachments/downloads.py)
+
+A nonconformance's file (`nonconformance.models.RecordFile`) keeps its description, its own name
+for display, the inspected facts, who added it and when, and its withdrawal (when, by whom and why,
+set together, once). Its bytes are in `RecordFileBlob`, a table of their own, read only by the
+download, one file at a time. `nonconformance.services.add_files` and `withdraw_file` hold the
+module's switch and lock the record as the module's other changes do, compare the revision the form
+posted, record `nonconformance.file_added` or `nonconformance.file_withdrawn` on the record with the
+file's id, size, type and checksum in its values (never its name, description or content; a
+withdrawal keeps its reason, which may name the file), and advance the
+record's revision; `add_files` inspects each file again under the limits in force
+(`attachments.services.check_batch`). `nonconformance.selectors.readable_file` decides a download:
+a staff role (403 otherwise), the module on and the file under the record in the address (404
+otherwise), and the supervisor role for a withdrawn file (403). Each download it allows writes a
+`FileDownload` row (the account by id without a database constraint, as for access records, the
+record, the file, the request ID and the database's time) through `core.access.keep`, so the file
+is not sent when the row cannot be written; `views.file_downloads` lists them for supervisors, 25 a
+page, every page as of the newest row when the first was drawn. Not covered, as on a ticket's Who
+opened it: a download whose row was being written, in another request, when the first page was
+drawn can still join the later pages and move a row to the next one (ids are given out before a
+write commits), and under `ATOMIC_REQUESTS`, which this project does not use, neither this page
+nor the record page is read at one moment. The row is written after the file is read, by the ids
+of the account, the record and the file: on the demonstration, a reset that falls between the two
+(it restarts the ids) can leave a row that names whatever account, record and file hold those ids
+afterwards. The triggers
+`nonconformance_file_immutable`, `nonconformance_file_blob_immutable` and
+`nonconformance_file_download_immutable` (nonconformance migration 0002, the last with core's
+`prevent_record_mutation`) refuse deleting a file, its bytes or a download row, changing the bytes
+or a download row, and any update of a file but its one withdrawal; reversing the migration is
+refused while a file exists, and `reset_demo`'s `TRUNCATE` is not seen by row triggers.
+[Nonconformance services](../nonconformance/services.py)
 
 The directory import validates CSV rows and presents their proposed changes. On confirmation it
 checks the preview against current records and applies the file atomically with audit history.

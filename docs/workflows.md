@@ -115,6 +115,14 @@ already reported and whether the client was told. Add actions with a person and 
 move the record through its statuses. In Verification, record the effectiveness check. Another
 supervisor then closes it. **Corrective actions** lists open and overdue actions.
 
+To keep evidence with the record, such as a photo, a printout or a temperature log, the owner or a
+supervisor selects **Add files** under Files, chooses the files, says what they show in
+**Description** and selects **Add files**. Cover any patient name or identifier on a file first:
+every staff member can download it. A file cannot be changed or deleted. When one was added by
+mistake, a supervisor selects **Withdraw** beside it and gives a reason; it stays listed as
+withdrawn, and only supervisors can still download it. Each download is recorded: a supervisor
+selects **Who downloaded its files** under Files to see who downloaded which file and when.
+
 ### 8. Link an external record
 
 From a ticket or organization, add a link, choose its source system and type, then enter the

@@ -4,14 +4,15 @@
     "nonconformance:detail"
   ],
   "title": "Nonconformance",
-  "purpose": "Read one nonconformance with its investigation, impact on reported results, actions, linked tickets, effectiveness check, closing and history, and work it through to closing.",
-  "summary": "One nonconformance: what happened, the investigation, the decision on reported results, its actions and linked tickets, the effectiveness check and closing. The owner or a supervisor works it here.",
+  "purpose": "Read one nonconformance with its investigation, impact on reported results, actions, linked tickets, files, effectiveness check, closing and history, and work it through to closing.",
+  "summary": "One nonconformance: what happened, the investigation, the decision on reported results, its actions, linked tickets and files, the effectiveness check and closing. The owner or a supervisor works it here.",
   "tasks": [
     {
-      "title": "Record the investigation",
+      "title": "Record the investigation and the decision on reported results",
       "steps": [
-        "Select [[Record investigation]] and fill in [[Containment]], [[Root cause]] and [[Similar cases]] as far as you know them.",
-        "Select [[Save investigation]]."
+        "Select [[Record investigation]], fill in [[Containment]], [[Root cause]] and [[Similar cases]] as far as you know them, and select [[Save investigation]].",
+        "Select [[Record impact]], choose the [[Decision on reported results]] and describe [[What was reviewed]].",
+        "If results are affected, record under [[Client told]] whether the client was told, then select [[Save impact]]."
       ]
     },
     {
@@ -22,10 +23,10 @@
       ]
     },
     {
-      "title": "Record the decision on reported results",
+      "title": "Keep photos, logs or reports with the record",
       "steps": [
-        "Select [[Record impact]], choose the [[Decision on reported results]] and describe [[What was reviewed]].",
-        "If results are affected, record under [[Client told]] whether the client was told, then select [[Save impact]]."
+        "Under Files select [[Add files]].",
+        "Choose the files in [[Files]], say what they show in [[Description]] and select [[Add files]]. Cover any patient name or identifier first."
       ]
     },
     {
@@ -44,9 +45,9 @@
     }
   ],
   "good_to_know": [
-    "Every staff role can read this page. The owner or a supervisor works the record; the person an action is assigned to can also mark it done.",
-    "Closing needs Verification, the decision on reported results, no open actions and an Effective or No corrective action needed check.",
-    "The owner cannot close their own record. A supervisor chooses the owner, so a record raised by anyone else has no owner until then.",
+    "Every staff role can read this page and download its files. A supervisor chooses the owner; the owner or a supervisor works the record.",
+    "Closing needs Verification, the decision on reported results, no open actions, an Effective or No corrective action needed check, and a supervisor who is not the owner.",
+    "A file is never changed or deleted. A supervisor can withdraw one with a reason, also on a closed record; it stays listed, and only supervisors can still download it.",
     "Leaving Verification clears the effectiveness check, and reopening clears the closing and the check. The history keeps both.",
     "If someone changed the record after you opened a form, your save is refused and your input kept. Reload the record and review it first."
   ],
@@ -55,7 +56,8 @@
       "title": "Access",
       "paragraphs": [
         "Every staff role opens every nonconformance while the optional nonconformance module is on. While it is off, this page answers Not found and the record is kept unchanged. Controls a role can never use are not shown; a control that is unavailable in the current state is shown disabled with the reason beside it. The server checks every change again.",
-        "Who does what: the owner or a supervisor (the supervisor role; the admin role counts as a supervisor) works an open record: its details, investigation, impact, status, actions, linked tickets and effectiveness check. Only a supervisor chooses or changes the owner. The person an action is assigned to may also mark that action done. A supervisor who is not the owner closes the record, and a supervisor reopens a closed one with a reason. Anyone else opening a work form is refused."
+        "Who does what: the owner or a supervisor (the supervisor role; the admin role counts as a supervisor) works an open record: its details, investigation, impact, status, actions, linked tickets, files and effectiveness check. Only a supervisor chooses or changes the owner. The person an action is assigned to may also mark that action done. A supervisor withdraws a file, on an open or a closed record. A supervisor who is not the owner closes the record, and a supervisor reopens a closed one with a reason. Anyone else opening a work form is refused.",
+        "Every staff role downloads the record's files, except a withdrawn file, which only supervisors download. Each download is recorded, and supervisors see who downloaded which file. A portal account or an account without a staff role gets none of the module's pages or files."
       ]
     },
     {
@@ -79,7 +81,7 @@
         },
         {
           "label": "Closed",
-          "description": "Notice on a closed record: This nonconformance is closed and does not change. A supervisor can reopen it with a reason."
+          "description": "Notice on a closed record: This nonconformance is closed and does not change, except that a supervisor can withdraw one of its files. A supervisor can reopen it with a reason."
         },
         {
           "label": "Read only",
@@ -91,7 +93,7 @@
         },
         {
           "label": "On this page",
-          "description": "Links to the sections: Details, Investigation, Impact on reported results, Actions with their count, Linked tickets with their count, Effectiveness check, Closing and History."
+          "description": "Links to the sections: Details, Investigation, Impact on reported results, Actions with their count, Linked tickets with their count, Files with their count, Effectiveness check, Closing and History."
         }
       ]
     },
@@ -251,6 +253,42 @@
       ]
     },
     {
+      "title": "Files",
+      "paragraphs": [
+        "Photos, printouts, logs or reports that show what happened or what was done, oldest first, withdrawn files included, with their count in the heading. With none, No files yet. A file is kept as it was added: it is never changed or deleted, and withdrawal is the only change."
+      ],
+      "items": [
+        {
+          "label": "Add files",
+          "description": "The owner or a supervisor, open record only. Opens the form to add one or more files with one description (see Add files)."
+        },
+        {
+          "label": "File",
+          "description": "The file's name as it was added, its size and Not scanned. Select the name to download the file. It is never opened in the application, and it downloads under a name made from the record's number and the file's number, such as NC-000123-file-7.pdf. Not scanned means no virus scanner has checked the file. Its type was checked from its content (an image must decode, every page or frame of it, a PDF must have a document structure, a Word or Excel file must be a valid package without macros), but it can still carry harmful content. Open it only with up-to-date software."
+        },
+        {
+          "label": "Withdrawn",
+          "description": "Label on a withdrawn file, which stays listed. Supervisors still see its name as a link and can download it. Other staff see the name without a link, and its download address answers You do not have access to this page."
+        },
+        {
+          "label": "Description",
+          "description": "What the files show, as given when they were added; files added together share it. A withdrawn file adds Withdrawn, the date, who withdrew it and the reason."
+        },
+        {
+          "label": "Added",
+          "description": "The date the file was added and by whom."
+        },
+        {
+          "label": "Withdraw",
+          "description": "Supervisors (the admin role included), on a file not yet withdrawn, on an open or a closed record. Opens the form to withdraw the file with a reason (see Withdraw file). Hidden from other staff."
+        },
+        {
+          "label": "Who downloaded its files",
+          "description": "Supervisors, once the record has a file: a link under the table, after Each download is recorded, to the list of every download of the record's files (see Who downloaded the files)."
+        }
+      ]
+    },
+    {
       "title": "Effectiveness check",
       "items": [
         {
@@ -286,12 +324,12 @@
     {
       "title": "History",
       "paragraphs": [
-        "Every change to the record and its actions, oldest first, each with who made it and when. A reason shows when one was given. Changes to the status, severity, source, decision on reported results, client told, effectiveness, due date, owner or person show the value before and after. Text typed into the record is not repeated here. Action entries add the action's due date and person. The linking or removal of a ticket you may not open is left out, with its reason."
+        "Every change to the record and its actions, oldest first, each with who made it and when. A reason shows when one was given. Changes to the status, severity, source, decision on reported results, client told, effectiveness, due date, owner or person show the value before and after. Text typed into the record is not repeated here. Action entries add the action's due date and person. File entries add the file's name, one entry for each file added; a withdrawal shows its reason. The linking or removal of a ticket you may not open is left out, with its reason."
       ],
       "items": [
         {
           "label": "Event titles",
-          "description": "Raised, Details edited, Owner changed, Investigation recorded, Impact on reported results recorded, Status changed, Effectiveness check recorded, Effectiveness check cleared (an action was added or changed after it), Closed, Reopened, Ticket linked, Linked ticket removed, Action added, Action edited, Action marked done and Action cancelled."
+          "description": "Raised, Details edited, Owner changed, Investigation recorded, Impact on reported results recorded, Status changed, Effectiveness check recorded, Effectiveness check cleared (an action was added or changed after it), Closed, Reopened, Ticket linked, Linked ticket removed, File added, File withdrawn, Action added, Action edited, Action marked done and Action cancelled."
         }
       ]
     },
@@ -300,15 +338,19 @@
       "items": [
         {
           "label": "Stale forms",
-          "description": "Every form carries the version of the record this page showed. A change to the record, its actions or its linked tickets advances that version. Saving after someone else changed the record is refused with your input kept: This nonconformance changed after you opened it. Reload it and review the latest details. That holds even if the change means you can no longer make it, such as a new owner."
+          "description": "Every form carries the version of the record as it stood when the form was opened (typing kept across a time-limit sign-out keeps the version it was typed against). A change to the record, its actions, its linked tickets or its files advances that version. Saving after someone else changed the record since the form was opened is refused with your input kept: This nonconformance changed after you opened it. Reload it and review the latest details. That holds even if the change means you can no longer make it, such as a new owner."
         },
         {
           "label": "Closed record",
-          "description": "A closed record does not change: A closed nonconformance does not change. A supervisor can reopen it."
+          "description": "A closed record takes no changes until a supervisor reopens it. The one change it still takes is a supervisor withdrawing a file, which is kept in its history."
         },
         {
           "label": "Patient data",
-          "description": "The forms ask you to refer to an order, sample or ticket number and not to enter patient names or identifiers, because every staff role reads every record."
+          "description": "The forms ask you to refer to an order, sample or ticket number and not to enter patient names or identifiers, and not to add a file that names a patient or shows their identifiers, because every staff role reads every record and downloads its files."
+        },
+        {
+          "label": "Downloads are recorded",
+          "description": "Each download of one of the record's files is recorded with who, when, which file and the request ID, never what the file holds; supervisors read them on Who downloaded its files. They are kept apart from the record's history and are not access records, so the Audit review workspace does not list them. Opening the record itself is not recorded."
         }
       ]
     }
@@ -322,6 +364,11 @@
     "nonconformance/selectors.py",
     "nonconformance/templatetags/nonconformance.py",
     "nonconformance/templates/nonconformance/nonconformance_detail.html",
+    "nonconformance/migrations/0002_files.py",
+    "nonconformance/tests/test_files.py",
+    "attachments/downloads.py",
+    "attachments/inspection.py",
+    "core/access.py",
     "core/due.py",
     "core/modules.py",
     "desk/permissions.py",

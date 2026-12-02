@@ -31,8 +31,12 @@ from django.shortcuts import redirect, render
 from django.urls import reverse
 from django.utils import timezone
 from django.utils.cache import add_never_cache_headers
+from django.views.decorators.cache import never_cache
+from django.views.decorators.http import require_GET
 
 from accounts import kept
+from attachments.downloads import file_response
+from core import access
 from core.concurrency import one_reading, reading_account
 from core.ids import whole_number
 from core.lists import list_response
@@ -48,6 +52,7 @@ from desk.selectors import staff_requests
 from . import selectors, services
 from .forms import (
     NO_PATIENT_DATA,
+    NO_PATIENT_FILES,
     SHOW_CLOSED,
     SHOW_MINE,
     SHOW_OPEN,
@@ -57,6 +62,7 @@ from .forms import (
     CloseForm,
     DetailsForm,
     EffectivenessForm,
+    FilesForm,
     FinishActionForm,
     ImpactForm,
     InvestigationForm,
@@ -67,6 +73,7 @@ from .forms import (
     OwnerForm,
     ReasonForm,
     StatusForm,
+    WithdrawFileForm,
 )
 from .models import (
     CLOSABLE_RESULTS,
@@ -74,7 +81,9 @@ from .models import (
     ClientNotice,
     CorrectiveAction,
     Effectiveness,
+    FileDownload,
     Impact,
+    RecordFile,
     Severity,
     Source,
     Status,
@@ -475,6 +484,8 @@ HISTORY_TITLES = {
     "nonconformance.reopened": "Reopened",
     "nonconformance.ticket_linked": "Ticket linked",
     "nonconformance.ticket_unlinked": "Linked ticket removed",
+    "nonconformance.file_added": "File added",
+    "nonconformance.file_withdrawn": "File withdrawn",
     "corrective_action.added": "Action added",
     "corrective_action.updated": "Action edited",
     "corrective_action.done": "Action marked done",
@@ -501,6 +512,7 @@ def _coded(names, value):
 
 
 TICKET_EVENTS = ("nonconformance.ticket_linked", "nonconformance.ticket_unlinked")
+FILE_EVENTS = ("nonconformance.file_added", "nonconformance.file_withdrawn")
 
 
 def _history(user, nc, actions):
@@ -542,6 +554,18 @@ def _history(user, nc, actions):
         if data.get(key)
     }
     people = {user.pk: person_name(user) for user in User.objects.filter(pk__in=person_ids)}
+    # A file event names the file as the Files panel does: a file never changes after it is
+    # added, so its name is the one the event was about.
+    file_ids = {
+        (event.after or event.before or {}).get("file_id")
+        for event in events
+        if event.action in FILE_EVENTS
+    }
+    file_names = dict(
+        RecordFile.objects.filter(nonconformance=nc, pk__in=[i for i in file_ids if i]).values_list(
+            "pk", "original_name"
+        )
+    )
     items = []
     for event in events:
         before, after = event.before or {}, event.after or {}
@@ -557,6 +581,8 @@ def _history(user, nc, actions):
                     old = people.get(before.get(key), "Nobody")
                     changes.append((label, old, people.get(after[key], "Nobody")))
         detail = ""
+        if event.action in FILE_EVENTS:
+            detail = file_names.get((after or before).get("file_id"), "")
         if event.object_type == "nonconformance.correctiveaction":
             values = after or before
             person = people.get(values.get("assignee"), "")
@@ -576,10 +602,20 @@ def _history(user, nc, actions):
 
 @login_required
 def nonconformance_detail(request, pk):
+    """The record page, drawn in one reading (core.concurrency.one_reading) with the account read
+    in it: the record, its actions, linked tickets, files and history, and what the reader may do,
+    all come from one moment, so a file listed as current is never shown withdrawn in History
+    (not under ATOMIC_REQUESTS, which this project does not use: docs/architecture.md)."""
+    with one_reading():
+        reading_account(request)
+        return _detail_page(request, pk)
+
+
+def _detail_page(request, pk):
     user = request.user
     nc = _record_or_404(user, pk)
-    # Related rows are read after the record: anything newer than the revision this page posts
-    # is refused as stale by the service, never saved over.
+    # Each form opened from this page carries the record's revision as it stands when the form is
+    # opened: anything changed after that is refused as stale by the service, never saved over.
     actions = list(nc.actions.select_related("assignee", "finished_by"))
     today = timezone.localdate()
     closed = nc.is_closed
@@ -594,6 +630,7 @@ def nonconformance_detail(request, pk):
     links = list(selectors.linked_tickets(user, nc))
     for link in links:
         link.can_remove = work and link.request_id != nc.source_request_id
+    files = list(selectors.files(nc))
     opened_from = (
         staff_requests(user).filter(pk=nc.source_request_id).first()
         if nc.source_request_id
@@ -620,6 +657,7 @@ def nonconformance_detail(request, pk):
         ("impact-heading", "Impact on reported results"),
         ("actions-heading", f"Actions ({len(actions)})"),
         ("tickets-heading", f"Linked tickets ({len(links)})"),
+        ("files-heading", f"Files ({len(files)})"),
         ("effectiveness-heading", "Effectiveness check"),
         ("closing-heading", "Closing"),
         ("history-heading", "History"),
@@ -640,6 +678,12 @@ def nonconformance_detail(request, pk):
             ),
             "today": today,
             "links": links,
+            "files": files,
+            "files_empty": (
+                "Add photos, printouts, logs or reports that show what happened or what was done."
+                if work
+                else "Its owner or a supervisor adds files while it is open."
+            ),
             "opened_from": opened_from,
             "can_work": work,
             "is_supervisor": supervisor,
@@ -1287,3 +1331,148 @@ def ticket_unlink(request, pk, link_pk):
             else ""
         ),
     )
+
+
+# ------------------------------------------------------------------------------ files
+
+
+@login_required
+@_drawn_in_reading
+def files_add(request, pk):
+    user = request.user
+    nc = _record_or_404(user, pk)
+    form = FilesForm(request.POST or None, request.FILES or None, initial=_revision(nc))
+
+    def apply(data):
+        services.add_files(actor=user, nc=nc, **data)
+
+    return _form_response(
+        request,
+        nc,
+        form,
+        title="Add files",
+        submit_label="Add files",
+        apply=apply,
+        allowed=services.can_work(user, nc),
+        refusal=WORK_REFUSAL,
+        success="Saved to the record's files.",
+        keep=_key(nc.pk, "files-add"),
+        notes=(
+            NO_PATIENT_FILES,
+            "A file is kept as added: it cannot be changed or deleted. A supervisor can withdraw "
+            "it with a reason.",
+        ),
+        extra={"multipart": True},
+        unavailable=_closed(nc),
+    )
+
+
+def _record_and_file(user, pk, file_pk):
+    """(record, file) read together in one statement, so the form's revision and the file it
+    shows come from the same moment (staff only; 404 while the module is off)."""
+    records = selectors.staff_nonconformances(user)
+    record_file = (
+        RecordFile.objects.filter(pk=file_pk, nonconformance_id=pk, nonconformance__in=records)
+        .select_related("nonconformance", "nonconformance__owner", "added_by")
+        .first()
+    )
+    if record_file is None:
+        raise Http404("No such file.")
+    return record_file.nonconformance, record_file
+
+
+@login_required
+@_drawn_in_reading
+def file_withdraw(request, pk, file_pk):
+    user = request.user
+    nc, record_file = _record_and_file(user, pk, file_pk)
+    form = WithdrawFileForm(request.POST or None, initial=_revision(nc))
+
+    def apply(data):
+        services.withdraw_file(actor=user, nc=nc, record_file=record_file, **data)
+
+    return _form_response(
+        request,
+        nc,
+        form,
+        title="Withdraw file",
+        submit_label="Withdraw file",
+        apply=apply,
+        allowed=is_supervisor(user),
+        refusal=services.FILE_WITHDRAWER,
+        success="File withdrawn.",
+        destructive=True,
+        keep=_key(nc.pk, "file", record_file.pk, "withdraw"),
+        extra={"record_file": record_file},
+        unavailable=(
+            "This file was already withdrawn." if record_file.withdrawn_at is not None else ""
+        ),
+    )
+
+
+@never_cache
+@login_required
+@require_GET
+def file_download(request, pk, file_pk):
+    """Download one of a record's files (attachments.downloads). The account, its role and the
+    file, withdrawn or not, are read in one reading, so the decision and the bytes sent agree. Each
+    download is recorded (FileDownload), never with the file's name or content."""
+    try:
+        with one_reading():
+            account = reading_account(request)
+            record_file = selectors.readable_file(account, pk, file_pk)
+            data = selectors.file_bytes(record_file)
+    except RecordFile.DoesNotExist as error:
+        raise Http404("No such file.") from error
+    # Recorded with the answer (core.access.keep): not written when the answer fails, and the file
+    # is not sent when the record cannot be written.
+    access.keep(
+        request,
+        FileDownload(
+            account_id=account.pk,
+            nonconformance_id=record_file.nonconformance_id,
+            file_id=record_file.pk,
+            request_ref=getattr(request, "request_id", "") or "",
+        ),
+    )
+    return file_response(
+        data,
+        content_type=record_file.content_type,
+        size=record_file.size,
+        filename=record_file.download_name,
+    )
+
+
+DOWNLOADS_REFUSAL = "Who downloaded a nonconformance's files is for supervisors."
+
+
+@never_cache
+@login_required
+@require_GET
+def file_downloads(request, pk):
+    """Who downloaded the record's files (supervisors): each download, newest first, a fixed 25
+    per page. The role, the record and the downloads come from one reading."""
+    with one_reading():
+        account = reading_account(request)
+        nc = _record_or_404(account, pk)
+        if not is_supervisor(account):
+            raise PermissionDenied(DOWNLOADS_REFUSAL)
+        # Every page of one reading is drawn as of the first: the pager's links carry `upto`, never
+        # beyond the newest download now (0: as of before the first).
+        newest = selectors.newest_download(nc)
+        upto = whole_number(request.GET.get("upto"))
+        upto = newest if upto is None else min(upto, newest)
+        query = request.GET.copy()
+        query["upto"] = str(upto)
+        request.GET = query
+        return render(
+            request,
+            "nonconformance/file_downloads.html",
+            {
+                "page_title": f"Who downloaded the files of {nc.number}",
+                "nc": nc,
+                "page_obj": selectors.downloads_page(nc, request.GET.get("page"), upto),
+                "record_url": _record_url(nc),
+                "crumbs": _crumbs(nc, "Who downloaded its files"),
+            },
+        )
