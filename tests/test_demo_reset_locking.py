@@ -173,7 +173,7 @@ def test_the_clean_seed_reads_exactly_what_it_announces(demo_env):
     call_command("seed_demo", announce_accounts=True, verbosity=0)
     body = Announcement.objects.get().body
     for name, sentence in seed_demo.ANNOUNCED_ACCOUNTS:
-        assert f"{name}: {sentence}" in body
+        assert f"**{name}**: {sentence}" in body
         user = User.objects.get(username=name)
         assert seed_demo.held_reach(user) == seed_demo.seeded_reach(name), name
     supervisor = seed_demo.seeded_reach("demo_supervisor")
