@@ -290,9 +290,7 @@ class TestFlow:
         assert response.status_code == 302
         assert fresh(capa).status == CapaStatus.CLOSED
 
-    def test_a_form_drawn_before_a_change_is_refused_with_the_input_kept(
-        self, client, capa, agent
-    ):
+    def test_a_form_drawn_before_a_change_is_refused_with_the_input_kept(self, client, capa, agent):
         client.force_login(agent)
         url = reverse("nonconformance:capa-action-add", args=[capa.pk])
         drawn = capa.revision
@@ -371,7 +369,9 @@ class TestNonconformanceSide:
     def test_record_no_capa_needed_and_link_an_existing_capa(self, client, owned_nc, agent, capa):
         client.force_login(agent)
         url = reverse("nonconformance:capa-decision", args=[owned_nc.pk])
-        response = client.post(url, {"expected_revision": owned_nc.revision, "decision": "not_needed"})
+        response = client.post(
+            url, {"expected_revision": owned_nc.revision, "decision": "not_needed"}
+        )
         assert response.status_code == 200 and "Say why no CAPA is needed." in text(response)
         response = client.post(
             url,
