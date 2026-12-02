@@ -8,12 +8,15 @@ plan, with the actions removed since the last approval. A change to the CAPA aft
 drawn advances its revision and refuses the signing. Signing asks for the password every time.
 Context: page_title, form (capa_forms.ApprovePlanForm), capa, actions (capa_services.plan_actions),
 revision (the number this approval gives), signer (the signed-in account), unavailable (why the
-plan can no longer be approved, after a refusal: no submit is offered), submit_label, cancel_url,
+plan can no longer be approved, after a refusal: no submit is offered), refused (why a signing was
+not accepted before its password was checked; the form then carries the revision this page shows),
+submit_label, cancel_url,
 crumbs.
 {% endcomment %}
 {% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
 {% block content %}
 {% form_page form=form cancel_url=cancel_url submit_label=submit_label no_submit=unavailable %}
+  {% if refused %}{% notice tone="warning" label="Not signed" %}{{ refused }}{% if not unavailable %} The page now shows the CAPA as it stands: read it again before you sign.{% endif %}{% endnotice %}{% endif %}
   <fieldset class="vr-form-section">
     <legend>What you sign</legend>
     <dl class="vr-facts">

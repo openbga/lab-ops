@@ -303,7 +303,7 @@ CODED = {
     "root_cause_method": ("Method", {}),
     "due_on": ("Due date", {}),
 }
-PEOPLE = {"owner": "Owner"}
+PEOPLE = {"owner": "Owner"}  # an action's own person is its "owner" too: named Person there
 LINK_EVENTS = ("capa.nonconformance_linked", "capa.nonconformance_unlinked")
 
 
@@ -355,9 +355,11 @@ def _history(capa, actions):
                     changes.append(
                         (label, _coded(names, before.get(key)), _coded(names, after[key]))
                     )
+            on_action = event.object_type == "nonconformance.capaaction"
             for key, label in PEOPLE.items():
                 if key in after and before.get(key) != after[key]:
                     old = people.get(before.get(key), "Nobody")
+                    label = "Person" if on_action else label
                     changes.append((label, old, people.get(after[key], "Nobody")))
         detail = ""
         if event.action in LINK_EVENTS:
@@ -873,11 +875,15 @@ def capa_link(request, pk):
         success="Nonconformance linked.",
         keep=_key(capa.pk, "link"),
         notes=(
-            "An open nonconformance linked here records that a CAPA is needed. A closed one is "
-            "listed, unchanged.",
+            "An open nonconformance linked here records that a CAPA is needed, so linking it "
+            "also takes its owner or a supervisor. A closed one is listed, unchanged.",
         ),
         unavailable=_closed(capa),
     )
+
+
+def _live(actions):
+    return [action for action in actions if action.state != CapaActionState.REMOVED]
 
 
 def _capa_and_link(user, pk, link_pk):
@@ -1155,22 +1161,20 @@ def capa_approve(request, pk):
     )
     title = "Approve plan"
     earlier = _posted_earlier(request, capa.revision)
-    unavailable = ""
+    unavailable = refused = ""
     if not is_supervisor(user):
         if not earlier:
             raise PermissionDenied(capa_services.APPROVER)
-        form.is_valid()
-        form.add_error(None, capa_services.STALE)
-        unavailable = capa_services.STALE
+        refused = unavailable = capa_services.STALE
     else:
-        reason = capa_services.approve_refusal(user, capa)
+        reason = capa_services.approve_refusal(user, capa, len(_live(actions)))
         if reason and request.method != "POST":
             messages.info(request, reason)
             raise _NotDrawn(redirect(_capa_url(capa)))
         if request.method == "POST" and (reason or earlier):
-            form.is_valid()
-            form.add_error(None, capa_services.STALE if earlier else reason)
-            unavailable = reason
+            # Refused before the password is checked. The page shows the CAPA as it stands now,
+            # so its form carries the revision it shows: signing it again signs what is shown.
+            refused, unavailable = (capa_services.STALE if earlier else reason), reason
         elif request.method == "POST" and form.check_password():
             try:
                 capa_services.approve_plan(
@@ -1193,12 +1197,15 @@ def capa_approve(request, pk):
                     request, f"Plan revision {revision} approved. Its actions are open."
                 )
                 return redirect(_capa_url(capa))
+    if refused:
+        form = ApprovePlanForm(request=request, initial=_revision(capa))
     return _page(
         request,
         "nonconformance/capa_approve.html",
         {
             "page_title": title,
             "form": form,
+            "refused": refused,
             "capa": capa,
             "actions": actions,
             "revision": revision,

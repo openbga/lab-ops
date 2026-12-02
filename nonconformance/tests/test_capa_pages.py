@@ -6,6 +6,7 @@ and decision. Synthetic data only."""
 from datetime import timedelta
 
 import pytest
+from django.core.exceptions import ValidationError
 from django.urls import reverse
 from django.utils import timezone
 
@@ -133,10 +134,10 @@ def approved(capa, owner, supervisor):
 
 
 class TestAccess:
-    def test_every_staff_role_reads_every_page(self, client, capa, agent, tech):
+    def test_every_staff_role_reads_every_page(self, client, capa, agent, tech, lead):
         action = add(capa, agent)
         link = capa_services.link_nonconformance(
-            actor=agent,
+            actor=lead,
             capa=capa,
             expected_revision=fresh(capa).revision,
             nc=services.raise_nonconformance(
@@ -241,7 +242,7 @@ class TestFlow:
         wrong = client.post(
             approve, {"expected_revision": fresh(capa).revision, "confirm_password": "wrong"}
         )
-        assert wrong.status_code == 200 and "Incorrect password." in text(wrong)
+        assert wrong.status_code == 200 and "Incorrect password." in main(wrong)
         assert not PlanApproval.objects.exists()
         response = client.post(
             approve, {"expected_revision": fresh(capa).revision, "confirm_password": PASSWORD}
@@ -337,8 +338,8 @@ class TestFlow:
             {"expected_revision": drawn, "confirm_password": "not checked"},
         )
         assert response.status_code == 200
-        assert capa_services.STALE in text(response)
-        assert "Incorrect password." not in text(response)
+        assert capa_services.STALE in main(response)
+        assert "Incorrect password." not in main(response)
         assert not PlanApproval.objects.exists()
 
 
@@ -553,3 +554,180 @@ def test_direct_capa_pages(client, request, who, enabled, owned_nc, capa, agent,
                 assert response["Location"].startswith(reverse("account_login"))
     assert before == (fresh(capa).revision, fresh(nc).revision, AuditEvent.objects.count())
     assert not wrong, wrong
+
+
+# ------------------------------------------------------------------------------ review of the docs
+
+
+class TestApprovalRechecks:
+    def test_a_root_cause_cleared_while_waiting_is_refused_at_approval(self, capa, agent, lead):
+        investigate(capa, agent)
+        add(capa, agent)
+        capa_services.submit_plan(actor=agent, capa=capa, expected_revision=fresh(capa).revision)
+        capa_services.record_investigation(
+            actor=agent,
+            capa=capa,
+            expected_revision=fresh(capa).revision,
+            extent="",
+            risk_level="",
+            risk_reasoning="",
+            root_cause="",
+            root_cause_method="",
+        )
+        with pytest.raises(ValidationError, match="root cause is no longer recorded"):
+            capa_services.approve_plan(
+                actor=lead, capa=capa, expected_revision=fresh(capa).revision
+            )
+        assert not PlanApproval.objects.exists()
+
+    def test_after_a_stale_refusal_the_page_signs_what_it_now_shows(
+        self, client, capa, agent, lead
+    ):
+        investigate(capa, agent)
+        add(capa, agent)
+        capa_services.submit_plan(actor=agent, capa=capa, expected_revision=fresh(capa).revision)
+        drawn = fresh(capa).revision
+        capa_services.update_details(
+            actor=agent,
+            capa=capa,
+            expected_revision=drawn,
+            title="Alarm response out of hours",
+            problem=fresh(capa).problem,
+            origin=fresh(capa).origin,
+            reason="Clearer title.",
+        )
+        client.force_login(lead)
+        url = reverse("nonconformance:capa-approve", args=[capa.pk])
+        response = client.post(url, {"expected_revision": drawn, "confirm_password": PASSWORD})
+        page = text(response)
+        assert response.status_code == 200 and capa_services.STALE in page
+        assert "Alarm response out of hours" in page
+        assert f'name="expected_revision" value="{fresh(capa).revision}"' in page
+        response = client.post(
+            url, {"expected_revision": fresh(capa).revision, "confirm_password": PASSWORD}
+        )
+        assert response.status_code == 302
+        sign_off = signoffs.SignOff.objects.get(pk=PlanApproval.objects.get().sign_off_id)
+        assert signoffs.signed(sign_off)["record"]["capa"]["title"] == "Alarm response out of hours"
+
+
+class TestOpenNonconformanceLinks:
+    @pytest.fixture
+    def tech_nc(self, module_on, tech, lead):
+        nc = services.raise_nonconformance(
+            actor=tech, title="Seal worn", description="x", source="equipment", severity="minor"
+        )
+        return services.set_owner(actor=lead, nc=nc, expected_revision=nc.revision, owner=tech)
+
+    def test_a_capa_owner_links_an_open_record_only_when_they_work_it(
+        self, capa, agent, lead, tech_nc
+    ):
+        with pytest.raises(ValidationError, match="its owner or a supervisor links it"):
+            capa_services.link_nonconformance(
+                actor=agent, capa=capa, expected_revision=fresh(capa).revision, nc=tech_nc
+            )
+        assert not CapaLink.objects.exists()
+        assert services.capa_decision_of(tech_nc) == ""
+        link = capa_services.link_nonconformance(
+            actor=lead, capa=capa, expected_revision=fresh(capa).revision, nc=tech_nc
+        )
+        with pytest.raises(ValidationError, match="its owner or a supervisor removes its CAPAs"):
+            capa_services.unlink_nonconformance(
+                actor=agent,
+                capa=capa,
+                expected_revision=fresh(capa).revision,
+                link=link,
+                reason="Not ours.",
+            )
+        assert fresh(link).removed_at is None
+        assert services.capa_decision_of(tech_nc) == CapaDecision.NEEDED
+
+    def test_a_closed_record_is_linked_and_unlinked_by_whoever_works_the_capa(
+        self, capa, agent, lead, lead2, tech, tech_nc
+    ):
+        nc = services.change_status(
+            actor=tech, nc=tech_nc, expected_revision=tech_nc.revision, status="verification"
+        )
+        nc = services.record_impact(
+            actor=tech,
+            nc=nc,
+            expected_revision=nc.revision,
+            impact="not_applicable",
+            impact_assessment="None.",
+        )
+        nc = services.record_effectiveness(
+            actor=tech,
+            nc=nc,
+            expected_revision=nc.revision,
+            result="no_action_needed",
+            note="None.",
+        )
+        capa_services.record_no_capa(
+            actor=tech, nc=nc, expected_revision=fresh(nc).revision, note="One-off."
+        )
+        services.close(actor=lead, nc=nc, expected_revision=fresh(nc).revision, note="Done.")
+        link = capa_services.link_nonconformance(
+            actor=agent, capa=capa, expected_revision=fresh(capa).revision, nc=nc
+        )
+        assert services.capa_decision_of(nc) == CapaDecision.NOT_NEEDED
+        capa_services.unlink_nonconformance(
+            actor=agent,
+            capa=capa,
+            expected_revision=fresh(capa).revision,
+            link=link,
+            reason="Trend reviewed again.",
+        )
+        assert fresh(link).removed_at is not None
+
+    def test_the_form_shows_the_refusal_on_the_number(self, client, capa, agent, tech_nc):
+        client.force_login(agent)
+        response = client.post(
+            reverse("nonconformance:capa-link", args=[capa.pk]),
+            {"expected_revision": capa.revision, "number": tech_nc.number},
+        )
+        assert response.status_code == 200
+        assert "its owner or a supervisor links it to a CAPA" in text(response)
+        assert tech_nc.number in text(response)
+
+
+class TestRevisionsAndHistory:
+    def test_only_actions_of_the_last_approved_revision_are_listed_as_removed(
+        self, capa, agent, lead
+    ):
+        capa, first = approved(capa, agent, lead)
+        added = add(capa, agent, description="A step added after revision 1.")
+        for action in (added, first):
+            capa_services.remove_action(
+                actor=agent,
+                capa=capa,
+                expected_revision=fresh(capa).revision,
+                action=action,
+                reason="Not needed.",
+            )
+        add(capa, agent, description="The replacement step.")
+        capa_services.submit_plan(actor=agent, capa=capa, expected_revision=fresh(capa).revision)
+        capa_services.approve_plan(actor=lead, capa=capa, expected_revision=fresh(capa).revision)
+        second = PlanApproval.objects.get(capa=capa, number=2)
+        signed = signoffs.signed(signoffs.SignOff.objects.get(pk=second.sign_off_id))["record"]
+        assert [item["id"] for item in signed["removed_since_last_approval"]] == [first.pk]
+        assert [item["description"] for item in signed["actions"]] == ["The replacement step."]
+
+    def test_an_actions_person_is_named_person_in_the_history(self, client, capa, agent, tech):
+        action = add(capa, agent)
+        capa_services.update_action(
+            actor=agent,
+            capa=capa,
+            expected_revision=fresh(capa).revision,
+            action=action,
+            kind=action.kind,
+            description=action.description,
+            owner=tech,
+            due_on=action.due_on,
+            done_when=action.done_when,
+            reason="",
+        )
+        client.force_login(agent)
+        page = main(client.get(reverse("nonconformance:capa-detail", args=[capa.pk])))
+        history = page[page.index('id="history-heading"') :]
+        assert "Person:" in history
+        assert history.count("Owner:") == 0

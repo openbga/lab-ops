@@ -45,7 +45,7 @@ with the reason beside it. The server checks every change again.
 {% block content %}
 {% page_toc items=toc %}
 {% if is_closed %}{% notice tone="neutral" label="Closed" %}This CAPA is closed and does not change. A supervisor can reopen it with a reason.{% endnotice %}
-{% elif not can_work %}{% notice tone="info" label="Read only" %}Its owner or a supervisor works this CAPA.{% if has_own_actions %} You can mark done the open actions that are yours.{% endif %}{% if can_approve %} As a supervisor you can approve its plan.{% endif %}{% endnotice %}{% endif %}
+{% elif not can_work %}{% notice tone="info" label="Read only" %}Its owner or a supervisor works this CAPA.{% if has_own_actions %} You can mark done the open actions that are yours.{% endif %}{% endnotice %}{% endif %}
 {% if capa.status == "plan_approval" %}{% notice tone="warning" label="Plan approval" %}The plan is waiting for a supervisor's approval{% if capa.approved_revision %}; the actions of revision {{ capa.approved_revision }} stay open meanwhile{% endif %}. It does not change until it is approved or returned.{% endnotice %}
 {% elif capa.plan_changed and capa.approved_revision and not is_closed %}{% notice tone="warning" label="Plan changed" %}The plan has changed since revision {{ capa.approved_revision }} was approved. The changed and added actions wait for approval: send the plan for approval when it is ready.{% endnotice %}{% endif %}
 {% if overdue_label %}{% notice tone="danger" label="Overdue" %}{{ overdue_label|capfirst }} on this CAPA: see the Due column under Plan.{% endnotice %}{% endif %}

@@ -123,11 +123,18 @@ def submit_refusal(capa, live_actions):
     return ""
 
 
-def approve_refusal(user, capa):
+def approve_refusal(user, capa, live_actions):
+    """Why `user` may not approve the plan now, or "". `live_actions` is the number of its
+    actions that are not removed, from the same reading as `capa`: the conditions of sending it
+    for approval hold again (its investigation can still change while it waits)."""
     if capa.status != CapaStatus.PLAN_APPROVAL:
         return "Only a plan sent for approval is approved."
     if not is_supervisor(user):
         return APPROVER
+    if not capa.root_cause:
+        return "Its root cause is no longer recorded: return the plan to record it."
+    if not live_actions:
+        return "Its plan has no actions: return it to add them."
     return ""
 
 
@@ -764,15 +771,27 @@ def signed_facts(capa, actions, revision):
     }
 
 
+def last_signed_ids(capa):
+    """The ids of the actions the last approved revision signed (none before the first)."""
+    approval = PlanApproval.objects.filter(capa=capa).order_by("-number").first()
+    sign_off = (
+        signoffs.SignOff.objects.filter(pk=approval.sign_off_id).first() if approval else None
+    )
+    if sign_off is None:
+        return set()
+    return {item.get("id") for item in signoffs.signed(sign_off)["record"].get("actions", [])}
+
+
 def plan_actions(capa):
-    """The actions an approval signs: every action not removed, and those removed since the last
-    approved revision (none before the first approval: nothing was approved to remove)."""
-    actions = capa.actions.select_related("owner").order_by("due_on", "pk")
+    """The actions an approval signs: every action not removed, and the actions the last approved
+    revision held that have been removed since (none before the first approval)."""
+    actions = list(capa.actions.select_related("owner").order_by("due_on", "pk"))
+    removed = {action.pk for action in actions if action.state == CapaActionState.REMOVED}
+    signed = last_signed_ids(capa) if removed else set()
     return [
         action
         for action in actions
-        if action.state != CapaActionState.REMOVED
-        or (capa.approved_revision and action.removed_after == capa.approved_revision)
+        if action.state != CapaActionState.REMOVED or action.pk in signed
     ]
 
 
@@ -788,7 +807,7 @@ def approve_plan(*, actor, capa, expected_revision, password_hash=None, request_
         raise PermissionDenied(APPROVER)
     if password_hash is not None and signer.password != password_hash:
         raise ValidationError({"confirm_password": PASSWORD_CHANGED})
-    if refusal := approve_refusal(signer, capa):
+    if refusal := approve_refusal(signer, capa, live_count(capa)):
         raise ValidationError(refusal)
     revision = capa.approved_revision + 1
     # Every change to an action locks the CAPA first, so the plan read here is the one signed.
@@ -842,14 +861,29 @@ def _locked_nc(pk):
     return locked
 
 
+def _refuse_other_open(actor, nc, linking):
+    """Linking a CAPA to an open nonconformance, or removing that link, changes its CAPA
+    decision: also its owner's or a supervisor's work, read on the locked record. A closed one's
+    decision does not change, so whoever works the CAPA links it or removes the link."""
+    if nc.status == Status.CLOSED or nc_services.can_work(actor, nc):
+        return
+    if linking:
+        raise ValidationError(
+            {"number": f"{nc.number} is open: its owner or a supervisor links it to a CAPA."}
+        )
+    raise ValidationError(f"{nc.number} is open: its owner or a supervisor removes its CAPAs.")
+
+
 @acting_change
 def link_nonconformance(*, actor, capa, expected_revision, nc):
     """Link a nonconformance to an open CAPA (its owner or a supervisor), from the CAPA's page.
     The nonconformance may be closed (a trend links earlier records); an open one records that a
-    CAPA is needed. Both records' histories record it and both advance their revision."""
+    CAPA is needed, so it also takes its owner or a supervisor. Both records' histories record it
+    and both advance their revision."""
     capa, actor = _work(actor, capa, expected_revision)
     nc = _locked_nc(getattr(nc, "pk", nc))
     actor = _recheck(actor, lambda current: can_work(current, capa), WORK)
+    _refuse_other_open(actor, nc, linking=True)
     link = _link(actor, capa, nc)
     _save(capa)
     return link
@@ -879,9 +913,10 @@ def link_from_nonconformance(*, actor, nc, expected_revision, capa):
 
 @acting_change
 def unlink_nonconformance(*, actor, capa, expected_revision, link, reason):
-    """Remove a nonconformance from an open CAPA, with a reason (its owner or a supervisor). The
-    row stays with who removed it and why. An open nonconformance left with no CAPA loses its
-    "CAPA needed" decision and records it again before it closes."""
+    """Remove a nonconformance from an open CAPA, with a reason (its owner or a supervisor; for an
+    open nonconformance also its owner or a supervisor). The row stays with who removed it and
+    why. An open nonconformance left with no CAPA loses its "CAPA needed" decision and records it
+    again before it closes."""
     capa, actor = _work(actor, capa, expected_revision)
     row = (
         CapaLink.objects.select_for_update()
@@ -892,6 +927,7 @@ def unlink_nonconformance(*, actor, capa, expected_revision, link, reason):
         raise Http404("No such linked nonconformance.")
     nc = _locked_nc(row.nonconformance_id)
     actor = _recheck(actor, lambda current: can_work(current, capa), WORK)
+    _refuse_other_open(actor, nc, linking=False)
     reason = _reason(reason)
     row.removed_by, row.removed_at, row.removal_reason = actor, timezone.now(), reason
     row.save(update_fields=["removed_by", "removed_at", "removal_reason"])

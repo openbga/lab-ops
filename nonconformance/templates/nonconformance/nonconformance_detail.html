@@ -46,7 +46,7 @@ with the reason beside it. The server checks every change again.
 {% endblock %}
 {% block content %}
 {% page_toc items=toc %}
-{% if is_closed %}{% notice tone="neutral" label="Closed" %}This nonconformance is closed and does not change, except that a supervisor can withdraw one of its files, and an open nonconformance can be linked to it or its link removed from that record. A supervisor can reopen it with a reason.{% endnotice %}
+{% if is_closed %}{% notice tone="neutral" label="Closed" %}This nonconformance is closed and does not change, except that a supervisor can withdraw one of its files, an open nonconformance can be linked to it or its link removed from that record, and an open CAPA can be linked to it or its link removed from that CAPA. A supervisor can reopen it with a reason.{% endnotice %}
 {% elif not can_work %}{% notice tone="info" label="Read only" %}Its owner or a supervisor works this nonconformance.{% if has_own_actions %} You can mark done the actions assigned to you.{% endif %}{% endnotice %}{% endif %}
 {% if overdue_label %}{% notice tone="danger" label="Overdue" %}{{ overdue_label|capfirst }} on this nonconformance: see the Due column under Actions.{% endnotice %}{% endif %}
 {% record_layout %}
