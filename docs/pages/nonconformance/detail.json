@@ -4,15 +4,16 @@
     "nonconformance:detail"
   ],
   "title": "Nonconformance",
-  "purpose": "Read one nonconformance with its investigation, impact on reported results, actions, linked tickets, files, effectiveness check, closing and history, and work it through to closing.",
-  "summary": "One nonconformance: what happened, the investigation, the decision on reported results, its actions, linked tickets and files, the effectiveness check and closing. The owner or a supervisor works it here.",
+  "purpose": "Read one nonconformance with its investigation, impact on reported results, linked records, actions, linked tickets, related nonconformances, files, effectiveness check, closing and history, and work it through to closing.",
+  "summary": "One nonconformance: what happened, the investigation, the decision on reported results, its linked records, actions, tickets, related nonconformances and files, the effectiveness check and closing. The owner or a supervisor works it here.",
   "tasks": [
     {
       "title": "Record the investigation and the decision on reported results",
       "steps": [
         "Select [[Record investigation]], fill in [[Containment]], [[Root cause]] and [[Similar cases]] as far as you know them, and select [[Save investigation]].",
-        "Select [[Record impact]], choose the [[Decision on reported results]] and describe [[What was reviewed]].",
-        "If results are affected, record under [[Client told]] whether the client was told, then select [[Save impact]]."
+        "Select [[Record impact]], choose the [[Decision on reported results]] and describe [[What was reviewed and the conclusion]].",
+        "If results are affected, record under [[Client told]] whether the client was told, then select [[Save impact]].",
+        "Under Linked records select [[Link a record]] for each order, sample or report you reviewed, marked [[Reviewed, not affected]] or [[Reviewed, affected]]."
       ]
     },
     {
@@ -23,10 +24,10 @@
       ]
     },
     {
-      "title": "Keep photos, logs or reports with the record",
+      "title": "Add files or link a related nonconformance",
       "steps": [
-        "Under Files select [[Add files]].",
-        "Choose the files in [[Files]], say what they show in [[Description]] and select [[Add files]]. Cover any patient name or identifier first."
+        "Under Files select [[Add files]], choose the files, say what they show in [[Description]] and select [[Add files]]. Cover any patient name or identifier first.",
+        "Under Related nonconformances select [[Link a nonconformance]], type its number, choose [[How they are linked]] and select [[Link nonconformance]]."
       ]
     },
     {
@@ -45,18 +46,18 @@
     }
   ],
   "good_to_know": [
-    "Every staff role can read this page and download its files. A supervisor chooses the owner; the owner or a supervisor works the record.",
+    "Every staff role can read this page, its linked records included, and download its files. A supervisor chooses the owner; the owner or a supervisor works the record.",
     "Closing needs Verification, the decision on reported results, no open actions, an Effective or No corrective action needed check, and a supervisor who is not the owner.",
-    "A file is never changed or deleted. A supervisor can withdraw one with a reason, also on a closed record; it stays listed, and only supervisors can still download it.",
+    "A file is never changed or deleted: a supervisor can withdraw one with a reason, also on a closed record. A removed link leaves its list but stays in the history with its reason.",
     "Leaving Verification clears the effectiveness check, and reopening clears the closing and the check. The history keeps both.",
-    "If someone changed the record after you opened a form, your save is refused and your input kept. Reload the record and review it first."
+    "If the record changed after you opened a form, also by a link from another nonconformance, your save is refused and your input kept. Reload the record and review it first."
   ],
   "sections": [
     {
       "title": "Access",
       "paragraphs": [
         "Every staff role opens every nonconformance while the optional nonconformance module is on. While it is off, this page answers Not found and the record is kept unchanged. Controls a role can never use are not shown; a control that is unavailable in the current state is shown disabled with the reason beside it. The server checks every change again.",
-        "Who does what: the owner or a supervisor (the supervisor role; the admin role counts as a supervisor) works an open record: its details, investigation, impact, status, actions, linked tickets, files and effectiveness check. Only a supervisor chooses or changes the owner. The person an action is assigned to may also mark that action done. A supervisor withdraws a file, on an open or a closed record. A supervisor who is not the owner closes the record, and a supervisor reopens a closed one with a reason. Anyone else opening a work form is refused.",
+        "Who does what: the owner or a supervisor (the supervisor role; the admin role counts as a supervisor) works an open record: its details, investigation, impact, status, linked records, actions, linked tickets, related nonconformances, files and effectiveness check. Only a supervisor chooses or changes the owner. The person an action is assigned to may also mark that action done. A supervisor withdraws a file, on an open or a closed record. A supervisor who is not the owner closes the record, and a supervisor reopens a closed one with a reason. Anyone else opening a work form is refused.",
         "Every staff role downloads the record's files, except a withdrawn file, which only supervisors download. Each download is recorded, and supervisors see who downloaded which file. A portal account or an account without a staff role gets none of the module's pages or files."
       ]
     },
@@ -81,7 +82,7 @@
         },
         {
           "label": "Closed",
-          "description": "Notice on a closed record: This nonconformance is closed and does not change, except that a supervisor can withdraw one of its files. A supervisor can reopen it with a reason."
+          "description": "Notice on a closed record: This nonconformance is closed and does not change, except that a supervisor can withdraw one of its files, and an open nonconformance can be linked to it or its link removed from that record. A supervisor can reopen it with a reason."
         },
         {
           "label": "Read only",
@@ -93,7 +94,7 @@
         },
         {
           "label": "On this page",
-          "description": "Links to the sections: Details, Investigation, Impact on reported results, Actions with their count, Linked tickets with their count, Files with their count, Effectiveness check, Closing and History."
+          "description": "Links to the sections: Details, Investigation, Impact on reported results, Linked records with their count, Actions with their count, Linked tickets with their count, Related nonconformances with their count, Files with their count, Effectiveness check, Closing and History."
         }
       ]
     },
@@ -171,12 +172,48 @@
           "description": "When the impact was last saved and by whom. Shown once a decision exists."
         },
         {
-          "label": "What was reviewed",
-          "description": "The orders and reports reviewed and the conclusion, or Not recorded."
+          "label": "What was reviewed and the conclusion",
+          "description": "How the results were reviewed and what was concluded, as written on the Record impact form, or Not recorded. The records reviewed are linked under Linked records. Text written before this field had its present name stays as it was written, and may list orders and reports."
         },
         {
           "label": "Client told",
           "description": "Told on a date, how and by whom; or No need to tell a client; or Not recorded."
+        }
+      ]
+    },
+    {
+      "title": "Linked records",
+      "paragraphs": [
+        "Records in the laboratory's other systems that this nonconformance concerns or that were reviewed for it, such as orders, samples, accessions, reports and lots, oldest first, with their count in the heading. Only current links are listed; a removed one stays in History and on the link's own page. Every staff role sees them. With none, No linked records, followed by Link the orders, samples, reports or lots it concerns or that were reviewed. for those who work the record, or Its owner or a supervisor links records while it is open. for everyone else. A nonconformance never carries a patient, research participant or donor link."
+      ],
+      "items": [
+        {
+          "label": "Link a record",
+          "description": "The owner or a supervisor, open record only. Opens the form to link a record in another system (see Link a record). While no external system is active the button is unavailable, and the panel says Link a record: No external system takes new links. An administrator sets them up under External systems."
+        },
+        {
+          "label": "Record",
+          "description": "The link's label, which opens the link's own page with every ticket, organization and nonconformance that carries it. The identifier is shown below it when the label differs."
+        },
+        {
+          "label": "Type",
+          "description": "The record type, such as Order or Lot or batch, followed by the identifier scheme when there is one."
+        },
+        {
+          "label": "System",
+          "description": "The system the record lives in. When the link has an address on the system's current host, the system's name opens the record there in a new tab; otherwise it is plain text."
+        },
+        {
+          "label": "What it is",
+          "description": "Involved, Reviewed, not affected, Reviewed, affected, or Corrected or replacement, as chosen when it was linked. It does not change; to change it, remove the link and link the record again."
+        },
+        {
+          "label": "Linked",
+          "description": "The date the record was linked and by whom."
+        },
+        {
+          "label": "Remove",
+          "description": "The owner or a supervisor, open record only. Opens the form to remove the link with a reason (see Remove linked record)."
         }
       ]
     },
@@ -253,6 +290,38 @@
       ]
     },
     {
+      "title": "Related nonconformances",
+      "paragraphs": [
+        "Other nonconformances linked to this one, as related or as a recurrence, oldest link first, with their count in the heading. A link shows on both records, and either record's page can remove it while that record is open. Only current links are listed; a removed one stays in both histories. With none, No related nonconformances, followed by Link a related nonconformance, or the earlier one this repeats. for those who work the record, or Its owner or a supervisor links other nonconformances while it is open. for everyone else."
+      ],
+      "items": [
+        {
+          "label": "Link a nonconformance",
+          "description": "The owner or a supervisor, open record only. Opens the form to link another nonconformance by its number (see Link a nonconformance). The other record may be closed."
+        },
+        {
+          "label": "Nonconformance",
+          "description": "The other record's number, which opens it, and its title."
+        },
+        {
+          "label": "Link",
+          "description": "Related; This is a recurrence of it (this record is the same problem happening again after the other); or A recurrence of this one (the other record is the same problem happening again after this one)."
+        },
+        {
+          "label": "Status",
+          "description": "The other record's current status."
+        },
+        {
+          "label": "Linked",
+          "description": "The date the two were linked and by whom."
+        },
+        {
+          "label": "Remove",
+          "description": "The owner or a supervisor of this record, open record only. Opens the form to remove the link with a reason (see Remove linked nonconformance)."
+        }
+      ]
+    },
+    {
       "title": "Files",
       "paragraphs": [
         "Photos, printouts, logs or reports that show what happened or what was done, oldest first, withdrawn files included, with their count in the heading. With none, No files yet. A file is kept as it was added: it is never changed or deleted, and withdrawal is the only change."
@@ -324,12 +393,12 @@
     {
       "title": "History",
       "paragraphs": [
-        "Every change to the record and its actions, oldest first, each with who made it and when. A reason shows when one was given. Changes to the status, severity, source, decision on reported results, client told, effectiveness, due date, owner or person show the value before and after. Text typed into the record is not repeated here. Action entries add the action's due date and person. File entries add the file's name, one entry for each file added; a withdrawal shows its reason. The linking or removal of a ticket you may not open is left out, with its reason."
+        "Every change to the record and its actions, oldest first, each with who made it and when. A reason shows when one was given. Changes to the status, severity, source, decision on reported results, client told, effectiveness, due date, owner or person show the value before and after. Text typed into the record is not repeated here. Action entries add the action's due date and person. File entries add the file's name, one entry for each file added; a withdrawal shows its reason. Linked record entries add the record's type and label, as the link reads now, and what it is to this record, such as Order ORD-TEST-000042 (Reviewed, not affected). Linked nonconformance entries add Related to, Recurrence of or Recurred in, with the other record's number, and are recorded on both records. A removal shows its reason. The linking or removal of a ticket you may not open is left out, with its reason."
       ],
       "items": [
         {
           "label": "Event titles",
-          "description": "Raised, Details edited, Owner changed, Investigation recorded, Impact on reported results recorded, Status changed, Effectiveness check recorded, Effectiveness check cleared (an action was added or changed after it), Closed, Reopened, Ticket linked, Linked ticket removed, File added, File withdrawn, Action added, Action edited, Action marked done and Action cancelled."
+          "description": "Raised, Details edited, Owner changed, Investigation recorded, Impact on reported results recorded, Status changed, Effectiveness check recorded, Effectiveness check cleared (an action was added or changed after it), Closed, Reopened, Ticket linked, Linked ticket removed, Record linked, Linked record removed, Nonconformance linked, Linked nonconformance removed, File added, File withdrawn, Action added, Action edited, Action marked done and Action cancelled."
         }
       ]
     },
@@ -338,15 +407,15 @@
       "items": [
         {
           "label": "Stale forms",
-          "description": "Every form carries the version of the record as it stood when the form was opened (typing kept across a time-limit sign-out keeps the version it was typed against). A change to the record, its actions, its linked tickets or its files advances that version. Saving after someone else changed the record since the form was opened is refused with your input kept: This nonconformance changed after you opened it. Reload it and review the latest details. That holds even if the change means you can no longer make it, such as a new owner."
+          "description": "Every form carries the version of the record as it stood when the form was opened (typing kept across a time-limit sign-out keeps the version it was typed against). A change to the record, its actions, its linked records, its linked tickets, its related nonconformances or its files advances that version; a link to another nonconformance, added or removed from either record's page, advances the version of both. Saving after someone else changed the record since the form was opened is refused with your input kept: This nonconformance changed after you opened it. Reload it and review the latest details. That holds even if the change means you can no longer make it, such as a new owner."
         },
         {
           "label": "Closed record",
-          "description": "A closed record takes no changes until a supervisor reopens it. The one change it still takes is a supervisor withdrawing a file, which is kept in its history."
+          "description": "A closed record takes no changes until a supervisor reopens it. Two changes still reach it, and both are kept in its history: a supervisor withdrawing a file, and the owner or a supervisor of an open nonconformance linking it to that one, or removing that link, from the open record's page."
         },
         {
           "label": "Patient data",
-          "description": "The forms ask you to refer to an order, sample or ticket number and not to enter patient names or identifiers, and not to add a file that names a patient or shows their identifiers, because every staff role reads every record and downloads its files."
+          "description": "The forms ask you to refer to an order, sample or ticket number and not to enter patient names or identifiers, and not to add a file that names a patient or shows their identifiers, because every staff role reads every record and downloads its files. A linked record is never a patient, research participant or donor: those types are not offered, and the application and the database refuse them. A link's label is not checked for names."
         },
         {
           "label": "Downloads are recorded",
@@ -365,6 +434,7 @@
     "nonconformance/templatetags/nonconformance.py",
     "nonconformance/templates/nonconformance/nonconformance_detail.html",
     "nonconformance/migrations/0002_files.py",
+    "nonconformance/migrations/0003_links_and_relations.py",
     "nonconformance/tests/test_files.py",
     "attachments/downloads.py",
     "attachments/inspection.py",
@@ -372,6 +442,7 @@
     "core/due.py",
     "core/modules.py",
     "desk/permissions.py",
-    "accounts/roles.py"
+    "accounts/roles.py",
+    "links/identifiers.py"
   ]
 }

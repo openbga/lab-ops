@@ -123,6 +123,18 @@ mistake, a supervisor selects **Withdraw** beside it and gives a reason; it stay
 withdrawn, and only supervisors can still download it. Each download is recorded: a supervisor
 selects **Who downloaded its files** under Files to see who downloaded which file and when.
 
+When deciding on results already reported, describe in **What was reviewed and the conclusion**
+how they were reviewed and what you concluded. Then link each order, sample or report reviewed:
+under Linked records select **Link a record**, choose the system and record type, type the
+identifier as that system writes it, mark it **Reviewed, not affected** or **Reviewed, affected**
+and select **Link record**. Link the record where the problem happened as **Involved**, and a
+corrected or replacement report as **Corrected or replacement**. Never link a patient, participant
+or donor: those types are not offered. When the same problem happened before, open the later
+record, select **Link a nonconformance** under Related nonconformances, type the earlier record's
+number and choose **This nonconformance is a recurrence of it**; choose **Related** for records
+that are connected in another way. Both records list the link. A link added by mistake is removed
+with **Remove** and a reason; the history keeps it.
+
 ### 8. Link an external record
 
 From a ticket or organization, add a link, choose its source system and type, then enter the
@@ -130,6 +142,9 @@ source identifier. If clients should see a non-person link, select **Show to cli
 offered. Web addresses must use HTTPS on the configured system host. For a patient, participant
 or donor link, staff with the explicit grant can enter the source key and a masked label.
 Revealing it records an audit event and an access record. Open the source system separately to look up that person.
+A nonconformance links records from its own page (Record a nonconformance, above). A link's page
+lists the tickets you can read, the organizations and, while that module is on, the
+nonconformances that carry it.
 
 ### 9. Look up a client or contact
 

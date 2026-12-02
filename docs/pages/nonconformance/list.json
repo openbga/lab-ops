@@ -10,7 +10,7 @@
     {
       "title": "Find a nonconformance",
       "steps": [
-        "Type a number such as NC-000123, a title or an area in [[Search]] and select [[Apply]].",
+        "Type a number such as NC-000123, a title, an area or the whole identifier of a record linked to it, such as an order number, in [[Search]] and select [[Apply]].",
         "To include closed records, set [[Show]] to [[All]] or [[Closed]] first.",
         "Select a record's number to open it."
       ]
@@ -40,7 +40,7 @@
     "The list opens on Open, which leaves out closed records. Choose All or Closed in Show to see them.",
     "A record shows No owner yet until a supervisor chooses its owner. Until then only supervisors can work it.",
     "If your laboratory turns the optional nonconformance module off, this page answers Not found. The records are kept and come back when it is turned on again.",
-    "Search words go into the page address, so a search can be bookmarked. Search by number, not by any patient detail."
+    "A linked order, sample or report is found only by its whole identifier. Search words go into the page address, so search by number, not by any patient detail."
   ],
   "sections": [
     {
@@ -60,7 +60,7 @@
         },
         {
           "label": "Search",
-          "description": "Matches the record number, the title or the area or section, ignoring case. It does not search what happened, the investigation or the actions."
+          "description": "Placeholder: Number, title, area or linked record. Finds the records whose number, title or area or section contains what you type, ignoring case, and the records with a current linked record whose identifier is exactly what you type, ignoring case. A link's label, part of an identifier and links that were removed are not searched. It does not search what happened, the investigation or the actions. The search goes into the page address, so it can be bookmarked."
         },
         {
           "label": "Show",

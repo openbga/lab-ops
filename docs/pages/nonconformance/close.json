@@ -25,8 +25,8 @@
     "Closing needs Verification, the decision on reported results, no open actions and an Effective or No corrective action needed check.",
     "If reported results are affected, whether the client was told must be recorded first.",
     "The owner cannot close their own record, even as a supervisor. Another supervisor closes it.",
-    "The form shows what you close: the decision on reported results, what was reviewed, whether the client was told, the actions and the effectiveness check.",
-    "A closed record does not change, except that a supervisor can still withdraw one of its files. A supervisor can reopen it with a reason."
+    "The form shows what you close: the decision on reported results, what was reviewed and the conclusion, whether the client was told, the actions and the effectiveness check.",
+    "A closed record does not change, except that a supervisor can withdraw a file and an open nonconformance can link it or remove that link. A supervisor can reopen it with a reason."
   ],
   "sections": [
     {
@@ -41,6 +41,10 @@
         {
           "label": "Not ready to close",
           "description": "A warning at the top of the form when the record cannot close now, with the reason."
+        },
+        {
+          "label": "Decision on reported results, What was reviewed and the conclusion, Client told, Actions, Effectiveness check",
+          "description": "Shown after the note You close the record as it stands below, as the record stood when this form was opened: the decision and the text on what was reviewed, or Not recorded; whether the client was told, with the date, how and by whom when told; how many actions are done, cancelled and open; and the effectiveness result with who recorded it. The records listed under Linked records on the record are not repeated here."
         },
         {
           "label": "Closing note",

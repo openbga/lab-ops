@@ -746,6 +746,7 @@ def _detail_page(request, pk):
             "today": today,
             "links": links,
             "external_links": external_links,
+            "no_systems": _no_systems() if work else "",
             "records_empty": (
                 "Link the orders, samples, reports or lots it concerns or that were reviewed."
                 if work
@@ -1415,6 +1416,9 @@ def ticket_unlink(request, pk, link_pk):
 # ------------------------------------------------------------------------------ linked records
 
 
+RECORD_GONE = "This record is no longer linked to this nonconformance."
+
+
 def _no_systems():
     """Why no record can be linked now: "" while an external system takes new links."""
     from links.models import ExternalSystem
@@ -1482,7 +1486,7 @@ def record_unlink(request, pk, link_pk):
 
     def apply(data):
         if external.removed_at is not None:
-            raise ValidationError("This record is no longer linked to this nonconformance.")
+            raise ValidationError(RECORD_GONE)
         services.unlink_record(actor=user, nc=nc, external_link=external, **data)
 
     return _form_response(
@@ -1494,7 +1498,7 @@ def record_unlink(request, pk, link_pk):
         apply=apply,
         allowed=services.can_work(user, nc),
         refusal=WORK_REFUSAL,
-        gone="That record is no longer linked to this nonconformance.",
+        gone=RECORD_GONE,
         success="Linked record removed.",
         destructive=True,
         notes=("The link stays in the history with your reason.",),

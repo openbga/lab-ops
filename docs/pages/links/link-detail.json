@@ -4,13 +4,19 @@
     "link_records:link-detail"
   ],
   "title": "External record link",
-  "purpose": "See what one link points to, every ticket and organization that carries it, and its history, and reach the form to correct its label or address.",
-  "summary": "One link to a record in another system, the tickets and organizations that carry it and its history. A person-level link opens only for staff with the Can view patient information permission.",
+  "purpose": "See what one link points to, every ticket, organization and nonconformance that carries it, and its history, and reach the form to correct its label or address.",
+  "summary": "One link to a record in another system, the tickets, organizations and nonconformances that carry it, and its history. A person-level link opens only for staff with the Can view patient information permission.",
   "tasks": [
     {
       "title": "Find every ticket that carries a record",
       "steps": [
         "Read the [[Carried by]] panel. Select a ticket number to open it."
+      ]
+    },
+    {
+      "title": "Find the nonconformances about a record",
+      "steps": [
+        "Read the [[Nonconformances]] panel, shown when a nonconformance carries or carried the link. Select a number to open the nonconformance."
       ]
     },
     {
@@ -27,7 +33,7 @@
     }
   ],
   "good_to_know": [
-    "A link is one record. The same order linked from several tickets is one link, so a correction here applies everywhere it is carried.",
+    "A link is one record. The same order linked from several tickets or nonconformances is one link, so a correction here applies everywhere it is carried.",
     "You see only tickets you may read. Tickets in a restricted category show only to their team and supervisors.",
     "A person-level link is titled by its record type, such as Patient link, never by its label or key. Its key is not shown here.",
     "Staff without the permission get a not found page for a person-level link, as if it did not exist.",
@@ -91,13 +97,19 @@
     {
       "title": "Carried by",
       "paragraphs": [
-        "One row for each time the link was attached: the ticket number or organization name (opens it), the Role, when it was Added, and its Status. Status is Current, or Removed with the reason. Removed rows stay. Not on any ticket you can read means no readable ticket carries it. Only tickets you can read are listed, and the history and counts follow the same rule."
+        "One row for each time the link was attached: the ticket number or organization name (opens it), the Role, when it was Added, and its Status. Status is Current, or Removed with the reason. Removed rows stay. Not on any ticket you can read means no readable ticket carries it. Only tickets you can read are listed, and the history and counts follow the same rule. A link carried only by nonconformances shows Not on any ticket you can read here; they are listed under Nonconformances."
+      ]
+    },
+    {
+      "title": "Nonconformances",
+      "paragraphs": [
+        "Shown while the optional nonconformance module is on, when at least one nonconformance carries or carried the link; never for a person-level link, which a nonconformance cannot carry. Every staff role sees it. One row each time the link was added to a nonconformance: the Nonconformance (its number, which opens it, and its title), What it is to that record (Involved, Reviewed, not affected, Reviewed, affected, or Corrected or replacement), when it was Added, and its Status: Current, or Removed with the reason. Removed rows stay. Links are added to and removed from a nonconformance on its own page."
       ]
     },
     {
       "title": "History",
       "paragraphs": [
-        "Audited events for the link and its attachments: created, attached, detached, shown or hidden for the client, corrected and, for person-level links, revealed. Earlier events are never changed. Events never contain a person-level label or key."
+        "Audited events for the link and its attachments: created, attached, detached, shown or hidden for the client, corrected and, for person-level links, revealed. Earlier events are never changed. Events never contain a person-level label or key. Adding the link to a nonconformance or removing it from one is recorded in that nonconformance's history, not here."
       ]
     },
     {
@@ -115,6 +127,8 @@
     "links/models.py",
     "links/templates/links/link_detail.html",
     "links/tests/test_links.py",
-    "links/tests/test_person_links.py"
+    "links/tests/test_person_links.py",
+    "nonconformance/selectors.py",
+    "nonconformance/models.py"
   ]
 }

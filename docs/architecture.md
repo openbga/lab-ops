@@ -21,7 +21,7 @@ served locally. [Browser dependency versions and licenses](../static/vendor/READ
 | `attachments` | Upload inspection, file metadata, bytes, withdrawal and authorized downloads, and the download answer every file download in the application uses |
 | `dataimport` | CSV previews and transactional updates for the client directory |
 | `jobs` | The notification outbox, the scheduled jobs command, its settings and the account the jobs act as |
-| `nonconformance` | The optional nonconformance and corrective action module: records, actions, linked tickets, files and monthly counts |
+| `nonconformance` | The optional nonconformance and corrective action module: records, actions, linked tickets, linked records in other systems, links between records, files and monthly counts |
 | `documents` | The optional controlled documents module: documents, their versions and files, approval with a sign-off, effective and retirement dates, and the download of a version's file |
 | `audit_review` | The audit review workspace over the change history, access records and sign-in history, its counts by person, its exports and the record of its own use, and the signed review records with their notes and the review interval; the Access review section (`access_review` URLs at `/access-review/`): the access report, the unused accounts with their period, the signed access reviews, and the uses of emergency access with their reviews |
 
@@ -1082,7 +1082,12 @@ Show to client and Hide from client, and a ticket's Add link and Remove link pag
 ticket's revision of the page they came from; it is checked right after the acting account (and
 the capability for a person-level link) is read again, so any change to the ticket since is
 refused as stale. A correction of a link's own label or address is a change to the link (its own
-revision), not to the tickets that carry it; an organization's link pages carry no such check. An import of external identifiers
+revision), not to the tickets that carry it; an organization's link pages carry no such check. A
+nonconformance's linked record locks the record in the ticket's place, then the system, then the
+link (`links.services.quality_reference`), and reads the acting account again after the link. A
+link between two nonconformances locks both records in number order, whichever page it comes
+from, so two changes to one pair wait for each other instead of deadlocking
+(`nonconformance.services._work_pair`). An import of external identifiers
 locks all of the file's organizations, in the order the file names them, then their systems,
 before its first row, so it and a link added at the same moment wait for each other one way.
 Whatever changes how an import finds or checks records, or may lock several organizations in an
@@ -1188,8 +1193,9 @@ response marked `no-store`. [Form services](../request_forms/services.py) and
 
 Operational entries present the conversation and state changes. Audit events record who acted,
 when and why. Database triggers protect history, including audit rows, ticket entries, form
-values, attachment bytes, sign-offs, controlled documents with their versions and files, and
-nonconformance files with their bytes. A
+values, attachment bytes, sign-offs, controlled documents with their versions and files,
+nonconformance files with their bytes, and a nonconformance's linked records and links to other
+nonconformances. A
 withdrawal or correction preserves prior material. Database administrators with control of the
 tables and triggers remain within the deployment's trust boundary. [Backup and restore](operations.md)
 
@@ -1234,6 +1240,29 @@ afterwards. The triggers
 or a download row, and any update of a file but its one withdrawal; reversing the migration is
 refused while a file exists, and `reset_demo`'s `TRUNCATE` is not seen by row triggers.
 [Nonconformance services](../nonconformance/services.py)
+
+A nonconformance's linked record (`nonconformance.models.ExternalLink`) joins the record to a
+shared `links.ExternalRecordLink`, found by its natural key or created as a ticket's link is
+(`links.services.quality_reference`, which refuses person-level types), with its role (involved,
+reviewed, affected or corrected), who added it and when, and its removal (when, by whom and why,
+set together, once); a partial unique constraint allows one current row per record and link. A
+link between two nonconformances (`Relation`) is stored once for the pair, `earlier` being the
+lower number (a check constraint), with its kind (related or recurrence), who added it, when, and
+its removal; a partial unique constraint allows one current row per pair. `link_record`,
+`unlink_record`, `add_relation` and `remove_relation` hold the module's switch, lock the record
+(both records, for a relation), compare the revision the form posted and advance the revision of
+each record they change. Their change events, `nonconformance.record_linked` and
+`record_unlinked` on the record, and `relation_added` and `relation_removed` on both records, keep
+ids and codes only (the row, the link's id, record type and role; or the row, both records and the
+kind), never an identifier or a label, with the reason of a removal; a new link's own
+`external_link.created` event keeps its identifier and label, as on a ticket. The record page
+names a linked record by its link as the link reads now. The list's search matches a current
+link's identifier exactly, ignoring case (`nonconformance.selectors.matching`), and the link's page
+lists the rows that carry it while the module is on for the reader (`selectors.carrying`). The
+triggers `nonconformance_external_link_history` and `nonconformance_relation_history`
+(nonconformance migration 0003) refuse deleting a row and any update but its one removal, and the
+first also refuses inserting a row whose link is person-level; reversing the migration is refused
+while either table holds a row.
 
 The directory import validates CSV rows and presents their proposed changes. On confirmation it
 checks the preview against current records and applies the file atomically with audit history.

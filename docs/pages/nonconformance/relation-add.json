@@ -1,0 +1,119 @@
+{
+  "id": "nonconformance-relation-add",
+  "routes": [
+    "nonconformance:relation-add"
+  ],
+  "title": "Link a nonconformance",
+  "purpose": "Link another nonconformance to this one by its number, as related or as a recurrence of an earlier one.",
+  "summary": "Link another nonconformance by its number, as related or as a recurrence of an earlier one. Both records list the link. The owner or a supervisor of this record does this while it is open.",
+  "tasks": [
+    {
+      "title": "Link a related nonconformance",
+      "steps": [
+        "On the record select [[Link a nonconformance]] under Related nonconformances.",
+        "Type the [[Nonconformance number]], such as NC-000123, choose [[Related]] and select [[Link nonconformance]]."
+      ]
+    },
+    {
+      "title": "Record that a problem happened again",
+      "steps": [
+        "On the later record, type the earlier record's number and choose [[This nonconformance is a recurrence of it]].",
+        "Or, on the earlier record, type the later record's number and choose [[It is a recurrence of this nonconformance]]."
+      ]
+    },
+    {
+      "title": "Change how two records are linked",
+      "steps": [
+        "Under Related nonconformances select [[Remove]] beside the link and give a reason.",
+        "Then link them again here the right way."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "A recurrence is always the later record, the one with the higher number. A choice that puts them the other way round is refused.",
+    "Two records are linked once, in one way. Remove the link first to link them another way.",
+    "The other record may be closed. Its page lists the link too, and its history records it.",
+    "Both records change: forms opened on either of them before are refused as stale and must be reloaded.",
+    "You can type the number as NC-000123, nc-123 or just 123."
+  ],
+  "sections": [
+    {
+      "title": "Access",
+      "paragraphs": [
+        "Opens from Link a nonconformance under Related nonconformances on the record, as a dialog or a full page. Only the owner or a supervisor (the admin role included) of this record may open it; anyone else is refused. Who owns the other record does not matter. On a closed record it is not offered, and opening it returns to the record with This nonconformance is closed. A supervisor can reopen it. The one exception is typing kept from before a time limit signed you out, which comes back on the form once so that you can copy it; saving it is refused. While the optional nonconformance module is off it answers Not found."
+      ]
+    },
+    {
+      "title": "Fields and actions",
+      "items": [
+        {
+          "label": "Form note",
+          "description": "The form says: Both records list the link, and both histories record it."
+        },
+        {
+          "label": "Nonconformance number",
+          "description": "Required, up to 40 characters. The other record's number, with or without the NC- prefix and leading zeros, in capitals or not: NC-000123, nc-123 and 123 name the same record. The other record may be open or closed."
+        },
+        {
+          "label": "How they are linked",
+          "description": "Required. Related. This nonconformance is a recurrence of it: the other record must have a lower number. It is a recurrence of this nonconformance: the other record must have a higher number. A recurrence is the same problem happening again, and the later record, with the higher number, is the recurrence of the earlier one."
+        },
+        {
+          "label": "Link nonconformance",
+          "description": "Links the two records, returns to this one and confirms Nonconformance linked. Each lists the other under Related nonconformances, as Related, This is a recurrence of it or A recurrence of this one, from its own side. Both histories record Nonconformance linked, with Related to, Recurrence of or Recurred in and the other record's number."
+        },
+        {
+          "label": "Cancel",
+          "description": "Returns to the record without linking anything."
+        }
+      ]
+    },
+    {
+      "title": "Rules",
+      "items": [
+        {
+          "label": "No nonconformance with that number.",
+          "description": "No record has the number you typed."
+        },
+        {
+          "label": "Choose another nonconformance: a record is not linked to itself.",
+          "description": "You typed this record's own number."
+        },
+        {
+          "label": "Recurrence the wrong way round",
+          "description": "This nonconformance is a recurrence of it, with a later record: NC-000123 was raised after this nonconformance, so this one is not a recurrence of it. It is a recurrence of this nonconformance, with an earlier record: NC-000123 was raised before this nonconformance, so it is not a recurrence of this one."
+        },
+        {
+          "label": "These nonconformances are already linked. Remove that link first to link them another way.",
+          "description": "The two records are already linked, in any way and from either page. A link that was removed does not count: they can be linked again."
+        },
+        {
+          "label": "Versions",
+          "description": "Linking advances the version of both records, so forms opened on either earlier are refused as stale and must be reloaded. If this record changed after you opened this form: This nonconformance changed after you opened it. Reload it and review the latest details. Your input is kept on the form."
+        },
+        {
+          "label": "Closed record",
+          "description": "When this record is closed: This nonconformance is closed. A supervisor can reopen it. The other record may be closed: the link is listed on its page and recorded in its history, and its version advances."
+        },
+        {
+          "label": "Signed out by a time limit",
+          "description": "When a time limit signs you out, what you typed here is kept for 24 hours, for you in that browser only, and comes back on this page when you sign in again there (a form open in a dialog opens again on its own page). It keeps the version of the record you typed against: if the record changed since, the page says This record changed after you typed it, and saving is refused with your typing on the form. Copy what you need, then select Discard on the notice, or after a refused save go back to the record, to see it as it stands. It comes back even where the form is no longer offered, for example after the record was closed."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "nonconformance/urls.py",
+    "nonconformance/views.py",
+    "nonconformance/forms.py",
+    "nonconformance/services.py",
+    "nonconformance/models.py",
+    "nonconformance/selectors.py",
+    "nonconformance/migrations/0003_links_and_relations.py",
+    "nonconformance/templates/nonconformance/action_form.html",
+    "nonconformance/templates/nonconformance/nonconformance_detail.html",
+    "core/form_surfaces.py",
+    "accounts/kept.py",
+    "templates/includes/kept_notice.html"
+  ]
+}

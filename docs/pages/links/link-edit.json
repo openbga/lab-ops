@@ -28,7 +28,7 @@
     }
   ],
   "good_to_know": [
-    "The label and address are shared by every ticket and organization that carries this link.",
+    "The label and address are shared by every ticket, organization and nonconformance that carries this link.",
     "A reason is needed, and a save with no change is refused. For a person-level link it is chosen from a list.",
     "A person-level label must still not contain the whole key, an email address or more than eight digits in a row.",
     "If someone else changed the link after you opened the form, saving is refused and your input stays."

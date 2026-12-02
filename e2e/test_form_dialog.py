@@ -369,6 +369,7 @@ def nonconformance_surfaces():
     from attachments.inspection import inspect_bytes
     from core.modules import MODULES
     from desk.services import create_request
+    from links.models import ExternalSystem
     from nonconformance import services
     from nonconformance.models import ActionStatus, CorrectiveAction, Nonconformance, Status
     from taxonomy.models import RequestCategory
@@ -397,6 +398,32 @@ def nonconformance_surfaces():
         description="Synthetic.",
         files=[inspect_bytes("log.txt", b"Synthetic log.\n")],
     )[0]
+    unowned.refresh_from_db()
+    external = services.link_record(
+        actor=admin,
+        nc=unowned,
+        expected_revision=unowned.revision,
+        system=ExternalSystem.objects.get(key="lis"),
+        record_type="order",
+        identifier="ORD-TEST-000900",
+        role="involved",
+    )
+    unowned.refresh_from_db()
+    other = services.raise_nonconformance(
+        actor=admin,
+        owner=agent,
+        title="E2E surface related record",
+        description="Synthetic.",
+        source="internal",
+        severity="minor",
+    )
+    relation = services.add_relation(
+        actor=admin,
+        nc=unowned,
+        expected_revision=unowned.revision,
+        other=other,
+        relation="related",
+    )
     ready = services.raise_nonconformance(
         actor=admin,
         owner=agent,
@@ -433,6 +460,8 @@ def nonconformance_surfaces():
         "action-add": record,
         "ticket-link": record,
         "files-add": record,
+        "record-link": record,
+        "relation-add": record,
         "effectiveness": ready.pk,
         "close": ready.pk,
         "reopen": closed.pk,
@@ -450,6 +479,12 @@ def nonconformance_surfaces():
     )
     return {
         **surfaces,
+        "nonconformance:record-unlink": reverse(
+            "nonconformance:record-unlink", args=[record, external.pk]
+        ),
+        "nonconformance:relation-remove": reverse(
+            "nonconformance:relation-remove", args=[record, relation.pk]
+        ),
         "nonconformance:create": reverse("nonconformance:create"),
         "nonconformance:from-ticket": reverse("nonconformance:from-ticket", args=[ticket.pk]),
         "nonconformance:ticket-unlink": reverse(

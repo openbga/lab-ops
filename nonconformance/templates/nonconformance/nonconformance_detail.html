@@ -11,7 +11,8 @@ can_finish: also its assignee), open_count, overdue_count, overdue_label ("2 ove
 may open now, each with can_remove), external_links (current linked records in other systems, each
 with url_on_host), relations (current links to other nonconformances, each with other and
 direction: related | recurrence_of | recurred_in), records_empty and relations_empty (those
-panels' empty text for this reader), files (every file, withdrawn ones included: a withdrawn file
+panels' empty text for this reader), no_systems (why Link a record is unavailable to a reader who
+works the record: no external system takes new links; "" otherwise), files (every file, withdrawn ones included: a withdrawn file
 links to its download for a supervisor only), files_empty (the Files panel's empty text for this
 reader), opened_from (the complaint ticket it was opened from, only
 when the reader may open it), can_work, is_supervisor, is_closed, in_verification, close_refusal
@@ -44,7 +45,7 @@ with the reason beside it. The server checks every change again.
 {% endblock %}
 {% block content %}
 {% page_toc items=toc %}
-{% if is_closed %}{% notice tone="neutral" label="Closed" %}This nonconformance is closed and does not change, except that a supervisor can withdraw one of its files and an open nonconformance can be linked to it. A supervisor can reopen it with a reason.{% endnotice %}
+{% if is_closed %}{% notice tone="neutral" label="Closed" %}This nonconformance is closed and does not change, except that a supervisor can withdraw one of its files, and an open nonconformance can be linked to it or its link removed from that record. A supervisor can reopen it with a reason.{% endnotice %}
 {% elif not can_work %}{% notice tone="info" label="Read only" %}Its owner or a supervisor works this nonconformance.{% if has_own_actions %} You can mark done the actions assigned to you.{% endif %}{% endnotice %}{% endif %}
 {% if overdue_label %}{% notice tone="danger" label="Overdue" %}{{ overdue_label|capfirst }} on this nonconformance: see the Due column under Actions.{% endnotice %}{% endif %}
 {% record_layout %}
@@ -83,7 +84,8 @@ with the reason beside it. The server checks every change again.
   {% endpanel %}
 
   {% panel title="Linked records" heading_id="records-heading" count=external_links|length table=True flush=True class="mb-3" %}
-    {% fill actions %}{% if can_work %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'nonconformance:record-link' nc.pk %}">Link a record</a>{% endif %}{% endfill %}
+    {% fill actions %}{% if can_work %}{% if no_systems %}<button class="btn btn-sm btn-outline-secondary" type="button" disabled aria-describedby="records-unavailable">Link a record</button>{% else %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'nonconformance:record-link' nc.pk %}">Link a record</a>{% endif %}{% endif %}{% endfill %}
+    {% if no_systems %}{% panel_section %}<p class="vr-form-note mb-0" id="records-unavailable">Link a record: {{ no_systems }}</p>{% endpanel_section %}{% endif %}
     {% list_results items=external_links empty_title="No linked records" empty_body=records_empty %}
     <div class="vr-table-wrap">
       <table class="table vr-table" aria-labelledby="records-heading">

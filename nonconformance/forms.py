@@ -253,8 +253,8 @@ class ReasonForm(RevisionForm):
 
 NO_PERSON_LINKS = (
     "Every staff role reads nonconformances. Link orders, samples, reports, lots and other "
-    "records by their number. Patients, research participants and donors are never linked here, "
-    "and no label names a person."
+    "records by their number. Patients, research participants and donors cannot be linked here. "
+    "Do not put a person's name in a label."
 )
 
 
