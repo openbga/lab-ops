@@ -50,9 +50,7 @@ def _parts(url: str):
 def check_https_url(url: str) -> str:
     """A stripped https URL with a host and no credentials ('' allowed), or ValidationError. The
     scheme must be written https:// in lower case, as the database's checks require: an address
-    written HTTPS://... is refused with that reason wherever an address is checked (the forms, the
-    services, an import row that creates a link). An import row for a link already recorded does
-    not use its address and lists it as not applied."""
+    written HTTPS://... is refused with that reason wherever this check runs."""
     url = (url or "").strip()
     if not url:
         return ""

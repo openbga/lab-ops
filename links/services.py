@@ -233,9 +233,9 @@ LONG_IDENTIFIER = (
 
 def _plain_label(display_label, identifier, errors):
     """The label of a link that is not person-level: the label typed (refused over 120
-    characters), or the identifier when it is left empty and fits; None when it is left empty and
+    characters), or the identifier when it is left empty and fits; "" when it is left empty and
     the identifier is longer, which only a link that exists already allows (its own label is
-    kept): see _label_for_new."""
+    kept): _find_or_create_link refuses to create a link without a label."""
     label = (display_label or "").strip()
     if label:
         if len(label) > LABEL_LIMIT:
@@ -243,22 +243,13 @@ def _plain_label(display_label, identifier, errors):
         return label
     if "identifier" in errors:
         return ""
-    return identifier if len(identifier) <= LABEL_LIMIT else None
-
-
-def _label_for_new(label, natural):
-    """The label to create a link with: a label left empty for an identifier longer than a label
-    holds is refused unless the link exists already (and is reused with its own label). Links are
-    never deleted, so one found here is the one reused."""
-    if label is None:
-        if not ExternalRecordLink.objects.filter(**natural).exists():
-            raise ValidationError({"display_label": LONG_IDENTIFIER})
-        return ""
-    return label
+    return identifier if len(identifier) <= LABEL_LIMIT else ""
 
 
 def _find_or_create_link(actor, *, system, record_type, scheme, identifier, label, url):
-    """(link, created). Reuses the row with the same natural key, whatever its label."""
+    """(link, created). Reuses the row with the same natural key, whatever its label; a new link
+    needs a label (one left empty for an identifier longer than a label holds is refused here,
+    when the link is found not to exist under its lock)."""
     natural = {
         "system": system,
         "record_type": record_type,
@@ -268,6 +259,8 @@ def _find_or_create_link(actor, *, system, record_type, scheme, identifier, labe
     link = ExternalRecordLink.objects.select_for_update().filter(**natural).first()
     if link is not None:
         return link, False
+    if not label:
+        raise ValidationError({"display_label": LONG_IDENTIFIER})
     link = ExternalRecordLink(
         **natural,
         display_label=label,
@@ -366,16 +359,6 @@ def add_link(
         label = _plain_label(label, identifier, errors)
     if errors:
         raise ValidationError(errors)
-    if not person:
-        label = _label_for_new(
-            label,
-            {
-                "system": system,
-                "record_type": record_type,
-                "identifier_scheme": scheme,
-                "identifier": identifier,
-            },
-        )
     if (
         request is not None
         and person
@@ -483,15 +466,6 @@ def quality_reference(
     label = _plain_label(display_label, identifier, errors)
     if errors:
         raise ValidationError(errors)
-    label = _label_for_new(
-        label,
-        {
-            "system": system,
-            "record_type": record_type,
-            "identifier_scheme": scheme,
-            "identifier": identifier,
-        },
-    )
     link, created = _find_or_create_link(
         actor,
         system=system,
