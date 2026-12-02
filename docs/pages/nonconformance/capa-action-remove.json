@@ -38,6 +38,10 @@
       "title": "Fields and actions",
       "items": [
         {
+          "label": "CAPA",
+          "description": "Above the fields the form names the CAPA it changes: CAPA, its number and its title."
+        },
+        {
           "label": "Form note",
           "description": "The form says: The action stays listed as removed, with your reason. For an action covered by an approved revision it adds: Removing an approved action changes the plan: the next approval lists it."
         },
@@ -64,7 +68,7 @@
       "items": [
         {
           "label": "The next approval",
-          "description": "An action that the last approved revision held, removed since, is listed struck through on the next Approve plan form and in what that approval signs, as removed since the last approval. An action removed before the first approval, or added and removed between two approvals, is not listed there. Removing marks the plan changed, so the CAPA cannot move to Effectiveness check until the plan is approved again."
+          "description": "An action that the last approved revision held, removed since, is listed struck through on the next Approve plan form and in what that approval signs, as removed since the last approval, in the wording that revision approved, even if it was changed before it was removed. An action removed before the first approval, or added and removed between two approvals, is not listed there. Removing marks the plan changed, so the CAPA cannot move to Effectiveness check until the plan is approved again."
         },
         {
           "label": "Only an action waiting for approval or open is removed.",

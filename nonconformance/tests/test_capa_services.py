@@ -1483,7 +1483,10 @@ def test_a_closed_capa_reopens_to_implementing_with_its_check_cleared(ctx):
 
 def test_a_capa_never_approved_reopens_to_investigating(ctx):
     Capa.objects.filter(pk=ctx.capa.pk).update(
-        status=CapaStatus.CLOSED, closed_by=ctx.lead2, closed_at=timezone.now()
+        status=CapaStatus.CLOSED,
+        closed_by=ctx.lead2,
+        closed_at=timezone.now(),
+        closure_note="Closed for the test.",  # the database requires the closing note
     )
     assert reopen(ctx).status == CapaStatus.INVESTIGATING
 
@@ -1851,10 +1854,10 @@ def test_a_plan_approval_is_never_deleted(ctx):
 
 
 def save_lists(c, levels="", methods="", actor=None, revision=None):
-    current = CapaSettings.objects.filter(pk=1).first()
+    current = capa_services.current_settings()  # revision 1 until the first save
     return capa_services.save_settings(
         actor=actor or c.lead,
-        expected_revision=(current.revision if current else 0) if revision is None else revision,
+        expected_revision=current.revision if revision is None else revision,
         risk_levels=levels,
         root_cause_methods=methods,
     )
@@ -1864,7 +1867,7 @@ def test_a_supervisor_saves_the_lists(ctx):
     saved = save_lists(ctx, "Low\nHigh", "5 Whys\nFishbone")
     assert saved.risk_levels == ["Low", "High"]
     assert saved.root_cause_methods == ["5 Whys", "Fishbone"]
-    assert saved.revision == 1 and saved.updated_by == ctx.lead
+    assert saved.revision == 2 and saved.updated_by == ctx.lead
     event = AuditEvent.objects.get(action="capa.settings_changed")
     assert event.before == {"risk_levels": [], "root_cause_methods": []}
     assert event.after["risk_levels"] == ["Low", "High"]
@@ -1891,7 +1894,7 @@ def test_the_lists_are_never_saved_while_the_module_is_off(ctx):
 def test_a_stale_lists_revision_is_refused(ctx):
     save_lists(ctx, "Low")
     with pytest.raises(ValidationError, match="changed after you opened"):
-        save_lists(ctx, "Low\nHigh", revision=0)
+        save_lists(ctx, "Low\nHigh", revision=1)
     with pytest.raises(ValidationError, match="changed after you opened"):
         capa_services.save_settings(
             actor=ctx.lead, expected_revision=None, risk_levels="A", root_cause_methods=""
@@ -1937,7 +1940,7 @@ def test_saving_the_same_lists_is_refused(ctx):
     save_lists(ctx, "Low\nHigh", "5 Whys")
     with pytest.raises(ValidationError, match="Change at least one entry"):
         save_lists(ctx, " Low \nHigh\n", "5 Whys")
-    assert capa_services.current_settings().revision == 1
+    assert capa_services.current_settings().revision == 2  # unsaved lists are revision 1
 
 
 def test_saving_empty_lists_the_first_time_is_not_a_change(ctx):
@@ -1948,7 +1951,7 @@ def test_saving_empty_lists_the_first_time_is_not_a_change(ctx):
 def test_each_save_advances_the_lists_revision_by_one(ctx):
     save_lists(ctx, "Low")
     save_lists(ctx, "Low\nHigh")
-    assert capa_services.current_settings().revision == 2
+    assert capa_services.current_settings().revision == 3  # unsaved lists are revision 1
 
 
 # ------------------------------------------------------------------------------ the investigation

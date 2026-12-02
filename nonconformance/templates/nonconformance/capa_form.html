@@ -5,7 +5,7 @@ One action on a CAPA (edit details, owner, status, investigation, plan actions, 
 nonconformances, sending the plan for approval or returning it, effectiveness, close, reopen): a
 short form in the shared form dialog (core.form_surfaces), a full page without script. The form's
 hidden expected_revision is the revision of the CAPA the page read; a stale save is refused with
-the input kept. Context (nonconformance.capa_views._form): capa, form, page_title, submit_label,
+the input kept. The CAPA is named above the form. Context (nonconformance.capa_views._form): capa, form, page_title, submit_label,
 destructive, notes (sentences above the fields), cancel_url (the CAPA), crumbs, kept (what a
 session limit kept of the form, accounts.kept.prepare); optional current_status, action (the
 action being marked done or removed), link (the linked nonconformance being removed), closing
@@ -17,6 +17,7 @@ revision.
 {% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
 {% block content %}
 {% form_page form=form cancel_url=cancel_url submit_label=submit_label destructive=destructive kept=kept %}
+  <p class="vr-form-note">CAPA <span class="vr-id">{{ capa.number }}</span> {{ capa.title }}</p>
   {% for note in notes %}<p class="vr-form-note">{{ note }}</p>{% endfor %}
   {% if current_status %}<p class="vr-form-note">Now: {{ current_status }}.</p>{% endif %}
   {% if action %}<dl class="vr-facts">

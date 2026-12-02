@@ -20,6 +20,13 @@ from .models import (
 )
 
 STATUS_LABELS = dict(CapaStatus.choices)
+# Statuses the Change status form can move to (capa_services.STATUS_MOVES).
+STATUS_MOVES_TO = (
+    CapaStatus.OPEN,
+    CapaStatus.INVESTIGATING,
+    CapaStatus.IMPLEMENTING,
+    CapaStatus.EFFECTIVENESS_CHECK,
+)
 NUMBER_ATTRS = {"autocomplete": "off", "spellcheck": "false"}
 
 
@@ -134,17 +141,15 @@ class CapaStatusForm(RevisionForm):
     reason = _reason("Reason (optional)", required=False)
 
     def __init__(self, *args, choices, **kwargs):
-        """`choices` are the moves the page offers from the CAPA's status. A posted form keeps
-        every status that a move can reach as a choice, so a status changed by someone else
-        meanwhile is reported by the service, with the choice kept, rather than as an invalid
-        choice."""
+        """`choices` are the moves the page offers from the CAPA's status as it reads it. A posted
+        form also keeps the status it posted, when a move can reach it, so a status changed by
+        someone else meanwhile is reported by the service, with the choice kept, rather than as
+        an invalid choice."""
         super().__init__(*args, **kwargs)
-        reachable = (
-            [CapaStatus.OPEN, CapaStatus.INVESTIGATING]
-            + [CapaStatus.IMPLEMENTING, CapaStatus.EFFECTIVENESS_CHECK]
-            if self.is_bound
-            else choices
-        )
+        reachable = list(choices)
+        posted = self.data.get("status") if self.is_bound else None
+        if posted in STATUS_MOVES_TO and posted not in reachable:
+            reachable.append(posted)
         self.fields["status"].choices = [(value, STATUS_LABELS[value]) for value in reachable]
 
 
@@ -233,6 +238,12 @@ class ReasonForm(RevisionForm):
     reason = _reason()
 
 
+class UnlinkForm(ReasonForm):
+    """Remove a nonconformance from a CAPA: the page's revisions of both records."""
+
+    nc_revision = forms.IntegerField(widget=forms.HiddenInput, min_value=1)
+
+
 class SubmitPlanForm(RevisionForm):
     note = _reason("Note (optional)", required=False, help_text="Kept with the change.")
 
@@ -299,6 +310,8 @@ class ApprovePlanForm(StyledForm, forms.Form):
     (check_password)."""
 
     expected_revision = forms.IntegerField(widget=forms.HiddenInput, min_value=1)
+    # capa_services.facts_digest of what the page shows: what is signed must be exactly that.
+    shown_digest = forms.CharField(widget=forms.HiddenInput, min_length=64, max_length=64)
 
     def __init__(self, *args, request=None, **kwargs):
         super().__init__(*args, **kwargs)
@@ -340,7 +353,7 @@ class ApprovePlanForm(StyledForm, forms.Form):
 
 
 class SettingsForm(StyledForm, forms.Form):
-    expected_revision = forms.IntegerField(widget=forms.HiddenInput, min_value=0)
+    expected_revision = forms.IntegerField(widget=forms.HiddenInput, min_value=1)
     kept_revision = "expected_revision"
     risk_levels = _text(
         "Risk levels",

@@ -20,6 +20,7 @@ from .models import (
 )
 
 MODULE = "nonconformance"
+SIGNED_RECORD = "nonconformance.capa"  # capa_services.SIGNED_RECORD
 UNFINISHED = (CapaActionState.PLANNED, CapaActionState.OPEN)
 
 
@@ -88,7 +89,8 @@ def capas_of(nc, include_removed=False):
 
 def approvals(capa):
     """The CAPA's approved plan revisions, newest first, each with `sign_off` (core.models.
-    SignOff), `signed` (what it signed, a dict) and `intact` (its checksum and columns match)."""
+    SignOff), `signed` (what it signed, a dict) and `intact` (its checksum and columns match, and
+    it names this CAPA)."""
     rows = list(PlanApproval.objects.filter(capa=capa).order_by("-number"))
     sign_offs = {
         row.pk: row
@@ -96,6 +98,11 @@ def approvals(capa):
     }
     for row in rows:
         row.sign_off = sign_offs.get(row.sign_off_id)
-        row.intact = row.sign_off is not None and signoffs.intact(row.sign_off)
+        row.intact = (
+            row.sign_off is not None
+            and row.sign_off.record_type == SIGNED_RECORD
+            and row.sign_off.record_id == capa.pk
+            and signoffs.intact(row.sign_off)
+        )
         row.signed = signoffs.signed(row.sign_off) if row.intact else {}
     return rows

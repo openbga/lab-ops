@@ -32,7 +32,7 @@ crumbs.
     </dl>
     <h2 class="h6 mt-3">Actions</h2>
     <ul>
-      {% for action in actions %}<li class="vr-wrap">{% if action.state == "removed" %}<s>{{ action.description }}</s> <span class="vr-muted small">(removed: {{ action.removal_reason }})</span>{% else %}{{ action.description }} <span class="vr-muted small">({{ action.get_kind_display }}, {{ action.owner|person }}, due {{ action.due_on|date:"Y-m-d" }}, {{ action.get_state_display|lower }})</span><br><span class="vr-muted small">Done when: {{ action.done_when }}</span>{% endif %}</li>{% empty %}<li>No actions.</li>{% endfor %}
+      {% for action in actions %}<li class="vr-wrap">{% if action.state == "removed" %}<s>{{ action.signed_description }}</s> <span class="vr-muted small">(as revision {{ capa.approved_revision }} approved it; removed: {{ action.removal_reason }})</span>{% else %}{{ action.description }} <span class="vr-muted small">({{ action.get_kind_display }}, {{ action.owner|person }}, due {{ action.due_on|date:"Y-m-d" }}, {{ action.get_state_display|lower }})</span><br><span class="vr-muted small">Done when: {{ action.done_when }}</span>{% endif %}</li>{% empty %}<li>No actions.</li>{% endfor %}
     </ul>
   </fieldset>
   {% if not unavailable %}<fieldset class="vr-form-section">

@@ -72,7 +72,7 @@
       "items": [
         {
           "label": "Signed out by a time limit",
-          "description": "When a time limit signs you out, what you typed here is kept for 24 hours, for you in that browser only, and comes back on this page when you sign in again there (a form open in a dialog opens again on its own page). A person chosen in Owner comes back only while their account is still an active staff account."
+          "description": "When a time limit signs you out, what you typed here is kept for 24 hours, for you in that browser only, and comes back on this page when you sign in again there (a form open in a dialog opens again on its own page). A person chosen comes back while their account is active and not a client portal account; whether it still has a staff role is checked when you save."
         }
       ]
     }

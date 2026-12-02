@@ -75,7 +75,7 @@
         },
         {
           "label": "Main button",
-          "description": "The next step for you, the first that applies: Reopen CAPA on a closed CAPA (supervisors); Close CAPA when you may close it now; Approve plan while the plan waits for approval (supervisors); Record effectiveness in Effectiveness check until a check found it effective; Change status in Implementing once it can move to Effectiveness check; Send plan for approval when the plan can be sent; Change status on an Open CAPA. Readers who do not work the CAPA get none."
+          "description": "The next step for you, the first that applies: Reopen CAPA on a closed CAPA (supervisors); Close CAPA when you may close it now; Approve plan while the plan waits for approval (supervisors), shown disabled when the plan cannot be approved now; Record effectiveness in Effectiveness check until a check found it effective; Change status in Implementing once it can move to Effectiveness check; Send plan for approval when the plan can be sent; Change status on an Open CAPA. Readers who do not work the CAPA get none."
         },
         {
           "label": "Closed",
@@ -87,7 +87,7 @@
         },
         {
           "label": "Plan approval",
-          "description": "Notice while the plan waits for approval: The plan is waiting for a supervisor's approval, adding, when an earlier revision is approved, that the actions of that revision stay open meanwhile; the plan does not change until it is approved or returned."
+          "description": "Notice while the plan waits for approval: The plan is waiting for a supervisor's approval, adding, when an earlier revision is approved, that the actions of that revision stay open meanwhile; the plan does not change until it is approved or returned. For a supervisor, when the plan cannot be approved now, it adds It cannot be approved now: and the reason (Its root cause is no longer recorded: return the plan to record it. or Its plan has no actions: return it to add them.), and Approve plan is disabled."
         },
         {
           "label": "Plan changed",
@@ -253,11 +253,11 @@
         },
         {
           "label": "What was signed",
-          "description": "Opens to list the actions signed, each with its kind, person, due date and what will show it is done, the actions the previous revision held that were removed before this approval, struck through, and the root cause as signed. It shows the plan as it was signed, whatever changed later."
+          "description": "Opens to list every fact the revision signed, whatever changed later: CAPA (number and title), Opened for, Problem statement, Extent, Risk, Reasoning for the risk, Root cause and Method, each or Not recorded; then the actions signed, each with its kind, person, due date and Done when:, and the actions the previous revision held that were removed before this approval, struck through in the wording that revision approved."
         },
         {
           "label": "Does not match",
-          "description": "Shown instead of what was signed when the stored sign-off no longer matches its checksum or the record it names: This sign-off no longer matches its checksum or the record it names: what it signed cannot be shown. Tell the laboratory's administrator."
+          "description": "Shown instead of what was signed when the stored sign-off no longer matches its checksum or names another record than this CAPA: This sign-off no longer matches its checksum or the record it names: what it signed cannot be shown. Tell the laboratory's administrator."
         }
       ]
     },

@@ -41,6 +41,8 @@ from .models import (
     CLOSABLE_RESULTS,
     NUMBER_PREFIX,
     ActionStatus,
+    CapaDecision,
+    CapaLink,
     ClientNotice,
     CorrectiveAction,
     Effectiveness,
@@ -107,6 +109,13 @@ def close_refusal(user, nc, open_actions, capa_decision=None):
         capa_decision = capa_decision_of(nc)
     if not capa_decision:
         return "Record whether a CAPA is needed first."
+    # The decision must fit the CAPAs linked now (read under the record's lock by close, which
+    # every change to a link takes too).
+    linked = CapaLink.objects.filter(nonconformance_id=nc.pk, removed_at__isnull=True).exists()
+    if capa_decision == CapaDecision.NEEDED and not linked:
+        return "It records that a CAPA is needed, but none is linked: record the decision again."
+    if capa_decision == CapaDecision.NOT_NEEDED and linked:
+        return "It records that no CAPA is needed, but a CAPA is linked: remove that link first."
     return ""
 
 
@@ -560,7 +569,9 @@ def close(*, actor, nc, expected_revision, note):
 @acting_change
 def reopen(*, actor, nc, expected_revision, reason):
     """Reopen a closed record with a reason (a supervisor). It returns to Investigating; the
-    closing and the effectiveness check are cleared from the record and kept in its history."""
+    closing and the effectiveness check are cleared from the record and kept in its history. Its
+    CAPA decision is brought in line with the CAPAs linked now, which may have changed while it
+    was closed (_reconcile_capa_decision)."""
     nc, actor = _lock(actor, nc, expected_revision)
     if not is_supervisor(actor):
         raise PermissionDenied("A supervisor reopens a nonconformance.")
@@ -573,7 +584,40 @@ def reopen(*, actor, nc, expected_revision, reason):
     _clear_effectiveness(nc)
     _save(nc)
     _audit(actor, "nonconformance.reopened", nc, before, reason)
+    _reconcile_capa_decision(actor, nc)
     return nc
+
+
+def _reconcile_capa_decision(actor, nc):
+    """A record reopened while a CAPA is linked to it records that a CAPA is needed; one reopened
+    with "CAPA needed" and no CAPA linked any more has no decision, recorded again before it
+    closes. A closed record's decision does not change when a CAPA is linked or removed. Called
+    under the record's lock, which every change to its CAPA links takes."""
+    linked = CapaLink.objects.filter(nonconformance=nc, removed_at__isnull=True).exists()
+    row = NonconformanceCapaDecision.objects.select_for_update().filter(nonconformance=nc).first()
+    decision = row.decision if row is not None else ""
+    if linked and decision != CapaDecision.NEEDED:
+        row = row or NonconformanceCapaDecision(nonconformance=nc)
+        row.decision, row.note = CapaDecision.NEEDED, ""
+        row.decided_by, row.decided_at = actor, timezone.now()
+        row.save()
+        record_event(
+            actor=actor,
+            action="nonconformance.capa_decision_recorded",
+            obj=nc,
+            before={"capa_decision": decision},
+            after={"capa_decision": CapaDecision.NEEDED},
+        )
+    elif not linked and decision == CapaDecision.NEEDED:
+        row.decision, row.note, row.decided_by, row.decided_at = "", "", None, None
+        row.save()
+        record_event(
+            actor=actor,
+            action="nonconformance.capa_decision_cleared",
+            obj=nc,
+            before={"capa_decision": decision},
+            after={"capa_decision": ""},
+        )
 
 
 # Actions

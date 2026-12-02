@@ -44,6 +44,10 @@
       ],
       "items": [
         {
+          "label": "CAPA",
+          "description": "Above the fields the form names the CAPA it changes: CAPA, its number and its title."
+        },
+        {
           "label": "Extent",
           "description": "Up to 4,000 characters. Which other results, sites, clients or periods may be affected, and what was checked to find out."
         },

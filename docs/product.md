@@ -190,10 +190,11 @@ action needed. Effective needs every action finished. Moving a record out of Ver
 adding or changing an action, clears its check, and the history keeps it. A supervisor who is not the owner closes the record once it
 is in Verification with the decision on reported results recorded, the client notice recorded
 when results are affected, no open action, a check of effective or no corrective action
-needed, and its decision on whether a CAPA is needed (Corrective and preventive action, below);
-a record already open before that decision existed needs one too. The closing form shows what is
-being closed. A supervisor can reopen a closed record with a reason. It returns to Investigating
-without its closing or check.
+needed, and its decision on whether a CAPA is needed (Corrective and preventive action, below),
+which must fit the CAPAs linked to it then; a record already open before that decision existed
+needs one too. The closing form shows what is being closed. A supervisor can reopen a closed record
+with a reason. It returns to Investigating without its closing or check, and its CAPA decision is
+brought in line with the CAPAs linked to it then.
 
 The assignee or a supervisor can open a nonconformance from a complaint's record while the
 complaint can still change. The complaint then shows the record's number in place of a
@@ -270,8 +271,10 @@ removing an action afterwards marks the plan changed. A changed action needs a r
 approval again; a removed one stays listed with its reason, and the next approval lists it when the
 last approved revision held it. Approving checks again that the root cause is recorded and that the
 plan has an action, since the investigation can still change while the plan waits. The
-CAPA's page keeps every approved revision, with what it signed and whether the stored sign-off
-still matches its checksum. The details and the investigation can be corrected without a new
+CAPA's page keeps every approved revision, with every fact it signed and whether the stored
+sign-off still matches its checksum. Signing is refused when what would be signed differs from what
+the form showed, for example when an action's person's name changed; the form then shows it as it
+stands. The details and the investigation can be corrected without a new
 approval; each revision keeps what it signed. A supervisor may approve the plan of a CAPA they own:
 the rule that a signer does not sign their own work comes with the signatures item on the
 [roadmap](roadmap.md) (open decision 11).
@@ -293,7 +296,9 @@ decision. On the CAPA's page its owner or a supervisor links nonconformances and
 with a reason; for an open nonconformance, whose decision this changes, the person must also be
 that nonconformance's owner or a supervisor. A closed nonconformance can be linked, for example for
 a trend, and keeps its decision. An open nonconformance left without a CAPA loses its decision and
-records it again. A link is never
+records it again; a closed one keeps its decision while a CAPA is linked or removed, and reopening
+it brings the decision in line with the links then. Closing refuses a decision that does not fit
+the CAPAs linked now. A link is never
 deleted, and both records' histories keep it. The nonconformance keeps its own actions and
 statuses, and closes once its decision is recorded, whatever the state of its CAPA. Closing a CAPA
 closes no nonconformance.
@@ -479,9 +484,11 @@ Pages warn 2 minutes before signing out for no activity, with Stay signed in, an
 the longest session ends; the admin console does not warn. Opening a page, saving, searching or Stay signed in counts as
 activity; reading or typing on a page does not. Signing in again returns to the page. When a limit
 signs the person out, what they were typing in a ticket's reply, note or logged contact, in a new
-ticket, in a reply in the portal, in a new portal ticket, or in a nonconformance form (the record,
+ticket, in a reply in the portal, in a new portal ticket, in a nonconformance form (the record,
 its investigation, impact, status, owner, effectiveness check, closing and reopening, its actions,
-linked tickets and files) is kept for 24 hours, in the database
+linked tickets and files, starting a CAPA and its CAPA decision), or in a CAPA form (a new CAPA, its
+details, owner, status, investigation, linked nonconformances, plan actions, sending or returning the
+plan, effectiveness check, closing and reopening, and the CAPA lists) is kept for 24 hours, in the database
 and for that account in that browser only: it comes back in the same form the next time they sign
 in there and open the page, with a notice and Discard, and also when they press Send after the
 sign-out. Ticked choices and quantities come back with the text. A new ticket comes back with its
@@ -489,8 +496,9 @@ category and that category's intake guidance, the ticket form chosen with its fi
 organization, site and contact while they are still active; one deactivated since, or a ticket form
 no longer offered, is left out and the notice says that something was not put back. A new ticket
 typed in the form dialog over the ticket list opens again on its own page when they sign in again,
-and so does a nonconformance form typed in the dialog over its record. A nonconformance form keeps
-the version of the record (or, opened from a complaint, of the ticket) it was typed against: when
+and so does a nonconformance or CAPA form typed in the dialog over its record. A nonconformance or
+CAPA form keeps the version of the record (or, opened from a complaint, of the ticket) it was typed
+against: when
 the record changed since, the page says so and saving is refused with the typing kept on the form,
 as for any form opened before a change, so nothing typed is saved over a later change; it comes
 back even where the form is no longer offered, such as after the record was closed. Files they had chosen, fields that hold

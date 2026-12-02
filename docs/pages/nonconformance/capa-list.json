@@ -81,7 +81,7 @@
         },
         {
           "label": "Apply, Clear all and filter chips",
-          "description": "Apply combines the search and filters across every CAPA and returns to page 1. Clear all restores the unfiltered list and default sort. Removing a chip clears one criterion."
+          "description": "Apply combines the search and filters across every CAPA and returns to page 1. Clear all removes the search and the filters; the sort and rows per page stay as you last chose them. Removing a chip clears one criterion."
         },
         {
           "label": "Filter and sort (phones)",
@@ -138,7 +138,7 @@
         },
         {
           "label": "Empty states",
-          "description": "No CAPAs yet when none has been opened, saying that a supervisor opens a CAPA, or the owner of a nonconformance opens one from it, with New CAPA for supervisors. No CAPAs match when the search and filters hide every CAPA; Show All includes closed CAPAs. An invalid filter shows an error and no rows."
+          "description": "No CAPAs yet when none has been opened at all, saying that a supervisor opens a CAPA, or the owner of a nonconformance opens one from it, with New CAPA for supervisors. No CAPAs match when CAPAs exist but none is in this view, the default Open view included; Show All includes closed CAPAs. An invalid filter shows an error and no rows."
         }
       ]
     }

@@ -42,6 +42,10 @@
       ],
       "items": [
         {
+          "label": "CAPA",
+          "description": "Above the fields the form names the CAPA it changes: CAPA, its number and its title."
+        },
+        {
           "label": "Result",
           "description": "Required: Effective or Not effective."
         },

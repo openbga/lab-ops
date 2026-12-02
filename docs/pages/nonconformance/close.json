@@ -26,7 +26,7 @@
     "If reported results are affected, whether the client was told must be recorded first.",
     "The owner cannot close their own record, even as a supervisor. Another supervisor closes it.",
     "The form shows what you close: the decision on reported results, what was reviewed and the conclusion, whether the client was told, the actions, the check and the CAPA decision.",
-    "A closed record does not change, except that a supervisor can withdraw a file and an open nonconformance can link it or remove that link. A supervisor can reopen it with a reason."
+    "A closed record does not change, except that a supervisor can withdraw a file, and an open nonconformance or an open CAPA can link it or remove that link. A supervisor can reopen it."
   ],
   "sections": [
     {
@@ -97,6 +97,14 @@
         {
           "label": "Record whether a CAPA is needed first.",
           "description": "The CAPA decision must be recorded: CAPA needed (a CAPA is linked) or No CAPA needed with the reason. Record it under CAPA on the record. A linked CAPA need not be closed. Records already open before CAPA decisions were recorded need one too."
+        },
+        {
+          "label": "It records that a CAPA is needed, but none is linked: record the decision again.",
+          "description": "The decision is CAPA needed, but no CAPA is linked to the record now. Record the decision again under CAPA: link a CAPA, start one, or record that none is needed."
+        },
+        {
+          "label": "It records that no CAPA is needed, but a CAPA is linked: remove that link first.",
+          "description": "The decision is No CAPA needed, but a CAPA is linked to the record now. The link is removed on the CAPA's page, with a reason, by someone who works both that CAPA and this record."
         },
         {
           "label": "Stale form",

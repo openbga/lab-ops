@@ -362,7 +362,7 @@
       "title": "CAPA",
       "paragraphs": [
         "Whether this nonconformance needs a corrective and preventive action record (CAPA), and the CAPAs linked to it now, oldest link first, with their count in the heading. A line under the heading gives the decision: CAPA needed or No CAPA needed, when and by whom it was recorded, and for No CAPA needed the reason. Without one: Whether a CAPA is needed is not recorded yet, adding on an open record that it is recorded before the nonconformance closes. With no CAPA linked: No CAPA linked, saying that a CAPA linked here answers this nonconformance with a planned and approved set of actions.",
-        "The decision becomes CAPA needed when a CAPA is linked to the record while it is open, from either page, replacing No CAPA needed. When the last CAPA link of an open record is removed, on the CAPA's page, its CAPA needed decision is cleared and it is recorded again before closing. A closed record keeps its decision. A link removed is not listed here; both histories keep it."
+        "The decision becomes CAPA needed when a CAPA is linked to the record while it is open, from either page, replacing No CAPA needed. When the last CAPA link of an open record is removed, on the CAPA's page, its CAPA needed decision is cleared and it is recorded again before closing. A closed record keeps its decision while a CAPA is linked or removed; reopening it brings the decision in line with the CAPAs linked then. A link removed is not listed here; both histories keep it."
       ],
       "items": [
         {
@@ -416,7 +416,7 @@
       "items": [
         {
           "label": "Conditions for closing",
-          "description": "Checked in this order, each with its reason: an owner is chosen (Choose its owner first.); you are not the owner (You own this nonconformance, so another supervisor closes it.); it is in Verification; the decision on reported results is recorded; when results are affected, whether the client was told is recorded; no action is open (Finish or cancel its open actions first.); the effectiveness result is Effective or No corrective action needed; and its CAPA decision is recorded, CAPA needed or No CAPA needed (Record whether a CAPA is needed first.). A CAPA linked to it need not be closed."
+          "description": "Checked in this order, each with its reason: an owner is chosen (Choose its owner first.); you are not the owner (You own this nonconformance, so another supervisor closes it.); it is in Verification; the decision on reported results is recorded; when results are affected, whether the client was told is recorded; no action is open (Finish or cancel its open actions first.); the effectiveness result is Effective or No corrective action needed; its CAPA decision is recorded, CAPA needed or No CAPA needed (Record whether a CAPA is needed first.); and the decision fits the CAPAs linked now (It records that a CAPA is needed, but none is linked: record the decision again. or It records that no CAPA is needed, but a CAPA is linked: remove that link first.). A CAPA linked to it need not be closed."
         }
       ]
     },

@@ -27,7 +27,7 @@ from documents.sample import text_pdf
 from links.models import ExternalSystem
 
 from . import capa_services, services
-from .models import Capa, Nonconformance, Status
+from .models import Capa, CapaSettings, Nonconformance, Status
 
 MODULE = "nonconformance"
 
@@ -434,10 +434,11 @@ def seed_capas(users, now):
         return
     lead = users[LEAD]
     with transaction.atomic(), happened_at(now - timedelta(days=13)):
-        if not capa_services.current_settings().revision:
+        lists = capa_services.current_settings()
+        if not CapaSettings.objects.filter(pk=1).exists():
             capa_services.save_settings(
                 actor=lead,
-                expected_revision=0,
+                expected_revision=lists.revision,
                 risk_levels=RISK_LEVELS,
                 root_cause_methods=ROOT_CAUSE_METHODS,
             )

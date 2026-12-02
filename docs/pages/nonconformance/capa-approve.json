@@ -24,7 +24,7 @@
   "good_to_know": [
     "An approval cannot be changed or taken back. A later change to the plan needs a new approval, and every approved revision is kept.",
     "The record keeps your name, username and roles as they are now, the time and a checksum of exactly what you signed.",
-    "If the CAPA changed after this page opened, nothing is signed and the page shows the CAPA as it now stands. Read it again before you sign.",
+    "If what you would sign changed after this page opened, nothing is signed and the page shows the CAPA as it now stands. Read it again before you sign.",
     "A wrong password counts toward the failed sign-in limit. After too many tries, wait a minute.",
     "A supervisor who owns the CAPA can approve its plan: the application does not refuse it."
   ],
@@ -53,14 +53,14 @@
         },
         {
           "label": "Actions",
-          "description": "Every action not removed, each with its kind, person, due date and status (waiting for approval, open or done), and Done when: with what will show it is done. The actions that the last approved revision held and that have been removed since are listed struck through with the reason for removal; an action added and removed between two approvals is not listed. With none, No actions. The signature covers each listed action's text, kind, person, due date, what will show it is done and status, and the text of each removed action; the reason for a removal is shown here but not signed."
+          "description": "Every action not removed, each with its kind, person, due date and status (waiting for approval, open or done), and Done when: with what will show it is done. The actions that the last approved revision held and that have been removed since are listed struck through, in the wording that revision approved, with (as revision 2 approved it; removed: and the reason); an action added and removed between two approvals is not listed. With none, No actions. The signature covers each listed action's text, kind, person, due date, what will show it is done and status, and each removed action's approved wording; the reason for a removal is shown here but not signed."
         }
       ]
     },
     {
       "title": "Sign-off",
       "paragraphs": [
-        "The form says: By entering your password you sign revision 2 of the plan of CAPA-000012 as approved by you, with your name. The record keeps your name, username and roles as they are now, the time and a checksum of what you signed. The actions waiting for approval open. An approval cannot be changed or taken back; a later change to the plan needs a new approval."
+        "The form says: By entering your password you sign revision 2 of the plan of CAPA-000012 as approved by you, with your name. The record keeps your name, username and roles as they are now, the time and a checksum of what you signed. The actions waiting for approval open. An approval cannot be changed or taken back; a later change to the plan needs a new approval. The form also carries a checksum of exactly what the page shows, so that nothing else can be signed."
       ],
       "items": [
         {
@@ -69,7 +69,7 @@
         },
         {
           "label": "Sign approval",
-          "description": "Reads the CAPA and its plan again and, when they are what the form showed, approves the plan in one step: a sign-off with the meaning Approved, your name, username and roles as they are now, the time by the application's clock, what you sign as listed above and a SHA-256 checksum of all of it; a new approved revision; every action waiting for approval opens, as approved by this revision; the CAPA moves to Implementing and its plan is no longer marked changed. It confirms Plan revision 2 approved. Its actions are open. and returns to the CAPA, where the revision is listed under Approved revisions. The history records Plan approved and signed with the revision's number, then Action opened by the approval for each action it opened. The database refuses to change or delete a sign-off or an approved revision."
+          "description": "Reads the CAPA and its plan again and, when what it would sign is exactly what the page showed, approves the plan in one step: a sign-off with the meaning Approved, your name, username and roles as they are now, the time by the application's clock, what you sign as listed above and a SHA-256 checksum of all of it; a new approved revision; every action waiting for approval opens, as approved by this revision; the CAPA moves to Implementing and its plan is no longer marked changed. It confirms Plan revision 2 approved., adding for example 2 actions waiting for it opened. when it opened some, and returns to the CAPA, where the revision is listed under Approved revisions. The history records Plan approved and signed with the revision's number, then Action opened by the approval for each action it opened. The database refuses to change or delete a sign-off or an approved revision."
         },
         {
           "label": "Cancel",
@@ -82,11 +82,15 @@
       "items": [
         {
           "label": "Not signed",
-          "description": "A warning at the top of the form when a signing was refused before your password was checked, with the reason. Nothing is signed and no attempt is counted. When the plan can still be approved it adds The page now shows the CAPA as it stands: read it again before you sign. The form then carries the CAPA as shown, so entering your password and selecting Sign approval again signs what the page now shows. When the plan can no longer be approved, the form has no password field and no Sign approval."
+          "description": "A warning at the top of the form when a signing was refused because the CAPA or what you would sign changed, or because the plan cannot be approved, with the reason. Nothing is signed. The page is drawn again from the CAPA as it now stands, and when the plan can still be approved the notice adds The page now shows the CAPA as it stands: read it again before you sign. The form then carries what the page shows, so entering your password and selecting Sign approval again signs that. When the plan can no longer be approved, the form has no password field and no Sign approval."
         },
         {
           "label": "Stale form",
-          "description": "If the CAPA, one of its actions or its linked nonconformances changed after the form was drawn (an edited investigation or an action marked done included), signing is refused under Not signed with This CAPA changed after you opened it. Reload it and review the latest details. A change saved while your password is being checked is refused after the check, with the same message on the form; open Approve plan again to sign the CAPA as it then stands."
+          "description": "If the CAPA, one of its actions or its linked nonconformances changed after the form was drawn (an edited investigation or an action marked done included), signing is refused under Not signed with This CAPA changed after you opened it. Reload it and review the latest details. A change saved before you select Sign approval is refused before your password is checked, so no attempt is counted; one saved while your password is being checked is refused after the check, the same way."
+        },
+        {
+          "label": "What you would sign changed after this page was opened, such as the name of an action's person. Read it again before you sign.",
+          "description": "Something the signature covers changed without a change to the CAPA itself, such as the name of an action's person on their account. It is checked after your password, under Not signed, and nothing is signed."
         },
         {
           "label": "Its root cause is no longer recorded: return the plan to record it.",

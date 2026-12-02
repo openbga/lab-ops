@@ -6,14 +6,15 @@ CAPA, open ones by default (show=), soonest due first (sort=due_on). An action h
 own; its CAPA's number opens the CAPA, where the action is worked. Context
 (core.lists.list_response): page_obj (CapaAction with capa and owner), filter_form
 (capa_forms.CapaActionFilter: show, state, kind), q, sort, per_page, active_filters, the toolbar
-context, today (the laboratory's date, for the due pills) and can_open.
+context, today (the laboratory's date, for the due pills), can_open and has_any (any CAPA action
+exists: an empty page is then a view with no matches, the default Open view included).
 {% endcomment %}
 {% block page_actions %}{% if can_open %}<a class="btn btn-primary" href="{% url 'nonconformance:capa-create' %}">{% icon name="plus-lg" %}New CAPA</a>{% endif %}{% endblock %}
 {% block content %}
 {% section_tabs "quality" %}
 {% panel title=page_title table=True hidden_title=True %}
   {% grid_toolbar label="Filter CAPA actions" grid="nonconformance.capa-actions" invalid=filter_form.errors chips=active_filters sort=sort %}
-  {% list_results items=page_obj noun="actions" filtered=active_filters|default:q invalid=filter_form.errors clear_url=request.path error_body="Correct the highlighted filter above. No actions are hidden by an invalid filter." no_results_title="No actions match" no_results_body="Nothing in this view matches. Show All to include actions waiting for approval, done and removed." empty_title="No CAPA actions yet" empty_body="Actions are added to a CAPA's plan on its page, and open when a supervisor approves the plan." %}
+  {% list_results items=page_obj noun="actions" filtered=active_filters|default:q|default:has_any invalid=filter_form.errors clear_url=request.path error_body="Correct the highlighted filter above. No actions are hidden by an invalid filter." no_results_title="No actions match" no_results_body="Nothing in this view matches. Show All to include actions waiting for approval, done and removed." empty_title="No CAPA actions yet" empty_body="Actions are added to a CAPA's plan on its page, and open when a supervisor approves the plan." %}
   <div class="vr-table-wrap">
     <table class="table table-hover vr-table" data-vr-grid="nonconformance.capa-actions" data-vr-grid-version="1" aria-label="{{ page_title }}">
       <thead>

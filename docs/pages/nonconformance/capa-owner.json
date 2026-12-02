@@ -41,6 +41,10 @@
       ],
       "items": [
         {
+          "label": "CAPA",
+          "description": "Above the fields the form names the CAPA it changes: CAPA, its number and its title."
+        },
+        {
           "label": "Owner",
           "description": "Required. Starts with the current owner. Lists active staff accounts; the person must be an active account with a staff role, otherwise: Choose an active staff member as the owner. Choosing the current owner again is refused: This person already owns it."
         },
@@ -67,7 +71,7 @@
         },
         {
           "label": "Signed out by a time limit",
-          "description": "When a time limit signs you out, what you chose here is kept for 24 hours, for you in that browser only, and comes back on this page when you sign in again there. It keeps the version of the CAPA you chose it against: if the CAPA changed since, saving is refused with your choice on the form. A person chosen comes back only while their account is still an active staff account."
+          "description": "When a time limit signs you out while Reason (optional) holds some text, what you typed and chose here is kept for 24 hours, for you in that browser only, and comes back on this page when you sign in again there. An owner chosen with no reason typed is not kept. It keeps the version of the CAPA it was typed against: if the CAPA changed since, saving is refused with your typing on the form. A person chosen comes back while their account is active and not a client portal account; whether it still has a staff role is checked when you save."
         }
       ]
     }

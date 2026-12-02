@@ -38,6 +38,10 @@
       "title": "Fields and actions",
       "items": [
         {
+          "label": "CAPA",
+          "description": "Above the fields the form names the CAPA it changes: CAPA, its number and its title."
+        },
+        {
           "label": "Form note",
           "description": "The form says: The link stays in both histories. An open nonconformance left with no CAPA records its CAPA decision again before it closes."
         },
@@ -65,6 +69,10 @@
         {
           "label": "NC-000123 is open: its owner or a supervisor removes its CAPAs.",
           "description": "The nonconformance is open and you are neither its owner nor a supervisor. Removing the link can change its CAPA decision, so its owner or a supervisor removes it. Your reason is kept on the form."
+        },
+        {
+          "label": "NC-000123 changed after you opened this page. Reload it and review the latest details.",
+          "description": "The nonconformance changed after the form was opened, for example it was closed or reopened, which changes what removing the link does to its CAPA decision. Nothing is removed and your reason is kept on the form."
         },
         {
           "label": "Kept, never deleted",

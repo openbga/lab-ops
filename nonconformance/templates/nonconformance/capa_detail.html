@@ -12,7 +12,8 @@ nonconformances), links_empty (that panel's empty text for this reader), approva
 intact: capa_selectors.approvals), plan_state (how the plan stands, in words), plan_open (the
 reader may change the plan now), plan_refusal (why the plan cannot change, for a reader who works
 it; "" otherwise), submit_refusal (why the plan cannot be sent for approval, for a reader who
-works it; shown while plan_pending: never approved, or changed since), can_work, is_supervisor, is_closed, in_check, can_approve, status_moves (the reader
+works it; shown while plan_pending: never approved, or changed since), can_work, is_supervisor, is_closed, in_check, can_approve (a supervisor may approve the waiting plan now), approve_refusal (why a supervisor
+cannot approve the waiting plan now; the Approve plan button is then disabled), status_moves (the reader
 can change the status with the form), close_refusal, next_step (reopen | close | approve |
 effectiveness | status | submit | ""), has_own_actions, history (coded values only), toc.
 Controls a role can never use are not rendered; one unavailable in the current state is disabled
@@ -37,7 +38,7 @@ with the reason beside it. The server checks every change again.
 {% endmore_actions %}
 {% if next_step == "reopen" %}<a class="btn btn-primary" href="{% url 'nonconformance:capa-reopen' capa.pk %}">Reopen CAPA</a>
 {% elif next_step == "close" %}<a class="btn btn-primary" href="{% url 'nonconformance:capa-close' capa.pk %}">Close CAPA</a>
-{% elif next_step == "approve" %}<a class="btn btn-primary" href="{% url 'nonconformance:capa-approve' capa.pk %}">Approve plan</a>
+{% elif next_step == "approve" %}{% if can_approve %}<a class="btn btn-primary" href="{% url 'nonconformance:capa-approve' capa.pk %}">Approve plan</a>{% else %}<button class="btn btn-primary" type="button" disabled aria-describedby="approve-unavailable">Approve plan</button>{% endif %}
 {% elif next_step == "effectiveness" %}<a class="btn btn-primary" href="{% url 'nonconformance:capa-effectiveness' capa.pk %}">Record effectiveness</a>
 {% elif next_step == "submit" %}<a class="btn btn-primary" href="{% url 'nonconformance:capa-submit' capa.pk %}">Send plan for approval</a>
 {% elif next_step == "status" %}<a class="btn btn-primary" href="{% url 'nonconformance:capa-status' capa.pk %}">Change status</a>{% endif %}
@@ -46,7 +47,7 @@ with the reason beside it. The server checks every change again.
 {% page_toc items=toc %}
 {% if is_closed %}{% notice tone="neutral" label="Closed" %}This CAPA is closed and does not change. A supervisor can reopen it with a reason.{% endnotice %}
 {% elif not can_work %}{% notice tone="info" label="Read only" %}Its owner or a supervisor works this CAPA.{% if has_own_actions %} You can mark done the open actions that are yours.{% endif %}{% endnotice %}{% endif %}
-{% if capa.status == "plan_approval" %}{% notice tone="warning" label="Plan approval" %}The plan is waiting for a supervisor's approval{% if capa.approved_revision %}; the actions of revision {{ capa.approved_revision }} stay open meanwhile{% endif %}. It does not change until it is approved or returned.{% endnotice %}
+{% if capa.status == "plan_approval" %}{% notice tone="warning" label="Plan approval" %}The plan is waiting for a supervisor's approval{% if capa.approved_revision %}; the actions of revision {{ capa.approved_revision }} stay open meanwhile{% endif %}. It does not change until it is approved or returned.{% if approve_refusal %} <span id="approve-unavailable">It cannot be approved now: {{ approve_refusal }}</span>{% endif %}{% endnotice %}
 {% elif capa.plan_changed and capa.approved_revision and not is_closed %}{% notice tone="warning" label="Plan changed" %}The plan has changed since revision {{ capa.approved_revision }} was approved. The changed and added actions wait for approval: send the plan for approval when it is ready.{% endnotice %}{% endif %}
 {% if overdue_label %}{% notice tone="danger" label="Overdue" %}{{ overdue_label|capfirst }} on this CAPA: see the Due column under Plan.{% endnotice %}{% endif %}
 {% record_layout %}
@@ -153,11 +154,20 @@ with the reason beside it. The server checks every change again.
       </dl>{% endif %}
       {% if approval.intact %}<details class="vr-disclosure">
         <summary>What was signed: {{ approval.signed.record.actions|length }} action{{ approval.signed.record.actions|length|pluralize }}{% if approval.signed.record.removed_since_last_approval %}, {{ approval.signed.record.removed_since_last_approval|length }} removed{% endif %}</summary>
+        {% with signed=approval.signed.record.capa %}<dl class="vr-facts">
+          {% fact label="CAPA" %}<span class="vr-id">{{ signed.number }}</span> {{ signed.title }}{% endfact %}
+          {% fact label="Opened for" value=signed.origin|capa_origin_label %}
+          {% fact label="Problem statement" wide=True value=signed.problem|linebreaksbr %}
+          {% fact label="Extent" wide=True value=signed.extent|linebreaksbr empty="Not recorded" %}
+          {% fact label="Risk" value=signed.risk_level empty="Not recorded" %}
+          {% fact label="Reasoning for the risk" wide=True value=signed.risk_reasoning|linebreaksbr empty="Not recorded" %}
+          {% fact label="Root cause" wide=True value=signed.root_cause|linebreaksbr empty="Not recorded" %}
+          {% fact label="Method" value=signed.root_cause_method empty="Not recorded" %}
+        </dl>{% endwith %}
         <ul class="mt-2">
-          {% for item in approval.signed.record.actions %}<li class="vr-wrap">{{ item.description }} <span class="vr-muted small">({{ item.kind|capa_kind_label }}, {{ item.person.name }}, due {{ item.due_on }}; done when: {{ item.done_when }})</span></li>{% endfor %}
+          {% for item in approval.signed.record.actions %}<li class="vr-wrap">{{ item.description }} <span class="vr-muted small">({{ item.kind|capa_kind_label }}, {{ item.person.name }}, due {{ item.due_on }})</span><br><span class="vr-muted small">Done when: {{ item.done_when }}</span></li>{% endfor %}
           {% for item in approval.signed.record.removed_since_last_approval %}<li class="vr-wrap"><s>{{ item.description }}</s> <span class="vr-muted small">(removed from the plan)</span></li>{% endfor %}
         </ul>
-        {% if approval.signed.record.capa.root_cause %}<p class="small mb-0"><strong>Root cause signed:</strong> {{ approval.signed.record.capa.root_cause|linebreaksbr }}</p>{% endif %}
       </details>{% endif %}
     </section>
     {% endfor %}

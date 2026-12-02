@@ -49,6 +49,10 @@
       "title": "Fields and actions",
       "items": [
         {
+          "label": "CAPA",
+          "description": "Above the fields the form names the CAPA it changes: CAPA, its number and its title."
+        },
+        {
           "label": "Kind",
           "description": "Required. Correction: fixes what went wrong. Corrective action: removes its cause. Preventive action: stops a problem that has not happened."
         },
@@ -99,7 +103,7 @@
         },
         {
           "label": "Signed out by a time limit",
-          "description": "When a time limit signs you out, what you typed here is kept for 24 hours, for you in that browser only, and comes back on this page when you sign in again there (a form open in a dialog opens again on its own page). It keeps the version of the CAPA you typed against: if the CAPA changed since, the page says This record changed after you typed it, and saving is refused with your typing on the form. Copy what you need, then select Discard on the notice, or after a refused save go back to the CAPA, to see it as it stands. It comes back even where the form is no longer offered, for example while the plan waits for approval. A person chosen comes back only while their account is still an active staff account."
+          "description": "When a time limit signs you out, what you typed here is kept for 24 hours, for you in that browser only, and comes back on this page when you sign in again there (a form open in a dialog opens again on its own page). It keeps the version of the CAPA you typed against: if the CAPA changed since, the page says This record changed after you typed it, and saving is refused with your typing on the form. Copy what you need, then select Discard on the notice, or after a refused save go back to the CAPA, to see it as it stands. It comes back even where the form is no longer offered, for example while the plan waits for approval. A person chosen comes back while their account is active and not a client portal account; whether it still has a staff role is checked when you save."
         }
       ]
     }

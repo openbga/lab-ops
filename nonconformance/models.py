@@ -653,7 +653,9 @@ class Capa(models.Model):
                 condition=Q(
                     status=CapaStatus.CLOSED, closed_at__isnull=False, closed_by__isnull=False
                 )
-                | ~Q(status=CapaStatus.CLOSED) & Q(closed_at__isnull=True, closed_by__isnull=True),
+                & ~Q(closure_note="")
+                | ~Q(status=CapaStatus.CLOSED)
+                & Q(closed_at__isnull=True, closed_by__isnull=True, closure_note=""),
                 name="capa_closed",
             ),
             models.CheckConstraint(
@@ -663,8 +665,15 @@ class Capa(models.Model):
                 violation_error_message="Someone other than the owner closes a CAPA.",
             ),
             models.CheckConstraint(
-                condition=Q(effectiveness="", effectiveness_checked_by__isnull=True)
-                | (~Q(effectiveness="") & Q(effectiveness_checked_by__isnull=False)),
+                condition=Q(
+                    effectiveness="",
+                    effectiveness_note="",
+                    effectiveness_checked_by__isnull=True,
+                    effectiveness_checked_at__isnull=True,
+                )
+                | ~Q(effectiveness="")
+                & ~Q(effectiveness_note="")
+                & Q(effectiveness_checked_by__isnull=False, effectiveness_checked_at__isnull=False),
                 name="capa_effectiveness_complete",
             ),
         ]
@@ -740,7 +749,9 @@ class CapaAction(models.Model):
             models.CheckConstraint(
                 condition=Q(state=CapaActionState.DONE, finished_at__isnull=False)
                 & Q(finished_by__isnull=False)
-                | ~Q(state=CapaActionState.DONE) & Q(finished_at__isnull=True),
+                & ~Q(finish_note="")
+                | ~Q(state=CapaActionState.DONE)
+                & Q(finished_at__isnull=True, finished_by__isnull=True, finish_note=""),
                 name="capa_action_done_complete",
             ),
             models.CheckConstraint(

@@ -70,3 +70,11 @@ def capa_kind_label(kind):
     from nonconformance.models import CapaActionKind
 
     return dict(CapaActionKind.choices).get(kind, kind)
+
+
+@register.filter
+def capa_origin_label(origin):
+    """What a CAPA was opened for, as the page names it, from the code a sign-off stores."""
+    from nonconformance.models import CapaOrigin
+
+    return dict(CapaOrigin.choices).get(origin, origin)

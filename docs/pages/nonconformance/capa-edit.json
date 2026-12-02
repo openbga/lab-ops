@@ -41,6 +41,10 @@
       ],
       "items": [
         {
+          "label": "CAPA",
+          "description": "Above the fields the form names the CAPA it changes: CAPA, its number and its title."
+        },
+        {
           "label": "Title",
           "description": "Required, up to 160 characters."
         },

@@ -38,6 +38,10 @@
       "title": "Fields and actions",
       "items": [
         {
+          "label": "CAPA",
+          "description": "Above the fields the form names the CAPA it changes: CAPA, its number and its title."
+        },
+        {
           "label": "Form note",
           "description": "The form says where the CAPA goes: The CAPA goes back to Investigating (or Implementing, when an earlier revision is approved) and its plan can change again."
         },

@@ -24,6 +24,9 @@ again, a removed one is kept with the reason, and the next approval lists both. 
 new revision (PlanApproval), signed with what the plan holds at that moment.
 """
 
+import hashlib
+import json
+
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import IntegrityError, transaction
 from django.http import Http404
@@ -739,7 +742,10 @@ def signed_facts(capa, actions, revision):
     plan, removed = [], []
     for action in actions:
         if action.state == CapaActionState.REMOVED:
-            removed.append({"id": action.pk, "description": action.description})
+            # As the last approved revision signed it: a change made before the removal was
+            # never approved.
+            wording = getattr(action, "signed_description", action.description)
+            removed.append({"id": action.pk, "description": wording})
             continue
         plan.append(
             {
@@ -771,37 +777,62 @@ def signed_facts(capa, actions, revision):
     }
 
 
-def last_signed_ids(capa):
-    """The ids of the actions the last approved revision signed (none before the first)."""
+def last_signed_actions(capa):
+    """The actions the last approved revision signed, by id, as it signed them (none before the
+    first approval)."""
     approval = PlanApproval.objects.filter(capa=capa).order_by("-number").first()
     sign_off = (
         signoffs.SignOff.objects.filter(pk=approval.sign_off_id).first() if approval else None
     )
-    if sign_off is None:
-        return set()
-    return {item.get("id") for item in signoffs.signed(sign_off)["record"].get("actions", [])}
+    if (
+        sign_off is None
+        or (sign_off.record_type, sign_off.record_id) != (SIGNED_RECORD, capa.pk)
+        or not signoffs.intact(sign_off)
+    ):
+        return {}
+    return {item.get("id"): item for item in signoffs.signed(sign_off)["record"].get("actions", [])}
 
 
 def plan_actions(capa):
     """The actions an approval signs: every action not removed, and the actions the last approved
-    revision held that have been removed since (none before the first approval)."""
+    revision held that have been removed since (none before the first approval), each of those
+    with `signed_description`, its wording in that revision."""
     actions = list(capa.actions.select_related("owner").order_by("due_on", "pk"))
-    removed = {action.pk for action in actions if action.state == CapaActionState.REMOVED}
-    signed = last_signed_ids(capa) if removed else set()
-    return [
-        action
-        for action in actions
-        if action.state != CapaActionState.REMOVED or action.pk in signed
-    ]
+    removed = any(action.state == CapaActionState.REMOVED for action in actions)
+    signed = last_signed_actions(capa) if removed else {}
+    shown = []
+    for action in actions:
+        if action.state != CapaActionState.REMOVED:
+            shown.append(action)
+        elif action.pk in signed:
+            action.signed_description = signed[action.pk].get("description", "")
+            shown.append(action)
+    return shown
+
+
+def facts_digest(facts):
+    """A checksum of the facts an approval would sign, so the page that showed them can be
+    compared with what the service would sign (a person's name can change without the CAPA)."""
+    content = json.dumps(facts, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+    return hashlib.sha256(content.encode()).hexdigest()
+
+
+SIGNED_CHANGED = (
+    "What you would sign changed after this page was opened, such as the name of an action's "
+    "person. Read it again before you sign."
+)
 
 
 @acting_change
-def approve_plan(*, actor, capa, expected_revision, password_hash=None, request_ref=""):
+def approve_plan(
+    *, actor, capa, expected_revision, password_hash=None, shown_digest=None, request_ref=""
+):
     """Approve the plan sent for approval, signed by `actor`, a supervisor: a new revision whose
     sign-off (meaning Approved) holds the CAPA's investigation and every action of the plan. Its
     actions waiting for approval open; the CAPA moves to Implementing. The caller checked the
     password entered at signing; `password_hash` is the stored hash that check accepted, and the
-    account as held must still have it."""
+    account as held must still have it. `shown_digest` is facts_digest of the facts the page
+    showed: the approval is refused when what it would sign differs."""
     capa, signer = _lock(actor, capa, expected_revision)
     if not is_supervisor(signer):
         raise PermissionDenied(APPROVER)
@@ -812,12 +843,15 @@ def approve_plan(*, actor, capa, expected_revision, password_hash=None, request_
     revision = capa.approved_revision + 1
     # Every change to an action locks the CAPA first, so the plan read here is the one signed.
     actions = plan_actions(capa)
+    facts = signed_facts(capa, actions, revision)
+    if shown_digest is not None and facts_digest(facts) != shown_digest:
+        raise ValidationError(SIGNED_CHANGED)
     sign_off = signoffs.sign(
         signer=signer,
         meaning=SignOffMeaning.APPROVED,
         record_type=SIGNED_RECORD,
         record_id=capa.pk,
-        facts=signed_facts(capa, actions, revision),
+        facts=facts,
         request_ref=request_ref,
     )
     PlanApproval.objects.create(capa=capa, number=revision, sign_off_id=sign_off.pk)
@@ -912,11 +946,14 @@ def link_from_nonconformance(*, actor, nc, expected_revision, capa):
 
 
 @acting_change
-def unlink_nonconformance(*, actor, capa, expected_revision, link, reason):
+def unlink_nonconformance(
+    *, actor, capa, expected_revision, link, reason, expected_nc_revision=None
+):
     """Remove a nonconformance from an open CAPA, with a reason (its owner or a supervisor; for an
     open nonconformance also its owner or a supervisor). The row stays with who removed it and
     why. An open nonconformance left with no CAPA loses its "CAPA needed" decision and records it
-    again before it closes."""
+    again before it closes. `expected_nc_revision` is the nonconformance's revision the page
+    showed."""
     capa, actor = _work(actor, capa, expected_revision)
     row = (
         CapaLink.objects.select_for_update()
@@ -926,6 +963,13 @@ def unlink_nonconformance(*, actor, capa, expected_revision, link, reason):
     if row is None:
         raise Http404("No such linked nonconformance.")
     nc = _locked_nc(row.nonconformance_id)
+    # What removing it does depends on the nonconformance (open or closed): a page that showed it
+    # at another revision is refused.
+    if expected_nc_revision is not None and nc.revision != expected_nc_revision:
+        raise ValidationError(
+            f"{nc.number} changed after you opened this page. Reload it and review the latest "
+            "details."
+        )
     actor = _recheck(actor, lambda current: can_work(current, capa), WORK)
     _refuse_other_open(actor, nc, linking=False)
     reason = _reason(reason)
@@ -998,13 +1042,14 @@ def record_no_capa(*, actor, nc, expected_revision, note):
 
 
 def current_settings(lock=False):
-    """The laboratory's CAPA lists as they stand (an unsaved empty row when never saved). With
+    """The laboratory's CAPA lists as they stand (an unsaved empty row at revision 1 when never
+    saved, the revision the first save expects, as a record's revisions start at 1). With
     `lock`, held until the transaction ends, so a change to the lists waits for the change that
     checked a value against them."""
     rows = CapaSettings.objects.filter(pk=1)
     if lock:
         rows = rows.select_for_update(no_key=True)
-    return rows.first() or CapaSettings(pk=1, revision=0)
+    return rows.first() or CapaSettings(pk=1, revision=1)
 
 
 def _entries(lines, field, label):
@@ -1032,7 +1077,7 @@ def save_settings(*, actor, expected_revision, risk_levels, root_cause_methods):
     lock_enabled(MODULE)
     try:
         with transaction.atomic():
-            CapaSettings.objects.get_or_create(pk=1, defaults={"revision": 0})
+            CapaSettings.objects.get_or_create(pk=1, defaults={"revision": 1})
     except IntegrityError:  # created meanwhile by a concurrent first save
         pass
     row = CapaSettings.objects.select_for_update().get(pk=1)

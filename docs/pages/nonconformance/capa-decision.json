@@ -44,7 +44,7 @@
     {
       "title": "Fields and actions",
       "paragraphs": [
-        "The form says: A nonconformance records whether a CAPA is needed before it closes. To open a new CAPA for it, use Start a CAPA on its page."
+        "The form names the nonconformance, for example Nonconformance NC-000123: and its title, then says: A nonconformance records whether a CAPA is needed before it closes. To open a new CAPA for it, use Start a CAPA on its page."
       ],
       "items": [
         {

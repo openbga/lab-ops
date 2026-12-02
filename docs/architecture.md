@@ -1276,24 +1276,32 @@ problem, origin, owner, investigation, effectiveness check and closing, a `revis
 plan `approved_revision` (0 before the first approval) and `plan_changed`. An action
 (`CapaAction`) is `planned` (waiting for an approval of its current wording, `approved_in` empty),
 `open`, `done` or `removed`, kept with who removed it, why and `removed_after`, the approved revision
-current at its removal; check constraints keep each state's columns
-complete, and `capa_closed_by_other` refuses a closer who is the owner. A link to a nonconformance
+current at its removal; check constraints keep each state's columns complete (a closed CAPA's
+closing note, a recorded check's note and time, a done action's note, a removal's reason), and
+`capa_closed_by_other` refuses a closer who is the owner. A link to a nonconformance
 (`CapaLink`) is removed once, with who and why; a partial unique constraint allows one current row
 per pair. An approved revision (`PlanApproval`) holds its number and its sign-off by id
 (`sign_off_id`, unique, without a foreign key, as sign-offs name their records): approving signs
 `capa_services.signed_facts` (the CAPA's details and investigation, the revision's number, each
 action not removed with its kind, text, person, due date, what will show it is done and state, and
-the text of the actions the last approved revision signed that are removed since, read from that
-revision's signed content by `capa_services.plan_actions`) as `nonconformance.capa`, and
-`capa_selectors.approvals` shows each one through `intact()`. The password is checked in the view
-and the hash it accepted compared under lock, as for documents; `approve_refusal` also checks again,
-under the lock, that the root cause is recorded and the plan has an action not removed. A signing
-refused before its password is checked draws the page again from the CAPA as that request read
-it, and its form carries that revision. A nonconformance's CAPA decision
+each action the last approved revision signed that is removed since, in that revision's wording,
+read from its signed content by `capa_services.plan_actions`) as `nonconformance.capa`.
+`capa_selectors.approvals` shows each one, with every signed fact, only when `intact()` holds and the
+sign-off names this CAPA. The password is checked in the view and the hash it accepted compared
+under lock, as for documents; `approve_refusal` also checks again, under the lock, that the root
+cause is recorded and the plan has an action not removed. The approval form posts the CAPA's
+revision and `capa_services.facts_digest` of the facts the page showed, and the service refuses a
+signing whose facts differ (a person's name can change without the CAPA's revision). A signing
+refused for a change, before or after its password is checked, draws the page again from a new
+reading, and its form carries that reading's revision and checksum. A nonconformance's CAPA decision
 (`NonconformanceCapaDecision`: needed, not needed with a note, or none) is a one-to-one table of its
 own, kept apart from the nonconformance's table, which the migration leaves unchanged;
-`services.close_refusal` reads it. The laboratory's lists are one `CapaSettings` row (pk 1, created
-at the first save) holding two JSON lists and a revision; a risk level or method is checked against
+`services.close_refusal` reads it and refuses a decision that does not fit the current links
+(CAPA needed with none linked, no CAPA needed with one linked), and `services.reopen` brings it in
+line with them (`_reconcile_capa_decision`), since a closed record's decision does not change when a
+CAPA is linked or removed. Removing a link also posts the nonconformance's revision, since what the
+removal does depends on whether that record is open. The laboratory's lists are one `CapaSettings` row (pk 1, created
+at the first save) holding two JSON lists and a revision, which starts at 1 before that save; a risk level or method is checked against
 them under a `FOR NO KEY UPDATE` lock of that row, so a change to the lists waits for it, and a
 CAPA keeps the value it recorded. Every change goes through `nonconformance.capa_services` in one
 transaction that holds the acting account, then the module's switch, locks the CAPA, compares the

@@ -72,7 +72,7 @@
         },
         {
           "label": "Apply, Clear all and filter chips",
-          "description": "Apply combines the search and filters across every action and returns to page 1. Clear all restores the unfiltered list and default sort. Removing a chip clears one criterion."
+          "description": "Apply combines the search and filters across every action and returns to page 1. Clear all removes the search and the filters; the sort and rows per page stay as you last chose them. Removing a chip clears one criterion."
         },
         {
           "label": "Filter and sort (phones)",
@@ -125,7 +125,7 @@
         },
         {
           "label": "Empty states",
-          "description": "No CAPA actions yet when no CAPA has an action: actions are added to a CAPA's plan on its page, and open when a supervisor approves the plan. No actions match when the search and filters hide every action; Show All includes actions waiting for approval, done and removed. An invalid filter shows an error and no rows."
+          "description": "No CAPA actions yet when no CAPA has an action at all: actions are added to a CAPA's plan on its page, and open when a supervisor approves the plan. No actions match when actions exist but none is in this view, the default Open view included; Show All includes actions waiting for approval, done and removed. An invalid filter shows an error and no rows."
         }
       ]
     }
