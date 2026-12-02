@@ -390,13 +390,15 @@ def test_a_later_record_recurs_in_this_one_from_the_earlier_page(owned, second, 
 
 
 @pytest.mark.parametrize(
-    ("page", "relation"),
+    ("from_record", "relation"),
     [("owned", services.RECURRENCE_OF), ("second", services.RECURRED_IN)],
 )
 def test_a_recurrence_in_the_wrong_direction_is_refused(
-    request, owned, second, agent, tech, page, relation
+    request, owned, second, agent, tech, from_record, relation
 ):
-    nc, other, actor = (owned, second, agent) if page == "owned" else (second, owned, tech)
+    # Never a parameter named page, browser or context outside e2e/: pytest-playwright would
+    # parametrize it and regroup transactional tests beside it.
+    nc, other, actor = (owned, second, agent) if from_record == "owned" else (second, owned, tech)
     before = audit_state()
     with pytest.raises(ValidationError) as refused:
         relate(actor, nc, other, relation)
