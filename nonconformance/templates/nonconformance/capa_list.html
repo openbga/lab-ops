@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% load ui navigation nonconformance desk %}
+{% comment %}
+CAPAs (docs/ui-standards.md section 5), a Quality section tab. Every staff role reads every CAPA;
+supervisors open new ones. Context (core.lists.list_response): page_obj (Capa, annotated with
+has_overdue_actions by capa_selectors.with_action_flags), filter_form (capa_forms.CapaFilter:
+show, status, origin), q, sort, per_page, active_filters and the toolbar context, can_open (the
+reader is a supervisor).
+{% endcomment %}
+{% block page_actions %}<a class="btn btn-outline-secondary" href="{% url 'nonconformance:capa-settings' %}">CAPA lists</a>{% if can_open %}<a class="btn btn-primary" href="{% url 'nonconformance:capa-create' %}">{% icon name="plus-lg" %}New CAPA</a>{% endif %}{% endblock %}
+{% block content %}
+{% section_tabs "quality" %}
+{% if can_open %}{% url 'nonconformance:capa-create' as create_url %}{% endif %}
+{% panel title=page_title table=True hidden_title=True %}
+  {% grid_toolbar label="Filter CAPAs" grid="nonconformance.capas" invalid=filter_form.errors chips=active_filters sort=sort %}
+  {% list_results items=page_obj noun="CAPAs" filtered=active_filters|default:q invalid=filter_form.errors clear_url=request.path error_body="Correct the highlighted filter above. No CAPAs are hidden by an invalid filter." no_results_title="No CAPAs match" no_results_body="Nothing in this view matches. Show All to include closed CAPAs." empty_title="No CAPAs yet" empty_body="A supervisor opens a CAPA, or the owner of a nonconformance opens one from it." action_url=create_url action_label="New CAPA" %}
+  <div class="vr-table-wrap">
+    <table class="table table-hover vr-table" data-vr-grid="nonconformance.capas" data-vr-grid-version="1" aria-label="{{ page_title }}">
+      <thead>
+        <tr>
+          {% sort_header label="Number" asc="number" desc="-number" col="number" locked=True first="desc" %}
+          {% sort_header label="Title" asc="title" desc="-title" col="title" %}
+          {% sort_header label="Status" asc="status" desc="-status" col="status" %}
+          {% sort_header label="Opened for" asc="origin" desc="-origin" col="origin" priority="low" %}
+          {% sort_header label="Owner" asc="owner" desc="-owner" col="owner" %}
+          {% sort_header label="Opened" asc="raised_at" desc="-raised_at" col="raised_at" first="desc" %}
+          {% sort_header label="Action due" asc="overdue" desc="-overdue" col="overdue" first="desc" %}
+        </tr>
+      </thead>
+      <tbody>
+        {% for capa in page_obj %}
+        <tr>
+          <th scope="row"><a class="vr-row-link vr-id" href="{% url 'nonconformance:capa-detail' capa.pk %}">{{ capa.number }}</a></th>
+          <td class="vr-wrap">{{ capa.title }}{% if capa.risk_level %}<br><span class="vr-muted small">Risk {{ capa.risk_level }}</span>{% endif %}</td>
+          <td>{% status label=capa.get_status_display tone=capa.status|capa_status_tone plain=True %}</td>
+          <td>{{ capa.get_origin_display }}</td>
+          <td>{% if capa.owner %}{{ capa.owner|person }}{% else %}<span class="vr-muted">No owner yet</span>{% endif %}</td>
+          <td class="vr-nowrap"><time datetime="{{ capa.raised_at|date:'c' }}">{{ capa.raised_at|date:"Y-m-d H:i" }}</time></td>
+          <td>{% if capa.has_overdue_actions %}{% status label="Overdue action" tone="danger" plain=True %}{% else %}<span class="vr-muted">—</span>{% endif %}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% endlist_results %}
+{% endpanel %}
+{% endblock %}

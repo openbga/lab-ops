@@ -2,8 +2,12 @@
 in different states, worked through the audited services at moments in the past (desk.story's
 happened_at). Runs after the desk's story, whose complaints two of them concern. Three of them
 link records in the example LIS (an order, an accession and a report), and the two about delivering
-results to a client are linked as related. Synthetic data only: example order, accession and
-report numbers, no patient details; the one file is a generated temperature log."""
+results to a client are linked as related. Then the example laboratory's CAPA lists (its risk
+levels and root-cause methods) and two CAPAs: one opened from the late-results record, its plan
+approved and signed by the supervisor and under way, and one opened for a trend of refrigerator
+seals, its plan still a draft. The closed record says why it needed no CAPA. Synthetic data only:
+example order, accession and report numbers, no patient details; the one file is a generated
+temperature log."""
 
 import itertools
 from contextlib import contextmanager
@@ -22,8 +26,8 @@ from desk.story import AGENT, LEAD, TECH
 from documents.sample import text_pdf
 from links.models import ExternalSystem
 
-from . import services
-from .models import Nonconformance, Status
+from . import capa_services, services
+from .models import Capa, Nonconformance, Status
 
 MODULE = "nonconformance"
 
@@ -369,6 +373,15 @@ def _closed(users, now, ticket):
     )
     _step(
         clock,
+        capa_services.record_no_capa,
+        minutes=10,
+        actor=agent,
+        nc=nc,
+        note="A single missed update with a clear cause, corrected by the checklist action; no "
+        "sign of a wider problem.",
+    )
+    _step(
+        clock,
         services.close,
         minutes=30,
         actor=lead,
@@ -408,6 +421,195 @@ def seed_records(ctx):
     if late is not None and closed is not None:
         _related(users, now, late, closed)
     _unowned(users, now)
+    seed_capas(users, now)
+
+
+RISK_LEVELS = "Low\nMedium\nHigh"
+ROOT_CAUSE_METHODS = "Five whys\nCause and effect (fishbone) diagram\nProcess mapping\nFault tree"
+
+
+def seed_capas(users, now):
+    """The example laboratory's CAPA lists and two CAPAs (see the module docstring), once."""
+    if Capa.objects.exists():
+        return
+    lead = users[LEAD]
+    with transaction.atomic(), happened_at(now - timedelta(days=13)):
+        if not capa_services.current_settings().revision:
+            capa_services.save_settings(
+                actor=lead,
+                expected_revision=0,
+                risk_levels=RISK_LEVELS,
+                root_cause_methods=ROOT_CAUSE_METHODS,
+            )
+    late = Nonconformance.objects.filter(
+        source_request__isnull=False, status=Status.CORRECTIVE_ACTION
+    )
+    if (record := late.first()) is not None:
+        _courier_capa(users, now, record)
+    fridge = Nonconformance.objects.filter(source="equipment").first()
+    if fridge is not None:
+        _seal_capa(users, now, fridge)
+
+
+def _capa_step(clock, function, *, minutes=0, days=0, **kwargs):
+    with transaction.atomic(), clock.at(minutes=minutes, days=days):
+        capa = kwargs.get("capa")
+        if capa is not None:
+            kwargs["capa"] = _fresh(capa)
+            kwargs["expected_revision"] = kwargs["capa"].revision
+        return function(**kwargs)
+
+
+def _courier_capa(users, now, nc):
+    """Opened by the supervisor from the late-results record, owned by the agent: investigated,
+    a plan of three actions approved and signed (revision 1), one action done."""
+    agent, lead, admin = users[AGENT], users[LEAD], users["demo_admin"]
+    clock = _Clock(_fresh(nc).updated_at, now)
+    capa = _step(
+        clock,
+        capa_services.open_from_nonconformance,
+        minutes=30,
+        actor=lead,
+        nc=nc,
+        title="Courier pickup changes reach the laboratory",
+        problem="Changes to courier pickup times are not passed on to the laboratory, so "
+        "released results miss the run that delivers them.",
+        owner=agent,
+    )
+    _capa_step(
+        clock,
+        capa_services.change_status,
+        minutes=5,
+        actor=agent,
+        capa=capa,
+        status="investigating",
+    )
+    _capa_step(
+        clock,
+        capa_services.record_investigation,
+        minutes=90,
+        actor=agent,
+        capa=capa,
+        extent="Checked the pickup times of all three courier routes for the last three months "
+        "against the delivery log: only the afternoon route changed.",
+        risk_level="Medium",
+        risk_reasoning="A further unannounced change would delay results to every client on "
+        "that route; it has happened once in three months.",
+        root_cause="The courier service announces schedule changes to its own dispatch only; "
+        "no one is named to tell the laboratory.",
+        root_cause_method="Five whys",
+    )
+    actions = [
+        (
+            "correction",
+            "Agree the current afternoon pickup time in writing.",
+            agent,
+            1,
+            "A signed note of the pickup time is filed with the courier contract.",
+        ),
+        (
+            "corrective",
+            "Name a courier contact who tells the laboratory of any schedule change.",
+            admin,
+            6,
+            "The contract annex names the contact and the notice period.",
+        ),
+        (
+            "preventive",
+            "Check pickup times against the delivery log every month.",
+            agent,
+            30,
+            "The monthly check is on the client services checklist, with its first result.",
+        ),
+    ]
+    added = []
+    for kind, description, owner, days, done_when in actions:
+        added.append(
+            _capa_step(
+                clock,
+                capa_services.add_action,
+                minutes=5,
+                actor=agent,
+                capa=capa,
+                kind=kind,
+                description=description,
+                owner=owner,
+                due_on=_day(clock.moment + timedelta(days=days)),
+                done_when=done_when,
+            )
+        )
+    _capa_step(clock, capa_services.submit_plan, minutes=10, actor=agent, capa=capa)
+    _capa_step(clock, capa_services.approve_plan, minutes=60, actor=lead, capa=capa)
+    _capa_step(
+        clock,
+        capa_services.finish_action,
+        minutes=120,
+        actor=agent,
+        capa=capa,
+        action=added[0],
+        note="Pickup at 17:30 agreed by email and countersigned; filed with the contract.",
+    )
+    return capa
+
+
+def _seal_capa(users, now, nc):
+    """Opened by the supervisor for a trend of worn door seals, owned by technical staff and
+    linked to the refrigerator record: investigated, its plan a draft of two actions."""
+    tech, lead = users[TECH], users[LEAD]
+    clock = _Clock(_fresh(nc).updated_at, now)
+    with transaction.atomic(), clock.at(minutes=60):
+        capa = capa_services.raise_capa(
+            actor=lead,
+            title="Refrigerator door seals wear out before the yearly service",
+            problem="Door seals on the specimen refrigerators wear out within the year between "
+            "services, so a door can stay open overnight unnoticed.",
+            origin="trend",
+            owner=tech,
+        )
+    _capa_step(clock, capa_services.link_nonconformance, minutes=5, actor=tech, capa=capa, nc=nc)
+    _capa_step(
+        clock, capa_services.change_status, minutes=5, actor=tech, capa=capa, status="investigating"
+    )
+    _capa_step(
+        clock,
+        capa_services.record_investigation,
+        minutes=60,
+        actor=tech,
+        capa=capa,
+        extent="Checked the seals of all three specimen refrigerators and the freezer.",
+        risk_level="High",
+        risk_reasoning="An open door overnight can take stored specimens out of range.",
+        root_cause="The service contract replaces seals once a year; heavy daily use wears them "
+        "out sooner.",
+        root_cause_method="Cause and effect (fishbone) diagram",
+    )
+    for kind, description, days, done_when in (
+        (
+            "corrective",
+            "Ask the service company to replace door seals every six months.",
+            14,
+            "The service contract lists a six-monthly seal replacement.",
+        ),
+        (
+            "preventive",
+            "Fit door-open alarms to the specimen refrigerators.",
+            21,
+            "Each refrigerator's alarm is tested and logged.",
+        ),
+    ):
+        _capa_step(
+            clock,
+            capa_services.add_action,
+            minutes=5,
+            actor=tech,
+            capa=capa,
+            kind=kind,
+            description=description,
+            owner=tech,
+            due_on=_day(clock.moment + timedelta(days=days)),
+            done_when=done_when,
+        )
+    return capa
 
 
 def _related(users, now, late, closed):

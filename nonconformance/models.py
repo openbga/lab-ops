@@ -534,3 +534,359 @@ class FileDownload(models.Model):
 
     def __str__(self):
         return f"Download {self.pk} of file {self.file_id}"
+
+
+# ------------------------------------------------------------------------------ CAPA
+#
+# Corrective and preventive action (docs/product.md "Corrective and preventive action"): a record
+# of its own (`CAPA-000123`, roadmap open decision 10), linked to the nonconformances it answers,
+# or to none when it prevents a problem that has not happened. Its plan of actions is approved by
+# a supervisor with a sign-off before the actions open; a change to an approved plan waits for a
+# new approval, and every approved revision is kept (PlanApproval and its core.models.SignOff).
+# Changes go through nonconformance.capa_services; reads through nonconformance.capa_selectors.
+
+CAPA_PREFIX = "CAPA-"
+
+
+class CapaStatus(models.TextChoices):
+    OPEN = "open", "Open"
+    INVESTIGATING = "investigating", "Investigating"
+    PLAN_APPROVAL = "plan_approval", "Plan approval"
+    IMPLEMENTING = "implementing", "Implementing"
+    EFFECTIVENESS_CHECK = "effectiveness_check", "Effectiveness check"
+    CLOSED = "closed", "Closed"
+
+
+CAPA_ACTIVE_STATUSES = (
+    CapaStatus.OPEN,
+    CapaStatus.INVESTIGATING,
+    CapaStatus.PLAN_APPROVAL,
+    CapaStatus.IMPLEMENTING,
+    CapaStatus.EFFECTIVENESS_CHECK,
+)
+# Statuses in which the plan's actions may be added, changed or removed.
+PLAN_EDITABLE_STATUSES = (CapaStatus.OPEN, CapaStatus.INVESTIGATING, CapaStatus.IMPLEMENTING)
+
+
+class CapaOrigin(models.TextChoices):
+    """What the CAPA was opened for. Nonconformances it answers are linked (CapaLink) whatever the
+    origin."""
+
+    NONCONFORMANCE = "nonconformance", "Nonconformance"
+    COMPLAINT = "complaint", "Complaint"
+    TREND = "trend", "Trend"
+    PREVENTIVE = "preventive", "Preventive: a problem that has not happened"
+    OTHER = "other", "Other"
+
+
+class CapaEffectiveness(models.TextChoices):
+    EFFECTIVE = "effective", "Effective"
+    NOT_EFFECTIVE = "not_effective", "Not effective"
+
+
+class Capa(models.Model):
+    number = models.CharField(
+        max_length=20,
+        blank=True,
+        editable=False,
+        help_text="CAPA- and six digits from the record's sequence; means nothing else.",
+    )
+    title = models.CharField(max_length=160)
+    problem = models.TextField("problem statement", max_length=4000)
+    origin = models.CharField(max_length=20, choices=CapaOrigin.choices)
+    status = models.CharField(max_length=30, choices=CapaStatus.choices, default=CapaStatus.OPEN)
+    owner = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        null=True,
+        blank=True,
+        on_delete=models.PROTECT,
+        related_name="owned_capas",
+    )
+    raised_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="raised_capas"
+    )
+    raised_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    extent = models.TextField(
+        blank=True,
+        max_length=4000,
+        help_text="Which other results, sites, clients or periods may be affected, and what was "
+        "checked.",
+    )
+    # The level on the laboratory's own scale (CapaSettings.risk_levels) as chosen when recorded,
+    # kept as written: a later change to the scale does not change it.
+    risk_level = models.CharField(max_length=80, blank=True)
+    risk_reasoning = models.TextField(blank=True, max_length=4000)
+    root_cause = models.TextField(blank=True, max_length=4000)
+    # The method from the laboratory's list (CapaSettings.root_cause_methods), kept as written.
+    root_cause_method = models.CharField(max_length=80, blank=True)
+
+    # The plan: whether it holds changes no approval covers yet, and the number of the last
+    # approved revision (0 before the first approval).
+    plan_changed = models.BooleanField(default=False)
+    approved_revision = models.PositiveIntegerField(default=0)
+
+    effectiveness = models.CharField(max_length=20, choices=CapaEffectiveness.choices, blank=True)
+    effectiveness_note = models.TextField(blank=True, max_length=4000)
+    effectiveness_checked_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )
+    effectiveness_checked_at = models.DateTimeField(null=True, blank=True)
+
+    closed_at = models.DateTimeField(null=True, blank=True)
+    closed_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )
+    closure_note = models.TextField(blank=True, max_length=4000)
+    revision = models.PositiveIntegerField(default=1)
+
+    class Meta:
+        ordering = ["-raised_at", "-pk"]
+        verbose_name = "CAPA"
+        verbose_name_plural = "CAPAs"
+        constraints = [
+            models.UniqueConstraint(
+                fields=["number"], condition=~Q(number=""), name="capa_number_unique"
+            ),
+            models.CheckConstraint(
+                condition=Q(
+                    status=CapaStatus.CLOSED, closed_at__isnull=False, closed_by__isnull=False
+                )
+                | ~Q(status=CapaStatus.CLOSED) & Q(closed_at__isnull=True, closed_by__isnull=True),
+                name="capa_closed",
+            ),
+            models.CheckConstraint(
+                condition=Q(closed_by__isnull=True)
+                | Q(owner__isnull=False) & ~Q(closed_by=F("owner")),
+                name="capa_closed_by_other",
+                violation_error_message="Someone other than the owner closes a CAPA.",
+            ),
+            models.CheckConstraint(
+                condition=Q(effectiveness="", effectiveness_checked_by__isnull=True)
+                | (~Q(effectiveness="") & Q(effectiveness_checked_by__isnull=False)),
+                name="capa_effectiveness_complete",
+            ),
+        ]
+        indexes = [
+            models.Index(fields=["status", "-raised_at"], name="capa_status"),
+            models.Index(fields=["owner", "status"], name="capa_owner"),
+        ]
+
+    def __str__(self):
+        return self.number or f"CAPA {self.pk}"
+
+    @property
+    def is_closed(self):
+        return self.status == CapaStatus.CLOSED
+
+
+class CapaActionKind(models.TextChoices):
+    CORRECTION = "correction", "Correction"
+    CORRECTIVE = "corrective", "Corrective action"
+    PREVENTIVE = "preventive", "Preventive action"
+
+
+class CapaActionState(models.TextChoices):
+    """Planned: in the plan, waiting for an approval of its current wording. Open: approved, to be
+    done. Done. Removed: taken out of the plan, kept with who removed it and why."""
+
+    PLANNED = "planned", "Waiting for approval"
+    OPEN = "open", "Open"
+    DONE = "done", "Done"
+    REMOVED = "removed", "Removed"
+
+
+class CapaAction(models.Model):
+    """One action of a CAPA's plan: a correction, a corrective action or a preventive action, with
+    the person who does it, a due date and what will show it is done."""
+
+    capa = models.ForeignKey(Capa, on_delete=models.PROTECT, related_name="actions")
+    kind = models.CharField(max_length=20, choices=CapaActionKind.choices)
+    description = models.TextField(max_length=2000)
+    owner = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="capa_actions"
+    )
+    due_on = models.DateField()
+    done_when = models.TextField("what will show it is done", max_length=1000)
+    state = models.CharField(
+        max_length=20, choices=CapaActionState.choices, default=CapaActionState.PLANNED
+    )
+    # The plan revision whose approval covers the action as it now reads (None until approved, and
+    # again after a change).
+    approved_in = models.PositiveIntegerField(null=True, blank=True)
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+"
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+    finished_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )
+    finished_at = models.DateTimeField(null=True, blank=True)
+    finish_note = models.TextField(blank=True, max_length=2000)
+    removed_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )
+    removed_at = models.DateTimeField(null=True, blank=True)
+    removal_reason = models.TextField(blank=True)
+    # For a removed action: the last approved revision when it was removed (0 before any), so the
+    # next approval lists the removals it covers.
+    removed_after = models.PositiveIntegerField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["due_on", "pk"]
+        verbose_name = "CAPA action"
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(state=CapaActionState.DONE, finished_at__isnull=False)
+                & Q(finished_by__isnull=False)
+                | ~Q(state=CapaActionState.DONE) & Q(finished_at__isnull=True),
+                name="capa_action_done_complete",
+            ),
+            models.CheckConstraint(
+                condition=Q(state=CapaActionState.REMOVED, removed_at__isnull=False)
+                & Q(removed_by__isnull=False, removed_after__isnull=False)
+                & ~Q(removal_reason="")
+                | ~Q(state=CapaActionState.REMOVED)
+                & Q(removed_at__isnull=True, removed_by__isnull=True, removal_reason="")
+                & Q(removed_after__isnull=True),
+                name="capa_action_removal_complete",
+            ),
+            models.CheckConstraint(
+                condition=Q(state=CapaActionState.PLANNED, approved_in__isnull=True)
+                | Q(state=CapaActionState.REMOVED)
+                | Q(state__in=[CapaActionState.OPEN, CapaActionState.DONE])
+                & Q(approved_in__isnull=False),
+                name="capa_action_approved",
+            ),
+        ]
+        indexes = [
+            models.Index(fields=["state", "due_on"], name="capa_action_due"),
+            models.Index(fields=["owner", "state"], name="capa_action_owner"),
+        ]
+
+    def __str__(self):
+        return f"Action {self.pk} on {self.capa}"
+
+
+class CapaLink(models.Model):
+    """A nonconformance a CAPA answers. Removing one keeps the row with who removed it and why
+    (migration 0004's trigger allows only that)."""
+
+    capa = models.ForeignKey(Capa, on_delete=models.PROTECT, related_name="nonconformance_links")
+    nonconformance = models.ForeignKey(
+        Nonconformance, on_delete=models.PROTECT, related_name="capa_links"
+    )
+    added_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+"
+    )
+    added_at = models.DateTimeField(auto_now_add=True)
+    removed_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )
+    removed_at = models.DateTimeField(null=True, blank=True)
+    removal_reason = models.TextField(blank=True)
+
+    class Meta:
+        ordering = ["added_at", "pk"]
+        verbose_name = "nonconformance of a CAPA"
+        constraints = [
+            models.UniqueConstraint(
+                fields=["capa", "nonconformance"],
+                condition=Q(removed_at__isnull=True),
+                name="capa_link_once",
+                violation_error_message="This nonconformance is already linked to this CAPA.",
+            ),
+            models.CheckConstraint(
+                condition=Q(removed_at__isnull=True, removed_by__isnull=True, removal_reason="")
+                | Q(removed_at__isnull=False, removed_by__isnull=False) & ~Q(removal_reason=""),
+                name="capa_link_removal_complete",
+            ),
+        ]
+        indexes = [models.Index(fields=["nonconformance", "removed_at"], name="capa_link_nc")]
+
+    def __str__(self):
+        return f"CAPA link {self.pk}"
+
+
+class CapaDecision(models.TextChoices):
+    NEEDED = "needed", "CAPA needed"
+    NOT_NEEDED = "not_needed", "No CAPA needed"
+
+
+class NonconformanceCapaDecision(models.Model):
+    """A nonconformance's decision on whether a CAPA is needed, recorded before it closes: needed
+    (the CAPAs are its current CapaLink rows) or not needed, with the reason. One row per record,
+    changed in place; each change is in the record's history. Its own table, so that the
+    nonconformance's table is unchanged by the CAPA migration."""
+
+    nonconformance = models.OneToOneField(
+        Nonconformance, on_delete=models.PROTECT, primary_key=True, related_name="capa_decision"
+    )
+    decision = models.CharField(max_length=20, choices=CapaDecision.choices, blank=True)
+    note = models.TextField(blank=True, max_length=2000)
+    decided_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )
+    decided_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        verbose_name = "CAPA decision"
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(decision="", decided_by__isnull=True, decided_at__isnull=True, note="")
+                | Q(decision=CapaDecision.NEEDED, decided_by__isnull=False)
+                & Q(decided_at__isnull=False)
+                | Q(decision=CapaDecision.NOT_NEEDED, decided_by__isnull=False)
+                & Q(decided_at__isnull=False)
+                & ~Q(note=""),
+                name="nonconformance_capa_decision_complete",
+            ),
+        ]
+
+    def __str__(self):
+        return f"CAPA decision of nonconformance {self.nonconformance_id}"
+
+
+class PlanApproval(models.Model):
+    """One approved revision of a CAPA's plan: its number (1, 2, ...) and the sign-off that
+    approved it (core.models.SignOff, by id: what was signed, by whom, when and its checksum are
+    there). Never changed or deleted (migration 0004)."""
+
+    capa = models.ForeignKey(Capa, on_delete=models.PROTECT, related_name="plan_approvals")
+    number = models.PositiveIntegerField()
+    sign_off_id = models.BigIntegerField(unique=True)
+
+    class Meta:
+        ordering = ["number"]
+        default_permissions = ()
+        verbose_name = "approved plan revision"
+        constraints = [
+            models.UniqueConstraint(fields=["capa", "number"], name="capa_plan_approval_once"),
+            models.CheckConstraint(condition=Q(number__gte=1), name="capa_plan_approval_number"),
+        ]
+
+    def __str__(self):
+        return f"Revision {self.number} of {self.capa_id}"
+
+
+class CapaSettings(models.Model):
+    """The laboratory's own lists for CAPAs, kept by supervisors: its risk levels, lowest first,
+    and its root-cause methods. The product ships neither (roadmap open decision 4). One row
+    (pk 1), created when first saved."""
+
+    risk_levels = models.JSONField(default=list, blank=True)
+    root_cause_methods = models.JSONField(default=list, blank=True)
+    revision = models.PositiveIntegerField(default=1)
+    updated_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )
+    updated_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        verbose_name = "CAPA settings"
+        verbose_name_plural = "CAPA settings"
+        constraints = [models.CheckConstraint(condition=Q(pk=1), name="capa_settings_single")]
+
+    def __str__(self):
+        return "CAPA settings"

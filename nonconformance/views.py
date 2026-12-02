@@ -50,7 +50,7 @@ from desk.permissions import is_supervisor
 from desk.selectors import staff_requests
 from links.identifiers import url_on_system_host
 
-from . import selectors, services
+from . import capa_selectors, selectors, services
 from .forms import (
     NO_PATIENT_DATA,
     NO_PATIENT_FILES,
@@ -83,6 +83,8 @@ from .models import (
     CLOSABLE_RESULTS,
     NUMBER_PREFIX,
     ActionStatus,
+    Capa,
+    CapaDecision,
     ClientNotice,
     CorrectiveAction,
     Effectiveness,
@@ -91,6 +93,7 @@ from .models import (
     Impact,
     LinkRole,
     Nonconformance,
+    NonconformanceCapaDecision,
     RecordFile,
     Severity,
     Source,
@@ -240,6 +243,8 @@ def _form_response(
     gone="",
     keep="",
     taken=_TAKE,
+    url=None,
+    stale=None,
 ):
     """Render and handle one action form of the record page (the shared form dialog; a page
     without script). `nc` is the one reading the form was drawn from; a refused save shows the
@@ -262,7 +267,13 @@ def _form_response(
     takes that copy first (`taken`, when the view took it already): one typed against an earlier
     revision is drawn with that revision, like a form posted from an earlier reading, also where
     this reading no longer allows or offers the change; any other copy only where the form is
-    drawn anyway. A page not drawn leaves the copy (_drawn_in_reading)."""
+    drawn anyway. A page not drawn leaves the copy (_drawn_in_reading).
+
+    `url` is the page the form belongs to (the nonconformance's by default) and `stale` the
+    message for a form drawn from an earlier reading (services.STALE by default): the CAPA pages
+    (capa_views) pass their own, with their cancel_url and crumbs in `extra`."""
+    url = url or _record_url(nc)
+    stale = stale or services.STALE
     if taken is _TAKE:
         taken = _take(request, keep)
     earlier = _typed_earlier(taken, nc.revision)
@@ -270,7 +281,7 @@ def _form_response(
     if not allowed:
         if _posted_earlier(request, nc.revision):
             form.is_valid()
-            form.add_error(None, services.STALE)
+            form.add_error(None, stale)
             return _render_form(
                 request, nc, form, title, submit_label, destructive, notes, template, extra
             )
@@ -281,10 +292,10 @@ def _form_response(
         raise PermissionDenied(refusal)
     if unavailable and request.method != "POST" and not earlier:
         messages.info(request, unavailable)
-        raise _NotDrawn(redirect(_record_url(nc)))
+        raise _NotDrawn(redirect(url))
     if request.method == "POST" and form.is_valid():
         try:
-            apply(form.cleaned_data)
+            target = apply(form.cleaned_data)
         except ValidationError as exc:
             _errors(form, exc)
         except PermissionDenied as exc:  # the record changed hands since the page was drawn
@@ -302,11 +313,12 @@ def _form_response(
             extra = _with_kept(request, form, keep, None, {})
         else:
             messages.success(request, success)
-            return redirect(_record_url(nc))
+            # An `apply` may name the page to go to next as a string (a record it created).
+            return redirect(target if isinstance(target, str) else url)
     elif request.method == "POST" and _posted_earlier(request, nc.revision):
         # Invalid and drawn from an earlier reading: completing the fields alone cannot make it
         # saveable, so it says so too.
-        form.add_error(None, services.STALE)
+        form.add_error(None, stale)
     return _render_form(request, nc, form, title, submit_label, destructive, notes, template, extra)
 
 
@@ -500,6 +512,10 @@ HISTORY_TITLES = {
     "nonconformance.record_unlinked": "Linked record removed",
     "nonconformance.relation_added": "Nonconformance linked",
     "nonconformance.relation_removed": "Linked nonconformance removed",
+    "nonconformance.capa_linked": "Linked to a CAPA",
+    "nonconformance.capa_unlinked": "Removed from a CAPA",
+    "nonconformance.capa_decision_recorded": "CAPA decision recorded",
+    "nonconformance.capa_decision_cleared": "CAPA decision cleared",
     "corrective_action.added": "Action added",
     "corrective_action.updated": "Action edited",
     "corrective_action.done": "Action marked done",
@@ -514,6 +530,7 @@ CODED = {
     "client_notice": ("Client told", dict(ClientNotice.choices)),
     "effectiveness": ("Effectiveness", dict(Effectiveness.choices)),
     "due_on": ("Due date", {}),
+    "capa_decision": ("CAPA decision", dict(CapaDecision.choices)),
 }
 PEOPLE = {"owner": "Owner", "assignee": "Person"}
 
@@ -529,6 +546,7 @@ TICKET_EVENTS = ("nonconformance.ticket_linked", "nonconformance.ticket_unlinked
 FILE_EVENTS = ("nonconformance.file_added", "nonconformance.file_withdrawn")
 RECORD_EVENTS = ("nonconformance.record_linked", "nonconformance.record_unlinked")
 RELATION_EVENTS = ("nonconformance.relation_added", "nonconformance.relation_removed")
+CAPA_EVENTS = ("nonconformance.capa_linked", "nonconformance.capa_unlinked")
 ROLE_LABELS = dict(LinkRole.choices)
 
 
@@ -618,6 +636,15 @@ def _history(user, nc, actions):
             "pk", "number"
         )
     )
+    # A CAPA is named by its number, which never changes.
+    capa_ids = {
+        (event.after or event.before or {}).get("capa_id")
+        for event in events
+        if event.action in CAPA_EVENTS
+    }
+    capa_numbers = dict(
+        Capa.objects.filter(pk__in=[i for i in capa_ids if i]).values_list("pk", "number")
+    )
     items = []
     for event in events:
         before, after = event.before or {}, event.after or {}
@@ -642,6 +669,8 @@ def _history(user, nc, actions):
                 detail = f"{detail} ({role})" if detail else role
         if event.action in RELATION_EVENTS:
             detail = _relation_detail(nc, after or before, numbers)
+        if event.action in CAPA_EVENTS:
+            detail = capa_numbers.get((after or before).get("capa_id"), "")
         if event.object_type == "nonconformance.correctiveaction":
             values = after or before
             person = people.get(values.get("assignee"), "")
@@ -701,8 +730,13 @@ def _detail_page(request, pk):
         if nc.source_request_id
         else None
     )
+    capa_links = list(capa_selectors.capas_of(nc))
+    decision = NonconformanceCapaDecision.objects.filter(nonconformance=nc).first()
+    capa_decision = decision.decision if decision is not None else ""
     close_refusal = (
-        services.close_refusal(user, nc, len(open_actions)) if supervisor and not closed else ""
+        services.close_refusal(user, nc, len(open_actions), capa_decision)
+        if supervisor and not closed
+        else ""
     )
     can_close = supervisor and not closed and not close_refusal
     in_verification = nc.status == Status.VERIFICATION
@@ -725,6 +759,7 @@ def _detail_page(request, pk):
         ("tickets-heading", f"Linked tickets ({len(links)})"),
         ("related-heading", f"Related nonconformances ({len(relations)})"),
         ("files-heading", f"Files ({len(files)})"),
+        ("capa-heading", f"CAPA ({len(capa_links)})"),
         ("effectiveness-heading", "Effectiveness check"),
         ("closing-heading", "Closing"),
         ("history-heading", "History"),
@@ -765,6 +800,8 @@ def _detail_page(request, pk):
                 else "Its owner or a supervisor adds files while it is open."
             ),
             "opened_from": opened_from,
+            "capa_links": capa_links,
+            "capa_decision": decision if capa_decision else None,
             "can_work": work,
             "is_supervisor": supervisor,
             "is_closed": closed,
@@ -1130,6 +1167,8 @@ def nonconformance_close(request, pk):
     nc = _record_or_404(user, pk, with_action_counts=True)
     form = CloseForm(request.POST or None, initial=_revision(nc))
     open_actions = nc.open_action_count
+    decision = NonconformanceCapaDecision.objects.filter(nonconformance=nc).first()
+    capa_decision = decision.decision if decision is not None else ""
 
     def apply(data):
         services.close(actor=user, nc=nc, **data)
@@ -1145,8 +1184,8 @@ def nonconformance_close(request, pk):
         refusal="A supervisor closes a nonconformance.",
         success="Nonconformance closed.",
         keep=_key(nc.pk, "close"),
-        extra={"closing": True},
-        unavailable=services.close_refusal(user, nc, open_actions),
+        extra={"closing": True, "capa_decision": decision if capa_decision else None},
+        unavailable=services.close_refusal(user, nc, open_actions, capa_decision),
     )
 
 

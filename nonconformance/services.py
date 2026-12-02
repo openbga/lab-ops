@@ -48,6 +48,7 @@ from .models import (
     Impact,
     LinkRole,
     Nonconformance,
+    NonconformanceCapaDecision,
     RecordFile,
     RecordFileBlob,
     Relation,
@@ -73,9 +74,17 @@ def can_work(user, nc):
     return bool(nc.owner_id and user.pk == nc.owner_id) or is_supervisor(user)
 
 
-def close_refusal(user, nc, open_actions):
+def capa_decision_of(nc):
+    """The record's decision on whether a CAPA is needed (models.CapaDecision), "" when none is
+    recorded."""
+    row = NonconformanceCapaDecision.objects.filter(nonconformance_id=nc.pk).first()
+    return row.decision if row is not None else ""
+
+
+def close_refusal(user, nc, open_actions, capa_decision=None):
     """Why `user` may not close `nc` now, or "" when they may. `open_actions` is the number of
-    its actions still open, counted from the same reading as `nc`."""
+    its actions still open and `capa_decision` its CAPA decision (read here when None), from the
+    same reading as `nc`."""
     if nc.status == Status.CLOSED:
         return CLOSED
     if not is_supervisor(user):
@@ -94,6 +103,10 @@ def close_refusal(user, nc, open_actions):
         return "Finish or cancel its open actions first."
     if nc.effectiveness not in CLOSABLE_RESULTS:
         return "Record an effectiveness check that allows closing first."
+    if capa_decision is None:
+        capa_decision = capa_decision_of(nc)
+    if not capa_decision:
+        return "Record whether a CAPA is needed first."
     return ""
 
 
@@ -524,8 +537,9 @@ def record_effectiveness(*, actor, nc, expected_revision, result, note):
 @acting_change
 def close(*, actor, nc, expected_revision, note):
     """Close the record: a supervisor who is not its owner, once it is in Verification with the
-    decision on reported results, every action finished and an effectiveness check that allows
-    it. Every condition is checked on the locked record."""
+    decision on reported results, every action finished, an effectiveness check that allows it
+    and its decision on whether a CAPA is needed. Every condition is checked on the locked record
+    (a change to the CAPA decision locks the record first)."""
     nc, actor = _lock(actor, nc, expected_revision)
     open_actions = CorrectiveAction.objects.filter(
         nonconformance=nc, status=ActionStatus.OPEN

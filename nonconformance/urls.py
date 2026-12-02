@@ -7,10 +7,11 @@ from django.urls import path as django_path
 
 from core.modules import module_view
 
-from . import summary_views, views
+from . import capa_views, summary_views, views
 
 app_name = "nonconformance"
 RECORD = "nonconformances/<int:pk>/"
+CAPA = "capas/<int:pk>/"
 
 
 def path(route, view, name):
@@ -51,6 +52,46 @@ urlpatterns = [
     path(RECORD + "files/downloads/", views.file_downloads, name="file-downloads"),
     path(RECORD + "files/<int:file_pk>/", views.file_download, name="file-download"),
     path(RECORD + "files/<int:file_pk>/withdraw/", views.file_withdraw, name="file-withdraw"),
+    path(RECORD + "capa/new/", capa_views.capa_from_nonconformance, name="capa-from-nc"),
+    path(RECORD + "capa/decision/", capa_views.capa_decision, name="capa-decision"),
     path("actions/", views.action_list, name="action-list"),
     path("summary/", summary_views.summary_page, name="summary"),
+    # CAPAs (corrective and preventive actions)
+    path("capas/", capa_views.capa_list, name="capa-list"),
+    path("capas/new/", capa_views.capa_create, name="capa-create"),
+    path("capas/actions/", capa_views.capa_action_list, name="capa-action-list"),
+    path("capas/lists/", capa_views.capa_settings, name="capa-settings"),
+    path(CAPA, capa_views.capa_detail, name="capa-detail"),
+    path(CAPA + "edit/", capa_views.capa_edit, name="capa-edit"),
+    path(CAPA + "owner/", capa_views.capa_owner, name="capa-owner"),
+    path(CAPA + "status/", capa_views.capa_status, name="capa-status"),
+    path(CAPA + "investigation/", capa_views.capa_investigation, name="capa-investigation"),
+    path(CAPA + "nonconformances/new/", capa_views.capa_link, name="capa-link"),
+    path(
+        CAPA + "nonconformances/<int:link_pk>/remove/",
+        capa_views.capa_unlink,
+        name="capa-unlink",
+    ),
+    path(CAPA + "actions/new/", capa_views.capa_action_add, name="capa-action-add"),
+    path(
+        CAPA + "actions/<int:action_pk>/edit/",
+        capa_views.capa_action_edit,
+        name="capa-action-edit",
+    ),
+    path(
+        CAPA + "actions/<int:action_pk>/remove/",
+        capa_views.capa_action_remove,
+        name="capa-action-remove",
+    ),
+    path(
+        CAPA + "actions/<int:action_pk>/done/",
+        capa_views.capa_action_done,
+        name="capa-action-done",
+    ),
+    path(CAPA + "plan/submit/", capa_views.capa_submit, name="capa-submit"),
+    path(CAPA + "plan/return/", capa_views.capa_return, name="capa-return"),
+    path(CAPA + "plan/approve/", capa_views.capa_approve, name="capa-approve"),
+    path(CAPA + "effectiveness/", capa_views.capa_effectiveness, name="capa-effectiveness"),
+    path(CAPA + "close/", capa_views.capa_close, name="capa-close"),
+    path(CAPA + "reopen/", capa_views.capa_reopen, name="capa-reopen"),
 ]

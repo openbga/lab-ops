@@ -1,0 +1,1265 @@
+"""Staff pages of CAPAs (corrective and preventive actions) in the nonconformance module: the two
+lists, the CAPA page and its forms, the laboratory's CAPA lists, and from a nonconformance's page
+opening a CAPA and recording its CAPA decision.
+
+As on the nonconformance pages (views), every view starts from capa_selectors (staff only; 404
+while the module is off) and every change goes through capa_services, which checks the role, the
+CAPA's state and its revision again under lock. A page and its forms are drawn from one reading
+(core.concurrency.one_reading): each form posts the revision of the CAPA (or nonconformance) the
+page showed, and a refused save shows the service's message with the input kept. What a person
+types in a form is kept across a session limit as on the nonconformance pages (accounts.kept),
+under a key naming the form and the CAPA ("capa-12-plan-submit"); the approval's password never
+is. Messages are fixed text and saving redirects to the CAPA's address only.
+"""
+
+from django.contrib import messages
+from django.contrib.auth.decorators import login_required
+from django.core.exceptions import NON_FIELD_ERRORS, PermissionDenied, ValidationError
+from django.db.models import Q
+from django.http import Http404
+from django.shortcuts import redirect, render
+from django.urls import reverse
+from django.utils import timezone
+from django.utils.cache import add_never_cache_headers
+
+from accounts import kept
+from core.concurrency import one_reading, reading_account
+from core.ids import whole_number
+from core.lists import list_response
+from core.models import AuditEvent
+from core.modules import ModuleOff
+from desk.forms import person_name
+from desk.permissions import is_supervisor
+
+from . import capa_selectors, capa_services, selectors
+from . import services as nc_services
+from .capa_forms import (
+    ApprovePlanForm,
+    CapaActionFilter,
+    CapaActionForm,
+    CapaCreateForm,
+    CapaDecisionForm,
+    CapaDetailsForm,
+    CapaFilter,
+    CapaOwnerForm,
+    CapaStatusForm,
+    CloseForm,
+    EffectivenessForm,
+    FinishCapaActionForm,
+    InvestigationForm,
+    LinkNonconformanceForm,
+    OpenFromNonconformanceForm,
+    ReasonForm,
+    SettingsForm,
+    SubmitPlanForm,
+)
+from .forms import NO_PATIENT_DATA, SHOW_CLOSED, SHOW_MINE, SHOW_OPEN, SHOW_OVERDUE
+from .models import (
+    CAPA_PREFIX,
+    CapaAction,
+    CapaActionKind,
+    CapaActionState,
+    CapaEffectiveness,
+    CapaLink,
+    CapaOrigin,
+    CapaStatus,
+    Nonconformance,
+)
+from .views import (
+    _drawn_in_reading,
+    _errors,
+    _form_response,
+    _nc_number,
+    _NotDrawn,
+    _posted_earlier,
+    _rank,
+    _record_or_404,
+    _revision,
+    _still_staff,
+)
+
+LIST_TITLE = "CAPAs"
+ACTIONS_TITLE = "CAPA actions"
+STATUS_ORDER = [
+    CapaStatus.OPEN,
+    CapaStatus.INVESTIGATING,
+    CapaStatus.PLAN_APPROVAL,
+    CapaStatus.IMPLEMENTING,
+    CapaStatus.EFFECTIVENESS_CHECK,
+    CapaStatus.CLOSED,
+]
+WORK_REFUSAL = capa_services.WORK
+NO_CAPA = "No CAPA with that number."
+NO_RECORD = "No nonconformance with that number."
+TEMPLATE = "nonconformance/capa_form.html"
+
+
+def _capa_or_404(user, pk):
+    """The CAPA, read once for the page and its form (404 while the module is off)."""
+    capa = (
+        capa_selectors.staff_capas(user)
+        .select_related("owner", "raised_by", "closed_by", "effectiveness_checked_by")
+        .filter(pk=pk)
+        .first()
+    )
+    if capa is None:
+        raise Http404("No such CAPA.")
+    return capa
+
+
+def _capa_url(capa):
+    return reverse("nonconformance:capa-detail", args=[capa.pk])
+
+
+def _crumbs(capa, title):
+    return [
+        (LIST_TITLE, reverse("nonconformance:capa-list")),
+        (capa.number, _capa_url(capa)),
+        (title, None),
+    ]
+
+
+def _key(*parts):
+    """The key what a session limit keeps of a form is kept under (accounts.kept): the form and
+    the records it belongs to, by id ("capa-12-edit"). No record content."""
+    return "-".join(["capa", *(str(part) for part in parts)])
+
+
+def _closed(capa):
+    return capa_services.CLOSED if capa.is_closed else ""
+
+
+def _form(request, capa, form, *, title, extra=None, **kwargs):
+    """One form of the CAPA page (views._form_response, with the CAPA's address, stale message,
+    breadcrumbs and template)."""
+
+    def drawn():
+        values = extra() if callable(extra) else (extra or {})
+        return {
+            "capa": capa,
+            "cancel_url": _capa_url(capa),
+            "crumbs": _crumbs(capa, title),
+            **values,
+        }
+
+    kwargs.setdefault("template", TEMPLATE)
+    return _form_response(
+        request,
+        capa,
+        form,
+        title=title,
+        url=_capa_url(capa),
+        stale=capa_services.STALE,
+        extra=drawn,
+        **kwargs,
+    )
+
+
+def _capa_number(raw):
+    """The CAPA number typed (CAPA-000123, capa-123 or 123) in its stored form, or None."""
+    digits = (raw or "").strip().upper().removeprefix(CAPA_PREFIX).lstrip("0")
+    number = whole_number(digits)
+    return f"{CAPA_PREFIX}{number:06d}" if number else None
+
+
+def _unknown(request, record, field, message, stale):
+    """The refusal of a number that names no record the reader may read; drawn from an earlier
+    reading, it says so too (correcting the number alone cannot make it saveable)."""
+    extra = {NON_FIELD_ERRORS: [stale]} if _posted_earlier(request, record.revision) else {}
+    return ValidationError({field: message, **extra})
+
+
+# ------------------------------------------------------------------------------ lists
+
+CAPA_COLUMNS = {
+    "number": "pk",
+    "title": "title",
+    "status": "status_rank",
+    "origin": "origin",
+    "owner": "owner__first_name",
+    "raised_at": "raised_at",
+    "overdue": "has_overdue_actions",
+}
+
+
+def _capa_refine(user):
+    def refine(queryset, cleaned):
+        show = cleaned.get("show") or SHOW_OPEN
+        if show == SHOW_OPEN:
+            return capa_selectors.active(queryset)
+        if show == SHOW_MINE:
+            return capa_selectors.mine(capa_selectors.active(queryset), user)
+        if show == SHOW_OVERDUE:
+            return capa_selectors.overdue(capa_selectors.active(queryset))
+        if show == SHOW_CLOSED:
+            return queryset.filter(status=CapaStatus.CLOSED)
+        return queryset
+
+    return refine
+
+
+@login_required
+def capa_list(request):
+    user = request.user
+    capas = (
+        capa_selectors.with_action_flags(capa_selectors.staff_capas(user))
+        .select_related("owner")
+        .annotate(status_rank=_rank("status", STATUS_ORDER))
+    )
+    return list_response(
+        request,
+        queryset=capas,
+        columns=CAPA_COLUMNS,
+        default_sort="-raised_at",
+        form_class=CapaFilter,
+        search_fields=("number", "title"),
+        filter_fields={"status": "status", "origin": "origin"},
+        template="nonconformance/capa_list.html",
+        title=LIST_TITLE,
+        inline=("show", "status"),
+        more=("origin",),
+        placeholder="Number or title",
+        refine=_capa_refine(user),
+        extra={"can_open": is_supervisor(user)},
+    )
+
+
+ACTION_COLUMNS = {
+    "number": "capa_id",
+    "kind": "kind",
+    "description": "description",
+    "owner": "owner__first_name",
+    "due_on": "due_on",
+    "state": "state",
+}
+
+
+def _action_refine(user):
+    def refine(queryset, cleaned):
+        show = cleaned.get("show") or SHOW_OPEN
+        if show == SHOW_OPEN:
+            return queryset.filter(state=CapaActionState.OPEN)
+        if show == SHOW_MINE:
+            return queryset.filter(
+                state__in=(CapaActionState.PLANNED, CapaActionState.OPEN), owner=user
+            )
+        if show == SHOW_OVERDUE:
+            return capa_selectors.overdue_actions(queryset)
+        return queryset
+
+    return refine
+
+
+@login_required
+def capa_action_list(request):
+    user = request.user
+    return list_response(
+        request,
+        queryset=capa_selectors.staff_actions(user).select_related("capa", "owner"),
+        columns=ACTION_COLUMNS,
+        default_sort="due_on",
+        form_class=CapaActionFilter,
+        search_fields=("capa__number", "description"),
+        filter_fields={"state": "state", "kind": "kind"},
+        template="nonconformance/capa_action_list.html",
+        title=ACTIONS_TITLE,
+        inline=("show", "state"),
+        more=("kind",),
+        placeholder="CAPA number or action",
+        refine=_action_refine(user),
+        extra={"today": timezone.localdate(), "can_open": is_supervisor(user)},
+    )
+
+
+# ------------------------------------------------------------------------------ the CAPA page
+
+HISTORY_TITLES = {
+    "capa.raised": "Opened",
+    "capa.updated": "Details edited",
+    "capa.owner_changed": "Owner changed",
+    "capa.investigation_recorded": "Investigation recorded",
+    "capa.status_changed": "Status changed",
+    "capa.plan_submitted": "Plan sent for approval",
+    "capa.plan_returned": "Plan returned for changes",
+    "capa.plan_approved": "Plan approved and signed",
+    "capa.effectiveness_recorded": "Effectiveness check recorded",
+    "capa.closed": "Closed",
+    "capa.reopened": "Reopened",
+    "capa.nonconformance_linked": "Nonconformance linked",
+    "capa.nonconformance_unlinked": "Linked nonconformance removed",
+    "capa_action.added": "Action added to the plan",
+    "capa_action.updated": "Action changed",
+    "capa_action.removed": "Action removed from the plan",
+    "capa_action.opened": "Action opened by the approval",
+    "capa_action.done": "Action marked done",
+}
+CODED = {
+    "status": ("Status", dict(CapaStatus.choices)),
+    "state": ("Action status", dict(CapaActionState.choices)),
+    "origin": ("Opened for", dict(CapaOrigin.choices)),
+    "kind": ("Kind", dict(CapaActionKind.choices)),
+    "effectiveness": ("Effectiveness", dict(CapaEffectiveness.choices)),
+    "risk_level": ("Risk", {}),
+    "root_cause_method": ("Method", {}),
+    "due_on": ("Due date", {}),
+}
+PEOPLE = {"owner": "Owner"}
+LINK_EVENTS = ("capa.nonconformance_linked", "capa.nonconformance_unlinked")
+
+
+def _coded(names, value):
+    if value in ("", None):
+        return "Not recorded"
+    return names.get(value, value)
+
+
+def _history(capa, actions):
+    """The CAPA's audit events and those of its actions, oldest first, as history items: coded
+    values only, never the stored text."""
+    from accounts.models import User
+
+    events = list(
+        AuditEvent.objects.filter(
+            Q(object_type="nonconformance.capa", object_id=str(capa.pk))
+            | Q(
+                object_type="nonconformance.capaaction",
+                object_id__in=[str(action.pk) for action in actions],
+            )
+        )
+        .select_related("actor")
+        .order_by("occurred_at", "pk")
+    )
+    person_ids = {
+        data.get(key)
+        for event in events
+        for data in (event.before or {}, event.after or {})
+        for key in PEOPLE
+        if data.get(key)
+    }
+    people = {user.pk: person_name(user) for user in User.objects.filter(pk__in=person_ids)}
+    nc_ids = {
+        (event.after or event.before or {}).get("nonconformance_id")
+        for event in events
+        if event.action in LINK_EVENTS
+    }
+    numbers = dict(
+        Nonconformance.objects.filter(pk__in=[i for i in nc_ids if i]).values_list("pk", "number")
+    )
+    items = []
+    for event in events:
+        before, after = event.before or {}, event.after or {}
+        changes = []
+        if before:
+            for key, (label, names) in CODED.items():
+                if key in after and before.get(key) != after[key]:
+                    changes.append(
+                        (label, _coded(names, before.get(key)), _coded(names, after[key]))
+                    )
+            for key, label in PEOPLE.items():
+                if key in after and before.get(key) != after[key]:
+                    old = people.get(before.get(key), "Nobody")
+                    changes.append((label, old, people.get(after[key], "Nobody")))
+        detail = ""
+        if event.action in LINK_EVENTS:
+            detail = numbers.get((after or before).get("nonconformance_id"), "")
+        elif event.action == "capa.plan_approved":
+            detail = f"Revision {after.get('approved_revision', '')}"
+        elif event.object_type == "nonconformance.capaaction":
+            values = after or before
+            kind = dict(CapaActionKind.choices).get(values.get("kind"), "")
+            detail = f"{kind} due {values.get('due_on', '')}".strip()
+        items.append(
+            {
+                "title": HISTORY_TITLES.get(event.action, event.action),
+                "at": event.occurred_at,
+                "actor": event.actor,
+                "reason": event.reason,
+                "changes": changes,
+                "detail": detail,
+            }
+        )
+    return items
+
+
+def _plan_state(capa):
+    """How the plan stands, as the page says it."""
+    if capa.status == CapaStatus.PLAN_APPROVAL:
+        return "Waiting for approval"
+    if not capa.approved_revision:
+        return "Not approved yet"
+    if capa.plan_changed:
+        return f"Changed since revision {capa.approved_revision} was approved"
+    return f"Revision {capa.approved_revision} approved"
+
+
+@login_required
+def capa_detail(request, pk):
+    """The CAPA page, drawn in one reading (core.concurrency.one_reading) with the account read in
+    it: the CAPA, its plan, its approvals, its linked nonconformances, its history and what the
+    reader may do, all from one moment."""
+    with one_reading():
+        reading_account(request)
+        return _detail_page(request, pk)
+
+
+def _detail_page(request, pk):
+    user = request.user
+    capa = _capa_or_404(user, pk)
+    actions = list(capa.actions.select_related("owner", "finished_by", "removed_by"))
+    today = timezone.localdate()
+    closed = capa.is_closed
+    work = not closed and capa_services.can_work(user, capa)
+    supervisor = is_supervisor(user)
+    plan_refusal = capa_services.plan_refusal(capa)
+    plan_open = work and not plan_refusal
+    unfinished = [a for a in actions if a.state in capa_selectors.UNFINISHED]
+    live = [a for a in actions if a.state != CapaActionState.REMOVED]
+    open_actions = [a for a in actions if a.state == CapaActionState.OPEN]
+    overdue_count = sum(1 for action in open_actions if action.due_on < today)
+    for action in actions:
+        changeable = action.state in (CapaActionState.PLANNED, CapaActionState.OPEN)
+        action.can_change = plan_open and changeable
+        action.can_finish = (
+            not closed
+            and action.state == CapaActionState.OPEN
+            and capa_services.can_finish_action(user, capa, action)
+        )
+    links = list(capa_selectors.linked_nonconformances(capa))
+    approvals = capa_selectors.approvals(capa)
+    submit_refusal = capa_services.submit_refusal(capa, len(live)) if work else ""
+    close_refusal = (
+        capa_services.close_refusal(user, capa, len(unfinished))
+        if supervisor and not closed
+        else ""
+    )
+    can_close = supervisor and not closed and not close_refusal
+    can_approve = supervisor and capa.status == CapaStatus.PLAN_APPROVAL
+    effectiveness_refusal = capa_services.effectiveness_refusal(capa, len(unfinished))
+    in_check = capa.status == CapaStatus.EFFECTIVENESS_CHECK
+    if closed:
+        next_step = "reopen" if supervisor else ""
+    elif can_close:
+        next_step = "close"
+    elif can_approve:
+        next_step = "approve"
+    elif work and in_check and capa.effectiveness != CapaEffectiveness.EFFECTIVE:
+        next_step = "effectiveness"
+    elif work and capa.status == CapaStatus.IMPLEMENTING and not effectiveness_refusal:
+        next_step = "status"
+    elif work and not submit_refusal:
+        next_step = "submit"
+    elif work and capa.status == CapaStatus.OPEN:
+        next_step = "status"
+    else:
+        next_step = ""
+    toc = [
+        ("details-heading", "Details"),
+        ("investigation-heading", "Investigation"),
+        ("nonconformances-heading", f"Nonconformances ({len(links)})"),
+        ("plan-heading", f"Plan ({len(live)})"),
+        ("approvals-heading", f"Approved revisions ({len(approvals)})"),
+        ("effectiveness-heading", "Effectiveness check"),
+        ("closing-heading", "Closing"),
+        ("history-heading", "History"),
+    ]
+    return render(
+        request,
+        "nonconformance/capa_detail.html",
+        {
+            "page_title": f"{capa.number} {capa.title}",
+            "capa": capa,
+            "actions": actions,
+            "live_count": len(live),
+            "overdue_label": (
+                f"{overdue_count} overdue action{'s' if overdue_count != 1 else ''}"
+                if overdue_count and not closed
+                else ""
+            ),
+            "today": today,
+            "links": links,
+            "links_empty": (
+                "Link the nonconformances this CAPA answers. A preventive action may have none."
+                if work
+                else "Its owner or a supervisor links nonconformances while it is open."
+            ),
+            "approvals": approvals,
+            "plan_state": _plan_state(capa),
+            "plan_open": plan_open,
+            "plan_refusal": plan_refusal if work else "",
+            "submit_refusal": submit_refusal,
+            "can_work": work,
+            "is_supervisor": supervisor,
+            "is_closed": closed,
+            "in_check": in_check,
+            "can_approve": can_approve,
+            "status_moves": bool(capa_services.status_choices(capa)) and work,
+            "close_refusal": close_refusal,
+            "next_step": next_step,
+            "has_own_actions": any(action.can_finish for action in actions),
+            "history": _history(capa, actions),
+            "toc": toc,
+        },
+    )
+
+
+# ------------------------------------------------------------------------------ opening a CAPA
+
+
+def _page(request, template, context):
+    response = render(request, template, context)
+    add_never_cache_headers(response)
+    return response
+
+
+@login_required
+@_drawn_in_reading
+def capa_create(request):
+    user = request.user
+    capa_selectors.staff_capas(user)  # staff only; 404 while the module is off
+    # A supervisor opens a CAPA; a form posted by someone who no longer is is refused by the
+    # service with the input kept.
+    if not is_supervisor(user) and request.method != "POST":
+        raise PermissionDenied(capa_services.OPENER)
+    form = CapaCreateForm(request.POST or None)
+    list_url = reverse("nonconformance:capa-list")
+    if request.method == "POST" and form.is_valid():
+        data = form.cleaned_data
+        try:
+            capa = capa_services.raise_capa(
+                actor=user,
+                title=data["title"],
+                problem=data["problem"],
+                origin=data["origin"],
+                owner=data.get("owner"),
+            )
+        except ValidationError as exc:
+            _errors(form, exc)
+        except PermissionDenied as exc:
+            if not _still_staff(user):
+                raise
+            form.add_error(None, str(exc))
+        else:
+            messages.success(request, f"CAPA {capa.number} opened.")
+            return redirect(_capa_url(capa))
+    contents = kept.prepare(request, form, _key("new"))
+    return _page(
+        request,
+        "nonconformance/capa_open.html",
+        {
+            "page_title": "New CAPA",
+            "form": form,
+            "kept": contents,
+            "submit_label": "Open CAPA",
+            "cancel_url": list_url,
+            "crumbs": [(LIST_TITLE, list_url), ("New CAPA", None)],
+        },
+    )
+
+
+@login_required
+@_drawn_in_reading
+def capa_from_nonconformance(request, pk):
+    """Open a CAPA from a nonconformance (its owner or a supervisor), linked to it."""
+    user = request.user
+    nc = _record_or_404(user, pk)
+    can_choose_owner = is_supervisor(user) or bool(request.POST.get("owner"))
+    form = OpenFromNonconformanceForm(
+        request.POST or None,
+        can_choose_owner=can_choose_owner,
+        initial={**_revision(nc), "title": nc.title},
+    )
+    title = "Open a CAPA"
+
+    def apply(data):
+        capa = capa_services.open_from_nonconformance(actor=user, nc=nc, **data)
+        return _capa_url(capa)  # the new CAPA's page
+
+    return _form_response(
+        request,
+        nc,
+        form,
+        title=title,
+        submit_label=title,
+        apply=apply,
+        allowed=capa_services.can_open_from(user, nc),
+        refusal=capa_services.FROM_NC,
+        success="CAPA opened and linked to this nonconformance.",
+        keep=f"nc-{nc.pk}-capa-new",
+        notes=(
+            NO_PATIENT_DATA,
+            f"The CAPA is linked to {nc.number}, which records that a CAPA is needed.",
+        ),
+        unavailable=nc_services.CLOSED if nc.is_closed else "",
+    )
+
+
+@login_required
+@_drawn_in_reading
+def capa_decision(request, pk):
+    """A nonconformance's CAPA decision: no CAPA needed, with the reason, or linked to an open
+    CAPA by its number (its owner or a supervisor, while it is open)."""
+    user = request.user
+    nc = _record_or_404(user, pk)
+    form = CapaDecisionForm(request.POST or None, initial=_revision(nc))
+
+    def apply(data):
+        if data["decision"] == CapaDecisionForm.NOT_NEEDED:
+            capa_services.record_no_capa(
+                actor=user, nc=nc, expected_revision=data["expected_revision"], note=data["note"]
+            )
+            return
+        number = _capa_number(data["number"])
+        capa = capa_selectors.staff_capas(user).filter(number=number).first() if number else None
+        if capa is None:
+            raise _unknown(request, nc, "number", NO_CAPA, nc_services.STALE)
+        capa_services.link_from_nonconformance(
+            actor=user, nc=nc, expected_revision=data["expected_revision"], capa=capa
+        )
+
+    return _form_response(
+        request,
+        nc,
+        form,
+        title="Record CAPA decision",
+        submit_label="Record decision",
+        apply=apply,
+        allowed=nc_services.can_work(user, nc),
+        refusal=nc_services.WORK,
+        success="CAPA decision recorded.",
+        keep=f"nc-{nc.pk}-capa-decision",
+        notes=(
+            "A nonconformance records whether a CAPA is needed before it closes. To open a new "
+            "CAPA for it, use Open a CAPA on its page.",
+        ),
+        unavailable=nc_services.CLOSED if nc.is_closed else "",
+    )
+
+
+# ------------------------------------------------------------------------------ working a CAPA
+
+
+@login_required
+@_drawn_in_reading
+def capa_edit(request, pk):
+    user = request.user
+    capa = _capa_or_404(user, pk)
+    form = CapaDetailsForm(
+        request.POST or None,
+        initial={
+            **_revision(capa),
+            "title": capa.title,
+            "problem": capa.problem,
+            "origin": capa.origin,
+        },
+    )
+    return _form(
+        request,
+        capa,
+        form,
+        title=f"Edit {capa.number}",
+        submit_label="Save changes",
+        apply=lambda data: capa_services.update_details(actor=user, capa=capa, **data),
+        allowed=capa_services.can_work(user, capa),
+        refusal=WORK_REFUSAL,
+        success="Details saved.",
+        keep=_key(capa.pk, "edit"),
+        notes=(NO_PATIENT_DATA,),
+        unavailable=_closed(capa),
+    )
+
+
+@login_required
+@_drawn_in_reading
+def capa_owner(request, pk):
+    user = request.user
+    capa = _capa_or_404(user, pk)
+    form = CapaOwnerForm(request.POST or None, initial={**_revision(capa), "owner": capa.owner_id})
+    title = "Change owner" if capa.owner_id else "Choose owner"
+    return _form(
+        request,
+        capa,
+        form,
+        title=title,
+        submit_label=title,
+        apply=lambda data: capa_services.set_owner(actor=user, capa=capa, **data),
+        allowed=is_supervisor(user),
+        refusal="A supervisor chooses the owner.",
+        success="Owner saved.",
+        keep=_key(capa.pk, "owner"),
+        notes=("The owner works the CAPA with the supervisors and cannot close it.",),
+        unavailable=_closed(capa),
+    )
+
+
+@login_required
+@_drawn_in_reading
+def capa_status(request, pk):
+    user = request.user
+    capa = _capa_or_404(user, pk)
+    moves = capa_services.status_choices(capa)
+    form = CapaStatusForm(request.POST or None, choices=moves, initial=_revision(capa))
+    unavailable = _closed(capa) or (
+        ""
+        if moves
+        else "Its status moves with the plan's approval, its effectiveness check and its closing."
+    )
+    notes = ()
+    if capa.status == CapaStatus.EFFECTIVENESS_CHECK:
+        notes = (
+            "Moving it back to Implementing clears its effectiveness check; the history keeps it.",
+        )
+    return _form(
+        request,
+        capa,
+        form,
+        title="Change status",
+        submit_label="Change status",
+        apply=lambda data: capa_services.change_status(actor=user, capa=capa, **data),
+        allowed=capa_services.can_work(user, capa),
+        refusal=WORK_REFUSAL,
+        success="Status changed.",
+        keep=_key(capa.pk, "status"),
+        notes=notes,
+        extra={"current_status": capa.get_status_display()},
+        unavailable=unavailable,
+    )
+
+
+@login_required
+@_drawn_in_reading
+def capa_investigation(request, pk):
+    user = request.user
+    capa = _capa_or_404(user, pk)
+    lists = capa_services.current_settings()
+    form = InvestigationForm(
+        request.POST or None,
+        levels=lists.risk_levels,
+        methods=lists.root_cause_methods,
+        current_level=capa.risk_level,
+        current_method=capa.root_cause_method,
+        initial={
+            **_revision(capa),
+            "extent": capa.extent,
+            "risk_level": capa.risk_level,
+            "risk_reasoning": capa.risk_reasoning,
+            "root_cause": capa.root_cause,
+            "root_cause_method": capa.root_cause_method,
+        },
+    )
+    notes = [NO_PATIENT_DATA]
+    if not lists.risk_levels or not lists.root_cause_methods:
+        notes.append(
+            "The laboratory's risk levels or root-cause methods are not listed yet: a supervisor "
+            "adds them under CAPA lists."
+        )
+    return _form(
+        request,
+        capa,
+        form,
+        title="Record investigation",
+        submit_label="Save investigation",
+        apply=lambda data: capa_services.record_investigation(actor=user, capa=capa, **data),
+        allowed=capa_services.can_work(user, capa),
+        refusal=WORK_REFUSAL,
+        success="Investigation saved.",
+        keep=_key(capa.pk, "investigation"),
+        notes=tuple(notes),
+        unavailable=_closed(capa),
+    )
+
+
+@login_required
+@_drawn_in_reading
+def capa_effectiveness(request, pk):
+    user = request.user
+    capa = _capa_or_404(user, pk)
+    form = EffectivenessForm(request.POST or None, initial=_revision(capa))
+    return _form(
+        request,
+        capa,
+        form,
+        title="Record effectiveness",
+        submit_label="Record effectiveness",
+        apply=lambda data: capa_services.record_effectiveness(actor=user, capa=capa, **data),
+        allowed=capa_services.can_work(user, capa),
+        refusal=WORK_REFUSAL,
+        success="Effectiveness check recorded.",
+        keep=_key(capa.pk, "effectiveness"),
+        notes=(
+            "Not effective keeps the CAPA open: move it back to Implementing and change the plan.",
+        ),
+        unavailable=_closed(capa)
+        or (
+            ""
+            if capa.status == CapaStatus.EFFECTIVENESS_CHECK
+            else "Move it to Effectiveness check before recording the check."
+        ),
+    )
+
+
+@login_required
+@_drawn_in_reading
+def capa_close(request, pk):
+    user = request.user
+    capa = _capa_or_404(user, pk)
+    unfinished = capa_services.unfinished_count(capa)
+    form = CloseForm(request.POST or None, initial=_revision(capa))
+    return _form(
+        request,
+        capa,
+        form,
+        title="Close CAPA",
+        submit_label="Close CAPA",
+        apply=lambda data: capa_services.close(actor=user, capa=capa, **data),
+        allowed=is_supervisor(user),
+        refusal=capa_services.CLOSER,
+        success="CAPA closed.",
+        keep=_key(capa.pk, "close"),
+        extra={"closing": True},
+        unavailable=capa_services.close_refusal(user, capa, unfinished),
+    )
+
+
+@login_required
+@_drawn_in_reading
+def capa_reopen(request, pk):
+    user = request.user
+    capa = _capa_or_404(user, pk)
+    form = ReasonForm(request.POST or None, initial=_revision(capa))
+    back = "Implementing" if capa.approved_revision else "Investigating"
+    return _form(
+        request,
+        capa,
+        form,
+        title="Reopen CAPA",
+        submit_label="Reopen CAPA",
+        apply=lambda data: capa_services.reopen(actor=user, capa=capa, **data),
+        allowed=is_supervisor(user),
+        refusal="A supervisor reopens a CAPA.",
+        success="CAPA reopened.",
+        keep=_key(capa.pk, "reopen"),
+        notes=(f"It returns to {back}. Its closing and effectiveness check stay in the history.",),
+        unavailable=capa_services.reopen_refusal(user, capa),
+    )
+
+
+# ------------------------------------------------------------------------------ nonconformances
+
+
+@login_required
+@_drawn_in_reading
+def capa_link(request, pk):
+    user = request.user
+    capa = _capa_or_404(user, pk)
+    form = LinkNonconformanceForm(request.POST or None, initial=_revision(capa))
+
+    def apply(data):
+        number = _nc_number(data["number"])
+        nc = selectors.staff_nonconformances(user).filter(number=number).first() if number else None
+        if nc is None:
+            raise _unknown(request, capa, "number", NO_RECORD, capa_services.STALE)
+        capa_services.link_nonconformance(
+            actor=user, capa=capa, expected_revision=data["expected_revision"], nc=nc
+        )
+
+    return _form(
+        request,
+        capa,
+        form,
+        title="Link a nonconformance",
+        submit_label="Link nonconformance",
+        apply=apply,
+        allowed=capa_services.can_work(user, capa),
+        refusal=WORK_REFUSAL,
+        success="Nonconformance linked.",
+        keep=_key(capa.pk, "link"),
+        notes=(
+            "An open nonconformance linked here records that a CAPA is needed. A closed one is "
+            "listed, unchanged.",
+        ),
+        unavailable=_closed(capa),
+    )
+
+
+def _capa_and_link(user, pk, link_pk):
+    """(CAPA, link) read together in one statement (staff only; 404 while the module is off)."""
+    capas = capa_selectors.staff_capas(user)
+    link = (
+        CapaLink.objects.filter(pk=link_pk, capa_id=pk, capa__in=capas)
+        .select_related("capa", "capa__owner", "nonconformance", "added_by")
+        .first()
+    )
+    if link is None:
+        raise Http404("No such linked nonconformance.")
+    return link.capa, link
+
+
+@login_required
+@_drawn_in_reading
+def capa_unlink(request, pk, link_pk):
+    user = request.user
+    capa, link = _capa_and_link(user, pk, link_pk)
+    form = ReasonForm(request.POST or None, initial=_revision(capa))
+    return _form(
+        request,
+        capa,
+        form,
+        title="Remove linked nonconformance",
+        submit_label="Remove",
+        apply=lambda data: capa_services.unlink_nonconformance(
+            actor=user, capa=capa, link=link, **data
+        ),
+        allowed=capa_services.can_work(user, capa),
+        refusal=WORK_REFUSAL,
+        success="Linked nonconformance removed.",
+        keep=_key(capa.pk, "link", link.pk, "remove"),
+        destructive=True,
+        notes=(
+            "The link stays in both histories. An open nonconformance left with no CAPA records "
+            "its CAPA decision again before it closes.",
+        ),
+        extra={"link": link},
+        unavailable=_closed(capa)
+        or ("" if link.removed_at is None else "This nonconformance is no longer linked."),
+    )
+
+
+# ------------------------------------------------------------------------------ the plan
+
+
+def _plan_unavailable(capa):
+    return capa_services.plan_refusal(capa)
+
+
+@login_required
+@_drawn_in_reading
+def capa_action_add(request, pk):
+    user = request.user
+    capa = _capa_or_404(user, pk)
+    form = CapaActionForm(request.POST or None, initial=_revision(capa))
+    return _form(
+        request,
+        capa,
+        form,
+        title="Add action",
+        submit_label="Add action",
+        apply=lambda data: capa_services.add_action(actor=user, capa=capa, **data),
+        allowed=capa_services.can_work(user, capa),
+        refusal=WORK_REFUSAL,
+        success="Action added. It opens when the plan is approved.",
+        keep=_key(capa.pk, "action-add"),
+        notes=(
+            "The action waits for the plan's approval before it opens."
+            + (
+                f" Revision {capa.approved_revision} of the plan is approved: adding an action "
+                "changes it, and the change needs a new approval."
+                if capa.approved_revision
+                else ""
+            ),
+        ),
+        unavailable=_plan_unavailable(capa),
+    )
+
+
+def _capa_and_action(user, pk, action_pk):
+    """(CAPA, action) read together in one statement (staff only; 404 while the module is off)."""
+    capas = capa_selectors.staff_capas(user)
+    action = (
+        CapaAction.objects.filter(pk=action_pk, capa_id=pk, capa__in=capas)
+        .select_related("owner", "capa", "capa__owner")
+        .first()
+    )
+    if action is None:
+        raise Http404("No such action.")
+    return action.capa, action
+
+
+def _action_unavailable(capa, action, *states):
+    if refusal := _plan_unavailable(capa):
+        return refusal
+    if action.state not in states:
+        return "This action no longer changes."
+    return ""
+
+
+@login_required
+@_drawn_in_reading
+def capa_action_edit(request, pk, action_pk):
+    user = request.user
+    capa, action = _capa_and_action(user, pk, action_pk)
+    approved = action.approved_in is not None
+    form = CapaActionForm(
+        request.POST or None,
+        editing=True,
+        approved=approved,
+        initial={
+            **_revision(capa),
+            "kind": action.kind,
+            "description": action.description,
+            "owner": action.owner_id,
+            "due_on": action.due_on,
+            "done_when": action.done_when,
+        },
+    )
+    notes = ["A due date already past may stay as it is; a new one is today or later."]
+    if approved:
+        notes.append(
+            f"Revision {action.approved_in} of the plan approved this action: a change needs a "
+            "reason, and the action waits for the plan's next approval before it is worked on "
+            "again."
+        )
+    return _form(
+        request,
+        capa,
+        form,
+        title="Change action",
+        submit_label="Save changes",
+        apply=lambda data: capa_services.update_action(
+            actor=user, capa=capa, action=action, **data
+        ),
+        allowed=capa_services.can_work(user, capa),
+        refusal=WORK_REFUSAL,
+        success="Action saved.",
+        keep=_key(capa.pk, "action", action.pk, "edit"),
+        notes=tuple(notes),
+        unavailable=_action_unavailable(
+            capa, action, CapaActionState.PLANNED, CapaActionState.OPEN
+        ),
+    )
+
+
+@login_required
+@_drawn_in_reading
+def capa_action_remove(request, pk, action_pk):
+    user = request.user
+    capa, action = _capa_and_action(user, pk, action_pk)
+    form = ReasonForm(request.POST or None, initial=_revision(capa))
+    notes = ["The action stays listed as removed, with your reason."]
+    if action.approved_in is not None:
+        notes.append("Removing an approved action changes the plan: the next approval lists it.")
+    return _form(
+        request,
+        capa,
+        form,
+        title="Remove action",
+        submit_label="Remove action",
+        apply=lambda data: capa_services.remove_action(
+            actor=user, capa=capa, action=action, **data
+        ),
+        allowed=capa_services.can_work(user, capa),
+        refusal=WORK_REFUSAL,
+        success="Action removed from the plan.",
+        keep=_key(capa.pk, "action", action.pk, "remove"),
+        destructive=True,
+        notes=tuple(notes),
+        extra={"action": action},
+        unavailable=_action_unavailable(
+            capa, action, CapaActionState.PLANNED, CapaActionState.OPEN
+        ),
+    )
+
+
+@login_required
+@_drawn_in_reading
+def capa_action_done(request, pk, action_pk):
+    user = request.user
+    capa, action = _capa_and_action(user, pk, action_pk)
+    form = FinishCapaActionForm(request.POST or None, initial=_revision(capa))
+    unavailable = _closed(capa) or (
+        "" if action.state == CapaActionState.OPEN else "Only an open action is marked done."
+    )
+    return _form(
+        request,
+        capa,
+        form,
+        title="Mark done",
+        submit_label="Mark done",
+        apply=lambda data: capa_services.finish_action(
+            actor=user, capa=capa, action=action, **data
+        ),
+        allowed=capa_services.can_finish_action(user, capa, action),
+        refusal="Its own person, the CAPA's owner or a supervisor marks it done.",
+        success="Action marked done.",
+        keep=_key(capa.pk, "action", action.pk, "done"),
+        extra={"action": action},
+        unavailable=unavailable,
+    )
+
+
+@login_required
+@_drawn_in_reading
+def capa_submit(request, pk):
+    user = request.user
+    capa = _capa_or_404(user, pk)
+    form = SubmitPlanForm(request.POST or None, initial=_revision(capa))
+    return _form(
+        request,
+        capa,
+        form,
+        title="Send plan for approval",
+        submit_label="Send for approval",
+        apply=lambda data: capa_services.submit_plan(actor=user, capa=capa, **data),
+        allowed=capa_services.can_work(user, capa),
+        refusal=WORK_REFUSAL,
+        success="Plan sent for approval.",
+        keep=_key(capa.pk, "plan-submit"),
+        notes=(
+            "A supervisor approves the plan with a signature, or returns it. Until then the plan "
+            "does not change.",
+        ),
+        unavailable=capa_services.submit_refusal(capa, capa_services.live_count(capa)),
+    )
+
+
+@login_required
+@_drawn_in_reading
+def capa_return(request, pk):
+    user = request.user
+    capa = _capa_or_404(user, pk)
+    form = ReasonForm(request.POST or None, initial=_revision(capa))
+    back = "Implementing" if capa.approved_revision else "Investigating"
+    return _form(
+        request,
+        capa,
+        form,
+        title="Return plan for changes",
+        submit_label="Return plan",
+        apply=lambda data: capa_services.return_plan(actor=user, capa=capa, **data),
+        allowed=capa_services.can_work(user, capa),
+        refusal=WORK_REFUSAL,
+        success="Plan returned for changes.",
+        keep=_key(capa.pk, "plan-return"),
+        notes=(f"The CAPA goes back to {back} and its plan can change again.",),
+        unavailable=_closed(capa)
+        or (
+            ""
+            if capa.status == CapaStatus.PLAN_APPROVAL
+            else "The plan is not waiting for approval."
+        ),
+    )
+
+
+@login_required
+@_drawn_in_reading
+def capa_approve(request, pk):
+    """Approve the plan and sign it (a supervisor), from a page that shows exactly what is
+    signed. A signing drawn from an earlier reading, or of a plan no longer waiting, is refused
+    before its password is checked. No typing is kept: the form holds only the password."""
+    user = request.user
+    capa = _capa_or_404(user, pk)
+    actions = capa_services.plan_actions(capa)
+    revision = capa.approved_revision + 1
+    form = ApprovePlanForm(
+        request.POST if request.method == "POST" else None,
+        request=request,
+        initial=_revision(capa),
+    )
+    title = "Approve plan"
+    earlier = _posted_earlier(request, capa.revision)
+    unavailable = ""
+    if not is_supervisor(user):
+        if not earlier:
+            raise PermissionDenied(capa_services.APPROVER)
+        form.is_valid()
+        form.add_error(None, capa_services.STALE)
+        unavailable = capa_services.STALE
+    else:
+        reason = capa_services.approve_refusal(user, capa)
+        if reason and request.method != "POST":
+            messages.info(request, reason)
+            raise _NotDrawn(redirect(_capa_url(capa)))
+        if request.method == "POST" and (reason or earlier):
+            form.is_valid()
+            form.add_error(None, capa_services.STALE if earlier else reason)
+            unavailable = reason
+        elif request.method == "POST" and form.check_password():
+            try:
+                capa_services.approve_plan(
+                    actor=user,
+                    capa=capa,
+                    expected_revision=form.cleaned_data["expected_revision"],
+                    password_hash=form.checked_hash,
+                    request_ref=getattr(request, "request_id", "") or "",
+                )
+            except ValidationError as exc:
+                _errors(form, exc)
+            except PermissionDenied as exc:
+                if not _still_staff(user):
+                    raise
+                form.add_error(None, str(exc))
+            except ModuleOff:
+                raise
+            else:
+                messages.success(
+                    request, f"Plan revision {revision} approved. Its actions are open."
+                )
+                return redirect(_capa_url(capa))
+    return _page(
+        request,
+        "nonconformance/capa_approve.html",
+        {
+            "page_title": title,
+            "form": form,
+            "capa": capa,
+            "actions": actions,
+            "revision": revision,
+            "signer": user,
+            "unavailable": unavailable,
+            "submit_label": "Sign approval",
+            "cancel_url": _capa_url(capa),
+            "crumbs": _crumbs(capa, title),
+        },
+    )
+
+
+# ------------------------------------------------------------------------------ the lists
+
+
+@login_required
+@_drawn_in_reading
+def capa_settings(request):
+    """The laboratory's risk levels and root-cause methods (supervisors keep them; every staff
+    role reads them here)."""
+    user = request.user
+    capa_selectors.staff_capas(user)  # staff only; 404 while the module is off
+    lists = capa_services.current_settings()
+    keeper = is_supervisor(user)
+    if request.method == "POST" and not keeper and not _posted_earlier(request, lists.revision):
+        raise PermissionDenied(capa_services.SETTINGS_KEEPER)
+    form = SettingsForm(
+        request.POST or None,
+        initial={
+            "expected_revision": lists.revision,
+            "risk_levels": "\n".join(lists.risk_levels),
+            "root_cause_methods": "\n".join(lists.root_cause_methods),
+        },
+    )
+    if request.method == "POST" and form.is_valid():
+        data = form.cleaned_data
+        try:
+            capa_services.save_settings(actor=user, **data)
+        except ValidationError as exc:
+            _errors(form, exc)
+        except PermissionDenied as exc:
+            if not _still_staff(user):
+                raise
+            form.add_error(None, str(exc))
+        else:
+            messages.success(request, "CAPA lists saved.")
+            return redirect(reverse("nonconformance:capa-settings"))
+    contents = kept.prepare(request, form, _key("settings")) if keeper else None
+    list_url = reverse("nonconformance:capa-list")
+    return _page(
+        request,
+        "nonconformance/capa_settings.html",
+        {
+            "page_title": "CAPA lists",
+            "form": form,
+            "kept": contents,
+            "lists": lists,
+            "can_keep": keeper,
+            "submit_label": "Save lists",
+            "cancel_url": list_url,
+            "crumbs": [(LIST_TITLE, list_url), ("CAPA lists", None)],
+        },
+    )
