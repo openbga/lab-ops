@@ -151,7 +151,7 @@ with the reason beside it. The server checks every change again.
         {% fact label="Signed" %}<time datetime="{{ approval.sign_off.signed_at|date:'c' }}">{{ approval.sign_off.signed_at|date:"Y-m-d H:i" }}</time>, meaning {{ approval.sign_off.get_meaning_display }}{% endfact %}
         {% fact label="Checksum (SHA-256)" wide=True %}<span class="vr-break-anywhere">{{ approval.sign_off.checksum }}</span>{% endfact %}
       </dl>{% endif %}
-      {% if approval.intact %}<details>
+      {% if approval.intact %}<details class="vr-disclosure">
         <summary>What was signed: {{ approval.signed.record.actions|length }} action{{ approval.signed.record.actions|length|pluralize }}{% if approval.signed.record.removed_since_last_approval %}, {{ approval.signed.record.removed_since_last_approval|length }} removed{% endif %}</summary>
         <ul class="mt-2">
           {% for item in approval.signed.record.actions %}<li class="vr-wrap">{{ item.description }} <span class="vr-muted small">({{ item.kind|capa_kind_label }}, {{ item.person.name }}, due {{ item.due_on }}; done when: {{ item.done_when }})</span></li>{% endfor %}
