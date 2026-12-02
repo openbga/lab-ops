@@ -487,6 +487,7 @@ def _detail_page(request, pk):
             "plan_open": plan_open,
             "plan_refusal": plan_refusal if work else "",
             "submit_refusal": submit_refusal,
+            "plan_pending": capa.plan_changed or not capa.approved_revision,
             "can_work": work,
             "is_supervisor": supervisor,
             "is_closed": closed,
@@ -559,7 +560,7 @@ def capa_create(request):
 @login_required
 @_drawn_in_reading
 def capa_from_nonconformance(request, pk):
-    """Open a CAPA from a nonconformance (its owner or a supervisor), linked to it."""
+    """Start a CAPA from a nonconformance (its owner or a supervisor), linked to it."""
     user = request.user
     nc = _record_or_404(user, pk)
     can_choose_owner = is_supervisor(user) or bool(request.POST.get("owner"))
@@ -568,7 +569,7 @@ def capa_from_nonconformance(request, pk):
         can_choose_owner=can_choose_owner,
         initial={**_revision(nc), "title": nc.title},
     )
-    title = "Open a CAPA"
+    title = "Start a CAPA"
 
     def apply(data):
         capa = capa_services.open_from_nonconformance(actor=user, nc=nc, **data)
@@ -629,7 +630,7 @@ def capa_decision(request, pk):
         keep=f"nc-{nc.pk}-capa-decision",
         notes=(
             "A nonconformance records whether a CAPA is needed before it closes. To open a new "
-            "CAPA for it, use Open a CAPA on its page.",
+            "CAPA for it, use Start a CAPA on its page.",
         ),
         unavailable=nc_services.CLOSED if nc.is_closed else "",
     )

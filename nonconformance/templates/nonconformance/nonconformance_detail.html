@@ -237,7 +237,7 @@ with the reason beside it. The server checks every change again.
   {% endpanel %}
 
   {% panel title="CAPA" heading_id="capa-heading" count=capa_links|length table=True flush=True class="mb-3" %}
-    {% fill actions %}{% if can_work %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'nonconformance:capa-from-nc' nc.pk %}">Open a CAPA</a> <a class="btn btn-sm btn-outline-secondary" href="{% url 'nonconformance:capa-decision' nc.pk %}">Record CAPA decision</a>{% endif %}{% endfill %}
+    {% fill actions %}{% if can_work %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'nonconformance:capa-from-nc' nc.pk %}">Start a CAPA</a> <a class="btn btn-sm btn-outline-secondary" href="{% url 'nonconformance:capa-decision' nc.pk %}">Record CAPA decision</a>{% endif %}{% endfill %}
     {% panel_section %}<p class="vr-form-note mb-0">{% if capa_decision %}<strong>{{ capa_decision.get_decision_display }}</strong>, recorded <time datetime="{{ capa_decision.decided_at|date:'c' }}">{{ capa_decision.decided_at|date:"Y-m-d H:i" }}</time> by {{ capa_decision.decided_by|person }}{% if capa_decision.note %}: <span class="vr-wrap">{{ capa_decision.note }}</span>{% endif %}{% else %}Whether a CAPA is needed is not recorded yet{% if is_closed %}.{% else %}: it is recorded before the nonconformance closes.{% endif %}{% endif %}</p>{% endpanel_section %}
     {% list_results items=capa_links empty_title="No CAPA linked" empty_body="A CAPA linked here answers this nonconformance with a planned and approved set of actions." %}
     <div class="vr-table-wrap">

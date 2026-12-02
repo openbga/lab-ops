@@ -802,14 +802,7 @@ def approve_plan(*, actor, capa, expected_revision, password_hash=None, request_
         request_ref=request_ref,
     )
     PlanApproval.objects.create(capa=capa, number=revision, sign_off_id=sign_off.pk)
-    opened = []
-    for action in actions:
-        if action.state == CapaActionState.PLANNED:
-            before = snapshot(action)
-            action.state, action.approved_in = CapaActionState.OPEN, revision
-            action.save(update_fields=["state", "approved_in"])
-            _action_event(signer, action, "capa_action.opened", before)
-            opened.append(action.pk)
+    planned = [action for action in actions if action.state == CapaActionState.PLANNED]
     before = snapshot(capa)
     capa.approved_revision, capa.plan_changed = revision, False
     capa.status = CapaStatus.IMPLEMENTING
@@ -823,7 +816,7 @@ def approve_plan(*, actor, capa, expected_revision, password_hash=None, request_
             "status": capa.status,
             "approved_revision": revision,
             "plan_changed": False,
-            "actions_opened": opened,
+            "actions_opened": [action.pk for action in planned],
             "sign_off": sign_off.pk,
             "meaning": sign_off.meaning,
             "signer_roles": sign_off.signer_roles,
@@ -831,6 +824,11 @@ def approve_plan(*, actor, capa, expected_revision, password_hash=None, request_
             "checksum": sign_off.checksum,
         },
     )
+    for action in planned:
+        before = snapshot(action)
+        action.state, action.approved_in = CapaActionState.OPEN, revision
+        action.save(update_fields=["state", "approved_in"])
+        _action_event(signer, action, "capa_action.opened", before)
     return capa
 
 

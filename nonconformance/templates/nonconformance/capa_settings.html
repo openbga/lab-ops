@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load ui %}
+{% load ui desk %}
 {% comment %}
 CAPA lists (nonconformance.capa_views.capa_settings): the laboratory's own risk levels, lowest
 first, and root-cause methods, offered on a CAPA's investigation form. Every staff role reads them
@@ -10,6 +10,7 @@ supervisor), submit_label, cancel_url, crumbs.
 {% endcomment %}
 {% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
 {% block content %}
+{% if lists.updated_at %}<p class="vr-muted small">Last changed <time datetime="{{ lists.updated_at|date:'c' }}">{{ lists.updated_at|date:"Y-m-d H:i" }}</time> by {{ lists.updated_by|person }}. Each change is kept in the change history.</p>{% endif %}
 {% if can_keep %}
 {% form_page form=form cancel_url=cancel_url submit_label=submit_label kept=kept %}
   <p class="vr-form-note">Your procedures say what each risk level means and how each method is used. A CAPA keeps the level and method it recorded when these lists change.</p>

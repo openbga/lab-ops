@@ -12,7 +12,7 @@ nonconformances), links_empty (that panel's empty text for this reader), approva
 intact: capa_selectors.approvals), plan_state (how the plan stands, in words), plan_open (the
 reader may change the plan now), plan_refusal (why the plan cannot change, for a reader who works
 it; "" otherwise), submit_refusal (why the plan cannot be sent for approval, for a reader who
-works it), can_work, is_supervisor, is_closed, in_check, can_approve, status_moves (the reader
+works it; shown while plan_pending: never approved, or changed since), can_work, is_supervisor, is_closed, in_check, can_approve, status_moves (the reader
 can change the status with the form), close_refusal, next_step (reopen | close | approve |
 effectiveness | status | submit | ""), has_own_actions, history (coded values only), toc.
 Controls a role can never use are not rendered; one unavailable in the current state is disabled
@@ -101,7 +101,7 @@ with the reason beside it. The server checks every change again.
 
   {% panel title="Plan" heading_id="plan-heading" count=live_count table=True flush=True class="mb-3" %}
     {% fill actions %}{% if can_work %}{% if plan_open %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'nonconformance:capa-action-add' capa.pk %}">Add action</a>{% else %}<button class="btn btn-sm btn-outline-secondary" type="button" disabled aria-describedby="plan-unavailable">Add action</button>{% endif %}{% endif %}{% endfill %}
-    {% panel_section %}<p class="vr-form-note mb-0">{{ plan_state }}.{% if can_work and plan_refusal %} <span id="plan-unavailable">The plan cannot change now: {{ plan_refusal }}</span>{% elif can_work and submit_refusal and not is_closed and capa.status != "plan_approval" %} Before it goes for approval: {{ submit_refusal }}{% endif %}</p>{% endpanel_section %}
+    {% panel_section %}<p class="vr-form-note mb-0">{{ plan_state }}.{% if can_work and plan_refusal %} <span id="plan-unavailable">The plan cannot change now: {{ plan_refusal }}</span>{% elif can_work and submit_refusal and not is_closed and capa.status != "plan_approval" and plan_pending %} Before it goes for approval: {{ submit_refusal }}{% endif %}</p>{% endpanel_section %}
     {% list_results items=actions empty_title="No actions yet" empty_body="Add each correction, corrective action or preventive action, with a person, a due date and what will show it is done. A supervisor approves the plan before its actions open." %}
     <div class="vr-table-wrap">
       <table class="table vr-table" aria-labelledby="plan-heading">

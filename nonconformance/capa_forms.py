@@ -97,7 +97,7 @@ class CapaCreateForm(CapaFields):
 
 
 class OpenFromNonconformanceForm(RevisionForm):
-    """Open a CAPA from a nonconformance; the revision is the nonconformance's."""
+    """Start a CAPA from a nonconformance; the revision is the nonconformance's."""
 
     kept_fetched = ("owner",)
 
@@ -268,7 +268,7 @@ class CapaDecisionForm(RevisionForm):
         required=False,
         label="CAPA number",
         max_length=40,
-        help_text="For example CAPA-000012. To open a new one, use Open a CAPA instead.",
+        help_text="For example CAPA-000012. To open a new one, use Start a CAPA instead.",
         widget=forms.TextInput(attrs=NUMBER_ATTRS),
     )
 
