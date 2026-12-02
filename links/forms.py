@@ -101,9 +101,9 @@ class LinkForm(GroupedForm, StyledForm, forms.Form):
         label="Label",
         max_length=120,
         required=False,
-        help_text="What staff see. Empty: the identifier, shortened to 120 characters if longer. "
-        "For a patient, participant or donor: the last four characters of a key of eight or "
-        "more, or an alias you type.",
+        help_text="What staff see. Empty: the identifier, if it has 120 characters or fewer. For "
+        "a patient, participant or donor: the last four characters of a key of eight or more, or "
+        "an alias you type.",
     )
     role = forms.ChoiceField(choices=LinkRole.choices, initial=LinkRole.RELATED)
     url = forms.CharField(

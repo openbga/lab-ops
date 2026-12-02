@@ -42,8 +42,8 @@
           "description": "The form says: The link stays in the history with your reason."
         },
         {
-          "label": "Record, Type, System, What it is",
-          "description": "The linked record you are removing: its label, its record type, its system and what it is to this nonconformance."
+          "label": "Record, Identifier, Type, System, What it is",
+          "description": "The linked record you are removing: its label, its identifier as the source system writes it (with its identifier scheme, if any), its record type, its system and what it is to this nonconformance."
         },
         {
           "label": "Reason",

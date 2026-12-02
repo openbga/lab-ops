@@ -935,28 +935,27 @@ def test_an_existing_link_is_reused_with_its_own_label_and_address(
     assert blank.link_id == attachment.link_id
 
 
-def test_tickets_and_organizations_take_the_shortened_default_label(
+def test_every_carrier_asks_a_label_for_a_new_long_identifier_and_none_to_reuse_it(
     owned, agent, plain_ticket, clinic, lis
 ):
-    """The verification round's M4 neighbours: an empty label on a ticket's or an organization's
-    link is the identifier shortened to 120 characters, as on a nonconformance."""
+    """Confirmation round: one label rule on every carrier. A new link whose identifier is longer
+    than a label holds needs a label; reusing it needs none and keeps its own."""
     identifier = "ORD-" + "5" * 196
-    on_ticket, _ = link_services.add_link(
-        actor=agent,
-        request_id=plain_ticket.pk,
-        system=lis,
-        record_type="order",
-        identifier=identifier,
-    )
-    assert on_ticket.link.display_label == identifier[:119] + "…"
-    on_client, _ = link_services.add_link(
-        actor=agent,
-        client_id=clinic.pk,
-        system=lis,
-        record_type="sample",
-        identifier=identifier,
-    )
-    assert on_client.link.display_label == identifier[:119] + "…"
+    for target in ({"request_id": plain_ticket.pk}, {"client_id": clinic.pk}):
+        with pytest.raises(ValidationError) as refused:
+            link_services.add_link(
+                actor=agent, system=lis, record_type="order", identifier=identifier, **target
+            )
+        assert refused.value.message_dict["display_label"] == [
+            "Give a label of up to 120 characters: the identifier is longer than a label holds."
+        ]
+    row = link(agent, owned, identifier=identifier, display_label="Long synthetic order")
+    for target in ({"request_id": plain_ticket.pk}, {"client_id": clinic.pk}):
+        attachment, created = link_services.add_link(
+            actor=agent, system=lis, record_type="order", identifier=identifier, **target
+        )
+        assert not created and attachment.link_id == row.link_id
+    assert fresh(row.link).display_label == "Long synthetic order"
 
 
 def test_the_database_refuses_a_carrier_of_a_link_not_inserted_yet(owned, agent):
@@ -972,16 +971,19 @@ def test_the_database_refuses_a_carrier_of_a_link_not_inserted_yet(owned, agent)
     assert not ExternalLink.objects.exists()
 
 
-def test_a_new_long_identifier_gets_a_shortened_default_label(owned, agent):
-    """Review round 1, M4: an empty label defaults to the identifier, shortened to 120 characters
-    when longer; a typed label over 120 characters is still refused."""
-    identifier = "LOT-" + "9" * 196
-    row = link(agent, owned, identifier=identifier)
-    assert row.link.identifier == identifier
-    assert row.link.display_label == identifier[:119] + "…" and len(row.link.display_label) == 120
+def test_an_empty_label_is_the_identifier_when_it_fits(owned, agent):
+    """Confirmation round: an empty label is the identifier when it fits (120 characters); a new
+    link with a longer identifier asks for a label; a typed label over 120 is refused."""
+    fits = "LOT-" + "9" * 116
+    assert link(agent, owned, identifier=fits).link.display_label == fits
+    with pytest.raises(ValidationError) as refused:
+        link(agent, owned, identifier="LOT-" + "9" * 117)
+    assert refused.value.message_dict["display_label"] == [
+        "Give a label of up to 120 characters: the identifier is longer than a label holds."
+    ]
     with pytest.raises(ValidationError) as refused:
         link(agent, owned, identifier="LOT-SYN-2", display_label="Y" * 121)
-    assert "display_label" in refused.value.message_dict
+    assert refused.value.message_dict["display_label"] == ["Keep the label to 120 characters."]
 
 
 def test_a_stale_relation_form_says_stale_before_what_was_chosen(owned, second, agent, lead):

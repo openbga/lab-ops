@@ -64,7 +64,7 @@
         },
         {
           "label": "Label",
-          "description": "Optional for most record types, up to 120 characters. What staff see; empty means the identifier, shortened to 120 characters when it is longer. For a person-level type see the rules below."
+          "description": "Optional for most record types, up to 120 characters. What staff see; empty means the identifier. For an identifier longer than 120 characters, give a label when the link is new: Give a label of up to 120 characters: the identifier is longer than a label holds. For a person-level type see the rules below."
         },
         {
           "label": "Role",

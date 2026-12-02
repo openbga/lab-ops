@@ -225,10 +225,36 @@ def require_open(service_request):
         raise ValidationError(CLOSED_MESSAGE, code="closed")
 
 
-def default_label(identifier):
-    """The label of a link whose label was left empty: its identifier, shortened to the 120
-    characters a label holds when it is longer."""
-    return identifier if len(identifier) <= 120 else identifier[:119] + "…"
+LABEL_LIMIT = 120
+LONG_IDENTIFIER = (
+    "Give a label of up to 120 characters: the identifier is longer than a label holds."
+)
+
+
+def _plain_label(display_label, identifier, errors):
+    """The label of a link that is not person-level: the label typed (refused over 120
+    characters), or the identifier when it is left empty and fits; None when it is left empty and
+    the identifier is longer, which only a link that exists already allows (its own label is
+    kept): see _label_for_new."""
+    label = (display_label or "").strip()
+    if label:
+        if len(label) > LABEL_LIMIT:
+            errors["display_label"] = "Keep the label to 120 characters."
+        return label
+    if "identifier" in errors:
+        return ""
+    return identifier if len(identifier) <= LABEL_LIMIT else None
+
+
+def _label_for_new(label, natural):
+    """The label to create a link with: a label left empty for an identifier longer than a label
+    holds is refused unless the link exists already (and is reused with its own label). Links are
+    never deleted, so one found here is the one reused."""
+    if label is None:
+        if not ExternalRecordLink.objects.filter(**natural).exists():
+            raise ValidationError({"display_label": LONG_IDENTIFIER})
+        return ""
+    return label
 
 
 def _find_or_create_link(actor, *, system, record_type, scheme, identifier, label, url):
@@ -337,11 +363,19 @@ def add_link(
             except ValidationError as error:
                 errors["display_label"] = error.messages
     else:
-        label = label or (default_label(identifier) if "identifier" not in errors else "")
-        if len(label) > 120:
-            errors["display_label"] = "Keep the label to 120 characters."
+        label = _plain_label(label, identifier, errors)
     if errors:
         raise ValidationError(errors)
+    if not person:
+        label = _label_for_new(
+            label,
+            {
+                "system": system,
+                "record_type": record_type,
+                "identifier_scheme": scheme,
+                "identifier": identifier,
+            },
+        )
     if (
         request is not None
         and person
@@ -446,13 +480,18 @@ def quality_reference(
     scheme = (identifier_scheme or "").strip()
     if len(scheme) > 40:
         errors["identifier_scheme"] = "Keep the identifier scheme to 40 characters."
-    label = (display_label or "").strip() or (
-        default_label(identifier) if "identifier" not in errors else ""
-    )
-    if len(label) > 120:
-        errors["display_label"] = "Keep the label to 120 characters."
+    label = _plain_label(display_label, identifier, errors)
     if errors:
         raise ValidationError(errors)
+    label = _label_for_new(
+        label,
+        {
+            "system": system,
+            "record_type": record_type,
+            "identifier_scheme": scheme,
+            "identifier": identifier,
+        },
+    )
     link, created = _find_or_create_link(
         actor,
         system=system,

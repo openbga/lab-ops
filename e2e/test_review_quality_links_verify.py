@@ -29,6 +29,9 @@ def assert_fits(page, element):
 
 
 def test_blank_label_hint_describes_the_label_that_is_saved(page, demo):
+    """Adapted (coordinator, confirmation round): no label is generated. The hint says an empty
+    label is the identifier when it has 120 characters or fewer; a new link with a longer one is
+    refused with that reason in the dialog, the input kept."""
     nc = record(1)
     sign_in(page, "demo_technical", demo.password)
     open_record(page, nc)
@@ -43,14 +46,19 @@ def test_blank_label_hint_describes_the_label_that_is_saved(page, demo):
         """el => el.getAttribute('aria-describedby').split(/\\s+/)
             .map(id => document.getElementById(id).textContent).join(' ')"""
     )
+    assert re.search("120 characters or fewer", hint), hint
     dialog.get_by_role("button", name="Link record", exact=True).click()
-    linked = records_rows(page).filter(has_text=LONG_ID)
-    expect(linked.locator("th a")).to_have_text(LONG_ID[:119] + "…")
-    assert re.search("120|119|shorten|truncat|ellipsis", hint, re.I), hint
+    expect(dialog).to_contain_text(
+        "Give a label of up to 120 characters: the identifier is longer than a label holds."
+    )
+    expect(field(dialog, "Identifier")).to_have_value(LONG_ID)
+    assert not ExternalLink.objects.filter(link__identifier=LONG_ID).exists()
 
 
 @pytest.mark.parametrize("surface", ["record-table", "link-page", "remove-dialog"])
-def test_a_new_order_with_its_default_long_label_fits(page, demo, surface):
+def test_a_new_order_with_a_long_typed_label_fits(page, demo, surface):
+    """Adapted (coordinator, confirmation round): no label is generated, so the worst case is a
+    typed unbroken label of 120 characters under a 200-character identifier."""
     nc = record(1)
     system = ExternalLink.objects.get(nonconformance=nc).link.system
     row = services.link_record(
@@ -60,12 +68,13 @@ def test_a_new_order_with_its_default_long_label_fits(page, demo, surface):
         system=system,
         record_type="order",
         identifier=LONG_ID,
+        display_label=LONG_ID[:120],
         role="reviewed",
     )
     sign_in(page, "demo_technical", demo.password)
     open_record(page, nc)
     linked = records_rows(page).filter(has_text=LONG_ID)
-    expect(linked.locator("th a")).to_have_text(LONG_ID[:119] + "…")
+    expect(linked.locator("th a")).to_have_text(LONG_ID[:120])
     if surface == "record-table":
         assert_fits(page, linked.locator("xpath=ancestor::table/parent::*"))
     elif surface == "link-page":

@@ -267,21 +267,28 @@ def test_remove_addresses_only_name_rows_on_that_record(client, owned, second, a
         )
 
 
-def test_full_length_new_identifier_can_use_the_default_label(client, owned, agent, lis):
+def test_full_length_new_identifier_needs_a_label_for_a_new_link(client, owned, agent, lis):
+    """Adapted (coordinator, confirmation round): a full-length identifier is accepted; for a new
+    link it needs a label (refused with the reason and the input kept, then saved with one)."""
     identifier = "ORDER-" + "X" * 194
     client.force_login(agent)
     address = nc_url("record-link", owned.pk)
     form = client.get(address).context["form"]
     assert form.fields["identifier"].max_length == len(identifier)
     assert not form.fields["display_label"].required
-    response = client.post(
-        address, record_input(lis, identifier, expected_revision=form["expected_revision"].value())
-    )
+    data = record_input(lis, identifier, expected_revision=form["expected_revision"].value())
+    response = client.post(address, data)
+    assert response.status_code == 200
+    assert response.context["form"].errors["display_label"] == [
+        "Give a label of up to 120 characters: the identifier is longer than a label holds."
+    ]
+    assert response.context["form"]["identifier"].value() == identifier
+    response = client.post(address, {**data, "display_label": "Full-length order"})
     assert response.status_code == 302, response.context["form"].errors.as_text()
     assert owned.external_links.get().link.identifier == identifier
 
 
-def test_new_link_accepts_an_https_address_with_uppercase_scheme(client, owned, agent, lis):
+def test_new_link_refuses_an_https_address_with_uppercase_scheme(client, owned, agent, lis):
     """Adapted (coordinator, verification round): the resolved contract is a refusal with its
     reason on every path, never a server error; the input is kept and nothing is saved."""
     client.raise_request_exception = False

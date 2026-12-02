@@ -41,19 +41,28 @@ pytestmark = pytest.mark.django_db
 
 
 @pytest.mark.parametrize("size", [119, 120, 121, 200])
-def test_quality_form_default_label_at_the_storage_boundary(client, agent, owned, lis, size):
+def test_quality_form_empty_label_at_the_storage_boundary(client, agent, owned, lis, size):
+    """Adapted (coordinator, confirmation round): an empty label is the identifier when it fits;
+    a new link with a longer identifier asks for a label, keeping the input."""
     identifier = "LOT-" + "0" * (size - 5) + "A"
     client.force_login(agent)
     form_url = nc_url("record-link", owned.pk)
     revision = client.get(form_url).context["form"]["expected_revision"].value()
     saved = client.post(form_url, record_input(lis, identifier, expected_revision=revision))
+    if size > 120:
+        assert saved.status_code == 200
+        assert saved.context["form"].errors["display_label"] == [
+            "Give a label of up to 120 characters: the identifier is longer than a label holds."
+        ]
+        assert saved.context["form"]["identifier"].value() == identifier
+        assert not owned.external_links.exists()
+        return
     assert saved.status_code == 302
     row = owned.external_links.get()
     assert row.link.identifier == identifier
-    expected_label = identifier if size <= 120 else identifier[:119] + "…"
-    assert row.link.display_label == expected_label
+    assert row.link.display_label == identifier
     event = AuditEvent.objects.get(object_id=str(row.link_id), action="external_link.created")
-    assert (event.after["identifier"], event.after["display_label"]) == (identifier, expected_label)
+    assert (event.after["identifier"], event.after["display_label"]) == (identifier, identifier)
 
 
 @pytest.mark.parametrize("size", [120, 121])
@@ -125,8 +134,14 @@ def test_quality_form_reuses_stored_metadata_for_same_key_only(
 def test_long_identifier_with_optional_label_on_other_carrier_forms(
     client, owned, agent, lis, plain_ticket, clinic, carrier, existing
 ):
+    """Adapted (coordinator, confirmation round): one rule on every carrier's form. Reusing a link
+    with a long identifier needs no label; a new one asks for a label, keeping the input."""
     identifier = "ORDER-" + "0" * 193 + "B"
-    previous = link(agent, owned, identifier=identifier) if existing else None
+    previous = (
+        link(agent, owned, identifier=identifier, display_label="Synthetic long order")
+        if existing
+        else None
+    )
     client.force_login(agent)
     if carrier == "ticket":
         address = reverse("link_records:request-link-add", args=[plain_ticket.pk])
@@ -149,12 +164,18 @@ def test_long_identifier_with_optional_label_on_other_carrier_forms(
             **revision,
         },
     )
+    if not existing:
+        assert saved.status_code == 200
+        assert saved.context["form"].errors["display_label"] == [
+            "Give a label of up to 120 characters: the identifier is longer than a label holds."
+        ]
+        assert saved.context["form"]["identifier"].value() == identifier
+        assert not attachments.exists()
+        return
     assert saved.status_code == 302, saved.context["form"].errors.as_text()
     result = attachments.get()
-    assert result.link.identifier == identifier
-    if existing:
-        assert result.link_id == previous.link_id
-        assert result.link.display_label == previous.link.display_label
+    assert result.link_id == previous.link_id
+    assert result.link.display_label == "Synthetic long order"
 
 
 @pytest.mark.parametrize("carrier", ["ticket", "organization"])
@@ -196,15 +217,18 @@ def test_existing_quality_link_keeps_its_address_on_other_carrier_forms(
     assert fresh(previous.link).url == f"{lis.base_url}orders/12"
 
 
-def test_remove_form_distinguishes_orders_with_the_same_generated_label(client, owned, agent, lis):
+def test_remove_form_distinguishes_orders_with_the_same_label(client, owned, agent, lis):
+    """Adapted (coordinator, confirmation round): no label is generated any more; two orders given
+    the same typed label are told apart on the removal confirmation by their identifiers."""
     import re
 
     from django.utils.html import strip_tags
 
-    # Only the final digit distinguishes these two source references. Keep all the
-    # other facts the confirmation displays identical, as they would be for sibling orders.
     prefix = "ORDER-" + "0" * 193
-    rows = [link(agent, owned, identifier=prefix + suffix, system=lis) for suffix in ("1", "2")]
+    rows = [
+        link(agent, owned, identifier=prefix + suffix, system=lis, display_label="Sibling order")
+        for suffix in ("1", "2")
+    ]
     assert rows[0].link.display_label == rows[1].link.display_label
     client.force_login(agent)
     facts = []
@@ -655,7 +679,7 @@ def test_0003_round_trip_keeps_a_preexisting_ticket_link_and_quality_file(
 
 
 @pytest.mark.parametrize("editing", [False, True], ids=["create", "edit"])
-def test_system_form_saves_a_base_address_with_a_mixed_case_scheme(client, admin, lis, editing):
+def test_system_form_refuses_a_base_address_with_a_mixed_case_scheme(client, admin, lis, editing):
     """Adapted (coordinator): the resolved contract is one rule on every path: a scheme not
     written https:// in lower case is refused with that reason, the input kept, nothing saved."""
     client.force_login(admin)
@@ -685,7 +709,7 @@ def test_system_form_saves_a_base_address_with_a_mixed_case_scheme(client, admin
     assert not ExternalSystem.objects.filter(key="test-orders").exists()
 
 
-def test_link_editor_saves_a_mixed_case_address_and_shows_the_correction(client, agent, owned, lis):
+def test_link_editor_refuses_a_mixed_case_address_with_the_same_reason(client, agent, owned, lis):
     """Adapted (coordinator): refused with the same reason as every other path (not a database
     check's name), the input kept, nothing changed."""
     carrier = link(agent, owned, system=lis, identifier="ORD-SYN-62", display_label="Order 62")
@@ -713,7 +737,7 @@ def test_link_editor_saves_a_mixed_case_address_and_shows_the_correction(client,
 
 @pytest.mark.parametrize("carrier", ["ticket", "organization", "quality"])
 @pytest.mark.parametrize("save_error", [False, True], ids=["mixed-case", "insert-refused"])
-def test_add_forms_normalize_the_scheme_and_keep_typing_on_an_insert_refusal(
+def test_add_forms_refuse_a_mixed_case_scheme_and_keep_typing_on_an_insert_refusal(
     client, agent, owned, plain_ticket, clinic, lis, carrier, save_error, monkeypatch
 ):
     """Adapted (coordinator): a mixed-case scheme is refused with its reason on every add form; an
@@ -769,7 +793,7 @@ def test_add_forms_normalize_the_scheme_and_keep_typing_on_an_insert_refusal(
     )
 
 
-def test_system_service_normalizes_a_changed_base_address_and_rechecks_carrier_links(
+def test_system_service_refuses_a_mixed_case_base_address_and_rechecks_carrier_links(
     client, agent, admin, lis, owned
 ):
     """Adapted (coordinator): the service refuses a mixed-case scheme as the forms do; a changed
@@ -824,7 +848,7 @@ def test_system_service_normalizes_a_changed_base_address_and_rechecks_carrier_l
 
 
 @pytest.mark.parametrize("stage", ["first-preview", "commit"])
-def test_external_identifier_import_preview_compares_the_address_as_it_will_be_stored(
+def test_external_identifier_import_refuses_a_mixed_case_address_for_a_new_link(
     clinic, lis, admin, stage
 ):
     """Adapted (coordinator): the import applies the same rule as the forms: its preview refuses
