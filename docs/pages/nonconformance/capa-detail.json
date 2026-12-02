@@ -257,7 +257,7 @@
         },
         {
           "label": "Does not match",
-          "description": "Shown instead of what was signed unless the stored sign-off still matches its checksum, means Approved, names this CAPA and carries this revision's number: This sign-off no longer matches its checksum or the record it names: what it signed cannot be shown. Tell the laboratory's administrator."
+          "description": "Shown instead of what was signed unless the stored sign-off still matches its checksum, means Approved, names this CAPA (also in what it signed) and carries this revision's number: The sign-off stored for this revision is not its approval as written: its checksum, its meaning, the CAPA or the revision it names differ. What it signed cannot be shown. Tell the laboratory's administrator. The signer is then labelled Signed by instead of Approved by."
         }
       ]
     },

@@ -931,8 +931,12 @@ def capa_unlink(request, pk, link_pk):
         request.POST or None,
         initial={**_revision(capa), "nc_revision": link.nonconformance.revision},
     )
-    posted = whole_number(request.POST.get("nc_revision")) if request.method == "POST" else None
-    carried = posted if posted is not None else link.nonconformance.revision
+    if request.method == "POST":
+        # The revision the posted form carried; a form without one keeps nothing any form of this
+        # page will take back.
+        carried = whole_number(request.POST.get("nc_revision")) or "none"
+    else:
+        carried = link.nonconformance.revision
     return _form(
         request,
         capa,

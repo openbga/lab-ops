@@ -1291,7 +1291,7 @@ each action the last approved revision signed that is removed since, in that rev
 read from its signed content by `capa_services.plan_actions`) as `nonconformance.capa`.
 `capa_selectors.approvals` shows each one, with every signed fact (an action's state when signed
 included), only when `capa_selectors.approval_holds`: `intact()`, the meaning Approved, this CAPA
-and this revision's number; `plan_actions` trusts the last revision's signed content on the same
+(in the sign-off and in its signed facts) and this revision's number; `plan_actions` trusts the last revision's signed content on the same
 terms. The password is checked in the view and the hash it accepted compared
 under lock, as for documents; `approve_refusal` also checks again, under the lock, that the root
 cause is recorded and the plan has an action not removed. The approval form posts the CAPA's

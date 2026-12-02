@@ -105,10 +105,19 @@ def approvals(capa):
 
 def approval_holds(approval, sign_off, capa):
     """Whether a stored approval's sign-off is what approving it wrote: intact (its checksum and
-    columns match), an approval (meaning Approved) of this CAPA, signing this revision number."""
+    columns match), an approval (meaning Approved) of this CAPA, whose signed facts name this CAPA
+    and this revision number. Anything else stored there is not shown as signed."""
     if sign_off is None or (sign_off.record_type, sign_off.record_id) != (SIGNED_RECORD, capa.pk):
         return False
     if sign_off.meaning != SignOffMeaning.APPROVED or not signoffs.intact(sign_off):
         return False
-    number = signoffs.signed(sign_off).get("record", {}).get("plan_revision")
-    return type(number) is int and number == approval.number
+    record = signoffs.signed(sign_off).get("record")
+    if not isinstance(record, dict) or not isinstance(record.get("capa"), dict):
+        return False
+    number, signed_capa = record.get("plan_revision"), record["capa"].get("id")
+    return (
+        type(number) is int
+        and number == approval.number
+        and type(signed_capa) is int
+        and signed_capa == capa.pk
+    )

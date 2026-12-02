@@ -146,9 +146,9 @@ with the reason beside it. The server checks every change again.
     {% for approval in approvals %}
     <section class="vr-form-section" aria-labelledby="revision-{{ approval.number }}">
       <h3 class="h6" id="revision-{{ approval.number }}">Revision {{ approval.number }}</h3>
-      {% if not approval.intact %}{% notice tone="danger" label="Does not match" %}This sign-off no longer matches its checksum or the record it names: what it signed cannot be shown. Tell the laboratory's administrator.{% endnotice %}{% endif %}
+      {% if not approval.intact %}{% notice tone="danger" label="Does not match" %}The sign-off stored for this revision is not its approval as written: its checksum, its meaning, the CAPA or the revision it names differ. What it signed cannot be shown. Tell the laboratory's administrator.{% endnotice %}{% endif %}
       {% if approval.sign_off %}<dl class="vr-facts">
-        {% fact label="Approved by" %}<span class="vr-break-anywhere">{{ approval.sign_off.signer_name }}</span> ({{ approval.sign_off.signer_username }}{% if approval.sign_off.signer_roles %}, {{ approval.sign_off.signer_roles }}{% endif %}){% endfact %}
+        {% fact label=approval.intact|yesno:"Approved by,Signed by" %}<span class="vr-break-anywhere">{{ approval.sign_off.signer_name }}</span> ({{ approval.sign_off.signer_username }}{% if approval.sign_off.signer_roles %}, {{ approval.sign_off.signer_roles }}{% endif %}){% endfact %}
         {% fact label="Signed" %}<time datetime="{{ approval.sign_off.signed_at|date:'c' }}">{{ approval.sign_off.signed_at|date:"Y-m-d H:i" }}</time>, meaning {{ approval.sign_off.get_meaning_display }}{% endfact %}
         {% fact label="Checksum (SHA-256)" wide=True %}<span class="vr-break-anywhere">{{ approval.sign_off.checksum }}</span>{% endfact %}
       </dl>{% endif %}
