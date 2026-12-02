@@ -1857,7 +1857,8 @@ def test_emergency_demo_reset_clears_use_review_and_reseeds_its_advertised_grant
     advertised = [
         line for line in Announcement.objects.get().body.splitlines() if "emergency access" in line
     ]
-    assert len(advertised) == 1 and advertised[0].startswith("demo_client_services:")
+    # Adapted (coordinator): the notice now writes each username in bold, as **name**:.
+    assert len(advertised) == 1 and advertised[0].startswith("**demo_client_services**:")
 
 
 def test_emergency_demo_refuses_to_advertise_a_grant_after_its_last_day(emergency_demo_settings):
