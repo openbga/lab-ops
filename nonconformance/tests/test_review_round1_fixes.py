@@ -14,7 +14,7 @@ from accounts.models import User
 from core import modules
 from core.models import LabModule
 from desk import services as desk_services
-from nonconformance import services
+from nonconformance import capa_services, services
 from nonconformance.models import Nonconformance, Status, TicketLink
 
 pytestmark = pytest.mark.django_db
@@ -222,6 +222,13 @@ def test_the_close_form_shows_the_client_notice_actions_and_check_it_closes(
     nc = services.record_effectiveness(
         actor=agent, nc=nc, expected_revision=nc.revision, result="effective", note="Re-checked"
     )
+    capa_services.record_no_capa(
+        actor=agent,
+        nc=nc,
+        expected_revision=nc.revision,
+        note="No CAPA needed: synthetic example.",
+    )
+    nc.refresh_from_db()
     client.force_login(lead2)
     page = client.get(reverse("nonconformance:close", args=[nc.pk]))
     html = page.content.decode()

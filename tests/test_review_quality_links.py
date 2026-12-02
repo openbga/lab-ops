@@ -18,7 +18,7 @@ from core.models import AuditEvent, LabModule
 from jobs.actor import system_account
 from links import services as link_services
 from links.models import ExternalRecordLink, ExternalSystem, LinkAttachment
-from nonconformance import selectors, services
+from nonconformance import capa_services, selectors, services
 from nonconformance.models import (
     ExternalLink,
     Nonconformance,
@@ -724,6 +724,13 @@ def test_relation_removal_and_closing_either_record_serialize(
         result="effective",
         note="Checked the correction.",
     )
+    capa_services.record_no_capa(
+        actor=lead,
+        nc=target,
+        expected_revision=target.revision,
+        note="No CAPA needed: synthetic example.",
+    )
+    target = fresh(target)
     origin, other = fresh(origin), fresh(other)
 
     def remove():

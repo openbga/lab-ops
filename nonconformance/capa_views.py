@@ -517,9 +517,7 @@ def _page(request, template, context):
 def capa_create(request):
     user = request.user
     capa_selectors.staff_capas(user)  # staff only; 404 while the module is off
-    # A supervisor opens a CAPA; a form posted by someone who no longer is is refused by the
-    # service with the input kept.
-    if not is_supervisor(user) and request.method != "POST":
+    if not is_supervisor(user):  # the service checks again under its locks
         raise PermissionDenied(capa_services.OPENER)
     form = CapaCreateForm(request.POST or None)
     list_url = reverse("nonconformance:capa-list")
@@ -1225,7 +1223,7 @@ def capa_settings(request):
     capa_selectors.staff_capas(user)  # staff only; 404 while the module is off
     lists = capa_services.current_settings()
     keeper = is_supervisor(user)
-    if request.method == "POST" and not keeper and not _posted_earlier(request, lists.revision):
+    if request.method == "POST" and not keeper:
         raise PermissionDenied(capa_services.SETTINGS_KEEPER)
     form = SettingsForm(
         request.POST or None,

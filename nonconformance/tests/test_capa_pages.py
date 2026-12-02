@@ -466,3 +466,90 @@ class TestSettings:
         page = main(client.get(reverse("nonconformance:capa-investigation", args=[capa.pk])))
         assert '<option value="High"' in page
         assert '<option value="5 whys"' in page
+
+
+# ------------------------------------------------------------------------------ direct addresses
+
+AUDIENCES = ("admin", "lead", "agent", "tech", "other", "no_role", "portal", "anonymous")
+STAFF = set(AUDIENCES[:5])
+SUPERVISORS = {"admin", "lead"}
+WORKERS = SUPERVISORS | {"agent"}  # agent owns the CAPA and the nonconformance
+
+
+@pytest.fixture
+def other(make_user):
+    return make_user("elsewhere", "account_manager")
+
+
+def capa_routes(capa, action, link, nc):
+    """Every CAPA route: (args, who may GET, who may POST, GET answers a redirect because the
+    CAPA's state does not offer the form now)."""
+    one, rows = (capa.pk,), {}
+    for name in ("capa-list", "capa-action-list"):
+        rows[name] = ((), STAFF, STAFF, False)
+    rows["capa-settings"] = ((), STAFF, SUPERVISORS, False)
+    rows["capa-create"] = ((), SUPERVISORS, SUPERVISORS, False)
+    rows["capa-detail"] = (one, STAFF, STAFF, False)
+    for name in ("capa-edit", "capa-status", "capa-investigation", "capa-link", "capa-action-add"):
+        rows[name] = (one, WORKERS, WORKERS, False)
+    for name in ("capa-submit", "capa-return", "capa-effectiveness"):
+        rows[name] = (one, WORKERS, WORKERS, True)
+    rows["capa-owner"] = (one, SUPERVISORS, SUPERVISORS, False)
+    for name in ("capa-close", "capa-reopen", "capa-approve"):
+        rows[name] = (one, SUPERVISORS, SUPERVISORS, True)
+    rows["capa-unlink"] = ((capa.pk, link.pk), WORKERS, WORKERS, False)
+    for name in ("capa-action-edit", "capa-action-remove"):
+        rows[name] = ((capa.pk, action.pk), WORKERS, WORKERS, False)
+    # The action is tech's own, but it waits for approval: marking it done is not offered yet.
+    rows["capa-action-done"] = ((capa.pk, action.pk), WORKERS | {"tech"}, WORKERS | {"tech"}, True)
+    for name in ("capa-from-nc", "capa-decision"):
+        rows[name] = ((nc.pk,), WORKERS, WORKERS, False)
+    from nonconformance.urls import urlpatterns
+
+    assert set(rows) == {route.name for route in urlpatterns if route.name.startswith("capa-")}
+    return rows
+
+
+@pytest.mark.parametrize("who", AUDIENCES)
+@pytest.mark.parametrize("enabled", [True, False], ids=["on", "off"])
+def test_direct_capa_pages(client, request, who, enabled, owned_nc, capa, agent, tech, lead):
+    """Every CAPA address for every audience, with the module on and off: GET and a POST that no
+    form accepts (a probe), which changes nothing."""
+    from core.models import AuditEvent
+
+    action = add(capa, agent, owner=tech)
+    link = capa_services.link_nonconformance(
+        actor=agent, capa=capa, expected_revision=fresh(capa).revision, nc=owned_nc
+    )
+    capa, nc = fresh(capa), fresh(owned_nc)
+    if who != "anonymous":
+        client.force_login(request.getfixturevalue(who))
+    if not enabled:
+        LabModule.objects.update(is_enabled=False)
+    before = (capa.revision, nc.revision, AuditEvent.objects.count())
+    wrong = []
+    for name, (args, readers, posters, redirects) in capa_routes(capa, action, link, nc).items():
+        url = reverse(f"nonconformance:{name}", args=args)
+        revision = nc.revision if name in ("capa-from-nc", "capa-decision") else capa.revision
+        for method, allowed in (("get", readers), ("post", posters)):
+            if not enabled:
+                expected = 404
+            elif who == "anonymous":
+                expected = 302
+            elif who not in allowed:
+                expected = 403
+            elif method == "get" and redirects:
+                expected = 302
+            else:
+                expected = 200
+            response = (
+                client.get(url)
+                if method == "get"
+                else client.post(url, {"expected_revision": revision, "review_probe": "synthetic"})
+            )
+            if response.status_code != expected:
+                wrong.append((method, name, expected, response.status_code))
+            elif who == "anonymous" and enabled:
+                assert response["Location"].startswith(reverse("account_login"))
+    assert before == (fresh(capa).revision, fresh(nc).revision, AuditEvent.objects.count())
+    assert not wrong, wrong

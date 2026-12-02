@@ -24,7 +24,7 @@ from accounts.roles import ROLES
 from core.models import AuditEvent
 from desk import services as tickets
 from desk.tests.test_kept_typing import browser_for, end_open
-from nonconformance import services, views
+from nonconformance import capa_services, services, views
 from nonconformance.models import Nonconformance, Status
 from nonconformance.tests import test_review_round1 as original
 
@@ -145,13 +145,20 @@ def ready_to_close(nc, actor):
         impact="none",
         impact_assessment="Checked the example dispatch sheet.",
     )
-    return services.record_effectiveness(
+    nc = services.record_effectiveness(
         actor=actor,
         nc=nc,
         expected_revision=nc.revision,
         result="no_action_needed",
         note="Check complete.",
     )
+    capa_services.record_no_capa(
+        actor=actor,
+        nc=nc,
+        expected_revision=nc.revision,
+        note="No CAPA needed: synthetic example.",
+    )
+    return Nonconformance.objects.get(pk=nc.pk)
 
 
 SUCCESS = {

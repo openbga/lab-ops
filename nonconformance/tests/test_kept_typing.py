@@ -20,7 +20,7 @@ from django.utils import timezone
 from accounts import kept
 from accounts.models import AccountSession, KeptDraft
 from desk import services as desk_services
-from nonconformance import services
+from nonconformance import capa_services, services
 from nonconformance.models import ActionStatus, CorrectiveAction, Nonconformance, Status
 
 pytestmark = pytest.mark.django_db
@@ -192,6 +192,13 @@ def test_effectiveness_close_and_reopen_are_marked(client, record, agent, lead, 
         expected_revision=nc.revision,
         result="no_action_needed",
         note="Checked the next labels.",
+    )
+    nc = fresh(nc)
+    capa_services.record_no_capa(
+        actor=agent,
+        nc=nc,
+        expected_revision=nc.revision,
+        note="No CAPA needed: synthetic example.",
     )
     nc = fresh(nc)
     client.force_login(lead2)

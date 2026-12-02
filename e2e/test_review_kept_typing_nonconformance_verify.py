@@ -18,7 +18,7 @@ from test_review_kept_typing_new_ticket import expire_row, wait_for_sign_in
 from accounts.models import KeptDraft, User
 from core import modules
 from core.models import LabModule
-from nonconformance import services
+from nonconformance import capa_services, services
 from nonconformance.models import ActionStatus, Status
 
 pytestmark = pytest.mark.django_db(transaction=True)
@@ -98,6 +98,13 @@ def close_investigation(record):
         result="effective",
         note="The collection arrived on time.",
     )
+    capa_services.record_no_capa(
+        actor=supervisor,
+        nc=record,
+        expected_revision=record.revision,
+        note="No CAPA needed: synthetic example.",
+    )
+    record.refresh_from_db()
     services.close(
         actor=supervisor, nc=record, expected_revision=record.revision, note="Completed."
     )

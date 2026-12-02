@@ -14,7 +14,7 @@ from django.utils import timezone
 from core.models import AuditEvent, LabModule
 from desk import services as desk_services
 from desk.models import ComplaintDecision, EntryKind
-from nonconformance import services
+from nonconformance import capa_services, services
 from nonconformance.models import (
     ActionStatus,
     CorrectiveAction,
@@ -157,7 +157,20 @@ def closable(c):
     """Bring the record to the point where a supervisor other than the owner can close it."""
     finish(c)
     impact(c)
-    return effectiveness(c)
+    effectiveness(c)
+    return no_capa(c)
+
+
+def no_capa(c):
+    """Record that no CAPA is needed, which closing asks for."""
+    nc = current(c)
+    capa_services.record_no_capa(
+        actor=c.agent,
+        nc=nc,
+        expected_revision=nc.revision,
+        note="No CAPA needed: synthetic example.",
+    )
+    return current(c)
 
 
 def close_by(c, actor=None, note="Checked."):
@@ -692,6 +705,7 @@ def test_no_action_needed_also_closes(ctx):
     finish(ctx, done=False, note="Nothing to do.")
     impact(ctx, impact="not_applicable")
     effectiveness(ctx, "no_action_needed", "No action was needed.")
+    no_capa(ctx)
     assert close_by(ctx).status == Status.CLOSED
 
 
@@ -766,6 +780,7 @@ def test_affected_results_with_a_client_notice_close(ctx):
     finish(ctx)
     impact(ctx, impact="affected", client_notice="not_needed")
     effectiveness(ctx)
+    no_capa(ctx)
     assert close_by(ctx).status == Status.CLOSED
 
 
