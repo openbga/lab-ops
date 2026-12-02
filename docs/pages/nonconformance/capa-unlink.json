@@ -84,7 +84,7 @@
         },
         {
           "label": "Signed out by a time limit",
-          "description": "When a time limit signs you out, what you typed here is kept for 24 hours, for you in that browser only, and comes back on this page when you sign in again there (a form open in a dialog opens again on its own page). It is kept under the nonconformance's version as well as the CAPA's: typing from before the nonconformance changed (closed, reopened or edited, for example) is not given back to this form. Typing given back keeps the version of the CAPA it was typed against: if the CAPA changed since, the page says This record changed after you typed it, and saving is refused with your typing on the form. Copy what you need, then select Discard on the notice, or after a refused save go back to the CAPA, to see it as it stands."
+          "description": "When a time limit signs you out, what you typed here is kept for 24 hours, for you in that browser only, and comes back on this page when you sign in again there (a form open in a dialog opens again on its own page). It is kept under the version of the nonconformance the form carries (after a refused save, the one it was sent with) as well as the CAPA's: typing against an earlier version of the nonconformance (before it was closed, reopened or edited, for example) is not given back to this form, also after a refused save. Typing given back keeps the version of the CAPA it was typed against: if the CAPA changed since, the page says This record changed after you typed it, and saving is refused with your typing on the form. Copy what you need, then select Discard on the notice, or after a refused save go back to the CAPA, to see it as it stands."
         }
       ]
     }

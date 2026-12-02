@@ -8,6 +8,7 @@ from django.utils import timezone
 
 from accounts.roles import require_staff
 from core import signoffs
+from core.models import SignOffMeaning
 from core.modules import require_enabled
 
 from .models import (
@@ -89,8 +90,7 @@ def capas_of(nc, include_removed=False):
 
 def approvals(capa):
     """The CAPA's approved plan revisions, newest first, each with `sign_off` (core.models.
-    SignOff), `signed` (what it signed, a dict) and `intact` (its checksum and columns match, and
-    it names this CAPA and this revision)."""
+    SignOff), `signed` (what it signed, a dict) and `intact` (approval_holds)."""
     rows = list(PlanApproval.objects.filter(capa=capa).order_by("-number"))
     sign_offs = {
         row.pk: row
@@ -98,12 +98,17 @@ def approvals(capa):
     }
     for row in rows:
         row.sign_off = sign_offs.get(row.sign_off_id)
-        row.intact = (
-            row.sign_off is not None
-            and row.sign_off.record_type == SIGNED_RECORD
-            and row.sign_off.record_id == capa.pk
-            and signoffs.intact(row.sign_off)
-            and signoffs.signed(row.sign_off)["record"].get("plan_revision") == row.number
-        )
+        row.intact = approval_holds(row, row.sign_off, capa)
         row.signed = signoffs.signed(row.sign_off) if row.intact else {}
     return rows
+
+
+def approval_holds(approval, sign_off, capa):
+    """Whether a stored approval's sign-off is what approving it wrote: intact (its checksum and
+    columns match), an approval (meaning Approved) of this CAPA, signing this revision number."""
+    if sign_off is None or (sign_off.record_type, sign_off.record_id) != (SIGNED_RECORD, capa.pk):
+        return False
+    if sign_off.meaning != SignOffMeaning.APPROVED or not signoffs.intact(sign_off):
+        return False
+    number = signoffs.signed(sign_off).get("record", {}).get("plan_revision")
+    return type(number) is int and number == approval.number

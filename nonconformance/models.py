@@ -546,6 +546,9 @@ class FileDownload(models.Model):
 # Changes go through nonconformance.capa_services; reads through nonconformance.capa_selectors.
 
 CAPA_PREFIX = "CAPA-"
+# A text that holds something other than whitespace, by Python's str.isspace (what the services'
+# trimming removes), for the database's checks: PostgreSQL's own classes depend on its locale.
+NOT_BLANK = "[^\t\n\v\f\r \x1c-\x1f\x85\xa0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000]"
 
 
 class CapaStatus(models.TextChoices):
@@ -653,7 +656,7 @@ class Capa(models.Model):
                 condition=Q(
                     status=CapaStatus.CLOSED, closed_at__isnull=False, closed_by__isnull=False
                 )
-                & Q(closure_note__regex=r"\S")
+                & Q(closure_note__regex=NOT_BLANK)
                 | ~Q(status=CapaStatus.CLOSED)
                 & Q(closed_at__isnull=True, closed_by__isnull=True, closure_note=""),
                 name="capa_closed",
@@ -672,7 +675,7 @@ class Capa(models.Model):
                     effectiveness_checked_at__isnull=True,
                 )
                 | ~Q(effectiveness="")
-                & Q(effectiveness_note__regex=r"\S")
+                & Q(effectiveness_note__regex=NOT_BLANK)
                 & Q(effectiveness_checked_by__isnull=False, effectiveness_checked_at__isnull=False),
                 name="capa_effectiveness_complete",
             ),
@@ -749,7 +752,7 @@ class CapaAction(models.Model):
             models.CheckConstraint(
                 condition=Q(state=CapaActionState.DONE, finished_at__isnull=False)
                 & Q(finished_by__isnull=False)
-                & Q(finish_note__regex=r"\S")
+                & Q(finish_note__regex=NOT_BLANK)
                 | ~Q(state=CapaActionState.DONE)
                 & Q(finished_at__isnull=True, finished_by__isnull=True, finish_note=""),
                 name="capa_action_done_complete",
@@ -757,7 +760,7 @@ class CapaAction(models.Model):
             models.CheckConstraint(
                 condition=Q(state=CapaActionState.REMOVED, removed_at__isnull=False)
                 & Q(removed_by__isnull=False, removed_after__isnull=False)
-                & Q(removal_reason__regex=r"\S")
+                & Q(removal_reason__regex=NOT_BLANK)
                 | ~Q(state=CapaActionState.REMOVED)
                 & Q(removed_at__isnull=True, removed_by__isnull=True, removal_reason="")
                 & Q(removed_after__isnull=True),
@@ -811,7 +814,7 @@ class CapaLink(models.Model):
             models.CheckConstraint(
                 condition=Q(removed_at__isnull=True, removed_by__isnull=True, removal_reason="")
                 | Q(removed_at__isnull=False, removed_by__isnull=False)
-                & Q(removal_reason__regex=r"\S"),
+                & Q(removal_reason__regex=NOT_BLANK),
                 name="capa_link_removal_complete",
             ),
         ]
@@ -851,7 +854,7 @@ class NonconformanceCapaDecision(models.Model):
                 & Q(decided_at__isnull=False)
                 | Q(decision=CapaDecision.NOT_NEEDED, decided_by__isnull=False)
                 & Q(decided_at__isnull=False)
-                & Q(note__regex=r"\S"),
+                & Q(note__regex=NOT_BLANK),
                 name="nonconformance_capa_decision_complete",
             ),
         ]

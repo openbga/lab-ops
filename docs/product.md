@@ -272,7 +272,8 @@ approval again; a removed one stays listed with its reason, and the next approva
 last approved revision held it. Approving checks again that the root cause is recorded and that the
 plan has an action, since the investigation can still change while the plan waits. The
 CAPA's page keeps every approved revision, with every fact it signed and whether the stored
-sign-off still matches its checksum, names this CAPA and carries this revision's number. Signing is
+sign-off still matches its checksum, means Approved, names this CAPA and carries this revision's
+number. Signing is
 refused when what would be signed, or the signer's own name, differs from what the form showed, for
 example when an action's person's name changed; the form then shows it as it stands. The sign-off
 keeps the signer's name as it stands when signing, which is therefore the name the form showed. The details and the investigation can be corrected without a new
@@ -304,9 +305,12 @@ deleted, and both records' histories keep it. The nonconformance keeps its own a
 statuses, and closes once its decision is recorded, whatever the state of its CAPA. Closing a CAPA
 closes no nonconformance.
 
-Each change to a CAPA, its actions or its links is refused when the CAPA, its actions or its links
-changed after the form was opened (an edit of a linked nonconformance itself does not count), and is recorded in its history with the values before and after and the reason where
-one is given. Lists show open, mine and overdue CAPAs and the actions of every plan. The
+A form saved after what it checks changed is refused, with the typing kept. The forms on a CAPA's
+page check the CAPA's revision, which every change to the CAPA, its actions or its links advances
+(an edit of a linked nonconformance itself does not); Remove also checks the linked
+nonconformance's revision, so an edit of that nonconformance refuses it. Start a CAPA and Record CAPA
+decision on a nonconformance's page check that nonconformance's revision. Each change is recorded in
+the history with the values before and after and the reason where one is given. Lists show open, mine and overdue CAPAs and the actions of every plan. The
 application sends no notice about CAPAs, and a CAPA holds no files. As on a nonconformance, refer to
 orders, samples and tickets by their numbers and do not enter patient names or identifiers.
 

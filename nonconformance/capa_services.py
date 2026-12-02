@@ -40,6 +40,7 @@ from core.models import SignOffMeaning
 from core.modules import lock_enabled
 from desk.permissions import is_supervisor
 
+from . import capa_selectors
 from . import services as nc_services
 from .models import (
     CAPA_PREFIX,
@@ -784,12 +785,7 @@ def last_signed_actions(capa):
     sign_off = (
         signoffs.SignOff.objects.filter(pk=approval.sign_off_id).first() if approval else None
     )
-    if (
-        sign_off is None
-        or (sign_off.record_type, sign_off.record_id) != (SIGNED_RECORD, capa.pk)
-        or not signoffs.intact(sign_off)
-        or signoffs.signed(sign_off)["record"].get("plan_revision") != approval.number
-    ):
+    if approval is None or not capa_selectors.approval_holds(approval, sign_off, capa):
         return {}
     return {item.get("id"): item for item in signoffs.signed(sign_off)["record"].get("actions", [])}
 

@@ -961,3 +961,64 @@ class TestVerifyRound:
         page = main(client.get(reverse("nonconformance:capa-detail", args=[capa.pk])))
         section = page.split('aria-labelledby="revision-1"', 1)[1].split("</section>", 1)[0]
         assert "waiting for approval when signed" in section
+
+
+class TestConfirmRound:
+    """Neighbours of the confirmation round's findings (capa-records-confirm.md)."""
+
+    @pytest.mark.parametrize("blank", [" ", "　 ", "  "])
+    def test_the_database_refuses_a_note_of_any_whitespace(self, capa, agent, lead, blank):
+        from django.db import IntegrityError, transaction
+
+        capa, action = approved(capa, agent, lead)
+        with pytest.raises(IntegrityError), transaction.atomic():
+            CapaAction.objects.filter(pk=action.pk).update(
+                state="done", finished_by=agent, finished_at=timezone.now(), finish_note=blank
+            )
+
+    def test_a_stored_approval_must_be_an_approval(self, capa, agent, lead):
+        capa, _action = approved(capa, agent, lead)
+        approval = PlanApproval.objects.get(capa=capa)
+        sign_off = signoffs.SignOff.objects.get(pk=approval.sign_off_id)
+        assert capa_selectors_approvals(capa)[0].intact
+        reviewed = signoffs.sign(
+            signer=lead,
+            meaning="reviewed",
+            record_type="nonconformance.capa",
+            record_id=capa.pk,
+            facts=signoffs.signed(sign_off)["record"],
+        )
+        other = capa_services.raise_capa(
+            actor=lead, title="Other", problem="Other.", origin="trend"
+        )
+        PlanApproval.objects.create(capa=other, number=1, sign_off_id=reviewed.pk)
+        assert not capa_selectors_approvals(other)[0].intact
+
+    def test_signing_is_not_offered_after_the_role_is_lost_during_the_check(
+        self, client, capa, agent, lead, monkeypatch
+    ):
+        from django.contrib.auth.models import Group
+
+        investigate(capa, agent)
+        add(capa, agent)
+        capa_services.submit_plan(actor=agent, capa=capa, expected_revision=fresh(capa).revision)
+        client.force_login(lead)
+        url = reverse("nonconformance:capa-approve", args=[capa.pk])
+        drawn = hidden_fields(client.get(url))
+        original = capa_services.approve_plan
+
+        def demoted(**kwargs):
+            lead.groups.set([Group.objects.get_or_create(name="technical")[0]])
+            return original(**kwargs)
+
+        monkeypatch.setattr(capa_services, "approve_plan", demoted)
+        refused = client.post(url, {**drawn, "confirm_password": PASSWORD})
+        assert refused.status_code == 200
+        assert "Sign approval" not in main(refused) and "confirm_password" not in main(refused)
+        assert not PlanApproval.objects.exists()
+
+
+def capa_selectors_approvals(capa):
+    from nonconformance import capa_selectors
+
+    return capa_selectors.approvals(capa)

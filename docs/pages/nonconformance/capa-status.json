@@ -80,7 +80,7 @@
         },
         {
           "label": "New status",
-          "description": "Required. Offers only the moves allowed from the status shown: Investigating from Open, Open from Investigating, Effectiveness check from Implementing, Implementing from Effectiveness check. A form refused because the CAPA changed meanwhile keeps the status you chose among its choices."
+          "description": "Required. A form opened from the CAPA offers the moves allowed from the status shown: Investigating from Open, Open from Investigating, Effectiveness check from Implementing, Implementing from Effectiveness check. A form refused because the CAPA changed meanwhile keeps the status you chose among its choices. A form given back by kept typing that was typed against an earlier version of the CAPA offers every status a move can reach (Open, Investigating, Implementing and Effectiveness check); its save is refused as changed since."
         },
         {
           "label": "Reason (optional)",

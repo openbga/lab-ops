@@ -1278,7 +1278,9 @@ plan `approved_revision` (0 before the first approval) and `plan_changed`. An ac
 `open`, `done` or `removed`, kept with who removed it, why and `removed_after`, the approved revision
 current at its removal; check constraints keep each state's columns complete (a closed CAPA's
 closing note, a recorded check's note and time, a done action's note and a removal's reason, each
-note and reason non-blank, as is a link's removal reason and a "no CAPA needed" reason), and
+note and reason holding a character that is not whitespace, by the whitespace the application trims
+(`models.NOT_BLANK`, whatever the database's locale), as must a link's removal reason and a "no CAPA
+needed" reason), and
 `capa_closed_by_other` refuses a closer who is the owner. A link to a nonconformance
 (`CapaLink`) is removed once, with who and why; a partial unique constraint allows one current row
 per pair. An approved revision (`PlanApproval`) holds its number and its sign-off by id
@@ -1288,8 +1290,9 @@ action not removed with its kind, text, person, due date, what will show it is d
 each action the last approved revision signed that is removed since, in that revision's wording,
 read from its signed content by `capa_services.plan_actions`) as `nonconformance.capa`.
 `capa_selectors.approvals` shows each one, with every signed fact (an action's state when signed
-included), only when `intact()` holds and the sign-off names this CAPA and this revision's number;
-`plan_actions` trusts the last revision's signed content on the same terms. The password is checked in the view and the hash it accepted compared
+included), only when `capa_selectors.approval_holds`: `intact()`, the meaning Approved, this CAPA
+and this revision's number; `plan_actions` trusts the last revision's signed content on the same
+terms. The password is checked in the view and the hash it accepted compared
 under lock, as for documents; `approve_refusal` also checks again, under the lock, that the root
 cause is recorded and the plan has an action not removed. The approval form posts the CAPA's
 revision and `capa_services.facts_digest` of the facts the page showed and of the signer's id and
@@ -1306,8 +1309,9 @@ own, kept apart from the nonconformance's table, which the migration leaves unch
 line with them (`_reconcile_capa_decision`), since a closed record's decision does not change when a
 CAPA is linked or removed. Removing a link also posts the nonconformance's revision, since what the
 removal does depends on whether that record is open, and what a session limit keeps of that form is
-kept under both revisions (its key names the nonconformance's), so typing from before the
-nonconformance changed is not given back. An edit of a linked nonconformance itself advances only
+kept under both revisions (its key names the nonconformance revision the form carries, the posted
+one after a refused save), so typing against an earlier revision of the nonconformance is not given
+back. An edit of a linked nonconformance itself advances only
 its own revision, not the CAPA's. The laboratory's lists are one `CapaSettings` row (pk 1, created
 at the first save) holding two JSON lists and a revision, which starts at 1 before that save; a risk level or method is checked against
 them under a `FOR NO KEY UPDATE` lock of that row, so a change to the lists waits for it, and a

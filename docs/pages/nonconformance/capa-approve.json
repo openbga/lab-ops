@@ -110,11 +110,11 @@
         },
         {
           "label": "Supervisor role removed",
-          "description": "If your supervisor role is removed before you sign, signing is refused and nothing is signed."
+          "description": "If your supervisor role is removed before you sign, signing is refused and nothing is signed. When it is removed while you sign, the page says why under Not signed (A supervisor approves a CAPA's plan.) and offers no password field and no Sign approval."
         },
         {
           "label": "Does not match",
-          "description": "Shown later beside an approved revision on the CAPA's page when the stored sign-off no longer matches its checksum, or names another CAPA or another revision number."
+          "description": "Shown later beside an approved revision on the CAPA's page unless its stored sign-off still matches its checksum, means Approved, names this CAPA and carries this revision's number."
         }
       ]
     }

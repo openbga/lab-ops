@@ -931,6 +931,8 @@ def capa_unlink(request, pk, link_pk):
         request.POST or None,
         initial={**_revision(capa), "nc_revision": link.nonconformance.revision},
     )
+    posted = whole_number(request.POST.get("nc_revision")) if request.method == "POST" else None
+    carried = posted if posted is not None else link.nonconformance.revision
     return _form(
         request,
         capa,
@@ -948,9 +950,10 @@ def capa_unlink(request, pk, link_pk):
         allowed=capa_services.can_work(user, capa),
         refusal=WORK_REFUSAL,
         success="Linked nonconformance removed.",
-        # Kept under the nonconformance's revision as well as the CAPA's (the form's own): a copy
-        # typed before the nonconformance changed is never given back to this form.
-        keep=_key(capa.pk, "link", link.pk, "remove", "nc", link.nonconformance.revision),
+        # Kept under the nonconformance's revision the form carries (posted, on a refused save) as
+        # well as the CAPA's (the form's own): a copy typed against an earlier revision of the
+        # nonconformance is never given back to this form.
+        keep=_key(capa.pk, "link", link.pk, "remove", "nc", carried),
         destructive=True,
         notes=(
             "The link stays in both histories. An open nonconformance left with no CAPA records "
@@ -1236,7 +1239,8 @@ def capa_approve(request, pk):
             except PermissionDenied as exc:
                 if not _still_staff(user):
                     raise
-                form.add_error(None, str(exc))
+                # No longer theirs to sign (a role taken away meanwhile): no signing is offered.
+                refused = unavailable = str(exc)
             except ModuleOff:
                 raise
             else:

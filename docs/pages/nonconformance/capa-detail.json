@@ -87,7 +87,7 @@
         },
         {
           "label": "Plan approval",
-          "description": "Notice while the plan waits for approval: The plan is waiting for a supervisor's approval, adding, when the CAPA has open actions, that its open actions stay open meanwhile; the plan does not change until it is approved or returned. For a supervisor, when the plan cannot be approved now, it adds It cannot be approved now: and the reason (Its root cause is no longer recorded: return the plan to record it. or Its plan has no actions: return it to add them.), and Approve plan is disabled."
+          "description": "Notice while the plan waits for approval: The plan is waiting for a supervisor's approval. Until it is approved or returned, no action is added, changed or removed, adding, when the CAPA has open actions, that its open actions stay open and can still be marked done. For a supervisor, when the plan cannot be approved now, it adds It cannot be approved now: and the reason (Its root cause is no longer recorded: return the plan to record it. or Its plan has no actions: return it to add them.), and Approve plan is disabled."
         },
         {
           "label": "Plan changed",
@@ -257,7 +257,7 @@
         },
         {
           "label": "Does not match",
-          "description": "Shown instead of what was signed when the stored sign-off no longer matches its checksum, or names another CAPA or another revision number: This sign-off no longer matches its checksum or the record it names: what it signed cannot be shown. Tell the laboratory's administrator."
+          "description": "Shown instead of what was signed unless the stored sign-off still matches its checksum, means Approved, names this CAPA and carries this revision's number: This sign-off no longer matches its checksum or the record it names: what it signed cannot be shown. Tell the laboratory's administrator."
         }
       ]
     },
