@@ -247,9 +247,10 @@ def _plain_label(display_label, identifier, errors):
 
 
 def _find_or_create_link(actor, *, system, record_type, scheme, identifier, label, url):
-    """(link, created). Reuses the row with the same natural key, whatever its label; a new link
-    needs a label (one left empty for an identifier longer than a label holds is refused here,
-    when the link is found not to exist under its lock)."""
+    """(link, created). Reuses the row with the same natural key, whatever its label, locked; a new
+    link needs a label (one left empty for an identifier longer than a label holds is refused here
+    when no row has the key). Callers hold the external system's row, which orders the creation of
+    its links by the application; a row with the key found later is not this lookup's."""
     natural = {
         "system": system,
         "record_type": record_type,

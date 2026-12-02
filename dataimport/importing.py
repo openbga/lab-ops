@@ -970,9 +970,9 @@ EXTERNAL_IDS = RecordType(
         ),
         Column(
             "display_label",
-            "Short label; blank uses the identifier when it has 120 characters or fewer (a new "
-            "link with a longer one needs a label). The label belongs to "
-            "the link, which other records may share.",
+            "Short label. For a new link, blank uses the identifier when it has 120 characters "
+            "or fewer, and a longer one needs a label; a link already recorded keeps its own "
+            "label. The label belongs to the link, which other records may share.",
             "display_label",
             max_length=120,
         ),
