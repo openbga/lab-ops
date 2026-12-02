@@ -100,7 +100,7 @@ with the reason beside it. The server checks every change again.
         <tbody>
           {% for row in external_links %}
           <tr>
-            <th scope="row" class="vr-wrap"><a class="vr-row-link vr-break-anywhere" href="{% url 'link_records:link-detail' row.link_id %}">{{ row.link.display_label }}</a>{% if row.link.display_label != row.link.identifier %}<br><span class="vr-muted small vr-id vr-break-anywhere">{{ row.link.identifier }}</span>{% endif %}</th>
+            <th scope="row" class="vr-wrap"><a class="vr-row-link vr-break-anywhere" href="{% url 'link_records:link-detail' row.link_id %}">{{ row.link.display_label }}</a>{% if row.link.display_label != row.link.identifier %}<br><span class="vr-muted small vr-break-anywhere">{{ row.link.identifier }}</span>{% endif %}</th>
             <td>{{ row.link.get_record_type_display }}{% if row.link.identifier_scheme %} <span class="vr-muted small">{{ row.link.identifier_scheme }}</span>{% endif %}</td>
             <td class="vr-wrap">{% if row.url_on_host %}<a href="{{ row.link.url }}" target="_blank" rel="noopener noreferrer">{{ row.link.system.name }}<span class="visually-hidden"> (opens the record in a new tab)</span></a>{% else %}{{ row.link.system.name }}{% endif %}</td>
             <td>{% status label=row.get_role_display tone=row.role|record_role_tone plain=True %}</td>

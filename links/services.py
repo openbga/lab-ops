@@ -246,9 +246,13 @@ def _find_or_create_link(actor, *, system, record_type, scheme, identifier, labe
     try:
         with transaction.atomic():
             link.save()
-    except IntegrityError:
-        # Created by someone else a moment ago: reuse theirs.
-        return ExternalRecordLink.objects.select_for_update().get(**natural), False
+    except IntegrityError as error:
+        # Created by someone else a moment ago: reuse theirs. Refused for another reason (a value
+        # a database check refuses): say so instead of failing.
+        existing = ExternalRecordLink.objects.select_for_update().filter(**natural).first()
+        if existing is None:
+            raise ValidationError("This link could not be saved. Check its details.") from error
+        return existing, False
     return link, True
 
 
@@ -427,14 +431,30 @@ def quality_reference(
         identifier = clean_identifier(identifier)
     except ValidationError as error:
         errors["identifier"] = error.messages
+    scheme = (identifier_scheme or "").strip()
+    if len(scheme) > 40:
+        errors["identifier_scheme"] = "Keep the identifier scheme to 40 characters."
+    if errors:
+        raise ValidationError(errors)
+    natural = {
+        "system": system,
+        "record_type": record_type,
+        "identifier_scheme": scheme,
+        "identifier": identifier,
+    }
+    # An existing link is reused as it is: the label and address typed are not used (and so not
+    # checked), as the page help says.
+    existing = ExternalRecordLink.objects.select_for_update().filter(**natural).first()
+    if existing is not None:
+        return existing, False
     try:
         url = check_link_url(url, system.base_url)
     except ValidationError as error:
         errors["url"] = error.messages
-    scheme = (identifier_scheme or "").strip()
-    if len(scheme) > 40:
-        errors["identifier_scheme"] = "Keep the identifier scheme to 40 characters."
-    label = (display_label or "").strip() or (identifier if "identifier" not in errors else "")
+    label = (display_label or "").strip()
+    if not label and "identifier" not in errors:
+        # Empty: the identifier, shortened to fit a label when it is longer.
+        label = identifier if len(identifier) <= 120 else identifier[:119] + "…"
     if len(label) > 120:
         errors["display_label"] = "Keep the label to 120 characters."
     if errors:

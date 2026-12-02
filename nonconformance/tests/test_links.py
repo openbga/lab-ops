@@ -524,23 +524,21 @@ def test_the_database_keeps_relations_ordered_and_unchanged(owned, second, agent
 
 @pytest.mark.django_db(transaction=True)
 def test_links_made_from_both_pages_at_once_wait_for_each_other(module_on, agent, tech, lead):
-    """Each page's change locks both records in number order, so neither deadlocks: one saves and
+    """Each page's change locks both records in number order, so neither deadlocks: while a third
+    transaction holds the first record, both saves queue behind it; once it ends, one saves and
     the other, its page now older than its record, is refused as stale."""
+    import time
+
     first = raise_record(lead, owner=agent)
     later = raise_record(lead, title="Again", owner=tech)
-    barrier = threading.Barrier(2)
+    drawn = {"first": fresh(first), "later": fresh(later)}
     outcomes = {}
 
-    def add(name, actor, nc, other):
+    def add(name, actor, other):
         try:
-            nc = fresh(nc)  # the page, drawn before either saves
-            barrier.wait(timeout=10)
+            nc = drawn[name]
             services.add_relation(
-                actor=actor,
-                nc=nc,
-                expected_revision=nc.revision,
-                other=other,
-                relation="related",
+                actor=actor, nc=nc, expected_revision=nc.revision, other=other, relation="related"
             )
             outcomes[name] = "saved"
         except ValidationError as error:
@@ -550,14 +548,44 @@ def test_links_made_from_both_pages_at_once_wait_for_each_other(module_on, agent
         finally:
             connections.close_all()
 
+    def waiting():
+        with connections["default"].cursor() as cursor:
+            cursor.execute(
+                "SELECT count(*) FROM pg_stat_activity "
+                "WHERE datname = current_database() AND wait_event_type = 'Lock'"
+            )
+            return cursor.fetchone()[0]
+
+    holder = threading.Event()
+    release = threading.Event()
+
+    def hold():
+        try:
+            with transaction.atomic():
+                Nonconformance.objects.select_for_update().get(pk=first.pk)
+                holder.set()
+                release.wait(timeout=30)
+        finally:
+            connections.close_all()
+
+    keeper = threading.Thread(target=hold)
+    keeper.start()
+    assert holder.wait(timeout=10)
     threads = [
-        threading.Thread(target=add, args=("first", agent, first, later)),
-        threading.Thread(target=add, args=("later", tech, later, first)),
+        threading.Thread(target=add, args=("first", agent, later)),
+        threading.Thread(target=add, args=("later", tech, first)),
     ]
     for thread in threads:
         thread.start()
+    deadline = time.monotonic() + 20
+    while waiting() < 2 and time.monotonic() < deadline:
+        time.sleep(0.05)
+    queued = waiting()
+    release.set()
+    keeper.join(timeout=30)
     for thread in threads:
         thread.join(timeout=60)
+    assert queued >= 2  # both saves waited for the first record's lock
     assert sorted(map(str, outcomes.values())) == sorted(["saved", str([services.STALE])])
     assert Relation.objects.count() == 1
 
@@ -760,7 +788,7 @@ def test_seeded_records_carry_links_and_one_relation(monkeypatch):
 # ------------------------------------------------------------------------------ kept typing
 
 
-def test_the_new_forms_keep_typing_under_their_keys_with_the_revision_they_show(
+def test_the_new_forms_are_marked_with_their_keys_and_the_revision_they_show(
     client, owned, second, agent
 ):
     from accounts import kept
@@ -804,3 +832,120 @@ def test_a_removal_typed_before_the_link_was_removed_comes_back_refused(owned, a
     saved = browser.post(address, {"expected_revision": data["v"], "reason": "Typed before"})
     assert saved.status_code == 200
     assert fresh(row).removal_reason == "Wrong order"
+
+
+# ------------------------------------------------------------------------------ review round 1
+
+
+def test_an_upper_case_https_scheme_is_stored_in_lower_case_everywhere(
+    owned, agent, plain_ticket, lis, admin
+):
+    """Review round 1, M2, and its neighbours: a quality record's link, a ticket's link, a link's
+    correction and a system's base address."""
+    row = link(agent, owned, identifier="ARCH-SYN-45", url="HTTPS://lis.example.invalid/a/45")
+    assert row.link.url == "https://lis.example.invalid/a/45"
+    attachment, _ = link_services.add_link(
+        actor=agent,
+        request_id=plain_ticket.pk,
+        system=lis,
+        record_type="report",
+        identifier="RPT-SYN-46",
+        url="Https://lis.example.invalid/r/46",
+    )
+    assert attachment.link.url == "https://lis.example.invalid/r/46"
+    corrected = link_services.update_link(
+        actor=agent,
+        link_id=attachment.link_id,
+        expected_revision=attachment.link.revision,
+        display_label="Report 46",
+        url="HTTPS://lis.example.invalid/r/46b",
+        reason="Archived address",
+    )
+    assert corrected.url == "https://lis.example.invalid/r/46b"
+    system = link_services.create_system(
+        actor=admin,
+        key="syn-billing",
+        name="Synthetic billing",
+        base_url="HTTPS://b.example.invalid/",
+    )
+    assert system.base_url == "https://b.example.invalid/"
+
+
+def test_a_carried_link_keeps_its_record_type_in_the_database(owned, agent, plain_ticket, lis):
+    """Review round 1, M3: a link a nonconformance carries, now or once, cannot change its record
+    type or become person-level; a link only tickets carry is not affected by this rule."""
+    carried = link(agent, owned)
+    for values in ({"record_type": "sample"}, {"record_type": "patient", "is_person": True}):
+        with pytest.raises(DatabaseError), transaction.atomic():
+            ExternalRecordLink.objects.filter(pk=carried.link_id).update(**values)
+    nc = fresh(owned)
+    services.unlink_record(
+        actor=agent, nc=nc, expected_revision=nc.revision, external_link=carried, reason="Wrong"
+    )
+    with pytest.raises(DatabaseError), transaction.atomic():
+        ExternalRecordLink.objects.filter(pk=carried.link_id).update(record_type="sample")
+    ExternalRecordLink.objects.filter(pk=carried.link_id).update(display_label="Still editable")
+    ticket_only, _ = link_services.add_link(
+        actor=agent, request_id=plain_ticket.pk, system=lis, record_type="order", identifier="T-1"
+    )
+    ExternalRecordLink.objects.filter(pk=ticket_only.link_id).update(record_type="sample")
+    assert fresh(ticket_only.link).record_type == "sample"
+
+
+def test_an_existing_link_is_reused_whatever_label_or_address_is_typed(
+    owned, agent, plain_ticket, lis
+):
+    """Review round 1, M4: reusing a link checks neither the typed label nor the address, which
+    are not used."""
+    long_identifier = "ORD-" + "7" * 196
+    attachment, _ = link_services.add_link(
+        actor=agent,
+        request_id=plain_ticket.pk,
+        system=lis,
+        record_type="order",
+        identifier=long_identifier,
+        display_label="Short ticket label",
+    )
+    row = link(
+        agent,
+        owned,
+        identifier=long_identifier,
+        display_label="X" * 200,
+        url="https://elsewhere.example.invalid/x",
+    )
+    assert row.link_id == attachment.link_id
+    assert fresh(row.link).display_label == "Short ticket label" and fresh(row.link).url == ""
+
+
+def test_a_new_long_identifier_gets_a_shortened_default_label(owned, agent):
+    """Review round 1, M4: an empty label defaults to the identifier, shortened to 120 characters
+    when longer; a typed label over 120 characters is still refused."""
+    identifier = "LOT-" + "9" * 196
+    row = link(agent, owned, identifier=identifier)
+    assert row.link.identifier == identifier
+    assert row.link.display_label == identifier[:119] + "…" and len(row.link.display_label) == 120
+    with pytest.raises(ValidationError) as refused:
+        link(agent, owned, identifier="LOT-SYN-2", display_label="Y" * 121)
+    assert "display_label" in refused.value.message_dict
+
+
+def test_a_stale_relation_form_says_stale_before_what_was_chosen(owned, second, agent, lead):
+    """Review round 1, L1, and its neighbours in the service: a page drawn before a change is
+    refused as stale whatever was chosen (the record itself, a wrong direction, a pair already
+    linked)."""
+    drawn = fresh(owned)
+    relate(lead, owned, second)
+    for other, relation in (
+        (owned, "related"),
+        (second, services.RECURRENCE_OF),
+        (second, "related"),
+    ):
+        with pytest.raises(ValidationError) as refused:
+            services.add_relation(
+                actor=agent,
+                nc=drawn,
+                expected_revision=drawn.revision,
+                other=other,
+                relation=relation,
+            )
+        assert refused.value.messages == [services.STALE]

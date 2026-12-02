@@ -97,15 +97,13 @@ def external_links(nc, include_removed=False):
     return links.select_related("link", "link__system", "added_by").order_by("added_at", "pk")
 
 
-def related_records(nc, include_removed=False, pk=None):
+def related_records(nc, include_removed=False):
     """The record's links to other nonconformances, oldest first, current ones only unless
     `include_removed`, each with `other` (the other record) and `direction`: "related",
     "recurrence_of" (this record is a recurrence of the other) or "recurred_in" (the other is a
     recurrence of this one). The caller has read the record through staff_nonconformances."""
     record = getattr(nc, "pk", nc)
     rows = Relation.objects.filter(Q(earlier_id=record) | Q(later_id=record))
-    if pk is not None:
-        rows = rows.filter(pk=pk)
     if not include_removed:
         rows = rows.filter(removed_at__isnull=True)
     rows = list(
@@ -121,11 +119,29 @@ def related_records(nc, include_removed=False, pk=None):
     return rows
 
 
-def related_record(nc, relation_pk):
-    """One of the record's links to another nonconformance, current or removed, as
-    related_records shapes it, or None."""
-    rows = [row for row in related_records(nc, include_removed=True, pk=relation_pk)]
-    return rows[0] if rows else None
+def related_record(user, nc_pk, relation_pk):
+    """(record, relation): one of record `nc_pk`'s links to another nonconformance, current or
+    removed, shaped as related_records shapes it, read in one statement with both records, so a
+    form's revision and the link it names come from the same moment; or (None, None). Staff only;
+    404 while the module is off."""
+    records = staff_nonconformances(user)
+    row = (
+        Relation.objects.filter(pk=relation_pk)
+        .filter(Q(earlier_id=nc_pk) | Q(later_id=nc_pk))
+        .filter(Q(earlier__in=records) & Q(later__in=records))
+        .select_related("earlier", "later", "earlier__owner", "later__owner", "added_by")
+        .first()
+    )
+    if row is None:
+        return None, None
+    this_is_later = row.later_id == nc_pk
+    record = row.later if this_is_later else row.earlier
+    row.other = row.earlier if this_is_later else row.later
+    if row.kind == "related":
+        row.direction = "related"
+    else:
+        row.direction = "recurrence_of" if this_is_later else "recurred_in"
+    return record, row
 
 
 def matching(records, term):

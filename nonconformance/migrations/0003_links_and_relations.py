@@ -7,9 +7,10 @@ from django.db import migrations, models
 # A nonconformance's linked records and its links to other nonconformances are history: never
 # deleted, never changed, except that each may be removed once (the three removal columns, set
 # together). A linked record is never person-level (patient, research participant, donor): quality
-# records refuse them (docs/roadmap.md, open decision 5), here as well as in the service. A link's
-# person-level flag never changes after it is created (links.ExternalRecordLink.is_person is not
-# editable). reset_demo empties these tables with TRUNCATE, which row triggers do not see.
+# records refuse them (docs/roadmap.md, open decision 5), here as well as in the service, and a
+# link a nonconformance carries (now or once) never changes its record type or person-level flag,
+# so it cannot become person-level later (the application never changes either: a link's natural
+# key is fixed). reset_demo empties these tables with TRUNCATE, which row triggers do not see.
 SQL = """
 CREATE FUNCTION nonconformance_external_link_guard() RETURNS trigger AS $$
 BEGIN
@@ -58,6 +59,21 @@ $$ LANGUAGE plpgsql;
 CREATE TRIGGER nonconformance_relation_history
 BEFORE UPDATE OR DELETE ON nonconformance_relation
 FOR EACH ROW EXECUTE FUNCTION nonconformance_relation_guard();
+
+CREATE FUNCTION nonconformance_carried_link_guard() RETURNS trigger AS $$
+BEGIN
+  IF (NEW.record_type, NEW.is_person) IS DISTINCT FROM (OLD.record_type, OLD.is_person)
+     AND EXISTS (SELECT 1 FROM nonconformance_externallink WHERE link_id = OLD.id)
+  THEN
+    RAISE EXCEPTION 'A link a nonconformance carries keeps its record type';
+  END IF;
+  RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE TRIGGER nonconformance_carried_link_type
+BEFORE UPDATE ON links_externalrecordlink
+FOR EACH ROW EXECUTE FUNCTION nonconformance_carried_link_guard();
 """
 
 # Reversing it would drop the tables and the links in them: refused while any exists.
@@ -70,6 +86,8 @@ BEGIN
   END IF;
 END
 $$;
+DROP TRIGGER nonconformance_carried_link_type ON links_externalrecordlink;
+DROP FUNCTION nonconformance_carried_link_guard();
 DROP TRIGGER nonconformance_relation_history ON nonconformance_relation;
 DROP FUNCTION nonconformance_relation_guard();
 DROP TRIGGER nonconformance_external_link_history ON nonconformance_externallink;

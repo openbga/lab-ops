@@ -118,11 +118,14 @@ def test_no_person_level_record_type_is_offered(page: Page, demo: Lab):
     open_record(page, nc)
     dialog = open_dialog(page, "Link a record")
     options = dialog.locator("select[name=record_type] option")
+    expect(options.filter(has_text="Order")).to_have_count(1)  # the form has loaded in the dialog
     labels = [text.strip() for text in options.all_text_contents()]
     assert "Order" in labels
     assert not [t for t in labels if re.search("patient|participant|donor", t, re.I)], labels
     assert dialog.locator("option[value=patient]").count() == 0
-    expect(dialog).to_contain_text("Patients, research participants and donors are never linked")
+    expect(dialog).to_contain_text(
+        "Patients, research participants and donors cannot be linked here."
+    )
 
 
 def test_the_owner_links_nonconformances_in_both_directions(page: Page, demo: Lab):
@@ -130,12 +133,12 @@ def test_the_owner_links_nonconformances_in_both_directions(page: Page, demo: La
     sign_in(page, "demo_technical", demo.password)
     open_record(page, first)
 
-    # The wrong direction (the other was raised after this record) is refused and keeps the input.
+    # The wrong direction (the other has a higher number) is refused and keeps the input.
     dialog = open_dialog(page, "Link a nonconformance")
     field(dialog, "Nonconformance number").fill(second.number)
     dialog.get_by_label("This nonconformance is a recurrence of it", exact=True).check()
     dialog.get_by_role("button", name="Link nonconformance", exact=True).click()
-    expect(dialog).to_contain_text("was raised after this nonconformance")
+    expect(dialog).to_contain_text("has a higher number than this nonconformance")
     expect(field(dialog, "Nonconformance number")).to_have_value(second.number)
     expect(
         dialog.get_by_label("This nonconformance is a recurrence of it", exact=True)

@@ -41,7 +41,7 @@ is the record type, and its key is shown only through Reveal on a request.
           <th scope="row"><a class="vr-row-link" href="{{ attachment.target_url }}">{% if attachment.request_id %}{{ attachment.request.number }}{% else %}{{ attachment.client.name }}{% endif %}</a></th>
           <td>{{ attachment.get_role_display }}</td>
           <td class="vr-nowrap"><time datetime="{{ attachment.added_at|date:'c' }}">{{ attachment.added_at|date:"Y-m-d H:i" }}</time></td>
-          <td>{% if attachment.removed_at %}{% status label="Removed" tone="neutral" plain=True %} <span class="vr-muted small">{{ attachment.removal_reason }}</span>{% else %}{% status label="Current" tone="success" plain=True %}{% endif %}</td>
+          <td class="vr-wrap">{% if attachment.removed_at %}{% status label="Removed" tone="neutral" plain=True %} <span class="vr-muted small">{{ attachment.removal_reason }}</span>{% else %}{% status label="Current" tone="success" plain=True %}{% endif %}</td>
         </tr>
         {% endfor %}
       </tbody>
@@ -58,7 +58,7 @@ is the record type, and its key is shown only through Reveal on a request.
         <th scope="row" class="vr-wrap"><a class="vr-row-link vr-id" href="{% url 'nonconformance:detail' row.nonconformance_id %}">{{ row.nonconformance.number }}</a><br><span class="small">{{ row.nonconformance.title }}</span></th>
         <td>{{ row.get_role_display }}</td>
         <td class="vr-nowrap"><time datetime="{{ row.added_at|date:'c' }}">{{ row.added_at|date:"Y-m-d H:i" }}</time></td>
-        <td>{% if row.removed_at %}{% status label="Removed" tone="neutral" plain=True %} <span class="vr-muted small">{{ row.removal_reason }}</span>{% else %}{% status label="Current" tone="success" plain=True %}{% endif %}</td>
+        <td class="vr-wrap">{% if row.removed_at %}{% status label="Removed" tone="neutral" plain=True %} <span class="vr-muted small">{{ row.removal_reason }}</span>{% else %}{% status label="Current" tone="success" plain=True %}{% endif %}</td>
       </tr>
       {% endfor %}
     </tbody>

@@ -329,8 +329,8 @@ class RelationForm(RevisionForm):
         label="How they are linked",
         choices=RELATION_CHOICES,
         widget=forms.RadioSelect,
-        help_text="A recurrence is the same problem happening again: the later record, with the "
-        "higher number, is the recurrence of the earlier one.",
+        help_text="A recurrence is the same problem happening again: of the two, the record with "
+        "the higher number is the recurrence of the one with the lower number.",
     )
 
 

@@ -1261,8 +1261,10 @@ link's identifier exactly, ignoring case (`nonconformance.selectors.matching`), 
 lists the rows that carry it while the module is on for the reader (`selectors.carrying`). The
 triggers `nonconformance_external_link_history` and `nonconformance_relation_history`
 (nonconformance migration 0003) refuse deleting a row and any update but its one removal, and the
-first also refuses inserting a row whose link is person-level; reversing the migration is refused
-while either table holds a row.
+first also refuses inserting a row whose link is person-level; its third trigger,
+`nonconformance_carried_link_type` on `links_externalrecordlink`, refuses changing the record type
+or the person-level flag of a link a nonconformance carries or once carried. Reversing the
+migration is refused while either table holds a row.
 
 The directory import validates CSV rows and presents their proposed changes. On confirmation it
 checks the preview against current records and applies the file atomically with audit history.

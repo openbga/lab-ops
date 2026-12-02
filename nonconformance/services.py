@@ -871,21 +871,24 @@ def add_relation(*, actor, nc, expected_revision, other, relation):
     refused as changed since."""
     if relation not in RELATIONS:
         raise ValidationError({"relation": "Choose how they are linked."})
+    # Who asks and the page's revision first (_work_pair), then what was chosen.
+    nc, other, actor = _work_pair(actor, nc, other.pk, expected_revision)
     if other.pk == nc.pk:
         raise ValidationError({"other": NOT_ITSELF})
-    nc, other, actor = _work_pair(actor, nc, other.pk, expected_revision)
     if relation == RECURRENCE_OF and other.pk > nc.pk:
         raise ValidationError(
             {
-                "relation": f"{other.number} was raised after this nonconformance, so this one "
-                "is not a recurrence of it."
+                "relation": f"{other.number} has a higher number than this nonconformance, so "
+                "this one is not a recurrence of it: the recurrence is the one with the higher "
+                "number."
             }
         )
     if relation == RECURRED_IN and other.pk < nc.pk:
         raise ValidationError(
             {
-                "relation": f"{other.number} was raised before this nonconformance, so it is not "
-                "a recurrence of this one."
+                "relation": f"{other.number} has a lower number than this nonconformance, so it "
+                "is not a recurrence of this one: the recurrence is the one with the higher "
+                "number."
             }
         )
     earlier, later = (nc, other) if nc.pk < other.pk else (other, nc)

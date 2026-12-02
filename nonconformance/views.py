@@ -23,7 +23,7 @@ from functools import wraps
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
-from django.core.exceptions import PermissionDenied, ValidationError
+from django.core.exceptions import NON_FIELD_ERRORS, PermissionDenied, ValidationError
 from django.db import connection, transaction
 from django.db.models import Case, Count, IntegerField, Q, Value, When
 from django.http import Http404
@@ -1534,7 +1534,14 @@ def relation_add(request, pk):
             selectors.staff_nonconformances(user).filter(number=number).first() if number else None
         )
         if other is None:
-            raise ValidationError({"other": NO_RECORD})
+            # Drawn from an earlier reading, it says so too: correcting the number alone cannot
+            # make it saveable.
+            stale = (
+                {NON_FIELD_ERRORS: [services.STALE]}
+                if _posted_earlier(request, nc.revision)
+                else {}
+            )
+            raise ValidationError({"other": NO_RECORD, **stale})
         services.add_relation(
             actor=user,
             nc=nc,
@@ -1565,8 +1572,10 @@ def relation_remove(request, pk, relation_pk):
     user = request.user
     key = _key(pk, "relation", relation_pk, "remove")
     taken = _take(request, key)
-    nc = _record_or_404(user, pk)
-    relation = selectors.related_record(nc, relation_pk)
+    # The link and its record in one statement: the form's revision and the link it names come
+    # from the same moment. A link removed since a form was drawn is still found for that form's
+    # POST, so its reason is kept with a message.
+    nc, relation = selectors.related_record(user, pk, relation_pk)
     if relation is None:
         raise Http404("No such linked nonconformance.")
     drawn_before = _posted_earlier(request, nc.revision) or _typed_earlier(taken, nc.revision)

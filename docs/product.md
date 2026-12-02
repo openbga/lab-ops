@@ -167,8 +167,8 @@ one while the record is open, choosing among the active external systems, and re
 reason. Linking a record that already has a link reuses that link with its label and address.
 Patient, research participant and donor types are not offered, and the application and the
 database refuse them. A record can also be linked to another nonconformance by its number: as
-related, or as a recurrence, where the later record, with the higher number, is the recurrence
-of the earlier one. Two records have at most one current link, which both list. The owner or a
+related, or as a recurrence, where the record with the higher number is the recurrence of the
+one with the lower number (numbers, not the dates shown as raised, decide). Two records have at most one current link, which both list. The owner or a
 supervisor of an open record adds one from its page, and the other record may be closed; either
 record's page can remove it with a reason while that record is open. Every staff role reads both
 kinds of link. Each addition or removal is a change to the record, and a link between two

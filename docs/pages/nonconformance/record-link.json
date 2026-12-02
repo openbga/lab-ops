@@ -68,7 +68,7 @@
         },
         {
           "label": "Label",
-          "description": "Optional, up to 120 characters. What staff see; left empty, the identifier. A link that already exists keeps its label. The label is not checked: never type a person's name in it."
+          "description": "Optional, up to 120 characters. What staff see; left empty, the identifier, shortened to 120 characters when it is longer. A link that already exists keeps its label. The label is not checked: never type a person's name in it."
         },
         {
           "label": "Address",

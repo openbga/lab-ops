@@ -129,9 +129,9 @@ under Linked records select **Link a record**, choose the system and record type
 identifier as that system writes it, mark it **Reviewed, not affected** or **Reviewed, affected**
 and select **Link record**. Link the record where the problem happened as **Involved**, and a
 corrected or replacement report as **Corrected or replacement**. Never link a patient, participant
-or donor: those types are not offered. When the same problem happened before, open the later
-record, select **Link a nonconformance** under Related nonconformances, type the earlier record's
-number and choose **This nonconformance is a recurrence of it**; choose **Related** for records
+or donor: those types are not offered. When the same problem happened before, open the record
+with the higher number, select **Link a nonconformance** under Related nonconformances, type the
+other record's number and choose **This nonconformance is a recurrence of it**; choose **Related** for records
 that are connected in another way. Both records list the link. A link added by mistake is removed
 with **Remove** and a reason; the history keeps it.
 
