@@ -1,0 +1,97 @@
+{
+  "id": "nonconformance-capa-action-remove",
+  "routes": [
+    "nonconformance:capa-action-remove"
+  ],
+  "title": "Remove CAPA action",
+  "purpose": "Take an action that is waiting for approval or open out of a CAPA's plan, with a reason.",
+  "summary": "Take an action out of a CAPA's plan, with a reason. It stays listed as removed. The CAPA's owner or a supervisor does this while the plan can change.",
+  "tasks": [
+    {
+      "title": "Remove an action",
+      "steps": [
+        "Open the action's [[Actions]] menu and select [[Remove action]].",
+        "Explain why in [[Reason]] and select [[Remove action]]."
+      ]
+    },
+    {
+      "title": "Replace an action",
+      "steps": [
+        "Remove it, then select [[Add action]] for the new one. Send the plan for approval when it is ready."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "A removed action is never deleted. It stays in the plan, struck through, with who removed it, when and why.",
+    "Removing an action of an approved plan changes the plan: it needs a new approval, which lists the removal when the last approved revision held the action.",
+    "Only an action waiting for approval or open can be removed. A done action stays as it is.",
+    "The plan needs at least one action that is not removed before it can be sent for approval."
+  ],
+  "sections": [
+    {
+      "title": "Access",
+      "paragraphs": [
+        "Opens from Remove action in an action's Actions menu on the CAPA, as a dialog or a full page. Only the CAPA's owner or a supervisor (the admin role included) may open it; anyone else is refused. It is offered while the CAPA is Open, Investigating or Implementing, for an action waiting for approval or open. Otherwise opening it returns to the CAPA with the reason: This CAPA is closed. A supervisor can reopen it.; The plan is waiting for approval. Return it for changes first.; Move it back to Implementing to change the plan.; or This action no longer changes. While the optional nonconformance module is off it answers Not found."
+      ]
+    },
+    {
+      "title": "Fields and actions",
+      "items": [
+        {
+          "label": "Form note",
+          "description": "The form says: The action stays listed as removed, with your reason. For an action covered by an approved revision it adds: Removing an approved action changes the plan: the next approval lists it."
+        },
+        {
+          "label": "Action, Kind, Person, Due, What will show it is done",
+          "description": "The action being removed, as it reads now."
+        },
+        {
+          "label": "Reason",
+          "description": "Required, up to 4,000 characters. Shown beside the removed action in the plan and kept with the change in the history."
+        },
+        {
+          "label": "Remove action",
+          "description": "Marks the action Removed, returns to the CAPA and confirms Action removed from the plan. The plan lists it struck through with Removed, the date, who removed it and why. The history records Action removed from the plan with the reason and the status before and after."
+        },
+        {
+          "label": "Cancel",
+          "description": "Returns to the CAPA without removing anything."
+        }
+      ]
+    },
+    {
+      "title": "Rules",
+      "items": [
+        {
+          "label": "The next approval",
+          "description": "An action that the last approved revision held, removed since, is listed struck through on the next Approve plan form and in what that approval signs, as removed since the last approval. An action removed before the first approval, or added and removed between two approvals, is not listed there. Removing marks the plan changed, so the CAPA cannot move to Effectiveness check until the plan is approved again."
+        },
+        {
+          "label": "Only an action waiting for approval or open is removed.",
+          "description": "The action was done or removed meanwhile."
+        },
+        {
+          "label": "Stale form",
+          "description": "This CAPA changed after you opened it. Reload it and review the latest details. Your reason is kept on the form."
+        },
+        {
+          "label": "Signed out by a time limit",
+          "description": "When a time limit signs you out, what you typed here is kept for 24 hours, for you in that browser only, and comes back on this page when you sign in again there (a form open in a dialog opens again on its own page). It keeps the version of the CAPA you typed against: if the CAPA changed since, the page says This record changed after you typed it, and saving is refused with your typing on the form. Copy what you need, then select Discard on the notice, or after a refused save go back to the CAPA, to see it as it stands."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "nonconformance/urls.py",
+    "nonconformance/capa_views.py",
+    "nonconformance/capa_forms.py",
+    "nonconformance/capa_services.py",
+    "nonconformance/models.py",
+    "nonconformance/templates/nonconformance/capa_form.html",
+    "nonconformance/templates/nonconformance/capa_detail.html",
+    "nonconformance/templates/nonconformance/capa_approve.html",
+    "nonconformance/tests/test_capa_services.py",
+    "accounts/kept.py",
+    "templates/includes/kept_notice.html"
+  ]
+}

@@ -1,0 +1,114 @@
+{
+  "id": "nonconformance-capa-close",
+  "routes": [
+    "nonconformance:capa-close"
+  ],
+  "title": "Close CAPA",
+  "purpose": "Close a CAPA once it is in Effectiveness check with an approved plan whose actions are all done or removed and a check that found it effective.",
+  "summary": "Close a CAPA once its approved plan is done and a check found it effective. Only a supervisor who is not the CAPA's owner can close it.",
+  "tasks": [
+    {
+      "title": "Close the CAPA",
+      "steps": [
+        "On the CAPA select [[Close CAPA]].",
+        "Explain why it can close in [[Closing note]] and select [[Close CAPA]]."
+      ]
+    },
+    {
+      "title": "Find out why it cannot close yet",
+      "steps": [
+        "Read [[Not ready to close]] in the Closing section of the CAPA. It names the next thing to do."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Closing needs Effectiveness check, an approved plan with every action done or removed and no change waiting for approval, and an Effective check.",
+    "The owner cannot close their own CAPA, even as a supervisor. Another supervisor closes it.",
+    "The form shows what you close: the approved revision and the effectiveness check.",
+    "Closing a CAPA does not close its nonconformances. Each closes on its own page.",
+    "A closed CAPA does not change. A supervisor can reopen it with a reason."
+  ],
+  "sections": [
+    {
+      "title": "Access",
+      "paragraphs": [
+        "Only a supervisor (the admin role included) may open this form; anyone else is refused (A supervisor closes a CAPA.). It opens from Close CAPA at the top of the CAPA, as a dialog or a full page, only when the CAPA can close; otherwise opening it returns to the CAPA with the reason (see Conditions). While the optional nonconformance module is off it answers Not found."
+      ]
+    },
+    {
+      "title": "Fields and actions",
+      "items": [
+        {
+          "label": "Plan, Effectiveness check, What was checked",
+          "description": "Shown after the note You close the CAPA as it stands below, as the CAPA stood when this form was opened: the approved revision of the plan, the effectiveness result with who recorded it, and what was checked."
+        },
+        {
+          "label": "Closing note",
+          "description": "Required, up to 4,000 characters. Why the CAPA can close. Shown in the CAPA's Closing section."
+        },
+        {
+          "label": "Close CAPA",
+          "description": "Closes the CAPA, records you and the time, and confirms CAPA closed. The history records Closed with the status before and after."
+        },
+        {
+          "label": "Cancel",
+          "description": "Returns to the CAPA without changing anything."
+        }
+      ]
+    },
+    {
+      "title": "Conditions",
+      "paragraphs": [
+        "Every condition is checked again when you save, in this order. The first one not met is the reason shown. The database also refuses a CAPA closed by its owner."
+      ],
+      "items": [
+        {
+          "label": "This CAPA is closed. A supervisor can reopen it.",
+          "description": "It is already closed."
+        },
+        {
+          "label": "Choose its owner first.",
+          "description": "The CAPA has no owner yet."
+        },
+        {
+          "label": "You own this CAPA, so another supervisor closes it.",
+          "description": "The owner never closes their own CAPA."
+        },
+        {
+          "label": "Move it to Effectiveness check first.",
+          "description": "Its status must be Effectiveness check, which it reaches only from Implementing, after a plan was approved."
+        },
+        {
+          "label": "Its plan has actions that are not finished or not approved.",
+          "description": "Every action must be done or removed, and no action added, changed or removed since the last approval may wait for approval."
+        },
+        {
+          "label": "Record an effectiveness check that found it effective first.",
+          "description": "The effectiveness result must be Effective."
+        },
+        {
+          "label": "Stale form",
+          "description": "This CAPA changed after you opened it. Reload it and review the latest details. Your note is kept on the form."
+        },
+        {
+          "label": "Signed out by a time limit",
+          "description": "When a time limit signs you out, what you typed here is kept for 24 hours, for you in that browser only, and comes back on this page when you sign in again there (a form open in a dialog opens again on its own page). It keeps the version of the CAPA you typed against: if the CAPA changed since, the page says This record changed after you typed it, and saving is refused with your typing on the form. Copy what you need, then select Discard on the notice, or after a refused save go back to the CAPA, to see it as it stands. It comes back even where the form is no longer offered, for example after the CAPA was closed."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "nonconformance/urls.py",
+    "nonconformance/capa_views.py",
+    "nonconformance/capa_forms.py",
+    "nonconformance/capa_services.py",
+    "nonconformance/models.py",
+    "nonconformance/migrations/0004_capa.py",
+    "nonconformance/templates/nonconformance/capa_form.html",
+    "nonconformance/templates/nonconformance/capa_detail.html",
+    "nonconformance/tests/test_capa_pages.py",
+    "nonconformance/tests/test_capa_services.py",
+    "accounts/kept.py",
+    "templates/includes/kept_notice.html"
+  ]
+}

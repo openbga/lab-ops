@@ -1,0 +1,88 @@
+{
+  "id": "nonconformance-capa-return",
+  "routes": [
+    "nonconformance:capa-return"
+  ],
+  "title": "Return CAPA plan for changes",
+  "purpose": "Send a CAPA's plan that is waiting for approval back for changes, with a reason.",
+  "summary": "Send a plan that is waiting for approval back for changes, with a reason. The CAPA's owner or a supervisor does this.",
+  "tasks": [
+    {
+      "title": "Return the plan",
+      "steps": [
+        "On the CAPA open [[More]] and select [[Return plan for changes]].",
+        "Explain what should change in [[Reason]] and select [[Return plan]]."
+      ]
+    },
+    {
+      "title": "Send it again",
+      "steps": [
+        "Change the plan on the CAPA, then select [[Send plan for approval]]."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "The CAPA goes back to Investigating, or to Implementing when an earlier revision of the plan was approved.",
+    "Nothing is signed, and every action keeps its status.",
+    "The owner can take back a plan they sent. A supervisor returns it instead of approving it.",
+    "The reason is kept in the CAPA's history."
+  ],
+  "sections": [
+    {
+      "title": "Access",
+      "paragraphs": [
+        "Opens from Return plan for changes under More at the top of the CAPA, as a dialog or a full page. Only the CAPA's owner or a supervisor (the admin role included) may open it; anyone else is refused. It is offered only while the plan waits for approval; otherwise opening it returns to the CAPA with This CAPA is closed. A supervisor can reopen it. or The plan is not waiting for approval. While the optional nonconformance module is off it answers Not found."
+      ]
+    },
+    {
+      "title": "Fields and actions",
+      "items": [
+        {
+          "label": "Form note",
+          "description": "The form says where the CAPA goes: The CAPA goes back to Investigating (or Implementing, when an earlier revision is approved) and its plan can change again."
+        },
+        {
+          "label": "Reason",
+          "description": "Required, up to 4,000 characters. Kept with the change in the history."
+        },
+        {
+          "label": "Return plan",
+          "description": "Moves the CAPA back, returns to it and confirms Plan returned for changes. The history records Plan returned for changes with the status before and after and the reason."
+        },
+        {
+          "label": "Cancel",
+          "description": "Returns to the CAPA without changing anything."
+        }
+      ]
+    },
+    {
+      "title": "Rules",
+      "items": [
+        {
+          "label": "The plan is not waiting for approval.",
+          "description": "It was approved or returned meanwhile."
+        },
+        {
+          "label": "Stale form",
+          "description": "This CAPA changed after you opened it. Reload it and review the latest details. Your reason is kept on the form. An approval form someone opened before your return is refused as stale too."
+        },
+        {
+          "label": "Signed out by a time limit",
+          "description": "When a time limit signs you out, what you typed here is kept for 24 hours, for you in that browser only, and comes back on this page when you sign in again there. It keeps the version of the CAPA you typed against: if the CAPA changed since, saving is refused with your typing on the form."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "nonconformance/urls.py",
+    "nonconformance/capa_views.py",
+    "nonconformance/capa_forms.py",
+    "nonconformance/capa_services.py",
+    "nonconformance/models.py",
+    "nonconformance/templates/nonconformance/capa_form.html",
+    "nonconformance/templates/nonconformance/capa_detail.html",
+    "nonconformance/tests/test_capa_pages.py",
+    "nonconformance/tests/test_capa_services.py",
+    "accounts/kept.py"
+  ]
+}

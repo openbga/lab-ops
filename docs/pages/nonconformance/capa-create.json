@@ -1,0 +1,95 @@
+{
+  "id": "nonconformance-capa-create",
+  "routes": [
+    "nonconformance:capa-create"
+  ],
+  "title": "New CAPA",
+  "purpose": "Open a corrective and preventive action record (CAPA) for a problem, a complaint, a trend or a problem that has not happened yet.",
+  "summary": "Open a CAPA for a problem, a complaint, a trend or a problem that has not happened yet. Only a supervisor can open one here; a supervisor can also choose its owner.",
+  "tasks": [
+    {
+      "title": "Open a CAPA",
+      "steps": [
+        "Enter a [[Title]] and describe the problem in [[Problem statement]].",
+        "Choose what it is [[Opened for]] and, if you know it, the [[Owner]].",
+        "Select [[Open CAPA]]. Then link the nonconformances it answers on its page."
+      ]
+    },
+    {
+      "title": "Start a CAPA for one nonconformance instead",
+      "steps": [
+        "On the nonconformance's page select [[Start a CAPA]] under CAPA. That links the two and records that the nonconformance needs a CAPA."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Refer to an order, sample or ticket number. Do not enter patient names or identifiers: every staff role reads every CAPA.",
+    "A CAPA is linked to nonconformances, never to a ticket. For a complaint, link the nonconformance opened from that complaint.",
+    "A CAPA without an owner is worked only by supervisors until a supervisor chooses its owner.",
+    "The CAPA starts in Open and gets a number such as CAPA-000012."
+  ],
+  "sections": [
+    {
+      "title": "Access",
+      "paragraphs": [
+        "Only a supervisor (the admin role included) opens this form, from New CAPA on the CAPAs and CAPA actions lists, as a dialog or a full page. Anyone else is refused, both when opening the form and when saving it (A supervisor opens a CAPA.): a supervisor whose role is removed after the form opened cannot save it. While the optional nonconformance module is off it answers Not found."
+      ]
+    },
+    {
+      "title": "Fields and actions",
+      "paragraphs": [
+        "A No patient data notice heads the form: Refer to an order, sample or ticket number. Do not enter patient names or identifiers. The fields sit under The problem. Leading and trailing spaces are removed from text."
+      ],
+      "items": [
+        {
+          "label": "Title",
+          "description": "Required, up to 160 characters. Shown in the lists and the CAPA's heading."
+        },
+        {
+          "label": "Problem statement",
+          "description": "Required, up to 4,000 characters. What the problem is, or for a preventive action the problem that could happen: what, where, since when and how it was found."
+        },
+        {
+          "label": "Opened for",
+          "description": "Required: Nonconformance, Complaint, Trend, Preventive: a problem that has not happened, or Other. It records why the CAPA was opened and links nothing: the nonconformances it answers are linked on its page, whatever it is opened for. A CAPA is never linked to a ticket; for a complaint, link the nonconformance opened from that complaint (the desk opens one nonconformance per complaint)."
+        },
+        {
+          "label": "Owner",
+          "description": "Optional. The person who works the CAPA with the supervisors; No owner yet leaves it to be chosen later on the CAPA. It must be an active staff account with a staff role, otherwise: Choose an active staff member as the owner."
+        },
+        {
+          "label": "Open CAPA",
+          "description": "Creates the CAPA in status Open, numbered CAPA- and six digits, with you as the person who opened it, confirms CAPA CAPA-000012 opened. and opens it. Its history records Opened."
+        },
+        {
+          "label": "Cancel",
+          "description": "Returns to the CAPAs list without opening anything."
+        }
+      ]
+    },
+    {
+      "title": "Rules",
+      "items": [
+        {
+          "label": "Signed out by a time limit",
+          "description": "When a time limit signs you out, what you typed here is kept for 24 hours, for you in that browser only, and comes back on this page when you sign in again there (a form open in a dialog opens again on its own page). A person chosen in Owner comes back only while their account is still an active staff account."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "nonconformance/urls.py",
+    "nonconformance/capa_views.py",
+    "nonconformance/capa_forms.py",
+    "nonconformance/capa_services.py",
+    "nonconformance/models.py",
+    "nonconformance/services.py",
+    "nonconformance/templates/nonconformance/capa_open.html",
+    "nonconformance/templates/nonconformance/capa_list.html",
+    "nonconformance/tests/test_capa_pages.py",
+    "core/forms.py",
+    "core/form_surfaces.py",
+    "accounts/kept.py",
+    "templates/includes/kept_notice.html"
+  ]
+}

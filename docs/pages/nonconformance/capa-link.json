@@ -1,0 +1,104 @@
+{
+  "id": "nonconformance-capa-link",
+  "routes": [
+    "nonconformance:capa-link"
+  ],
+  "title": "Link a nonconformance to a CAPA",
+  "purpose": "Link a nonconformance that a CAPA answers, by the nonconformance's number.",
+  "summary": "Link a nonconformance this CAPA answers, by its number. The CAPA's owner or a supervisor does this while the CAPA is open; an open nonconformance also needs its own owner or a supervisor.",
+  "tasks": [
+    {
+      "title": "Link a nonconformance",
+      "steps": [
+        "On the CAPA select [[Link a nonconformance]] under Nonconformances.",
+        "Type the [[Nonconformance number]], such as NC-000123, and select [[Link nonconformance]]."
+      ]
+    },
+    {
+      "title": "Link the earlier records of a trend",
+      "steps": [
+        "Link each one by its number, one at a time. Closed nonconformances are listed and stay unchanged."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "An open nonconformance linked here records that a CAPA is needed, so linking it also takes its owner or a supervisor. A closed one keeps its decision.",
+    "Both records list the link and both histories record it. Forms opened on either before are refused as stale.",
+    "A nonconformance is linked to a CAPA once. A removed link can be made again.",
+    "You can type the number as NC-000123, nc-123 or just 123."
+  ],
+  "sections": [
+    {
+      "title": "Access",
+      "paragraphs": [
+        "Opens from Link a nonconformance under Nonconformances on the CAPA, as a dialog or a full page. Only the CAPA's owner or a supervisor (the admin role included) may open it; anyone else is refused. An open nonconformance is linked only by someone who also works it: its owner or a supervisor. A closed one is linked by whoever works the CAPA. On a closed CAPA the form is not offered, and opening it returns to the CAPA with This CAPA is closed. A supervisor can reopen it. While the optional nonconformance module is off it answers Not found."
+      ]
+    },
+    {
+      "title": "Fields and actions",
+      "items": [
+        {
+          "label": "Form note",
+          "description": "The form says: An open nonconformance linked here records that a CAPA is needed, so linking it also takes its owner or a supervisor. A closed one is listed, unchanged."
+        },
+        {
+          "label": "Nonconformance number",
+          "description": "Required, up to 40 characters. The nonconformance's number, with or without the NC- prefix and leading zeros, in capitals or not: NC-000123, nc-123 and 123 name the same record. It may be open or closed."
+        },
+        {
+          "label": "Link nonconformance",
+          "description": "Links the two, returns to the CAPA and confirms Nonconformance linked. The CAPA lists it under Nonconformances and the nonconformance lists the CAPA in its CAPA panel. The CAPA's history records Nonconformance linked with the nonconformance's number, and the nonconformance's history Linked to a CAPA with the CAPA's number. An open nonconformance also records CAPA needed as its CAPA decision, replacing No CAPA needed if that was recorded, and its history records CAPA decision recorded."
+        },
+        {
+          "label": "Cancel",
+          "description": "Returns to the CAPA without linking anything."
+        }
+      ]
+    },
+    {
+      "title": "Rules",
+      "items": [
+        {
+          "label": "No nonconformance with that number.",
+          "description": "No nonconformance has the number you typed."
+        },
+        {
+          "label": "NC-000123 is open: its owner or a supervisor links it to a CAPA.",
+          "description": "The nonconformance is open and you are neither its owner nor a supervisor. Linking it would change its CAPA decision, so its owner or a supervisor links it, from here or with Record CAPA decision on its page."
+        },
+        {
+          "label": "This nonconformance is already linked to this CAPA.",
+          "description": "It is linked now. A link that was removed does not count: it can be linked again."
+        },
+        {
+          "label": "Versions",
+          "description": "Linking advances the version of both the CAPA and the nonconformance, so forms opened on either earlier are refused as stale and must be reloaded. If this CAPA changed after you opened this form: This CAPA changed after you opened it. Reload it and review the latest details. Your input is kept on the form."
+        },
+        {
+          "label": "A closed nonconformance",
+          "description": "Whoever works the CAPA links it, whoever owns it. It is listed, its version advances and its history records the link, but its CAPA decision stays as it was."
+        },
+        {
+          "label": "Signed out by a time limit",
+          "description": "When a time limit signs you out, what you typed here is kept for 24 hours, for you in that browser only, and comes back on this page when you sign in again there (a form open in a dialog opens again on its own page). It keeps the version of the CAPA you typed against: if the CAPA changed since, the page says This record changed after you typed it, and saving is refused with your typing on the form. Copy what you need, then select Discard on the notice, or after a refused save go back to the CAPA, to see it as it stands. It comes back even where the form is no longer offered, for example after the CAPA was closed."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "nonconformance/urls.py",
+    "nonconformance/capa_views.py",
+    "nonconformance/capa_forms.py",
+    "nonconformance/capa_services.py",
+    "nonconformance/capa_selectors.py",
+    "nonconformance/models.py",
+    "nonconformance/views.py",
+    "nonconformance/migrations/0004_capa.py",
+    "nonconformance/templates/nonconformance/capa_form.html",
+    "nonconformance/templates/nonconformance/capa_detail.html",
+    "nonconformance/templates/nonconformance/nonconformance_detail.html",
+    "nonconformance/tests/test_capa_services.py",
+    "accounts/kept.py",
+    "templates/includes/kept_notice.html"
+  ]
+}

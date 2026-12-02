@@ -1,0 +1,99 @@
+{
+  "id": "nonconformance-capa-from-nc",
+  "routes": [
+    "nonconformance:capa-from-nc"
+  ],
+  "title": "Start a CAPA",
+  "purpose": "Start a CAPA from a nonconformance, linked to it, with the nonconformance recording that a CAPA is needed.",
+  "summary": "Start a CAPA from this nonconformance. The CAPA is linked to it, and the nonconformance records that a CAPA is needed. Its owner or a supervisor does this while it is open.",
+  "tasks": [
+    {
+      "title": "Start a CAPA",
+      "steps": [
+        "On the nonconformance select [[Start a CAPA]] under CAPA.",
+        "Check the [[Title]], describe the problem in [[Problem statement]] and select [[Start a CAPA]]."
+      ]
+    },
+    {
+      "title": "Choose who works it (supervisors)",
+      "steps": [
+        "Pick the person in [[Owner]], or leave No owner yet for a supervisor to choose later on the CAPA."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Only a supervisor chooses the CAPA's owner. Until one is chosen only supervisors work the CAPA, so ask one to choose its owner.",
+    "To link a CAPA that already exists, use Record CAPA decision instead.",
+    "The CAPA is opened for Nonconformance. Its owner or a supervisor can change that later with Edit details.",
+    "Refer to orders, samples or tickets by number. Do not enter patient names or identifiers."
+  ],
+  "sections": [
+    {
+      "title": "Access",
+      "paragraphs": [
+        "Opens from Start a CAPA in the CAPA panel of the nonconformance, as a dialog or a full page. Only the nonconformance's owner or a supervisor (the admin role included) may open it; anyone else is refused (The owner of this nonconformance or a supervisor opens a CAPA from it.). On a closed nonconformance it is not offered, and opening it returns to the nonconformance with This nonconformance is closed. A supervisor can reopen it. While the optional nonconformance module is off it answers Not found."
+      ]
+    },
+    {
+      "title": "Fields and actions",
+      "paragraphs": [
+        "The form says: Refer to an order, sample or ticket number. Do not enter patient names or identifiers. It also says that the CAPA is linked to the nonconformance, naming its number, which records that a CAPA is needed. Leading and trailing spaces are removed from text."
+      ],
+      "items": [
+        {
+          "label": "Title",
+          "description": "Required, up to 160 characters. Starts with the nonconformance's title."
+        },
+        {
+          "label": "Problem statement",
+          "description": "Required, up to 4,000 characters. What the problem is: what, where, since when and how it was found."
+        },
+        {
+          "label": "Owner",
+          "description": "Supervisors only (the admin role included), optional. The person who works the CAPA; No owner yet leaves it to be chosen later on the CAPA. It must be an active staff account with a staff role, otherwise: Choose an active staff member as the owner. Other staff do not see it, and the CAPA starts with No owner yet."
+        },
+        {
+          "label": "Start a CAPA",
+          "description": "Opens a CAPA in status Open, opened for Nonconformance and numbered CAPA- and six digits, and links it to this nonconformance. The nonconformance records CAPA needed as its CAPA decision, replacing No CAPA needed if that was recorded. It confirms CAPA opened and linked to this nonconformance. and opens the new CAPA. The CAPA's history records Opened and Nonconformance linked; the nonconformance's history records Linked to a CAPA and, when its decision changed, CAPA decision recorded."
+        },
+        {
+          "label": "Cancel",
+          "description": "Returns to the nonconformance without opening anything."
+        }
+      ]
+    },
+    {
+      "title": "Rules",
+      "items": [
+        {
+          "label": "A supervisor chooses the owner.",
+          "description": "An owner was sent by someone who is not a supervisor."
+        },
+        {
+          "label": "Stale form",
+          "description": "This nonconformance changed after you opened it. Reload it and review the latest details. Your input is kept on the form."
+        },
+        {
+          "label": "Signed out by a time limit",
+          "description": "When a time limit signs you out, what you typed here is kept for 24 hours, for you in that browser only, and comes back on this page when you sign in again there (a form open in a dialog opens again on its own page). It keeps the version of the nonconformance you typed against: if the nonconformance changed since, the page says This record changed after you typed it, and saving is refused with your typing on the form. Copy what you need, then select Discard on the notice, or after a refused save go back to the nonconformance, to see it as it stands. A person chosen comes back only while their account is still an active staff account."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "nonconformance/urls.py",
+    "nonconformance/capa_views.py",
+    "nonconformance/capa_forms.py",
+    "nonconformance/capa_services.py",
+    "nonconformance/models.py",
+    "nonconformance/views.py",
+    "nonconformance/services.py",
+    "nonconformance/templates/nonconformance/action_form.html",
+    "nonconformance/templates/nonconformance/nonconformance_detail.html",
+    "nonconformance/tests/test_capa_pages.py",
+    "nonconformance/tests/test_capa_services.py",
+    "core/forms.py",
+    "accounts/kept.py",
+    "templates/includes/kept_notice.html"
+  ]
+}

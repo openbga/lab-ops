@@ -1,0 +1,132 @@
+{
+  "id": "nonconformance-capa-status",
+  "routes": [
+    "nonconformance:capa-status"
+  ],
+  "title": "Change CAPA status",
+  "purpose": "Move a CAPA between Open and Investigating, or between Implementing and Effectiveness check.",
+  "summary": "Move a CAPA between Open and Investigating, or between Implementing and Effectiveness check. The owner or a supervisor does this; the plan's approval and closing make the other moves.",
+  "tasks": [
+    {
+      "title": "Start investigating",
+      "steps": [
+        "On an Open CAPA select [[Change status]], choose [[Investigating]] in [[New status]] and select [[Change status]]."
+      ]
+    },
+    {
+      "title": "Move to the effectiveness check",
+      "steps": [
+        "Once every action is done or removed and the plan is approved, choose [[Effectiveness check]] in [[New status]] and save."
+      ]
+    },
+    {
+      "title": "Go back to Implementing",
+      "steps": [
+        "From Effectiveness check choose [[Implementing]] and save, for example to change the plan after a check found it not effective."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Sending the plan moves the CAPA to Plan approval. Approving it, or returning it after an earlier approval, moves it to Implementing.",
+    "Effectiveness check needs every action done or removed and no change to the plan waiting for approval.",
+    "Moving back to Implementing clears the recorded effectiveness check. The history keeps it.",
+    "While the plan waits for approval the status cannot be changed here."
+  ],
+  "sections": [
+    {
+      "title": "Access",
+      "paragraphs": [
+        "Opens from Change status at the top of the CAPA or under More, as a dialog or a full page. Only the owner or a supervisor (the admin role included) may open it; anyone else is refused. It is not offered on a closed CAPA (This CAPA is closed. A supervisor can reopen it.) or while the plan waits for approval (Its status moves with the plan's approval, its effectiveness check and its closing.): opening it then returns to the CAPA with the reason. While the optional nonconformance module is off it answers Not found."
+      ]
+    },
+    {
+      "title": "Statuses",
+      "items": [
+        {
+          "label": "Open",
+          "description": "Opened. Moves to Investigating here."
+        },
+        {
+          "label": "Investigating",
+          "description": "Being investigated. Moves back to Open here. The investigation itself can be recorded in any status but Closed."
+        },
+        {
+          "label": "Plan approval",
+          "description": "The plan was sent for approval. It leaves this status only when a supervisor approves the plan or the owner or a supervisor returns it."
+        },
+        {
+          "label": "Implementing",
+          "description": "The plan is approved and its actions are under way. Moves to Effectiveness check here."
+        },
+        {
+          "label": "Effectiveness check",
+          "description": "Every action is done or removed; whether they worked is checked. Moves back to Implementing here."
+        },
+        {
+          "label": "Closed",
+          "description": "Closed by a supervisor who is not the owner (see Close CAPA)."
+        }
+      ]
+    },
+    {
+      "title": "Fields and actions",
+      "paragraphs": [
+        "The form says Now: and the current status. In Effectiveness check it also says: Moving it back to Implementing clears its effectiveness check; the history keeps it."
+      ],
+      "items": [
+        {
+          "label": "New status",
+          "description": "Required. Offers only the moves allowed from the current status: Investigating from Open, Open from Investigating, Effectiveness check from Implementing, Implementing from Effectiveness check."
+        },
+        {
+          "label": "Reason (optional)",
+          "description": "Up to 4,000 characters. Kept with the change in the history."
+        },
+        {
+          "label": "Change status",
+          "description": "Saves the move and confirms Status changed. The history records Status changed with the status before and after, and the reason when given. Leaving Effectiveness check clears the result, the note and who recorded the check."
+        },
+        {
+          "label": "Cancel",
+          "description": "Returns to the CAPA without changing anything."
+        }
+      ]
+    },
+    {
+      "title": "Rules",
+      "items": [
+        {
+          "label": "The plan has changes that are not approved yet.",
+          "description": "Moving to Effectiveness check while an action was added, changed or removed since the last approval. Send the plan for approval first."
+        },
+        {
+          "label": "Finish its open actions first, or remove them from the plan.",
+          "description": "Moving to Effectiveness check while an action is waiting for approval or open."
+        },
+        {
+          "label": "This CAPA cannot move to that status from its own.",
+          "description": "The move is not one allowed from the CAPA's current status."
+        },
+        {
+          "label": "Stale form",
+          "description": "This CAPA changed after you opened it. Reload it and review the latest details. Your choice is kept on the form."
+        },
+        {
+          "label": "Signed out by a time limit",
+          "description": "When a time limit signs you out, what you chose here is kept for 24 hours, for you in that browser only, and comes back on this page when you sign in again there. It keeps the version of the CAPA you chose it against: if the CAPA changed since, saving is refused with your choice on the form."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "nonconformance/urls.py",
+    "nonconformance/capa_views.py",
+    "nonconformance/capa_forms.py",
+    "nonconformance/capa_services.py",
+    "nonconformance/models.py",
+    "nonconformance/templates/nonconformance/capa_form.html",
+    "nonconformance/templates/nonconformance/capa_detail.html",
+    "nonconformance/tests/test_capa_services.py",
+    "accounts/kept.py"
+  ]
+}

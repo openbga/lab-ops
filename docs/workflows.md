@@ -112,8 +112,11 @@ nonconformance**, or choose **Open nonconformance** in a complaint's record. Des
 and refer to orders, samples or reports by their numbers, never by patient. A supervisor chooses
 the owner. The owner records containment, root cause and similar cases, the decision on results
 already reported and whether the client was told. Add actions with a person and a due date and
-move the record through its statuses. In Verification, record the effectiveness check. Another
-supervisor then closes it. **Corrective actions** lists open and overdue actions.
+move the record through its statuses. In Verification, record the effectiveness check. Before it
+closes, record under CAPA whether it needs a corrective and preventive action: **Record CAPA
+decision** with the reason none is needed or the number of a CAPA to link, or **Start a CAPA**
+(journey 16). Another supervisor then closes it. **Corrective actions** lists open and overdue
+actions.
 
 To keep evidence with the record, such as a photo, a printout or a temperature log, the owner or a
 supervisor selects **Add files** under Files, chooses the files, says what they show in
@@ -274,15 +277,46 @@ and downloads it there. To stop using a document, a supervisor opens **More**, s
 document**, chooses the day in **Retire from** and gives a reason, once no version is on its way.
 Nothing is deleted, and the document's history keeps each step with who took it and when.
 
+### 16. Work a CAPA
+
+Where the nonconformance module is on, a CAPA answers one or more nonconformances, or prevents a
+problem that has not happened yet. A supervisor opens **CAPAs**, selects **New CAPA**, gives the
+**Title**, the **Problem statement** and what it is **Opened for**, and chooses the **Owner**. The
+owner of an open nonconformance can instead select **Start a CAPA** on its page, which links the
+two; a supervisor then chooses the CAPA's owner. For a complaint, link the nonconformance opened
+from it. **Link a nonconformance** under Nonconformances adds each record the CAPA answers, closed
+ones included; an open one is linked by its own owner or a supervisor, here or with **Record CAPA
+decision** on its page.
+
+The owner selects **Record investigation** and records the **Extent**, the **Risk** with its
+reasoning, the **Root cause** and the **Method**, choosing the level and the method from the
+laboratory's **CAPA lists**, which supervisors keep. Under Plan, **Add action** for each correction,
+corrective action or preventive action, with a **Person**, a **Due date** and **What will show it is
+done**, then select **Send plan for approval**. The application sends no notice, so tell a
+supervisor.
+
+A supervisor selects **Approve plan**, reads **What you sign**, enters **Your password** and selects
+**Sign approval**, or returns the plan with **Return plan for changes** and a reason. The approval
+opens the actions and moves the CAPA to Implementing. Each person marks their action done with
+**Mark done**, describing **What was done**; **CAPA actions** lists open and overdue actions. A
+later change to the plan, such as a new action, a new due date or a removed action, waits for a new
+approval, and the CAPA's page keeps every approved revision.
+
+When every action is done or removed, the owner moves the CAPA to Effectiveness check with **Change
+status**, selects **Record effectiveness** and records **Effective** or **Not effective** with
+**What was checked**. After Not effective, move it back to Implementing and change the plan. Once a
+check found it effective, a supervisor who is not the owner selects **Close CAPA** and writes the
+**Closing note**. The nonconformances it answers close on their own pages.
+
 ## Client journeys
 
-### 16. Sign in and see open tickets
+### 17. Sign in and see open tickets
 
 The portal home offers services and lists open tickets, including those waiting for you. Choose
 **Tickets** for the fuller list. Access depends on the organization and sites assigned to your
 account. A restricted ticket appears only to the client account that raised it.
 
-### 17. Raise a ticket
+### 18. Raise a ticket
 
 Select a service, such as **Request a pickup**, or use **New ticket** for another topic. Choose
 a site when asked. Fill the required details, include an order or sample number in **Your
@@ -290,7 +324,7 @@ reference** if relevant and send. Keep the ticket number for follow-up. If a for
 available, **Request again** on a previous ticket starts another with eligible answers copied.
 Check them and enter any dates, times, confirmations or patient details again.
 
-### 18. Follow a ticket and reply
+### 19. Follow a ticket and reply
 
 Open a ticket to see its status, the conversation and any form details, files or references
 shared with you. Send a reply to answer the laboratory. Replying to a resolved ticket or one

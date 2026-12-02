@@ -1,0 +1,121 @@
+{
+  "id": "nonconformance-capa-action-form",
+  "routes": [
+    "nonconformance:capa-action-add",
+    "nonconformance:capa-action-edit"
+  ],
+  "title": "Add or change CAPA action",
+  "purpose": "Add an action to a CAPA's plan with its kind, person, due date and what will show it is done, or change an action that is waiting for approval or open.",
+  "summary": "Add an action to a CAPA's plan with its kind, person, due date and what will show it is done, or change one. A new or changed action waits for the plan's approval.",
+  "tasks": [
+    {
+      "title": "Add an action",
+      "steps": [
+        "On the CAPA select [[Add action]] under Plan.",
+        "Choose the [[Kind]], describe it in [[Action]], and choose the [[Person]] and the [[Due date]].",
+        "Say [[What will show it is done]] and select [[Add action]]."
+      ]
+    },
+    {
+      "title": "Change an action",
+      "steps": [
+        "Open the action's [[Actions]] menu and select [[Change action]].",
+        "Make the change, give the reason when the form asks for one, and select [[Save changes]]."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "A new or changed action waits for approval. It opens when a supervisor approves the plan.",
+    "Changing an approved action needs a reason, and it waits for the plan's next approval before it is worked on again.",
+    "Actions are added and changed while the CAPA is Open, Investigating or Implementing, never while the plan waits for approval.",
+    "A new or changed due date must be today or later. A due date already past may stay as it is."
+  ],
+  "sections": [
+    {
+      "title": "Access",
+      "paragraphs": [
+        "Opens from Add action under Plan, or Change action in an action's Actions menu, on the CAPA, as a dialog or a full page. Only the CAPA's owner or a supervisor (the admin role included) may open it; anyone else is refused. It is offered while the CAPA is Open, Investigating or Implementing. Otherwise opening it returns to the CAPA with the reason: This CAPA is closed. A supervisor can reopen it.; The plan is waiting for approval. Return it for changes first.; or, in Effectiveness check, Move it back to Implementing to change the plan. Change action is not offered for an action that is done or removed (This action no longer changes.). While the optional nonconformance module is off it answers Not found."
+      ]
+    },
+    {
+      "title": "Adding and changing",
+      "paragraphs": [
+        "Add action starts empty, has no Reason field and says: The action waits for the plan's approval before it opens. Once a revision of the plan is approved it adds that adding an action changes it, and the change needs a new approval. Its button reads Add action.",
+        "Change action starts with the action as it reads and says that a due date already past may stay as it is while a new one is today or later. For an action covered by an approved revision it adds that a change needs a reason and that the action waits for the plan's next approval before it is worked on again, and asks for Reason; for an action still waiting for approval it asks for Reason (optional). Its button reads Save changes.",
+        "Adding an action, or changing one, marks a plan that has an approved revision as changed: the CAPA cannot move to Effectiveness check until the plan is sent and approved again. A changed action returns to Waiting for approval; actions not changed keep their status."
+      ]
+    },
+    {
+      "title": "Fields and actions",
+      "items": [
+        {
+          "label": "Kind",
+          "description": "Required. Correction: fixes what went wrong. Corrective action: removes its cause. Preventive action: stops a problem that has not happened."
+        },
+        {
+          "label": "Action",
+          "description": "Required, up to 2,000 characters. What is to be done."
+        },
+        {
+          "label": "Person",
+          "description": "Required. Who does it, and who may mark it done besides the CAPA's owner and the supervisors. Lists active staff accounts; the person must be an active account with a staff role, otherwise: Choose an active staff member as the person who does it."
+        },
+        {
+          "label": "Due date",
+          "description": "Required. Today or later (Choose today or a later date.). When changing, an unchanged due date already past is accepted; a changed one must be today or later."
+        },
+        {
+          "label": "What will show it is done",
+          "description": "Required, up to 1,000 characters. The record, result or check that will show the action is complete."
+        },
+        {
+          "label": "Reason",
+          "description": "Change only, up to 4,000 characters. Required for an action covered by an approved revision; optional (Reason (optional)) for one still waiting for approval. Kept with the change in the history."
+        },
+        {
+          "label": "Add action",
+          "description": "Adds the action as Waiting for approval and confirms Action added. It opens when the plan is approved. The history records Action added to the plan with its kind and due date."
+        },
+        {
+          "label": "Save changes",
+          "description": "Saves the change, puts the action back to Waiting for approval and confirms Action saved. The history records Action changed with the reason when given, and the kind, due date, status and person before and after when they changed."
+        },
+        {
+          "label": "Cancel",
+          "description": "Returns to the CAPA without changing anything."
+        }
+      ]
+    },
+    {
+      "title": "Rules",
+      "items": [
+        {
+          "label": "Refusals",
+          "description": "A change that changes nothing: Change at least one detail before saving. An action done or removed meanwhile: Only an action waiting for approval or open changes. The plan sent for approval meanwhile: The plan is waiting for approval. Return it for changes first."
+        },
+        {
+          "label": "Stale form",
+          "description": "This CAPA changed after you opened it. Reload it and review the latest details. Your input is kept on the form. A change to any of the CAPA's actions counts as a change to the CAPA."
+        },
+        {
+          "label": "Signed out by a time limit",
+          "description": "When a time limit signs you out, what you typed here is kept for 24 hours, for you in that browser only, and comes back on this page when you sign in again there (a form open in a dialog opens again on its own page). It keeps the version of the CAPA you typed against: if the CAPA changed since, the page says This record changed after you typed it, and saving is refused with your typing on the form. Copy what you need, then select Discard on the notice, or after a refused save go back to the CAPA, to see it as it stands. It comes back even where the form is no longer offered, for example while the plan waits for approval. A person chosen comes back only while their account is still an active staff account."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "nonconformance/urls.py",
+    "nonconformance/capa_views.py",
+    "nonconformance/capa_forms.py",
+    "nonconformance/capa_services.py",
+    "nonconformance/models.py",
+    "nonconformance/templates/nonconformance/capa_form.html",
+    "nonconformance/templates/nonconformance/capa_detail.html",
+    "nonconformance/tests/test_capa_pages.py",
+    "nonconformance/tests/test_capa_services.py",
+    "core/forms.py",
+    "accounts/kept.py",
+    "templates/includes/kept_notice.html"
+  ]
+}

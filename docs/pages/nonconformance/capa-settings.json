@@ -1,0 +1,106 @@
+{
+  "id": "nonconformance-capa-settings",
+  "routes": [
+    "nonconformance:capa-settings"
+  ],
+  "title": "CAPA lists",
+  "purpose": "Keep the laboratory's own risk levels and root-cause methods, which a CAPA's investigation form offers, or read them.",
+  "summary": "The laboratory's own risk levels and root-cause methods, offered on a CAPA's investigation form. Every staff role reads them; only a supervisor changes them.",
+  "tasks": [
+    {
+      "title": "Set up the lists (supervisors)",
+      "steps": [
+        "Type one risk level per line in [[Risk levels]], lowest first, as your procedure names them.",
+        "Type one method per line in [[Root-cause methods]] and select [[Save lists]]."
+      ]
+    },
+    {
+      "title": "Change an entry (supervisors)",
+      "steps": [
+        "Edit, add or delete lines and select [[Save lists]]. A CAPA that recorded the old value keeps it."
+      ]
+    },
+    {
+      "title": "Read the lists",
+      "steps": [
+        "Select [[CAPA lists]] above the CAPAs list. Staff who are not supervisors see the two lists without a form."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "The product ships no risk levels or methods. Until a supervisor lists them, the investigation form offers none.",
+    "A CAPA keeps the level and method it recorded, also after they are changed or taken off a list.",
+    "Your procedures say what each level means and how each method is used. The application only checks that a value is on the list.",
+    "Each list holds at most 30 entries of up to 80 characters. The same entry twice, in any letter case, is refused."
+  ],
+  "sections": [
+    {
+      "title": "Access",
+      "paragraphs": [
+        "Every staff role opens this page from CAPA lists on the CAPAs list while the optional nonconformance module is on; otherwise it answers Not found. Supervisors (the admin role included) see the form and change the lists. Other staff see Risk levels, numbered lowest first, and Root-cause methods, with Supervisors keep these lists., and no form; a save sent by anyone who is not a supervisor is refused."
+      ]
+    },
+    {
+      "title": "Fields and actions",
+      "paragraphs": [
+        "The form says: Your procedures say what each risk level means and how each method is used. A CAPA keeps the level and method it recorded when these lists change. Once the lists have been saved, the page also says when they were last changed and by whom, and that each change is kept in the change history."
+      ],
+      "items": [
+        {
+          "label": "Risk levels",
+          "description": "One per line, lowest first, as your procedure names them, such as Low, Medium and High. The order is kept: the investigation form offers the levels in this order. At most 30 entries."
+        },
+        {
+          "label": "Root-cause methods",
+          "description": "One per line: the methods your laboratory uses to find a root cause. The order is kept. At most 30 entries."
+        },
+        {
+          "label": "Entries",
+          "description": "Spaces at either end of a line are removed, runs of spaces inside it become one and blank lines are dropped. Each entry is up to 80 characters (Keep each risk level to 80 characters.) and appears once in its list, ignoring letter case (Each risk level is listed once: High.). More than 30 entries: List at most 30 entries. A list may be empty."
+        },
+        {
+          "label": "Save lists",
+          "description": "Saves both lists, stays on this page and confirms CAPA lists saved. The change is recorded in the change history with the lists before and after. Saving lists that are unchanged is refused: Change at least one entry before saving."
+        },
+        {
+          "label": "Cancel",
+          "description": "Returns to the CAPAs list without saving."
+        },
+        {
+          "label": "None listed yet",
+          "description": "What staff who are not supervisors see for a list with no entries, with A supervisor lists the laboratory's risk levels. or A supervisor lists the methods the laboratory uses."
+        }
+      ]
+    },
+    {
+      "title": "Rules",
+      "items": [
+        {
+          "label": "Values already recorded",
+          "description": "A CAPA keeps the risk level and method it recorded, as written, whatever the lists say later. Its investigation form still offers its own value when the list no longer has it, so it can stay as it is or be cleared; any other value must be on the list as it stands when the investigation is saved."
+        },
+        {
+          "label": "Stale form",
+          "description": "If someone saved the lists after you opened this page: The CAPA lists changed after you opened this page. Reload it and review them. Your input is kept on the form."
+        },
+        {
+          "label": "Signed out by a time limit",
+          "description": "When a time limit signs a supervisor out, what they typed here is kept for 24 hours, for them in that browser only, and comes back on this page when they sign in again there. It keeps the version of the lists it was typed against: if the lists changed since, saving is refused with the typing on the form."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "nonconformance/urls.py",
+    "nonconformance/capa_views.py",
+    "nonconformance/capa_forms.py",
+    "nonconformance/capa_services.py",
+    "nonconformance/models.py",
+    "nonconformance/templates/nonconformance/capa_settings.html",
+    "nonconformance/templates/nonconformance/capa_list.html",
+    "nonconformance/tests/test_capa_pages.py",
+    "nonconformance/tests/test_capa_services.py",
+    "accounts/kept.py",
+    "templates/includes/kept_notice.html"
+  ]
+}

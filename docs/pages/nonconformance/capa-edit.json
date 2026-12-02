@@ -1,0 +1,101 @@
+{
+  "id": "nonconformance-capa-edit",
+  "routes": [
+    "nonconformance:capa-edit"
+  ],
+  "title": "Edit CAPA details",
+  "purpose": "Correct a CAPA's title, problem statement or what it was opened for, with a reason.",
+  "summary": "Correct a CAPA's title, problem statement or what it was opened for, with a reason. The CAPA's owner or a supervisor does this while it is open.",
+  "tasks": [
+    {
+      "title": "Correct the details",
+      "steps": [
+        "On the CAPA select [[Edit details]].",
+        "Change the [[Title]], [[Problem statement]] or [[Opened for]], explain why in [[Reason]] and select [[Save changes]]."
+      ]
+    },
+    {
+      "title": "Change the investigation or the plan instead",
+      "steps": [
+        "Use [[Record investigation]] or the Plan section on the CAPA's page. Each has its own form."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "The reason is required. It is kept with the change in the CAPA's history.",
+    "Changing what it was opened for links nothing. Link the nonconformances it answers under Nonconformances on its page.",
+    "An approved plan revision keeps the details as they were signed. Editing them needs no new approval.",
+    "A save that changes nothing is refused."
+  ],
+  "sections": [
+    {
+      "title": "Access",
+      "paragraphs": [
+        "Opens from Edit details at the top of the CAPA, as a dialog or a full page; the title names the CAPA, for example Edit CAPA-000012. Only the owner or a supervisor (the admin role included) may open it; anyone else is refused. On a closed CAPA it is not offered, and opening it returns to the CAPA with This CAPA is closed. A supervisor can reopen it. While the optional nonconformance module is off it answers Not found."
+      ]
+    },
+    {
+      "title": "Fields and actions",
+      "paragraphs": [
+        "The form starts with the CAPA's current details and the note Refer to an order, sample or ticket number. Do not enter patient names or identifiers. Leading and trailing spaces are removed from text."
+      ],
+      "items": [
+        {
+          "label": "Title",
+          "description": "Required, up to 160 characters."
+        },
+        {
+          "label": "Problem statement",
+          "description": "Required, up to 4,000 characters. What the problem is, or for a preventive action the problem that could happen: what, where, since when and how it was found."
+        },
+        {
+          "label": "Opened for",
+          "description": "Required: Nonconformance, Complaint, Trend, Preventive: a problem that has not happened, or Other. It links nothing."
+        },
+        {
+          "label": "Reason",
+          "description": "Required, up to 4,000 characters. Why the details are corrected. Kept with the change in the history."
+        },
+        {
+          "label": "Save changes",
+          "description": "Saves the details and confirms Details saved. The history records Details edited with your reason, and what it was opened for before and after when that changed."
+        },
+        {
+          "label": "Cancel",
+          "description": "Returns to the CAPA without changing anything."
+        }
+      ]
+    },
+    {
+      "title": "Rules",
+      "items": [
+        {
+          "label": "Change at least one detail before saving.",
+          "description": "The title, problem statement and what it was opened for are as they were."
+        },
+        {
+          "label": "Stale form",
+          "description": "This CAPA changed after you opened it. Reload it and review the latest details. Your input is kept on the form. A change to the CAPA, its actions or its linked nonconformances counts."
+        },
+        {
+          "label": "Signed out by a time limit",
+          "description": "When a time limit signs you out, what you typed here is kept for 24 hours, for you in that browser only, and comes back on this page when you sign in again there (a form open in a dialog opens again on its own page). It keeps the version of the CAPA you typed against: if the CAPA changed since, the page says This record changed after you typed it, and saving is refused with your typing on the form. Copy what you need, then select Discard on the notice, or after a refused save go back to the CAPA, to see it as it stands. It comes back even where the form is no longer offered, for example after the CAPA was closed."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "nonconformance/urls.py",
+    "nonconformance/capa_views.py",
+    "nonconformance/capa_forms.py",
+    "nonconformance/capa_services.py",
+    "nonconformance/models.py",
+    "nonconformance/views.py",
+    "nonconformance/templates/nonconformance/capa_form.html",
+    "nonconformance/templates/nonconformance/capa_detail.html",
+    "nonconformance/tests/test_capa_services.py",
+    "core/form_surfaces.py",
+    "accounts/kept.py",
+    "templates/includes/kept_notice.html"
+  ]
+}

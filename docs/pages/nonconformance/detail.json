@@ -4,8 +4,8 @@
     "nonconformance:detail"
   ],
   "title": "Nonconformance",
-  "purpose": "Read one nonconformance with its investigation, impact on reported results, linked records, actions, linked tickets, related nonconformances, files, effectiveness check, closing and history, and work it through to closing.",
-  "summary": "One nonconformance: what happened, the investigation, the decision on reported results, its linked records, actions, tickets, related nonconformances and files, the effectiveness check and closing. The owner or a supervisor works it here.",
+  "purpose": "Read one nonconformance with its investigation, impact on reported results, linked records, actions, linked tickets, related nonconformances, files, CAPA decision, effectiveness check, closing and history, and work it through to closing.",
+  "summary": "One nonconformance: what happened, the investigation, the decision on reported results, its linked records, actions, tickets, related nonconformances, files and CAPAs, the effectiveness check and closing. Its owner or a supervisor works it.",
   "tasks": [
     {
       "title": "Record the investigation and the decision on reported results",
@@ -35,6 +35,7 @@
       "steps": [
         "Use [[Change status]] to move it on, up to Verification.",
         "In Verification, once every action is done or cancelled, select [[Record effectiveness]].",
+        "Under CAPA select [[Record CAPA decision]], or [[Start a CAPA]] when the problem needs one.",
         "A supervisor who is not the owner then selects [[Close nonconformance]] and writes the [[Closing note]]."
       ]
     },
@@ -47,7 +48,7 @@
   ],
   "good_to_know": [
     "Every staff role can read this page, its linked records included, and download its files. A supervisor chooses the owner; the owner or a supervisor works the record.",
-    "Closing needs Verification, the decision on reported results, no open actions, an Effective or No corrective action needed check, and a supervisor who is not the owner.",
+    "Closing needs Verification, the decision on reported results, no open actions, an Effective or No corrective action needed check, the CAPA decision, and a supervisor who is not the owner.",
     "A file is never changed or deleted: a supervisor can withdraw one with a reason, also on a closed record. A removed link leaves its list but stays in the history with its reason.",
     "Leaving Verification clears the effectiveness check, and reopening clears the closing and the check. The history keeps both.",
     "If the record changed after you opened a form, also by a link from another nonconformance, your save is refused and your input kept. Reload the record and review it first."
@@ -57,7 +58,7 @@
       "title": "Access",
       "paragraphs": [
         "Every staff role opens every nonconformance while the optional nonconformance module is on. While it is off, this page answers Not found and the record is kept unchanged. Controls a role can never use are not shown; a control that is unavailable in the current state is shown disabled with the reason beside it. The server checks every change again.",
-        "Who does what: the owner or a supervisor (the supervisor role; the admin role counts as a supervisor) works an open record: its details, investigation, impact, status, linked records, actions, linked tickets, related nonconformances, files and effectiveness check. Only a supervisor chooses or changes the owner. The person an action is assigned to may also mark that action done. A supervisor withdraws a file, on an open or a closed record. A supervisor who is not the owner closes the record, and a supervisor reopens a closed one with a reason. Anyone else opening a work form is refused.",
+        "Who does what: the owner or a supervisor (the supervisor role; the admin role counts as a supervisor) works an open record: its details, investigation, impact, status, linked records, actions, linked tickets, related nonconformances, files, effectiveness check and CAPA decision, and starts a CAPA from it. Only a supervisor chooses or changes the owner. The person an action is assigned to may also mark that action done. A supervisor withdraws a file, on an open or a closed record. A supervisor who is not the owner closes the record, and a supervisor reopens a closed one with a reason. Anyone else opening a work form is refused.",
         "Every staff role downloads the record's files, except a withdrawn file, which only supervisors download. Each download is recorded, and supervisors see who downloaded which file. A portal account or an account without a staff role gets none of the module's pages or files."
       ]
     },
@@ -82,7 +83,7 @@
         },
         {
           "label": "Closed",
-          "description": "Notice on a closed record: This nonconformance is closed and does not change, except that a supervisor can withdraw one of its files, and an open nonconformance can be linked to it or its link removed from that record. A supervisor can reopen it with a reason."
+          "description": "Notice on a closed record: This nonconformance is closed and does not change, except that a supervisor can withdraw one of its files, an open nonconformance can be linked to it or its link removed from that record, and an open CAPA can be linked to it or its link removed from that CAPA. A supervisor can reopen it with a reason. The CAPA's owner or a supervisor makes or removes that link on the CAPA's page; the record's CAPA decision stays as it was when it closed."
         },
         {
           "label": "Read only",
@@ -94,7 +95,7 @@
         },
         {
           "label": "On this page",
-          "description": "Links to the sections: Details, Investigation, Impact on reported results, Linked records with their count, Actions with their count, Linked tickets with their count, Related nonconformances with their count, Files with their count, Effectiveness check, Closing and History."
+          "description": "Links to the sections: Details, Investigation, Impact on reported results, Linked records with their count, Actions with their count, Linked tickets with their count, Related nonconformances with their count, Files with their count, CAPA with its count of linked CAPAs, Effectiveness check, Closing and History."
         }
       ]
     },
@@ -358,6 +359,35 @@
       ]
     },
     {
+      "title": "CAPA",
+      "paragraphs": [
+        "Whether this nonconformance needs a corrective and preventive action record (CAPA), and the CAPAs linked to it now, oldest link first, with their count in the heading. A line under the heading gives the decision: CAPA needed or No CAPA needed, when and by whom it was recorded, and for No CAPA needed the reason. Without one: Whether a CAPA is needed is not recorded yet, adding on an open record that it is recorded before the nonconformance closes. With no CAPA linked: No CAPA linked, saying that a CAPA linked here answers this nonconformance with a planned and approved set of actions.",
+        "The decision becomes CAPA needed when a CAPA is linked to the record while it is open, from either page, replacing No CAPA needed. When the last CAPA link of an open record is removed, on the CAPA's page, its CAPA needed decision is cleared and it is recorded again before closing. A closed record keeps its decision. A link removed is not listed here; both histories keep it."
+      ],
+      "items": [
+        {
+          "label": "Start a CAPA",
+          "description": "The owner or a supervisor, open record only. Opens the form to start a CAPA linked to this record (see Start a CAPA)."
+        },
+        {
+          "label": "Record CAPA decision",
+          "description": "The owner or a supervisor, open record only. Opens the form to record that no CAPA is needed, with the reason, or to link a CAPA that is not closed by its number (see Record CAPA decision)."
+        },
+        {
+          "label": "CAPA",
+          "description": "The CAPA's number, which opens it, and its title. Every staff role reads every CAPA."
+        },
+        {
+          "label": "Status",
+          "description": "The CAPA's current status: Open, Investigating, Plan approval, Implementing, Effectiveness check or Closed."
+        },
+        {
+          "label": "Linked",
+          "description": "The date the CAPA was linked and by whom."
+        }
+      ]
+    },
+    {
       "title": "Effectiveness check",
       "items": [
         {
@@ -386,19 +416,19 @@
       "items": [
         {
           "label": "Conditions for closing",
-          "description": "Checked in this order, each with its reason: an owner is chosen (Choose its owner first.); you are not the owner (You own this nonconformance, so another supervisor closes it.); it is in Verification; the decision on reported results is recorded; when results are affected, whether the client was told is recorded; no action is open (Finish or cancel its open actions first.); and the effectiveness result is Effective or No corrective action needed."
+          "description": "Checked in this order, each with its reason: an owner is chosen (Choose its owner first.); you are not the owner (You own this nonconformance, so another supervisor closes it.); it is in Verification; the decision on reported results is recorded; when results are affected, whether the client was told is recorded; no action is open (Finish or cancel its open actions first.); the effectiveness result is Effective or No corrective action needed; and its CAPA decision is recorded, CAPA needed or No CAPA needed (Record whether a CAPA is needed first.). A CAPA linked to it need not be closed."
         }
       ]
     },
     {
       "title": "History",
       "paragraphs": [
-        "Every change to the record and its actions, oldest first, each with who made it and when. A reason shows when one was given. Changes to the status, severity, source, decision on reported results, client told, effectiveness, due date, owner or person show the value before and after. Text typed into the record is not repeated here. Action entries add the action's due date and person. File entries add the file's name, one entry for each file added; a withdrawal shows its reason. Linked record entries add the record's type and label, as the link reads now, and what it is to this record, such as Order ORD-TEST-000042 (Reviewed, not affected). Linked nonconformance entries add Related to, Recurrence of or Recurred in, with the other record's number, and are recorded on both records. A removal shows its reason. The linking or removal of a ticket you may not open is left out, with its reason."
+        "Every change to the record and its actions, oldest first, each with who made it and when. A reason shows when one was given. Changes to the status, severity, source, decision on reported results, client told, effectiveness, CAPA decision, due date, owner or person show the value before and after. Text typed into the record is not repeated here. Action entries add the action's due date and person. File entries add the file's name, one entry for each file added; a withdrawal shows its reason. Linked record entries add the record's type and label, as the link reads now, and what it is to this record, such as Order ORD-TEST-000042 (Reviewed, not affected). Linked nonconformance entries add Related to, Recurrence of or Recurred in, with the other record's number, and are recorded on both records. CAPA entries add the CAPA's number, and are recorded on the CAPA too. A removal shows its reason. The linking or removal of a ticket you may not open is left out, with its reason."
       ],
       "items": [
         {
           "label": "Event titles",
-          "description": "Raised, Details edited, Owner changed, Investigation recorded, Impact on reported results recorded, Status changed, Effectiveness check recorded, Effectiveness check cleared (an action was added or changed after it), Closed, Reopened, Ticket linked, Linked ticket removed, Record linked, Linked record removed, Nonconformance linked, Linked nonconformance removed, File added, File withdrawn, Action added, Action edited, Action marked done and Action cancelled."
+          "description": "Raised, Details edited, Owner changed, Investigation recorded, Impact on reported results recorded, Status changed, Effectiveness check recorded, Effectiveness check cleared (an action was added or changed after it), Closed, Reopened, Ticket linked, Linked ticket removed, Record linked, Linked record removed, Nonconformance linked, Linked nonconformance removed, File added, File withdrawn, Linked to a CAPA, Removed from a CAPA, CAPA decision recorded, CAPA decision cleared, Action added, Action edited, Action marked done and Action cancelled."
         }
       ]
     },
@@ -407,11 +437,11 @@
       "items": [
         {
           "label": "Stale forms",
-          "description": "Every form carries the version of the record as it stood when the form was opened (typing kept across a time-limit sign-out keeps the version it was typed against). A change to the record, its actions, its linked records, its linked tickets, its related nonconformances or its files advances that version; a link to another nonconformance, added or removed from either record's page, advances the version of both. Saving after someone else changed the record since the form was opened is refused with your input kept: This nonconformance changed after you opened it. Reload it and review the latest details. That holds even if the change means you can no longer make it, such as a new owner."
+          "description": "Every form carries the version of the record as it stood when the form was opened (typing kept across a time-limit sign-out keeps the version it was typed against). A change to the record, its actions, its linked records, its linked tickets, its related nonconformances, its files, its CAPA links or its CAPA decision advances that version; a link to another nonconformance, added or removed from either record's page, advances the version of both, and so does a link to a CAPA, made or removed from either page. Saving after someone else changed the record since the form was opened is refused with your input kept: This nonconformance changed after you opened it. Reload it and review the latest details. That holds even if the change means you can no longer make it, such as a new owner."
         },
         {
           "label": "Closed record",
-          "description": "A closed record takes no changes until a supervisor reopens it. Two changes still reach it, and both are kept in its history: a supervisor withdrawing a file, and the owner or a supervisor of an open nonconformance linking it to that one, or removing that link, from the open record's page."
+          "description": "A closed record takes no changes until a supervisor reopens it. Three changes still reach it, and each is kept in its history: a supervisor withdrawing a file; the owner or a supervisor of an open nonconformance linking it to that one, or removing that link, from the open record's page; and the owner or a supervisor of a CAPA that is not closed linking it to that CAPA, or removing that link, from the CAPA's page. Its CAPA decision does not change."
         },
         {
           "label": "Patient data",
@@ -436,6 +466,11 @@
     "nonconformance/migrations/0002_files.py",
     "nonconformance/migrations/0003_links_and_relations.py",
     "nonconformance/tests/test_files.py",
+    "nonconformance/capa_views.py",
+    "nonconformance/capa_services.py",
+    "nonconformance/capa_selectors.py",
+    "nonconformance/migrations/0004_capa.py",
+    "nonconformance/tests/test_capa_pages.py",
     "attachments/downloads.py",
     "attachments/inspection.py",
     "core/access.py",

@@ -1,0 +1,89 @@
+{
+  "id": "nonconformance-capa-action-done",
+  "routes": [
+    "nonconformance:capa-action-done"
+  ],
+  "title": "Mark CAPA action done",
+  "purpose": "Mark an open action of a CAPA's plan done, with what was done.",
+  "summary": "Mark an open action of a CAPA's plan done, with what was done. The action's own person, the CAPA's owner or a supervisor does this.",
+  "tasks": [
+    {
+      "title": "Mark your action done",
+      "steps": [
+        "On the CAPA, in the Plan table, select [[Mark done]] on the action.",
+        "Describe [[What was done]] and select [[Mark done]]."
+      ]
+    },
+    {
+      "title": "Find your actions",
+      "steps": [
+        "Open the [[CAPA actions]] tab, set [[Show]] to [[Mine]] and select [[Apply]]."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Only an open action can be marked done. One waiting for approval opens when a supervisor approves the plan.",
+    "You can mark your own action done even if you do not work the CAPA.",
+    "Once done, the action cannot be changed or removed. What was done is kept with your name and the time.",
+    "An action of an approved revision can be marked done while a changed plan waits for approval."
+  ],
+  "sections": [
+    {
+      "title": "Access",
+      "paragraphs": [
+        "Opens from Mark done on an open action in the Plan table of the CAPA, as a button or in the action's Actions menu, as a dialog or a full page. The action's own person, the CAPA's owner or a supervisor (the admin role included) may open it; anyone else is refused (Its own person, the CAPA's owner or a supervisor marks it done.). It is not offered on a closed CAPA (This CAPA is closed. A supervisor can reopen it.) or for an action that is not open (Only an open action is marked done.): opening it then returns to the CAPA with the reason. While the optional nonconformance module is off it answers Not found."
+      ]
+    },
+    {
+      "title": "Fields and actions",
+      "items": [
+        {
+          "label": "Action, Kind, Person, Due, What will show it is done",
+          "description": "The action being marked done, as it reads now."
+        },
+        {
+          "label": "What was done",
+          "description": "Required, up to 2,000 characters. Shown with the action under Done or removed."
+        },
+        {
+          "label": "Mark done",
+          "description": "Marks the action Done with you and the time, returns to the CAPA and confirms Action marked done. The history records Action marked done with the status before and after."
+        },
+        {
+          "label": "Cancel",
+          "description": "Returns to the CAPA without changing anything."
+        }
+      ]
+    },
+    {
+      "title": "Rules",
+      "items": [
+        {
+          "label": "Evidence",
+          "description": "What was done is recorded as text. Files cannot be added to a CAPA or its actions."
+        },
+        {
+          "label": "Stale form",
+          "description": "This CAPA changed after you opened it. Reload it and review the latest details. Your input is kept on the form. Marking an action done is itself a change to the CAPA, so forms others opened before it are refused as stale."
+        },
+        {
+          "label": "Signed out by a time limit",
+          "description": "When a time limit signs you out, what you typed here is kept for 24 hours, for you in that browser only, and comes back on this page when you sign in again there (a form open in a dialog opens again on its own page). It keeps the version of the CAPA you typed against: if the CAPA changed since, the page says This record changed after you typed it, and saving is refused with your typing on the form. Copy what you need, then select Discard on the notice, or after a refused save go back to the CAPA, to see it as it stands."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "nonconformance/urls.py",
+    "nonconformance/capa_views.py",
+    "nonconformance/capa_forms.py",
+    "nonconformance/capa_services.py",
+    "nonconformance/models.py",
+    "nonconformance/templates/nonconformance/capa_form.html",
+    "nonconformance/templates/nonconformance/capa_detail.html",
+    "nonconformance/tests/test_capa_pages.py",
+    "nonconformance/tests/test_capa_services.py",
+    "accounts/kept.py",
+    "templates/includes/kept_notice.html"
+  ]
+}

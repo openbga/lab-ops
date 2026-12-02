@@ -44,7 +44,7 @@
     {
       "title": "Access",
       "paragraphs": [
-        "This page exists only while the optional nonconformance module is on; otherwise it answers Not found. Every staff role can open it and sees the actions of every record. It is the Corrective actions tab next to Nonconformances, under Quality in the sidebar."
+        "This page exists only while the optional nonconformance module is on; otherwise it answers Not found. Every staff role can open it and sees the actions of every record. It is the Corrective actions tab next to Nonconformances, CAPAs, CAPA actions and Summary, under Quality in the sidebar. The actions of a CAPA's plan are on the CAPA actions tab, not here."
       ]
     },
     {

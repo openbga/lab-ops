@@ -1,0 +1,88 @@
+{
+  "id": "nonconformance-capa-owner",
+  "routes": [
+    "nonconformance:capa-owner"
+  ],
+  "title": "Choose or change CAPA owner",
+  "purpose": "Choose the person who works a CAPA, or hand it to someone else.",
+  "summary": "Choose the person who works a CAPA, or hand it to someone else. Only a supervisor can do this, while the CAPA is open.",
+  "tasks": [
+    {
+      "title": "Choose the owner",
+      "steps": [
+        "On the CAPA open [[More]] and select [[Choose owner]], or [[Change owner]] once it has one.",
+        "Pick the person in [[Owner]], add a reason in [[Reason (optional)]] if it helps, and save."
+      ]
+    },
+    {
+      "title": "Hand the CAPA to someone else",
+      "steps": [
+        "Pick the new person in [[Owner]] and save. The previous owner no longer works the CAPA, unless they are a supervisor."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "The owner works the CAPA with the supervisors: its details, investigation, links, plan and status.",
+    "The owner cannot close the CAPA, even as a supervisor. Another supervisor closes it.",
+    "The owner must be an active staff account. An owner can be changed but not removed.",
+    "The change, and your reason if you give one, are kept in the CAPA's history."
+  ],
+  "sections": [
+    {
+      "title": "Access",
+      "paragraphs": [
+        "Opens from Choose owner, or Change owner once there is one, under More at the top of the CAPA, as a dialog or a full page; its title and button read the same. Only a supervisor (the admin role included) may open it; anyone else is refused (A supervisor chooses the owner.). On a closed CAPA it is not offered, and opening it returns to the CAPA with This CAPA is closed. A supervisor can reopen it. While the optional nonconformance module is off it answers Not found."
+      ]
+    },
+    {
+      "title": "Fields and actions",
+      "paragraphs": [
+        "The form says: The owner works the CAPA with the supervisors and cannot close it."
+      ],
+      "items": [
+        {
+          "label": "Owner",
+          "description": "Required. Starts with the current owner. Lists active staff accounts; the person must be an active account with a staff role, otherwise: Choose an active staff member as the owner. Choosing the current owner again is refused: This person already owns it."
+        },
+        {
+          "label": "Reason (optional)",
+          "description": "Up to 4,000 characters. Kept with the change in the history."
+        },
+        {
+          "label": "Choose owner or Change owner",
+          "description": "Saves the owner and confirms Owner saved. The history records Owner changed with the owner before and after, and the reason when given."
+        },
+        {
+          "label": "Cancel",
+          "description": "Returns to the CAPA without changing anything."
+        }
+      ]
+    },
+    {
+      "title": "Rules",
+      "items": [
+        {
+          "label": "Stale form",
+          "description": "This CAPA changed after you opened it. Reload it and review the latest details. Your choice is kept on the form."
+        },
+        {
+          "label": "Signed out by a time limit",
+          "description": "When a time limit signs you out, what you chose here is kept for 24 hours, for you in that browser only, and comes back on this page when you sign in again there. It keeps the version of the CAPA you chose it against: if the CAPA changed since, saving is refused with your choice on the form. A person chosen comes back only while their account is still an active staff account."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "nonconformance/urls.py",
+    "nonconformance/capa_views.py",
+    "nonconformance/capa_forms.py",
+    "nonconformance/capa_services.py",
+    "nonconformance/models.py",
+    "nonconformance/services.py",
+    "nonconformance/templates/nonconformance/capa_form.html",
+    "nonconformance/templates/nonconformance/capa_detail.html",
+    "nonconformance/tests/test_capa_services.py",
+    "core/forms.py",
+    "accounts/kept.py"
+  ]
+}
