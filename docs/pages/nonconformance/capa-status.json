@@ -117,7 +117,7 @@
         },
         {
           "label": "Signed out by a time limit",
-          "description": "When a time limit signs you out while Reason (optional) holds some text, what you typed and chose here is kept for 24 hours, for you in that browser only, and comes back on this page when you sign in again there. A status chosen with no reason typed is not kept. It keeps the version of the CAPA it was typed against: if the CAPA changed since, saving is refused with your typing on the form."
+          "description": "When a time limit signs you out while Reason (optional) holds some text, what you typed and chose here is kept for 24 hours, for you in that browser only, and comes back on this page when you sign in again there. A status chosen with no reason typed is not kept. It keeps the version of the CAPA it was typed against: if the CAPA changed since, it comes back with the status you chose, even when that move is no longer offered, and saving is refused with your typing on the form."
         }
       ]
     }

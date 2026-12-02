@@ -1501,17 +1501,22 @@ def route_cases(records, agent, tech):
     form("action-done", writer | {"person"}, working, opened, note="Tray label replaced.")
     form("submit", writer, draft, note="Ready for review.")
     form("return", writer, pending, reason="Revise the evidence.")
-    # Adapted (coordinator): the approval form carries the checksum of what the page shows.
-    shown = capa_services.facts_digest(
-        capa_services.signed_facts(
-            pending, capa_services.plan_actions(pending), pending.approved_revision + 1
-        )
-    )
-    form("approve", supervisor, pending, confirm_password=PASSWORD, shown_digest=shown)
+    # Adapted (coordinator): the approval form carries the checksum of what the page shows, the
+    # signer included: added per signer in the test below (approval_payload).
+    form("approve", supervisor, pending, confirm_password=PASSWORD)
     form("effectiveness", writer, check, result="not_effective", note="One label failed.")
     form("close", supervisor, check, note="Closed after inspection.")
     form("reopen", supervisor, closed, reason="A label faded again.")
     return cases
+
+
+def approval_payload(pending, signer, payload):
+    """Adapted (coordinator): the approval form's checksum of what its page shows to `signer`."""
+    pending.refresh_from_db()
+    facts = capa_services.signed_facts(
+        pending, capa_services.plan_actions(pending), pending.approved_revision + 1
+    )
+    return {**payload, "shown_digest": capa_services.facts_digest(facts, signer)}
 
 
 def route_snapshot():
@@ -1565,6 +1570,8 @@ def test_every_capa_address_checks_role_and_method(
     before = route_snapshot()
     problems = []
     for name, url, roles, payload in route_cases(route_records, agent, tech):
+        if name == "approve" and audience in people:
+            payload = approval_payload(route_records[3], people[audience], payload)
         for method in ("get", "head", "post"):
             allowed = audience in roles
             if name == "settings" and method == "post":

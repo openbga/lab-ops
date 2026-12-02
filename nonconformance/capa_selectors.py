@@ -90,7 +90,7 @@ def capas_of(nc, include_removed=False):
 def approvals(capa):
     """The CAPA's approved plan revisions, newest first, each with `sign_off` (core.models.
     SignOff), `signed` (what it signed, a dict) and `intact` (its checksum and columns match, and
-    it names this CAPA)."""
+    it names this CAPA and this revision)."""
     rows = list(PlanApproval.objects.filter(capa=capa).order_by("-number"))
     sign_offs = {
         row.pk: row
@@ -103,6 +103,7 @@ def approvals(capa):
             and row.sign_off.record_type == SIGNED_RECORD
             and row.sign_off.record_id == capa.pk
             and signoffs.intact(row.sign_off)
+            and signoffs.signed(row.sign_off)["record"].get("plan_revision") == row.number
         )
         row.signed = signoffs.signed(row.sign_off) if row.intact else {}
     return rows

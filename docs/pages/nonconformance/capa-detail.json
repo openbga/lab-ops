@@ -87,7 +87,7 @@
         },
         {
           "label": "Plan approval",
-          "description": "Notice while the plan waits for approval: The plan is waiting for a supervisor's approval, adding, when an earlier revision is approved, that the actions of that revision stay open meanwhile; the plan does not change until it is approved or returned. For a supervisor, when the plan cannot be approved now, it adds It cannot be approved now: and the reason (Its root cause is no longer recorded: return the plan to record it. or Its plan has no actions: return it to add them.), and Approve plan is disabled."
+          "description": "Notice while the plan waits for approval: The plan is waiting for a supervisor's approval, adding, when the CAPA has open actions, that its open actions stay open meanwhile; the plan does not change until it is approved or returned. For a supervisor, when the plan cannot be approved now, it adds It cannot be approved now: and the reason (Its root cause is no longer recorded: return the plan to record it. or Its plan has no actions: return it to add them.), and Approve plan is disabled."
         },
         {
           "label": "Plan changed",
@@ -253,11 +253,11 @@
         },
         {
           "label": "What was signed",
-          "description": "Opens to list every fact the revision signed, whatever changed later: CAPA (number and title), Opened for, Problem statement, Extent, Risk, Reasoning for the risk, Root cause and Method, each or Not recorded; then the actions signed, each with its kind, person, due date and Done when:, and the actions the previous revision held that were removed before this approval, struck through in the wording that revision approved."
+          "description": "Opens to list every fact the revision signed, whatever changed later: CAPA (number and title), Opened for, Problem statement, Extent, Risk, Reasoning for the risk, Root cause and Method, each or Not recorded; then the actions signed, each with its kind, person, due date and its status when signed (for example waiting for approval when signed), with Done when: below; and the actions the previous revision held that were removed before this approval, struck through in the wording that revision approved."
         },
         {
           "label": "Does not match",
-          "description": "Shown instead of what was signed when the stored sign-off no longer matches its checksum or names another record than this CAPA: This sign-off no longer matches its checksum or the record it names: what it signed cannot be shown. Tell the laboratory's administrator."
+          "description": "Shown instead of what was signed when the stored sign-off no longer matches its checksum, or names another CAPA or another revision number: This sign-off no longer matches its checksum or the record it names: what it signed cannot be shown. Tell the laboratory's administrator."
         }
       ]
     },
@@ -311,7 +311,7 @@
       "items": [
         {
           "label": "Stale forms",
-          "description": "Every form carries the version of the CAPA as it stood when the form was opened (typing kept across a time-limit sign-out keeps the version it was typed against). Any change to the CAPA, one of its actions or its linked nonconformances advances that version, also a link made from a nonconformance's page. Saving after someone else changed the CAPA since the form was opened is refused with your input kept: This CAPA changed after you opened it. Reload it and review the latest details. That holds even if the change means you can no longer make it, such as a new owner."
+          "description": "Every form carries the version of the CAPA as it stood when the form was opened (typing kept across a time-limit sign-out keeps the version it was typed against). Any change to the CAPA or one of its actions advances that version, and so does linking or removing a nonconformance, also from a nonconformance's page. A change to a linked nonconformance itself, such as its title, does not. Saving after someone else changed the CAPA since the form was opened is refused with your input kept: This CAPA changed after you opened it. Reload it and review the latest details. That holds even if the change means you can no longer make it, such as a new owner."
         },
         {
           "label": "What an approval covers",

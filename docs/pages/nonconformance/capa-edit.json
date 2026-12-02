@@ -79,7 +79,7 @@
         },
         {
           "label": "Stale form",
-          "description": "This CAPA changed after you opened it. Reload it and review the latest details. Your input is kept on the form. A change to the CAPA, its actions or its linked nonconformances counts."
+          "description": "This CAPA changed after you opened it. Reload it and review the latest details. Your input is kept on the form. A change to the CAPA or its actions counts, and so does linking or removing a nonconformance; a change to a linked nonconformance itself does not."
         },
         {
           "label": "Signed out by a time limit",

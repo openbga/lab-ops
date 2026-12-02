@@ -23,7 +23,7 @@
   ],
   "good_to_know": [
     "An approval cannot be changed or taken back. A later change to the plan needs a new approval, and every approved revision is kept.",
-    "The record keeps your name, username and roles as they are now, the time and a checksum of exactly what you signed.",
+    "The record keeps your name, username and roles as they are when you sign, the time and a checksum of what you signed. Your name must be the one the page showed.",
     "If what you would sign changed after this page opened, nothing is signed and the page shows the CAPA as it now stands. Read it again before you sign.",
     "A wrong password counts toward the failed sign-in limit. After too many tries, wait a minute.",
     "A supervisor who owns the CAPA can approve its plan: the application does not refuse it."
@@ -60,7 +60,7 @@
     {
       "title": "Sign-off",
       "paragraphs": [
-        "The form says: By entering your password you sign revision 2 of the plan of CAPA-000012 as approved by you, with your name. The record keeps your name, username and roles as they are now, the time and a checksum of what you signed. The actions waiting for approval open. An approval cannot be changed or taken back; a later change to the plan needs a new approval. The form also carries a checksum of exactly what the page shows, so that nothing else can be signed."
+        "The form says: By entering your password you sign revision 2 of the plan of CAPA-000012 as approved by you, with your name. The record keeps your name, username and roles as they are now, the time and a checksum of what you signed. The actions waiting for approval open. An approval cannot be changed or taken back; a later change to the plan needs a new approval. The form also carries a checksum of exactly what the page shows: what you sign and your id and name as the page names you. A signing is accepted only when that is still what the page would show and what the service would sign."
       ],
       "items": [
         {
@@ -69,7 +69,7 @@
         },
         {
           "label": "Sign approval",
-          "description": "Reads the CAPA and its plan again and, when what it would sign is exactly what the page showed, approves the plan in one step: a sign-off with the meaning Approved, your name, username and roles as they are now, the time by the application's clock, what you sign as listed above and a SHA-256 checksum of all of it; a new approved revision; every action waiting for approval opens, as approved by this revision; the CAPA moves to Implementing and its plan is no longer marked changed. It confirms Plan revision 2 approved., adding for example 2 actions waiting for it opened. when it opened some, and returns to the CAPA, where the revision is listed under Approved revisions. The history records Plan approved and signed with the revision's number, then Action opened by the approval for each action it opened. The database refuses to change or delete a sign-off or an approved revision."
+          "description": "Reads the CAPA, its plan and your account again and, when what it would sign and your name are exactly what the page showed, approves the plan in one step: a sign-off with the meaning Approved, your name, username and roles as they stand when you sign (your name being the one the page showed), the time by the application's clock, what you sign as listed above and a SHA-256 checksum of all of it; a new approved revision; every action waiting for approval opens, as approved by this revision; the CAPA moves to Implementing and its plan is no longer marked changed. It confirms Plan revision 2 approved., adding for example 2 actions waiting for it opened. when it opened some, and returns to the CAPA, where the revision is listed under Approved revisions. The history records Plan approved and signed with the revision's number, then Action opened by the approval for each action it opened. The database refuses to change or delete a sign-off or an approved revision."
         },
         {
           "label": "Cancel",
@@ -86,11 +86,11 @@
         },
         {
           "label": "Stale form",
-          "description": "If the CAPA, one of its actions or its linked nonconformances changed after the form was drawn (an edited investigation or an action marked done included), signing is refused under Not signed with This CAPA changed after you opened it. Reload it and review the latest details. A change saved before you select Sign approval is refused before your password is checked, so no attempt is counted; one saved while your password is being checked is refused after the check, the same way."
+          "description": "If the CAPA or one of its actions changed after the form was drawn (an edited investigation or an action marked done included), or a nonconformance was linked to it or removed from it, signing is refused under Not signed with This CAPA changed after you opened it. Reload it and review the latest details. A change to a linked nonconformance itself, such as its title, changes nothing you sign and does not refuse the signing. A change saved before you select Sign approval is refused before your password is checked, so no attempt is counted; one saved while your password is being checked is refused after the check, the same way."
         },
         {
-          "label": "What you would sign changed after this page was opened, such as the name of an action's person. Read it again before you sign.",
-          "description": "Something the signature covers changed without a change to the CAPA itself, such as the name of an action's person on their account. It is checked after your password, under Not signed, and nothing is signed."
+          "label": "What you would sign changed after this page was opened, such as the name of an action's person or your own. Read it again before you sign.",
+          "description": "Something you would sign, or your own name, changed without a change to the CAPA, such as the name of an action's person on their account. When the page you sent differs from what it would show now, the signing is refused before your password is checked, so no attempt is counted; a change saved while your password is being checked is refused after the check. Either way nothing is signed and the page is drawn again, under Not signed, carrying what it now shows."
         },
         {
           "label": "Its root cause is no longer recorded: return the plan to record it.",
@@ -114,7 +114,7 @@
         },
         {
           "label": "Does not match",
-          "description": "Shown later beside an approved revision on the CAPA's page when the stored sign-off no longer matches its checksum or the record it names."
+          "description": "Shown later beside an approved revision on the CAPA's page when the stored sign-off no longer matches its checksum, or names another CAPA or another revision number."
         }
       ]
     }

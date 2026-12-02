@@ -125,7 +125,7 @@
         },
         {
           "label": "Empty states",
-          "description": "No CAPA actions yet when no CAPA has an action at all: actions are added to a CAPA's plan on its page, and open when a supervisor approves the plan. No actions match when actions exist but none is in this view, the default Open view included; Show All includes actions waiting for approval, done and removed. An invalid filter shows an error and no rows."
+          "description": "No CAPA actions yet when no CAPA has an action at all, whatever the search and filters: actions are added to a CAPA's plan on its page, and open when a supervisor approves the plan. Once any action exists, a view that shows none, the default Open view included, says No actions match; Show All includes actions waiting for approval, done and removed. An invalid filter shows an error and no rows."
         }
       ]
     }

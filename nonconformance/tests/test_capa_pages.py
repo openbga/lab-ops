@@ -892,3 +892,72 @@ class TestReviewRound1:
         add(capa, agent)
         page = main(client.get(reverse("nonconformance:capa-action-list")))
         assert "No actions match" in page and "No CAPA actions yet" not in page
+
+
+class TestVerifyRound:
+    """Neighbours of the verification round's findings (capa-records-verify.md)."""
+
+    def pending(self, capa, agent):
+        investigate(capa, agent)
+        add(capa, agent)
+        return capa_services.submit_plan(
+            actor=agent, capa=capa, expected_revision=fresh(capa).revision
+        )
+
+    def test_a_password_error_keeps_the_page_and_then_signs_it(self, client, capa, agent, lead):
+        self.pending(capa, agent)
+        client.force_login(lead)
+        url = reverse("nonconformance:capa-approve", args=[capa.pk])
+        drawn = hidden_fields(client.get(url))
+        blank = client.post(url, {**drawn, "confirm_password": ""})
+        again = {name: str(value) for name, value in hidden_fields(blank).items()}
+        assert blank.status_code == 200
+        assert again == {name: str(value) for name, value in drawn.items()}
+        signed = client.post(url, {**hidden_fields(blank), "confirm_password": PASSWORD})
+        assert signed.status_code == 302 and PlanApproval.objects.count() == 1
+
+    def test_a_mismatched_checksum_is_refused_without_checking_the_password(
+        self, client, capa, agent, lead, monkeypatch
+    ):
+        from audit_review import review_forms
+
+        self.pending(capa, agent)
+        checked = []
+        monkeypatch.setattr(
+            "nonconformance.capa_forms.signing_refusal",
+            lambda *args: checked.append(args) or review_forms.signing_refusal(*args),
+        )
+        client.force_login(lead)
+        url = reverse("nonconformance:capa-approve", args=[capa.pk])
+        drawn = hidden_fields(client.get(url))
+        refused = client.post(
+            url, {**drawn, "shown_digest": "0" * 64, "confirm_password": PASSWORD}
+        )
+        assert refused.status_code == 200 and not checked
+        assert escape(capa_services.SIGNED_CHANGED) in main(refused)
+        assert hidden_fields(refused)["shown_digest"] == drawn["shown_digest"]
+        assert not PlanApproval.objects.exists()
+
+    def test_a_removal_draft_comes_back_while_nothing_changed(self, client, capa, agent, owned_nc):
+        from nonconformance.tests import test_review_kept_typing_nonconformance as typing
+
+        link = capa_services.link_nonconformance(
+            actor=agent, capa=capa, expected_revision=fresh(capa).revision, nc=owned_nc
+        )
+        client.force_login(agent)
+        url = reverse("nonconformance:capa-unlink", args=[capa.pk, link.pk])
+        typing.keep_page(client, agent, client.get(url), {"reason": "Raised twice by mistake."})
+        restored = typing.PostedControls(client.get(url)).values
+        assert restored["reason"] == "Raised twice by mistake."
+        assert int(restored["nc_revision"]) == fresh(owned_nc).revision
+        assert client.post(url, restored).status_code == 302
+        assert fresh(link).removed_at is not None
+
+    def test_an_approved_revision_shows_each_actions_status_when_signed(
+        self, client, capa, agent, lead
+    ):
+        capa, _action = approved(capa, agent, lead)
+        client.force_login(agent)
+        page = main(client.get(reverse("nonconformance:capa-detail", args=[capa.pk])))
+        section = page.split('aria-labelledby="revision-1"', 1)[1].split("</section>", 1)[0]
+        assert "waiting for approval when signed" in section

@@ -788,6 +788,7 @@ def last_signed_actions(capa):
         sign_off is None
         or (sign_off.record_type, sign_off.record_id) != (SIGNED_RECORD, capa.pk)
         or not signoffs.intact(sign_off)
+        or signoffs.signed(sign_off)["record"].get("plan_revision") != approval.number
     ):
         return {}
     return {item.get("id"): item for item in signoffs.signed(sign_off)["record"].get("actions", [])}
@@ -810,16 +811,18 @@ def plan_actions(capa):
     return shown
 
 
-def facts_digest(facts):
-    """A checksum of the facts an approval would sign, so the page that showed them can be
-    compared with what the service would sign (a person's name can change without the CAPA)."""
-    content = json.dumps(facts, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+def facts_digest(facts, signer):
+    """A checksum of what an approval would sign, so the page that showed it can be compared with
+    what the service would sign: the facts and the signer's id and name (a person's name can
+    change without the CAPA)."""
+    shown = {"facts": facts, "signer": {"id": signer.pk, "name": signoffs.name_of(signer)}}
+    content = json.dumps(shown, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
     return hashlib.sha256(content.encode()).hexdigest()
 
 
 SIGNED_CHANGED = (
     "What you would sign changed after this page was opened, such as the name of an action's "
-    "person. Read it again before you sign."
+    "person or your own. Read it again before you sign."
 )
 
 
@@ -844,7 +847,7 @@ def approve_plan(
     # Every change to an action locks the CAPA first, so the plan read here is the one signed.
     actions = plan_actions(capa)
     facts = signed_facts(capa, actions, revision)
-    if shown_digest is not None and facts_digest(facts) != shown_digest:
+    if shown_digest is not None and facts_digest(facts, signer) != shown_digest:
         raise ValidationError(SIGNED_CHANGED)
     sign_off = signoffs.sign(
         signer=signer,

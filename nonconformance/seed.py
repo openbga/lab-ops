@@ -452,6 +452,12 @@ def seed_capas(users, now):
         _seal_capa(users, now, fridge)
 
 
+def _listed(name, value):
+    """`value` when the laboratory's list `name` offers it, else nothing: a laboratory that kept
+    lists of its own before the examples were added keeps them, and the examples record none."""
+    return value if value in getattr(capa_services.current_settings(), name) else ""
+
+
 def _capa_step(clock, function, *, minutes=0, days=0, **kwargs):
     with transaction.atomic(), clock.at(minutes=minutes, days=days):
         capa = kwargs.get("capa")
@@ -493,12 +499,12 @@ def _courier_capa(users, now, nc):
         capa=capa,
         extent="Checked the pickup times of all three courier routes for the last three months "
         "against the delivery log: only the afternoon route changed.",
-        risk_level="Medium",
+        risk_level=_listed("risk_levels", "Medium"),
         risk_reasoning="A further unannounced change would delay results to every client on "
         "that route; it has happened once in three months.",
         root_cause="The courier service announces schedule changes to its own dispatch only; "
         "no one is named to tell the laboratory.",
-        root_cause_method="Five whys",
+        root_cause_method=_listed("root_cause_methods", "Five whys"),
     )
     actions = [
         (
@@ -578,11 +584,11 @@ def _seal_capa(users, now, nc):
         actor=tech,
         capa=capa,
         extent="Checked the seals of all three specimen refrigerators and the freezer.",
-        risk_level="High",
+        risk_level=_listed("risk_levels", "High"),
         risk_reasoning="An open door overnight can take stored specimens out of range.",
         root_cause="The service contract replaces seals once a year; heavy daily use wears them "
         "out sooner.",
-        root_cause_method="Cause and effect (fishbone) diagram",
+        root_cause_method=_listed("root_cause_methods", "Cause and effect (fishbone) diagram"),
     )
     for kind, description, days, done_when in (
         (

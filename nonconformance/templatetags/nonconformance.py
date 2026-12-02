@@ -78,3 +78,11 @@ def capa_origin_label(origin):
     from nonconformance.models import CapaOrigin
 
     return dict(CapaOrigin.choices).get(origin, origin)
+
+
+@register.filter
+def capa_state_label(state):
+    """A plan action's status as the page names it, from the code a sign-off stores."""
+    from nonconformance.models import CapaActionState
+
+    return dict(CapaActionState.choices).get(state, state)

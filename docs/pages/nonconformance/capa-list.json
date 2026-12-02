@@ -138,7 +138,7 @@
         },
         {
           "label": "Empty states",
-          "description": "No CAPAs yet when none has been opened at all, saying that a supervisor opens a CAPA, or the owner of a nonconformance opens one from it, with New CAPA for supervisors. No CAPAs match when CAPAs exist but none is in this view, the default Open view included; Show All includes closed CAPAs. An invalid filter shows an error and no rows."
+          "description": "No CAPAs yet when none has been opened at all, whatever the search and filters, saying that a supervisor opens a CAPA, or the owner of a nonconformance opens one from it, with New CAPA for supervisors. Once any CAPA exists, a view that shows none, the default Open view included, says No CAPAs match; Show All includes closed CAPAs. An invalid filter shows an error and no rows."
         }
       ]
     }

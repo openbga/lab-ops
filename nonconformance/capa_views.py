@@ -34,6 +34,7 @@ from desk.permissions import is_supervisor
 from . import capa_selectors, capa_services, selectors
 from . import services as nc_services
 from .capa_forms import (
+    STATUS_MOVES_TO,
     ApprovePlanForm,
     CapaActionFilter,
     CapaActionForm,
@@ -77,6 +78,8 @@ from .views import (
     _record_or_404,
     _revision,
     _still_staff,
+    _take,
+    _typed_earlier,
 )
 
 LIST_TITLE = "CAPAs"
@@ -482,6 +485,7 @@ def _detail_page(request, pk):
             "capa": capa,
             "actions": actions,
             "live_count": len(live),
+            "open_count": len(open_actions),
             "overdue_label": (
                 f"{overdue_count} overdue action{'s' if overdue_count != 1 else ''}"
                 if overdue_count and not closed
@@ -709,7 +713,13 @@ def capa_owner(request, pk):
 def capa_status(request, pk):
     user = request.user
     capa = _capa_or_404(user, pk)
+    key = _key(capa.pk, "status")
+    taken = _take(request, key)
     moves = capa_services.status_choices(capa)
+    if _typed_earlier(taken, capa.revision):
+        # Typed against an earlier revision: drawn with it, so its save is refused as changed
+        # since; the status chosen then stays offered, whatever the moves are now.
+        moves = STATUS_MOVES_TO
     form = CapaStatusForm(request.POST or None, choices=moves, initial=_revision(capa))
     unavailable = _closed(capa) or (
         ""
@@ -731,7 +741,8 @@ def capa_status(request, pk):
         allowed=capa_services.can_work(user, capa),
         refusal=WORK_REFUSAL,
         success="Status changed.",
-        keep=_key(capa.pk, "status"),
+        keep=key,
+        taken=taken,
         notes=notes,
         extra={"current_status": capa.get_status_display()},
         unavailable=unavailable,
@@ -937,7 +948,9 @@ def capa_unlink(request, pk, link_pk):
         allowed=capa_services.can_work(user, capa),
         refusal=WORK_REFUSAL,
         success="Linked nonconformance removed.",
-        keep=_key(capa.pk, "link", link.pk, "remove"),
+        # Kept under the nonconformance's revision as well as the CAPA's (the form's own): a copy
+        # typed before the nonconformance changed is never given back to this form.
+        keep=_key(capa.pk, "link", link.pk, "remove", "nc", link.nonconformance.revision),
         destructive=True,
         notes=(
             "The link stays in both histories. An open nonconformance left with no CAPA records "
@@ -1175,7 +1188,7 @@ def capa_approve(request, pk):
     form carries that reading, so signing again signs what the page then shows. No typing is
     kept: the form holds only the password."""
     user = request.user
-    capa, actions, revision, digest = _approval_reading(user, pk)
+    capa, actions, revision, signer, digest = _approval_reading(user, pk)
     form = ApprovePlanForm(
         request.POST if request.method == "POST" else None,
         request=request,
@@ -1193,9 +1206,14 @@ def capa_approve(request, pk):
         if reason and request.method != "POST":
             messages.info(request, reason)
             raise _NotDrawn(redirect(_capa_url(capa)))
+        shown = request.POST.get("shown_digest", "") if request.method == "POST" else digest
         if request.method == "POST" and (reason or earlier):
             # Refused before the password is checked.
             refused, unavailable = (capa_services.STALE if earlier else reason), reason
+        elif request.method == "POST" and shown != digest:
+            # What the page showed differs from what it would show now: refused before the
+            # password is checked, so every page drawn again carries what it shows.
+            refused = capa_services.SIGNED_CHANGED
         elif request.method == "POST" and form.check_password():
             opened = sum(1 for action in actions if action.state == CapaActionState.PLANNED)
             try:
@@ -1211,7 +1229,7 @@ def capa_approve(request, pk):
                 changed = {capa_services.STALE, capa_services.SIGNED_CHANGED}
                 if changed & set(exc.messages):
                     refused = next(m for m in exc.messages if m in changed)
-                    capa, actions, revision, digest = _approval_reading(user, pk)
+                    capa, actions, revision, signer, digest = _approval_reading(user, pk)
                     unavailable = capa_services.approve_refusal(user, capa, len(_live(actions)))
                 else:
                     _errors(form, exc)
@@ -1239,7 +1257,7 @@ def capa_approve(request, pk):
             "capa": capa,
             "actions": actions,
             "revision": revision,
-            "signer": user,
+            "signer": signer,
             "unavailable": unavailable,
             "submit_label": "Sign approval",
             "cancel_url": _capa_url(capa),
@@ -1249,14 +1267,18 @@ def capa_approve(request, pk):
 
 
 def _approval_reading(user, pk):
-    """(CAPA, the actions an approval signs, the revision it would make, the checksum of what it
-    would sign) from one reading (inside the page's own on GET)."""
+    """(CAPA, the actions an approval signs, the revision it would make, the signer as the page
+    names them, the checksum of what it would sign) from one reading (inside the page's own on
+    GET)."""
+    from accounts.models import User
+
     with one_reading():
         capa = _capa_or_404(user, pk)
         actions = capa_services.plan_actions(capa)
         revision = capa.approved_revision + 1
         facts = capa_services.signed_facts(capa, actions, revision)
-    return capa, actions, revision, capa_services.facts_digest(facts)
+        signer = User.objects.get(pk=user.pk)
+    return capa, actions, revision, signer, capa_services.facts_digest(facts, signer)
 
 
 # ------------------------------------------------------------------------------ the lists
