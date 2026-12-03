@@ -35,7 +35,7 @@
       "steps": [
         "When every action is verified or removed, use [[Change status]] to move it to Effectiveness check.",
         "Select [[Record effectiveness]], choose the result and say what was checked.",
-        "A supervisor who is not the owner then selects [[Close CAPA]] and writes the [[Closing note]]."
+        "A supervisor who is not the owner then selects [[Close CAPA]], writes the [[Closing note]] and signs with their password."
       ]
     },
     {
@@ -48,7 +48,7 @@
   "good_to_know": [
     "Every staff role reads every CAPA. A supervisor chooses the owner; the owner or a supervisor works it, and only a supervisor approves the plan.",
     "Actions wait for approval until a supervisor approves the plan with their password. Adding, changing or removing an action afterwards needs a new approval.",
-    "Each approved revision is kept with what was signed. A removed action stays in the plan, struck through, with the reason.",
+    "Each approved revision and each signed closing is kept with what was signed, also after a reopening. A removed action stays in the plan, struck through, with the reason.",
     "A done action waits for someone other than its person and whoever marked it done to verify it. Effectiveness check and closing need every action verified or removed.",
     "If the CAPA changed after you opened a form, your save is refused and your input kept. Reload the CAPA and review it first."
   ],
@@ -57,7 +57,7 @@
       "title": "Access",
       "paragraphs": [
         "Every staff role opens every CAPA while the optional nonconformance module is on. While it is off, this page answers Not found and the CAPA is kept unchanged. Controls a role can never use are not shown; a control that is unavailable in the current state is shown disabled with the reason beside it. The server checks every change again. A portal account or an account without a staff role gets none of the module's pages.",
-        "Who does what: the owner or a supervisor (the supervisor role; the admin role counts as a supervisor) works an open CAPA: its details, investigation, linked nonconformances, plan, status, sending the plan for approval or returning it, and the effectiveness check. Only a supervisor chooses or changes the owner, approves the plan with a signature and reopens a closed CAPA; a supervisor who is not the owner closes it. The person of an open action may also mark that action done and ask for more time for it. The owner or a supervisor verifies a done action, unless it is their own action or they marked it done. A supervisor who did not ask and is not the action's person grants or refuses more time. Anyone else opening a work form is refused."
+        "Who does what: the owner or a supervisor (the supervisor role; the admin role counts as a supervisor) works an open CAPA: its details, investigation, linked nonconformances, plan, status, sending the plan for approval or returning it, and the effectiveness check. Only a supervisor chooses or changes the owner, approves the plan with a signature and reopens a closed CAPA; a supervisor who is not the owner closes it, signing the closing with their password. The person of an open action may also mark that action done and ask for more time for it. The owner or a supervisor verifies a done action, unless it is their own action or they marked it done. A supervisor who did not ask and is not the action's person grants or refuses more time. Anyone else opening a work form is refused."
       ]
     },
     {
@@ -335,19 +335,47 @@
     {
       "title": "Closing",
       "paragraphs": [
-        "On a closed CAPA: when it was closed and by whom, and the Closing note. On an open CAPA a supervisor sees either Not ready to close followed by the reason, with Close CAPA disabled, or Ready to close: use Close CAPA at the top of the page. Other readers see the conditions for closing: a supervisor who is not its owner closes it once it is in Effectiveness check, with an approved plan whose actions are all verified or removed and a check that found it effective."
+        "On a closed CAPA: when it was closed and by whom, and the Closing note, then each signed closing. On an open CAPA a supervisor sees either Not ready to close followed by the reason, with Close CAPA disabled, or Ready to close: use Close CAPA at the top of the page. Closing is signed with your password. Other readers see the conditions for closing: a supervisor who is not its owner closes it, with a signature, once it is in Effectiveness check, with an approved plan whose actions are all verified or removed and a check that found it effective. Signed closings of a CAPA reopened since stay listed on an open CAPA too."
       ],
       "items": [
         {
           "label": "Conditions for closing",
           "description": "Checked in this order, each with its reason: an owner is chosen (Choose its owner first.); you are not the owner (You own this CAPA, so another supervisor closes it.); it is in Effectiveness check (Move it to Effectiveness check first.); no action waits for approval or is open and the plan has no change waiting for approval (Its plan has actions that are not finished or not approved.); every done action is verified (Its plan has done actions that are not verified yet.); and the effectiveness result is Effective (Record an effectiveness check that found it effective first.)."
+        },
+        {
+          "label": "Signed closing 1",
+          "description": "Each signed closing of the CAPA, newest first, under the note above. The latest is headed Signed closing and its number while the CAPA is closed; earlier ones, and the latest once the CAPA is reopened, add , reopened afterwards. Reopening never removes one."
+        },
+        {
+          "label": "Closed and signed by",
+          "description": "The signer's name, username and roles as they stood when they signed."
+        },
+        {
+          "label": "Signed",
+          "description": "When it was signed, with the meaning Approved. The closing's own Closed time is this time."
+        },
+        {
+          "label": "Checksum (SHA-256)",
+          "description": "A fingerprint of exactly what was signed. The page takes it again each time it is shown."
+        },
+        {
+          "label": "What was signed",
+          "description": "Opens to list every fact the closing signed, whatever changed later, as the Close CAPA page showed it (see its Help), with the closing note."
+        },
+        {
+          "label": "Does not match",
+          "description": "Shown instead of what was signed unless the stored sign-off still matches its checksum, means Approved, names this CAPA (also in what it signed) and carries this closing's number: The sign-off stored for this closing is not the closing as written: its checksum, its meaning, the CAPA or the closing it names differ. What it signed cannot be shown. Tell the laboratory's administrator. The signer is then labelled Signed by instead of Closed and signed by."
+        },
+        {
+          "label": "Closed before closings were signed: no signature is kept for this closing.",
+          "description": "Shown on a closed CAPA that has no signed closing: it was closed before closings were signed, and only when and by whom it was closed and the closing note are kept for it."
         }
       ]
     },
     {
       "title": "History",
       "paragraphs": [
-        "Every change to the CAPA and its actions, oldest first, each with who made it and when. A reason shows when one was given. Changes to the status, an action's status, what it was opened for, an action's kind, the effectiveness result, the risk, the method, a due date, the CAPA's owner (Owner) or an action's person (Person) show the value before and after. Text typed into the CAPA is not repeated here. Linked nonconformance entries add the nonconformance's number, Plan approved and signed adds the revision's number, action entries add the action's kind and due date, and entries about more time add the due date when it was asked and the date asked for (Due 2026-12-08, asked for 2026-12-22) and, once it is decided or lapses, its state before and after, labelled More time; a granted request also shows the due date before and after."
+        "Every change to the CAPA and its actions, oldest first, each with who made it and when. A reason shows when one was given. Changes to the status, an action's status, what it was opened for, an action's kind, the effectiveness result, the risk, the method, a due date, the CAPA's owner (Owner) or an action's person (Person) show the value before and after. Text typed into the CAPA is not repeated here. Linked nonconformance entries add the nonconformance's number, Plan approved and signed adds the revision's number, Closed adds the signed closing's number (Signed closing 1), action entries add the action's kind and due date, and entries about more time add the due date when it was asked and the date asked for (Due 2026-12-08, asked for 2026-12-22) and, once it is decided or lapses, its state before and after, labelled More time; a granted request also shows the due date before and after."
       ],
       "items": [
         {
@@ -413,6 +441,9 @@
     "core/modules.py",
     "desk/permissions.py",
     "accounts/roles.py",
-    "nonconformance/templates/nonconformance/capa_form.html"
+    "nonconformance/templates/nonconformance/capa_form.html",
+    "nonconformance/signing.py",
+    "nonconformance/migrations/0006_signed_closings.py",
+    "nonconformance/templates/nonconformance/includes/capa_closing_facts.html"
   ]
 }

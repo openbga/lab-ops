@@ -9,7 +9,6 @@ from accounts import confirmation
 from attachments.forms import AttachmentsField
 from audit_review.review_forms import NO_PASSWORD, signing_refusal
 from core.forms import REASON_HELP, SearchFilter, StaffChoiceField, StyledForm
-from documents.forms import NO_PASSWORD_TO_SIGN
 from links.models import NON_PERSON_TYPES, ExternalSystem
 
 from .models import (
@@ -28,6 +27,10 @@ NO_PATIENT_DATA = (
     "Refer to an order, sample or ticket number. Do not enter patient names or identifiers."
 )
 STATUS_LABELS = dict(Status.choices)
+NO_PASSWORD_TO_CLOSE = (
+    "Your account has no password to sign with, so this closing cannot be signed. Set a "
+    "password on Change password first."
+)
 
 
 def _text(label, rows=3, required=True, help_text="", max_length=4000):
@@ -417,7 +420,7 @@ class CloseForm(RevisionForm):
             return False
         refusal = signing_refusal(self.request, self.cleaned_data.pop(name, ""))
         if refusal == NO_PASSWORD:
-            refusal = NO_PASSWORD_TO_SIGN
+            refusal = NO_PASSWORD_TO_CLOSE
         if refusal:
             self.add_error(name, refusal)
             return False

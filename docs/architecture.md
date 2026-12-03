@@ -912,8 +912,8 @@ records. Pages show who signed, with which roles and when, from the sign-off's o
 compares those columns with the content and the content with the checksum. The trigger
 `sign_off_immutable` (core migration 0012, core's `prevent_record_mutation`) refuses `UPDATE` and
 `DELETE`; reversing the migration is refused while a sign-off or a laboratory director is recorded,
-and `reset_demo`'s `TRUNCATE` is not seen by row triggers. Controlled documents and the approval of a
-CAPA's plan sign so far, both with the meaning Approved. The same migration adds the director as a third `LabContact` kind;
+and `reset_demo`'s `TRUNCATE` is not seen by row triggers. Controlled documents, the approval of a
+CAPA's plan and the closing of a CAPA or a nonconformance sign so far, all with the meaning Approved. The same migration adds the director as a third `LabContact` kind;
 `core.lab_profile.contacts()`, which Security settings and the profile's contacts panel list, leaves
 it out, and `director()` reads it.
 
@@ -1327,7 +1327,7 @@ included), only when `capa_selectors.approval_holds`: `intact()`, the meaning Ap
 terms. The password is checked in the view and the hash it accepted compared
 under lock, as for documents; `approve_refusal` also checks again, under the lock, that the root
 cause is recorded and the plan has an action not removed. The approval form posts the CAPA's
-revision and `capa_services.facts_digest` of the facts the page showed and of the signer's id and
+revision and `signing.facts_digest` of the facts the page showed and of the signer's id and
 name as it named them (a person's name can change without the CAPA's revision). The view refuses a
 posted checksum that differs from the page it would draw now before the password is checked, and the
 service refuses a signing whose facts or signer differ, so the sign-off's signer name, read as it
@@ -1372,6 +1372,42 @@ its own, and two CAPAs through the services; an example risk level or method not
 left unrecorded. On the first CAPA one action is verified, one was given more time and a request for
 more time for the third waits for `demo_supervisor`.
 [CAPA services](../nonconformance/capa_services.py)
+
+Closing a CAPA or a nonconformance is a sign-off by the supervisor who closes it, of
+`nonconformance.capa` or `nonconformance.nonconformance`, over what the closing page showed:
+`capa_services.closing_facts` (the CAPA's details and investigation, its approved revision, every
+action with its kind, text, person, due date, granted extensions counted with the first due date,
+what will show it is done, state, marking done, verification or removal, the effectiveness check,
+the nonconformances linked now with their status, and the closing's number) or
+`services.closing_facts` (the record, the decision on reported results and the client notice, its
+actions, the effectiveness check, the CAPA decision with the CAPAs linked now, its linked records,
+related nonconformances and files with their checksums, and the closing's number; never its linked
+tickets, which not every reader may open), with the closing note added. Facts hold what the page
+showed in words, people by id and name, dates as `YYYY-MM-DD` and times as ISO 8601 in UTC.
+`nonconformance/signing.py` holds what the module's signatures share: these helpers,
+`facts_digest` (SHA-256 of the facts and the signer's id and name, as the plan approval uses it
+too), the refusal messages, and `closing_holds`/`closings`, which show a stored closing as signed
+only when its sign-off is `intact()`, means Approved, names this record (in the sign-off and in its
+facts) and carries the closing's number. Each closing is a row of `CapaClosing` or
+`NonconformanceClosing`: the record (`PROTECT`), its number (from 1, one more at each closing,
+unique per record) and its sign-off by id (`sign_off_id`, unique, without a foreign key). Both
+pages go through `views._closing_response`, which draws the facts, the record and the signer in
+one reading and posts the record's revision and the facts' digest; a posted revision or digest
+that differs from a new reading is refused before the password is checked, and the page is drawn
+again from that reading with the closing note kept (what a session limit keeps is the note, never
+the password). `close` then locks the record, checks the role, compares the password hash the view
+accepted, applies `close_refusal`, computes the facts again under the lock and refuses a digest
+that differs, signs, inserts the closing row and sets `closed_at` to the sign-off's time, in one
+transaction. The `capa.closed` and `nonconformance.closed` events add to their `after` the
+closing's number (`closing`), the sign-off's id (`sign_off`), its `meaning`, `signer_roles`,
+`signed_at` and `checksum`; the history shows them as Signed closing N. Reopening clears the
+record's closing columns and keeps its closing rows. The triggers
+`nonconformance_capa_closing_history` and `nonconformance_closing_history` (nonconformance
+migration 0006) refuse any update or deletion of a closing; reversing the migration is refused
+while one exists, and `reset_demo`'s `TRUNCATE` is not seen by row triggers. A record closed before
+0006 has no closing row, and its page says that no signature is kept for that closing. The
+demonstration seed's closed nonconformance is closed through `services.close`, so it carries a
+signed closing by `demo_supervisor`.
 
 The directory import validates CSV rows and presents their proposed changes. On confirmation it
 checks the preview against current records and applies the file atomically with audit history.

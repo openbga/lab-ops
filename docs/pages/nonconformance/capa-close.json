@@ -4,14 +4,15 @@
     "nonconformance:capa-close"
   ],
   "title": "Close CAPA",
-  "purpose": "Close a CAPA once it is in Effectiveness check with an approved plan whose actions are all verified or removed and a check that found it effective.",
-  "summary": "Close a CAPA once its approved plan is done and verified and a check found it effective. Only a supervisor who is not the CAPA's owner can close it.",
+  "purpose": "Close a CAPA once it is in Effectiveness check with an approved plan whose actions are all verified or removed and a check that found it effective, signing the closing with your password.",
+  "summary": "Read what you sign, then close the CAPA by signing with your password. Only a supervisor who is not the CAPA's owner can close it, once its plan is done and verified and a check found it effective.",
   "tasks": [
     {
       "title": "Close the CAPA",
       "steps": [
         "On the CAPA select [[Close CAPA]].",
-        "Explain why it can close in [[Closing note]] and select [[Close CAPA]]."
+        "Read [[What you sign]]: the CAPA, every action with its verification, the effectiveness check and the linked nonconformances.",
+        "Explain why it can close in [[Closing note]], enter [[Your password]] and select [[Sign and close]]."
       ]
     },
     {
@@ -24,46 +25,81 @@
   "good_to_know": [
     "Closing needs Effectiveness check, an approved plan with every action verified or removed and no change waiting for approval, and an Effective check.",
     "The owner cannot close their own CAPA, even as a supervisor. Another supervisor closes it.",
-    "The form shows what you close: the approved revision and the effectiveness check.",
-    "Closing a CAPA does not close its nonconformances. Each closes on its own page.",
-    "A closed CAPA does not change. A supervisor can reopen it with a reason."
+    "A signed closing cannot be changed or taken back. If the CAPA is reopened, the closing stays on its page.",
+    "If what you would sign changed after this page opened, nothing is signed and the page shows the CAPA as it now stands. Read it again before you sign.",
+    "A wrong password counts toward the failed sign-in limit. Closing a CAPA does not close its nonconformances."
   ],
   "sections": [
     {
       "title": "Access",
       "paragraphs": [
-        "Only a supervisor (the admin role included) may open this form; anyone else is refused (A supervisor closes a CAPA.). It opens from Close CAPA at the top of the CAPA, as a dialog or a full page, only when the CAPA can close; otherwise opening it returns to the CAPA with the reason (see Conditions). While the optional nonconformance module is off it answers Not found."
+        "Only a supervisor (the admin role included) may open this form; anyone else is refused (A supervisor closes a CAPA.). It opens from Close CAPA at the top of the CAPA, as a dialog or a full page, only when the CAPA can close; otherwise opening it returns to the CAPA with the reason (see Conditions). Your role and these conditions are checked again when you sign. While the optional nonconformance module is off it answers Not found."
       ]
     },
     {
-      "title": "Fields and actions",
+      "title": "What you sign",
+      "paragraphs": [
+        "Everything listed here is what the signature covers, as the CAPA stands when the page is drawn, together with the closing note you type. The same facts are kept with the closing and shown later under What was signed on the CAPA's page."
+      ],
       "items": [
         {
           "label": "CAPA",
-          "description": "Above the fields the form names the CAPA it changes: CAPA, its number and its title."
+          "description": "The CAPA's number and title."
         },
         {
-          "label": "Plan, Effectiveness check, What was checked",
-          "description": "Shown after the note You close the CAPA as it stands below, as the CAPA stood when this form was opened: the approved revision of the plan, the effectiveness result with who recorded it, and what was checked."
+          "label": "Signed closing",
+          "description": "The number this closing gets: 1 for the first time the CAPA closes, then one more each time it closes again after a reopening."
         },
+        {
+          "label": "Owner, Opened for, Approved plan revision",
+          "description": "The CAPA's owner (Nobody when none), what it was opened for and the number of the plan revision last approved."
+        },
+        {
+          "label": "Problem statement, Extent, Risk, Reasoning for the risk, Root cause, Method",
+          "description": "The problem and the investigation as recorded, each or Not recorded."
+        },
+        {
+          "label": "Actions",
+          "description": "Every action of the plan, with their count. Each shows its text, kind, person, due date and status; when more time was granted, how many times and the first due date; and Done when: with what will show it is done. A done action adds when and by whom it was marked done with what was done, and a verified one when and by whom it was verified with the note given. A removed action is struck through, with who removed it, when and the reason. With none, No actions."
+        },
+        {
+          "label": "Effectiveness check",
+          "description": "The result, when and by whom it was recorded, and What was checked."
+        },
+        {
+          "label": "Linked nonconformances",
+          "description": "The nonconformances linked to the CAPA now, with their count: each one's number, title and status. With none, None."
+        }
+      ]
+    },
+    {
+      "title": "Closing and sign-off",
+      "paragraphs": [
+        "The form says: By entering your password you sign the closing of CAPA-000012, as it is shown above with your closing note, as approved by you, with your name. The record keeps your name, username and roles as they are now, the time and a checksum of what you signed. The CAPA closes. A closing cannot be changed or taken back; if the CAPA is reopened, this closing stays on its record. The form also carries a checksum of exactly what the page shows: what you sign and your id and name as the page names you. A signing is accepted only when that is still what the page would show and what the service would sign."
+      ],
+      "items": [
         {
           "label": "Closing note",
-          "description": "Required, up to 4,000 characters. Why the CAPA can close. Shown in the CAPA's Closing section."
+          "description": "Required, up to 4,000 characters. Why the CAPA can close. It is part of what you sign, and is shown in the CAPA's Closing section."
         },
         {
-          "label": "Close CAPA",
-          "description": "Closes the CAPA, records you and the time, and confirms CAPA closed. The history records Closed with the status before and after."
+          "label": "Your password",
+          "description": "Your own password, entered at each signing (Enter your password to sign this closing. when left empty). It is checked only once the rest of the form is accepted. A password not accepted shows Incorrect password., signs nothing, and is written to your sign-in history as a failed re-authentication, where it counts toward the failed sign-in limit. After too many attempts: Too many attempts to enter your password. Wait a minute, then try again. An account without a password cannot sign and is asked to set one on Change password first. The second factor is not asked, and signing does not count as confirming it is you for other changes."
+        },
+        {
+          "label": "Sign and close",
+          "description": "Reads the CAPA and your account again and, when what it would sign and your name are exactly what the page showed, closes the CAPA in one step: a sign-off with the meaning Approved, your name, username and roles as they stand when you sign, the time by the application's clock, what you sign as listed above with the closing note and a SHA-256 checksum of all of it; the closing is kept on the CAPA with its number; the CAPA is Closed, with you as the closer and the time of the signature. It confirms CAPA closed and signed. and returns to the CAPA, where the closing is listed under Closing. The history records Closed with the status before and after and Signed closing 1. The database refuses to change or delete a sign-off or a signed closing."
         },
         {
           "label": "Cancel",
-          "description": "Returns to the CAPA without changing anything."
+          "description": "Returns to the CAPA without signing."
         }
       ]
     },
     {
       "title": "Conditions",
       "paragraphs": [
-        "Every condition is checked again when you save, in this order. The first one not met is the reason shown. The database also refuses a CAPA closed by its owner."
+        "Every condition is checked again when you sign, in this order. The first one not met is the reason shown. The database also refuses a CAPA closed by its owner."
       ],
       "items": [
         {
@@ -93,14 +129,35 @@
         {
           "label": "Record an effectiveness check that found it effective first.",
           "description": "The effectiveness result must be Effective."
+        }
+      ]
+    },
+    {
+      "title": "Rules",
+      "items": [
+        {
+          "label": "Not signed",
+          "description": "A warning at the top of the form when a signing was refused because the CAPA or what you would sign changed, or because the CAPA cannot close now, with the reason. Nothing is signed. The page is drawn again from the CAPA as it now stands, with your closing note kept, and when the CAPA can still close the notice adds The page now shows the CAPA as it stands: read it again before you sign. Entering your password and selecting Sign and close again then signs what the page shows. When the CAPA can no longer close, the form has no password field and no Sign and close."
         },
         {
           "label": "Stale form",
-          "description": "This CAPA changed after you opened it. Reload it and review the latest details. Your note is kept on the form."
+          "description": "If the CAPA, one of its actions, a request for more time or a link to a nonconformance changed after the page was drawn, signing is refused under Not signed with This CAPA changed after you opened it. Reload it and review the latest details. A change saved before you select Sign and close is refused before your password is checked, so no attempt is counted; one saved while your password is being checked is refused after the check, the same way."
+        },
+        {
+          "label": "What you would sign changed after this page was opened, such as the name of an action's person or your own. Read it again before you sign.",
+          "description": "Something you would sign, or your own name, changed without a change to the CAPA, such as a person's name on their account or a linked nonconformance's title or status. When the page you sent differs from what it would show now, the signing is refused before your password is checked, so no attempt is counted; a change saved while your password is being checked is refused after the check. Either way nothing is signed and the page is drawn again, under Not signed, carrying what it now shows."
+        },
+        {
+          "label": "Your password changed while this page was open. Enter your password again to sign.",
+          "description": "Your password was changed between the check and the signing."
+        },
+        {
+          "label": "Supervisor role removed",
+          "description": "If your supervisor role is removed before you sign, signing is refused and nothing is signed. When it is removed while you sign, the page says why under Not signed (A supervisor closes a CAPA.) and offers no password field and no Sign and close, or, when it was your last staff role, the address answers Forbidden."
         },
         {
           "label": "Signed out by a time limit",
-          "description": "When a time limit signs you out, what you typed here is kept for 24 hours, for you in that browser only, and comes back on this page when you sign in again there (a form open in a dialog opens again on its own page). It keeps the version of the CAPA you typed against: if the CAPA changed since, the page says This record changed after you typed it, and saving is refused with your typing on the form. Copy what you need, then select Discard on the notice, or after a refused save go back to the CAPA, to see it as it stands. It comes back even where the form is no longer offered, for example after the CAPA was closed."
+          "description": "When a time limit signs you out, the closing note you typed is kept for 24 hours, for you in that browser only, and comes back on this page when you sign in again there (a form open in a dialog opens again on its own page). Your password is never kept. The note keeps the version of the CAPA you typed against: if the CAPA changed since, the page says This record changed after you typed it, and signing is refused with your note on the form. Copy what you need, then select Discard on the notice, or after a refused signing go back to the CAPA, to see it as it stands. It comes back even where the form is no longer offered, for example after the CAPA was closed."
         }
       ]
     }
@@ -108,14 +165,23 @@
   "sources": [
     "nonconformance/urls.py",
     "nonconformance/capa_views.py",
+    "nonconformance/views.py",
     "nonconformance/capa_forms.py",
+    "nonconformance/forms.py",
     "nonconformance/capa_services.py",
+    "nonconformance/signing.py",
     "nonconformance/models.py",
     "nonconformance/migrations/0004_capa.py",
-    "nonconformance/templates/nonconformance/capa_form.html",
+    "nonconformance/migrations/0006_signed_closings.py",
+    "nonconformance/templates/nonconformance/capa_close.html",
+    "nonconformance/templates/nonconformance/includes/capa_closing_facts.html",
     "nonconformance/templates/nonconformance/capa_detail.html",
     "nonconformance/tests/test_capa_pages.py",
     "nonconformance/tests/test_capa_services.py",
+    "core/signoffs.py",
+    "audit_review/review_forms.py",
+    "documents/forms.py",
+    "accounts/confirmation.py",
     "accounts/kept.py",
     "templates/includes/kept_notice.html"
   ]
