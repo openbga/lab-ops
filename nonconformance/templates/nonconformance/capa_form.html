@@ -8,7 +8,8 @@ hidden expected_revision is the revision of the CAPA the page read; a stale save
 the input kept. The CAPA is named above the form. Context (nonconformance.capa_views._form): capa, form, page_title, submit_label,
 destructive, notes (sentences above the fields), cancel_url (the CAPA), crumbs, kept (what a
 session limit kept of the form, accounts.kept.prepare); optional current_status, action (the
-action being marked done or removed), link (the linked nonconformance being removed), closing
+action being marked done, verified, given more time or removed; with verifying, what was done),
+extension (the request for more time being decided), link (the linked nonconformance being removed), closing
 (the Close form: the CAPA's plan and effectiveness check, from the reading whose revision the
 form posts). A form unavailable in the CAPA's current state is not offered: opening it returns to
 the CAPA with the reason, unless what a session limit kept of it was typed against an earlier
@@ -26,6 +27,14 @@ revision.
     {% fact label="Person" value=action.owner|person %}
     {% fact label="Due" %}<time datetime="{{ action.due_on|date:'Y-m-d' }}">{{ action.due_on|date:"Y-m-d" }}</time>{% endfact %}
     {% fact label="What will show it is done" wide=True value=action.done_when|linebreaksbr %}
+    {% if verifying and action.finished_at %}{% fact label="Marked done" %}<time datetime="{{ action.finished_at|date:'c' }}">{{ action.finished_at|date:"Y-m-d H:i" }}</time> by {{ action.finished_by|person }}{% endfact %}
+    {% fact label="What was done" wide=True value=action.finish_note|linebreaksbr %}{% endif %}
+  </dl>{% endif %}
+  {% if extension %}<dl class="vr-facts">
+    {% fact label="Asked" %}<time datetime="{{ extension.asked_at|date:'c' }}">{{ extension.asked_at|date:"Y-m-d H:i" }}</time> by {{ extension.asked_by|person }}{% endfact %}
+    {% fact label="Due date when asked" %}<time datetime="{{ extension.due_on_before|date:'Y-m-d' }}">{{ extension.due_on_before|date:"Y-m-d" }}</time>{% endfact %}
+    {% fact label="Date asked for" %}<time datetime="{{ extension.new_due_on|date:'Y-m-d' }}">{{ extension.new_due_on|date:"Y-m-d" }}</time>{% endfact %}
+    {% fact label="Reason" wide=True value=extension.reason|linebreaksbr %}
   </dl>{% endif %}
   {% if link %}<dl class="vr-facts">
     {% fact label="Nonconformance" %}<span class="vr-id">{{ link.nonconformance.number }}</span> {{ link.nonconformance.title }}{% endfact %}

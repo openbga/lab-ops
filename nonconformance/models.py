@@ -701,12 +701,20 @@ class CapaActionKind(models.TextChoices):
 
 class CapaActionState(models.TextChoices):
     """Planned: in the plan, waiting for an approval of its current wording. Open: approved, to be
-    done. Done. Removed: taken out of the plan, kept with who removed it and why."""
+    done. Done: marked done with what was done, waiting for someone else to verify it. Verified:
+    someone other than its person and whoever marked it done recorded that it was done; "not
+    verified" returns it to Open with the reason. Removed: taken out of the plan, kept with who
+    removed it and why."""
 
     PLANNED = "planned", "Waiting for approval"
     OPEN = "open", "Open"
-    DONE = "done", "Done"
+    DONE = "done", "Done, to verify"
+    VERIFIED = "verified", "Verified"
     REMOVED = "removed", "Removed"
+
+
+# Actions marked done, verified or not yet: they hold what was done.
+FINISHED_STATES = ("done", "verified")
 
 
 class CapaAction(models.Model):
@@ -736,6 +744,20 @@ class CapaAction(models.Model):
     )
     finished_at = models.DateTimeField(null=True, blank=True)
     finish_note = models.TextField(blank=True, max_length=2000)
+    # Who verified it was done, when, and what they checked (optional): never its own person or
+    # whoever marked it done.
+    verified_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )
+    verified_at = models.DateTimeField(null=True, blank=True)
+    verification_note = models.TextField(blank=True, max_length=2000)
+    # The last time it was found not verified and returned to Open, by whom and why. What was done
+    # before it was returned is in its history.
+    returned_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )
+    returned_at = models.DateTimeField(null=True, blank=True)
+    return_reason = models.TextField(blank=True, max_length=2000)
     removed_by = models.ForeignKey(
         settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.PROTECT, related_name="+"
     )
@@ -750,12 +772,29 @@ class CapaAction(models.Model):
         verbose_name = "CAPA action"
         constraints = [
             models.CheckConstraint(
-                condition=Q(state=CapaActionState.DONE, finished_at__isnull=False)
+                condition=Q(state__in=FINISHED_STATES, finished_at__isnull=False)
                 & Q(finished_by__isnull=False)
                 & Q(finish_note__regex=NOT_BLANK)
-                | ~Q(state=CapaActionState.DONE)
+                | ~Q(state__in=FINISHED_STATES)
                 & Q(finished_at__isnull=True, finished_by__isnull=True, finish_note=""),
-                name="capa_action_done_complete",
+                name="capa_action_finished_complete",
+            ),
+            models.CheckConstraint(
+                condition=Q(state=CapaActionState.VERIFIED, verified_at__isnull=False)
+                & Q(verified_by__isnull=False)
+                & ~Q(verified_by=F("owner"))
+                & ~Q(verified_by=F("finished_by"))
+                | ~Q(state=CapaActionState.VERIFIED)
+                & Q(verified_at__isnull=True, verified_by__isnull=True, verification_note=""),
+                name="capa_action_verified_complete",
+                violation_error_message="Someone other than the action's person and whoever "
+                "marked it done verifies it.",
+            ),
+            models.CheckConstraint(
+                condition=Q(returned_at__isnull=True, returned_by__isnull=True, return_reason="")
+                | Q(returned_at__isnull=False, returned_by__isnull=False)
+                & Q(return_reason__regex=NOT_BLANK),
+                name="capa_action_return_complete",
             ),
             models.CheckConstraint(
                 condition=Q(state=CapaActionState.REMOVED, removed_at__isnull=False)
@@ -769,7 +808,7 @@ class CapaAction(models.Model):
             models.CheckConstraint(
                 condition=Q(state=CapaActionState.PLANNED, approved_in__isnull=True)
                 | Q(state=CapaActionState.REMOVED)
-                | Q(state__in=[CapaActionState.OPEN, CapaActionState.DONE])
+                | Q(state__in=[CapaActionState.OPEN, *FINISHED_STATES])
                 & Q(approved_in__isnull=False),
                 name="capa_action_approved",
             ),
@@ -781,6 +820,77 @@ class CapaAction(models.Model):
 
     def __str__(self):
         return f"Action {self.pk} on {self.capa}"
+
+
+class ExtensionState(models.TextChoices):
+    ASKED = "asked", "Waiting for a decision"
+    GRANTED = "granted", "Granted"
+    REFUSED = "refused", "Refused"
+    # The action stopped being open before anyone decided (marked done, changed or removed).
+    LAPSED = "lapsed", "Lapsed"
+
+
+class CapaActionExtension(models.Model):
+    """More time for an open action of an approved plan: asked for with a reason and a new due
+    date by its person, the CAPA's owner or a supervisor, then granted or refused by a supervisor
+    other than whoever asked. Granting moves the action's due date; the date before it is kept
+    here, so the first due date and every extension stay on the record. One request waits at a
+    time. Never deleted, and only its decision is ever written (migration 0005)."""
+
+    action = models.ForeignKey(CapaAction, on_delete=models.PROTECT, related_name="extensions")
+    due_on_before = models.DateField("due date when asked")
+    new_due_on = models.DateField("new due date")
+    reason = models.TextField(max_length=2000)
+    asked_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+"
+    )
+    asked_at = models.DateTimeField(auto_now_add=True)
+    state = models.CharField(
+        max_length=20, choices=ExtensionState.choices, default=ExtensionState.ASKED
+    )
+    decided_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )
+    decided_at = models.DateTimeField(null=True, blank=True)
+    decision_note = models.TextField(blank=True, max_length=2000)
+
+    class Meta:
+        ordering = ["asked_at", "pk"]
+        verbose_name = "CAPA action extension"
+        constraints = [
+            models.UniqueConstraint(
+                fields=["action"],
+                condition=Q(state=ExtensionState.ASKED),
+                name="capa_extension_one_waiting",
+                violation_error_message="An extension of this action is already waiting.",
+            ),
+            models.CheckConstraint(
+                condition=Q(new_due_on__gt=F("due_on_before")), name="capa_extension_later"
+            ),
+            models.CheckConstraint(
+                condition=Q(reason__regex=NOT_BLANK), name="capa_extension_reason"
+            ),
+            models.CheckConstraint(
+                condition=Q(state=ExtensionState.ASKED)
+                & Q(decided_by__isnull=True, decided_at__isnull=True, decision_note="")
+                | Q(state__in=[ExtensionState.GRANTED, ExtensionState.LAPSED])
+                & Q(decided_by__isnull=False, decided_at__isnull=False)
+                | Q(state=ExtensionState.REFUSED)
+                & Q(decided_by__isnull=False, decided_at__isnull=False)
+                & Q(decision_note__regex=NOT_BLANK),
+                name="capa_extension_decided_complete",
+            ),
+            models.CheckConstraint(
+                condition=~Q(state__in=[ExtensionState.GRANTED, ExtensionState.REFUSED])
+                | ~Q(decided_by=F("asked_by")),
+                name="capa_extension_decided_by_other",
+                violation_error_message="A supervisor other than whoever asked decides.",
+            ),
+        ]
+        indexes = [models.Index(fields=["state", "action"], name="capa_extension_state")]
+
+    def __str__(self):
+        return f"Extension {self.pk} of action {self.action_id}"
 
 
 class CapaLink(models.Model):

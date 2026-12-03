@@ -88,6 +88,21 @@ urlpatterns = [
         capa_views.capa_action_done,
         name="capa-action-done",
     ),
+    path(
+        CAPA + "actions/<int:action_pk>/verify/",
+        capa_views.capa_action_verify,
+        name="capa-action-verify",
+    ),
+    path(
+        CAPA + "actions/<int:action_pk>/more-time/",
+        capa_views.capa_action_extend,
+        name="capa-action-extend",
+    ),
+    path(
+        CAPA + "more-time/<int:extension_pk>/decide/",
+        capa_views.capa_extension_decide,
+        name="capa-extension-decide",
+    ),
     path(CAPA + "plan/submit/", capa_views.capa_submit, name="capa-submit"),
     path(CAPA + "plan/return/", capa_views.capa_return, name="capa-return"),
     path(CAPA + "plan/approve/", capa_views.capa_approve, name="capa-approve"),

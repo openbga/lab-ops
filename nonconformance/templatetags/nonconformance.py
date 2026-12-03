@@ -51,7 +51,19 @@ CAPA_STATUS_TONES = {
     "effectiveness_check": "progress",
     "closed": "neutral",
 }
-CAPA_ACTION_TONES = {"planned": "warning", "open": "info", "done": "success", "removed": "neutral"}
+CAPA_ACTION_TONES = {
+    "planned": "warning",
+    "open": "info",
+    "done": "progress",
+    "verified": "success",
+    "removed": "neutral",
+}
+CAPA_EXTENSION_TONES = {
+    "asked": "warning",
+    "granted": "success",
+    "refused": "danger",
+    "lapsed": "neutral",
+}
 
 
 @register.filter
@@ -62,6 +74,11 @@ def capa_status_tone(status):
 @register.filter
 def capa_action_tone(state):
     return CAPA_ACTION_TONES.get(state, "neutral")
+
+
+@register.filter
+def capa_extension_tone(state):
+    return CAPA_EXTENSION_TONES.get(state, "neutral")
 
 
 @register.filter

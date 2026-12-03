@@ -15,8 +15,10 @@ from .models import (
     CAPA_ACTIVE_STATUSES,
     Capa,
     CapaAction,
+    CapaActionExtension,
     CapaActionState,
     CapaLink,
+    ExtensionState,
     PlanApproval,
 )
 
@@ -46,6 +48,34 @@ def overdue_actions(actions, today=None):
     """Open actions whose due date has passed (laboratory dates)."""
     today = today or timezone.localdate()
     return actions.filter(state=CapaActionState.OPEN, due_on__lt=today)
+
+
+def to_verify(actions):
+    """Actions marked done and waiting for someone to verify them."""
+    return actions.filter(state=CapaActionState.DONE)
+
+
+def _waiting():
+    return CapaActionExtension.objects.filter(action=OuterRef("pk"), state=ExtensionState.ASKED)
+
+
+def extension_waiting(actions):
+    """Actions with a request for more time waiting for a decision."""
+    return actions.filter(Exists(_waiting()))
+
+
+def with_waiting_extension(actions):
+    """Annotate `has_waiting_extension` for list rows."""
+    return actions.annotate(has_waiting_extension=Exists(_waiting()))
+
+
+def extensions_of(capa):
+    """Every request for more time on the CAPA's actions, newest first."""
+    return (
+        CapaActionExtension.objects.filter(action__capa=capa)
+        .select_related("action", "action__owner", "asked_by", "decided_by")
+        .order_by("-asked_at", "-pk")
+    )
 
 
 def with_action_flags(capas, today=None):

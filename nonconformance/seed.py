@@ -4,8 +4,9 @@ happened_at). Runs after the desk's story, whose complaints two of them concern.
 link records in the example LIS (an order, an accession and a report), and the two about delivering
 results to a client are linked as related. Then the example laboratory's CAPA lists (its risk
 levels and root-cause methods) and two CAPAs: one opened from the late-results record, its plan
-approved and signed by the supervisor and under way, and one opened for a trend of refrigerator
-seals, its plan still a draft. The closed record says why it needed no CAPA. Synthetic data only:
+approved and signed by the supervisor and under way (one action verified, one given more time and
+more time asked for the third), and one opened for a trend of refrigerator seals, its plan still a
+draft. The closed record says why it needed no CAPA. Synthetic data only:
 example order, accession and report numbers, no patient details; the one file is a generated
 temperature log."""
 
@@ -469,7 +470,9 @@ def _capa_step(clock, function, *, minutes=0, days=0, **kwargs):
 
 def _courier_capa(users, now, nc):
     """Opened by the supervisor from the late-results record, owned by the agent: investigated,
-    a plan of three actions approved and signed (revision 1), one action done."""
+    a plan of three actions approved and signed (revision 1); one action done and verified by the
+    supervisor, one given two more weeks, and more time asked for the third, waiting for the
+    supervisor to decide."""
     agent, lead, admin = users[AGENT], users[LEAD], users["demo_admin"]
     clock = _Clock(_fresh(nc).updated_at, now)
     capa = _step(
@@ -555,6 +558,47 @@ def _courier_capa(users, now, nc):
         capa=capa,
         action=added[0],
         note="Pickup at 17:30 agreed by email and countersigned; filed with the contract.",
+    )
+    _capa_step(
+        clock,
+        capa_services.verify_action,
+        minutes=45,
+        actor=lead,
+        capa=capa,
+        action=added[0],
+        result="verified",
+        note="Read the countersigned note in the contract file.",
+    )
+    extension = _capa_step(
+        clock,
+        capa_services.ask_extension,
+        minutes=30,
+        actor=admin,
+        capa=capa,
+        action=added[1],
+        new_due_on=added[1].due_on + timedelta(days=14),
+        reason="The courier's contracts team reviews the annex before it is signed; they meet "
+        "in two weeks.",
+    )
+    _capa_step(
+        clock,
+        capa_services.decide_extension,
+        minutes=60,
+        actor=lead,
+        capa=capa,
+        extension=extension,
+        decision="granted",
+        note="",
+    )
+    _capa_step(
+        clock,
+        capa_services.ask_extension,
+        minutes=20,
+        actor=agent,
+        capa=capa,
+        action=added[2],
+        new_due_on=added[2].due_on + timedelta(days=7),
+        reason="The first monthly check falls in the week the laboratory is closed.",
     )
     return capa
 

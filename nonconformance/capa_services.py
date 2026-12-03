@@ -13,7 +13,9 @@ Who does what (docs/product.md "Corrective and preventive action"): every staff 
 CAPA. A supervisor opens a CAPA, or the owner of an open nonconformance opens one from it; a
 supervisor chooses the owner. The owner or a supervisor works an open CAPA: its details, the
 investigation, the plan, its links to nonconformances and its status. An action's own person may
-also mark it done. A supervisor approves the plan with a sign-off (core.signoffs), the password
+also mark it done and ask for more time. The owner or a supervisor verifies a done action, unless
+it is their own action or they marked it done, and a supervisor other than whoever asked grants or
+refuses more time. A supervisor approves the plan with a sign-off (core.signoffs), the password
 entered again; a supervisor who is not the owner closes the CAPA, and a supervisor reopens it with
 a reason. Supervisors keep the laboratory's risk levels and root-cause methods.
 
@@ -22,6 +24,13 @@ approval ("planned") until a supervisor approves the plan, which opens them. Add
 removing an action of an approved plan marks the plan changed: a changed action waits for approval
 again, a removed one is kept with the reason, and the next approval lists both. Each approval is a
 new revision (PlanApproval), signed with what the plan holds at that moment.
+
+Doing the plan. An open action is marked done with what was done, then verified by someone else:
+verified, or not verified with the reason, which returns it to Open for its person. More time is
+asked for with a reason and a new date (CapaActionExtension); granting it moves the due date
+without a new approval, and the date before it stays on the extension. A request still waiting
+when its action stops being open (done, changed or removed) lapses. The CAPA moves to
+Effectiveness check, and closes, only once every action of its plan is verified or removed.
 """
 
 import hashlib
@@ -47,6 +56,7 @@ from .models import (
     PLAN_EDITABLE_STATUSES,
     Capa,
     CapaAction,
+    CapaActionExtension,
     CapaActionKind,
     CapaActionState,
     CapaDecision,
@@ -55,6 +65,7 @@ from .models import (
     CapaOrigin,
     CapaSettings,
     CapaStatus,
+    ExtensionState,
     Nonconformance,
     NonconformanceCapaDecision,
     PlanApproval,
@@ -76,6 +87,14 @@ PASSWORD_CHANGED = (
 )
 PLAN_WAITING = "The plan is waiting for approval. Return it for changes first."
 PLAN_FROZEN = "Move it back to Implementing to change the plan."
+FINISHER = "Its own person, the CAPA's owner or a supervisor marks it done."
+ASKER = "Its own person, the CAPA's owner or a supervisor asks for more time."
+VERIFIER = "The CAPA's owner or a supervisor verifies an action."
+DECIDER = "A supervisor grants or refuses more time."
+NOT_DONE = "Only an action marked done is verified."
+NOT_OPEN = "Only an open action is given more time."
+WAITING = "More time for this action is already waiting for a decision."
+DECIDED = "This request for more time is already decided, or it lapsed."
 TEXT_LIMIT = 4000
 LIST_LIMIT = 30  # entries in each of the laboratory's lists
 ENTRY_LIMIT = 80  # characters in an entry
@@ -91,6 +110,49 @@ def can_work(user, capa):
 
 def can_finish_action(user, capa, action):
     return action.owner_id == user.pk or can_work(user, capa)
+
+
+# Asking for more time: whoever may mark the action done.
+can_ask_extension = can_finish_action
+
+
+def verify_refusal(user, capa, action):
+    """Why `user`, who works the CAPA, may not verify `action` now, or "": it is marked done, and
+    it is neither their own action nor one they marked done."""
+    if capa.status == CapaStatus.CLOSED:
+        return CLOSED
+    if action.state != CapaActionState.DONE:
+        return NOT_DONE
+    if user.pk == action.owner_id:
+        return "It is your own action: someone else verifies it."
+    if user.pk == action.finished_by_id:
+        return "You marked it done: someone else verifies it."
+    return ""
+
+
+def ask_refusal(capa, action, waiting):
+    """Why more time cannot be asked for `action` now, or "". `waiting` is whether a request of
+    it waits for a decision, from the same reading."""
+    if capa.status == CapaStatus.CLOSED:
+        return CLOSED
+    if action.state != CapaActionState.OPEN:
+        return NOT_OPEN
+    if waiting:
+        return WAITING
+    return ""
+
+
+def decide_refusal(user, capa, extension):
+    """Why `user`, a supervisor, may not decide `extension` now, or ""."""
+    if capa.status == CapaStatus.CLOSED:
+        return CLOSED
+    if extension.state != ExtensionState.ASKED:
+        return DECIDED
+    if user.pk == extension.asked_by_id:
+        return "You asked for it: another supervisor decides."
+    if user.pk == extension.action.owner_id:
+        return "It is your own action: another supervisor decides."
+    return ""
 
 
 def can_open_from(user, nc):
@@ -142,21 +204,24 @@ def approve_refusal(user, capa, live_actions):
     return ""
 
 
-def effectiveness_refusal(capa, unfinished):
+def effectiveness_refusal(capa, unfinished, unverified):
     """Why the CAPA cannot move to Effectiveness check now, or "". `unfinished` is the number of
-    its actions planned or open."""
+    its actions planned or open, `unverified` of those done and not verified yet."""
     if capa.status != CapaStatus.IMPLEMENTING:
         return "Only a CAPA in Implementing moves to Effectiveness check."
     if capa.plan_changed:
         return "The plan has changes that are not approved yet."
     if unfinished:
         return "Finish its open actions first, or remove them from the plan."
+    if unverified:
+        return "Its done actions are verified first."
     return ""
 
 
-def close_refusal(user, capa, unfinished):
+def close_refusal(user, capa, unfinished, unverified):
     """Why `user` may not close `capa` now, or "" when they may. `unfinished` is the number of its
-    actions planned or open, from the same reading as `capa`."""
+    actions planned or open, `unverified` of those done and not verified yet, from the same reading
+    as `capa`."""
     if capa.status == CapaStatus.CLOSED:
         return CLOSED
     if not is_supervisor(user):
@@ -169,6 +234,8 @@ def close_refusal(user, capa, unfinished):
         return "Move it to Effectiveness check first."
     if unfinished or capa.plan_changed:
         return "Its plan has actions that are not finished or not approved."
+    if unverified:
+        return "Its plan has done actions that are not verified yet."
     if capa.effectiveness != CapaEffectiveness.EFFECTIVE:
         return "Record an effectiveness check that found it effective first."
     return ""
@@ -258,6 +325,10 @@ def _count(capa, *states):
 
 def unfinished_count(capa):
     return _count(capa, CapaActionState.PLANNED, CapaActionState.OPEN)
+
+
+def unverified_count(capa):
+    return _count(capa, CapaActionState.DONE)
 
 
 def live_count(capa):
@@ -476,7 +547,7 @@ def change_status(*, actor, capa, expected_revision, status, reason=""):
     if status not in status_choices(capa):
         raise ValidationError({"status": "This CAPA cannot move to that status from its own."})
     if status == CapaStatus.EFFECTIVENESS_CHECK:
-        refusal = effectiveness_refusal(capa, unfinished_count(capa))
+        refusal = effectiveness_refusal(capa, unfinished_count(capa), unverified_count(capa))
         if refusal:
             raise ValidationError({"status": refusal})
     before = snapshot(capa)
@@ -514,11 +585,11 @@ def record_effectiveness(*, actor, capa, expected_revision, result, note):
 @acting_change
 def close(*, actor, capa, expected_revision, note):
     """Close the CAPA: a supervisor who is not its owner, in Effectiveness check with every action
-    done or removed, an approved plan and a check that found it effective."""
+    verified or removed, an approved plan and a check that found it effective."""
     capa, actor = _lock(actor, capa, expected_revision)
     if not is_supervisor(actor):
         raise PermissionDenied(CLOSER)
-    if refusal := close_refusal(actor, capa, unfinished_count(capa)):
+    if refusal := close_refusal(actor, capa, unfinished_count(capa), unverified_count(capa)):
         raise ValidationError(refusal)
     before = snapshot(capa)
     capa.status = CapaStatus.CLOSED
@@ -656,6 +727,7 @@ def update_action(
     action.state, action.approved_in = CapaActionState.PLANNED, None
     action.save()
     _action_event(actor, action, "capa_action.updated", before, reason)
+    _lapse(actor, action)
     _plan_changed(capa)
     return action
 
@@ -676,21 +748,23 @@ def remove_action(*, actor, capa, expected_revision, action, reason):
     action.removed_after = capa.approved_revision
     action.save()
     _action_event(actor, action, "capa_action.removed", before, reason)
+    _lapse(actor, action)
     _plan_changed(capa)
     return action
 
 
 @acting_change
 def finish_action(*, actor, capa, expected_revision, action, note):
-    """Mark an open action done, with what was done: its own person, the CAPA's owner or a
-    supervisor, while the CAPA is Implementing or its changed plan waits for approval."""
+    """Mark an open action done, with what was done and what shows it: its own person, the CAPA's
+    owner or a supervisor, while the CAPA is Implementing or its changed plan waits for approval.
+    It then waits for someone else to verify it; a request for more time still waiting lapses."""
     capa, actor = _lock(actor, capa, expected_revision)
     if capa.status == CapaStatus.CLOSED:
         raise ValidationError(CLOSED)
     action = _locked_action(capa, action)
     actor = _current_actor(actor)
     if not can_finish_action(actor, capa, action):
-        raise PermissionDenied("Its own person, the CAPA's owner or a supervisor marks it done.")
+        raise PermissionDenied(FINISHER)
     if action.state != CapaActionState.OPEN:
         raise ValidationError("Only an open action is marked done.")
     before = snapshot(action)
@@ -699,8 +773,200 @@ def finish_action(*, actor, capa, expected_revision, action, note):
     action.finish_note = _text(note, "note", "What was done", 2000)
     action.save()
     _action_event(actor, action, "capa_action.done", before)
+    _lapse(actor, action)
     _save(capa)
     return action
+
+
+class VerificationResult:
+    VERIFIED = "verified"
+    NOT_VERIFIED = "not_verified"
+    values = (VERIFIED, NOT_VERIFIED)
+
+
+@acting_change
+def verify_action(*, actor, capa, expected_revision, action, result, note=""):
+    """Verify a done action (the CAPA's owner or a supervisor, who is neither the action's person
+    nor whoever marked it done): verified, with what was checked (optional), or not verified, with
+    the reason, which returns it to Open for its person to finish again. What was done before is
+    kept in its history."""
+    capa, actor = _lock(actor, capa, expected_revision)
+    if capa.status == CapaStatus.CLOSED:
+        raise ValidationError(CLOSED)
+    action = _locked_action(capa, action)
+    if not can_work(actor, capa):
+        raise PermissionDenied(VERIFIER)
+    if refusal := verify_refusal(actor, capa, action):
+        raise ValidationError(refusal)
+    _choice(result, VerificationResult, "result", "Choose whether it is verified.")
+    before = snapshot(action)
+    if result == VerificationResult.VERIFIED:
+        note = _text(note, "note", "What was checked", 2000, required=False)
+        action.state = CapaActionState.VERIFIED
+        action.verified_by, action.verified_at = actor, timezone.now()
+        action.verification_note = note
+        action.save()
+        _action_event(actor, action, "capa_action.verified", before)
+    else:
+        reason = _text(note, "note", "Why it is not verified", 2000)
+        action.state = CapaActionState.OPEN
+        action.finished_by, action.finished_at, action.finish_note = None, None, ""
+        action.returned_by, action.returned_at = actor, timezone.now()
+        action.return_reason = reason
+        action.save()
+        _action_event(actor, action, "capa_action.not_verified", before, reason)
+    _save(capa)
+    return action
+
+
+def _waiting(action):
+    """The request for more time of `action` waiting for a decision, locked, or None. Every change
+    to an extension locks the CAPA first, so it stays as read until the change commits."""
+    return (
+        CapaActionExtension.objects.select_for_update()
+        .filter(action=action, state=ExtensionState.ASKED)
+        .first()
+    )
+
+
+def _extension_payload(row):
+    """What an action's history keeps of a request for more time: its id, where it stands and the
+    two dates (never its reason or note, which the event's reason holds)."""
+    return {
+        "extension_id": row.pk,
+        "extension": row.state,
+        "asked_due_on": row.due_on_before.isoformat(),
+        "new_due_on": row.new_due_on.isoformat(),
+    }
+
+
+def _lapse(actor, action):
+    """A request for more time still waiting when `action` stops being open lapses: no decision
+    can apply to it any more. Recorded on the action's history with whose change made it lapse."""
+    row = _waiting(action)
+    if row is None:
+        return
+    before = _extension_payload(row)
+    row.state = ExtensionState.LAPSED
+    row.decided_by, row.decided_at = actor, timezone.now()
+    row.save(update_fields=["state", "decided_by", "decided_at"])
+    record_event(
+        actor=actor,
+        action="capa_action.extension_lapsed",
+        obj=action,
+        before=before,
+        after=_extension_payload(row),
+    )
+
+
+@acting_change
+def ask_extension(*, actor, capa, expected_revision, action, new_due_on, reason):
+    """Ask for more time for an open action of an approved plan, with a reason and a new due date
+    later than its due date and not in the past (its person, the CAPA's owner or a supervisor). It
+    waits for a supervisor other than whoever asked; one request waits at a time."""
+    capa, actor = _lock(actor, capa, expected_revision)
+    if capa.status == CapaStatus.CLOSED:
+        raise ValidationError(CLOSED)
+    action = _locked_action(capa, action)
+    if not can_ask_extension(actor, capa, action):
+        raise PermissionDenied(ASKER)
+    if refusal := ask_refusal(capa, action, _waiting(action) is not None):
+        raise ValidationError(refusal)
+    errors = {}
+    if new_due_on is None:
+        errors["new_due_on"] = "Enter the new due date."
+    elif new_due_on <= action.due_on:
+        errors["new_due_on"] = f"Choose a date after its due date, {action.due_on.isoformat()}."
+    elif new_due_on < timezone.localdate():
+        errors["new_due_on"] = "Choose today or a later date."
+    try:
+        reason = _reason(reason)
+    except ValidationError as error:
+        errors.update(error.message_dict)
+    if errors:
+        raise ValidationError(errors)
+    row = CapaActionExtension.objects.create(
+        action=action,
+        due_on_before=action.due_on,
+        new_due_on=new_due_on,
+        reason=reason,
+        asked_by=actor,
+    )
+    record_event(
+        actor=actor,
+        action="capa_action.extension_asked",
+        obj=action,
+        after=_extension_payload(row),
+        reason=reason,
+    )
+    _save(capa)
+    return row
+
+
+class ExtensionDecision:
+    GRANTED = ExtensionState.GRANTED
+    REFUSED = ExtensionState.REFUSED
+    values = (GRANTED, REFUSED)
+
+
+@acting_change
+def decide_extension(*, actor, capa, expected_revision, extension, decision, note=""):
+    """Grant or refuse a request for more time (a supervisor other than whoever asked). Granting
+    moves the action's due date to the date asked for, which must not have passed; refusing needs
+    the reason. The request keeps the due date before it, so every extension stays counted."""
+    capa, actor = _lock(actor, capa, expected_revision)
+    if capa.status == CapaStatus.CLOSED:
+        raise ValidationError(CLOSED)
+    row = (
+        CapaActionExtension.objects.select_for_update()
+        .filter(pk=getattr(extension, "pk", extension), action__capa=capa)
+        .first()
+    )
+    if row is None:
+        raise Http404("No such request for more time.")
+    action = row.action = _locked_action(capa, row.action_id)
+    if not is_supervisor(actor):
+        raise PermissionDenied(DECIDER)
+    if refusal := decide_refusal(actor, capa, row):
+        raise ValidationError(refusal)
+    _choice(decision, ExtensionDecision, "decision", "Choose whether to grant it.")
+    if decision == ExtensionDecision.GRANTED:
+        note = _text(note, "note", "A note", 2000, required=False)
+        if action.state != CapaActionState.OPEN:  # a request lapses when its action stops
+            raise ValidationError(NOT_OPEN)
+        if row.new_due_on < timezone.localdate():
+            raise ValidationError(
+                {"decision": "The date asked for has passed: refuse it, and ask again."}
+            )
+    else:
+        note = _text(note, "note", "The reason for refusing", 2000)
+    before = _extension_payload(row)
+    row.state = decision
+    row.decided_by, row.decided_at, row.decision_note = actor, timezone.now(), note
+    row.save(update_fields=["state", "decided_by", "decided_at", "decision_note"])
+    if decision == ExtensionDecision.GRANTED:
+        due_before = action.due_on.isoformat()
+        action.due_on = row.new_due_on
+        action.save(update_fields=["due_on"])
+        record_event(
+            actor=actor,
+            action="capa_action.extension_granted",
+            obj=action,
+            before={**before, "due_on": due_before},
+            after={**_extension_payload(row), "due_on": action.due_on.isoformat()},
+            reason=note,
+        )
+    else:
+        record_event(
+            actor=actor,
+            action="capa_action.extension_refused",
+            obj=action,
+            before=before,
+            after=_extension_payload(row),
+            reason=note,
+        )
+    _save(capa)
+    return row
 
 
 @acting_change

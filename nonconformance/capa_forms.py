@@ -28,6 +28,10 @@ STATUS_MOVES_TO = (
     CapaStatus.EFFECTIVENESS_CHECK,
 )
 NUMBER_ATTRS = {"autocomplete": "off", "spellcheck": "false"}
+# The CAPA actions list's own views: done actions waiting to be verified, and actions with a
+# request for more time waiting for a decision.
+SHOW_TO_VERIFY, SHOW_EXTENSION = "verify", "extension"
+DATE_WIDGET = forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d")
 
 
 def _reason(label="Reason", help_text=REASON_HELP, required=True):
@@ -63,6 +67,8 @@ class CapaActionFilter(SearchFilter):
             (SHOW_OPEN, "Open"),
             (SHOW_MINE, "Mine"),
             (SHOW_OVERDUE, "Overdue"),
+            (SHOW_TO_VERIFY, "To verify"),
+            (SHOW_EXTENSION, "More time asked"),
             (SHOW_ALL, "All"),
         ],
     )
@@ -231,7 +237,57 @@ class CapaActionForm(RevisionForm):
 
 
 class FinishCapaActionForm(RevisionForm):
-    note = _text("What was done", max_length=2000)
+    note = _text(
+        "What was done",
+        max_length=2000,
+        help_text="What was done and what shows it: the record, result or check, with its "
+        "number or reference.",
+    )
+
+
+class VerifyCapaActionForm(RevisionForm):
+    result = forms.ChoiceField(
+        label="Result",
+        choices=[
+            ("verified", "Verified: it was done as planned"),
+            ("not_verified", "Not verified: return it to its person"),
+        ],
+        widget=forms.RadioSelect,
+    )
+    note = _text(
+        "What was checked, or why it is not verified",
+        max_length=2000,
+        required=False,
+        help_text="Optional when verified. When not verified, say what is missing: its person "
+        "reads it.",
+    )
+
+
+class AskExtensionForm(RevisionForm):
+    new_due_on = forms.DateField(
+        label="New due date",
+        widget=DATE_WIDGET,
+        help_text="After its due date, and today or later.",
+    )
+    reason = _reason(help_text="Why more time is needed. The supervisor who decides reads it.")
+
+
+class DecideExtensionForm(RevisionForm):
+    decision = forms.ChoiceField(
+        label="Decision",
+        choices=[
+            ("granted", "Grant: move its due date to the date asked for"),
+            ("refused", "Refuse: keep its due date"),
+        ],
+        widget=forms.RadioSelect,
+    )
+    note = _text(
+        "Note",
+        max_length=2000,
+        required=False,
+        rows=2,
+        help_text="Optional when granting. When refusing, give the reason: whoever asked reads it.",
+    )
 
 
 class ReasonForm(RevisionForm):
