@@ -13,7 +13,7 @@ YYYY-MM-DD and times as ISO 8601 in UTC: a signature keeps what its signer read.
 
 import hashlib
 import json
-from datetime import UTC
+from datetime import UTC, date, datetime
 
 from django.db import connection
 
@@ -64,12 +64,15 @@ class Optional:
 
 
 TEXT, NONBLANK, NUMBER, FLAG = "text", "nonblank", "number", "flag"
+# A time as moment() writes it (ISO 8601 with its offset) and a date as day() writes it
+# (YYYY-MM-DD); the _OR_BLANK kinds may also be "" (none recorded).
+MOMENT, MOMENT_OR_BLANK, DAY, DAY_OR_BLANK = "moment", "moment-or-blank", "day", "day-or-blank"
 PERSON = {"id": NUMBER, "name": TEXT}  # person()
 SOMEONE = Optional(PERSON)
 # A closing needs its check (result, who and when), its owner, and each action's history.
-CHECK = {"result": NONBLANK, "note": TEXT, "by": PERSON, "at": NONBLANK}
+CHECK = {"result": NONBLANK, "note": TEXT, "by": PERSON, "at": MOMENT}
 CLOSING = {"number": NUMBER, "note": NONBLANK}
-DONE = Optional({"by": PERSON, "at": NONBLANK, "note": TEXT})
+DONE = Optional({"by": PERSON, "at": MOMENT, "note": TEXT})
 
 # What a closing writes (capa_services.closing_facts, services.closing_facts, with the note), by
 # the key naming the record: every value its pages show, each of its kind, and never null where
@@ -84,7 +87,7 @@ CLOSING_SHAPES = {
             "problem": TEXT,
             "origin": TEXT,
             "owner": PERSON,
-            "raised_at": TEXT,
+            "raised_at": MOMENT,
             "extent": TEXT,
             "risk_level": TEXT,
             "risk_reasoning": TEXT,
@@ -98,13 +101,13 @@ CLOSING_SHAPES = {
                 "kind": TEXT,
                 "description": NONBLANK,
                 "person": PERSON,
-                "due_on": TEXT,
-                "extended": Optional({"times": NUMBER, "first_due_on": TEXT}),
+                "due_on": DAY,
+                "extended": Optional({"times": NUMBER, "first_due_on": DAY}),
                 "done_when": TEXT,
                 "state": TEXT,
                 "done": DONE,
                 "verified": DONE,
-                "removed": Optional({"by": PERSON, "at": NONBLANK, "reason": TEXT}),
+                "removed": Optional({"by": PERSON, "at": MOMENT, "reason": TEXT}),
             }
         ],
         "effectiveness": CHECK,
@@ -121,7 +124,7 @@ CLOSING_SHAPES = {
             "severity": TEXT,
             "area": TEXT,
             "owner": PERSON,
-            "raised_at": TEXT,
+            "raised_at": MOMENT,
             "containment": TEXT,
             "root_cause": TEXT,
             "similar_cases": TEXT,
@@ -130,9 +133,9 @@ CLOSING_SHAPES = {
             "decision": NONBLANK,
             "reviewed": TEXT,
             "by": PERSON,
-            "at": NONBLANK,
+            "at": MOMENT,
             "client_notice": TEXT,
-            "client_told_on": TEXT,
+            "client_told_on": DAY_OR_BLANK,
             "client_told_how": TEXT,
             "client_told_by": SOMEONE,
         },
@@ -141,11 +144,11 @@ CLOSING_SHAPES = {
                 "id": NUMBER,
                 "description": NONBLANK,
                 "person": PERSON,
-                "due_on": TEXT,
+                "due_on": DAY,
                 "status": TEXT,
                 # Every action of a closed record is finished; rows written before the services
                 # recorded who finished one have nobody.
-                "finished": {"by": SOMEONE, "at": NONBLANK, "note": TEXT},
+                "finished": {"by": SOMEONE, "at": MOMENT, "note": TEXT},
             }
         ],
         "effectiveness": CHECK,
@@ -153,7 +156,7 @@ CLOSING_SHAPES = {
             "decision": NONBLANK,
             "note": TEXT,
             "by": PERSON,
-            "at": NONBLANK,
+            "at": MOMENT,
             "capas": [{"id": NUMBER, "number": TEXT, "title": TEXT, "status": TEXT}],
         },
         "records": [
@@ -177,14 +180,44 @@ CLOSING_SHAPES = {
 
 def _complete(record, key):
     """What the shapes cannot say: every action of a closed CAPA is either removed, or marked done
-    and verified."""
-    if key != "capa":
-        return True
+    and verified, and says so (its status as the page names it); every action of a closed
+    nonconformance is done or cancelled. The names are the models' labels: a label renamed later
+    must still be accepted here for the closings signed before."""
+    from .models import ActionStatus, CapaActionState
+
+    if key == "nonconformance":
+        finished = {ActionStatus.DONE.label, ActionStatus.CANCELLED.label}
+        return all(item["status"] in finished for item in record["actions"])
+    removed, verified = CapaActionState.REMOVED.label, CapaActionState.VERIFIED.label
     return all(
-        (item["removed"] is not None and item["done"] is None and item["verified"] is None)
-        or (item["removed"] is None and item["done"] is not None and item["verified"] is not None)
+        (
+            item["state"] == removed
+            and item["removed"] is not None
+            and item["done"] is None
+            and item["verified"] is None
+        )
+        or (
+            item["state"] == verified
+            and item["removed"] is None
+            and item["done"] is not None
+            and item["verified"] is not None
+        )
         for item in record["actions"]
     )
+
+
+def _moment(value):
+    try:
+        return datetime.fromisoformat(value).tzinfo is not None
+    except ValueError:
+        return False
+
+
+def _day(value):
+    try:
+        return date.fromisoformat(value).isoformat() == value
+    except ValueError:
+        return False
 
 
 def _shaped(value, shape):
@@ -203,7 +236,13 @@ def _shaped(value, shape):
         return type(value) is bool
     if shape == NONBLANK:
         return isinstance(value, str) and bool(value.strip())
-    return isinstance(value, str)  # TEXT
+    if not isinstance(value, str):
+        return False
+    if shape in (MOMENT, MOMENT_OR_BLANK):
+        return _moment(value) or (shape == MOMENT_OR_BLANK and value == "")
+    if shape in (DAY, DAY_OR_BLANK):
+        return _day(value) or (shape == DAY_OR_BLANK and value == "")
+    return True  # TEXT
 
 
 def named_people(facts):
