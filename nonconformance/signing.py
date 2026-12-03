@@ -66,13 +66,15 @@ class Optional:
 TEXT, NONBLANK, NUMBER, FLAG = "text", "nonblank", "number", "flag"
 PERSON = {"id": NUMBER, "name": TEXT}  # person()
 SOMEONE = Optional(PERSON)
-CHECK = {"result": NONBLANK, "note": TEXT, "by": SOMEONE, "at": TEXT}  # a closing needs a result
+# A closing needs its check (result, who and when), its owner, and each action's history.
+CHECK = {"result": NONBLANK, "note": TEXT, "by": PERSON, "at": NONBLANK}
 CLOSING = {"number": NUMBER, "note": NONBLANK}
-DONE = Optional({"by": SOMEONE, "at": TEXT, "note": TEXT})
+DONE = Optional({"by": PERSON, "at": NONBLANK, "note": TEXT})
 
 # What a closing writes (capa_services.closing_facts, services.closing_facts, with the note), by
-# the key naming the record: every value its pages show, each of its kind. A dict is an object
-# with those keys (others may follow), a one-item list a list of such items.
+# the key naming the record: every value its pages show, each of its kind, and never null where
+# closing needs it (an owner, the check, the decision on results and on a CAPA, who did what). A
+# dict is an object with those keys (others may follow), a one-item list a list of such items.
 CLOSING_SHAPES = {
     "capa": {
         "capa": {
@@ -81,7 +83,7 @@ CLOSING_SHAPES = {
             "title": NONBLANK,
             "problem": TEXT,
             "origin": TEXT,
-            "owner": SOMEONE,
+            "owner": PERSON,
             "raised_at": TEXT,
             "extent": TEXT,
             "risk_level": TEXT,
@@ -102,7 +104,7 @@ CLOSING_SHAPES = {
                 "state": TEXT,
                 "done": DONE,
                 "verified": DONE,
-                "removed": Optional({"by": SOMEONE, "at": TEXT, "reason": TEXT}),
+                "removed": Optional({"by": PERSON, "at": NONBLANK, "reason": TEXT}),
             }
         ],
         "effectiveness": CHECK,
@@ -118,17 +120,17 @@ CLOSING_SHAPES = {
             "source": TEXT,
             "severity": TEXT,
             "area": TEXT,
-            "owner": SOMEONE,
+            "owner": PERSON,
             "raised_at": TEXT,
             "containment": TEXT,
             "root_cause": TEXT,
             "similar_cases": TEXT,
         },
         "impact": {
-            "decision": TEXT,
+            "decision": NONBLANK,
             "reviewed": TEXT,
-            "by": SOMEONE,
-            "at": TEXT,
+            "by": PERSON,
+            "at": NONBLANK,
             "client_notice": TEXT,
             "client_told_on": TEXT,
             "client_told_how": TEXT,
@@ -141,15 +143,17 @@ CLOSING_SHAPES = {
                 "person": PERSON,
                 "due_on": TEXT,
                 "status": TEXT,
-                "finished": DONE,
+                # Every action of a closed record is finished; rows written before the services
+                # recorded who finished one have nobody.
+                "finished": {"by": SOMEONE, "at": NONBLANK, "note": TEXT},
             }
         ],
         "effectiveness": CHECK,
         "capa_decision": {
-            "decision": TEXT,
+            "decision": NONBLANK,
             "note": TEXT,
-            "by": SOMEONE,
-            "at": TEXT,
+            "by": PERSON,
+            "at": NONBLANK,
             "capas": [{"id": NUMBER, "number": TEXT, "title": TEXT, "status": TEXT}],
         },
         "records": [
@@ -169,6 +173,18 @@ CLOSING_SHAPES = {
         "closing": CLOSING,
     },
 }
+
+
+def _complete(record, key):
+    """What the shapes cannot say: every action of a closed CAPA is either removed, or marked done
+    and verified."""
+    if key != "capa":
+        return True
+    return all(
+        (item["removed"] is not None and item["done"] is None and item["verified"] is None)
+        or (item["removed"] is None and item["done"] is not None and item["verified"] is not None)
+        for item in record["actions"]
+    )
 
 
 def _shaped(value, shape):
@@ -245,7 +261,7 @@ def closing_holds(closing, sign_off, record_type, record_id, key):
     record = signoffs.signed(sign_off).get("record")
     if not isinstance(record, dict):
         return False
-    if not _shaped(record, CLOSING_SHAPES[key]):
+    if not _shaped(record, CLOSING_SHAPES[key]) or not _complete(record, key):
         return False
     subject, signed_closing = record[key], record["closing"]
     number, signed_id = signed_closing.get("number"), subject.get("id")
