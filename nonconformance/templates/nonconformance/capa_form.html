@@ -30,7 +30,7 @@ revision.
     {% if verifying and action.finished_at %}{% fact label="Marked done" %}<time datetime="{{ action.finished_at|date:'c' }}">{{ action.finished_at|date:"Y-m-d H:i" }}</time> by {{ action.finished_by|person }}{% endfact %}
     {% fact label="What was done" wide=True value=action.finish_note|linebreaksbr %}{% endif %}
   </dl>{% endif %}
-  {% if extension %}<dl class="vr-facts">
+  {% if extension %}<dl class="vr-facts mt-3">
     {% fact label="Asked" %}<time datetime="{{ extension.asked_at|date:'c' }}">{{ extension.asked_at|date:"Y-m-d H:i" }}</time> by {{ extension.asked_by|person }}{% endfact %}
     {% fact label="Due date when asked" %}<time datetime="{{ extension.due_on_before|date:'Y-m-d' }}">{{ extension.due_on_before|date:"Y-m-d" }}</time>{% endfact %}
     {% fact label="Date asked for" %}<time datetime="{{ extension.new_due_on|date:'Y-m-d' }}">{{ extension.new_due_on|date:"Y-m-d" }}</time>{% endfact %}
