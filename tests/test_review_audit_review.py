@@ -1285,7 +1285,8 @@ def test_demo_reset_truncates_workspace_use_and_announces_only_the_seeded_review
     )
     notice = Announcement.objects.get(title="Demo accounts", show_on_sign_in=True)
     assert any(
-        line.startswith("demo_supervisor:") and "audit review" in line
+        # Adapted (coordinator): the notice now writes each username in bold, as **name**:.
+        line.startswith("**demo_supervisor**:") and "audit review" in line
         for line in notice.body.splitlines()
     )
 
