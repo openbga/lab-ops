@@ -9,7 +9,7 @@ from importlib.util import find_spec
 from pathlib import Path
 from queue import Queue
 from textwrap import dedent
-from threading import Event, local
+from threading import Barrier, Event, local
 from time import monotonic, sleep
 
 import pytest
@@ -746,8 +746,22 @@ def test_two_stale_redraws_can_read_together_and_both_hold_the_writer_until_hist
             writer_started.put(_review_worker_pid())
         return active
 
+    # A stale save takes the interval's lock exclusively before it is refused, and its redraw then
+    # holds it shared while it reads: a redraw that reached its reading first would hold back the
+    # other's save. Both stale saves are refused (their transactions ended) before either reads.
+    both_refused = Barrier(2)
+    real_set_interval = reviews.set_interval
+
+    def set_interval_in_turn(**kwargs):
+        try:
+            return real_set_interval(**kwargs)
+        finally:
+            if worker.index < 2:
+                both_refused.wait(20)
+
     monkeypatch.setattr(reviews, "interval_history", interval_history_rows)
     monkeypatch.setattr(reviews, "_reviewer", identify_writer)
+    monkeypatch.setattr(reviews, "set_interval", set_interval_in_turn)
 
     def submit(index):
         worker.index = index
