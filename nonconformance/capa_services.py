@@ -70,7 +70,15 @@ from .models import (
     PlanApproval,
     Status,
 )
-from .signing import PASSWORD_CHANGED, SIGNED_CHANGED, day, facts_digest, moment, person
+from .signing import (
+    PASSWORD_CHANGED,
+    SIGNED_CHANGED,
+    day,
+    facts_digest,
+    hold_people,
+    moment,
+    person,
+)
 
 MODULE = "nonconformance"
 SIGNED_RECORD = "nonconformance.capa"
@@ -712,6 +720,9 @@ def close(
     # change touching both locks them, so none changes (or closes, signing this CAPA's status)
     # while this closing reads and signs it.
     nc_services.lock_linked_nonconformances(capa)
+    # The people it names are held too, and the facts read again under that hold, so a name signed
+    # is the person's name until this commits.
+    hold_people(closing_facts(capa))
     facts = closing_facts(capa)
     if shown_digest is not None and facts_digest(facts, signer) != shown_digest:
         raise ValidationError(SIGNED_CHANGED)

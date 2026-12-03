@@ -15,6 +15,8 @@ import hashlib
 import json
 from datetime import UTC
 
+from django.db import connection
+
 from core import signoffs
 from core.models import SignOff, SignOffMeaning
 
@@ -54,11 +56,88 @@ def facts_digest(facts, signer):
     return hashlib.sha256(content.encode()).hexdigest()
 
 
+# The parts a closing writes (capa_services.closing_facts, services.closing_facts, with the note),
+# by the key naming the record: a dict, or a list of dicts. A nested part is given as a shape too.
+CLOSING_SHAPES = {
+    "capa": {
+        "capa": dict,
+        "actions": list,
+        "effectiveness": dict,
+        "nonconformances": list,
+        "closing": dict,
+    },
+    "nonconformance": {
+        "nonconformance": dict,
+        "impact": dict,
+        "actions": list,
+        "effectiveness": dict,
+        "capa_decision": {"capas": list},
+        "records": list,
+        "related": list,
+        "files": list,
+        "closing": dict,
+    },
+}
+
+
+def _shaped(value, shape):
+    """Whether `value` is a dict holding every part `shape` names, each of its kind (a list's
+    items all dicts)."""
+    if not isinstance(value, dict):
+        return False
+    for part, kind in shape.items():
+        held = value.get(part)
+        if isinstance(kind, dict):
+            if not _shaped(held, kind):
+                return False
+        elif not isinstance(held, kind):
+            return False
+        elif kind is list and not all(isinstance(item, dict) for item in held):
+            return False
+    return True
+
+
+def named_people(facts):
+    """The ids of the people `facts` names (each as person() writes one: id and name)."""
+    found = set()
+
+    def walk(value):
+        if isinstance(value, dict):
+            if set(value) == {"id", "name"} and type(value["id"]) is int:
+                found.add(value["id"])
+                return
+            for item in value.values():
+                walk(item)
+        elif isinstance(value, list):
+            for item in value:
+                walk(item)
+
+    walk(facts)
+    return sorted(found)
+
+
+def hold_people(facts):
+    """Hold the accounts `facts` names FOR SHARE, in id order, until the signing commits: a change
+    to one of them (a new name) waits for the signature, and one committed before this lock is
+    read by the facts computed after it. Called after the records' own locks, as every change
+    that locks a person locks its record first."""
+    from accounts.models import User
+
+    ids = named_people(facts)
+    if not ids:
+        return
+    table = connection.ops.quote_name(User._meta.db_table)
+    with connection.cursor() as cursor:
+        cursor.execute(f"SELECT id FROM {table} WHERE id = ANY(%s) ORDER BY id FOR SHARE", [ids])
+
+
 def closing_holds(closing, sign_off, record_type, record_id, key):
     """Whether a stored closing's sign-off is what closing the record wrote: intact (its checksum
     and columns match), meaning Approved, of this record, whose signed facts name this record
     (under `key`: "capa" or "nonconformance"), this closing's number and a closing note, which
-    every closing has. Anything else stored there is not shown as signed."""
+    every closing has, and that holds every part a closing of that kind writes, each of its kind
+    (CLOSING_SHAPES: a part left out is not shown as empty). Anything else stored there is not
+    shown as signed."""
     if sign_off is None or (sign_off.record_type, sign_off.record_id) != (record_type, record_id):
         return False
     if sign_off.meaning != SignOffMeaning.APPROVED or not signoffs.intact(sign_off):
@@ -66,9 +145,9 @@ def closing_holds(closing, sign_off, record_type, record_id, key):
     record = signoffs.signed(sign_off).get("record")
     if not isinstance(record, dict):
         return False
-    subject, signed_closing = record.get(key), record.get("closing")
-    if not isinstance(subject, dict) or not isinstance(signed_closing, dict):
+    if not _shaped(record, CLOSING_SHAPES[key]):
         return False
+    subject, signed_closing = record[key], record["closing"]
     number, signed_id = signed_closing.get("number"), subject.get("id")
     note = signed_closing.get("note")
     return (

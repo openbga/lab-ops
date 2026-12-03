@@ -112,11 +112,15 @@ def intact(sign_off):
     if not isinstance(content, dict) or not isinstance(content.get("signer"), dict):
         return False  # well-formed JSON of another shape is not a sign-off as written
     signer = content["signer"]
+    record_id, signer_id = content.get("record_id"), signer.get("id")
     return (
         content.get("record_type") == sign_off.record_type
-        and content.get("record_id") == sign_off.record_id
+        # Integers as written: JSON true is not the id 1.
+        and type(record_id) is int
+        and record_id == sign_off.record_id
         and content.get("meaning") == sign_off.meaning
-        and signer.get("id") == sign_off.signed_by_id
+        and type(signer_id) is int
+        and signer_id == sign_off.signed_by_id
         and signer.get("name") == sign_off.signer_name
         and signer.get("username") == sign_off.signer_username
         and signer.get("roles") == sign_off.signer_roles

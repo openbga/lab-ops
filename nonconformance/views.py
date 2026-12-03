@@ -428,7 +428,7 @@ def _closing_response(
         # Their own typing, given back or posted, is drawn so it can be copied: nothing to sign.
         refused = stale if earlier else refusal
         unavailable = unavailable or refused
-    elif unavailable and not posting and not earlier:
+    elif unavailable and not posting and not earlier and taken is None:
         messages.info(request, unavailable)
         raise _NotDrawn(redirect(state.url))
     elif posting and (other_revision or unavailable):

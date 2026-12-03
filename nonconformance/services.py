@@ -66,7 +66,15 @@ from .models import (
     Status,
     TicketLink,
 )
-from .signing import PASSWORD_CHANGED, SIGNED_CHANGED, day, facts_digest, moment, person
+from .signing import (
+    PASSWORD_CHANGED,
+    SIGNED_CHANGED,
+    day,
+    facts_digest,
+    hold_people,
+    moment,
+    person,
+)
 
 MODULE = "nonconformance"
 SIGNED_RECORD = "nonconformance.nonconformance"
@@ -715,6 +723,9 @@ def close(
     if refusal := close_refusal(signer, nc, open_actions):
         raise ValidationError(refusal)
     note = _text(note, "note", "A closing note")
+    # The people it names are held too, and the facts read again under that hold, so a name signed
+    # is the person's name until this commits.
+    hold_people(closing_facts(nc))
     facts = closing_facts(nc)
     if shown_digest is not None and facts_digest(facts, signer) != shown_digest:
         raise ValidationError(SIGNED_CHANGED)

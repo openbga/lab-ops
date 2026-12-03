@@ -252,7 +252,8 @@ def test_restricted_ticket_fields_and_person_link_are_absent_from_nc_closing(
     [sign_off] = nc.closing_sign_offs()
     detail = reader.get(nc.detail_url())
     assert detail.status_code == 200 and sign_off.checksum in detail.content.decode()
-    for content in (drawn.content.decode(), detail.content.decode(), sign_off.content):
+    # The page's main part: the help drawer's examples name a ticket number of their own.
+    for content in (page_of(drawn), page_of(detail), sign_off.content):
         for protected in (
             ticket.number,
             ticket.subject,
