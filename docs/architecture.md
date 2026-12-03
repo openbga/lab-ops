@@ -1386,7 +1386,14 @@ checksums and codes only, never a name, label or identifier, and advances the CA
 a Verify form drawn before evidence changed is refused as stale. A linked record's label and its
 system's name change without the CAPA's revision, so the Verify form also carries
 `capa_services.evidence_digest` of the evidence it shows, and `verify_action` holds the action's
-links (`signing.hold_links`) and refuses a verification whose evidence no longer matches. The triggers
+links (`signing.hold_links`) and refuses a verification whose evidence no longer matches. The
+form computes that checksum from the same rows it draws (`evidence_digest_of`), whenever it is
+drawn, so a response always carries the checksum of the evidence it shows. A record's identifier,
+which holds no line break or control character (`links.identifiers.clean_identifier`), is shown
+with every space kept (`.vr-verbatim`); its label and scheme are shown as text, so runs of spaces
+and line breaks inside them show as one space. Values that differ only in such spacing, or in
+characters that look alike (letters of different alphabets, different kinds of space), look alike
+on a page; the signature keeps each exactly as stored. The triggers
 `capa_evidence_file_immutable` and `capa_evidence_link_history` refuse deletion and any update but
 one withdrawal or one removal, the second also an insert of a link that is missing or person-level
 (holding it `FOR SHARE`); `capa_evidence_file_blob_immutable` and

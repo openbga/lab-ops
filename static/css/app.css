@@ -735,6 +735,14 @@ time,
   overflow-wrap: anywhere;
 }
 
+/* A value shown exactly as stored where two values must be told apart (a linked record's
+   identifier, which holds no line break or control character, in what is verified or signed):
+   every space inside it is kept, and it wraps anywhere. */
+.vr-verbatim {
+  white-space: break-spaces;
+  overflow-wrap: anywhere;
+}
+
 code,
 kbd,
 pre,

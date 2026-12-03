@@ -1330,24 +1330,26 @@ def capa_action_done(request, pk, action_pk):
 def capa_action_verify(request, pk, action_pk):
     user = request.user
     capa, action = _capa_and_action(user, pk, action_pk)
-    form = VerifyCapaActionForm(
-        request.POST or None,
-        initial={**_revision(capa), "shown_evidence": capa_services.evidence_digest(action)},
-    )
+    form = VerifyCapaActionForm(request.POST or None, initial=_revision(capa))
 
     def apply(data):
         # The form always sends the checksum of the evidence it showed; a request without one
         # did not come from the form, and there is nothing shown to compare.
         data = {**data, "shown_evidence": data.get("shown_evidence") or None}
-        try:
-            capa_services.verify_action(actor=user, capa=capa, action=action, **data)
-        except ValidationError as refused:
-            if capa_services.EVIDENCE_CHANGED in refused.messages:
-                # Drawn again with the evidence as it stands now and its checksum, so verifying
-                # again verifies what the form then shows.
-                form.data = form.data.copy()
-                form.data["shown_evidence"] = capa_services.evidence_digest(action)
-            raise
+        capa_services.verify_action(actor=user, capa=capa, action=action, **data)
+
+    def drawn():
+        # The evidence shown and the checksum the form carries come from one read, whenever the
+        # form is drawn (opened, or shown again after a refusal or a field error), so saving it
+        # verifies exactly the evidence that response showed.
+        files, records = _evidence_for(capa, action)
+        digest = capa_services.evidence_digest_of(files, records)
+        if form.is_bound:
+            form.data = form.data.copy()
+            form.data["shown_evidence"] = digest
+        else:
+            form.initial["shown_evidence"] = digest
+        return {"action": action, "verifying": True, "evidence": (files, records)}
 
     return _form(
         request,
@@ -1374,11 +1376,7 @@ def capa_action_verify(request, pk, action_pk):
                 else ()
             ),
         ),
-        extra=lambda: {
-            "action": action,
-            "verifying": True,
-            "evidence": _evidence_for(capa, action),
-        },
+        extra=drawn,
         unavailable=capa_services.verify_refusal(user, capa, action),
     )
 

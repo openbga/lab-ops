@@ -268,7 +268,7 @@
         },
         {
           "label": "Linked records",
-          "description": "Each record linked to the action now, oldest first: its label, which opens the link's own page, its identifier when it differs or has a scheme, its type, system and identifier scheme when there is one, and when and by whom it was linked. A removed one is no longer listed; the CAPA's history and the link's page keep it. None when there are none."
+          "description": "Each record linked to the action now, oldest first: its label, which opens the link's own page, then its type and system, its identifier scheme when there is one, and its identifier, each on its own line, with the identifier's spaces kept exactly as stored, and when and by whom it was linked. A removed one is no longer listed; the CAPA's history and the link's page keep it. None when there are none."
         },
         {
           "label": "Remove",

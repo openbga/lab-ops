@@ -1022,29 +1022,43 @@ class VerificationResult:
 
 
 def evidence_digest(action):
-    """A checksum of `action`'s evidence as the Verify form shows it: its files (withdrawn ones
-    marked) and the records linked to it now, each with its system's name, type, scheme,
-    identifier and label. Adding or removing evidence advances the CAPA's revision, but a linked
-    record's label or its system's name changes without it: the form carries this checksum, and
-    verify_action refuses a verification whose evidence differs from what the form showed."""
-    files = [
-        [row.pk, row.original_name, row.description, row.size, row.withdrawn_at is not None]
-        for row in CapaEvidenceFile.objects.filter(action=action).order_by("added_at", "pk")
-    ]
-    records = [
-        [
-            row.pk,
-            row.link.system.name,
-            row.link.record_type,
-            row.link.identifier_scheme,
-            row.link.identifier,
-            row.link.display_label,
-        ]
-        for row in CapaEvidenceLink.objects.filter(action=action, removed_at__isnull=True)
+    """A checksum of `action`'s evidence as the Verify form shows it (evidence_digest_of the
+    files and records read now). Adding or removing evidence advances the CAPA's revision, but a
+    linked record's label or its system's name changes without it: the form carries the checksum
+    of what it drew, and verify_action refuses a verification whose evidence differs."""
+    files = CapaEvidenceFile.objects.filter(action=action).order_by("added_at", "pk")
+    records = (
+        CapaEvidenceLink.objects.filter(action=action, removed_at__isnull=True)
         .select_related("link", "link__system")
         .order_by("added_at", "pk")
-    ]
-    content = json.dumps({"files": files, "records": records}, ensure_ascii=False)
+    )
+    return evidence_digest_of(files, records)
+
+
+def evidence_digest_of(files, records):
+    """The checksum of an action's evidence files (withdrawn ones marked) and current records,
+    each with its system's name, type, scheme, identifier and label, as one reading holds them:
+    the Verify form computes it from the rows it draws."""
+    content = json.dumps(
+        {
+            "files": [
+                [row.pk, row.original_name, row.description, row.size, row.withdrawn_at is not None]
+                for row in files
+            ],
+            "records": [
+                [
+                    row.pk,
+                    row.link.system.name,
+                    row.link.record_type,
+                    row.link.identifier_scheme,
+                    row.link.identifier,
+                    row.link.display_label,
+                ]
+                for row in records
+            ],
+        },
+        ensure_ascii=False,
+    )
     return hashlib.sha256(content.encode()).hexdigest()
 
 
