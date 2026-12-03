@@ -649,6 +649,35 @@ def capa_surfaces():
     open_action = working.exclude(extensions__state=ExtensionState.ASKED).order_by("pk").first()
     assert open_action is not None
     waiting_request = CapaActionExtension.objects.get(state=ExtensionState.ASKED)
+    # Evidence on that open action: a file and a linked record, added by the administrator (a
+    # supervisor, who may add, remove and withdraw).
+    from attachments.inspection import inspect_bytes
+    from links.models import ExternalSystem
+    from nonconformance.models import CapaEvidenceFile, CapaEvidenceLink
+
+    open_capa = fresh(open_action.capa)
+    capa_services.add_evidence_files(
+        actor=admin,
+        capa=open_capa,
+        expected_revision=open_capa.revision,
+        action=open_action,
+        description="Synthetic.",
+        files=[inspect_bytes("evidence.txt", b"Synthetic evidence.\n")],
+    )
+    open_capa = fresh(open_capa)
+    capa_services.link_evidence_record(
+        actor=admin,
+        capa=open_capa,
+        expected_revision=open_capa.revision,
+        action=open_action,
+        system=ExternalSystem.objects.get(key="lis"),
+        record_type="order",
+        identifier="ORD-TEST-000901",
+    )
+    evidence_file = CapaEvidenceFile.objects.get(action=open_action, original_name="evidence.txt")
+    evidence_link = CapaEvidenceLink.objects.get(
+        action=open_action, link__identifier="ORD-TEST-000901"
+    )
 
     def url(name, *args):
         return reverse(f"nonconformance:{name}", args=list(args))
@@ -670,6 +699,18 @@ def capa_surfaces():
             "capa-action-done", open_action.capa_id, open_action.pk
         ),
         "nonconformance:capa-action-verify": url("capa-action-verify", done.pk, to_verify.pk),
+        "nonconformance:capa-evidence-add": url(
+            "capa-evidence-add", open_action.capa_id, open_action.pk
+        ),
+        "nonconformance:capa-evidence-link": url(
+            "capa-evidence-link", open_action.capa_id, open_action.pk
+        ),
+        "nonconformance:capa-evidence-unlink": url(
+            "capa-evidence-unlink", open_action.capa_id, evidence_link.pk
+        ),
+        "nonconformance:capa-evidence-withdraw": url(
+            "capa-evidence-withdraw", open_action.capa_id, evidence_file.pk
+        ),
         "nonconformance:capa-action-extend": url(
             "capa-action-extend", open_action.capa_id, open_action.pk
         ),
