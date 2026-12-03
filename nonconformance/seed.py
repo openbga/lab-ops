@@ -459,6 +459,18 @@ def _listed(name, value):
     return value if value in getattr(capa_services.current_settings(), name) else ""
 
 
+def _pickup_note():
+    """A one-page synthetic note of an agreed courier pickup time."""
+    return text_pdf(
+        [
+            "Courier pickup time - agreed note (synthetic example)",
+            "Route: afternoon. Pickup at the laboratory dock: 17:30, Monday to Friday.",
+            "Agreed by email with the courier's dispatch; countersigned by both parties.",
+            "Filed with the courier contract, annex B.",
+        ]
+    )
+
+
 def _capa_step(clock, function, *, minutes=0, days=0, **kwargs):
     with transaction.atomic(), clock.at(minutes=minutes, days=days):
         capa = kwargs.get("capa")
@@ -470,9 +482,9 @@ def _capa_step(clock, function, *, minutes=0, days=0, **kwargs):
 
 def _courier_capa(users, now, nc):
     """Opened by the supervisor from the late-results record, owned by the agent: investigated,
-    a plan of three actions approved and signed (revision 1); one action done and verified by the
-    supervisor, one given two more weeks, and more time asked for the third, waiting for the
-    supervisor to decide."""
+    a plan of three actions approved and signed (revision 1); one action done, with a file and a
+    linked record as its evidence, and verified by the supervisor, one given two more weeks, and
+    more time asked for the third, waiting for the supervisor to decide."""
     agent, lead, admin = users[AGENT], users[LEAD], users["demo_admin"]
     clock = _Clock(_fresh(nc).updated_at, now)
     capa = _step(
@@ -559,6 +571,31 @@ def _courier_capa(users, now, nc):
         action=added[0],
         note="Pickup at 17:30 agreed by email and countersigned; filed with the contract.",
     )
+    # Its evidence: the countersigned note, and the first run collected at the new time.
+    _capa_step(
+        clock,
+        capa_services.add_evidence_files,
+        minutes=5,
+        actor=agent,
+        capa=capa,
+        action=added[0],
+        description="Countersigned note of the 17:30 pickup time",
+        files=[inspect_bytes("courier-pickup-time-note.pdf", _pickup_note())],
+    )
+    system = ExternalSystem.objects.filter(key="lis", is_active=True).first()
+    if system is not None:
+        _capa_step(
+            clock,
+            capa_services.link_evidence_record,
+            minutes=5,
+            actor=agent,
+            capa=capa,
+            action=added[0],
+            system=system,
+            record_type="shipment",
+            identifier="SHP-TEST-000117",
+            display_label="First run collected at 17:30",
+        )
     _capa_step(
         clock,
         capa_services.verify_action,

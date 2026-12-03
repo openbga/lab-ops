@@ -97,6 +97,8 @@ NON_PAGE_ROUTES = {
     "documents:version-file",
     # Nonconformance: a record's file, a binary download
     "nonconformance:file-download",
+    # CAPA: an action's evidence file, a binary download
+    "nonconformance:capa-evidence-download",
     # Audit review: CSV exports of its lists
     "audit_review:changes-export",
     "audit_review:access-export",

@@ -76,7 +76,7 @@
         },
         {
           "label": "Linked records",
-          "description": "The records in other systems linked now, with their count: each one's label, its identifier when it differs, its type, its system and what it is to this record (for example reviewed, not affected). With none, None."
+          "description": "The records in other systems linked now, with their count: each one's label and what it is to this record, then its type and system, its identifier scheme when there is one, and its identifier, each on its own line, with the identifier's spaces kept exactly as stored (for example reviewed, not affected). With none, None."
         },
         {
           "label": "Related nonconformances",
@@ -177,7 +177,7 @@
         },
         {
           "label": "What you would sign changed after this page was opened, such as the name of an action's person or your own. Read it again before you sign.",
-          "description": "Something you would sign, or your own name, changed without a change to the record, such as a person's name on their account, the title or status of a linked CAPA, the title of a related nonconformance or the label of a linked record. When the page you sent differs from what it would show now, the signing is refused before your password is checked, so no attempt is counted; a change saved while your password is being checked is refused after the check. Either way nothing is signed and the page is drawn again, under Not signed, carrying what it now shows."
+          "description": "Something you would sign, or your own name, changed without a change to the record, such as a person's name on their account, the title or status of a linked CAPA, the title of a related nonconformance or the label of a linked record or the name of its system. An edit of such a label or system name saved while you sign waits until the signing ends. When the page you sent differs from what it would show now, the signing is refused before your password is checked, so no attempt is counted; a change saved while your password is being checked is refused after the check. Either way nothing is signed and the page is drawn again, under Not signed, carrying what it now shows."
         },
         {
           "label": "Your password changed while this page was open. Enter your password again to sign.",

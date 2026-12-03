@@ -11,6 +11,7 @@
       "title": "Mark your action done",
       "steps": [
         "On the CAPA, in the Plan table, select [[Mark done]] on the action.",
+        "Check [[Evidence]]. To add files or link records that show it was done, cancel and use [[Add files]] or [[Link a record]] under Evidence on the CAPA.",
         "Describe [[What was done]], naming the record, result or check that shows it with its number or reference, and select [[Mark done]]."
       ]
     },
@@ -51,7 +52,7 @@
         },
         {
           "label": "Form note",
-          "description": "The form says: Someone other than its person and you then verifies it: the CAPA's owner or a supervisor. A request for more time still waiting lapses."
+          "description": "The form says: Someone other than its person and you then verifies it: the CAPA's owner or a supervisor. A request for more time still waiting lapses. And: Add files or link records that show it was done from the CAPA's Evidence panel, before or after marking it done, until it is verified."
         },
         {
           "label": "Action, Kind, Person, Due, What will show it is done",
@@ -60,6 +61,10 @@
         {
           "label": "Not verified, What was done before it was returned",
           "description": "Shown only for an open action that was returned as not verified: when it was returned, to the minute, by whom and the reason, and what was done as it was marked before it was returned. Use them to say what was done since."
+        },
+        {
+          "label": "Evidence",
+          "description": "The action's evidence so far: its files, oldest first, each a download unless withdrawn (then labelled Withdrawn, without a link), with its size and description, then the records in other systems linked to it now, with their type, system, identifier scheme when there is one, and identifier. None yet. when it has none. It is read in the same reading as the form."
         },
         {
           "label": "What was done",
@@ -80,7 +85,7 @@
       "items": [
         {
           "label": "Evidence",
-          "description": "What was done is recorded as text. Files and links cannot be added to a CAPA's actions yet."
+          "description": "What was done is recorded as text. Files and linked records are added to the action under Evidence on the CAPA, by its person, the owner or a supervisor, while it is open and after it is marked done until it is verified. Adding or removing evidence changes the CAPA, so a Mark done form opened before is refused as stale."
         },
         {
           "label": "After it is marked done",
@@ -113,6 +118,8 @@
     "nonconformance/tests/test_capa_services.py",
     "accounts/kept.py",
     "templates/includes/kept_notice.html",
-    "nonconformance/migrations/0005_capa_verification.py"
+    "nonconformance/migrations/0005_capa_verification.py",
+    "nonconformance/capa_selectors.py",
+    "nonconformance/templates/nonconformance/includes/capa_evidence.html"
   ]
 }

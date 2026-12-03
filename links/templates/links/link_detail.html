@@ -5,6 +5,8 @@ One external record link (L2, L5): what it points to, every request and organiza
 carries it (requests limited to those the reader may read), the nonconformances that carry it
 while that module is on for the reader, and its history. Context: link, attachments (with
 target_url), quality (nonconformance.ExternalLink rows, current and removed, with their record),
+capa_evidence (nonconformance.CapaEvidenceLink rows, current and removed, with their action and
+CAPA: the CAPA actions that carry it as evidence, while the module is on for the reader),
 history (AuditEvent of the link and its attachments, oldest first). A person-level link opens only with view_patient_information (404 otherwise); its title
 is the record type, and its key is shown only through Reveal on a request.
 {% endcomment %}
@@ -58,6 +60,23 @@ is the record type, and its key is shown only through Reveal on a request.
       <tr>
         <th scope="row" class="vr-wrap"><a class="vr-row-link vr-id" href="{% url 'nonconformance:detail' row.nonconformance_id %}">{{ row.nonconformance.number }}</a><br><span class="small">{{ row.nonconformance.title }}</span></th>
         <td>{{ row.get_role_display }}</td>
+        <td class="vr-nowrap"><time datetime="{{ row.added_at|date:'c' }}">{{ row.added_at|date:"Y-m-d H:i" }}</time></td>
+        <td class="vr-wrap">{% if row.removed_at %}{% status label="Removed" tone="neutral" plain=True %} <span class="vr-muted small vr-break-anywhere">{{ row.removal_reason }}</span>{% else %}{% status label="Current" tone="success" plain=True %}{% endif %}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table></div>
+{% endpanel %}
+{% endif %}
+{% if capa_evidence %}
+{% panel title="CAPA evidence" count=capa_evidence|length table=True class="mb-3" %}
+  <div class="vr-table-wrap"><table class="table vr-table">
+    <thead><tr><th scope="col">CAPA</th><th scope="col">Action</th><th scope="col">Added</th><th scope="col">Status</th></tr></thead>
+    <tbody>
+      {% for row in capa_evidence %}
+      <tr>
+        <th scope="row" class="vr-wrap"><a class="vr-row-link vr-id" href="{% url 'nonconformance:capa-detail' row.action.capa_id %}">{{ row.action.capa.number }}</a><br><span class="small">{{ row.action.capa.title }}</span></th>
+        <td class="vr-wrap"><span class="vr-break-anywhere">{{ row.action.description|linebreaksbr }}</span></td>
         <td class="vr-nowrap"><time datetime="{{ row.added_at|date:'c' }}">{{ row.added_at|date:"Y-m-d H:i" }}</time></td>
         <td class="vr-wrap">{% if row.removed_at %}{% status label="Removed" tone="neutral" plain=True %} <span class="vr-muted small vr-break-anywhere">{{ row.removal_reason }}</span>{% else %}{% status label="Current" tone="success" plain=True %}{% endif %}</td>
       </tr>

@@ -49,7 +49,7 @@ inside a signed closing's section of the record's Closing panel).
 </dl>
 <h{{ level }} class="h6 mt-3">Linked records ({{ facts.records|length }})</h{{ level }}>
 <ul>
-  {% for row in facts.records %}<li class="vr-break-anywhere"><span class="vr-break-anywhere">{{ row.label }}</span>{% if row.label != row.identifier %} <span class="vr-muted small vr-break-anywhere">{{ row.identifier }}</span>{% endif %} <span class="vr-muted small">({{ row.record_type }} in {{ row.system }}, {{ row.role|lower }})</span></li>{% empty %}<li>None.</li>{% endfor %}
+  {% for row in facts.records %}<li class="vr-break-anywhere"><span class="vr-break-anywhere">{{ row.label }}</span> <span class="vr-muted small">({{ row.role|lower }})</span><br><span class="vr-muted small">{{ row.record_type }} in {{ row.system }}</span>{% if row.scheme %}<br><span class="vr-muted small">Scheme: {{ row.scheme }}</span>{% endif %}<br><span class="vr-muted small">Identifier: <span class="vr-verbatim">{{ row.identifier }}</span></span></li>{% empty %}<li>None.</li>{% endfor %}
 </ul>
 <h{{ level }} class="h6 mt-3">Related nonconformances ({{ facts.related|length }})</h{{ level }}>
 <ul>

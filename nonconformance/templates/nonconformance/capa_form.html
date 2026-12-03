@@ -8,8 +8,11 @@ hidden expected_revision is the revision of the CAPA the page read; a stale save
 the input kept. The CAPA is named above the form. Context (nonconformance.capa_views._form): capa, form, page_title, submit_label,
 destructive, notes (sentences above the fields), cancel_url (the CAPA), crumbs, kept (what a
 session limit kept of the form, accounts.kept.prepare); optional current_status, action (the
-action being marked done, verified, given more time or removed; with verifying, what was done),
-extension (the request for more time being decided), link (the linked nonconformance being removed), closing
+action being marked done, verified, given more time or removed, or given evidence; with
+verifying, what was done), evidence (that action's evidence files and linked records, shown on
+the forms that mark it done, verify it or add to its evidence), evidence_file (the evidence file
+being withdrawn), evidence_link (the evidence record being removed), multipart (the Add evidence
+files form), extension (the request for more time being decided), link (the linked nonconformance being removed), closing
 (the Close form: the CAPA's plan and effectiveness check, from the reading whose revision the
 form posts). A form unavailable in the CAPA's current state is not offered: opening it returns to
 the CAPA with the reason, unless what a session limit kept of it was typed against an earlier
@@ -17,7 +20,7 @@ revision.
 {% endcomment %}
 {% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
 {% block content %}
-{% form_page form=form cancel_url=cancel_url submit_label=submit_label destructive=destructive kept=kept %}
+{% form_page form=form cancel_url=cancel_url submit_label=submit_label destructive=destructive kept=kept multipart=multipart %}
   <p class="vr-form-note">CAPA <span class="vr-id">{{ capa.number }}</span> {{ capa.title }}</p>
   {% for note in notes %}<p class="vr-form-note">{{ note }}</p>{% endfor %}
   {% if current_status %}<p class="vr-form-note">Now: {{ current_status }}.</p>{% endif %}
@@ -31,6 +34,19 @@ revision.
     {% fact label="What was done" wide=True value=action.finish_note|linebreaksbr %}{% endif %}
     {% if not verifying and action.state == "open" and action.returned_at %}{% fact label="Not verified" wide=True %}<time datetime="{{ action.returned_at|date:'c' }}">{{ action.returned_at|date:"Y-m-d H:i" }}</time> by {{ action.returned_by|person }}: {{ action.return_reason|linebreaksbr }}{% endfact %}
     {% fact label="What was done before it was returned" wide=True value=action.returned_finish_note|linebreaksbr %}{% endif %}
+    {% if evidence %}{% fact label="Evidence" wide=True %}{% include "nonconformance/includes/capa_evidence.html" with files=evidence.0 records=evidence.1 %}{% endfact %}{% endif %}
+  </dl>{% endif %}
+  {% if evidence_file %}<dl class="vr-facts mt-3">
+    {% fact label="File" %}<span class="vr-break-anywhere">{{ evidence_file.original_name }}</span>{% endfact %}
+    {% fact label="Description" wide=True %}<span class="vr-break-anywhere">{{ evidence_file.description }}</span>{% endfact %}
+    {% fact label="Added" %}<time datetime="{{ evidence_file.added_at|date:'c' }}">{{ evidence_file.added_at|date:"Y-m-d H:i" }}</time> by {{ evidence_file.added_by|person }}{% endfact %}
+  </dl>{% endif %}
+  {% if evidence_link %}<dl class="vr-facts mt-3">
+    {% fact label="Record" %}<span class="vr-break-anywhere">{{ evidence_link.link.display_label }}</span>{% endfact %}
+    {% fact label="Identifier" %}<span class="vr-verbatim">{{ evidence_link.link.identifier }}</span>{% if evidence_link.link.identifier_scheme %} <span class="vr-muted small">{{ evidence_link.link.identifier_scheme }}</span>{% endif %}{% endfact %}
+    {% fact label="Type" value=evidence_link.link.get_record_type_display %}
+    {% fact label="System" value=evidence_link.link.system.name %}
+    {% fact label="Linked" %}<time datetime="{{ evidence_link.added_at|date:'c' }}">{{ evidence_link.added_at|date:"Y-m-d H:i" }}</time> by {{ evidence_link.added_by|person }}{% endfact %}
   </dl>{% endif %}
   {% if extension %}<dl class="vr-facts mt-3">
     {% fact label="Asked" %}<time datetime="{{ extension.asked_at|date:'c' }}">{{ extension.asked_at|date:"Y-m-d H:i" }}</time> by {{ extension.asked_by|person }}{% endfact %}

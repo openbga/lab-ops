@@ -1,8 +1,11 @@
 """Reads of CAPAs. Every page, list and lookup of CAPAs starts here: the reader must be a staff
 account and the nonconformance module on (404 otherwise, so the addresses do not exist while it
-is off). Every staff role reads every CAPA, its plan, its approved revisions, its signed closings
-and the nonconformances linked to it (every staff role reads every nonconformance)."""
+is off). Every staff role reads every CAPA, its plan, its approved revisions, its signed closings,
+its actions' evidence and the nonconformances linked to it (every staff role reads every
+nonconformance). Every staff role downloads its evidence files, a withdrawn one supervisors only."""
 
+from django.core.exceptions import ObjectDoesNotExist, PermissionDenied
+from django.core.paginator import Paginator
 from django.db.models import Exists, OuterRef, Q
 from django.utils import timezone
 
@@ -10,6 +13,7 @@ from accounts.roles import require_staff
 from core import signoffs
 from core.models import SignOffMeaning
 from core.modules import require_enabled
+from desk.permissions import is_supervisor
 
 from . import signing
 from .models import (
@@ -19,6 +23,10 @@ from .models import (
     CapaActionExtension,
     CapaActionState,
     CapaClosing,
+    CapaEvidenceDownload,
+    CapaEvidenceFile,
+    CapaEvidenceFileBlob,
+    CapaEvidenceLink,
     CapaLink,
     ExtensionState,
     PlanApproval,
@@ -160,3 +168,110 @@ def closings(capa):
     """The CAPA's signed closings, newest first, each with `sign_off`, `signed` (what it signed:
     the CAPA as closed and the closing note) and `intact` (signing.closing_holds)."""
     return signing.closings(CapaClosing.objects.filter(capa=capa), SIGNED_RECORD, capa.pk, "capa")
+
+
+# ------------------------------------------------------------------------------ evidence
+
+WITHDRAWN_FILE = "This file was withdrawn; only a supervisor can download it."
+DOWNLOADS_PAGE_SIZE = 25
+
+
+def evidence_files(capa):
+    """The evidence files of every action of `capa`, withdrawn ones included, oldest first. The
+    bytes are in another table (CapaEvidenceFileBlob): nothing here loads them. The caller has read
+    the CAPA through staff_capas."""
+    return (
+        CapaEvidenceFile.objects.filter(action__capa=capa)
+        .select_related("added_by", "withdrawn_by")
+        .order_by("added_at", "pk")
+    )
+
+
+def evidence_links(capa, include_removed=False):
+    """The records linked as evidence to every action of `capa`, oldest first, current ones only
+    unless `include_removed`."""
+    rows = CapaEvidenceLink.objects.filter(action__capa=capa)
+    if not include_removed:
+        rows = rows.filter(removed_at__isnull=True)
+    return rows.select_related("link", "link__system", "added_by", "removed_by").order_by(
+        "added_at", "pk"
+    )
+
+
+def evidence_of(capa):
+    """{action id: (files, records)}: each action's evidence files (withdrawn ones included) and
+    its records linked now, oldest first, for the CAPA's page and its forms."""
+    found = {}
+    for row in evidence_files(capa):
+        found.setdefault(row.action_id, ([], []))[0].append(row)
+    for row in evidence_links(capa):
+        found.setdefault(row.action_id, ([], []))[1].append(row)
+    return found
+
+
+def readable_evidence_file(user, capa_id, file_id):
+    """The evidence file `user` may download, or CapaEvidenceFile.DoesNotExist (the view's 404): a
+    file of an action of CAPA `capa_id`, read by a staff account while the module is on. A
+    withdrawn file only for a supervisor (PermissionDenied for other staff, who can see that it
+    exists). The role and the switch are checked before any lookup, so an account without a role
+    learns nothing about which files exist."""
+    capas = staff_capas(user)
+    evidence_file = (
+        CapaEvidenceFile.objects.select_related("action", "action__capa")
+        .filter(pk=file_id, action__capa_id=capa_id, action__capa__in=capas)
+        .first()
+    )
+    if evidence_file is None:
+        raise CapaEvidenceFile.DoesNotExist
+    if evidence_file.withdrawn_at is not None and not is_supervisor(user):
+        raise PermissionDenied(WITHDRAWN_FILE)
+    return evidence_file
+
+
+def evidence_file_bytes(evidence_file):
+    """The bytes of one evidence file the caller has already authorized."""
+    try:
+        return CapaEvidenceFileBlob.objects.values_list("data", flat=True).get(file=evidence_file)
+    except ObjectDoesNotExist as error:
+        raise CapaEvidenceFile.DoesNotExist from error
+
+
+def newest_evidence_download(capa):
+    """The id of the CAPA's newest evidence download, or 0: what a first page is drawn as of."""
+    return (
+        CapaEvidenceDownload.objects.filter(capa=capa)
+        .order_by("-id")
+        .values_list("id", flat=True)
+        .first()
+    ) or 0
+
+
+def evidence_downloads_page(capa, number, upto):
+    """Page `number` (as typed: Django's get_page settles anything else) of the downloads of the
+    CAPA's evidence files with an id up to `upto`, newest first, each with its file and action and
+    the account as it stands now (None for an account no longer there). As for a nonconformance's
+    files (selectors.downloads_page), the pages of one reading are all drawn as of the first."""
+    from accounts.models import User
+
+    records = (
+        CapaEvidenceDownload.objects.filter(capa=capa, id__lte=upto)
+        .select_related("file", "file__action")
+        .order_by("-id")
+    )
+    page = Paginator(records, DOWNLOADS_PAGE_SIZE).get_page(number)
+    rows = list(page.object_list)
+    accounts = User.objects.in_bulk({row.account_id for row in rows})
+    for row in rows:
+        row.person = accounts.get(row.account_id)
+    page.object_list = rows
+    return page
+
+
+def carrying(link):
+    """The CAPA actions that carry `link` as evidence now or did, oldest first, with their rows:
+    for the link's own page, whose reader the caller has checked (selectors.module_on_for)."""
+    return (
+        CapaEvidenceLink.objects.filter(link=link)
+        .select_related("action", "action__capa", "added_by", "removed_by")
+        .order_by("added_at", "pk")
+    )

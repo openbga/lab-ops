@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% load ui desk %}
+{% comment %}
+Who downloaded a CAPA's evidence files (nonconformance.capa_views.capa_evidence_downloads), for
+supervisors: each download of one of its actions' evidence files (nonconformance.models.
+CapaEvidenceDownload), newest first, a fixed 25 per page. Each row: when (by the database's
+clock), the person (name and username as they stand now), the file (its name, as the CAPA's
+Evidence panel lists it) and the request ID. Never what the file holds. Context: capa, page_obj (a
+Page of CapaEvidenceDownload rows, each with person: the account or None), record_url, crumbs.
+Read-only.
+{% endcomment %}
+{% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
+{% block page_intro %}<p class="vr-page-intro">Each time someone downloaded one of this CAPA's evidence files, newest first.</p>{% endblock %}
+{% block content %}
+<p><a class="vr-back-link" href="{{ record_url }}">{% icon name="arrow-left" %}Back to {{ capa.number }}</a></p>
+{% panel title="Downloads" heading_id="downloads-heading" count=page_obj.paginator.count table=True flush=True class="mb-3" %}
+  {% if page_obj.object_list %}
+  <div class="vr-table-wrap">
+    <table class="table vr-table" aria-labelledby="downloads-heading">
+      <thead><tr>
+        <th scope="col">When</th>
+        <th scope="col">Person</th>
+        <th scope="col">File</th>
+        <th scope="col">Request ID</th>
+      </tr></thead>
+      <tbody>
+        {% for row in page_obj %}
+        <tr>
+          <th scope="row" class="vr-nowrap"><time datetime="{{ row.occurred_at|date:'c' }}">{{ row.occurred_at|date:"Y-m-d H:i:s" }}</time></th>
+          <td class="vr-wrap"><span class="vr-break-anywhere">{% if row.person %}{{ row.person|person }}<span class="d-block vr-muted small">{{ row.person.username }}</span>{% else %}<span class="vr-muted">Account no longer there</span>{% endif %}</span></td>
+          <td class="vr-wrap"><span class="vr-break-anywhere">{{ row.file.original_name }}</span>{% if row.file.withdrawn_at %}<span class="d-block vr-muted small">Withdrawn</span>{% endif %}</td>
+          <td class="vr-wrap">{% if row.request_ref %}<code class="vr-request-id">{{ row.request_ref }}</code>{% else %}<span class="vr-muted">Not recorded</span>{% endif %}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% pagination page_obj=page_obj noun="downloads" fixed_size=True %}
+  {% else %}
+  {% empty_state kind="empty" title="No downloads yet" body="Nobody has downloaded an evidence file of this CAPA." action_url=None clear_url=None %}
+  {% endif %}
+  {% fill footer %}<p class="vr-muted small mb-0">Downloads are kept apart from the CAPA's history, which lists changes, and are never changed or deleted. Opening the CAPA itself is not recorded.</p>{% endfill %}
+{% endpanel %}
+{% endblock %}

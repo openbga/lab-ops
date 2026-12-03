@@ -32,7 +32,16 @@ asked for with a reason and a new date (CapaActionExtension); granting it moves 
 without a new approval, and the date before it stays on the extension. A request still waiting
 when its action stops being open (done, changed or removed) lapses. The CAPA moves to
 Effectiveness check, and closes, only once every action of its plan is verified or removed.
+
+Evidence. Files and records in other systems that show an action was done are added to an open
+action, or one marked done and waiting for verification, by whoever may mark it done; a linked
+record is removed by the same people with a reason, and a supervisor withdraws a file with a reason
+at any time. Each is a change to the CAPA: it locks the CAPA, then the action, and advances the
+CAPA's revision, so a verification drawn before evidence changed is refused as stale.
 """
+
+import hashlib
+import json
 
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import IntegrityError, transaction
@@ -41,11 +50,13 @@ from django.utils import timezone
 
 from accounts.acting import acting_change
 from accounts.roles import require_staff
+from attachments.services import check_batch
 from core import signoffs
 from core.audit import record_event, snapshot
 from core.models import SignOffMeaning
 from core.modules import lock_enabled
 from desk.permissions import is_supervisor
+from links.services import quality_reference
 
 from . import capa_selectors
 from . import services as nc_services
@@ -60,6 +71,9 @@ from .models import (
     CapaClosing,
     CapaDecision,
     CapaEffectiveness,
+    CapaEvidenceFile,
+    CapaEvidenceFileBlob,
+    CapaEvidenceLink,
     CapaLink,
     CapaOrigin,
     CapaSettings,
@@ -76,6 +90,7 @@ from .signing import (
     day,
     facts_digest,
     held_signer,
+    hold_links,
     hold_people,
     moment,
     person,
@@ -101,6 +116,17 @@ NOT_DONE = "Only an action marked done is verified."
 NOT_OPEN = "Only an open action is given more time."
 WAITING = "More time for this action is already waiting for a decision."
 DECIDED = "This request for more time is already decided, or it lapsed."
+EVIDENCE_ADDER = "Its own person, the CAPA's owner or a supervisor adds or removes its evidence."
+EVIDENCE_WITHDRAWER = "A supervisor withdraws an evidence file."
+NOT_EVIDENCED = (
+    "Evidence is added to an open action, or to one marked done and waiting for verification."
+)
+EVIDENCE_LINKED = "This record is already linked to this action."
+EVIDENCE_CHANGED = (
+    "The evidence shown on this form changed after it was opened, such as a linked record's label "
+    "or its system's name. Read it again before you verify."
+)
+EVIDENCE_GONE = "This record is no longer linked to this action."
 BACK_TO_IMPLEMENTING = (
     "An action was not verified: it is worked again before the effectiveness check."
 )
@@ -123,6 +149,19 @@ def can_finish_action(user, capa, action):
 
 # Asking for more time: whoever may mark the action done.
 can_ask_extension = can_finish_action
+# Adding evidence, and removing a linked record from it: whoever may mark the action done.
+can_add_evidence = can_finish_action
+EVIDENCE_STATES = (CapaActionState.OPEN, CapaActionState.DONE)
+
+
+def evidence_refusal(capa, action):
+    """Why evidence cannot be added to `action`, or a linked record removed from it, now, or "":
+    the CAPA is open and the action is open or marked done and waiting for verification."""
+    if capa.status == CapaStatus.CLOSED:
+        return CLOSED
+    if action.state not in EVIDENCE_STATES:
+        return NOT_EVIDENCED
+    return ""
 
 
 def verify_refusal(user, capa, action):
@@ -610,11 +649,12 @@ def record_effectiveness(*, actor, capa, expected_revision, result, note):
 def closing_facts(capa):
     """What closing `capa` signs, besides the closing note: the CAPA and its investigation, the
     approved revision of its plan, every action with what was done and its verification (a
-    removed one with the reason), its granted extensions, the effectiveness check, the
-    nonconformances linked now and the closing's number. `capa` as read under its lock (close) or
-    in the closing page's reading. The CAPA and the people it names are read again here, never
-    from a relation an earlier reading cached, so a name read after signing.hold_people is the
-    name as held."""
+    removed one with the reason), its granted extensions and its evidence (its files, withdrawn
+    ones marked, with their checksums, and the records linked to it now), the effectiveness
+    check, the nonconformances linked now and the closing's number. `capa` as read under its lock
+    (close) or in the closing page's reading. The CAPA and the people it names are read again
+    here, never from a relation an earlier reading cached, so a name read after
+    signing.hold_people is the name as held."""
     capa = Capa.objects.select_related("owner", "effectiveness_checked_by").get(pk=capa.pk)
     granted = {}
     for extension in CapaActionExtension.objects.filter(
@@ -622,6 +662,32 @@ def closing_facts(capa):
     ).order_by("asked_at", "pk"):
         times, first = granted.get(extension.action_id, (0, None))
         granted[extension.action_id] = (times + 1, first or extension.due_on_before)
+    files, records = {}, {}
+    for row in CapaEvidenceFile.objects.filter(action__capa=capa).order_by("added_at", "pk"):
+        files.setdefault(row.action_id, []).append(
+            {
+                "id": row.pk,
+                "description": row.description,
+                "name": row.original_name,
+                "size": row.size,
+                "sha256": row.sha256,
+                "withdrawn": row.withdrawn_at is not None,
+            }
+        )
+    for row in (
+        CapaEvidenceLink.objects.filter(action__capa=capa, removed_at__isnull=True)
+        .select_related("link", "link__system")
+        .order_by("added_at", "pk")
+    ):
+        records.setdefault(row.action_id, []).append(
+            {
+                "system": row.link.system.name,
+                "record_type": row.link.get_record_type_display(),
+                "scheme": row.link.identifier_scheme,
+                "identifier": row.link.identifier,
+                "label": row.link.display_label,
+            }
+        )
     actions = []
     for action in capa.actions.select_related(
         "owner", "finished_by", "verified_by", "removed_by"
@@ -639,6 +705,10 @@ def closing_facts(capa):
             "done": None,
             "verified": None,
             "removed": None,
+            "evidence": {
+                "files": files.get(action.pk, []),
+                "records": records.get(action.pk, []),
+            },
         }
         if action.state == CapaActionState.REMOVED:
             item["removed"] = {
@@ -730,6 +800,14 @@ def close(
     signer = held_signer(signer)
     if password_hash is not None and signer.password != password_hash:
         raise ValidationError({"confirm_password": PASSWORD_CHANGED})
+    # The records its actions' evidence links, and their systems, are held the same way: a new
+    # label or system name waits for the signature. Which records are linked cannot change while
+    # the CAPA is locked.
+    hold_links(
+        CapaEvidenceLink.objects.filter(action__capa=capa, removed_at__isnull=True).values_list(
+            "link_id", flat=True
+        )
+    )
     facts = closing_facts(capa)
     if shown_digest is not None and facts_digest(facts, signer) != shown_digest:
         raise ValidationError(SIGNED_CHANGED)
@@ -943,12 +1021,55 @@ class VerificationResult:
     values = (VERIFIED, NOT_VERIFIED)
 
 
+def evidence_digest(action):
+    """A checksum of `action`'s evidence as the Verify form shows it (evidence_digest_of the
+    files and records read now). Adding or removing evidence advances the CAPA's revision, but a
+    linked record's label or its system's name changes without it: the form carries the checksum
+    of what it drew, and verify_action refuses a verification whose evidence differs."""
+    files = CapaEvidenceFile.objects.filter(action=action).order_by("added_at", "pk")
+    records = (
+        CapaEvidenceLink.objects.filter(action=action, removed_at__isnull=True)
+        .select_related("link", "link__system")
+        .order_by("added_at", "pk")
+    )
+    return evidence_digest_of(files, records)
+
+
+def evidence_digest_of(files, records):
+    """The checksum of an action's evidence files (withdrawn ones marked) and current records,
+    each with its system's name, type, scheme, identifier and label, as one reading holds them:
+    the Verify form computes it from the rows it draws."""
+    content = json.dumps(
+        {
+            "files": [
+                [row.pk, row.original_name, row.description, row.size, row.withdrawn_at is not None]
+                for row in files
+            ],
+            "records": [
+                [
+                    row.pk,
+                    row.link.system.name,
+                    row.link.record_type,
+                    row.link.identifier_scheme,
+                    row.link.identifier,
+                    row.link.display_label,
+                ]
+                for row in records
+            ],
+        },
+        ensure_ascii=False,
+    )
+    return hashlib.sha256(content.encode()).hexdigest()
+
+
 @acting_change
-def verify_action(*, actor, capa, expected_revision, action, result, note=""):
+def verify_action(*, actor, capa, expected_revision, action, result, note="", shown_evidence=None):
     """Verify a done action (the CAPA's owner or a supervisor, who is neither the action's person
-    nor whoever marked it done): verified, with what was checked (optional), or not verified, with
-    the reason, which returns it to Open for its person to finish again; the action then shows the
-    reason and what was done as it was marked (returned_finish_note). A CAPA in Effectiveness check
+    nor whoever marked it done), refused when `shown_evidence` (evidence_digest of what the form
+    showed; None from callers without a form) no longer matches: verified, with what was checked
+    (optional), or not verified, with the reason, which returns it to Open for its person to
+    finish again; the action then shows the reason and what was done as it was marked
+    (returned_finish_note). A CAPA in Effectiveness check
     (one that got there with actions done before verification existed) goes back to Implementing
     on a return, and its effectiveness check is cleared: the reworked action is checked again."""
     capa, actor = _lock(actor, capa, expected_revision)
@@ -960,6 +1081,17 @@ def verify_action(*, actor, capa, expected_revision, action, result, note=""):
     if refusal := verify_refusal(actor, capa, action):
         raise ValidationError(refusal)
     _choice(result, VerificationResult, "result", "Choose whether it is verified.")
+    if shown_evidence is not None:
+        # `shown_evidence` is evidence_digest of what the form showed. The records the action
+        # links, and their systems, are held as a closing holds them, so a label or system name
+        # saved now waits for this verification, and one saved before is read here.
+        hold_links(
+            CapaEvidenceLink.objects.filter(action=action, removed_at__isnull=True).values_list(
+                "link_id", flat=True
+            )
+        )
+        if evidence_digest(action) != shown_evidence:
+            raise ValidationError(EVIDENCE_CHANGED)
     before = snapshot(action)
     if result == VerificationResult.VERIFIED:
         note = _text(note, "note", "What was checked", 2000, required=False)
@@ -1134,6 +1266,219 @@ def decide_extension(*, actor, capa, expected_revision, extension, decision, not
             after=_extension_payload(row),
             reason=note,
         )
+    _save(capa)
+    return row
+
+
+# ------------------------------------------------------------------------------ evidence
+
+EVIDENCE_DESCRIPTION_LIMIT = 200
+
+
+def _action_codes(action):
+    """The action an evidence event is about, as its history names it: its kind and due date."""
+    return {"kind": action.kind, "due_on": day(action.due_on)}
+
+
+def _evidence_file_payload(evidence_file, action):
+    """What the change history keeps of an evidence file: its id, size, type and checksum and its
+    action's kind and due date, never its name, its description or its content."""
+    return {
+        "evidence_file_id": evidence_file.pk,
+        "size": evidence_file.size,
+        "content_type": evidence_file.content_type,
+        "sha256": evidence_file.sha256,
+        **_action_codes(action),
+    }
+
+
+def _evidence_link_payload(row, action):
+    """What the change history keeps of an evidence record: ids and codes and its action's kind
+    and due date, never its identifier or label (the link's own history, links.services, has
+    those)."""
+    return {
+        "evidence_link_id": row.pk,
+        "link": str(row.link_id),
+        "record_type": row.link.record_type,
+        **_action_codes(action),
+    }
+
+
+def _evidence(actor, capa, expected_revision, action):
+    """(CAPA, action, actor) for adding evidence to an action, or removing a linked record from
+    it: the CAPA locked, then the action, and the acting account read after both; whoever may
+    mark it done, while evidence_refusal allows it."""
+    capa, actor = _lock(actor, capa, expected_revision)
+    if capa.status == CapaStatus.CLOSED:
+        raise ValidationError(CLOSED)
+    action, actor = _evidence_action(capa, actor, action)
+    return capa, action, actor
+
+
+def _evidence_action(capa, actor, action):
+    """(action, actor): `action` of the locked, open `capa` locked, and the acting account read
+    after it, for a change to its evidence."""
+    action = _locked_action(capa, action)
+    actor = _current_actor(actor)
+    if not can_add_evidence(actor, capa, action):
+        raise PermissionDenied(EVIDENCE_ADDER)
+    if refusal := evidence_refusal(capa, action):
+        raise ValidationError(refusal)
+    return action, actor
+
+
+@acting_change
+def add_evidence_files(*, actor, capa, expected_revision, action, description, files):
+    """Add one or more files to an action as evidence that it was done, with one description, in
+    one change: its person, the CAPA's owner or a supervisor, while the action is open or waiting
+    for verification. `files` are attachments.inspection.Inspected; their bytes are inspected
+    again here under the limits in force, and the result is what is stored."""
+    capa, action, actor = _evidence(actor, capa, expected_revision, action)
+    description = _text(description, "description", "A description", EVIDENCE_DESCRIPTION_LIMIT)
+    files = check_batch(files)
+    if not files:
+        raise ValidationError({"files": "Choose at least one file."})
+    stored = []
+    for item in files:
+        evidence_file = CapaEvidenceFile.objects.create(
+            action=action,
+            description=description,
+            original_name=item.name,
+            extension=item.extension,
+            content_type=item.content_type,
+            size=item.size,
+            sha256=item.sha256,
+            added_by=actor,
+        )
+        CapaEvidenceFileBlob.objects.create(file=evidence_file, data=item.data)
+        record_event(
+            actor=actor,
+            action="capa_action.evidence_added",
+            obj=action,
+            after=_evidence_file_payload(evidence_file, action),
+        )
+        stored.append(evidence_file)
+    _save(capa)
+    return stored
+
+
+@acting_change
+def withdraw_evidence_file(*, actor, capa, expected_revision, evidence_file, reason):
+    """A supervisor withdraws an evidence file, with a reason, whatever the state of its action
+    or CAPA (a file that should not have been added, such as one that names a patient). It stays
+    listed, labelled, with the reason; only a supervisor can still download it."""
+    capa, actor = _lock(actor, capa, expected_revision)
+    if not is_supervisor(actor):
+        raise PermissionDenied(EVIDENCE_WITHDRAWER)
+    locked = (
+        CapaEvidenceFile.objects.select_for_update()
+        .filter(pk=getattr(evidence_file, "pk", evidence_file), action__capa=capa)
+        .select_related("action")
+        .first()
+    )
+    if locked is None:
+        raise Http404("No such file.")
+    if locked.withdrawn_at is not None:
+        raise ValidationError("This file was already withdrawn.")
+    locked.withdrawn_at, locked.withdrawn_by = timezone.now(), actor
+    locked.withdrawal_reason = _reason(reason)
+    locked.save(update_fields=["withdrawn_at", "withdrawn_by", "withdrawal_reason"])
+    record_event(
+        actor=actor,
+        action="capa_action.evidence_withdrawn",
+        obj=locked.action,
+        before={**_evidence_file_payload(locked, locked.action), "withdrawn": False},
+        after={**_evidence_file_payload(locked, locked.action), "withdrawn": True},
+        reason=locked.withdrawal_reason,
+    )
+    _save(capa)
+    return locked
+
+
+@acting_change
+def link_evidence_record(
+    *,
+    actor,
+    capa,
+    expected_revision,
+    action,
+    system,
+    record_type,
+    identifier,
+    identifier_scheme="",
+    display_label="",
+    url="",
+):
+    """Link a record in one of the laboratory's other systems to an action as evidence that it
+    was done (its person, the CAPA's owner or a supervisor, while the action is open or waiting
+    for verification), reusing the link with the same system, record type, scheme and identifier,
+    as a ticket's and a nonconformance's links do. Person-level records (patient, participant,
+    donor) are refused."""
+    capa, action, actor = _evidence(actor, capa, expected_revision, action)
+    link, _created = quality_reference(
+        actor,
+        system=system,
+        record_type=record_type,
+        identifier=identifier,
+        identifier_scheme=identifier_scheme,
+        display_label=display_label,
+        url=url,
+    )
+    actor = _recheck(actor, lambda current: can_add_evidence(current, capa, action), EVIDENCE_ADDER)
+    if CapaEvidenceLink.objects.filter(action=action, link=link, removed_at__isnull=True).exists():
+        raise ValidationError(EVIDENCE_LINKED)
+    row = CapaEvidenceLink(action=action, link=link, added_by=actor)
+    try:
+        with transaction.atomic():
+            row.save()
+    except IntegrityError as error:
+        raise ValidationError(EVIDENCE_LINKED) from error
+    record_event(
+        actor=actor,
+        action="capa_action.record_linked",
+        obj=action,
+        after=_evidence_link_payload(row, action),
+    )
+    _save(capa)
+    return row
+
+
+@acting_change
+def unlink_evidence_record(*, actor, capa, expected_revision, evidence_link, reason):
+    """Remove a linked record from an action's evidence, with a reason (its person, the CAPA's
+    owner or a supervisor, while the action is open or waiting for verification). The row stays
+    with who removed it and why."""
+    capa, actor = _lock(actor, capa, expected_revision)
+    if capa.status == CapaStatus.CLOSED:
+        raise ValidationError(CLOSED)
+    pk = getattr(evidence_link, "pk", evidence_link)
+    # The action first, then the row, as adding one locks them; the row's action never changes.
+    action_id = (
+        CapaEvidenceLink.objects.filter(pk=pk, action__capa=capa)
+        .values_list("action_id", flat=True)
+        .first()
+    )
+    if action_id is None:
+        raise Http404("No such linked record.")
+    action, actor = _evidence_action(capa, actor, action_id)
+    row = (
+        CapaEvidenceLink.objects.select_for_update()
+        .select_related("link")
+        .filter(pk=pk, action=action, removed_at__isnull=True)
+        .first()
+    )
+    if row is None:
+        raise Http404("No such linked record.")
+    reason = _reason(reason)
+    row.removed_by, row.removed_at, row.removal_reason = actor, timezone.now(), reason
+    row.save(update_fields=["removed_by", "removed_at", "removal_reason"])
+    record_event(
+        actor=actor,
+        action="capa_action.record_unlinked",
+        obj=action,
+        before=_evidence_link_payload(row, action),
+        reason=reason,
+    )
     _save(capa)
     return row
 
