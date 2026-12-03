@@ -76,7 +76,7 @@ is the record type, and its key is shown only through Reveal on a request.
       {% for row in capa_evidence %}
       <tr>
         <th scope="row" class="vr-wrap"><a class="vr-row-link vr-id" href="{% url 'nonconformance:capa-detail' row.action.capa_id %}">{{ row.action.capa.number }}</a><br><span class="small">{{ row.action.capa.title }}</span></th>
-        <td class="vr-wrap"><span class="vr-break-anywhere">{{ row.action.description|truncatechars:160 }}</span></td>
+        <td class="vr-wrap"><span class="vr-break-anywhere">{{ row.action.description|linebreaksbr }}</span></td>
         <td class="vr-nowrap"><time datetime="{{ row.added_at|date:'c' }}">{{ row.added_at|date:"Y-m-d H:i" }}</time></td>
         <td class="vr-wrap">{% if row.removed_at %}{% status label="Removed" tone="neutral" plain=True %} <span class="vr-muted small vr-break-anywhere">{{ row.removal_reason }}</span>{% else %}{% status label="Current" tone="success" plain=True %}{% endif %}</td>
       </tr>

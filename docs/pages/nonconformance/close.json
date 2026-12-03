@@ -76,7 +76,7 @@
         },
         {
           "label": "Linked records",
-          "description": "The records in other systems linked now, with their count: each one's label, its identifier when it differs, its type, its system and what it is to this record (for example reviewed, not affected). With none, None."
+          "description": "The records in other systems linked now, with their count: each one's label, its identifier when it differs or has a scheme, its type, its system, its identifier scheme when there is one, and what it is to this record (for example reviewed, not affected). With none, None."
         },
         {
           "label": "Related nonconformances",

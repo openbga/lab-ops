@@ -14,6 +14,7 @@ YYYY-MM-DD and times as ISO 8601 in UTC: a signature keeps what its signer read.
 import hashlib
 import json
 import logging
+import re
 from datetime import UTC, date, datetime
 
 from django.db import connection
@@ -76,6 +77,8 @@ class Since:
 
 
 TEXT, NONBLANK, NUMBER, FLAG = "text", "nonblank", "number", "flag"
+# A SHA-256 checksum as attachments.inspection writes one: 64 lowercase hexadecimal digits.
+SHA256 = "sha256"
 # A time as moment() writes it (ISO 8601 with its offset) and a date as day() writes it
 # (YYYY-MM-DD); the _OR_BLANK kinds may also be "" (none recorded).
 MOMENT, MOMENT_OR_BLANK, DAY, DAY_OR_BLANK = "moment", "moment-or-blank", "day", "day-or-blank"
@@ -91,14 +94,22 @@ FILE = {
     "description": TEXT,
     "name": TEXT,
     "size": NUMBER,
-    "sha256": TEXT,
+    "sha256": SHA256,
     "withdrawn": FLAG,
 }
 # A CAPA action's evidence, which closings signed from 2026-12-03 on hold for every action.
 EVIDENCE = Since(
     {
         "files": [FILE],
-        "records": [{"system": TEXT, "record_type": TEXT, "identifier": TEXT, "label": TEXT}],
+        "records": [
+            {
+                "system": TEXT,
+                "record_type": TEXT,
+                "scheme": TEXT,
+                "identifier": TEXT,
+                "label": TEXT,
+            }
+        ],
     }
 )
 
@@ -188,8 +199,17 @@ CLOSING_SHAPES = {
             "at": MOMENT,
             "capas": [{"id": NUMBER, "number": TEXT, "title": TEXT, "status": TEXT}],
         },
+        # Each record's identifier scheme, which closings signed from 2026-12-03 on hold for every
+        # record: two records may share a number under different schemes.
         "records": [
-            {"system": TEXT, "record_type": TEXT, "identifier": TEXT, "label": TEXT, "role": TEXT}
+            {
+                "system": TEXT,
+                "record_type": TEXT,
+                "scheme": Since(TEXT),
+                "identifier": TEXT,
+                "label": TEXT,
+                "role": TEXT,
+            }
         ],
         "related": [{"number": TEXT, "title": TEXT, "how": TEXT}],
         "files": [FILE],
@@ -223,6 +243,9 @@ def _complete(record, key):
 
     if key == "nonconformance":
         impact, decision = record["impact"], record["capa_decision"]
+        # A closing signed with schemes names one for every linked record ("" where none).
+        if len({"scheme" in item for item in record["records"]}) > 1:
+            return False
         told = impact["client_notice"] == ClientNotice.TOLD.label
         details = (impact["client_told_on"], impact["client_told_how"], impact["client_told_by"])
         return (
@@ -312,6 +335,8 @@ def _shaped(value, shape):
         return _moment(value) or (shape == MOMENT_OR_BLANK and value == "")
     if shape in (DAY, DAY_OR_BLANK):
         return _day(value) or (shape == DAY_OR_BLANK and value == "")
+    if shape == SHA256:
+        return re.fullmatch(r"[0-9a-f]{64}", value) is not None
     return True  # TEXT
 
 

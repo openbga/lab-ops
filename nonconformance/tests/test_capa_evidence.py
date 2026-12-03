@@ -29,6 +29,7 @@ from core.models import AuditEvent, LabModule, SignOffMeaning
 from links import services as link_services
 from links.models import ExternalRecordLink, ExternalSystem
 from nonconformance import capa_selectors, capa_services, signing
+from nonconformance import services as nc_services
 from nonconformance.models import (
     CEILING_BYTES,
     Capa,
@@ -39,6 +40,7 @@ from nonconformance.models import (
     CapaEvidenceFileBlob,
     CapaEvidenceLink,
     CapaStatus,
+    NonconformanceClosing,
 )
 from nonconformance.tests.conftest import PASSWORD
 from nonconformance.tests.test_capa_services import (
@@ -1463,6 +1465,7 @@ def test_closing_signs_each_actions_evidence(ctx, lis):  # noqa: F811
             {
                 "system": lis.name,
                 "record_type": "Shipment",
+                "scheme": "",
                 "identifier": IDENTIFIER,
                 "label": LABEL,
             }
@@ -1780,6 +1783,102 @@ def test_a_label_edited_between_the_closing_page_and_the_signing_refuses_a_nonco
     assert nothing_signed() == (0, 0, 0) and not kind.is_closed()
     kind.close(shown_digest=kind.digest(kind.closer))
     assert kind.is_closed()
+
+
+def craft_nc(kind, change):
+    """Store a closing of the nonconformance whose sign-off holds its facts as `change` leaves
+    them, with a correct checksum (as craft does for a CAPA)."""
+    nc = kind.record()
+    facts = copy.deepcopy(nc_services.closing_facts(nc))
+    change(facts)
+    with transaction.atomic():
+        sign_off = signoffs.sign(
+            signer=kind.closer,
+            meaning=SignOffMeaning.APPROVED,
+            record_type="nonconformance.nonconformance",
+            record_id=nc.pk,
+            facts={**facts, "closing": {"number": 1, "note": NOTE}},
+        )
+    return NonconformanceClosing.objects.create(
+        nonconformance=nc, number=1, sign_off_id=sign_off.pk
+    )
+
+
+def nc_closing_intact(kind):
+    nc = kind.record()
+    [closing] = signing.closings(
+        NonconformanceClosing.objects.filter(nonconformance=nc),
+        "nonconformance.nonconformance",
+        nc.pk,
+        "nonconformance",
+    )
+    return closing.intact
+
+
+def a_second_record_under_another_scheme(kind):
+    """The same order number linked again, under another identifier scheme."""
+    nc = kind.record()
+    return nc_services.link_record(
+        actor=kind.closer,
+        nc=nc,
+        expected_revision=nc.revision,
+        system=kind.external.link.system,
+        record_type="order",
+        identifier=kind.external.link.identifier,
+        identifier_scheme="Shipping desk",
+        role="reviewed",
+    )
+
+
+def test_a_nonconformance_closing_signs_each_records_identifier_scheme(nc_kind):
+    a_second_record_under_another_scheme(nc_kind)
+    records = nc_services.closing_facts(nc_kind.record())["records"]
+    assert sorted(item["scheme"] for item in records) == ["", "Shipping desk"]
+    assert records[0] != records[1]
+    nc_kind.close()
+    assert nc_closing_intact(nc_kind)
+
+
+def drop_every_scheme(facts):
+    for item in facts["records"]:
+        del item["scheme"]
+
+
+def drop_one_scheme(facts):
+    del facts["records"][-1]["scheme"]
+
+
+def scheme_a_number(facts):
+    facts["records"][0]["scheme"] = 3
+
+
+@pytest.mark.parametrize(
+    ("change", "intact"),
+    [(drop_every_scheme, True), (drop_one_scheme, False), (scheme_a_number, False)],
+    ids=["signed-before-schemes", "scheme-on-some-records", "scheme-not-text"],
+)
+def test_a_stored_nonconformance_closing_names_a_scheme_for_every_record_or_none(
+    nc_kind, change, intact
+):
+    a_second_record_under_another_scheme(nc_kind)
+    craft_nc(nc_kind, change)
+    assert nc_closing_intact(nc_kind) is intact
+
+
+@pytest.mark.parametrize("digest", ["", "unknown", "A" * 64, "0" * 63], ids=repr)
+def test_a_stored_closing_needs_a_sha256_checksum_for_each_file(ctx, lis, digest):  # noqa: F811
+    closable(ctx)
+
+    def unreadable(facts):
+        facts["actions"][0]["evidence"]["files"][0]["sha256"] = digest
+
+    craft(ctx, unreadable)
+    assert intact_closings(ctx) == [False]
+    assert signing._shaped({**FILE_FACTS, "sha256": "0" * 64}, signing.FILE)
+    assert not signing._shaped({**FILE_FACTS, "sha256": digest}, signing.FILE)
+
+
+FILE_FACTS = {"id": 1, "description": "Sheet", "name": "sheet.txt", "size": 5, "withdrawn": False}
 
 
 def test_hold_links_takes_every_record_once_and_none_for_nothing(ctx, lis):  # noqa: F811

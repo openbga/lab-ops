@@ -31,7 +31,7 @@
     "Every download of the CAPA's evidence files is listed, by any staff role, withdrawn files included. Opening the CAPA itself is not recorded.",
     "Rows are never changed or deleted. They are kept apart from the CAPA's history, and the Audit review workspace does not list them.",
     "A row records who downloaded which file and when, never what the file holds.",
-    "Later pages leave out downloads recorded after you opened the first page."
+    "Later pages leave out downloads recorded after you opened the first page. One being recorded at that moment can still join them."
   ],
   "sections": [
     {
@@ -77,7 +77,7 @@
         },
         {
           "label": "Pager",
-          "description": "25 rows a page, newest first; the page size cannot be changed. Every page is drawn as of when the first page was opened, so downloads recorded since never move a row to the next page. Open the page again from the CAPA to see them."
+          "description": "25 rows a page, newest first; the page size cannot be changed. Every page is drawn as of when the first page was opened, so downloads recorded since never move a row to the next page. Open the page again from the CAPA to see them. A download that was being recorded at the very moment the first page was drawn can still join the pages, and the rows after it then shift by one, so a later page can show a row again."
         },
         {
           "label": "Back to the CAPA",

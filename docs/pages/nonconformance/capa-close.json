@@ -60,7 +60,7 @@
         },
         {
           "label": "Actions",
-          "description": "Every action of the plan, with their count. Each shows its text, kind, person, due date and status; when more time was granted, how many times and the first due date; and Done when: with what will show it is done. A done action adds when and by whom it was marked done with what was done, and a verified one when and by whom it was verified with the note given. Each action then shows Evidence: its files, each with its description, name, size (rounded, then in bytes) and SHA-256 checksum, a withdrawn file struck through and marked withdrawn, and the records linked to it now, each with its label, type, system and identifier; none when it has neither. A removed action is struck through, with the same facts and who removed it, when and the reason. With none, No actions."
+          "description": "Every action of the plan, with their count. Each shows its text, kind, person, due date and status; when more time was granted, how many times and the first due date; and Done when: with what will show it is done. A done action adds when and by whom it was marked done with what was done, and a verified one when and by whom it was verified with the note given. Each action then shows Evidence: its files, each with its description, name, size (rounded, then in bytes) and SHA-256 checksum, a withdrawn file struck through and marked withdrawn, and the records linked to it now, each with its label, type, system, identifier scheme when there is one, and identifier; none when it has neither. A removed action is struck through, with the same facts and who removed it, when and the reason. With none, No actions."
         },
         {
           "label": "Effectiveness check",

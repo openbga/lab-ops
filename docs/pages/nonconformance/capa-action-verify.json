@@ -69,7 +69,7 @@
         },
         {
           "label": "Evidence",
-          "description": "The action's evidence: its files, oldest first, each a download unless withdrawn (then labelled Withdrawn, without a link; a supervisor downloads it from Evidence on the CAPA), with its size and description, then the records in other systems linked to it now, with their type, system and identifier. None yet. when it has none. Each download is recorded."
+          "description": "The action's evidence: its files, oldest first, each a download unless withdrawn (then labelled Withdrawn, without a link; a supervisor downloads it from Evidence on the CAPA), with its size and description, then the records in other systems linked to it now, with their type, system, identifier scheme when there is one, and identifier. None yet. when it has none. Each download is recorded."
         },
         {
           "label": "Result",

@@ -64,7 +64,7 @@
         },
         {
           "label": "Evidence",
-          "description": "The action's evidence so far: its files, oldest first, each a download unless withdrawn (then labelled Withdrawn, without a link), with its size and description, then the records in other systems linked to it now, with their type, system and identifier. None yet. when it has none. It is read in the same reading as the form."
+          "description": "The action's evidence so far: its files, oldest first, each a download unless withdrawn (then labelled Withdrawn, without a link), with its size and description, then the records in other systems linked to it now, with their type, system, identifier scheme when there is one, and identifier. None yet. when it has none. It is read in the same reading as the form."
         },
         {
           "label": "What was done",

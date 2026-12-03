@@ -676,6 +676,7 @@ def closing_facts(capa):
             {
                 "system": row.link.system.name,
                 "record_type": row.link.get_record_type_display(),
+                "scheme": row.link.identifier_scheme,
                 "identifier": row.link.identifier,
                 "label": row.link.display_label,
             }

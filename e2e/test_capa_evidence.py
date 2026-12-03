@@ -391,11 +391,15 @@ def test_the_add_files_form_is_completed_and_submitted_with_the_keyboard(
 
     page.keyboard.press("Enter")
     dialog = dialog_of(page)
+    # Visible is not ready: the dialog's form is inert until it has loaded.
+    expect(dialog.locator("#vr-form-content")).to_have_attribute("aria-busy", "false")
     files = dialog.locator("input[type=file]")
     files.focus()
     files.set_input_files({"name": FILE_NAME, "mimeType": "text/plain", "buffer": CONTENT})
+    remove = dialog.get_by_role("button", name=f"Remove {FILE_NAME}")
+    expect(remove).to_be_visible()
     page.keyboard.press("Tab")  # the chosen file's own Remove button comes first
-    expect(dialog.get_by_role("button", name=f"Remove {FILE_NAME}")).to_be_focused()
+    expect(remove).to_be_focused()
     page.keyboard.press("Tab")
     expect(field(dialog, "Description")).to_be_focused()
     page.keyboard.type(FILE_DESCRIPTION)

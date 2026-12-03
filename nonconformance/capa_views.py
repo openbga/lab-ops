@@ -34,6 +34,7 @@ from core.models import AuditEvent
 from core.modules import ModuleOff
 from desk.forms import person_name
 from desk.permissions import is_supervisor
+from links.models import RecordType
 
 from . import capa_selectors, capa_services, selectors
 from . import services as nc_services
@@ -361,6 +362,7 @@ CODED = {
 }
 PEOPLE = {"owner": "Owner"}  # an action's own person is its "owner" too: named Person there
 LINK_EVENTS = ("capa.nonconformance_linked", "capa.nonconformance_unlinked")
+RECORD_EVENTS = ("capa_action.record_linked", "capa_action.record_unlinked")
 
 
 def _coded(names, value):
@@ -433,6 +435,10 @@ def _history(capa, actions):
             values = after or before
             kind = dict(CapaActionKind.choices).get(values.get("kind"), "")
             detail = f"{kind} due {values.get('due_on', '')}".strip()
+            if event.action in RECORD_EVENTS:
+                # The kind of record linked or removed, never its identifier or label.
+                record_type = dict(RecordType.choices).get(values.get("record_type"), "")
+                detail = f"{detail}, {record_type}" if record_type else detail
         items.append(
             {
                 "title": HISTORY_TITLES.get(event.action, event.action),

@@ -82,7 +82,7 @@
         },
         {
           "label": "Closed",
-          "description": "Notice on a closed CAPA: This CAPA is closed and does not change. A supervisor can reopen it with a reason."
+          "description": "Notice on a closed CAPA: This CAPA is closed and does not change, except that a supervisor can withdraw one of its evidence files. A supervisor can reopen it with a reason."
         },
         {
           "label": "Read only",
@@ -268,7 +268,7 @@
         },
         {
           "label": "Linked records",
-          "description": "Each record linked to the action now, oldest first: its label, which opens the link's own page, its identifier when it differs, its type and system, and when and by whom it was linked. A removed one is no longer listed; the CAPA's history and the link's page keep it. None when there are none."
+          "description": "Each record linked to the action now, oldest first: its label, which opens the link's own page, its identifier when it differs or has a scheme, its type, system and identifier scheme when there is one, and when and by whom it was linked. A removed one is no longer listed; the CAPA's history and the link's page keep it. None when there are none."
         },
         {
           "label": "Remove",
@@ -450,7 +450,7 @@
         },
         {
           "label": "Closed CAPA",
-          "description": "A closed CAPA takes no changes until a supervisor reopens it with a reason. It cannot be linked from a nonconformance's page."
+          "description": "A closed CAPA takes no changes until a supervisor reopens it with a reason, except that a supervisor can withdraw one of its evidence files, which its history keeps. It cannot be linked from a nonconformance's page."
         },
         {
           "label": "Patient data",

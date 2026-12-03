@@ -1391,6 +1391,9 @@ one withdrawal or one removal, the second also an insert of a link that is missi
 `nonconformance_carried_link_guard` now also keeps the record type and person-level flag of a link
 a CAPA action carries or carried. Reversing the migration is refused while an evidence file or
 record exists. `capa_selectors.carrying` lists a link's CAPA actions on its page.
+`capa_views.capa_evidence_downloads` lists the downloads for supervisors as `views.file_downloads`
+does, with the same limit: a download whose row was being written when the first page was drawn
+can still join the later pages and move a row to the next one.
 [CAPA services](../nonconformance/capa_services.py)
 
 Closing a CAPA or a nonconformance is a sign-off by the supervisor who closes it, of
@@ -1441,7 +1444,10 @@ null that closing requires) and agrees with the rules that let it close (`signin
 action statuses and their history, the effectiveness result, the client notice and its details,
 the CAPA decision and the CAPAs linked). An action's evidence has the shape `signing.Since`: absent
 from CAPA closings signed before 0007, which still show as signed, and of its shape wherever
-present; `_complete` refuses a closing that holds it for some actions but not all. The order of its times is not checked: each was read from
+present; `_complete` refuses a closing that holds it for some actions but not all. A linked
+record's identifier scheme (two records can share a number under different schemes) is signed the
+same way: on every evidence record, and on every linked record of a nonconformance closing signed
+since 0007 (`Since`; all or none). A file's checksum is 64 lowercase hexadecimal digits. The order of its times is not checked: each was read from
 the clock of the server process that recorded it, clocks can disagree by a moment, and a genuine
 closing must never be hidden. Content this reader cannot read shows as not matching; the page
 still draws. The checksum is not keyed, so whoever can rewrite a sign-off can write a well-formed
