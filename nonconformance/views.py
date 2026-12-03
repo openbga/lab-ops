@@ -418,7 +418,7 @@ def _closing_response(
     if not state.allowed:
         if not earlier:
             raise PermissionDenied(refusal)
-        refused = unavailable = unavailable or stale
+        refused, unavailable = stale, unavailable or stale
     elif unavailable and not posting and not earlier:
         messages.info(request, unavailable)
         raise _NotDrawn(redirect(state.url))
@@ -776,7 +776,7 @@ def _history(user, nc, actions):
         if event.action in CAPA_EVENTS:
             detail = capa_numbers.get((after or before).get("capa_id"), "")
         if event.action == "nonconformance.closed" and type(after.get("closing")) is int:
-            detail = f"Closing {after['closing']}, signed"
+            detail = f"Signed closing {after['closing']}"
         if event.object_type == "nonconformance.correctiveaction":
             values = after or before
             person = people.get(values.get("assignee"), "")

@@ -24,7 +24,7 @@ closing note), submit_label, cancel_url, crumbs.
   <fieldset class="vr-form-section">
     <legend>Closing</legend>
     {{ form.note.as_field_group }}
-    {% if not unavailable %}<p class="vr-form-note">By entering your password you sign closing {{ facts.closing.number }} of <span class="vr-break-anywhere">{{ capa.number }}</span>, as it is shown above with your closing note, as <strong>approved</strong> by you, <span class="vr-break-anywhere">{{ signer.get_full_name|default:signer.username }}</span>. The record keeps your name, username and roles as they are now, the time and a checksum of what you signed. The CAPA closes. A closing cannot be changed or taken back; if the CAPA is reopened, this closing stays on its record.</p>
+    {% if not unavailable %}<p class="vr-form-note">By entering your password you sign the closing of <span class="vr-break-anywhere">{{ capa.number }}</span>, as it is shown above with your closing note, as <strong>approved</strong> by you, <span class="vr-break-anywhere">{{ signer.get_full_name|default:signer.username }}</span>. The record keeps your name, username and roles as they are now, the time and a checksum of what you signed. The CAPA closes. A closing cannot be changed or taken back; if the CAPA is reopened, this closing stays on its record.</p>
     {{ form.password.as_field_group }}{% endif %}
   </fieldset>
   {% for field in form.hidden_fields %}{{ field }}{% endfor %}

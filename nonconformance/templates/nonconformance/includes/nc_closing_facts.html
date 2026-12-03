@@ -1,4 +1,4 @@
-{% load ui nonconformance %}
+{% load ui nonconformance attachment_files %}
 {% comment %}
 What closing a nonconformance signs (nonconformance.services.closing_facts), drawn from the facts
 themselves: on the closing page from the reading the form carries, and on the record's page from
@@ -10,6 +10,7 @@ inside the record's Closing panel).
 {% with nc=facts.nonconformance impact=facts.impact effectiveness=facts.effectiveness decision=facts.capa_decision %}
 <dl class="vr-facts">
   {% fact label="Nonconformance" %}<span class="vr-id">{{ nc.number }}</span> {{ nc.title }}{% endfact %}
+  {% fact label="Signed closing" value=facts.closing.number %}
   {% fact label="Owner" value=nc.owner.name empty="Nobody" %}
   {% fact label="Source" value=nc.source %}
   {% fact label="Severity" value=nc.severity %}
@@ -56,7 +57,7 @@ inside the record's Closing panel).
 </ul>
 <h{{ level }} class="h6 mt-3">Files ({{ facts.files|length }})</h{{ level }}>
 <ul>
-  {% for row in facts.files %}<li class="vr-wrap">{% if row.withdrawn %}<s>{{ row.description }}</s>{% else %}{{ row.description }}{% endif %} <span class="vr-muted small vr-break-anywhere">({{ row.name }}, {{ row.size|filesizeformat }}{% if row.withdrawn %}, withdrawn{% endif %}; SHA-256 {{ row.sha256 }})</span></li>{% empty %}<li>None.</li>{% endfor %}
+  {% for row in facts.files %}<li class="vr-wrap">{% if row.withdrawn %}<s>{{ row.description }}</s>{% else %}{{ row.description }}{% endif %} <span class="vr-muted small vr-break-anywhere">({{ row.name }}, {{ row.size|file_size }}{% if row.withdrawn %}, withdrawn{% endif %}; SHA-256 {{ row.sha256 }})</span></li>{% empty %}<li>None.</li>{% endfor %}
 </ul>
 {% if facts.closing.note %}<dl class="vr-facts">
   {% fact label="Closing note" wide=True value=facts.closing.note|linebreaksbr %}

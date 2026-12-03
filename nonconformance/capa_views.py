@@ -400,7 +400,7 @@ def _history(capa, actions):
         elif event.action == "capa.plan_approved":
             detail = f"Revision {after.get('approved_revision', '')}"
         elif event.action == "capa.closed" and type(after.get("closing")) is int:
-            detail = f"Closing {after['closing']}, signed"
+            detail = f"Signed closing {after['closing']}"
         elif event.action.startswith("capa_action.extension_"):
             values = after or before
             detail = (

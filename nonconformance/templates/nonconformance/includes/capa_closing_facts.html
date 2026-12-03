@@ -9,6 +9,7 @@ inside the CAPA's Closing panel).
 {% with capa=facts.capa effectiveness=facts.effectiveness %}
 <dl class="vr-facts">
   {% fact label="CAPA" %}<span class="vr-id">{{ capa.number }}</span> {{ capa.title }}{% endfact %}
+  {% fact label="Signed closing" value=facts.closing.number %}
   {% fact label="Owner" value=capa.owner.name empty="Nobody" %}
   {% fact label="Opened for" value=capa.origin %}
   {% fact label="Approved plan revision" value=capa.approved_revision %}
