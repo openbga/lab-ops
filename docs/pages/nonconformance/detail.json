@@ -440,7 +440,7 @@
         },
         {
           "label": "Does not match",
-          "description": "Shown instead of what was signed unless the stored sign-off still matches its checksum, means Approved, names this nonconformance (also in what it signed) and carries this closing's number: The sign-off stored for this closing is not the closing as written: its checksum, its meaning, the nonconformance or the closing it names differ. What it signed cannot be shown. Tell the laboratory's administrator. The signer is then labelled Signed by instead of Closed and signed by."
+          "description": "Shown instead of what was signed unless the stored sign-off still matches its checksum, means Approved, names this nonconformance (also in what it signed), carries this closing's number and holds everything a closing writes, complete and agreeing with the rules that let it close (the times it holds are shown as recorded, in whatever order): The sign-off stored for this closing is not the closing as written: its checksum, its meaning, the nonconformance or the closing it names differ, or what it holds is incomplete or contradicts itself. What it signed cannot be shown. Tell the laboratory's administrator. The signer is then labelled Signed by instead of Closed and signed by."
         },
         {
           "label": "Closed before closings were signed: no signature is kept for this closing.",

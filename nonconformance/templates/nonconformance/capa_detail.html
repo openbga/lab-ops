@@ -228,7 +228,7 @@ with the reason beside it. The server checks every change again.
     {% for closing in closings %}
     <section class="vr-form-section" aria-labelledby="closing-{{ closing.number }}">
       <h3 class="h6" id="closing-{{ closing.number }}">Signed closing {{ closing.number }}{% if not forloop.first or not is_closed %}, reopened afterwards{% endif %}</h3>
-      {% if not closing.intact %}{% notice tone="danger" label="Does not match" %}The sign-off stored for this closing is not the closing as written: its checksum, its meaning, the CAPA or the closing it names differ. What it signed cannot be shown. Tell the laboratory's administrator.{% endnotice %}{% endif %}
+      {% if not closing.intact %}{% notice tone="danger" label="Does not match" %}The sign-off stored for this closing is not the closing as written: its checksum, its meaning, the CAPA or the closing it names differ, or what it holds is incomplete or contradicts itself. What it signed cannot be shown. Tell the laboratory's administrator.{% endnotice %}{% endif %}
       {% if closing.sign_off %}<dl class="vr-facts">
         {% fact label=closing.intact|yesno:"Closed and signed by,Signed by" %}<span class="vr-break-anywhere">{{ closing.sign_off.signer_name }}</span> ({{ closing.sign_off.signer_username }}{% if closing.sign_off.signer_roles %}, {{ closing.sign_off.signer_roles }}{% endif %}){% endfact %}
         {% fact label="Signed" %}<time datetime="{{ closing.sign_off.signed_at|date:'c' }}">{{ closing.sign_off.signed_at|date:"Y-m-d H:i" }}</time>, meaning {{ closing.sign_off.get_meaning_display }}{% endfact %}
