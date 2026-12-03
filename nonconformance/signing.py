@@ -57,8 +57,8 @@ def facts_digest(facts, signer):
 def closing_holds(closing, sign_off, record_type, record_id, key):
     """Whether a stored closing's sign-off is what closing the record wrote: intact (its checksum
     and columns match), meaning Approved, of this record, whose signed facts name this record
-    (under `key`: "capa" or "nonconformance") and this closing's number. Anything else stored
-    there is not shown as signed."""
+    (under `key`: "capa" or "nonconformance"), this closing's number and a closing note, which
+    every closing has. Anything else stored there is not shown as signed."""
     if sign_off is None or (sign_off.record_type, sign_off.record_id) != (record_type, record_id):
         return False
     if sign_off.meaning != SignOffMeaning.APPROVED or not signoffs.intact(sign_off):
@@ -70,11 +70,14 @@ def closing_holds(closing, sign_off, record_type, record_id, key):
     if not isinstance(subject, dict) or not isinstance(signed_closing, dict):
         return False
     number, signed_id = signed_closing.get("number"), subject.get("id")
+    note = signed_closing.get("note")
     return (
         type(number) is int
         and number == closing.number
         and type(signed_id) is int
         and signed_id == record_id
+        and isinstance(note, str)
+        and bool(note.strip())
     )
 
 

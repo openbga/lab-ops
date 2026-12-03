@@ -1396,9 +1396,15 @@ one reading and posts the record's revision and the facts' digest; a posted revi
 that differs from a new reading is refused before the password is checked, and the page is drawn
 again from that reading with the closing note kept (what a session limit keeps is the note, never
 the password). `close` then locks the record, checks the role, compares the password hash the view
-accepted, applies `close_refusal`, computes the facts again under the lock and refuses a digest
-that differs, signs, inserts the closing row and sets `closed_at` to the sign-off's time, in one
-transaction. The `capa.closed` and `nonconformance.closed` events add to their `after` the
+accepted, applies `close_refusal`, locks the linked records whose facts it signs, computes the
+facts again under those locks and refuses a digest that differs, signs, inserts the closing row
+and sets `closed_at` to the sign-off's time, in one transaction. The CAPA side of a link is always
+locked first: a CAPA's closing locks the CAPA, then its linked nonconformances in id order; a
+nonconformance's closing locks its linked CAPAs in id order, then the nonconformance (a link
+added or removed in between advances the record's revision, which its lock then refuses). So a
+CAPA and its nonconformance closing at the same moment take turns, and the second signs the first
+as closed or is refused as changed. Related nonconformances' titles and linked records' labels are
+read as they stand when the closing reads them. The `capa.closed` and `nonconformance.closed` events add to their `after` the
 closing's number (`closing`), the sign-off's id (`sign_off`), its `meaning`, `signer_roles`,
 `signed_at` and `checksum`; the history shows them as Signed closing N. Reopening clears the
 record's closing columns and keeps its closing rows. The triggers

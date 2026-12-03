@@ -708,7 +708,10 @@ def close(
         raise ValidationError(refusal)
     note = _text(note, "note", "A closing note")
     # Every change to an action, an extension or a link locks the CAPA first, so what is read here
-    # is what is signed.
+    # is what is signed. The nonconformances linked to it are locked too, after the CAPA as every
+    # change touching both locks them, so none changes (or closes, signing this CAPA's status)
+    # while this closing reads and signs it.
+    nc_services.lock_linked_nonconformances(capa)
     facts = closing_facts(capa)
     if shown_digest is not None and facts_digest(facts, signer) != shown_digest:
         raise ValidationError(SIGNED_CHANGED)

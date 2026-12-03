@@ -109,7 +109,9 @@ def intact(sign_off):
         content = signed(sign_off)
     except ValueError:
         return False
-    signer = content.get("signer") or {}
+    if not isinstance(content, dict) or not isinstance(content.get("signer"), dict):
+        return False  # well-formed JSON of another shape is not a sign-off as written
+    signer = content["signer"]
     return (
         content.get("record_type") == sign_off.record_type
         and content.get("record_id") == sign_off.record_id

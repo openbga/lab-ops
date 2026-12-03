@@ -45,6 +45,7 @@ from .models import (
     CLOSABLE_RESULTS,
     NUMBER_PREFIX,
     ActionStatus,
+    Capa,
     CapaDecision,
     CapaLink,
     ClientNotice,
@@ -696,6 +697,13 @@ def close(
     the stored hash that check accepted, and the account as held must still have it.
     `shown_digest` is signing.facts_digest of the facts the page showed: the closing is refused
     when what it would sign differs."""
+    require_staff(actor)
+    lock_enabled(MODULE)
+    # The CAPAs linked to it are part of what is signed: locked before the record, as every change
+    # touching both locks the CAPA first, so none changes (or closes, signing this record's
+    # status) while this closing reads and signs it. A link added or removed after this reading
+    # advances the record's revision, which the lock below then refuses as stale.
+    _lock_linked_capas(nc)
     nc, signer = _lock(actor, nc, expected_revision)
     open_actions = CorrectiveAction.objects.filter(
         nonconformance=nc, status=ActionStatus.OPEN
@@ -733,6 +741,26 @@ def close(
         after={**snapshot(nc), **sign_off_payload(sign_off, number)},
     )
     return nc
+
+
+def _lock_linked_capas(nc):
+    """Lock the CAPAs linked to `nc` now, in id order, for a closing of `nc` (before `nc`)."""
+    ids = CapaLink.objects.filter(
+        nonconformance_id=getattr(nc, "pk", nc), removed_at__isnull=True
+    ).values("capa_id")
+    list(Capa.objects.select_for_update().filter(pk__in=ids).order_by("pk").values_list("pk"))
+
+
+def lock_linked_nonconformances(capa):
+    """Lock the nonconformances linked to `capa` now, in id order, for a closing of `capa` (after
+    `capa`, which every change to its links locks first)."""
+    ids = CapaLink.objects.filter(capa=capa, removed_at__isnull=True).values("nonconformance_id")
+    list(
+        Nonconformance.objects.select_for_update()
+        .filter(pk__in=ids)
+        .order_by("pk")
+        .values_list("pk")
+    )
 
 
 def sign_off_payload(sign_off, number):

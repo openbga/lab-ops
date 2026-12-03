@@ -51,8 +51,8 @@
           "description": "The number this closing gets: 1 for the first time the CAPA closes, then one more each time it closes again after a reopening."
         },
         {
-          "label": "Owner, Opened for, Approved plan revision",
-          "description": "The CAPA's owner (Nobody when none), what it was opened for and the number of the plan revision last approved."
+          "label": "Owner, Opened for, Opened, Approved plan revision",
+          "description": "The CAPA's owner (Nobody when none), what it was opened for, when it was opened and the number of the plan revision last approved."
         },
         {
           "label": "Problem statement, Extent, Risk, Reasoning for the risk, Root cause, Method",
@@ -60,7 +60,7 @@
         },
         {
           "label": "Actions",
-          "description": "Every action of the plan, with their count. Each shows its text, kind, person, due date and status; when more time was granted, how many times and the first due date; and Done when: with what will show it is done. A done action adds when and by whom it was marked done with what was done, and a verified one when and by whom it was verified with the note given. A removed action is struck through, with who removed it, when and the reason. With none, No actions."
+          "description": "Every action of the plan, with their count. Each shows its text, kind, person, due date and status; when more time was granted, how many times and the first due date; and Done when: with what will show it is done. A done action adds when and by whom it was marked done with what was done, and a verified one when and by whom it was verified with the note given. A removed action is struck through, with the same facts and who removed it, when and the reason. With none, No actions."
         },
         {
           "label": "Effectiveness check",

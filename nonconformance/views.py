@@ -400,8 +400,10 @@ def _closing_response(
     page then shows.
 
     A reader who is not a supervisor gets 403, except for a form posted from an earlier reading or
-    given back by a session limit (`keep`): it is drawn with the stale message and nothing to sign,
-    so the note can be copied. A record that cannot close now sends a page opened with GET back to
+    given back by a session limit (`keep`): it is drawn with the stale message (or, for a copy of
+    this revision, why they may not sign) and nothing to sign, so the note can be copied. Any
+    revision posted other than this reading's is refused as stale before the password is
+    checked. A record that cannot close now sends a page opened with GET back to
     the record with the reason, unless a kept copy typed against an earlier revision is given
     back: it is drawn with that copy's revision, so its signing is refused as changed since with
     the note kept. `context(state)` adds the template's own values."""
@@ -412,18 +414,25 @@ def _closing_response(
     earlier = _posted_earlier(request, state.record.revision) or _typed_earlier(
         taken, state.record.revision
     )
+    # Any revision posted other than this reading's (an earlier one, none, or one a kept copy
+    # could not tell) is refused before the password is checked.
+    other_revision = posting and (
+        whole_number(request.POST.get("expected_revision")) != state.record.revision
+    )
     initial = {**_revision(state.record), "shown_digest": state.digest}
     form = form_class(request.POST if posting else None, request=request, initial=initial)
     unavailable, refused = state.unavailable, ""
     if not state.allowed:
-        if not earlier:
+        if not earlier and taken is None:
             raise PermissionDenied(refusal)
-        refused, unavailable = stale, unavailable or stale
+        # Their own typing, given back or posted, is drawn so it can be copied: nothing to sign.
+        refused = stale if earlier else refusal
+        unavailable = unavailable or refused
     elif unavailable and not posting and not earlier:
         messages.info(request, unavailable)
         raise _NotDrawn(redirect(state.url))
-    elif posting and (earlier or unavailable):
-        refused = stale if earlier else unavailable
+    elif posting and (other_revision or unavailable):
+        refused = stale if other_revision else unavailable
     elif posting and request.POST.get("shown_digest", "") != state.digest:
         refused = signing.SIGNED_CHANGED
     elif posting and form.check_password():

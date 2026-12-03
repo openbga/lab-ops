@@ -84,7 +84,7 @@
         },
         {
           "label": "Files",
-          "description": "Every file added to the record, with their count: its description, name, size and SHA-256 checksum, a withdrawn file struck through and marked withdrawn. With none, None."
+          "description": "Every file added to the record, with their count: its description, name, size (rounded, then in bytes) and SHA-256 checksum, a withdrawn file struck through and marked withdrawn. With none, None."
         }
       ]
     },
@@ -177,7 +177,7 @@
         },
         {
           "label": "What you would sign changed after this page was opened, such as the name of an action's person or your own. Read it again before you sign.",
-          "description": "Something you would sign, or your own name, changed without a change to the record, such as a person's name on their account, or the title or status of a linked CAPA or related nonconformance. When the page you sent differs from what it would show now, the signing is refused before your password is checked, so no attempt is counted; a change saved while your password is being checked is refused after the check. Either way nothing is signed and the page is drawn again, under Not signed, carrying what it now shows."
+          "description": "Something you would sign, or your own name, changed without a change to the record, such as a person's name on their account, the title or status of a linked CAPA, the title of a related nonconformance or the label of a linked record. When the page you sent differs from what it would show now, the signing is refused before your password is checked, so no attempt is counted; a change saved while your password is being checked is refused after the check. Either way nothing is signed and the page is drawn again, under Not signed, carrying what it now shows."
         },
         {
           "label": "Your password changed while this page was open. Enter your password again to sign.",

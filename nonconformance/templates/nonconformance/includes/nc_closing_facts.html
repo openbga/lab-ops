@@ -31,7 +31,7 @@ inside a signed closing's section of the record's Closing panel).
 </dl>
 <h{{ level }} class="h6 mt-3">Actions ({{ facts.actions|length }})</h{{ level }}>
 <ul>
-  {% for item in facts.actions %}<li class="vr-wrap">{{ item.description }} <span class="vr-muted small">({{ item.person.name }}, due {{ item.due_on }}, {{ item.status|lower }})</span>{% if item.finished %}<br><span class="small">{{ item.status }} <time datetime="{{ item.finished.at }}">{{ item.finished.at|signed_moment|date:"Y-m-d H:i" }}</time> by {{ item.finished.by.name }}{% if item.finished.note %}: {{ item.finished.note }}{% endif %}</span>{% endif %}</li>
+  {% for item in facts.actions %}<li class="vr-break-anywhere">{{ item.description }} <span class="vr-muted small">({{ item.person.name }}, due {{ item.due_on }}, {{ item.status|lower }})</span>{% if item.finished %}<br><span class="small">{{ item.status }} <time datetime="{{ item.finished.at }}">{{ item.finished.at|signed_moment|date:"Y-m-d H:i" }}</time> by {{ item.finished.by.name }}{% if item.finished.note %}: {{ item.finished.note }}{% endif %}</span>{% endif %}</li>
   {% empty %}<li>No actions.</li>{% endfor %}
 </ul>
 <h{{ level }} class="h6 mt-3">Effectiveness check</h{{ level }}>
@@ -45,19 +45,19 @@ inside a signed closing's section of the record's Closing panel).
   {% fact label="CAPA decision" value=decision.decision empty="Not recorded" %}
   {% if decision.decision %}{% fact label="Recorded" %}<time datetime="{{ decision.at }}">{{ decision.at|signed_moment|date:"Y-m-d H:i" }}</time> by {{ decision.by.name }}{% endfact %}{% endif %}
   {% if decision.note %}{% fact label="Why no CAPA is needed" wide=True value=decision.note|linebreaksbr %}{% endif %}
-  {% fact label="Linked CAPAs" wide=True empty="None" %}{% for capa in decision.capas %}<span class="vr-id">{{ capa.number }}</span> {{ capa.title }} <span class="vr-muted small">({{ capa.status|lower }})</span>{% if not forloop.last %}<br>{% endif %}{% endfor %}{% endfact %}
+  {% fact label="Linked CAPAs" wide=True empty="None" class="vr-break-anywhere" %}{% for capa in decision.capas %}<span class="vr-id">{{ capa.number }}</span> {{ capa.title }} <span class="vr-muted small">({{ capa.status|lower }})</span>{% if not forloop.last %}<br>{% endif %}{% endfor %}{% endfact %}
 </dl>
 <h{{ level }} class="h6 mt-3">Linked records ({{ facts.records|length }})</h{{ level }}>
 <ul>
-  {% for row in facts.records %}<li class="vr-wrap"><span class="vr-break-anywhere">{{ row.label }}</span>{% if row.label != row.identifier %} <span class="vr-muted small vr-break-anywhere">{{ row.identifier }}</span>{% endif %} <span class="vr-muted small">({{ row.record_type }} in {{ row.system }}, {{ row.role|lower }})</span></li>{% empty %}<li>None.</li>{% endfor %}
+  {% for row in facts.records %}<li class="vr-break-anywhere"><span class="vr-break-anywhere">{{ row.label }}</span>{% if row.label != row.identifier %} <span class="vr-muted small vr-break-anywhere">{{ row.identifier }}</span>{% endif %} <span class="vr-muted small">({{ row.record_type }} in {{ row.system }}, {{ row.role|lower }})</span></li>{% empty %}<li>None.</li>{% endfor %}
 </ul>
 <h{{ level }} class="h6 mt-3">Related nonconformances ({{ facts.related|length }})</h{{ level }}>
 <ul>
-  {% for row in facts.related %}<li class="vr-wrap"><span class="vr-id">{{ row.number }}</span> {{ row.title }} <span class="vr-muted small">({{ row.how|lower }})</span></li>{% empty %}<li>None.</li>{% endfor %}
+  {% for row in facts.related %}<li class="vr-break-anywhere"><span class="vr-id">{{ row.number }}</span> {{ row.title }} <span class="vr-muted small">({{ row.how|lower }})</span></li>{% empty %}<li>None.</li>{% endfor %}
 </ul>
 <h{{ level }} class="h6 mt-3">Files ({{ facts.files|length }})</h{{ level }}>
 <ul>
-  {% for row in facts.files %}<li class="vr-wrap">{% if row.withdrawn %}<s>{{ row.description }}</s>{% else %}{{ row.description }}{% endif %} <span class="vr-muted small vr-break-anywhere">({{ row.name }}, {{ row.size|file_size }}{% if row.withdrawn %}, withdrawn{% endif %}; SHA-256 {{ row.sha256 }})</span></li>{% empty %}<li>None.</li>{% endfor %}
+  {% for row in facts.files %}<li class="vr-break-anywhere">{% if row.withdrawn %}<s>{{ row.description }}</s>{% else %}{{ row.description }}{% endif %} <span class="vr-muted small vr-break-anywhere">({{ row.name }}, {{ row.size|file_size }}, {{ row.size }} bytes{% if row.withdrawn %}, withdrawn{% endif %}; SHA-256 {{ row.sha256 }})</span></li>{% empty %}<li>None.</li>{% endfor %}
 </ul>
 {% if facts.closing.note %}<dl class="vr-facts">
   {% fact label="Closing note" wide=True value=facts.closing.note|linebreaksbr %}
