@@ -285,9 +285,10 @@ An open action's person, the owner or a supervisor marks it done with what was d
 it: the record, result or check, with its number or reference. The action then waits as "Done, to
 verify". The owner or a supervisor who is neither the action's person nor whoever marked it done
 verifies it: Verified, with their name, the time and, optionally, what they checked; or Not
-verified, with a reason, which returns it to Open for its person. Until it is marked done again,
-its row and its Mark done form show who returned it, when and why, with what was done as it was
-marked before it was returned. Requiring
+verified, with a reason, which returns it to Open for its person. Until it is marked done again or
+removed, its row and its Mark done form show who returned it, when and why, with what was done as
+it was marked before it was returned; a removed action's row shows its removal instead, and the
+history keeps the return. Requiring
 someone else to verify is this product's choice; a closed CAPA's actions are not verified.
 
 An action that needs longer gets more time on request. Its person, the owner or a supervisor asks,
@@ -305,8 +306,11 @@ A CAPA moves to Effectiveness check once its plan is approved, with no change wa
 action verified or removed. Actions that were already done when verification was added are "Done,
 to verify" and are verified before their open CAPA moves on; a CAPA closed before then keeps its
 done actions as they were, and they are not listed among the actions to verify. The owner
-or a supervisor records the check there as effective or not effective, with what was checked;
-moving back to Implementing clears it, and the history keeps it. A supervisor who is not the owner
+or a supervisor records the check there as effective or not effective, with what was checked,
+once every action is verified or removed; moving back to Implementing clears it, and the history
+keeps it. A CAPA that reached Effectiveness check with such an action done goes back to
+Implementing when the action is not verified, and its check is cleared: the reworked action is
+verified and the check recorded again before it closes. A supervisor who is not the owner
 closes the CAPA once the check found it effective, as a nonconformance is closed; the closing is not
 signed. A supervisor reopens a closed CAPA with a reason. It returns to Implementing without its
 closing or check. Files and links as evidence on an action, a signed verification, planning the

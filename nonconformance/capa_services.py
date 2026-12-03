@@ -95,6 +95,9 @@ NOT_DONE = "Only an action marked done is verified."
 NOT_OPEN = "Only an open action is given more time."
 WAITING = "More time for this action is already waiting for a decision."
 DECIDED = "This request for more time is already decided, or it lapsed."
+BACK_TO_IMPLEMENTING = (
+    "An action was not verified: it is worked again before the effectiveness check."
+)
 TEXT_LIMIT = 4000
 LIST_LIMIT = 30  # entries in each of the laboratory's lists
 ENTRY_LIMIT = 80  # characters in an entry
@@ -211,6 +214,21 @@ def effectiveness_refusal(capa, unfinished, unverified):
         return "Only a CAPA in Implementing moves to Effectiveness check."
     if capa.plan_changed:
         return "The plan has changes that are not approved yet."
+    if unfinished:
+        return "Finish its open actions first, or remove them from the plan."
+    if unverified:
+        return "Its done actions are verified first."
+    return ""
+
+
+def check_refusal(capa, unfinished, unverified):
+    """Why the effectiveness check cannot be recorded now, or "": in Effectiveness check, with
+    every action verified or removed (an action done before verification existed is verified
+    first). Counts as for `effectiveness_refusal`."""
+    if capa.status == CapaStatus.CLOSED:
+        return CLOSED
+    if capa.status != CapaStatus.EFFECTIVENESS_CHECK:
+        return "Move it to Effectiveness check before recording the check."
     if unfinished:
         return "Finish its open actions first, or remove them from the plan."
     if unverified:
@@ -567,12 +585,12 @@ def _clear_effectiveness(capa):
 
 @acting_change
 def record_effectiveness(*, actor, capa, expected_revision, result, note):
-    """The effectiveness check, in Effectiveness check: effective or not effective, with what was
-    checked. Not effective keeps the CAPA open: move it back to Implementing and change the
-    plan."""
+    """The effectiveness check, in Effectiveness check with every action verified or removed:
+    effective or not effective, with what was checked. Not effective keeps the CAPA open: move it
+    back to Implementing and change the plan."""
     capa, actor = _work(actor, capa, expected_revision)
-    if capa.status != CapaStatus.EFFECTIVENESS_CHECK:
-        raise ValidationError("Move it to Effectiveness check before recording the check.")
+    if refusal := check_refusal(capa, unfinished_count(capa), unverified_count(capa)):
+        raise ValidationError(refusal)
     result = _choice(result, CapaEffectiveness, "result", "Choose the result of the check.")
     note = _text(note, "note", "What was checked")
     before = snapshot(capa)
@@ -790,7 +808,9 @@ def verify_action(*, actor, capa, expected_revision, action, result, note=""):
     """Verify a done action (the CAPA's owner or a supervisor, who is neither the action's person
     nor whoever marked it done): verified, with what was checked (optional), or not verified, with
     the reason, which returns it to Open for its person to finish again; the action then shows the
-    reason and what was done as it was marked (returned_finish_note)."""
+    reason and what was done as it was marked (returned_finish_note). A CAPA in Effectiveness check
+    (one that got there with actions done before verification existed) goes back to Implementing
+    on a return, and its effectiveness check is cleared: the reworked action is checked again."""
     capa, actor = _lock(actor, capa, expected_revision)
     if capa.status == CapaStatus.CLOSED:
         raise ValidationError(CLOSED)
@@ -817,6 +837,13 @@ def verify_action(*, actor, capa, expected_revision, action, result, note=""):
         action.return_reason = reason
         action.save()
         _action_event(actor, action, "capa_action.not_verified", before, reason)
+        if capa.status == CapaStatus.EFFECTIVENESS_CHECK:
+            capa_before = snapshot(capa)
+            _clear_effectiveness(capa)
+            capa.status = CapaStatus.IMPLEMENTING
+            _save(capa)
+            _audit(actor, "capa.status_changed", capa, capa_before, BACK_TO_IMPLEMENTING)
+            return action
     _save(capa)
     return action
 

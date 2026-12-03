@@ -421,7 +421,9 @@ def _history(capa, actions):
 
 def _action_controls(capa, action):
     """The changes the reader may make to one action of the plan now, as (label, address): one
-    shows as a button, several in a menu."""
+    shows as a button, several in a menu for the owner or a supervisor. An action's own person who
+    does not work the CAPA has at most Mark done and Ask for more time, shown as buttons, which
+    open without script."""
     args = (capa.pk, action.pk)
     controls = []
     if action.can_verify:
@@ -533,13 +535,17 @@ def _detail_page(request, pk):
         capa, len(unfinished), len(unverified)
     )
     in_check = capa.status == CapaStatus.EFFECTIVENESS_CHECK
+    check_refusal = (
+        capa_services.check_refusal(capa, len(unfinished), len(unverified)) if work else ""
+    )
+    can_check = work and not check_refusal
     if closed:
         next_step = "reopen" if supervisor else ""
     elif can_close:
         next_step = "close"
     elif waiting:
         next_step = "approve"
-    elif work and in_check and capa.effectiveness != CapaEffectiveness.EFFECTIVE:
+    elif can_check and capa.effectiveness != CapaEffectiveness.EFFECTIVE:
         next_step = "effectiveness"
     elif work and capa.status == CapaStatus.IMPLEMENTING and not effectiveness_refusal:
         next_step = "status"
@@ -592,6 +598,8 @@ def _detail_page(request, pk):
             "is_supervisor": supervisor,
             "is_closed": closed,
             "in_check": in_check,
+            "can_check": can_check,
+            "check_refusal": check_refusal,
             "can_approve": can_approve,
             "approve_refusal": approve_refusal,
             "status_moves": bool(capa_services.status_choices(capa)) and work,
@@ -896,11 +904,8 @@ def capa_effectiveness(request, pk):
         notes=(
             "Not effective keeps the CAPA open: move it back to Implementing and change the plan.",
         ),
-        unavailable=_closed(capa)
-        or (
-            ""
-            if capa.status == CapaStatus.EFFECTIVENESS_CHECK
-            else "Move it to Effectiveness check before recording the check."
+        unavailable=capa_services.check_refusal(
+            capa, capa_services.unfinished_count(capa), capa_services.unverified_count(capa)
         ),
     )
 
@@ -1243,6 +1248,14 @@ def capa_action_verify(request, pk, action_pk):
             "Check what was done against what will show it is done. Not verified returns the "
             "action to Open for its person, with your reason and what was done shown on it until "
             "it is marked done again.",
+            *(
+                (
+                    "Not verified also moves the CAPA back to Implementing and clears its "
+                    "effectiveness check; the history keeps it.",
+                )
+                if capa.status == CapaStatus.EFFECTIVENESS_CHECK
+                else ()
+            ),
         ),
         extra={"action": action, "verifying": True},
         unavailable=capa_services.verify_refusal(user, capa, action),

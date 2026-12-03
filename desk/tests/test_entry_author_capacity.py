@@ -195,6 +195,8 @@ def test_upgrade_keeps_legacy_laboratory_attribution(agent, clinic, category):
     executor = MigrationExecutor(connection)
     head = executor.loader.graph.leaf_nodes()
     try:
+        with connection.cursor() as cursor:  # no pending deferred checks for the ALTERs going back
+            cursor.execute("SET CONSTRAINTS ALL IMMEDIATE")
         executor.migrate(before)
         legacy = executor.loader.project_state(before).apps
         agent.groups.clear()

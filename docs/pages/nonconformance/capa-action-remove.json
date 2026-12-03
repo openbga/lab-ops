@@ -50,6 +50,10 @@
           "description": "The action being removed, as it reads now."
         },
         {
+          "label": "Not verified, What was done before it was returned",
+          "description": "Shown for an open action that was returned as not verified: when, by whom and the reason, and what was done as it was marked before it was returned."
+        },
+        {
           "label": "Reason",
           "description": "Required, up to 4,000 characters. Shown beside the removed action in the plan and kept with the change in the history."
         },

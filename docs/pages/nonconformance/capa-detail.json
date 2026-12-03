@@ -73,11 +73,11 @@
         },
         {
           "label": "More",
-          "description": "A menu. Choose owner, or Change owner once there is one, for supervisors on an open CAPA. For the owner or a supervisor, when it is not already the main button: Change status when the status can move by hand; Return plan for changes while the plan waits for approval; Record effectiveness in Effectiveness check."
+          "description": "A menu. Choose owner, or Change owner once there is one, for supervisors on an open CAPA. For the owner or a supervisor, when it is not already the main button: Change status when the status can move by hand; Return plan for changes while the plan waits for approval; Record effectiveness in Effectiveness check while every action is verified or removed."
         },
         {
           "label": "Main button",
-          "description": "The next step for you, the first that applies: Reopen CAPA on a closed CAPA (supervisors); Close CAPA when you may close it now; Approve plan while the plan waits for approval (supervisors), shown disabled when the plan cannot be approved now; Record effectiveness in Effectiveness check until a check found it effective; Change status in Implementing once it can move to Effectiveness check; Send plan for approval when the plan can be sent; Change status on an Open CAPA. Readers who do not work the CAPA get none."
+          "description": "The next step for you, the first that applies: Reopen CAPA on a closed CAPA (supervisors); Close CAPA when you may close it now; Approve plan while the plan waits for approval (supervisors), shown disabled when the plan cannot be approved now; Record effectiveness in Effectiveness check, while every action is verified or removed, until a check found it effective; Change status in Implementing once it can move to Effectiveness check; Send plan for approval when the plan can be sent; Change status on an Open CAPA. Readers who do not work the CAPA get none."
         },
         {
           "label": "Closed",
@@ -223,7 +223,7 @@
         },
         {
           "label": "Actions menu and button",
-          "description": "The changes you may make to the action now. One shows as a button with its name; several show in an Actions menu, in this order: Verify, Mark done, Decide on more time, Ask for more time, Change action and Remove action. Nothing shows on a closed CAPA or when none applies to you."
+          "description": "The changes you may make to the action now. One shows as a button with its name; for the CAPA's owner or a supervisor several show in an Actions menu, in this order: Verify, Mark done, Decide on more time, Ask for more time, Change action and Remove action. Nothing shows on a closed CAPA or when none applies to you. An action's own person who does not work the CAPA gets buttons instead, Mark done and Ask for more time, which open without script."
         },
         {
           "label": "Mark done",
@@ -316,7 +316,7 @@
       "items": [
         {
           "label": "Record effectiveness",
-          "description": "The owner or a supervisor, open CAPA. Available in Effectiveness check only; otherwise it is disabled with the note Record effectiveness: move it to Effectiveness check first, once every action is verified or removed and the plan is approved."
+          "description": "The owner or a supervisor, open CAPA. Available in Effectiveness check while every action is verified or removed; otherwise it is disabled with the note Record effectiveness: move it to Effectiveness check first, once every action is verified or removed and the plan is approved, or, in Effectiveness check with actions done before verification existed, Record effectiveness: Its done actions are verified first."
         },
         {
           "label": "Result",

@@ -1292,7 +1292,11 @@ done action as verified, or not verified with a reason, which sets it back to `o
 finishing columns and fills `returned_by`, `returned_at`, `return_reason` and
 `returned_finish_note`, the finish note as it was, which the plan and the Mark done form show while
 the action is open again; the change event also keeps the cleared columns in its `before`, so
-earlier returns stay recorded. The owner or a supervisor verifies (`can_work`), and
+earlier returns stay recorded. A return on a CAPA in `effectiveness_check` (reached with actions
+done before 0005) also moves it to `implementing` and clears its check, as leaving the status by
+`change_status` does (a `capa.status_changed` event with a fixed reason), and
+`record_effectiveness` takes only a CAPA in that status with every action verified or removed
+(`check_refusal`). The owner or a supervisor verifies (`can_work`), and
 `verify_refusal` refuses a closed CAPA, an action not `done`, its own person and whoever marked it
 done. A request for more time (`CapaActionExtension`) holds the action, the due date when asked
 (`due_on_before`), the date asked for, the reason, who asked and when, and its state: `asked`,

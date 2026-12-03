@@ -15,7 +15,8 @@ nonconformances), links_empty (that panel's empty text for this reader), approva
 intact: capa_selectors.approvals), plan_state (how the plan stands, in words), plan_open (the
 reader may change the plan now), plan_refusal (why the plan cannot change, for a reader who works
 it; "" otherwise), submit_refusal (why the plan cannot be sent for approval, for a reader who
-works it; shown while plan_pending: never approved, or changed since), can_work, is_supervisor, is_closed, in_check, can_approve (a supervisor may approve the waiting plan now), approve_refusal (why a supervisor
+works it; shown while plan_pending: never approved, or changed since), can_work, is_supervisor, is_closed, in_check, can_check and check_refusal (the effectiveness check may be
+recorded now, or why not, for a reader who works it), can_approve (a supervisor may approve the waiting plan now), approve_refusal (why a supervisor
 cannot approve the waiting plan now; the Approve plan button is then disabled), status_moves (the reader
 can change the status with the form), close_refusal, next_step (reopen | close | approve |
 effectiveness | status | submit | ""), has_own_actions, history (coded values only), toc.
@@ -37,7 +38,7 @@ with the reason beside it. The server checks every change again.
   {% if is_supervisor and not is_closed %}<li><a class="dropdown-item" href="{% url 'nonconformance:capa-owner' capa.pk %}">{% if capa.owner_id %}Change owner{% else %}Choose owner{% endif %}</a></li>{% endif %}
   {% if status_moves and next_step != "status" %}<li><a class="dropdown-item" href="{% url 'nonconformance:capa-status' capa.pk %}">Change status</a></li>{% endif %}
   {% if can_work and capa.status == "plan_approval" %}<li><a class="dropdown-item" href="{% url 'nonconformance:capa-return' capa.pk %}">Return plan for changes</a></li>{% endif %}
-  {% if can_work and in_check and next_step != "effectiveness" %}<li><a class="dropdown-item" href="{% url 'nonconformance:capa-effectiveness' capa.pk %}">Record effectiveness</a></li>{% endif %}
+  {% if can_check and next_step != "effectiveness" %}<li><a class="dropdown-item" href="{% url 'nonconformance:capa-effectiveness' capa.pk %}">Record effectiveness</a></li>{% endif %}
 {% endmore_actions %}
 {% if next_step == "reopen" %}<a class="btn btn-primary" href="{% url 'nonconformance:capa-reopen' capa.pk %}">Reopen CAPA</a>
 {% elif next_step == "close" %}<a class="btn btn-primary" href="{% url 'nonconformance:capa-close' capa.pk %}">Close CAPA</a>
@@ -128,11 +129,11 @@ with the reason beside it. The server checks every change again.
             <td>{% status label=action.get_state_display tone=action.state|capa_action_tone plain=True %}{% if action.approved_in %}<br><span class="vr-muted small">Revision {{ action.approved_in }}</span>{% endif %}</td>
             <td class="vr-wrap"><div>{% if action.finished_at %}Done <time datetime="{{ action.finished_at|date:'c' }}">{{ action.finished_at|date:"Y-m-d" }}</time> by {{ action.finished_by|person }}<br><span class="vr-muted small">{{ action.finish_note|linebreaksbr }}</span>{% if action.verified_at %}<br>Verified <time datetime="{{ action.verified_at|date:'c' }}">{{ action.verified_at|date:"Y-m-d" }}</time> by {{ action.verified_by|person }}{% if action.verification_note %}<br><span class="vr-muted small">{{ action.verification_note|linebreaksbr }}</span>{% endif %}{% endif %}{% elif action.removed_at %}Removed <time datetime="{{ action.removed_at|date:'c' }}">{{ action.removed_at|date:"Y-m-d" }}</time> by {{ action.removed_by|person }}<br><span class="vr-muted small">{{ action.removal_reason|linebreaksbr }}</span>{% elif action.returned_at %}Done before it was returned:<br><span class="vr-muted small">{{ action.returned_finish_note|linebreaksbr }}</span>{% else %}<span class="vr-muted">—</span>{% endif %}</div></td>
             <td class="text-end vr-nowrap">
-              {% if action.controls|length > 1 %}
+              {% if can_work and action.controls|length > 1 %}
               {% more_actions label="Actions" small=True %}
                 {% for label, url in action.controls %}<li><a class="dropdown-item" href="{{ url }}">{{ label }}</a></li>{% endfor %}
               {% endmore_actions %}
-              {% elif action.controls %}{% with control=action.controls.0 %}<a class="btn btn-sm btn-outline-secondary" href="{{ control.1 }}">{{ control.0 }}</a>{% endwith %}{% endif %}
+              {% elif action.controls %}<div class="d-inline-flex flex-wrap justify-content-end gap-1">{% for label, url in action.controls %}<a class="btn btn-sm btn-outline-secondary" href="{{ url }}">{{ label }}</a>{% endfor %}</div>{% endif %}
             </td>
           </tr>
           {% endfor %}
@@ -203,8 +204,8 @@ with the reason beside it. The server checks every change again.
   {% endpanel %}
 
   {% panel title="Effectiveness check" heading_id="effectiveness-heading" class="mb-3" %}
-    {% fill actions %}{% if can_work %}{% if in_check %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'nonconformance:capa-effectiveness' capa.pk %}">Record effectiveness</a>{% else %}<button class="btn btn-sm btn-outline-secondary" type="button" disabled aria-describedby="effectiveness-unavailable">Record effectiveness</button>{% endif %}{% endif %}{% endfill %}
-    {% if can_work and not in_check %}<p class="vr-form-note" id="effectiveness-unavailable">Record effectiveness: move it to Effectiveness check first, once every action is verified or removed and the plan is approved.</p>{% endif %}
+    {% fill actions %}{% if can_work %}{% if can_check %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'nonconformance:capa-effectiveness' capa.pk %}">Record effectiveness</a>{% else %}<button class="btn btn-sm btn-outline-secondary" type="button" disabled aria-describedby="effectiveness-unavailable">Record effectiveness</button>{% endif %}{% endif %}{% endfill %}
+    {% if can_work and not can_check %}<p class="vr-form-note" id="effectiveness-unavailable">Record effectiveness: {% if in_check %}{{ check_refusal }}{% else %}move it to Effectiveness check first, once every action is verified or removed and the plan is approved.{% endif %}</p>{% endif %}
     <dl class="vr-facts">
       {% fact label="Result" empty="Not checked yet" %}{% if capa.effectiveness %}{{ capa.get_effectiveness_display }}{% endif %}{% endfact %}
       {% if capa.effectiveness %}{% fact label="Checked" %}<time datetime="{{ capa.effectiveness_checked_at|date:'c' }}">{{ capa.effectiveness_checked_at|date:"Y-m-d H:i" }}</time> by {{ capa.effectiveness_checked_by|person }}{% endfact %}

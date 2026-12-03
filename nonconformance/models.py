@@ -842,7 +842,7 @@ class CapaActionExtension(models.Model):
     action = models.ForeignKey(CapaAction, on_delete=models.PROTECT, related_name="extensions")
     due_on_before = models.DateField("due date when asked")
     new_due_on = models.DateField("new due date")
-    reason = models.TextField(max_length=2000)
+    reason = models.TextField(max_length=4000)
     asked_by = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+"
     )

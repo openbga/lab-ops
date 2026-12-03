@@ -58,6 +58,10 @@
           "description": "The action the request is for, as it reads now. Due is its current due date."
         },
         {
+          "label": "Not verified, What was done before it was returned",
+          "description": "Shown for an open action that was returned as not verified: when, by whom and the reason, and what was done as it was marked before it was returned."
+        },
+        {
           "label": "Asked",
           "description": "When the request was made, to the minute, and by whom."
         },

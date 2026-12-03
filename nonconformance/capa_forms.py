@@ -253,6 +253,7 @@ class VerifyCapaActionForm(RevisionForm):
             ("not_verified", "Not verified: return it to its person"),
         ],
         widget=forms.RadioSelect,
+        error_messages={"required": "Choose whether it is verified."},
     )
     note = _text(
         "What was checked, or why it is not verified",
@@ -280,6 +281,7 @@ class DecideExtensionForm(RevisionForm):
             ("refused", "Refuse: keep its due date"),
         ],
         widget=forms.RadioSelect,
+        error_messages={"required": "Choose whether to grant it."},
     )
     note = _text(
         "Note",

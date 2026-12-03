@@ -306,7 +306,9 @@ approval, and the CAPA's page keeps every approved revision.
 A done action waits as Done, to verify. The owner or a supervisor who is neither its person nor
 whoever marked it done selects **Verify**, compares what was done with what will show it is done,
 and records **Verified** or **Not verified** with what is missing, which returns the action to Open
-for its person. **To verify** in **Show** on **CAPA actions** lists the actions waiting.
+for its person. On a CAPA that reached Effectiveness check with actions done before verification
+existed, Not verified also moves the CAPA back to Implementing and clears its check. **To verify**
+in **Show** on **CAPA actions** lists the actions waiting.
 
 When an action needs longer, its person, the owner or a supervisor selects **Ask for more time**,
 gives the **New due date** and the **Reason**. A supervisor who did not ask and is not the action's

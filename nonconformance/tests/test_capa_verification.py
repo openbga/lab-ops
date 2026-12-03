@@ -29,6 +29,7 @@ from nonconformance.tests.test_capa_services import (
     add,
     approve,
     audit_count,
+    check,
     close,
     cur,
     events,
@@ -40,6 +41,7 @@ from nonconformance.tests.test_capa_services import (
     status,
     submit,
     to_checked,
+    to_effectiveness,
     to_implementing,
     verify,
 )
@@ -389,6 +391,99 @@ def test_the_refusals_name_the_unverified_actions():
     assert capa_services.effectiveness_refusal(capa, 0, 0) == ""
     # Open actions are named before unverified ones.
     assert "open actions" in capa_services.effectiveness_refusal(capa, 1, 1)
+
+
+# A CAPA that reached Effectiveness check before verification existed (round 1 finding 1).
+
+
+def _checked_before_verification(c):
+    """A CAPA in Effectiveness check with its check recorded while its action was done and not
+    verified: a record from before verification existed, as it stands after 0005."""
+    to_checked(c)
+    CapaAction.objects.filter(pk=c.action.pk).update(
+        state="done", verified_by=None, verified_at=None, verification_note=""
+    )
+
+
+def test_a_return_in_the_effectiveness_check_sends_the_capa_back_to_implementing(ctx):
+    _checked_before_verification(ctx)
+    before = rev(ctx)
+    returned = verify_as(ctx, ctx.lead, result="not_verified", note="One shift was not covered.")
+    assert returned.state == CapaActionState.OPEN
+    capa = cur(ctx)
+    assert capa.status == CapaStatus.IMPLEMENTING
+    assert (capa.effectiveness, capa.effectiveness_note) == ("", "")
+    assert (capa.effectiveness_checked_by, capa.effectiveness_checked_at) == (None, None)
+    assert rev(ctx) == before + 1
+    moved = AuditEvent.objects.get(
+        action="capa.status_changed", reason=capa_services.BACK_TO_IMPLEMENTING
+    )
+    assert moved.actor == ctx.lead
+    assert (moved.before["status"], moved.after["status"]) == (
+        "effectiveness_check",
+        "implementing",
+    )
+    assert (moved.before["effectiveness"], moved.after["effectiveness"]) == ("effective", "")
+    assert event("capa_action.not_verified").reason == "One shift was not covered."
+
+
+def test_the_reworked_action_is_verified_and_checked_again_before_closing(ctx):
+    _checked_before_verification(ctx)
+    verify_as(ctx, ctx.lead, result="not_verified", note="One shift was not covered.")
+    with pytest.raises(ValidationError, match="Move it to Effectiveness check"):
+        check(ctx)
+    finish(ctx, note="Both shifts are covered now.")
+    with pytest.raises(ValidationError, match="Move it to Effectiveness check first"):
+        close(ctx)
+    verify(ctx)
+    status(ctx, CapaStatus.EFFECTIVENESS_CHECK)
+    with pytest.raises(ValidationError, match="found it effective first"):
+        close(ctx)
+    check(ctx)
+    assert close(ctx).status == CapaStatus.CLOSED
+
+
+def test_verifying_in_the_effectiveness_check_keeps_its_check(ctx):
+    _checked_before_verification(ctx)
+    before = events("capa.status_changed")
+    verify(ctx)
+    capa = cur(ctx)
+    assert capa.status == CapaStatus.EFFECTIVENESS_CHECK and capa.effectiveness == "effective"
+    assert events("capa.status_changed") == before
+    assert close(ctx).status == CapaStatus.CLOSED
+
+
+def test_the_check_is_recorded_only_with_every_action_verified(ctx):
+    to_effectiveness(ctx)
+    CapaAction.objects.filter(pk=ctx.action.pk).update(
+        state="done", verified_by=None, verified_at=None, verification_note=""
+    )
+    before = (audit_count(), row(ctx.capa))
+    with pytest.raises(ValidationError, match="done actions are verified first"):
+        check(ctx)
+    assert (audit_count(), row(ctx.capa)) == before
+    verify(ctx)
+    assert check(ctx).effectiveness == "effective"
+
+
+@names(
+    "capa_status, unfinished, unverified, expected",
+    [
+        ("closed", 0, 0, capa_services.CLOSED),
+        ("implementing", 0, 0, "Move it to Effectiveness check before recording the check."),
+        (
+            "effectiveness_check",
+            1,
+            1,
+            "Finish its open actions first, or remove them from the plan.",
+        ),
+        ("effectiveness_check", 0, 1, "Its done actions are verified first."),
+        ("effectiveness_check", 0, 0, ""),
+    ],
+)
+def test_the_check_refusal_names_each_reason(capa_status, unfinished, unverified, expected):
+    capa = Capa(status=capa_status)
+    assert capa_services.check_refusal(capa, unfinished, unverified) == expected
 
 
 # ------------------------------------------------------------------------------ more time: asking
@@ -920,6 +1015,55 @@ def test_the_decide_page_is_forbidden_to_everyone_but_a_supervisor(client, ctx, 
     extension = ask(ctx)
     client.force_login(getattr(ctx, who))
     assert client.get(url("capa-extension-decide", ctx, extension.pk)).status_code == 403
+
+
+def test_the_effectiveness_check_waits_on_the_page_for_verified_actions(client, ctx):
+    to_effectiveness(ctx)
+    CapaAction.objects.filter(pk=ctx.action.pk).update(
+        state="done", verified_by=None, verified_at=None, verification_note=""
+    )
+    client.force_login(ctx.agent)
+    page = main(client.get(url("capa-detail", ctx)))
+    assert "Record effectiveness: Its done actions are verified first." in page
+    assert url("capa-effectiveness", ctx) not in page
+    response = client.get(url("capa-effectiveness", ctx), follow=True)
+    assert response.redirect_chain[-1][0] == url("capa-detail", ctx)
+    assert "Its done actions are verified first." in text(response)
+    verify(ctx)
+    page = main(client.get(url("capa-detail", ctx)))
+    assert url("capa-effectiveness", ctx) in page
+    assert "Record effectiveness: Its done actions" not in page
+
+
+@names("in_check", [False, True])
+def test_the_verify_page_says_when_a_return_moves_the_capa_back(client, ctx, in_check):
+    if in_check:
+        _checked_before_verification(ctx)
+    else:
+        done(ctx)
+    client.force_login(ctx.agent)
+    page = main(client.get(url("capa-action-verify", ctx, ctx.action.pk)))
+    assert ("Not verified also moves the CAPA back to Implementing" in page) is in_check
+
+
+def _plan(response):
+    return main(response).split('aria-labelledby="plan-heading"', 1)[1].split("</table>", 1)[0]
+
+
+def test_the_action_s_own_person_gets_buttons_that_open_without_script(client, ctx):
+    """Round 1 finding 2: a menu needs script; the action's person has at most two controls."""
+    to_implementing(ctx)
+    client.force_login(ctx.tech)
+    plan = _plan(client.get(url("capa-detail", ctx)))
+    assert "dropdown-toggle" not in plan
+    for name, label in (
+        ("capa-action-done", "Mark done"),
+        ("capa-action-extend", "Ask for more time"),
+    ):
+        address = url(name, ctx, ctx.action.pk)
+        assert f'<a class="btn btn-sm btn-outline-secondary" href="{address}">{label}</a>' in plan
+    client.force_login(ctx.agent)
+    assert "dropdown-toggle" in _plan(client.get(url("capa-detail", ctx)))
 
 
 def test_a_page_the_state_does_not_offer_returns_to_the_capa_with_the_reason(client, ctx):

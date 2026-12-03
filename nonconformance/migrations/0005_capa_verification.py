@@ -70,7 +70,7 @@ class Migration(migrations.Migration):
                 ),
                 ("due_on_before", models.DateField(verbose_name="due date when asked")),
                 ("new_due_on", models.DateField(verbose_name="new due date")),
-                ("reason", models.TextField(max_length=2000)),
+                ("reason", models.TextField(max_length=4000)),
                 ("asked_at", models.DateTimeField(auto_now_add=True)),
                 (
                     "state",

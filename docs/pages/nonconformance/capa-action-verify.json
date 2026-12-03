@@ -52,7 +52,7 @@
         },
         {
           "label": "Form note",
-          "description": "The form says: Check what was done against what will show it is done. Not verified returns the action to Open for its person, with your reason and what was done shown on it until it is marked done again."
+          "description": "The form says: Check what was done against what will show it is done. Not verified returns the action to Open for its person, with your reason and what was done shown on it until it is marked done again. On a CAPA in Effectiveness check it adds: Not verified also moves the CAPA back to Implementing and clears its effectiveness check; the history keeps it."
         },
         {
           "label": "Action, Kind, Person, Due, What will show it is done",
@@ -76,7 +76,7 @@
         },
         {
           "label": "Record verification",
-          "description": "Saves the result, returns to the CAPA and confirms Verification recorded. Verified sets the action to Verified with you and the time; the history records Action verified. Not verified sets it back to Open and clears who marked it done and when; what was done is kept on the action as it was marked. Until it is marked done again, the CAPA shows Not verified, the date, your name and the reason under the action's description, and Done before it was returned: with what was done under Done, verified or removed; its Mark done form shows both too. The history records Action not verified: returned to its person, with the reason."
+          "description": "Saves the result, returns to the CAPA and confirms Verification recorded. Verified sets the action to Verified with you and the time; the history records Action verified. Not verified sets it back to Open and clears who marked it done and when; what was done is kept on the action as it was marked. Until it is marked done again, the CAPA shows Not verified, the date, your name and the reason under the action's description, and Done before it was returned: with what was done under Done, verified or removed; its Mark done form shows both too. The history records Action not verified: returned to its person, with the reason. On a CAPA in Effectiveness check (one that got there with actions done before verification existed), Not verified also moves the CAPA back to Implementing and clears its effectiveness check; the history records Status changed with the reason An action was not verified: it is worked again before the effectiveness check."
         },
         {
           "label": "Cancel",
@@ -97,11 +97,11 @@
         },
         {
           "label": "What was done before it was returned",
-          "description": "Not verified keeps what was done, as it was marked, on the action, shown on the CAPA and on the Mark done form until the action is marked done again. Only the last return is shown there; an earlier one is kept in the change record, which the CAPA's History lists with its reason but without the typed text."
+          "description": "Not verified keeps what was done, as it was marked, on the action, shown on the CAPA and on the Mark done form until the action is marked done again or removed (a removed action's row shows its removal instead). Only the last return is shown there; an earlier one is kept in the change record, which the CAPA's History lists with its reason but without the typed text."
         },
         {
           "label": "When verification is possible",
-          "description": "On any CAPA that is not closed, also while a changed plan waits for approval or the CAPA is in Effectiveness check. Verified actions are never changed or removed."
+          "description": "On any CAPA that is not closed, also while a changed plan waits for approval or the CAPA is in Effectiveness check. Verified actions are never changed or removed. When a CAPA reached Effectiveness check with actions done before verification existed, Not verified on one of them moves it back to Implementing and clears its effectiveness check, so the reworked action is verified and the check recorded again before it closes."
         },
         {
           "label": "Evidence",
