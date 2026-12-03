@@ -597,7 +597,7 @@ def test_type_guard_tracks_quality_carrier_history_when_a_ticket_keeps_the_refer
         assert fresh(shared_link).record_type == "report"
     else:
         with pytest.raises(
-            DatabaseError, match="A link a nonconformance carries keeps its record type"
+            DatabaseError, match="A link a quality record carries keeps its record type"
         ):
             with transaction.atomic():
                 shared_link.save(update_fields=["record_type"])

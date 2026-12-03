@@ -13,6 +13,7 @@ from django.utils.html import escape
 
 from core import signoffs
 from core.models import AuditEvent, LabModule
+from links.models import ExternalRecordLink, ExternalSystem
 from nonconformance import capa_services, services
 from nonconformance.models import (
     Capa,
@@ -20,6 +21,9 @@ from nonconformance.models import (
     CapaActionExtension,
     CapaActionState,
     CapaDecision,
+    CapaEvidenceFile,
+    CapaEvidenceFileBlob,
+    CapaEvidenceLink,
     CapaLink,
     CapaStatus,
     NonconformanceCapaDecision,
@@ -515,7 +519,11 @@ def other(make_user):
     return make_user("elsewhere", "account_manager")
 
 
-def capa_routes(capa, action, link, nc, extension):
+# Downloads and the list of downloads answer GET only (405 to any other method, once signed in).
+GET_ONLY = {"capa-evidence-download", "capa-evidence-downloads"}
+
+
+def capa_routes(capa, action, link, nc, extension, evidence_file, evidence_link):
     """Every CAPA route: (args, who may GET, who may POST, GET answers a redirect because the
     CAPA's state does not offer the form now)."""
     one, rows = (capa.pk,), {}
@@ -547,6 +555,26 @@ def capa_routes(capa, action, link, nc, extension):
         True,
     )
     rows["capa-extension-decide"] = ((capa.pk, extension.pk), SUPERVISORS, SUPERVISORS, False)
+    # Evidence: added by the action's person, the CAPA's owner or a supervisor, while the action
+    # is open or waiting for verification: this one waits for approval, so the forms that add or
+    # remove are not offered yet. Every staff role downloads; a supervisor withdraws, and reads
+    # who downloaded.
+    for name in ("capa-evidence-add", "capa-evidence-link"):
+        rows[name] = ((capa.pk, action.pk), WORKERS | {"tech"}, WORKERS | {"tech"}, True)
+    rows["capa-evidence-unlink"] = (
+        (capa.pk, evidence_link.pk),
+        WORKERS | {"tech"},
+        WORKERS | {"tech"},
+        True,
+    )
+    rows["capa-evidence-download"] = ((capa.pk, evidence_file.pk), STAFF, STAFF, False)
+    rows["capa-evidence-withdraw"] = (
+        (capa.pk, evidence_file.pk),
+        SUPERVISORS,
+        SUPERVISORS,
+        False,
+    )
+    rows["capa-evidence-downloads"] = ((capa.pk,), SUPERVISORS, SUPERVISORS, False)
     for name in ("capa-from-nc", "capa-decision"):
         rows[name] = ((nc.pk,), WORKERS, WORKERS, False)
     from nonconformance.urls import urlpatterns
@@ -573,6 +601,28 @@ def test_direct_capa_pages(client, request, who, enabled, owned_nc, capa, agent,
         reason="Waiting for the ribbon to arrive.",
         asked_by=agent,
     )
+    evidence_file = CapaEvidenceFile.objects.create(
+        action=action,
+        description="Signed training sheet",
+        original_name="training-sheet.txt",
+        extension="txt",
+        content_type="text/plain",
+        size=3,
+        sha256="0" * 64,
+        added_by=agent,
+    )
+    CapaEvidenceFileBlob.objects.create(file=evidence_file, data=b"log")
+    evidence_link = CapaEvidenceLink.objects.create(
+        action=action,
+        link=ExternalRecordLink.objects.create(
+            system=ExternalSystem.objects.get(key="lis"),
+            record_type="shipment",
+            identifier="SHP-SYN-000042",
+            display_label="Pickup shipment 42",
+            created_by=agent,
+        ),
+        added_by=agent,
+    )
     capa, nc = fresh(capa), fresh(owned_nc)
     if who != "anonymous":
         client.force_login(request.getfixturevalue(who))
@@ -581,7 +631,7 @@ def test_direct_capa_pages(client, request, who, enabled, owned_nc, capa, agent,
     before = (capa.revision, nc.revision, AuditEvent.objects.count())
     wrong = []
     for name, (args, readers, posters, redirects) in capa_routes(
-        capa, action, link, nc, extension
+        capa, action, link, nc, extension, evidence_file, evidence_link
     ).items():
         url = reverse(f"nonconformance:{name}", args=args)
         revision = nc.revision if name in ("capa-from-nc", "capa-decision") else capa.revision
@@ -590,6 +640,8 @@ def test_direct_capa_pages(client, request, who, enabled, owned_nc, capa, agent,
                 expected = 404
             elif who == "anonymous":
                 expected = 302
+            elif method == "post" and name in GET_ONLY:
+                expected = 405
             elif who not in allowed:
                 expected = 403
             elif method == "get" and redirects:
