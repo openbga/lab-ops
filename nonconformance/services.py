@@ -72,6 +72,7 @@ from .signing import (
     day,
     facts_digest,
     held_signer,
+    hold_links,
     hold_people,
     moment,
     person,
@@ -736,6 +737,13 @@ def close(
     signer = held_signer(signer)
     if password_hash is not None and signer.password != password_hash:
         raise ValidationError({"confirm_password": PASSWORD_CHANGED})
+    # Its linked records, and their systems, are held the same way: a new label or system name
+    # waits for the signature. Which records are linked cannot change while the record is locked.
+    hold_links(
+        ExternalLink.objects.filter(nonconformance=nc, removed_at__isnull=True).values_list(
+            "link_id", flat=True
+        )
+    )
     facts = closing_facts(nc)
     if shown_digest is not None and facts_digest(facts, signer) != shown_digest:
         raise ValidationError(SIGNED_CHANGED)

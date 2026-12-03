@@ -1,8 +1,11 @@
-{% load ui nonconformance %}
+{% load ui nonconformance attachment_files %}
 {% comment %}
 What closing a CAPA signs (nonconformance.capa_services.closing_facts), drawn from the facts
 themselves: on the closing page from the reading the form carries, and on the CAPA's page from a
-signed closing's stored content, so both show exactly what is or was signed.
+signed closing's stored content, so both show exactly what is or was signed. Each action's
+evidence (its files with their sizes and checksums, withdrawn ones marked, and the records linked
+to it) is shown where the closing holds it: a closing signed before evidence existed holds none
+and shows no evidence line.
 Context: facts (the dict), level (the heading level of its parts, 2 on the closing page and 4
 inside a signed closing's section of the CAPA's Closing panel).
 {% endcomment %}
@@ -27,7 +30,11 @@ inside a signed closing's section of the CAPA's Closing panel).
     <br><span class="vr-muted small">Done when: {{ item.done_when }}</span>
     {% if item.removed %}<br><span class="small">Removed <time datetime="{{ item.removed.at }}">{{ item.removed.at|signed_moment|date:"Y-m-d H:i" }}</time> by {{ item.removed.by.name }}: {{ item.removed.reason }}</span>{% endif %}
     {% if item.done %}<br><span class="small">Done <time datetime="{{ item.done.at }}">{{ item.done.at|signed_moment|date:"Y-m-d H:i" }}</time> by {{ item.done.by.name }}: {{ item.done.note }}</span>{% endif %}
-    {% if item.verified %}<br><span class="small">Verified <time datetime="{{ item.verified.at }}">{{ item.verified.at|signed_moment|date:"Y-m-d H:i" }}</time> by {{ item.verified.by.name }}{% if item.verified.note %}: {{ item.verified.note }}{% endif %}</span>{% endif %}</li>
+    {% if item.verified %}<br><span class="small">Verified <time datetime="{{ item.verified.at }}">{{ item.verified.at|signed_moment|date:"Y-m-d H:i" }}</time> by {{ item.verified.by.name }}{% if item.verified.note %}: {{ item.verified.note }}{% endif %}</span>{% endif %}
+    {% if item.evidence %}<br><span class="small">Evidence: {% if not item.evidence.files and not item.evidence.records %}none{% endif %}</span>{% if item.evidence.files or item.evidence.records %}<ul class="small mb-0">
+      {% for file in item.evidence.files %}<li class="vr-break-anywhere">{% if file.withdrawn %}<s>{{ file.description }}</s>{% else %}{{ file.description }}{% endif %} <span class="vr-muted vr-break-anywhere">({{ file.name }}, {{ file.size|file_size }}, {{ file.size }} bytes{% if file.withdrawn %}, withdrawn{% endif %}; SHA-256 {{ file.sha256 }})</span></li>{% endfor %}
+      {% for record in item.evidence.records %}<li class="vr-break-anywhere">{{ record.label }} <span class="vr-muted vr-break-anywhere">({{ record.record_type }} in {{ record.system }}, {{ record.identifier }})</span></li>{% endfor %}
+    </ul>{% endif %}{% endif %}</li>
   {% empty %}<li>No actions.</li>{% endfor %}
 </ul>
 <h{{ level }} class="h6 mt-3">Effectiveness check</h{{ level }}>

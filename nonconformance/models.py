@@ -895,6 +895,160 @@ class CapaActionExtension(models.Model):
         return f"Extension {self.pk} of action {self.action_id}"
 
 
+# ------------------------------------------------------------------------------ evidence
+#
+# What shows that an action was done: files (a scan of a signed training sheet, a photo of a new
+# label, a revised form) and records in the laboratory's other systems (a change request, a
+# training record, a revised procedure's number), added to an open action, or one waiting for
+# verification, by its person, the CAPA's owner or a supervisor, so whoever verifies it reads them.
+# Kept as nonconformance files and linked records are: a file never changes and is withdrawn by a
+# supervisor with a reason, a linked record is removed with a reason, and every download is
+# recorded (migration 0007).
+
+
+class CapaEvidenceFile(models.Model):
+    """A file kept on a CAPA action as evidence that it was done. Inspected from its bytes and
+    given a checksum as a nonconformance's files are (RecordFile); never changed or deleted: a
+    supervisor may withdraw it once, with a reason (migration 0007's trigger allows only that).
+    Its bytes are in CapaEvidenceFileBlob, read only by the download."""
+
+    action = models.ForeignKey(CapaAction, on_delete=models.PROTECT, related_name="evidence_files")
+    description = models.CharField(max_length=200)
+    # Shown to readers of the CAPA; never used for storage or the download name.
+    original_name = models.CharField(max_length=200)
+    extension = models.CharField(max_length=8)
+    content_type = models.CharField(max_length=100)
+    size = models.PositiveIntegerField()
+    sha256 = models.CharField(max_length=64)
+    scan_status = models.CharField(
+        max_length=20, choices=ScanStatus.choices, default=ScanStatus.NOT_SCANNED
+    )
+    added_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+"
+    )
+    added_at = models.DateTimeField(auto_now_add=True)
+    withdrawn_at = models.DateTimeField(null=True, blank=True)
+    withdrawn_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )
+    withdrawal_reason = models.TextField(blank=True)
+
+    class Meta:
+        ordering = ["added_at", "pk"]
+        verbose_name = "CAPA evidence file"
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(size__gt=0, size__lte=CEILING_BYTES), name="capa_evidence_file_size"
+            ),
+            models.CheckConstraint(
+                condition=Q(
+                    withdrawn_at__isnull=True, withdrawn_by__isnull=True, withdrawal_reason=""
+                )
+                | Q(withdrawn_at__isnull=False, withdrawn_by__isnull=False)
+                & Q(withdrawal_reason__regex=NOT_BLANK),
+                name="capa_evidence_file_withdrawal_complete",
+            ),
+        ]
+
+    def __str__(self):
+        # Never the file name or description: they reach admin titles and logs.
+        return f"Evidence file {self.pk}"
+
+    @property
+    def is_withdrawn(self):
+        return self.withdrawn_at is not None
+
+    @property
+    def download_name(self):
+        """A generated name from the CAPA's number and the file's id, never the file's own name:
+        "CAPA-000123-evidence-7.pdf"."""
+        number = self.action.capa.number or "capa"
+        return f"{number}-evidence-{self.pk}.{self.extension}"
+
+
+class CapaEvidenceFileBlob(models.Model):
+    file = models.OneToOneField(
+        CapaEvidenceFile, primary_key=True, on_delete=models.PROTECT, related_name="blob"
+    )
+    data = models.BinaryField()
+
+    def __str__(self):
+        return f"Bytes of evidence file {self.file_id}"
+
+
+class CapaEvidenceDownload(models.Model):
+    """One download of a CAPA action's evidence file (capa_views.evidence_download): who, when,
+    which file and the request ID; never what the file holds. Supervisors read them on the CAPA's
+    Who downloaded its evidence page. As FileDownload: the database refuses to change or delete a
+    row (migration 0007), and it is written with the answer it is about (core.access.keep)."""
+
+    id = models.BigAutoField(primary_key=True)
+    occurred_at = models.DateTimeField(db_default=Now())
+    account = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.DO_NOTHING,
+        db_constraint=False,
+        db_index=False,
+        related_name="+",
+    )
+    capa = models.ForeignKey(Capa, on_delete=models.PROTECT, db_index=False, related_name="+")
+    file = models.ForeignKey(CapaEvidenceFile, on_delete=models.PROTECT, related_name="downloads")
+    request_ref = models.CharField("request ID", max_length=32, blank=True)
+
+    class Meta:
+        # Written only by capa_views.evidence_download: no model permission to grant, and no admin.
+        default_permissions = ()
+        indexes = [models.Index(fields=["capa", "-id"], name="capa_evidence_download")]
+
+    def __str__(self):
+        return f"Download {self.pk} of evidence file {self.file_id}"
+
+
+class CapaEvidenceLink(models.Model):
+    """A record in one of the laboratory's other systems that shows a CAPA action was done (a
+    change request, a training record, a revised procedure): a typed reference shared with tickets
+    and nonconformances (links.ExternalRecordLink), never a copy of the record and never a
+    person-level record, which the service and the database refuse (migration 0007). Removing one
+    keeps the row with who removed it and why."""
+
+    action = models.ForeignKey(CapaAction, on_delete=models.PROTECT, related_name="evidence_links")
+    link = models.ForeignKey(
+        "links.ExternalRecordLink", on_delete=models.PROTECT, related_name="capa_evidence"
+    )
+    added_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+"
+    )
+    added_at = models.DateTimeField(auto_now_add=True)
+    removed_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )
+    removed_at = models.DateTimeField(null=True, blank=True)
+    removal_reason = models.TextField(blank=True)
+
+    class Meta:
+        ordering = ["added_at", "pk"]
+        verbose_name = "CAPA evidence record"
+        constraints = [
+            models.UniqueConstraint(
+                fields=["action", "link"],
+                condition=Q(removed_at__isnull=True),
+                name="capa_evidence_link_once",
+                violation_error_message="This record is already linked to this action.",
+            ),
+            models.CheckConstraint(
+                condition=Q(removed_at__isnull=True, removed_by__isnull=True, removal_reason="")
+                | Q(removed_at__isnull=False, removed_by__isnull=False)
+                & Q(removal_reason__regex=NOT_BLANK),
+                name="capa_evidence_link_removal_complete",
+            ),
+        ]
+        indexes = [models.Index(fields=["link", "added_at"], name="capa_evidence_link")]
+
+    def __str__(self):
+        # Never the identifier or label: they reach admin titles and logs.
+        return f"Evidence record {self.pk}"
+
+
 class CapaLink(models.Model):
     """A nonconformance a CAPA answers. Removing one keeps the row with who removed it and why
     (migration 0004's trigger allows only that)."""

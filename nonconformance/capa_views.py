@@ -21,8 +21,12 @@ from django.shortcuts import redirect, render
 from django.urls import reverse
 from django.utils import timezone
 from django.utils.cache import add_never_cache_headers
+from django.views.decorators.cache import never_cache
+from django.views.decorators.http import require_GET
 
 from accounts import kept
+from attachments.downloads import file_response
+from core import access
 from core.concurrency import one_reading, reading_account
 from core.ids import whole_number
 from core.lists import list_response
@@ -50,6 +54,8 @@ from .capa_forms import (
     CloseForm,
     DecideExtensionForm,
     EffectivenessForm,
+    EvidenceFilesForm,
+    EvidenceRecordForm,
     FinishCapaActionForm,
     InvestigationForm,
     LinkNonconformanceForm,
@@ -59,15 +65,27 @@ from .capa_forms import (
     SubmitPlanForm,
     UnlinkForm,
     VerifyCapaActionForm,
+    WithdrawEvidenceForm,
 )
-from .forms import NO_PATIENT_DATA, SHOW_CLOSED, SHOW_MINE, SHOW_OPEN, SHOW_OVERDUE
+from .forms import (
+    NO_PATIENT_DATA,
+    NO_PATIENT_FILES,
+    SHOW_CLOSED,
+    SHOW_MINE,
+    SHOW_OPEN,
+    SHOW_OVERDUE,
+)
 from .models import (
     CAPA_PREFIX,
+    FINISHED_STATES,
     CapaAction,
     CapaActionExtension,
     CapaActionKind,
     CapaActionState,
     CapaEffectiveness,
+    CapaEvidenceDownload,
+    CapaEvidenceFile,
+    CapaEvidenceLink,
     CapaLink,
     CapaOrigin,
     CapaStatus,
@@ -81,6 +99,7 @@ from .views import (
     _errors,
     _form_response,
     _nc_number,
+    _no_systems,
     _NotDrawn,
     _posted_earlier,
     _rank,
@@ -324,6 +343,10 @@ HISTORY_TITLES = {
     "capa_action.extension_granted": "More time granted",
     "capa_action.extension_refused": "More time refused",
     "capa_action.extension_lapsed": "Request for more time lapsed",
+    "capa_action.evidence_added": "Evidence file added",
+    "capa_action.evidence_withdrawn": "Evidence file withdrawn",
+    "capa_action.record_linked": "Record linked as evidence",
+    "capa_action.record_unlinked": "Evidence record removed",
 }
 CODED = {
     "status": ("Status", dict(CapaStatus.choices)),
@@ -490,7 +513,14 @@ def _detail_page(request, pk):
     by_action = {}
     for extension in reversed(extensions):  # oldest first
         by_action.setdefault(extension.action_id, []).append(extension)
+    evidence = capa_selectors.evidence_of(capa)
     for action in actions:
+        action.attached_files, action.linked_records = evidence.get(action.pk, ([], []))
+        action.can_add_evidence = (
+            not closed
+            and not capa_services.evidence_refusal(capa, action)
+            and capa_services.can_add_evidence(user, capa, action)
+        )
         changeable = action.state in (CapaActionState.PLANNED, CapaActionState.OPEN)
         action.can_change = plan_open and changeable
         is_open = not closed and action.state == CapaActionState.OPEN
@@ -523,6 +553,18 @@ def _detail_page(request, pk):
             and extension.state == ExtensionState.ASKED
             and not capa_services.decide_refusal(user, capa, extension)
         )
+    # The Evidence panel: every action that has evidence or could (open, waiting for
+    # verification or verified), in the plan's order.
+    evidenced = [
+        action
+        for action in actions
+        if action.attached_files
+        or action.linked_records
+        or action.state in (CapaActionState.OPEN, *FINISHED_STATES)
+    ]
+    evidence_count = sum(
+        len(action.attached_files) + len(action.linked_records) for action in actions
+    )
     links = list(capa_selectors.linked_nonconformances(capa))
     approvals = capa_selectors.approvals(capa)
     closings = capa_selectors.closings(capa)
@@ -565,6 +607,7 @@ def _detail_page(request, pk):
         ("investigation-heading", "Investigation"),
         ("nonconformances-heading", f"Nonconformances ({len(links)})"),
         ("plan-heading", f"Plan ({len(live)})"),
+        ("evidence-heading", f"Evidence ({evidence_count})"),
         ("extensions-heading", f"More time ({len(extensions)})"),
         ("approvals-heading", f"Approved revisions ({len(approvals)})"),
         ("effectiveness-heading", "Effectiveness check"),
@@ -581,6 +624,10 @@ def _detail_page(request, pk):
             "live_count": len(live),
             "open_count": len(open_actions),
             "extensions": extensions,
+            "evidenced": evidenced,
+            "evidence_count": evidence_count,
+            "has_evidence_files": any(action.attached_files for action in actions),
+            "no_systems": _no_systems(),
             "overdue_label": (
                 f"{overdue_count} overdue action{'s' if overdue_count != 1 else ''}"
                 if overdue_count and not closed
@@ -1263,8 +1310,10 @@ def capa_action_done(request, pk, action_pk):
         notes=(
             "Someone other than its person and you then verifies it: the CAPA's owner or a "
             "supervisor. A request for more time still waiting lapses.",
+            "Add files or link records that show it was done from the CAPA's Evidence panel, "
+            "before or after marking it done, until it is verified.",
         ),
-        extra={"action": action},
+        extra=lambda: {"action": action, "evidence": _evidence_for(capa, action)},
         unavailable=unavailable,
     )
 
@@ -1289,7 +1338,8 @@ def capa_action_verify(request, pk, action_pk):
         success="Verification recorded.",
         keep=_key(capa.pk, "action", action.pk, "verify"),
         notes=(
-            "Check what was done against what will show it is done. Not verified returns the "
+            "Check what was done, and its evidence, against what will show it is done. Not "
+            "verified returns the "
             "action to Open for its person, with your reason and what was done shown on it until "
             "it is marked done again or removed.",
             *(
@@ -1301,9 +1351,273 @@ def capa_action_verify(request, pk, action_pk):
                 else ()
             ),
         ),
-        extra={"action": action, "verifying": True},
+        extra=lambda: {
+            "action": action,
+            "verifying": True,
+            "evidence": _evidence_for(capa, action),
+        },
         unavailable=capa_services.verify_refusal(user, capa, action),
     )
+
+
+# ------------------------------------------------------------------------------ evidence
+
+NO_PERSON_EVIDENCE = (
+    "Every staff role reads CAPAs. Link the records that show the action was done, such as a "
+    "report, a lot or a shipment, by their number, or choose Other for another kind of record. "
+    "Patients, research participants and donors cannot be linked here. Do not put a person's name "
+    "in a label."
+)
+KEPT_AS_ADDED = (
+    "A file is kept as added: it cannot be changed or deleted. A supervisor can withdraw it with "
+    "a reason."
+)
+
+
+def _evidence_for(capa, action):
+    """(files, records): `action`'s evidence files, withdrawn ones included, and its records
+    linked now, oldest first, read with the form that shows them."""
+    files = list(capa_selectors.evidence_files(capa).filter(action=action))
+    records = list(capa_selectors.evidence_links(capa).filter(action=action))
+    return files, records
+
+
+def _evidence_form(request, capa, action, form, *, keep, **kwargs):
+    """A form that adds evidence to `action`: whoever may mark it done, while it is open or waiting
+    for verification (capa_services.evidence_refusal). The action and its evidence so far are
+    shown above the fields."""
+    extra = kwargs.pop("extra", {})
+    return _form(
+        request,
+        capa,
+        form,
+        allowed=capa_services.can_add_evidence(request.user, capa, action),
+        refusal=capa_services.EVIDENCE_ADDER,
+        keep=keep,
+        extra=lambda: {"action": action, "evidence": _evidence_for(capa, action), **extra},
+        **kwargs,
+    )
+
+
+@login_required
+@_drawn_in_reading
+def capa_evidence_add(request, pk, action_pk):
+    user = request.user
+    capa, action = _capa_and_action(user, pk, action_pk)
+    form = EvidenceFilesForm(request.POST or None, request.FILES or None, initial=_revision(capa))
+    return _evidence_form(
+        request,
+        capa,
+        action,
+        form,
+        title="Add evidence files",
+        submit_label="Add files",
+        apply=lambda data: capa_services.add_evidence_files(
+            actor=user, capa=capa, action=action, **data
+        ),
+        success="Saved to the action's evidence.",
+        keep=_key(capa.pk, "action", action.pk, "evidence-files"),
+        notes=(NO_PATIENT_FILES, KEPT_AS_ADDED),
+        extra={"multipart": True},
+        unavailable=capa_services.evidence_refusal(capa, action),
+    )
+
+
+@login_required
+@_drawn_in_reading
+def capa_evidence_link(request, pk, action_pk):
+    user = request.user
+    capa, action = _capa_and_action(user, pk, action_pk)
+    form = EvidenceRecordForm(request.POST or None, initial=_revision(capa))
+    return _evidence_form(
+        request,
+        capa,
+        action,
+        form,
+        title="Link a record as evidence",
+        submit_label="Link record",
+        apply=lambda data: capa_services.link_evidence_record(
+            actor=user, capa=capa, action=action, **data
+        ),
+        success="Record linked to the action's evidence.",
+        keep=_key(capa.pk, "action", action.pk, "evidence-record"),
+        notes=(NO_PERSON_EVIDENCE,),
+        unavailable=capa_services.evidence_refusal(capa, action) or _no_systems(),
+    )
+
+
+def _capa_and_evidence_link(user, pk, link_pk):
+    """(CAPA, evidence record) read together in one statement, so the form's revision and the
+    record it names come from the same moment (staff only; 404 while the module is off)."""
+    capas = capa_selectors.staff_capas(user)
+    row = (
+        CapaEvidenceLink.objects.filter(pk=link_pk, action__capa_id=pk, action__capa__in=capas)
+        .select_related(
+            "action",
+            "action__owner",
+            "action__capa",
+            "action__capa__owner",
+            "link",
+            "link__system",
+            "added_by",
+        )
+        .first()
+    )
+    if row is None:
+        raise Http404("No such linked record.")
+    return row.action.capa, row
+
+
+@login_required
+@_drawn_in_reading
+def capa_evidence_unlink(request, pk, link_pk):
+    user = request.user
+    # What a session limit kept of this form (accounts.kept), taken first: a copy typed before the
+    # record was removed is drawn like that form's POST.
+    key = _key(pk, "evidence-record", link_pk, "remove")
+    taken = _take(request, key)
+    capa, row = _capa_and_evidence_link(user, pk, link_pk)
+    drawn_before = _posted_earlier(request, capa.revision) or _typed_earlier(taken, capa.revision)
+    if row.removed_at is not None and not drawn_before:
+        raise Http404("No such linked record.")  # only a form drawn before its removal
+    form = ReasonForm(request.POST or None, initial=_revision(capa))
+
+    def apply(data):
+        if row.removed_at is not None:
+            raise ValidationError(capa_services.EVIDENCE_GONE)
+        capa_services.unlink_evidence_record(actor=user, capa=capa, evidence_link=row, **data)
+
+    return _form(
+        request,
+        capa,
+        form,
+        title="Remove linked record",
+        submit_label="Remove record",
+        apply=apply,
+        allowed=capa_services.can_add_evidence(user, capa, row.action),
+        refusal=capa_services.EVIDENCE_ADDER,
+        gone=capa_services.EVIDENCE_GONE,
+        success="Linked record removed from the action's evidence.",
+        destructive=True,
+        notes=("The link stays in the history with your reason.",),
+        extra={"evidence_link": row, "action": row.action},
+        keep=key,
+        taken=taken,
+        unavailable=capa_services.evidence_refusal(capa, row.action),
+    )
+
+
+def _capa_and_evidence_file(user, pk, file_pk):
+    """(CAPA, evidence file) read together in one statement (staff only; 404 while the module is
+    off)."""
+    capas = capa_selectors.staff_capas(user)
+    evidence_file = (
+        CapaEvidenceFile.objects.filter(pk=file_pk, action__capa_id=pk, action__capa__in=capas)
+        .select_related("action", "action__owner", "action__capa", "action__capa__owner")
+        .select_related("added_by")
+        .first()
+    )
+    if evidence_file is None:
+        raise Http404("No such file.")
+    return evidence_file.action.capa, evidence_file
+
+
+@login_required
+@_drawn_in_reading
+def capa_evidence_withdraw(request, pk, file_pk):
+    user = request.user
+    capa, evidence_file = _capa_and_evidence_file(user, pk, file_pk)
+    form = WithdrawEvidenceForm(request.POST or None, initial=_revision(capa))
+    return _form(
+        request,
+        capa,
+        form,
+        title="Withdraw evidence file",
+        submit_label="Withdraw file",
+        apply=lambda data: capa_services.withdraw_evidence_file(
+            actor=user, capa=capa, evidence_file=evidence_file, **data
+        ),
+        allowed=is_supervisor(user),
+        refusal=capa_services.EVIDENCE_WITHDRAWER,
+        success="File withdrawn.",
+        destructive=True,
+        keep=_key(capa.pk, "evidence-file", evidence_file.pk, "withdraw"),
+        extra={"evidence_file": evidence_file, "action": evidence_file.action},
+        unavailable=(
+            "This file was already withdrawn." if evidence_file.withdrawn_at is not None else ""
+        ),
+    )
+
+
+@never_cache
+@login_required
+@require_GET
+def capa_evidence_download(request, pk, file_pk):
+    """Download one of a CAPA action's evidence files (attachments.downloads). The account, its
+    role and the file, withdrawn or not, are read in one reading, so the decision and the bytes
+    sent agree. Each download is recorded (CapaEvidenceDownload), never with the file's name or
+    content."""
+    try:
+        with one_reading():
+            account = reading_account(request)
+            evidence_file = capa_selectors.readable_evidence_file(account, pk, file_pk)
+            data = capa_selectors.evidence_file_bytes(evidence_file)
+    except CapaEvidenceFile.DoesNotExist as error:
+        raise Http404("No such file.") from error
+    # Recorded with the answer (core.access.keep): not written when the answer fails, and the file
+    # is not sent when the record cannot be written.
+    access.keep(
+        request,
+        CapaEvidenceDownload(
+            account_id=account.pk,
+            capa_id=evidence_file.action.capa_id,
+            file_id=evidence_file.pk,
+            request_ref=getattr(request, "request_id", "") or "",
+        ),
+    )
+    return file_response(
+        data,
+        content_type=evidence_file.content_type,
+        size=evidence_file.size,
+        filename=evidence_file.download_name,
+    )
+
+
+DOWNLOADS_REFUSAL = "Who downloaded a CAPA's evidence is for supervisors."
+
+
+@never_cache
+@login_required
+@require_GET
+def capa_evidence_downloads(request, pk):
+    """Who downloaded the CAPA's evidence files (supervisors): each download, newest first, a
+    fixed 25 per page. The role, the CAPA and the downloads come from one reading."""
+    with one_reading():
+        account = reading_account(request)
+        capa = _capa_or_404(account, pk)
+        if not is_supervisor(account):
+            raise PermissionDenied(DOWNLOADS_REFUSAL)
+        # Every page of one reading is drawn as of the first: the pager's links carry `upto`, never
+        # beyond the newest download now (0: as of before the first).
+        newest = capa_selectors.newest_evidence_download(capa)
+        upto = whole_number(request.GET.get("upto"))
+        upto = newest if upto is None else min(upto, newest)
+        query = request.GET.copy()
+        query["upto"] = str(upto)
+        request.GET = query
+        return render(
+            request,
+            "nonconformance/capa_evidence_downloads.html",
+            {
+                "page_title": f"Who downloaded the evidence of {capa.number}",
+                "capa": capa,
+                "page_obj": capa_selectors.evidence_downloads_page(
+                    capa, request.GET.get("page"), upto
+                ),
+                "record_url": _capa_url(capa),
+                "crumbs": _crumbs(capa, "Who downloaded its evidence"),
+            },
+        )
 
 
 @login_required

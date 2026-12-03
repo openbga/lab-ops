@@ -16,7 +16,10 @@ from .forms import (
     SHOW_MINE,
     SHOW_OPEN,
     SHOW_OVERDUE,
+    FilesForm,
+    LinkRecordForm,
     RevisionForm,
+    WithdrawFileForm,
     _text,
 )
 from .forms import CloseForm as NonconformanceCloseForm
@@ -303,6 +306,38 @@ class DecideExtensionForm(RevisionForm):
 
 class ReasonForm(RevisionForm):
     reason = _reason()
+
+
+# ------------------------------------------------------------------------------ evidence
+
+
+class EvidenceFilesForm(FilesForm):
+    """Add files to an action as evidence (capa_services.add_evidence_files): one description for
+    the files chosen."""
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["files"].help_text = (
+            "Scans, photos, printouts or exports that show the action was done, such as a signed "
+            "training sheet or the revised form."
+        )
+        self.fields[
+            "description"
+        ].help_text = (
+            "What the files show, such as Training sheet for the revised label check, 12 March."
+        )
+
+
+class EvidenceRecordForm(LinkRecordForm):
+    """Link a record in another system to an action as evidence (capa_services.
+    link_evidence_record): a nonconformance's linked-record form without what the record is to
+    it."""
+
+    role = None
+
+
+class WithdrawEvidenceForm(WithdrawFileForm):
+    pass
 
 
 class UnlinkForm(ReasonForm):

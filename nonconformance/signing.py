@@ -66,6 +66,15 @@ class Optional:
         self.shape = shape
 
 
+class Since:
+    """A value of `shape` that closings signed before it existed do not hold: absent from those,
+    and of `shape` wherever it is present (never null). _complete says which closings must hold
+    it."""
+
+    def __init__(self, shape):
+        self.shape = shape
+
+
 TEXT, NONBLANK, NUMBER, FLAG = "text", "nonblank", "number", "flag"
 # A time as moment() writes it (ISO 8601 with its offset) and a date as day() writes it
 # (YYYY-MM-DD); the _OR_BLANK kinds may also be "" (none recorded).
@@ -76,6 +85,22 @@ SOMEONE = Optional(PERSON)
 CHECK = {"result": NONBLANK, "note": TEXT, "by": PERSON, "at": MOMENT}
 CLOSING = {"number": NUMBER, "note": NONBLANK}
 DONE = Optional({"by": PERSON, "at": MOMENT, "note": TEXT})
+# A file as a closing lists it (a nonconformance's files, a CAPA action's evidence).
+FILE = {
+    "id": NUMBER,
+    "description": TEXT,
+    "name": TEXT,
+    "size": NUMBER,
+    "sha256": TEXT,
+    "withdrawn": FLAG,
+}
+# A CAPA action's evidence, which closings signed from 2026-12-03 on hold for every action.
+EVIDENCE = Since(
+    {
+        "files": [FILE],
+        "records": [{"system": TEXT, "record_type": TEXT, "identifier": TEXT, "label": TEXT}],
+    }
+)
 
 # What a closing writes (capa_services.closing_facts, services.closing_facts, with the note), by
 # the key naming the record: every value its pages show, each of its kind, and never null where
@@ -111,6 +136,7 @@ CLOSING_SHAPES = {
                 "done": DONE,
                 "verified": DONE,
                 "removed": Optional({"by": PERSON, "at": MOMENT, "reason": TEXT}),
+                "evidence": EVIDENCE,
             }
         ],
         "effectiveness": CHECK,
@@ -166,16 +192,7 @@ CLOSING_SHAPES = {
             {"system": TEXT, "record_type": TEXT, "identifier": TEXT, "label": TEXT, "role": TEXT}
         ],
         "related": [{"number": TEXT, "title": TEXT, "how": TEXT}],
-        "files": [
-            {
-                "id": NUMBER,
-                "description": TEXT,
-                "name": TEXT,
-                "size": NUMBER,
-                "sha256": TEXT,
-                "withdrawn": FLAG,
-            }
-        ],
+        "files": [FILE],
         "closing": CLOSING,
     },
 }
@@ -228,20 +245,27 @@ def _complete(record, key):
             )
         )
     removed, verified = CapaActionState.REMOVED.label, CapaActionState.VERIFIED.label
-    return record["effectiveness"]["result"] == CapaEffectiveness.EFFECTIVE.label and all(
-        (
-            item["state"] == removed
-            and item["removed"] is not None
-            and item["done"] is None
-            and item["verified"] is None
+    # A closing signed with evidence lists it for every action (an empty list where an action has
+    # none); one signed before evidence existed lists it for none.
+    evidenced = {"evidence" in item for item in record["actions"]}
+    return (
+        len(evidenced) <= 1
+        and record["effectiveness"]["result"] == CapaEffectiveness.EFFECTIVE.label
+        and all(
+            (
+                item["state"] == removed
+                and item["removed"] is not None
+                and item["done"] is None
+                and item["verified"] is None
+            )
+            or (
+                item["state"] == verified
+                and item["removed"] is None
+                and item["done"] is not None
+                and item["verified"] is not None
+            )
+            for item in record["actions"]
         )
-        or (
-            item["state"] == verified
-            and item["removed"] is None
-            and item["done"] is not None
-            and item["verified"] is not None
-        )
-        for item in record["actions"]
     )
 
 
@@ -267,9 +291,12 @@ def _shaped(value, shape):
     """Whether `value` is of `shape` (CLOSING_SHAPES): exact JSON kinds, so true is no number."""
     if isinstance(shape, Optional):
         return value is None or _shaped(value, shape.shape)
+    if isinstance(shape, Since):
+        return _shaped(value, shape.shape)
     if isinstance(shape, dict):
         return isinstance(value, dict) and all(
-            part in value and _shaped(value[part], kind) for part, kind in shape.items()
+            _shaped(value[part], kind) if part in value else isinstance(kind, Since)
+            for part, kind in shape.items()
         )
     if isinstance(shape, list):
         return isinstance(value, list) and all(_shaped(item, shape[0]) for item in value)
@@ -320,6 +347,28 @@ def hold_people(facts, signer):
     table = connection.ops.quote_name(User._meta.db_table)
     with connection.cursor() as cursor:
         cursor.execute(f"SELECT id FROM {table} WHERE id = ANY(%s) ORDER BY id FOR SHARE", [ids])
+
+
+def hold_links(link_ids):
+    """Hold the records in other systems a signature names (links.ExternalRecordLink, by id) and
+    their systems FOR SHARE, systems first and each in id order as links.services takes them,
+    until the signing commits: a new label, address or system name waits for the signature, and
+    one committed before this lock is read by what is read after it (the closing's facts are read
+    again). Called after the record's own lock and hold_people."""
+    from links.models import ExternalRecordLink, ExternalSystem
+
+    ids = sorted(set(link_ids))
+    if not ids:
+        return
+    systems = sorted(
+        set(ExternalRecordLink.objects.filter(pk__in=ids).values_list("system_id", flat=True))
+    )
+    with connection.cursor() as cursor:
+        for model, keys in ((ExternalSystem, systems), (ExternalRecordLink, ids)):
+            table = connection.ops.quote_name(model._meta.db_table)
+            cursor.execute(
+                f"SELECT id FROM {table} WHERE id = ANY(%s) ORDER BY id FOR SHARE", [keys]
+            )
 
 
 def held_signer(signer):

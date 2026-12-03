@@ -99,6 +99,36 @@ urlpatterns = [
         name="capa-action-extend",
     ),
     path(
+        CAPA + "actions/<int:action_pk>/evidence/files/new/",
+        capa_views.capa_evidence_add,
+        name="capa-evidence-add",
+    ),
+    path(
+        CAPA + "actions/<int:action_pk>/evidence/records/new/",
+        capa_views.capa_evidence_link,
+        name="capa-evidence-link",
+    ),
+    path(
+        CAPA + "evidence/records/<int:link_pk>/remove/",
+        capa_views.capa_evidence_unlink,
+        name="capa-evidence-unlink",
+    ),
+    path(
+        CAPA + "evidence/files/<int:file_pk>/",
+        capa_views.capa_evidence_download,
+        name="capa-evidence-download",
+    ),
+    path(
+        CAPA + "evidence/files/<int:file_pk>/withdraw/",
+        capa_views.capa_evidence_withdraw,
+        name="capa-evidence-withdraw",
+    ),
+    path(
+        CAPA + "evidence/downloads/",
+        capa_views.capa_evidence_downloads,
+        name="capa-evidence-downloads",
+    ),
+    path(
         CAPA + "more-time/<int:extension_pk>/decide/",
         capa_views.capa_extension_decide,
         name="capa-extension-decide",
