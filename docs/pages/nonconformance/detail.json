@@ -36,7 +36,7 @@
         "Use [[Change status]] to move it on, up to Verification.",
         "In Verification, once every action is done or cancelled, select [[Record effectiveness]].",
         "Under CAPA select [[Record CAPA decision]], or [[Start a CAPA]] when the problem needs one.",
-        "A supervisor who is not the owner then selects [[Close nonconformance]] and writes the [[Closing note]]."
+        "A supervisor who is not the owner then selects [[Close nonconformance]], writes the [[Closing note]] and signs with their password."
       ]
     },
     {
@@ -50,7 +50,7 @@
     "Every staff role can read this page, its linked records included, and download its files. A supervisor chooses the owner; the owner or a supervisor works the record.",
     "Closing needs Verification, the decision on reported results, no open actions, an Effective or No corrective action needed check, the CAPA decision, and a supervisor who is not the owner.",
     "A file is never changed or deleted: a supervisor can withdraw one with a reason, also on a closed record. A removed link leaves its list but stays in the history with its reason.",
-    "Leaving Verification clears the effectiveness check, and reopening clears the closing and the check. The history keeps both.",
+    "Leaving Verification clears the effectiveness check. Reopening clears the closing note and the check; the history keeps both, and each signed closing stays under Closing.",
     "If the record changed after you opened a form, also by a link from another nonconformance, your save is refused and your input kept. Reload the record and review it first."
   ],
   "sections": [
@@ -58,7 +58,7 @@
       "title": "Access",
       "paragraphs": [
         "Every staff role opens every nonconformance while the optional nonconformance module is on. While it is off, this page answers Not found and the record is kept unchanged. Controls a role can never use are not shown; a control that is unavailable in the current state is shown disabled with the reason beside it. The server checks every change again.",
-        "Who does what: the owner or a supervisor (the supervisor role; the admin role counts as a supervisor) works an open record: its details, investigation, impact, status, linked records, actions, linked tickets, related nonconformances, files, effectiveness check and CAPA decision, and starts a CAPA from it. Only a supervisor chooses or changes the owner. The person an action is assigned to may also mark that action done. A supervisor withdraws a file, on an open or a closed record. A supervisor who is not the owner closes the record, and a supervisor reopens a closed one with a reason. Anyone else opening a work form is refused.",
+        "Who does what: the owner or a supervisor (the supervisor role; the admin role counts as a supervisor) works an open record: its details, investigation, impact, status, linked records, actions, linked tickets, related nonconformances, files, effectiveness check and CAPA decision, and starts a CAPA from it. Only a supervisor chooses or changes the owner. The person an action is assigned to may also mark that action done. A supervisor withdraws a file, on an open or a closed record. A supervisor who is not the owner closes the record, signing the closing with their password, and a supervisor reopens a closed one with a reason. Anyone else opening a work form is refused.",
         "Every staff role downloads the record's files, except a withdrawn file, which only supervisors download. Each download is recorded, and supervisors see who downloaded which file. A portal account or an account without a staff role gets none of the module's pages or files."
       ]
     },
@@ -411,19 +411,47 @@
     {
       "title": "Closing",
       "paragraphs": [
-        "On a closed record: when it was closed and by whom, and the Closing note. On an open record a supervisor sees either Not ready to close followed by the reason, with Close nonconformance disabled, or Ready to close: use Close nonconformance at the top of the page. Other readers see the conditions for closing."
+        "On a closed record: when it was closed and by whom, and the Closing note, then each signed closing. On an open record a supervisor sees either Not ready to close followed by the reason, with Close nonconformance disabled, or Ready to close: use Close nonconformance at the top of the page. Closing is signed with your password. Other readers see the conditions for closing, closed by a supervisor who is not its owner, with a signature. Signed closings of a record reopened since stay listed on an open record too."
       ],
       "items": [
         {
           "label": "Conditions for closing",
           "description": "Checked in this order, each with its reason: an owner is chosen (Choose its owner first.); you are not the owner (You own this nonconformance, so another supervisor closes it.); it is in Verification; the decision on reported results is recorded; when results are affected, whether the client was told is recorded; no action is open (Finish or cancel its open actions first.); the effectiveness result is Effective or No corrective action needed; its CAPA decision is recorded, CAPA needed or No CAPA needed (Record whether a CAPA is needed first.); and the decision fits the CAPAs linked now (It records that a CAPA is needed, but none is linked: record the decision again. or It records that no CAPA is needed, but a CAPA is linked: remove that link first.). A CAPA linked to it need not be closed."
+        },
+        {
+          "label": "Signed closing 1",
+          "description": "Each signed closing of the nonconformance, newest first, under the note above. The latest is headed Signed closing and its number while the nonconformance is closed; earlier ones, and the latest once the nonconformance is reopened, add , reopened afterwards. Reopening never removes one."
+        },
+        {
+          "label": "Closed and signed by",
+          "description": "The signer's name, username and roles as they stood when they signed."
+        },
+        {
+          "label": "Signed",
+          "description": "When it was signed, with the meaning Approved. The closing's own Closed time is this time."
+        },
+        {
+          "label": "Checksum (SHA-256)",
+          "description": "A fingerprint of exactly what was signed. The page takes it again each time it is shown."
+        },
+        {
+          "label": "What was signed",
+          "description": "Opens to list every fact the closing signed, whatever changed later, as the Close nonconformance page showed it (see its Help), with the closing note."
+        },
+        {
+          "label": "Does not match",
+          "description": "Shown instead of what was signed unless the stored sign-off still matches its checksum, means Approved, names this nonconformance (also in what it signed), carries this closing's number and holds everything a closing writes, complete and agreeing with the rules that let it close (the times it holds are shown as recorded, in whatever order): The sign-off stored for this closing is not the closing as written: its checksum, its meaning, the nonconformance or the closing it names differ, or what it holds is incomplete or contradicts itself. What it signed cannot be shown. Tell the laboratory's administrator. The signer is then labelled Signed by instead of Closed and signed by."
+        },
+        {
+          "label": "Closed before closings were signed: no signature is kept for this closing.",
+          "description": "Shown on a closed nonconformance that has no signed closing: it was closed before closings were signed, and only when and by whom it was closed and the closing note are kept for it."
         }
       ]
     },
     {
       "title": "History",
       "paragraphs": [
-        "Every change to the record and its actions, oldest first, each with who made it and when. A reason shows when one was given. Changes to the status, severity, source, decision on reported results, client told, effectiveness, CAPA decision, due date, owner or person show the value before and after. Text typed into the record is not repeated here. Action entries add the action's due date and person. File entries add the file's name, one entry for each file added; a withdrawal shows its reason. Linked record entries add the record's type and label, as the link reads now, and what it is to this record, such as Order ORD-TEST-000042 (Reviewed, not affected). Linked nonconformance entries add Related to, Recurrence of or Recurred in, with the other record's number, and are recorded on both records. CAPA entries add the CAPA's number, and are recorded on the CAPA too. A removal shows its reason. The linking or removal of a ticket you may not open is left out, with its reason."
+        "Every change to the record and its actions, oldest first, each with who made it and when. A reason shows when one was given. Changes to the status, severity, source, decision on reported results, client told, effectiveness, CAPA decision, due date, owner or person show the value before and after. Text typed into the record is not repeated here. Action entries add the action's due date and person. File entries add the file's name, one entry for each file added; a withdrawal shows its reason. Linked record entries add the record's type and label, as the link reads now, and what it is to this record, such as Order ORD-TEST-000042 (Reviewed, not affected). Linked nonconformance entries add Related to, Recurrence of or Recurred in, with the other record's number, and are recorded on both records. Closed adds the signed closing's number (Signed closing 1). CAPA entries add the CAPA's number, and are recorded on the CAPA too. A removal shows its reason. The linking or removal of a ticket you may not open is left out, with its reason."
       ],
       "items": [
         {
@@ -478,6 +506,9 @@
     "core/modules.py",
     "desk/permissions.py",
     "accounts/roles.py",
-    "links/identifiers.py"
+    "links/identifiers.py",
+    "nonconformance/signing.py",
+    "nonconformance/migrations/0006_signed_closings.py",
+    "nonconformance/templates/nonconformance/includes/nc_closing_facts.html"
   ]
 }

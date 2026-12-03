@@ -309,7 +309,12 @@ class TestFlow:
         assert client.get(close).status_code == 403
         client.force_login(lead2)
         response = client.post(
-            close, {"expected_revision": fresh(capa).revision, "note": "Checked and effective."}
+            close,
+            {
+                **hidden_fields(client.get(close)),
+                "note": "Checked and effective.",
+                "confirm_password": PASSWORD,
+            },
         )
         assert response.status_code == 302
         assert fresh(capa).status == CapaStatus.CLOSED
@@ -454,7 +459,12 @@ class TestNonconformanceSide:
             actor=agent, nc=nc, expected_revision=fresh(nc).revision, note="One-off."
         )
         response = client.post(
-            close, {"expected_revision": fresh(nc).revision, "note": "Checked and closed."}
+            close,
+            {
+                **hidden_fields(client.get(close)),
+                "note": "Checked and closed.",
+                "confirm_password": PASSWORD,
+            },
         )
         assert response.status_code == 302 and fresh(nc).status == Status.CLOSED
 

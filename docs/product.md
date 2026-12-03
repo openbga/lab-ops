@@ -192,9 +192,9 @@ is in Verification with the decision on reported results recorded, the client no
 when results are affected, no open action, a check of effective or no corrective action
 needed, and its decision on whether a CAPA is needed (Corrective and preventive action, below),
 which must fit the CAPAs linked to it then; a record already open before that decision existed
-needs one too. The closing form shows what is being closed. A supervisor can reopen a closed record
-with a reason. It returns to Investigating without its closing or check, and its CAPA decision is
-brought in line with the CAPAs linked to it then.
+needs one too. Closing is signed (Signed closings, below). A supervisor can reopen a closed record
+with a reason. It returns to Investigating without its closing note or check, keeping its signed
+closings, and its CAPA decision is brought in line with the CAPAs linked to it then.
 
 The assignee or a supervisor can open a nonconformance from a complaint's record while the
 complaint can still change. The complaint then shows the record's number in place of a
@@ -311,10 +311,11 @@ once every action is verified or removed; moving back to Implementing clears it,
 keeps it. A CAPA that reached Effectiveness check with such an action done goes back to
 Implementing when the action is not verified, and its check is cleared: the reworked action is
 verified and the check recorded again before it closes. A supervisor who is not the owner
-closes the CAPA once the check found it effective, as a nonconformance is closed; the closing is not
-signed. A supervisor reopens a closed CAPA with a reason. It returns to Implementing without its
-closing or check. Files and links as evidence on an action, a signed verification, planning the
-effectiveness check and signing the closing are on the roadmap.
+closes the CAPA once the check found it effective, signing the closing as a nonconformance's
+closing is signed (Signed closings, below). A supervisor reopens a closed CAPA with a reason. It
+returns to Implementing without its closing note or check, keeping its signed closings. Files and
+links as evidence on an action, a signed verification and planning the effectiveness check are on
+the roadmap.
 
 A nonconformance records before it closes whether a CAPA is needed. On its page its owner or a
 supervisor records that none is needed, with the reason, which is refused while a CAPA is linked to
@@ -339,6 +340,38 @@ decision on a nonconformance's page check that nonconformance's revision. Each c
 the history with the values before and after and the reason where one is given. Lists show open, mine and overdue CAPAs and the actions of every plan, with views of the actions of open CAPAs waiting to be verified and of those with a request for more time waiting. The
 application sends no notice about CAPAs, and a CAPA holds no files. As on a nonconformance, refer to
 orders, samples and tickets by their numbers and do not enter patient names or identifiers.
+
+#### Signed closings
+
+Closing a nonconformance or a CAPA is a signature. The closing page shows exactly what the
+signature covers, under What you sign, and the supervisor who closes it writes a closing note and
+enters their password again. For a CAPA that is the CAPA (number, title, owner, what it was opened
+for, the approved plan revision, the problem, extent, risk with its reasoning, root cause and
+method), every action (its kind, text, person and due date, the extensions granted with the first
+due date, what will show it is done, its status, when and by whom it was marked done with what was
+done, and its verification; a removed action with who removed it, when and why), the effectiveness
+check, the nonconformances linked to it then with their status, the closing's number and the
+closing note. For a nonconformance it is the record (number, title, owner, source, severity, area,
+when raised, what happened, containment, root cause and similar cases), the decision on reported
+results and the client notice, its actions with how each finished, the effectiveness check, the
+CAPA decision with the CAPAs linked then, its linked records, related nonconformances, its files
+with their checksums and whether each is withdrawn, the closing's number and the closing note. Its
+linked tickets are not part of it, because who may read each ticket differs.
+
+The sign-off keeps the meaning Approved, the signer's name, username and roles as they stood, the
+time, what was signed and its checksum, as for a plan's approval. Signing is refused, before the
+password is checked, when the record changed after the page was opened or when anything the page
+shows changed without it, such as a person's name, a linked record's title or status or the
+signer's own name; the page is then drawn again as the record stands, with the closing note kept.
+A wrong password signs nothing and counts toward the failed sign-in limit, as for the other
+signatures. Typing kept across a session limit keeps the closing note, never the password. Only
+a supervisor who is not the record's owner signs a closing.
+
+The record's page lists every signed closing under Closing, newest first, with its signer, time,
+meaning and checksum and what was signed, and marks one whose stored sign-off no longer matches.
+Reopening keeps every signed closing, and the database refuses to change or delete one. A record
+closed before closings were signed says that no signature is kept for that closing. No source the
+roadmap cites asks for a signed closing; signing it is this product's choice.
 
 ### Controlled documents
 
@@ -398,7 +431,7 @@ laboratory profile, for reference (Security settings and contacts, below).
 | --- | --- |
 | Any staff role | Read and work authorized tickets. Log contact, assign tickets, manage non-person links, fill form details and save personal views. |
 | Client services or account manager | Maintain client organizations, sites, contacts and portal access. Import organization data. |
-| Supervisor | Read restricted tickets across teams, review eligible complaints, withdraw replies or files, read a ticket's audit history and who opened it, share saved views and manage team membership. Choose the owner of a nonconformance, close one they do not own, reopen one and withdraw its files. Open a CAPA and choose its owner, approve its plan with a signature, verify done actions that are not their own and that they did not mark done, grant or refuse more time asked for by someone else, close one they do not own, reopen one, and keep the CAPA lists. Manage controlled documents: add them, upload versions, send them for approval, set the day each takes effect, withdraw versions and retire documents. |
+| Supervisor | Read restricted tickets across teams, review eligible complaints, withdraw replies or files, read a ticket's audit history and who opened it, share saved views and manage team membership. Choose the owner of a nonconformance, close one they do not own with a signature, reopen one and withdraw its files. Open a CAPA and choose its owner, approve its plan with a signature, verify done actions that are not their own and that they did not mark done, grant or refuse more time asked for by someone else, close one they do not own with a signature, reopen one, and keep the CAPA lists. Manage controlled documents: add them, upload versions, send them for approval, set the day each takes effect, withdraw versions and retire documents. |
 | Administrator role | All operational roles plus laboratory settings, security and privacy contacts, the laboratory director, the Security settings page, optional modules, teams, taxonomy, forms, catalogs, external systems, business calendars, targets and scheduled jobs. |
 | Superuser | Manage identities and explicit grants through the admin console, including an optional last day for a capability given directly to an account. The staff workspace still requires a role. |
 | Can view patient information | An explicit grant to a staff account or group. It permits protected person-link actions and protected form-field actions on authorized records. |

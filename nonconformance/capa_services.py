@@ -16,8 +16,9 @@ investigation, the plan, its links to nonconformances and its status. An action'
 also mark it done and ask for more time. The owner or a supervisor verifies a done action, unless
 it is their own action or they marked it done, and a supervisor other than whoever asked grants or
 refuses more time. A supervisor approves the plan with a sign-off (core.signoffs), the password
-entered again; a supervisor who is not the owner closes the CAPA, and a supervisor reopens it with
-a reason. Supervisors keep the laboratory's risk levels and root-cause methods.
+entered again; a supervisor who is not the owner closes the CAPA with a sign-off over the CAPA as
+closed, and a supervisor reopens it with a reason, its signed closings kept (CapaClosing).
+Supervisors keep the laboratory's risk levels and root-cause methods.
 
 The plan. Actions are added while the CAPA is Open, Investigating or Implementing; each waits for
 approval ("planned") until a supervisor approves the plan, which opens them. Adding, changing or
@@ -32,9 +33,6 @@ without a new approval, and the date before it stays on the extension. A request
 when its action stops being open (done, changed or removed) lapses. The CAPA moves to
 Effectiveness check, and closes, only once every action of its plan is verified or removed.
 """
-
-import hashlib
-import json
 
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import IntegrityError, transaction
@@ -59,6 +57,7 @@ from .models import (
     CapaActionExtension,
     CapaActionKind,
     CapaActionState,
+    CapaClosing,
     CapaDecision,
     CapaEffectiveness,
     CapaLink,
@@ -71,6 +70,16 @@ from .models import (
     PlanApproval,
     Status,
 )
+from .signing import (
+    PASSWORD_CHANGED,
+    SIGNED_CHANGED,
+    day,
+    facts_digest,
+    held_signer,
+    hold_people,
+    moment,
+    person,
+)
 
 MODULE = "nonconformance"
 SIGNED_RECORD = "nonconformance.capa"
@@ -82,9 +91,6 @@ FROM_NC = "The owner of this nonconformance or a supervisor opens a CAPA from it
 APPROVER = "A supervisor approves a CAPA's plan."
 CLOSER = "A supervisor closes a CAPA."
 SETTINGS_KEEPER = "Supervisors keep the CAPA lists."
-PASSWORD_CHANGED = (
-    "Your password changed while this page was open. Enter your password again to sign."
-)
 PLAN_WAITING = "The plan is waiting for approval. Return it for changes first."
 PLAN_FROZEN = "Move it back to Implementing to change the plan."
 FINISHER = "Its own person, the CAPA's owner or a supervisor marks it done."
@@ -601,21 +607,154 @@ def record_effectiveness(*, actor, capa, expected_revision, result, note):
     return capa
 
 
+def closing_facts(capa):
+    """What closing `capa` signs, besides the closing note: the CAPA and its investigation, the
+    approved revision of its plan, every action with what was done and its verification (a
+    removed one with the reason), its granted extensions, the effectiveness check, the
+    nonconformances linked now and the closing's number. `capa` as read under its lock (close) or
+    in the closing page's reading. The CAPA and the people it names are read again here, never
+    from a relation an earlier reading cached, so a name read after signing.hold_people is the
+    name as held."""
+    capa = Capa.objects.select_related("owner", "effectiveness_checked_by").get(pk=capa.pk)
+    granted = {}
+    for extension in CapaActionExtension.objects.filter(
+        action__capa=capa, state=ExtensionState.GRANTED
+    ).order_by("asked_at", "pk"):
+        times, first = granted.get(extension.action_id, (0, None))
+        granted[extension.action_id] = (times + 1, first or extension.due_on_before)
+    actions = []
+    for action in capa.actions.select_related(
+        "owner", "finished_by", "verified_by", "removed_by"
+    ).order_by("due_on", "pk"):
+        times, first = granted.get(action.pk, (0, None))
+        item = {
+            "id": action.pk,
+            "kind": action.get_kind_display(),
+            "description": action.description,
+            "person": person(action.owner),
+            "due_on": day(action.due_on),
+            "extended": {"times": times, "first_due_on": day(first)} if times else None,
+            "done_when": action.done_when,
+            "state": action.get_state_display(),
+            "done": None,
+            "verified": None,
+            "removed": None,
+        }
+        if action.state == CapaActionState.REMOVED:
+            item["removed"] = {
+                "by": person(action.removed_by),
+                "at": moment(action.removed_at),
+                "reason": action.removal_reason,
+            }
+        elif action.finished_at:
+            item["done"] = {
+                "by": person(action.finished_by),
+                "at": moment(action.finished_at),
+                "note": action.finish_note,
+            }
+            if action.verified_at:
+                item["verified"] = {
+                    "by": person(action.verified_by),
+                    "at": moment(action.verified_at),
+                    "note": action.verification_note,
+                }
+        actions.append(item)
+    links = (
+        CapaLink.objects.filter(capa=capa, removed_at__isnull=True)
+        .select_related("nonconformance")
+        .order_by("added_at", "pk")
+    )
+    return {
+        "capa": {
+            "id": capa.pk,
+            "number": capa.number,
+            "title": capa.title,
+            "problem": capa.problem,
+            "origin": capa.get_origin_display(),
+            "owner": person(capa.owner),
+            "raised_at": moment(capa.raised_at),
+            "extent": capa.extent,
+            "risk_level": capa.risk_level,
+            "risk_reasoning": capa.risk_reasoning,
+            "root_cause": capa.root_cause,
+            "root_cause_method": capa.root_cause_method,
+            "approved_revision": capa.approved_revision,
+        },
+        "actions": actions,
+        "effectiveness": {
+            "result": capa.get_effectiveness_display() if capa.effectiveness else "",
+            "note": capa.effectiveness_note,
+            "by": person(capa.effectiveness_checked_by),
+            "at": moment(capa.effectiveness_checked_at),
+        },
+        "nonconformances": [
+            {
+                "id": link.nonconformance_id,
+                "number": link.nonconformance.number,
+                "title": link.nonconformance.title,
+                "status": link.nonconformance.get_status_display(),
+            }
+            for link in links
+        ],
+        "closing": {"number": CapaClosing.objects.filter(capa=capa).count() + 1},
+    }
+
+
 @acting_change
-def close(*, actor, capa, expected_revision, note):
-    """Close the CAPA: a supervisor who is not its owner, in Effectiveness check with every action
-    verified or removed, an approved plan and a check that found it effective."""
-    capa, actor = _lock(actor, capa, expected_revision)
-    if not is_supervisor(actor):
+def close(
+    *, actor, capa, expected_revision, note, password_hash=None, shown_digest=None, request_ref=""
+):
+    """Close the CAPA, signed by `actor`: a supervisor who is not its owner, in Effectiveness check
+    with every action verified or removed, an approved plan and a check that found it effective.
+    The closing is a sign-off (meaning Approved) of closing_facts and the closing note, kept as a
+    CapaClosing. The caller checked the password entered at signing; `password_hash` is the stored
+    hash that check accepted, and the account as held must still have it. `shown_digest` is
+    signing.facts_digest of the facts the page showed: the closing is refused when what it would
+    sign differs."""
+    capa, signer = _lock(actor, capa, expected_revision)
+    if not is_supervisor(signer):
         raise PermissionDenied(CLOSER)
-    if refusal := close_refusal(actor, capa, unfinished_count(capa), unverified_count(capa)):
+    if password_hash is not None and signer.password != password_hash:
+        raise ValidationError({"confirm_password": PASSWORD_CHANGED})
+    if refusal := close_refusal(signer, capa, unfinished_count(capa), unverified_count(capa)):
         raise ValidationError(refusal)
+    note = _text(note, "note", "A closing note")
+    # Every change to an action, an extension or a link locks the CAPA first, so what is read here
+    # is what is signed. The nonconformances linked to it are locked too, after the CAPA as every
+    # change touching both locks them, so none changes (or closes, signing this CAPA's status)
+    # while this closing reads and signs it.
+    nc_services.lock_linked_nonconformances(capa)
+    # The people it names and the signer are held too, and both read again under that hold, so a
+    # name signed is the person's name until this commits.
+    hold_people(closing_facts(capa), signer)
+    signer = held_signer(signer)
+    if password_hash is not None and signer.password != password_hash:
+        raise ValidationError({"confirm_password": PASSWORD_CHANGED})
+    facts = closing_facts(capa)
+    if shown_digest is not None and facts_digest(facts, signer) != shown_digest:
+        raise ValidationError(SIGNED_CHANGED)
+    number = facts["closing"]["number"]
+    sign_off = signoffs.sign(
+        signer=signer,
+        meaning=SignOffMeaning.APPROVED,
+        record_type=SIGNED_RECORD,
+        record_id=capa.pk,
+        facts={**facts, "closing": {"number": number, "note": note}},
+        request_ref=request_ref,
+    )
+    CapaClosing.objects.create(capa=capa, number=number, sign_off_id=sign_off.pk)
     before = snapshot(capa)
     capa.status = CapaStatus.CLOSED
-    capa.closed_at, capa.closed_by = timezone.now(), actor
-    capa.closure_note = _text(note, "note", "A closing note")
+    capa.closed_at, capa.closed_by = sign_off.signed_at, signer
+    capa.closure_note = note
     _save(capa)
-    _audit(actor, "capa.closed", capa, before)
+    record_event(
+        actor=signer,
+        action="capa.closed",
+        obj=capa,
+        before=before,
+        after={**snapshot(capa), **nc_services.sign_off_payload(sign_off, number)},
+    )
     return capa
 
 
@@ -623,7 +762,8 @@ def close(*, actor, capa, expected_revision, note):
 def reopen(*, actor, capa, expected_revision, reason):
     """Reopen a closed CAPA with a reason (a supervisor). It returns to Implementing, or to
     Investigating when its plan was never approved; its closing and effectiveness check are
-    cleared from the record and kept in its history."""
+    cleared from the record and kept in its history, and its signed closings stay
+    (CapaClosing)."""
     capa, actor = _lock(actor, capa, expected_revision)
     if not is_supervisor(actor):
         raise PermissionDenied("A supervisor reopens a CAPA.")
@@ -1027,8 +1167,7 @@ def return_plan(*, actor, capa, expected_revision, reason):
     return capa
 
 
-def _person(account):
-    return {"id": account.pk, "name": signoffs.name_of(account)}
+_person = person
 
 
 def signed_facts(capa, actions, revision):
@@ -1100,21 +1239,6 @@ def plan_actions(capa):
             action.signed_description = signed[action.pk].get("description", "")
             shown.append(action)
     return shown
-
-
-def facts_digest(facts, signer):
-    """A checksum of what an approval would sign, so the page that showed it can be compared with
-    what the service would sign: the facts and the signer's id and name (a person's name can
-    change without the CAPA)."""
-    shown = {"facts": facts, "signer": {"id": signer.pk, "name": signoffs.name_of(signer)}}
-    content = json.dumps(shown, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
-    return hashlib.sha256(content.encode()).hexdigest()
-
-
-SIGNED_CHANGED = (
-    "What you would sign changed after this page was opened, such as the name of an action's "
-    "person or your own. Read it again before you sign."
-)
 
 
 @acting_change

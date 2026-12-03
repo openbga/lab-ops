@@ -17,12 +17,12 @@
     {
       "title": "Close it again later",
       "steps": [
-        "Work it back to Verification and record a new effectiveness check. A supervisor who is not the owner then closes it."
+        "Work it back to Verification and record a new effectiveness check. A supervisor who is not the owner then closes it, signing a new closing."
       ]
     }
   ],
   "good_to_know": [
-    "It returns to Investigating. Its closing and effectiveness check stay in the history.",
+    "It returns to Investigating. Its signed closing stays on the record, and its effectiveness check in the history.",
     "The closing note and the effectiveness check are cleared from the record, so a new check is needed before it can close again.",
     "Its actions, investigation, impact, owner and linked tickets stay as they were.",
     "Its CAPA decision is brought in line with the CAPAs linked to it now, which may have changed while it was closed.",
@@ -39,12 +39,16 @@
       "title": "Fields and actions",
       "items": [
         {
+          "label": "Form note",
+          "description": "The form says: It returns to Investigating. Its signed closing stays on the record, and its effectiveness check in the history."
+        },
+        {
           "label": "Reason",
           "description": "Required, up to 4,000 characters. Kept with the change in the record's history."
         },
         {
           "label": "Reopen nonconformance",
-          "description": "Sets the status to Investigating, clears when and by whom it was closed, the closing note and the effectiveness check, and confirms Nonconformance reopened. The history records Reopened with your reason. Its CAPA decision is then brought in line with the CAPAs linked to it now: with a CAPA linked it becomes CAPA needed (the history records CAPA decision recorded); CAPA needed with no CAPA linked any more is cleared, to be recorded again before closing (CAPA decision cleared); otherwise it stays as it was."
+          "description": "Sets the status to Investigating, clears when and by whom it was closed, the closing note and the effectiveness check, and confirms Nonconformance reopened. Its signed closings stay under Closing on the record, the latest now marked reopened afterwards; the database refuses to change or delete one. The history records Reopened with your reason. Its CAPA decision is then brought in line with the CAPAs linked to it now: with a CAPA linked it becomes CAPA needed (the history records CAPA decision recorded); CAPA needed with no CAPA linked any more is cleared, to be recorded again before closing (CAPA decision cleared); otherwise it stays as it was."
         },
         {
           "label": "Cancel",
@@ -74,6 +78,7 @@
     "nonconformance/templates/nonconformance/action_form.html",
     "accounts/kept.py",
     "templates/includes/kept_notice.html",
-    "nonconformance/capa_services.py"
+    "nonconformance/capa_services.py",
+    "nonconformance/migrations/0006_signed_closings.py"
   ]
 }

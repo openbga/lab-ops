@@ -50,7 +50,7 @@ from desk.permissions import is_supervisor
 from desk.selectors import staff_requests
 from links.identifiers import url_on_system_host
 
-from . import capa_selectors, selectors, services
+from . import capa_selectors, selectors, services, signing
 from .forms import (
     NO_PATIENT_DATA,
     NO_PATIENT_FILES,
@@ -94,6 +94,7 @@ from .models import (
     LinkRole,
     Nonconformance,
     NonconformanceCapaDecision,
+    NonconformanceClosing,
     RecordFile,
     Severity,
     Source,
@@ -371,6 +372,119 @@ def _render_form(request, nc, form, title, submit_label, destructive, notes, tem
         },
     )
     add_never_cache_headers(response)  # a refused page shows what was typed again
+    return response
+
+
+class Closing:
+    """One reading of a record for its closing page (_closing_response): the record, what closing
+    it would sign (facts) and its checksum with the signer as the page names them (digest), why it
+    cannot close now for this reader (unavailable, "" when it can), whether the reader is a
+    supervisor (allowed) and the record's page (url)."""
+
+    def __init__(self, *, record, facts, signer, unavailable, allowed, url):
+        self.record, self.facts, self.signer = record, facts, signer
+        self.digest = signing.facts_digest(facts, signer)
+        self.unavailable, self.allowed, self.url = unavailable, allowed, url
+
+
+def _closing_response(
+    request, read, *, form_class, close, stale, refusal, success, keep, template, context
+):
+    """The closing page of a CAPA or a nonconformance, from a page that shows exactly what the
+    closing signs (`read`: a Closing from one reading). The form carries the record's revision and
+    the checksum of what it shows; `close(record, data, password_hash, request_ref)` closes the
+    record as that reading drew it, and the service refuses a signing of anything else. A signing
+    posted from an earlier reading, of a record that can no longer close, or of what no longer
+    matches what the page would show now, is refused before its password is checked, and the page
+    is drawn again from a new reading with the closing note kept, so signing again signs what the
+    page then shows.
+
+    A reader who is not a supervisor gets 403, except for a form posted from an earlier reading or
+    given back by a session limit (`keep`): it is drawn with the stale message (or, for a copy of
+    this revision, why they may not sign) and nothing to sign, so the note can be copied. Any
+    revision posted other than this reading's is refused as stale before the password is
+    checked. A record that cannot close now sends a page opened with GET back to
+    the record with the reason, unless a kept copy is given back: it is drawn with the reason and
+    nothing to sign (or, typed against an earlier revision of a record that can close, with that
+    revision, so its signing is refused as changed since with the note kept). `context(state)`
+    adds the template's own values."""
+    user = request.user
+    posting = request.method == "POST"
+    state = read()
+    taken = _take(request, keep)
+    earlier = _posted_earlier(request, state.record.revision) or _typed_earlier(
+        taken, state.record.revision
+    )
+    # Any revision posted other than this reading's (an earlier one, none, or one a kept copy
+    # could not tell) is refused before the password is checked.
+    other_revision = posting and (
+        whole_number(request.POST.get("expected_revision")) != state.record.revision
+    )
+    initial = {**_revision(state.record), "shown_digest": state.digest}
+    form = form_class(request.POST if posting else None, request=request, initial=initial)
+    unavailable, refused = state.unavailable, ""
+    if not state.allowed:
+        if not earlier and taken is None:
+            raise PermissionDenied(refusal)
+        # Their own typing, given back or posted, is drawn so it can be copied: nothing to sign.
+        refused = stale if earlier else refusal
+        unavailable = unavailable or refused
+    elif unavailable and not posting and not earlier and taken is None:
+        messages.info(request, unavailable)
+        raise _NotDrawn(redirect(state.url))
+    elif posting and (other_revision or unavailable):
+        refused = stale if other_revision else unavailable
+    elif posting and request.POST.get("shown_digest", "") != state.digest:
+        refused = signing.SIGNED_CHANGED
+    elif posting and form.check_password():
+        try:
+            close(
+                state.record,
+                form.cleaned_data,
+                form.checked_hash,
+                getattr(request, "request_id", "") or "",
+            )
+        except ValidationError as exc:
+            changed = {stale, signing.SIGNED_CHANGED}
+            if changed & set(exc.messages):
+                refused = next(message for message in exc.messages if message in changed)
+                state = read()
+                unavailable = state.unavailable
+            else:
+                _errors(form, exc)
+        except PermissionDenied as exc:
+            if not _still_staff(user):
+                raise
+            # No longer theirs to sign (a role taken away meanwhile): no signing is offered.
+            refused = unavailable = str(exc)
+        except ModuleOff:
+            raise
+        else:
+            messages.success(request, success)
+            return redirect(state.url)
+    if refused and posting:
+        # Drawn again from the latest reading, with the note typed: what is signed next is what
+        # the page now shows.
+        initial = {**_revision(state.record), "shown_digest": state.digest}
+        form = form_class(
+            request=request, initial={**initial, "note": request.POST.get("note", "")}
+        )
+    contents = kept.prepare(request, form, keep, taken=taken) if keep else None
+    response = render(
+        request,
+        template,
+        {
+            "form": form,
+            "kept": contents,
+            "refused": refused,
+            "unavailable": unavailable,
+            "facts": state.facts,
+            "signer": state.signer,
+            "cancel_url": state.url,
+            **context(state),
+        },
+    )
+    add_never_cache_headers(response)
     return response
 
 
@@ -671,6 +785,8 @@ def _history(user, nc, actions):
             detail = _relation_detail(nc, after or before, numbers)
         if event.action in CAPA_EVENTS:
             detail = capa_numbers.get((after or before).get("capa_id"), "")
+        if event.action == "nonconformance.closed" and type(after.get("closing")) is int:
+            detail = f"Signed closing {after['closing']}"
         if event.object_type == "nonconformance.correctiveaction":
             values = after or before
             person = people.get(values.get("assignee"), "")
@@ -731,6 +847,12 @@ def _detail_page(request, pk):
         else None
     )
     capa_links = list(capa_selectors.capas_of(nc))
+    closings = signing.closings(
+        NonconformanceClosing.objects.filter(nonconformance=nc),
+        services.SIGNED_RECORD,
+        nc.pk,
+        "nonconformance",
+    )
     decision = NonconformanceCapaDecision.objects.filter(nonconformance=nc).first()
     capa_decision = decision.decision if decision is not None else ""
     close_refusal = (
@@ -801,6 +923,7 @@ def _detail_page(request, pk):
             ),
             "opened_from": opened_from,
             "capa_links": capa_links,
+            "closings": closings,
             "capa_decision": decision if capa_decision else None,
             "can_work": work,
             "is_supervisor": supervisor,
@@ -1158,34 +1281,64 @@ def nonconformance_effectiveness(request, pk):
     )
 
 
+def _closing_reading(user, pk):
+    """The record and what closing it would sign, from one reading (inside the page's own on
+    GET): its actions counted in the same statement."""
+    from accounts.models import User
+
+    with one_reading():
+        nc = _record_or_404(user, pk, with_action_counts=True)
+        decision = NonconformanceCapaDecision.objects.filter(nonconformance=nc).first()
+        facts = services.closing_facts(nc)
+        signer = User.objects.get(pk=user.pk)
+        unavailable = services.close_refusal(
+            user, nc, nc.open_action_count, decision.decision if decision is not None else ""
+        )
+    return Closing(
+        record=nc,
+        facts=facts,
+        signer=signer,
+        unavailable=unavailable,
+        allowed=is_supervisor(user),
+        url=_record_url(nc),
+    )
+
+
 @login_required
 @_drawn_in_reading
 def nonconformance_close(request, pk):
+    """Close the record and sign the closing (a supervisor who is not its owner): the page shows
+    exactly what is signed (services.closing_facts) and _closing_response handles the signing."""
     user = request.user
-    # What the supervisor closes is shown on the form, from the reading whose revision it posts:
-    # the record and its action counts in one statement.
-    nc = _record_or_404(user, pk, with_action_counts=True)
-    form = CloseForm(request.POST or None, initial=_revision(nc))
-    open_actions = nc.open_action_count
-    decision = NonconformanceCapaDecision.objects.filter(nonconformance=nc).first()
-    capa_decision = decision.decision if decision is not None else ""
+    title = "Close nonconformance"
 
-    def apply(data):
-        services.close(actor=user, nc=nc, **data)
+    def close(nc, data, password_hash, request_ref):
+        services.close(
+            actor=user,
+            nc=nc,
+            expected_revision=data["expected_revision"],
+            note=data["note"],
+            password_hash=password_hash,
+            shown_digest=data["shown_digest"],
+            request_ref=request_ref,
+        )
 
-    return _form_response(
+    return _closing_response(
         request,
-        nc,
-        form,
-        title="Close nonconformance",
-        submit_label="Close nonconformance",
-        apply=apply,
-        allowed=is_supervisor(user),
+        lambda: _closing_reading(user, pk),
+        form_class=CloseForm,
+        close=close,
+        stale=services.STALE,
         refusal="A supervisor closes a nonconformance.",
-        success="Nonconformance closed.",
-        keep=_key(nc.pk, "close"),
-        extra={"closing": True, "capa_decision": decision if capa_decision else None},
-        unavailable=services.close_refusal(user, nc, open_actions, capa_decision),
+        success="Nonconformance closed and signed.",
+        keep=_key(pk, "close"),
+        template="nonconformance/nc_close.html",
+        context=lambda state: {
+            "page_title": title,
+            "nc": state.record,
+            "submit_label": "Sign and close",
+            "crumbs": _crumbs(state.record, title),
+        },
     )
 
 
@@ -1211,7 +1364,8 @@ def nonconformance_reopen(request, pk):
         success="Nonconformance reopened.",
         keep=_key(nc.pk, "reopen"),
         notes=(
-            "It returns to Investigating. Its closing and effectiveness check stay in the history.",
+            "It returns to Investigating. Its signed closing stays on the record, and its "
+            "effectiveness check in the history.",
         ),
         unavailable=services.reopen_refusal(user, nc),
     )

@@ -997,6 +997,63 @@ class PlanApproval(models.Model):
         return f"Revision {self.number} of {self.capa_id}"
 
 
+# ------------------------------------------------------------------------------ signed closings
+#
+# Closing a CAPA or a nonconformance is a sign-off (core.models.SignOff, meaning Approved) by the
+# supervisor who closes it, over what its closing page showed: the record as closed, with its
+# actions, their verification and its effectiveness check (capa_services.closing_facts,
+# services.closing_facts) and the closing note. Each closing is kept; reopening clears the
+# record's closing columns and keeps its closings here.
+
+
+class CapaClosing(models.Model):
+    """One signed closing of a CAPA: its number (1, 2, ... for each time it closed) and the
+    sign-off that closed it (core.models.SignOff, by id). Never changed or deleted (migration
+    0006); a CAPA reopened later keeps it."""
+
+    capa = models.ForeignKey(Capa, on_delete=models.PROTECT, related_name="closings")
+    number = models.PositiveIntegerField()
+    sign_off_id = models.BigIntegerField(unique=True)
+
+    class Meta:
+        ordering = ["number"]
+        default_permissions = ()
+        verbose_name = "signed CAPA closing"
+        constraints = [
+            models.UniqueConstraint(fields=["capa", "number"], name="capa_closing_once"),
+            models.CheckConstraint(condition=Q(number__gte=1), name="capa_closing_number"),
+        ]
+
+    def __str__(self):
+        return f"Closing {self.number} of {self.capa_id}"
+
+
+class NonconformanceClosing(models.Model):
+    """One signed closing of a nonconformance, as CapaClosing is of a CAPA."""
+
+    nonconformance = models.ForeignKey(
+        Nonconformance, on_delete=models.PROTECT, related_name="closings"
+    )
+    number = models.PositiveIntegerField()
+    sign_off_id = models.BigIntegerField(unique=True)
+
+    class Meta:
+        ordering = ["number"]
+        default_permissions = ()
+        verbose_name = "signed nonconformance closing"
+        constraints = [
+            models.UniqueConstraint(
+                fields=["nonconformance", "number"], name="nonconformance_closing_once"
+            ),
+            models.CheckConstraint(
+                condition=Q(number__gte=1), name="nonconformance_closing_number"
+            ),
+        ]
+
+    def __str__(self):
+        return f"Closing {self.number} of {self.nonconformance_id}"
+
+
 class CapaSettings(models.Model):
     """The laboratory's own lists for CAPAs, kept by supervisors: its risk levels, lowest first,
     and its root-cause methods. The product ships neither (roadmap open decision 4). One row

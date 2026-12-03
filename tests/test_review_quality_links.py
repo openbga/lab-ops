@@ -27,6 +27,7 @@ from nonconformance.models import (
     Relation,
     Status,
 )
+from nonconformance.tests.conftest import PASSWORD
 from nonconformance.tests.conftest import admin as admin
 from nonconformance.tests.conftest import agent as agent
 from nonconformance.tests.conftest import clinic as clinic
@@ -383,6 +384,9 @@ def quality_post_drawn(client, address, values):
     assert response.status_code == 200
     revision = drawn_revision(response)
     assert revision is not None
+    if address.endswith("/close/"):
+        # Closing is a signature: the form carries the checksum of what the page shows.
+        values = {"shown_digest": response.context["form"]["shown_digest"].value(), **values}
     saved = client.post(address, {**values, "expected_revision": revision})
     assert saved.status_code == 302, saved.context["form"].errors if saved.context else saved
     return saved
@@ -397,7 +401,11 @@ def prepare_quality_intervention(transition, nc, owner):
 
 def intervene_on_quality_record(transition, nc, new_owner, system, operator, removable):
     if transition in ("closed", "reopened"):
-        quality_post_drawn(operator, nc_url("close", nc.pk), {"note": "Review complete."})
+        quality_post_drawn(
+            operator,
+            nc_url("close", nc.pk),
+            {"note": "Review complete.", "confirm_password": PASSWORD},
+        )
         if transition == "reopened":
             quality_post_drawn(operator, nc_url("reopen", nc.pk), {"reason": "Another receipt."})
     elif transition == "transferred":

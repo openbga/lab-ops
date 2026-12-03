@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% load ui nonconformance %}
+{% comment %}
+Close a nonconformance and sign the closing (nonconformance.views.nonconformance_close), for a
+supervisor who is not its owner: a form in the shared form dialog, a full page without script. It
+shows exactly what the signature covers (services.closing_facts, drawn by
+includes/nc_closing_facts.html) with the closing note typed here; the record's linked tickets are
+not part of it. A change to the record after the page was drawn, or to anything it shows, refuses
+the signing before the password is checked, and the page is drawn again as the record stands, the
+closing note kept. Signing asks for the password every time.
+Context: page_title, form (forms.CloseForm), nc, facts, signer (the signed-in account),
+unavailable (why the record cannot close now: no signing is offered), refused (why a signing was
+not accepted before its password was checked), kept (what a session limit kept of the form: the
+closing note), submit_label, cancel_url, crumbs.
+{% endcomment %}
+{% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
+{% block content %}
+{% form_page form=form cancel_url=cancel_url submit_label=submit_label no_submit=unavailable kept=kept %}
+  {% if refused %}{% notice tone="warning" label="Not signed" %}{{ refused }}{% if not unavailable %} The page now shows the nonconformance as it stands: read it again before you sign.{% endif %}{% endnotice %}
+  {% elif unavailable %}{% notice tone="warning" label="Cannot close now" %}{{ unavailable }}{% endnotice %}{% endif %}
+  <fieldset class="vr-form-section">
+    <legend>What you sign</legend>
+    {% include "nonconformance/includes/nc_closing_facts.html" with facts=facts level=2 %}
+    <p class="vr-form-note">Its linked tickets are not part of the signature: who may read each ticket differs.</p>
+  </fieldset>
+  <fieldset class="vr-form-section">
+    <legend>Closing</legend>
+    {{ form.note.as_field_group }}
+    {% if not unavailable %}<p class="vr-form-note">By entering your password you sign the closing of <span class="vr-break-anywhere">{{ nc.number }}</span>, as it is shown above with your closing note, as <strong>approved</strong> by you, <span class="vr-break-anywhere">{{ signer.get_full_name|default:signer.username }}</span>. The record keeps your name, username and roles as they are now, the time and a checksum of what you signed. The nonconformance closes. A closing cannot be changed or taken back; if the record is reopened, this closing stays on it.</p>
+    {{ form.password.as_field_group }}{% endif %}
+  </fieldset>
+  {% for field in form.hidden_fields %}{{ field }}{% endfor %}
+{% endform_page %}
+{% endblock %}

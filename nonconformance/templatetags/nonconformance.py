@@ -103,3 +103,18 @@ def capa_state_label(state):
     from nonconformance.models import CapaActionState
 
     return dict(CapaActionState.choices).get(state, state)
+
+
+@register.filter
+def signed_moment(value):
+    """A time a signature records (ISO 8601, nonconformance.signing.moment) as a datetime, for the
+    date filter to show in the laboratory's time zone; None when it is not one."""
+    from datetime import datetime
+
+    if not isinstance(value, str) or not value:
+        return None
+    try:
+        parsed = datetime.fromisoformat(value)
+    except ValueError:
+        return None
+    return parsed if parsed.tzinfo is not None else None

@@ -4,14 +4,15 @@
     "nonconformance:close"
   ],
   "title": "Close nonconformance",
-  "purpose": "Close a nonconformance once it is in Verification with its impact decided, its actions finished, an effectiveness check that allows closing and its CAPA decision recorded.",
-  "summary": "Close a nonconformance once its work is done and checked. Only a supervisor who is not the record's owner can close it.",
+  "purpose": "Close a nonconformance once it is in Verification with its impact decided, its actions finished, an effectiveness check that allows closing and its CAPA decision recorded, signing the closing with your password.",
+  "summary": "Read what you sign, then close the record by signing with your password. Only a supervisor who is not the record's owner can close it, once its work is done and checked.",
   "tasks": [
     {
       "title": "Close the record",
       "steps": [
         "On the record select [[Close nonconformance]].",
-        "Explain why it can close in [[Closing note]] and select [[Close nonconformance]]."
+        "Read [[What you sign]]: the record, the decision on reported results, its actions, the check, the CAPA decision, linked records and files.",
+        "Explain why it can close in [[Closing note]], enter [[Your password]] and select [[Sign and close]]."
       ]
     },
     {
@@ -23,43 +24,98 @@
   ],
   "good_to_know": [
     "Closing needs Verification, the decision on reported results, no open actions, an Effective or No corrective action needed check and the CAPA decision.",
-    "If reported results are affected, whether the client was told must be recorded first.",
     "The owner cannot close their own record, even as a supervisor. Another supervisor closes it.",
-    "The form shows what you close: the decision on reported results, what was reviewed and the conclusion, whether the client was told, the actions, the check and the CAPA decision.",
-    "A closed record does not change, except that a supervisor can withdraw a file, and an open nonconformance or an open CAPA can link it or remove that link. A supervisor can reopen it."
+    "A signed closing cannot be changed or taken back. If the record is reopened, the closing stays on its page.",
+    "If what you would sign changed after this page opened, nothing is signed and the page shows the record as it now stands. Read it again before you sign.",
+    "Linked tickets are not part of what you sign: who may read each ticket differs. A wrong password counts toward the failed sign-in limit."
   ],
   "sections": [
     {
       "title": "Access",
       "paragraphs": [
-        "Only a supervisor (the admin role included) may open this form; anyone else is refused. It opens from Close nonconformance at the top of the record, as a dialog or a full page, only when the record can close; otherwise opening it returns to the record with the reason (see Conditions). The one exception is typing kept across a time-limit sign-out, described under Conditions. While the optional nonconformance module is off it answers Not found."
+        "Only a supervisor (the admin role included) may open this form; anyone else is refused. It opens from Close nonconformance at the top of the record, as a dialog or a full page, only when the record can close; otherwise opening it returns to the record with the reason (see Conditions). The one exception is typing kept across a time-limit sign-out, described under Rules. Your role and these conditions are checked again when you sign. While the optional nonconformance module is off it answers Not found."
       ]
     },
     {
-      "title": "Fields and actions",
+      "title": "What you sign",
+      "paragraphs": [
+        "Everything listed here is what the signature covers, as the record stands when the page is drawn, together with the closing note you type. The same facts are kept with the closing and shown later under What was signed on the record's page. The page ends with: Its linked tickets are not part of the signature: who may read each ticket differs."
+      ],
       "items": [
         {
-          "label": "Decision on reported results, What was reviewed and the conclusion, Client told, Actions, Effectiveness check, CAPA decision",
-          "description": "Shown after the note You close the record as it stands below, as the record stood when this form was opened: the decision and the text on what was reviewed, or Not recorded; whether the client was told, with the date, how and by whom when told; how many actions are done, cancelled and open; the effectiveness result with who recorded it; and the CAPA decision, CAPA needed or No CAPA needed, or Not recorded. The records listed under Linked records on the record are not repeated here."
+          "label": "Nonconformance",
+          "description": "The record's number and title."
         },
+        {
+          "label": "Signed closing",
+          "description": "The number this closing gets: 1 for the first time the record closes, then one more each time it closes again after a reopening."
+        },
+        {
+          "label": "Owner, Source, Severity, Area or section, Raised",
+          "description": "The record's owner (Nobody when none), source, severity, area (or Not recorded) and when it was raised."
+        },
+        {
+          "label": "What happened, Containment, Root cause, Similar cases",
+          "description": "The description and the investigation as recorded, each or Not recorded."
+        },
+        {
+          "label": "Reported results",
+          "description": "The Decision on reported results with when and by whom it was recorded, What was reviewed and the conclusion, the Client notice and, when the client was told, Told with the date, how and by whom. Not recorded where nothing is."
+        },
+        {
+          "label": "Actions",
+          "description": "Every action, with their count: its text, person, due date and status, and for a finished one when and by whom it was done or cancelled, with the note given. With none, No actions."
+        },
+        {
+          "label": "Effectiveness check",
+          "description": "The result, when and by whom it was recorded, and What was checked."
+        },
+        {
+          "label": "CAPA",
+          "description": "The CAPA decision with when and by whom it was recorded, Why no CAPA is needed when none is, and Linked CAPAs: the CAPAs linked now, each with its number, title and status, or None."
+        },
+        {
+          "label": "Linked records",
+          "description": "The records in other systems linked now, with their count: each one's label, its identifier when it differs, its type, its system and what it is to this record (for example reviewed, not affected). With none, None."
+        },
+        {
+          "label": "Related nonconformances",
+          "description": "The other nonconformances linked now, with their count: each one's number, title and how it is related (Related, This is a recurrence of it, It is a recurrence of this one). With none, None."
+        },
+        {
+          "label": "Files",
+          "description": "Every file added to the record, with their count: its description, name, size (rounded, then in bytes) and SHA-256 checksum, a withdrawn file struck through and marked withdrawn. With none, None."
+        }
+      ]
+    },
+    {
+      "title": "Closing and sign-off",
+      "paragraphs": [
+        "The form says: By entering your password you sign the closing of NC-000012, as it is shown above with your closing note, as approved by you, with your name. The record keeps your name, username and roles as they are now, the time and a checksum of what you signed. The nonconformance closes. A closing cannot be changed or taken back; if the record is reopened, this closing stays on it. The form also carries a checksum of exactly what the page shows: what you sign and your id and name as the page names you. A signing is accepted only when that is still what the page would show and what the service would sign."
+      ],
+      "items": [
         {
           "label": "Closing note",
-          "description": "Required, up to 4,000 characters. Why the record can close. Shown in the record's Closing section."
+          "description": "Required, up to 4,000 characters. Why the record can close. It is part of what you sign, and is shown in the record's Closing section."
         },
         {
-          "label": "Close nonconformance",
-          "description": "Closes the record, records you and the time, and confirms Nonconformance closed. The history records Closed with the status before and after."
+          "label": "Your password",
+          "description": "Your own password, entered at each signing (Enter your password to sign this closing. when left empty). It is checked only once the rest of the form is accepted. A password not accepted shows Incorrect password., signs nothing, and is written to your sign-in history as a failed re-authentication, where it counts toward the failed sign-in limit. After too many attempts: Too many attempts to enter your password. Wait a minute, then try again. An account without a password cannot sign and is asked to set one on Change password first. The second factor is not asked, and signing does not count as confirming it is you for other changes."
+        },
+        {
+          "label": "Sign and close",
+          "description": "Reads the record and your account again and, when what it would sign and your name are exactly what the page showed, closes the record in one step: a sign-off with the meaning Approved, your name, username and roles as they stand when you sign, the time by the application's clock, what you sign as listed above with the closing note and a SHA-256 checksum of all of it; the closing is kept on the record with its number; the record is Closed, with you as the closer and the time of the signature. It confirms Nonconformance closed and signed. and returns to the record, where the closing is listed under Closing. The history records Closed with the status before and after and Signed closing 1. The database refuses to change or delete a sign-off or a signed closing."
         },
         {
           "label": "Cancel",
-          "description": "Returns to the record without changing anything."
+          "description": "Returns to the record without signing."
         }
       ]
     },
     {
       "title": "Conditions",
       "paragraphs": [
-        "Every condition is checked again when you save, in this order. The first one not met is the reason shown."
+        "Every condition is checked again when you sign, in this order. The first one not met is the reason shown."
       ],
       "items": [
         {
@@ -105,14 +161,35 @@
         {
           "label": "It records that no CAPA is needed, but a CAPA is linked: remove that link first.",
           "description": "The decision is No CAPA needed, but a CAPA is linked to the record now. The link is removed on the CAPA's page, with a reason, by someone who works both that CAPA and this record."
+        }
+      ]
+    },
+    {
+      "title": "Rules",
+      "items": [
+        {
+          "label": "Not signed",
+          "description": "A warning at the top of the form when a signing was refused because the record or what you would sign changed, or because the record cannot close now, with the reason. Nothing is signed. The page is drawn again from the record as it now stands, with your closing note kept, and when the record can still close the notice adds The page now shows the nonconformance as it stands: read it again before you sign. Entering your password and selecting Sign and close again then signs what the page shows. When the record can no longer close, the form has no password field and no Sign and close."
         },
         {
           "label": "Stale form",
-          "description": "This nonconformance changed after you opened it. Reload it and review the latest details. Your note is kept on the form."
+          "description": "If the record changed after the page was drawn (an action, a linked record, a related nonconformance, a file or its CAPA decision included), signing is refused under Not signed with This nonconformance changed after you opened it. Reload it and review the latest details. A change saved before you select Sign and close is refused before your password is checked, so no attempt is counted; one saved while your password is being checked is refused after the check, the same way."
+        },
+        {
+          "label": "What you would sign changed after this page was opened, such as the name of an action's person or your own. Read it again before you sign.",
+          "description": "Something you would sign, or your own name, changed without a change to the record, such as a person's name on their account, the title or status of a linked CAPA, the title of a related nonconformance or the label of a linked record. When the page you sent differs from what it would show now, the signing is refused before your password is checked, so no attempt is counted; a change saved while your password is being checked is refused after the check. Either way nothing is signed and the page is drawn again, under Not signed, carrying what it now shows."
+        },
+        {
+          "label": "Your password changed while this page was open. Enter your password again to sign.",
+          "description": "Your password was changed between the check and the signing."
+        },
+        {
+          "label": "Supervisor role removed",
+          "description": "If your supervisor role is removed before you sign, signing is refused and nothing is signed. When it is removed while you sign, the page says why under Not signed (A supervisor closes a nonconformance.) and offers no password field and no Sign and close, or, when it was your last staff role, the address answers Forbidden."
         },
         {
           "label": "Signed out by a time limit",
-          "description": "When a time limit signs you out, what you typed here is kept for 24 hours, for you in that browser only, and comes back on this page when you sign in again there (a form open in a dialog opens again on its own page). It keeps the version of the record you typed against: if the record changed since, the page says This record changed after you typed it, and saving is refused with your typing on the form. Copy what you need, then select Discard on the notice, or after a refused save go back to the record, to see it as it stands. It comes back even where the form is no longer offered, for example after the record was closed."
+          "description": "When a time limit signs you out, the closing note you typed is kept for 24 hours, for you in that browser only, and comes back on this page when you sign in again there (a form open in a dialog opens again on its own page). Your password is never kept. The note keeps the version of the record you typed against: if the record changed since, the page says This record changed after you typed it, and signing is refused with your note on the form. Copy what you need, then select Discard on the notice, or after a refused signing go back to the record, to see it as it stands. It comes back even where the form is no longer offered, for example after the record was closed."
         }
       ]
     }
@@ -122,11 +199,19 @@
     "nonconformance/views.py",
     "nonconformance/forms.py",
     "nonconformance/services.py",
+    "nonconformance/selectors.py",
+    "nonconformance/signing.py",
     "nonconformance/models.py",
-    "nonconformance/templates/nonconformance/action_form.html",
+    "nonconformance/migrations/0006_signed_closings.py",
+    "nonconformance/templates/nonconformance/nc_close.html",
+    "nonconformance/templates/nonconformance/includes/nc_closing_facts.html",
     "nonconformance/templates/nonconformance/nonconformance_detail.html",
     "nonconformance/capa_services.py",
     "nonconformance/capa_views.py",
+    "core/signoffs.py",
+    "audit_review/review_forms.py",
+    "documents/forms.py",
+    "accounts/confirmation.py",
     "accounts/kept.py",
     "templates/includes/kept_notice.html"
   ]

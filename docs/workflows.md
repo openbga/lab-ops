@@ -115,8 +115,10 @@ already reported and whether the client was told. Add actions with a person and 
 move the record through its statuses. In Verification, record the effectiveness check. Before it
 closes, record under CAPA whether it needs a corrective and preventive action: **Record CAPA
 decision** with the reason none is needed or the number of a CAPA to link, or **Start a CAPA**
-(journey 16). Another supervisor then closes it. **Corrective actions** lists open and overdue
-actions.
+(journey 16). Another supervisor then selects **Close nonconformance**, reads **What you sign**,
+writes the **Closing note**, enters **Your password** and selects **Sign and close**. The signed
+closing stays on the record if a supervisor later reopens it with **Reopen nonconformance** and a
+reason. **Corrective actions** lists open and overdue actions.
 
 To keep evidence with the record, such as a photo, a printout or a temperature log, the owner or a
 supervisor selects **Add files** under Files, chooses the files, says what they show in
@@ -319,8 +321,11 @@ The application sends no notice, so tell a supervisor.
 When every action is verified or removed, the owner moves the CAPA to Effectiveness check with
 **Change status**, selects **Record effectiveness** and records **Effective** or **Not effective** with
 **What was checked**. After Not effective, move it back to Implementing and change the plan. Once a
-check found it effective, a supervisor who is not the owner selects **Close CAPA** and writes the
-**Closing note**. The nonconformances it answers close on their own pages.
+check found it effective, a supervisor who is not the owner selects **Close CAPA**, reads **What
+you sign**, writes the **Closing note**, enters **Your password** and selects **Sign and close**.
+The nonconformances it answers close on their own pages. A supervisor can reopen a closed CAPA with
+**Reopen CAPA** and a reason; its signed closing stays on the CAPA, and closing it again signs a new
+one.
 
 ## Client journeys
 

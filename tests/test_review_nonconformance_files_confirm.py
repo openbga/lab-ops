@@ -92,7 +92,8 @@ def test_closed_form_messages_match_the_record_help(
         route("close", closed.pk), {"expected_revision": closed.revision, "note": "Checked."}
     )
     assert response.status_code == 200 and files.fresh(closed).revision == closed.revision
-    observed["close POST"] = list(response.context["form"].non_field_errors())
+    # Adapted: the closing page shows why the record cannot close, not on its form's errors.
+    observed["close POST"] = [response.context["refused"]]
     differences = {name: messages for name, messages in observed.items() if messages != [expected]}
     assert not differences, differences
 
