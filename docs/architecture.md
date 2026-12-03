@@ -21,7 +21,7 @@ served locally. [Browser dependency versions and licenses](../static/vendor/READ
 | `attachments` | Upload inspection, file metadata, bytes, withdrawal and authorized downloads, and the download answer every file download in the application uses |
 | `dataimport` | CSV previews and transactional updates for the client directory |
 | `jobs` | The notification outbox, the scheduled jobs command, its settings and the account the jobs act as |
-| `nonconformance` | The optional nonconformance and corrective action module: records, actions, linked tickets, linked records in other systems, links between records, files and monthly counts |
+| `nonconformance` | The optional nonconformance and corrective action module: records, actions, linked tickets, linked records in other systems, links between records, files and monthly counts; CAPAs with their linked nonconformances, plans and approved plan revisions, the laboratory's CAPA lists, and each nonconformance's CAPA decision |
 | `documents` | The optional controlled documents module: documents, their versions and files, approval with a sign-off, effective and retirement dates, and the download of a version's file |
 | `audit_review` | The audit review workspace over the change history, access records and sign-in history, its counts by person, its exports and the record of its own use, and the signed review records with their notes and the review interval; the Access review section (`access_review` URLs at `/access-review/`): the access report, the unused accounts with their period, the signed access reviews, and the uses of emergency access with their reviews |
 
@@ -912,8 +912,8 @@ records. Pages show who signed, with which roles and when, from the sign-off's o
 compares those columns with the content and the content with the checksum. The trigger
 `sign_off_immutable` (core migration 0012, core's `prevent_record_mutation`) refuses `UPDATE` and
 `DELETE`; reversing the migration is refused while a sign-off or a laboratory director is recorded,
-and `reset_demo`'s `TRUNCATE` is not seen by row triggers. Only controlled documents sign so far,
-with the meaning Approved. The same migration adds the director as a third `LabContact` kind;
+and `reset_demo`'s `TRUNCATE` is not seen by row triggers. Controlled documents and the approval of a
+CAPA's plan sign so far, both with the meaning Approved. The same migration adds the director as a third `LabContact` kind;
 `core.lab_profile.contacts()`, which Security settings and the profile's contacts panel list, leaves
 it out, and `director()` reads it.
 
@@ -1087,7 +1087,11 @@ nonconformance's linked record locks the record in the ticket's place, then the 
 link (`links.services.quality_reference`), and reads the acting account again after the link. A
 link between two nonconformances locks both records in number order, whichever page it comes
 from, so two changes to one pair wait for each other instead of deadlocking
-(`nonconformance.services._work_pair`). An import of external identifiers
+(`nonconformance.services._work_pair`). A change that touches a CAPA and a nonconformance (a link
+added or removed from either page, and the CAPA decision it sets or clears) locks the CAPA first
+and the nonconformance after it (`nonconformance.capa_services`); starting a CAPA from a
+nonconformance locks the nonconformance and then creates the CAPA, which no other change can hold
+yet. An import of external identifiers
 locks all of the file's organizations, in the order the file names them, then their systems,
 before its first row, so it and a link added at the same moment wait for each other one way.
 Whatever changes how an import finds or checks records, or may lock several organizations in an
@@ -1194,8 +1198,8 @@ response marked `no-store`. [Form services](../request_forms/services.py) and
 Operational entries present the conversation and state changes. Audit events record who acted,
 when and why. Database triggers protect history, including audit rows, ticket entries, form
 values, attachment bytes, sign-offs, controlled documents with their versions and files,
-nonconformance files with their bytes, and a nonconformance's linked records and links to other
-nonconformances. A
+nonconformance files with their bytes, a nonconformance's linked records and links to other
+nonconformances, and a CAPA's links to nonconformances and approved plan revisions. A
 withdrawal or correction preserves prior material. Database administrators with control of the
 tables and triggers remain within the deployment's trust boundary. [Backup and restore](operations.md)
 
@@ -1266,6 +1270,69 @@ link `FOR SHARE` until the transaction ends; its third trigger,
 `nonconformance_carried_link_type` on `links_externalrecordlink`, refuses changing the record type
 or the person-level flag of a link a nonconformance carries or once carried. Reversing the
 migration is refused while either table holds a row.
+
+A CAPA (`nonconformance.models.Capa`, numbered `CAPA-` and six digits from its id) holds its
+problem, origin, owner, investigation, effectiveness check and closing, a `revision`, and for its
+plan `approved_revision` (0 before the first approval) and `plan_changed`. An action
+(`CapaAction`) is `planned` (waiting for an approval of its current wording, `approved_in` empty),
+`open`, `done` or `removed`, kept with who removed it, why and `removed_after`, the approved revision
+current at its removal; check constraints keep each state's columns complete (a closed CAPA's
+closing note, a recorded check's note and time, a done action's note and a removal's reason, each
+note and reason holding a character that is not whitespace, by the whitespace the application trims
+(`models.NOT_BLANK`, whatever the database's locale), as must a link's removal reason and a "no CAPA
+needed" reason), and
+`capa_closed_by_other` refuses a closer who is the owner. A link to a nonconformance
+(`CapaLink`) is removed once, with who and why; a partial unique constraint allows one current row
+per pair. An approved revision (`PlanApproval`) holds its number and its sign-off by id
+(`sign_off_id`, unique, without a foreign key, as sign-offs name their records): approving signs
+`capa_services.signed_facts` (the CAPA's details and investigation, the revision's number, each
+action not removed with its kind, text, person, due date, what will show it is done and state, and
+each action the last approved revision signed that is removed since, in that revision's wording,
+read from its signed content by `capa_services.plan_actions`) as `nonconformance.capa`.
+`capa_selectors.approvals` shows each one, with every signed fact (an action's state when signed
+included), only when `capa_selectors.approval_holds`: `intact()`, the meaning Approved, this CAPA
+(in the sign-off and in its signed facts) and this revision's number; `plan_actions` trusts the last revision's signed content on the same
+terms. The password is checked in the view and the hash it accepted compared
+under lock, as for documents; `approve_refusal` also checks again, under the lock, that the root
+cause is recorded and the plan has an action not removed. The approval form posts the CAPA's
+revision and `capa_services.facts_digest` of the facts the page showed and of the signer's id and
+name as it named them (a person's name can change without the CAPA's revision). The view refuses a
+posted checksum that differs from the page it would draw now before the password is checked, and the
+service refuses a signing whose facts or signer differ, so the sign-off's signer name, read as it
+stands when signing, is the one the page showed. A signing refused for a change, before or after its
+password is checked, draws the page again from a new reading, and its form carries that reading's
+revision and checksum. A nonconformance's CAPA decision
+(`NonconformanceCapaDecision`: needed, not needed with a note, or none) is a one-to-one table of its
+own, kept apart from the nonconformance's table, which the migration leaves unchanged;
+`services.close_refusal` reads it and refuses a decision that does not fit the current links
+(CAPA needed with none linked, no CAPA needed with one linked), and `services.reopen` brings it in
+line with them (`_reconcile_capa_decision`), since a closed record's decision does not change when a
+CAPA is linked or removed. Removing a link also posts the nonconformance's revision, since what the
+removal does depends on whether that record is open, and what a session limit keeps of that form is
+kept under both revisions (its key names the nonconformance revision the form carries, the posted
+one after a refused save), so typing against an earlier revision of the nonconformance is not given
+back. An edit of a linked nonconformance itself advances only
+its own revision, not the CAPA's. The laboratory's lists are one `CapaSettings` row (pk 1, created
+at the first save) holding two JSON lists and a revision, which starts at 1 before that save; a risk level or method is checked against
+them under a `FOR NO KEY UPDATE` lock of that row, so a change to the lists waits for it, and a
+CAPA keeps the value it recorded. Every change goes through `nonconformance.capa_services` in one
+transaction that holds the acting account, then the module's switch, locks the CAPA, compares the
+revision the form posted, reads the account again, writes the change with its `capa.*` or
+`capa_action.*` audit event and advances the CAPA's revision; a change to an action or a link
+advances it too, so one revision guards everything the CAPA's page shows. Linking an open
+nonconformance or removing its link also needs its owner or a supervisor, read on the locked
+nonconformance, since it changes that record's CAPA decision. A change that touches a
+nonconformance also advances its revision and records `nonconformance.capa_linked`,
+`capa_unlinked`, `capa_decision_recorded` or `capa_decision_cleared` on it. Reads start from
+`nonconformance.capa_selectors` (a staff role, the module on). The triggers
+`nonconformance_capa_link_history` and `nonconformance_plan_approval_history` (nonconformance
+migration 0004) refuse deleting a link and any update but its one removal, and any update or
+deletion of an approved revision. Reversing the migration is refused while a CAPA, a CAPA decision
+or the lists row exists, and `reset_demo`'s `TRUNCATE` is not seen by row triggers. The
+demonstration seed (`nonconformance.seed`) writes example lists, unless the laboratory has saved
+its own, and two CAPAs through the services; an example risk level or method not on the lists is
+left unrecorded.
+[CAPA services](../nonconformance/capa_services.py)
 
 The directory import validates CSV rows and presents their proposed changes. On confirmation it
 checks the preview against current records and applies the file atomically with audit history.

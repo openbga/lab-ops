@@ -36,7 +36,7 @@ from core import demo, modules
 from core.models import AuditEvent, Lab, LabModule
 from desk import services as desk_services
 from desk.models import ComplaintReview
-from nonconformance import selectors, services, summary
+from nonconformance import capa_services, selectors, services, summary
 from nonconformance.models import CorrectiveAction, Nonconformance, TicketLink
 from nonconformance.urls import urlpatterns
 from teams.models import TeamMembership
@@ -219,7 +219,10 @@ def routes(owned, action, linked, complaint, stored_file, linked_record=None, re
         "relation-add",
     ):
         targets[name] = ((owned.pk,), WORKERS)
-    assert set(targets) == {route.name for route in urlpatterns}
+    # The CAPA routes have their own table (test_capa_pages.test_direct_capa_pages).
+    assert set(targets) == {
+        route.name for route in urlpatterns if not route.name.startswith("capa-")
+    }
     return targets
 
 
@@ -1136,6 +1139,13 @@ def test_complaint_review_and_ticket_read_forms_post_the_revisions_they_drew(
         result="effective",
         note="Checked synthetic action",
     )
+    capa_services.record_no_capa(
+        actor=lead,
+        nc=nc,
+        expected_revision=nc.revision,
+        note="No CAPA needed: synthetic example.",
+    )
+    nc.refresh_from_db()
     assert form_revision(client.get(nc_url("close", nc.pk))) == nc.revision
     nc = services.close(actor=lead, nc=nc, expected_revision=nc.revision, note="Checked")
     assert form_revision(client.get(nc_url("reopen", nc.pk))) == nc.revision
@@ -1214,6 +1224,13 @@ def test_closing_uses_the_impact_assessment_the_supervisor_reviewed(client, owne
         result="effective",
         note="Checked initial corrective work",
     )
+    capa_services.record_no_capa(
+        actor=agent,
+        nc=nc,
+        expected_revision=nc.revision,
+        note="No CAPA needed: synthetic example.",
+    )
+    nc.refresh_from_db()
     client.force_login(lead)
     page = client.get(nc_url("detail", nc.pk))
     assert nc.impact_assessment.encode() in page.content

@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% load ui nonconformance desk %}
+{% comment %}
+Approve a CAPA's plan and sign it (nonconformance.capa_views.capa_approve), for supervisors: a
+form in the shared form dialog, a full page without script. It shows exactly what the signature
+covers (capa_services.signed_facts): the CAPA's problem and investigation and every action of the
+plan, with the actions removed since the last approval. A change to the CAPA after the page was
+drawn advances its revision and refuses the signing. Signing asks for the password every time.
+Context: page_title, form (capa_forms.ApprovePlanForm), capa, actions (capa_services.plan_actions),
+revision (the number this approval gives), signer (the signed-in account), unavailable (why the
+plan can no longer be approved, after a refusal: no submit is offered), refused (why a signing was
+not accepted before its password was checked; the form then carries the revision this page shows),
+submit_label, cancel_url,
+crumbs.
+{% endcomment %}
+{% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
+{% block content %}
+{% form_page form=form cancel_url=cancel_url submit_label=submit_label no_submit=unavailable %}
+  {% if refused %}{% notice tone="warning" label="Not signed" %}{{ refused }}{% if not unavailable %} The page now shows the CAPA as it stands: read it again before you sign.{% endif %}{% endnotice %}{% endif %}
+  <fieldset class="vr-form-section">
+    <legend>What you sign</legend>
+    <dl class="vr-facts">
+      {% fact label="CAPA" %}<span class="vr-id">{{ capa.number }}</span> {{ capa.title }}{% endfact %}
+      {% fact label="Plan revision" value=revision %}
+      {% fact label="Opened for" value=capa.get_origin_display %}
+      {% fact label="Problem statement" wide=True value=capa.problem|linebreaksbr %}
+      {% fact label="Extent" wide=True value=capa.extent|linebreaksbr empty="Not recorded" %}
+      {% fact label="Risk" value=capa.risk_level empty="Not recorded" %}
+      {% fact label="Reasoning for the risk" wide=True value=capa.risk_reasoning|linebreaksbr empty="Not recorded" %}
+      {% fact label="Root cause" wide=True value=capa.root_cause|linebreaksbr empty="Not recorded" %}
+      {% fact label="Method" value=capa.root_cause_method empty="Not recorded" %}
+    </dl>
+    <h2 class="h6 mt-3">Actions</h2>
+    <ul>
+      {% for action in actions %}<li class="vr-wrap">{% if action.state == "removed" %}<s>{{ action.signed_description }}</s> <span class="vr-muted small">(as revision {{ capa.approved_revision }} approved it; removed: {{ action.removal_reason }})</span>{% else %}{{ action.description }} <span class="vr-muted small">({{ action.get_kind_display }}, {{ action.owner|person }}, due {{ action.due_on|date:"Y-m-d" }}, {{ action.get_state_display|lower }})</span><br><span class="vr-muted small">Done when: {{ action.done_when }}</span>{% endif %}</li>{% empty %}<li>No actions.</li>{% endfor %}
+    </ul>
+  </fieldset>
+  {% if not unavailable %}<fieldset class="vr-form-section">
+    <legend>Sign-off</legend>
+    <p class="vr-form-note">By entering your password you sign revision {{ revision }} of the plan of <span class="vr-break-anywhere">{{ capa.number }}</span> as <strong>approved</strong> by you, <span class="vr-break-anywhere">{{ signer.get_full_name|default:signer.username }}</span>. The record keeps your name, username and roles as they are now, the time and a checksum of what you signed. The actions waiting for approval open. An approval cannot be changed or taken back; a later change to the plan needs a new approval.</p>
+    {{ form.password.as_field_group }}
+  </fieldset>{% endif %}
+  {% for field in form.hidden_fields %}{{ field }}{% endfor %}
+{% endform_page %}
+{% endblock %}

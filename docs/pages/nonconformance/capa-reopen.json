@@ -1,0 +1,86 @@
+{
+  "id": "nonconformance-capa-reopen",
+  "routes": [
+    "nonconformance:capa-reopen"
+  ],
+  "title": "Reopen CAPA",
+  "purpose": "Reopen a closed CAPA with a reason, returning it to Implementing.",
+  "summary": "Reopen a closed CAPA with a reason. Only a supervisor can do this. The CAPA returns to Implementing with its plan as it was.",
+  "tasks": [
+    {
+      "title": "Reopen a closed CAPA",
+      "steps": [
+        "On the closed CAPA select [[Reopen CAPA]].",
+        "Explain why in [[Reason]] and select [[Reopen CAPA]]."
+      ]
+    },
+    {
+      "title": "Close it again later",
+      "steps": [
+        "Work it back to Effectiveness check and record a new check. A supervisor who is not the owner then closes it."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Its closing note and effectiveness check are cleared from the CAPA. The history keeps both.",
+    "Its plan, approved revisions, actions, owner and linked nonconformances stay as they were.",
+    "The reason is required and is kept with the change in the history."
+  ],
+  "sections": [
+    {
+      "title": "Access",
+      "paragraphs": [
+        "Only a supervisor (the admin role included) may open this form; anyone else is refused (A supervisor reopens a CAPA.). It opens from Reopen CAPA at the top of a closed CAPA, as a dialog or a full page. On a CAPA that is not closed, opening it returns to the CAPA with This CAPA is not closed. While the optional nonconformance module is off it answers Not found."
+      ]
+    },
+    {
+      "title": "Fields and actions",
+      "items": [
+        {
+          "label": "CAPA",
+          "description": "Above the fields the form names the CAPA it changes: CAPA, its number and its title."
+        },
+        {
+          "label": "Form note",
+          "description": "The form says where it returns: It returns to Implementing (Investigating for a CAPA whose plan was never approved). Its closing and effectiveness check stay in the history."
+        },
+        {
+          "label": "Reason",
+          "description": "Required, up to 4,000 characters. Kept with the change in the history."
+        },
+        {
+          "label": "Reopen CAPA",
+          "description": "Reopens the CAPA, clears its closing (when, by whom and the closing note) and its effectiveness check, returns to it and confirms CAPA reopened. The history records Reopened with the status before and after and the reason."
+        },
+        {
+          "label": "Cancel",
+          "description": "Returns to the CAPA without changing anything."
+        }
+      ]
+    },
+    {
+      "title": "Rules",
+      "items": [
+        {
+          "label": "Stale form",
+          "description": "This CAPA changed after you opened it. Reload it and review the latest details. Your reason is kept on the form."
+        },
+        {
+          "label": "Signed out by a time limit",
+          "description": "When a time limit signs you out, what you typed here is kept for 24 hours, for you in that browser only, and comes back on this page when you sign in again there. It keeps the version of the CAPA you typed against: if the CAPA changed since, saving is refused with your typing on the form."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "nonconformance/urls.py",
+    "nonconformance/capa_views.py",
+    "nonconformance/capa_forms.py",
+    "nonconformance/capa_services.py",
+    "nonconformance/models.py",
+    "nonconformance/templates/nonconformance/capa_form.html",
+    "nonconformance/templates/nonconformance/capa_detail.html",
+    "nonconformance/tests/test_capa_services.py",
+    "accounts/kept.py"
+  ]
+}

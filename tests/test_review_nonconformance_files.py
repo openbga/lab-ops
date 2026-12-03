@@ -33,7 +33,7 @@ from documents.tests import conftest as document_fixtures
 from documents.tests.test_flow import new_document
 from documents.tests.test_pages import effective
 from jobs.actor import system_account
-from nonconformance import selectors, services, views
+from nonconformance import capa_services, selectors, services, views
 from nonconformance.models import FileDownload, RecordFile, RecordFileBlob, Status
 from nonconformance.tests import conftest as nc_fixtures
 from nonconformance.tests import test_files as candidate
@@ -218,12 +218,18 @@ def test_file_form_drawn_in_a_first_client_respects_changes_from_a_second(
             impact="none",
             impact_assessment="Checked synthetic results.",
         )
-        services.record_effectiveness(
+        nc = services.record_effectiveness(
             actor=agent,
             nc=nc,
             expected_revision=nc.revision,
             result="no_action_needed",
             note="Checked.",
+        )
+        capa_services.record_no_capa(
+            actor=agent,
+            nc=nc,
+            expected_revision=nc.revision,
+            note="No CAPA needed: synthetic example.",
         )
         if change == "reopened" and form_name == "file-withdraw":
             post_current(second, "close", [owned.pk], note="Review complete.")

@@ -4,7 +4,7 @@
     "nonconformance:close"
   ],
   "title": "Close nonconformance",
-  "purpose": "Close a nonconformance once it is in Verification with its impact decided, its actions finished and an effectiveness check that allows closing.",
+  "purpose": "Close a nonconformance once it is in Verification with its impact decided, its actions finished, an effectiveness check that allows closing and its CAPA decision recorded.",
   "summary": "Close a nonconformance once its work is done and checked. Only a supervisor who is not the record's owner can close it.",
   "tasks": [
     {
@@ -17,34 +17,30 @@
     {
       "title": "Find out why it cannot close yet",
       "steps": [
-        "Read the [[Not ready to close]] notice on this form, or the Closing section on the record. It names the next thing to do."
+        "Read [[Not ready to close]] in the Closing section of the record. It names the next thing to do. While the record cannot close, Close nonconformance is disabled there."
       ]
     }
   ],
   "good_to_know": [
-    "Closing needs Verification, the decision on reported results, no open actions and an Effective or No corrective action needed check.",
+    "Closing needs Verification, the decision on reported results, no open actions, an Effective or No corrective action needed check and the CAPA decision.",
     "If reported results are affected, whether the client was told must be recorded first.",
     "The owner cannot close their own record, even as a supervisor. Another supervisor closes it.",
-    "The form shows what you close: the decision on reported results, what was reviewed and the conclusion, whether the client was told, the actions and the effectiveness check.",
-    "A closed record does not change, except that a supervisor can withdraw a file and an open nonconformance can link it or remove that link. A supervisor can reopen it with a reason."
+    "The form shows what you close: the decision on reported results, what was reviewed and the conclusion, whether the client was told, the actions, the check and the CAPA decision.",
+    "A closed record does not change, except that a supervisor can withdraw a file, and an open nonconformance or an open CAPA can link it or remove that link. A supervisor can reopen it."
   ],
   "sections": [
     {
       "title": "Access",
       "paragraphs": [
-        "Only a supervisor (the admin role included) may open this form; anyone else is refused. It opens from Close nonconformance at the top of the record, as a dialog or a full page. While the optional nonconformance module is off it answers Not found."
+        "Only a supervisor (the admin role included) may open this form; anyone else is refused. It opens from Close nonconformance at the top of the record, as a dialog or a full page, only when the record can close; otherwise opening it returns to the record with the reason (see Conditions). The one exception is typing kept across a time-limit sign-out, described under Conditions. While the optional nonconformance module is off it answers Not found."
       ]
     },
     {
       "title": "Fields and actions",
       "items": [
         {
-          "label": "Not ready to close",
-          "description": "A warning at the top of the form when the record cannot close now, with the reason."
-        },
-        {
-          "label": "Decision on reported results, What was reviewed and the conclusion, Client told, Actions, Effectiveness check",
-          "description": "Shown after the note You close the record as it stands below, as the record stood when this form was opened: the decision and the text on what was reviewed, or Not recorded; whether the client was told, with the date, how and by whom when told; how many actions are done, cancelled and open; and the effectiveness result with who recorded it. The records listed under Linked records on the record are not repeated here."
+          "label": "Decision on reported results, What was reviewed and the conclusion, Client told, Actions, Effectiveness check, CAPA decision",
+          "description": "Shown after the note You close the record as it stands below, as the record stood when this form was opened: the decision and the text on what was reviewed, or Not recorded; whether the client was told, with the date, how and by whom when told; how many actions are done, cancelled and open; the effectiveness result with who recorded it; and the CAPA decision, CAPA needed or No CAPA needed, or Not recorded. The records listed under Linked records on the record are not repeated here."
         },
         {
           "label": "Closing note",
@@ -99,6 +95,18 @@
           "description": "The effectiveness result must be Effective or No corrective action needed."
         },
         {
+          "label": "Record whether a CAPA is needed first.",
+          "description": "The CAPA decision must be recorded: CAPA needed (a CAPA is linked) or No CAPA needed with the reason. Record it under CAPA on the record. A linked CAPA need not be closed. Records already open before CAPA decisions were recorded need one too."
+        },
+        {
+          "label": "It records that a CAPA is needed, but none is linked: record the decision again.",
+          "description": "The decision is CAPA needed, but no CAPA is linked to the record now. Record the decision again under CAPA: link a CAPA, start one, or record that none is needed."
+        },
+        {
+          "label": "It records that no CAPA is needed, but a CAPA is linked: remove that link first.",
+          "description": "The decision is No CAPA needed, but a CAPA is linked to the record now. The link is removed on the CAPA's page, with a reason, by someone who works both that CAPA and this record."
+        },
+        {
           "label": "Stale form",
           "description": "This nonconformance changed after you opened it. Reload it and review the latest details. Your note is kept on the form."
         },
@@ -117,6 +125,8 @@
     "nonconformance/models.py",
     "nonconformance/templates/nonconformance/action_form.html",
     "nonconformance/templates/nonconformance/nonconformance_detail.html",
+    "nonconformance/capa_services.py",
+    "nonconformance/capa_views.py",
     "accounts/kept.py",
     "templates/includes/kept_notice.html"
   ]

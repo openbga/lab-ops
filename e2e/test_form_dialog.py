@@ -370,7 +370,7 @@ def nonconformance_surfaces():
     from core.modules import MODULES
     from desk.services import create_request
     from links.models import ExternalSystem
-    from nonconformance import services
+    from nonconformance import capa_services, services
     from nonconformance.models import ActionStatus, CorrectiveAction, Nonconformance, Status
     from taxonomy.models import RequestCategory
 
@@ -449,6 +449,11 @@ def nonconformance_surfaces():
         result="no_action_needed",
         note="Synthetic.",
     )
+    # Closing a nonconformance needs its CAPA decision.
+    ready = capa_services.record_no_capa(
+        actor=admin, nc=ready, expected_revision=ready.revision, note="Synthetic."
+    ).nonconformance
+    ready.refresh_from_db()
     assert closed is not None and action is not None
     record = unowned.pk
     on = {
@@ -491,6 +496,156 @@ def nonconformance_surfaces():
             "nonconformance:ticket-unlink", args=[record, link.pk]
         ),
         "lab-module": reverse("lab-module", args=[next(iter(MODULES))]),
+    }
+
+
+def capa_surfaces():
+    """Form surfaces of CAPAs, each on a record whose state offers that form to the administrator
+    (a supervisor), built through the CAPA services: a CAPA in each stage of its life, an action
+    waiting for approval, an open action of the demonstration's courier CAPA, a current link, and
+    the unowned open nonconformance."""
+    from datetime import timedelta
+
+    from django.utils import timezone
+
+    from accounts.models import User
+    from nonconformance import capa_services, services
+    from nonconformance.models import (
+        CapaAction,
+        CapaActionState,
+        CapaLink,
+        Nonconformance,
+        Status,
+    )
+
+    admin = User.objects.get(username="demo_admin")
+    agent = User.objects.get(username="demo_client_services")
+    unowned = Nonconformance.objects.get(status=Status.OPEN, owner__isnull=True)
+
+    def fresh(capa):
+        return type(capa).objects.get(pk=capa.pk)
+
+    def stage(title, *, through):
+        """A CAPA owned by the agent, taken through `through`: raised, planned (an action waits for
+        approval), sent, approved, checked (in Effectiveness check), effective, or closed."""
+        order = ["raised", "planned", "sent", "approved", "checked", "effective", "closed"]
+        reached = order.index(through)
+        capa = capa_services.raise_capa(
+            actor=admin, title=title, problem="Synthetic.", origin="trend", owner=agent
+        )
+        if reached < 1:
+            return capa
+        capa = capa_services.record_investigation(
+            actor=admin,
+            capa=capa,
+            expected_revision=capa.revision,
+            extent="",
+            risk_level="",
+            risk_reasoning="",
+            root_cause="Synthetic cause.",
+            root_cause_method="",
+        )
+        action = capa_services.add_action(
+            actor=admin,
+            capa=capa,
+            expected_revision=fresh(capa).revision,
+            kind="corrective",
+            description=f"Synthetic action of {title}.",
+            owner=agent,
+            due_on=timezone.localdate() + timedelta(days=7),
+            done_when="Synthetic evidence.",
+        )
+        capa = fresh(capa)
+        if reached >= 2:
+            capa = capa_services.submit_plan(
+                actor=admin, capa=capa, expected_revision=capa.revision
+            )
+        if reached >= 3:
+            capa = capa_services.approve_plan(
+                actor=admin, capa=capa, expected_revision=capa.revision
+            )
+        if reached >= 4:
+            capa = fresh(capa)
+            capa_services.finish_action(
+                actor=admin,
+                capa=capa,
+                expected_revision=capa.revision,
+                action=action,
+                note="Synthetic.",
+            )
+            capa = fresh(capa)
+            capa = capa_services.change_status(
+                actor=admin,
+                capa=capa,
+                expected_revision=capa.revision,
+                status="effectiveness_check",
+            )
+        if reached >= 5:
+            capa = capa_services.record_effectiveness(
+                actor=admin,
+                capa=fresh(capa),
+                expected_revision=fresh(capa).revision,
+                result="effective",
+                note="Synthetic.",
+            )
+        if reached >= 6:
+            capa = capa_services.close(
+                actor=admin, capa=fresh(capa), expected_revision=fresh(capa).revision, note="Done."
+            )
+        return fresh(capa)
+
+    draft = stage("E2E surface CAPA draft", through="planned")
+    waiting = CapaAction.objects.get(capa=draft, state=CapaActionState.PLANNED)
+    linked_record = services.raise_nonconformance(
+        actor=admin,
+        owner=agent,
+        title="E2E surface CAPA link",
+        description="Synthetic.",
+        source="internal",
+        severity="minor",
+    )
+    capa_services.link_nonconformance(
+        actor=admin,
+        capa=fresh(draft),
+        expected_revision=fresh(draft).revision,
+        nc=linked_record,
+    )
+    link = CapaLink.objects.get(capa=draft, nonconformance=linked_record, removed_at__isnull=True)
+    sent = stage("E2E surface CAPA sent", through="sent")
+    checking = stage("E2E surface CAPA checking", through="checked")
+    ready = stage("E2E surface CAPA ready", through="effective")
+    closed = stage("E2E surface CAPA closed", through="closed")
+    working = CapaAction.objects.filter(state=CapaActionState.OPEN).exclude(
+        capa__in=[draft, sent, checking, ready, closed]
+    )
+    open_action = working.order_by("pk").first()
+    assert open_action is not None
+
+    def url(name, *args):
+        return reverse(f"nonconformance:{name}", args=list(args))
+
+    return {
+        "nonconformance:capa-create": url("capa-create"),
+        "nonconformance:capa-from-nc": url("capa-from-nc", unowned.pk),
+        "nonconformance:capa-decision": url("capa-decision", unowned.pk),
+        "nonconformance:capa-edit": url("capa-edit", draft.pk),
+        "nonconformance:capa-owner": url("capa-owner", draft.pk),
+        "nonconformance:capa-status": url("capa-status", draft.pk),
+        "nonconformance:capa-investigation": url("capa-investigation", draft.pk),
+        "nonconformance:capa-link": url("capa-link", draft.pk),
+        "nonconformance:capa-unlink": url("capa-unlink", draft.pk, link.pk),
+        "nonconformance:capa-action-add": url("capa-action-add", draft.pk),
+        "nonconformance:capa-action-edit": url("capa-action-edit", draft.pk, waiting.pk),
+        "nonconformance:capa-action-remove": url("capa-action-remove", draft.pk, waiting.pk),
+        "nonconformance:capa-action-done": url(
+            "capa-action-done", open_action.capa_id, open_action.pk
+        ),
+        "nonconformance:capa-submit": url("capa-submit", draft.pk),
+        "nonconformance:capa-return": url("capa-return", sent.pk),
+        "nonconformance:capa-approve": url("capa-approve", sent.pk),
+        "nonconformance:capa-effectiveness": url("capa-effectiveness", checking.pk),
+        "nonconformance:capa-close": url("capa-close", ready.pk),
+        "nonconformance:capa-reopen": url("capa-reopen", closed.pk),
     }
 
 
@@ -705,6 +860,7 @@ def test_every_form_surface_opens_as_a_dialog_and_cancel_leaves_it(page: Page, s
         "teams:team-edit": reverse("teams:team-edit", args=[team.pk]),
         **setup_and_link_surfaces(client),
         **nonconformance_surfaces(),
+        **capa_surfaces(),
         **audit_review_surfaces(),
         **documents_surfaces(),
     }

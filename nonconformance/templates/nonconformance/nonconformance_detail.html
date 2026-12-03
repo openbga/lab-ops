@@ -14,7 +14,8 @@ direction: related | recurrence_of | recurred_in), records_empty and relations_e
 panels' empty text for this reader), no_systems (why Link a record is unavailable to a reader who
 works the record: no external system takes new links; "" otherwise), files (every file, withdrawn ones included: a withdrawn file
 links to its download for a supervisor only), files_empty (the Files panel's empty text for this
-reader), opened_from (the complaint ticket it was opened from, only
+reader), capa_links (its current links to CAPAs), capa_decision (its recorded CAPA decision, or
+None), opened_from (the complaint ticket it was opened from, only
 when the reader may open it), can_work, is_supervisor, is_closed, in_verification, close_refusal
 (why this supervisor may not close it now; "" when they may or are no supervisor), next_step
 (reopen | close | effectiveness | status | ""), has_own_actions, history (items: title, at,
@@ -45,7 +46,7 @@ with the reason beside it. The server checks every change again.
 {% endblock %}
 {% block content %}
 {% page_toc items=toc %}
-{% if is_closed %}{% notice tone="neutral" label="Closed" %}This nonconformance is closed and does not change, except that a supervisor can withdraw one of its files, and an open nonconformance can be linked to it or its link removed from that record. A supervisor can reopen it with a reason.{% endnotice %}
+{% if is_closed %}{% notice tone="neutral" label="Closed" %}This nonconformance is closed and does not change, except that a supervisor can withdraw one of its files, an open nonconformance can be linked to it or its link removed from that record, and an open CAPA can be linked to it or its link removed from that CAPA. A supervisor can reopen it with a reason.{% endnotice %}
 {% elif not can_work %}{% notice tone="info" label="Read only" %}Its owner or a supervisor works this nonconformance.{% if has_own_actions %} You can mark done the actions assigned to you.{% endif %}{% endnotice %}{% endif %}
 {% if overdue_label %}{% notice tone="danger" label="Overdue" %}{{ overdue_label|capfirst }} on this nonconformance: see the Due column under Actions.{% endnotice %}{% endif %}
 {% record_layout %}
@@ -235,6 +236,31 @@ with the reason beside it. The server checks every change again.
     {% fill footer %}{% if is_supervisor and files %}<p class="vr-muted small mb-0">Each download is recorded: <a href="{% url 'nonconformance:file-downloads' nc.pk %}">Who downloaded its files</a>.</p>{% endif %}{% endfill %}
   {% endpanel %}
 
+  {% panel title="CAPA" heading_id="capa-heading" count=capa_links|length table=True flush=True class="mb-3" %}
+    {% fill actions %}{% if can_work %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'nonconformance:capa-from-nc' nc.pk %}">Start a CAPA</a> <a class="btn btn-sm btn-outline-secondary" href="{% url 'nonconformance:capa-decision' nc.pk %}">Record CAPA decision</a>{% endif %}{% endfill %}
+    {% panel_section %}<p class="vr-form-note mb-0">{% if capa_decision %}<strong>{{ capa_decision.get_decision_display }}</strong>, recorded <time datetime="{{ capa_decision.decided_at|date:'c' }}">{{ capa_decision.decided_at|date:"Y-m-d H:i" }}</time> by {{ capa_decision.decided_by|person }}{% if capa_decision.note %}: <span class="vr-wrap">{{ capa_decision.note }}</span>{% endif %}{% else %}Whether a CAPA is needed is not recorded yet{% if is_closed %}.{% else %}: it is recorded before the nonconformance closes.{% endif %}{% endif %}</p>{% endpanel_section %}
+    {% list_results items=capa_links empty_title="No CAPA linked" empty_body="A CAPA linked here answers this nonconformance with a planned and approved set of actions." %}
+    <div class="vr-table-wrap">
+      <table class="table vr-table" aria-labelledby="capa-heading">
+        <thead><tr>
+          <th scope="col">CAPA</th>
+          <th scope="col">Status</th>
+          <th scope="col" data-vr-col-priority="low">Linked</th>
+        </tr></thead>
+        <tbody>
+          {% for row in capa_links %}
+          <tr>
+            <th scope="row" class="vr-wrap"><a class="vr-row-link vr-id" href="{% url 'nonconformance:capa-detail' row.capa_id %}">{{ row.capa.number }}</a><br><span class="small">{{ row.capa.title }}</span></th>
+            <td>{% status label=row.capa.get_status_display tone=row.capa.status|capa_status_tone plain=True %}</td>
+            <td class="vr-nowrap"><time datetime="{{ row.added_at|date:'c' }}">{{ row.added_at|date:"Y-m-d" }}</time> by {{ row.added_by|person }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% endlist_results %}
+  {% endpanel %}
+
   {% panel title="Effectiveness check" heading_id="effectiveness-heading" class="mb-3" %}
     {% fill actions %}{% if can_work %}{% if in_verification %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'nonconformance:effectiveness' nc.pk %}">Record effectiveness</a>{% else %}<button class="btn btn-sm btn-outline-secondary" type="button" disabled aria-describedby="effectiveness-unavailable">Record effectiveness</button>{% endif %}{% endif %}{% endfill %}
     {% if can_work and not in_verification %}<p class="vr-form-note" id="effectiveness-unavailable">Record effectiveness: move it to Verification first.</p>{% endif %}
@@ -254,7 +280,7 @@ with the reason beside it. The server checks every change again.
     </dl>
     {% elif close_refusal %}<p class="vr-form-note" id="close-unavailable">Not ready to close: {{ close_refusal }}</p>
     {% elif is_supervisor %}<p class="vr-form-note">Ready to close: use Close nonconformance at the top of the page.</p>
-    {% else %}<p class="vr-form-note">A supervisor who is not its owner closes it once it is in Verification, with the decision on reported results, every action done or cancelled, and an effectiveness check that allows closing.</p>
+    {% else %}<p class="vr-form-note">A supervisor who is not its owner closes it once it is in Verification, with the decision on reported results, every action done or cancelled, an effectiveness check that allows closing and its CAPA decision.</p>
     {% endif %}
   {% endpanel %}
 {% endrecord_layout %}

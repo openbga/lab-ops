@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% load ui navigation nonconformance desk %}
+{% comment %}
+CAPA actions (docs/ui-standards.md section 5), a Quality section tab: the plan actions of every
+CAPA, open ones by default (show=), soonest due first (sort=due_on). An action has no page of its
+own; its CAPA's number opens the CAPA, where the action is worked. Context
+(core.lists.list_response): page_obj (CapaAction with capa and owner), filter_form
+(capa_forms.CapaActionFilter: show, state, kind), q, sort, per_page, active_filters, the toolbar
+context, today (the laboratory's date, for the due pills), can_open and has_any (any CAPA action
+exists: an empty page is then a view with no matches, the default Open view included; with none
+at all the list says so, a search included).
+{% endcomment %}
+{% block page_actions %}{% if can_open %}<a class="btn btn-primary" href="{% url 'nonconformance:capa-create' %}">{% icon name="plus-lg" %}New CAPA</a>{% endif %}{% endblock %}
+{% block content %}
+{% section_tabs "quality" %}
+{% panel title=page_title table=True hidden_title=True %}
+  {% grid_toolbar label="Filter CAPA actions" grid="nonconformance.capa-actions" invalid=filter_form.errors chips=active_filters sort=sort %}
+  {% list_results items=page_obj noun="actions" filtered=has_any invalid=filter_form.errors clear_url=request.path error_body="Correct the highlighted filter above. No actions are hidden by an invalid filter." no_results_title="No actions match" no_results_body="Nothing in this view matches. Show All to include actions waiting for approval, done and removed." empty_title="No CAPA actions yet" empty_body="Actions are added to a CAPA's plan on its page, and open when a supervisor approves the plan." %}
+  <div class="vr-table-wrap">
+    <table class="table table-hover vr-table" data-vr-grid="nonconformance.capa-actions" data-vr-grid-version="1" aria-label="{{ page_title }}">
+      <thead>
+        <tr>
+          {% sort_header label="CAPA" asc="number" desc="-number" col="number" locked=True first="desc" %}
+          {% sort_header label="Action" asc="description" desc="-description" col="description" %}
+          {% sort_header label="Kind" asc="kind" desc="-kind" col="kind" priority="low" %}
+          {% sort_header label="Person" asc="owner" desc="-owner" col="owner" %}
+          {% sort_header label="Due" asc="due_on" desc="-due_on" col="due_on" %}
+          {% sort_header label="Status" asc="state" desc="-state" col="state" %}
+        </tr>
+      </thead>
+      <tbody>
+        {% for action in page_obj %}
+        <tr>
+          <th scope="row"><a class="vr-row-link vr-id" href="{% url 'nonconformance:capa-detail' action.capa_id %}">{{ action.capa.number }}</a></th>
+          <td class="vr-wrap">{{ action.description|truncatechars:160 }}</td>
+          <td>{{ action.get_kind_display }}</td>
+          <td>{{ action.owner|person }}</td>
+          <td class="vr-nowrap"><time datetime="{{ action.due_on|date:'Y-m-d' }}">{{ action.due_on|date:"Y-m-d" }}</time>{% if action.state == "open" %} {% due_pill due=action.due_on today=today plain=True %}{% endif %}</td>
+          <td>{% status label=action.get_state_display tone=action.state|capa_action_tone plain=True %}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% endlist_results %}
+{% endpanel %}
+{% endblock %}

@@ -1,0 +1,141 @@
+{
+  "id": "nonconformance-capa-approve",
+  "routes": [
+    "nonconformance:capa-approve"
+  ],
+  "title": "Approve CAPA plan",
+  "purpose": "Approve a CAPA's plan that is waiting for approval, signing the approval with your password, so that its actions open.",
+  "summary": "Read what the plan holds, then approve it by signing with your password. Only a supervisor can approve a plan. Its actions waiting for approval then open.",
+  "tasks": [
+    {
+      "title": "Approve the plan",
+      "steps": [
+        "Read [[What you sign]]: the problem, the investigation and every action, with any actions removed since the last approval.",
+        "Enter [[Your password]] and select [[Sign approval]]."
+      ]
+    },
+    {
+      "title": "Send it back instead",
+      "steps": [
+        "Select [[Cancel]]. On the CAPA open [[More]], select [[Return plan for changes]] and give the reason."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "An approval cannot be changed or taken back. A later change to the plan needs a new approval, and every approved revision is kept.",
+    "The record keeps your name, username and roles as they are when you sign, the time and a checksum of what you signed. Your name must be the one the page showed.",
+    "If what you would sign changed after this page opened, nothing is signed and the page shows the CAPA as it now stands. Read it again before you sign.",
+    "A wrong password counts toward the failed sign-in limit. After too many tries, wait a minute.",
+    "A supervisor who owns the CAPA can approve its plan: the application does not refuse it."
+  ],
+  "sections": [
+    {
+      "title": "Access",
+      "paragraphs": [
+        "Only a supervisor (the admin role included) may open this form; anyone else is refused (A supervisor approves a CAPA's plan.). It opens from Approve plan at the top of the CAPA, as a dialog or a full page, while the plan waits for approval. Opened when the plan cannot be approved, it returns to the CAPA with the reason (see Rules). Your role and these conditions are checked again when you sign. A supervisor who owns the CAPA, or who sent the plan, may approve it. While the optional nonconformance module is off it answers Not found.",
+        "Nothing typed on this form is kept across a time-limit sign-out: it holds only your password."
+      ]
+    },
+    {
+      "title": "What you sign",
+      "items": [
+        {
+          "label": "CAPA",
+          "description": "The CAPA's number and title as they stand when the form is drawn."
+        },
+        {
+          "label": "Plan revision",
+          "description": "The number this approval gives the plan: 1 for the first approval, then one more than the last approved revision."
+        },
+        {
+          "label": "Opened for, Problem statement, Extent, Risk, Reasoning for the risk, Root cause, Method",
+          "description": "The CAPA's details and investigation as recorded, or Not recorded."
+        },
+        {
+          "label": "Actions",
+          "description": "Every action not removed, each with its kind, person, due date and status (waiting for approval, open or done), and Done when: with what will show it is done. The actions that the last approved revision held and that have been removed since are listed struck through, in the wording that revision approved, with (as revision 2 approved it; removed: and the reason); an action added and removed between two approvals is not listed. With none, No actions. The signature covers each listed action's text, kind, person, due date, what will show it is done and status, and each removed action's approved wording; the reason for a removal is shown here but not signed."
+        }
+      ]
+    },
+    {
+      "title": "Sign-off",
+      "paragraphs": [
+        "The form says: By entering your password you sign revision 2 of the plan of CAPA-000012 as approved by you, with your name. The record keeps your name, username and roles as they are now, the time and a checksum of what you signed. The actions waiting for approval open. An approval cannot be changed or taken back; a later change to the plan needs a new approval. The form also carries a checksum of exactly what the page shows: what you sign and your id and name as the page names you. A signing is accepted only when that is still what the page would show and what the service would sign."
+      ],
+      "items": [
+        {
+          "label": "Your password",
+          "description": "Your own password, entered at each signing (Enter your password to sign this approval. when left empty). It is checked only once the rest of the form is accepted. A password not accepted shows Incorrect password., signs nothing, and is written to your sign-in history as a failed re-authentication, where it counts toward the failed sign-in limit. After too many attempts: Too many attempts to enter your password. Wait a minute, then try again. An account without a password cannot sign: Your account has no password to sign with, so this approval cannot be signed. Set a password on Change password first. The second factor is not asked, and signing does not count as confirming it is you for other changes."
+        },
+        {
+          "label": "Sign approval",
+          "description": "Reads the CAPA, its plan and your account again and, when what it would sign and your name are exactly what the page showed, approves the plan in one step: a sign-off with the meaning Approved, your name, username and roles as they stand when you sign (your name being the one the page showed), the time by the application's clock, what you sign as listed above and a SHA-256 checksum of all of it; a new approved revision; every action waiting for approval opens, as approved by this revision; the CAPA moves to Implementing and its plan is no longer marked changed. It confirms Plan revision 2 approved., adding for example 2 actions waiting for it opened. when it opened some, and returns to the CAPA, where the revision is listed under Approved revisions. The history records Plan approved and signed with the revision's number, then Action opened by the approval for each action it opened. The database refuses to change or delete a sign-off or an approved revision."
+        },
+        {
+          "label": "Cancel",
+          "description": "Returns to the CAPA without signing."
+        }
+      ]
+    },
+    {
+      "title": "Rules",
+      "items": [
+        {
+          "label": "Not signed",
+          "description": "A warning at the top of the form when a signing was refused because the CAPA or what you would sign changed, or because the plan cannot be approved, with the reason. Nothing is signed. The page is drawn again from the CAPA as it now stands, and when the plan can still be approved the notice adds The page now shows the CAPA as it stands: read it again before you sign. The form then carries what the page shows, so entering your password and selecting Sign approval again signs that. When the plan can no longer be approved, the form has no password field and no Sign approval."
+        },
+        {
+          "label": "Stale form",
+          "description": "If the CAPA or one of its actions changed after the form was drawn (an edited investigation or an action marked done included), or a nonconformance was linked to it or removed from it, signing is refused under Not signed with This CAPA changed after you opened it. Reload it and review the latest details. A change to a linked nonconformance itself, such as its title, changes nothing you sign and does not refuse the signing. A change saved before you select Sign approval is refused before your password is checked, so no attempt is counted; one saved while your password is being checked is refused after the check, the same way."
+        },
+        {
+          "label": "What you would sign changed after this page was opened, such as the name of an action's person or your own. Read it again before you sign.",
+          "description": "Something you would sign, or your own name, changed without a change to the CAPA, such as the name of an action's person on their account. When the page you sent differs from what it would show now, the signing is refused before your password is checked, so no attempt is counted; a change saved while your password is being checked is refused after the check. Either way nothing is signed and the page is drawn again, under Not signed, carrying what it now shows."
+        },
+        {
+          "label": "Its root cause is no longer recorded: return the plan to record it.",
+          "description": "The root cause was cleared after the plan was sent. Return the plan, record the root cause and send it again."
+        },
+        {
+          "label": "Its plan has no actions: return it to add them.",
+          "description": "Every action of the plan is removed."
+        },
+        {
+          "label": "Only a plan sent for approval is approved.",
+          "description": "The plan is not waiting for approval, for example because someone approved or returned it meanwhile."
+        },
+        {
+          "label": "Your password changed while this page was open. Enter your password again to sign.",
+          "description": "Your password was changed between the check and the signing."
+        },
+        {
+          "label": "Supervisor role removed",
+          "description": "If your supervisor role is removed before you sign, signing is refused and nothing is signed. When it is removed while you sign, the page says why under Not signed (A supervisor approves a CAPA's plan.) and offers no password field and no Sign approval, or, when it was your last staff role, the address answers Forbidden."
+        },
+        {
+          "label": "Does not match",
+          "description": "Shown later beside an approved revision on the CAPA's page unless its stored sign-off still matches its checksum, means Approved, names this CAPA (also in what it signed) and carries this revision's number."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "nonconformance/urls.py",
+    "nonconformance/capa_views.py",
+    "nonconformance/capa_forms.py",
+    "nonconformance/capa_services.py",
+    "nonconformance/capa_selectors.py",
+    "nonconformance/models.py",
+    "nonconformance/views.py",
+    "nonconformance/migrations/0004_capa.py",
+    "nonconformance/templates/nonconformance/capa_approve.html",
+    "nonconformance/templates/nonconformance/capa_detail.html",
+    "nonconformance/tests/test_capa_pages.py",
+    "nonconformance/tests/test_capa_services.py",
+    "core/signoffs.py",
+    "core/models.py",
+    "audit_review/review_forms.py",
+    "documents/forms.py",
+    "accounts/confirmation.py"
+  ]
+}

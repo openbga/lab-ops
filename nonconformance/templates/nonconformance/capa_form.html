@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% load ui nonconformance desk %}
+{% comment %}
+One action on a CAPA (edit details, owner, status, investigation, plan actions, linked
+nonconformances, sending the plan for approval or returning it, effectiveness, close, reopen): a
+short form in the shared form dialog (core.form_surfaces), a full page without script. The form's
+hidden expected_revision is the revision of the CAPA the page read; a stale save is refused with
+the input kept. The CAPA is named above the form. Context (nonconformance.capa_views._form): capa, form, page_title, submit_label,
+destructive, notes (sentences above the fields), cancel_url (the CAPA), crumbs, kept (what a
+session limit kept of the form, accounts.kept.prepare); optional current_status, action (the
+action being marked done or removed), link (the linked nonconformance being removed), closing
+(the Close form: the CAPA's plan and effectiveness check, from the reading whose revision the
+form posts). A form unavailable in the CAPA's current state is not offered: opening it returns to
+the CAPA with the reason, unless what a session limit kept of it was typed against an earlier
+revision.
+{% endcomment %}
+{% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
+{% block content %}
+{% form_page form=form cancel_url=cancel_url submit_label=submit_label destructive=destructive kept=kept %}
+  <p class="vr-form-note">CAPA <span class="vr-id">{{ capa.number }}</span> {{ capa.title }}</p>
+  {% for note in notes %}<p class="vr-form-note">{{ note }}</p>{% endfor %}
+  {% if current_status %}<p class="vr-form-note">Now: {{ current_status }}.</p>{% endif %}
+  {% if action %}<dl class="vr-facts">
+    {% fact label="Action" wide=True value=action.description|linebreaksbr %}
+    {% fact label="Kind" value=action.get_kind_display %}
+    {% fact label="Person" value=action.owner|person %}
+    {% fact label="Due" %}<time datetime="{{ action.due_on|date:'Y-m-d' }}">{{ action.due_on|date:"Y-m-d" }}</time>{% endfact %}
+    {% fact label="What will show it is done" wide=True value=action.done_when|linebreaksbr %}
+  </dl>{% endif %}
+  {% if link %}<dl class="vr-facts">
+    {% fact label="Nonconformance" %}<span class="vr-id">{{ link.nonconformance.number }}</span> {{ link.nonconformance.title }}{% endfact %}
+    {% fact label="Status" value=link.nonconformance.get_status_display %}
+  </dl>{% endif %}
+  {% if closing %}<p class="vr-form-note">You close the CAPA as it stands below.</p>
+  <dl class="vr-facts">
+    {% fact label="Plan" %}Revision {{ capa.approved_revision }} approved{% endfact %}
+    {% fact label="Effectiveness check" empty="Not recorded" %}{% if capa.effectiveness %}{{ capa.get_effectiveness_display }} · {{ capa.effectiveness_checked_by|person }}{% endif %}{% endfact %}
+    {% if capa.effectiveness_note %}{% fact label="What was checked" wide=True value=capa.effectiveness_note|linebreaksbr %}{% endif %}
+  </dl>{% endif %}
+  <fieldset class="vr-form-section">
+    {% for field in form.visible_fields %}{{ field.as_field_group }}{% endfor %}
+  </fieldset>
+  {% for field in form.hidden_fields %}{{ field }}{% endfor %}
+{% endform_page %}
+{% endblock %}

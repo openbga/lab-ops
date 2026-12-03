@@ -1,0 +1,97 @@
+{
+  "id": "nonconformance-capa-effectiveness",
+  "routes": [
+    "nonconformance:capa-effectiveness"
+  ],
+  "title": "Record CAPA effectiveness",
+  "purpose": "Record whether a CAPA's actions worked, effective or not effective, with what was checked.",
+  "summary": "Record whether the CAPA's actions worked: effective or not effective, with what was checked. The CAPA's owner or a supervisor does this in Effectiveness check.",
+  "tasks": [
+    {
+      "title": "Record the check",
+      "steps": [
+        "On a CAPA in Effectiveness check select [[Record effectiveness]].",
+        "Choose the [[Result]], describe [[What was checked]] and select [[Record effectiveness]]."
+      ]
+    },
+    {
+      "title": "When it did not work",
+      "steps": [
+        "Record [[Not effective]].",
+        "Use [[Change status]] on the CAPA to move it back to Implementing, change the plan and send it for approval again."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Only an Effective result lets a supervisor close the CAPA.",
+    "Not effective keeps the CAPA open. Moving it back to Implementing clears the check; the history keeps it.",
+    "Recording the check again replaces the result shown. The history keeps each one.",
+    "The application does not set what to check or when. That is the laboratory's decision."
+  ],
+  "sections": [
+    {
+      "title": "Access",
+      "paragraphs": [
+        "Opens from Record effectiveness on the CAPA (the main button, under More, or under Effectiveness check), as a dialog or a full page. Only the CAPA's owner or a supervisor (the admin role included) may open it; anyone else is refused. It is offered only in Effectiveness check; otherwise opening it returns to the CAPA with This CAPA is closed. A supervisor can reopen it. or Move it to Effectiveness check before recording the check. While the optional nonconformance module is off it answers Not found."
+      ]
+    },
+    {
+      "title": "Fields and actions",
+      "paragraphs": [
+        "The form says: Not effective keeps the CAPA open: move it back to Implementing and change the plan."
+      ],
+      "items": [
+        {
+          "label": "CAPA",
+          "description": "Above the fields the form names the CAPA it changes: CAPA, its number and its title."
+        },
+        {
+          "label": "Result",
+          "description": "Required: Effective or Not effective."
+        },
+        {
+          "label": "What was checked",
+          "description": "Required, up to 4,000 characters. What was checked and what it showed."
+        },
+        {
+          "label": "Record effectiveness",
+          "description": "Records the result with you and the time, returns to the CAPA and confirms Effectiveness check recorded. The history records Effectiveness check recorded with the result before and after."
+        },
+        {
+          "label": "Cancel",
+          "description": "Returns to the CAPA without changing anything."
+        }
+      ]
+    },
+    {
+      "title": "Rules",
+      "items": [
+        {
+          "label": "Clearing",
+          "description": "Moving the CAPA back to Implementing, and reopening it after closing, clear the result, the note and who recorded the check from the CAPA. The history keeps them."
+        },
+        {
+          "label": "Stale form",
+          "description": "This CAPA changed after you opened it. Reload it and review the latest details. Your input is kept on the form."
+        },
+        {
+          "label": "Signed out by a time limit",
+          "description": "When a time limit signs you out, what you typed here is kept for 24 hours, for you in that browser only, and comes back on this page when you sign in again there (a form open in a dialog opens again on its own page). It keeps the version of the CAPA you typed against: if the CAPA changed since, the page says This record changed after you typed it, and saving is refused with your typing on the form. Copy what you need, then select Discard on the notice, or after a refused save go back to the CAPA, to see it as it stands."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "nonconformance/urls.py",
+    "nonconformance/capa_views.py",
+    "nonconformance/capa_forms.py",
+    "nonconformance/capa_services.py",
+    "nonconformance/models.py",
+    "nonconformance/templates/nonconformance/capa_form.html",
+    "nonconformance/templates/nonconformance/capa_detail.html",
+    "nonconformance/tests/test_capa_pages.py",
+    "nonconformance/tests/test_capa_services.py",
+    "accounts/kept.py",
+    "templates/includes/kept_notice.html"
+  ]
+}

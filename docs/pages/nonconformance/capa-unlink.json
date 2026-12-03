@@ -1,0 +1,105 @@
+{
+  "id": "nonconformance-capa-unlink",
+  "routes": [
+    "nonconformance:capa-unlink"
+  ],
+  "title": "Remove linked nonconformance from a CAPA",
+  "purpose": "Remove a nonconformance from a CAPA, with a reason. The link stays in both histories.",
+  "summary": "Remove a nonconformance from this CAPA, with a reason. The CAPA's owner or a supervisor does this while the CAPA is open; an open nonconformance also needs its own owner or a supervisor.",
+  "tasks": [
+    {
+      "title": "Remove a link",
+      "steps": [
+        "Under Nonconformances select [[Remove]] beside the nonconformance.",
+        "Explain why in [[Reason]] and select [[Remove]]."
+      ]
+    },
+    {
+      "title": "Move it to another CAPA",
+      "steps": [
+        "Remove it here, then link it on the other CAPA's page, or with [[Record CAPA decision]] on the nonconformance's page."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "The link leaves both lists but stays in both histories, with your reason.",
+    "An open nonconformance left with no CAPA loses its CAPA needed decision and must record its decision again before it closes.",
+    "Removing an open nonconformance's link also takes its owner or a supervisor. A closed one's link is removed by whoever works the CAPA, and it keeps its decision.",
+    "Both records change: forms opened on either before are refused as stale."
+  ],
+  "sections": [
+    {
+      "title": "Access",
+      "paragraphs": [
+        "Opens from Remove beside a nonconformance under Nonconformances on the CAPA, as a dialog or a full page. Only the CAPA's owner or a supervisor (the admin role included) may open it; anyone else is refused. For an open nonconformance, saving also needs its owner or a supervisor. The link cannot be removed from the nonconformance's page. The form is not offered on a closed CAPA (This CAPA is closed. A supervisor can reopen it.) or for a link already removed (This nonconformance is no longer linked.): opening it then returns to the CAPA with the reason. While the optional nonconformance module is off it answers Not found."
+      ]
+    },
+    {
+      "title": "Fields and actions",
+      "items": [
+        {
+          "label": "CAPA",
+          "description": "Above the fields the form names the CAPA it changes: CAPA, its number and its title."
+        },
+        {
+          "label": "Form note",
+          "description": "The form says: The link stays in both histories. An open nonconformance left with no CAPA records its CAPA decision again before it closes."
+        },
+        {
+          "label": "Nonconformance and Status",
+          "description": "The linked nonconformance's number, title and current status."
+        },
+        {
+          "label": "Reason",
+          "description": "Required, up to 4,000 characters. Kept with the change in both histories."
+        },
+        {
+          "label": "Remove",
+          "description": "Removes the link, returns to the CAPA and confirms Linked nonconformance removed. The CAPA's history records Linked nonconformance removed with the nonconformance's number, and the nonconformance's history Removed from a CAPA with the CAPA's number, both with the reason. When the nonconformance is open, its decision is CAPA needed and no other CAPA is linked to it now, the decision is cleared and its history records CAPA decision cleared."
+        },
+        {
+          "label": "Cancel",
+          "description": "Returns to the CAPA without removing anything."
+        }
+      ]
+    },
+    {
+      "title": "Rules",
+      "items": [
+        {
+          "label": "NC-000123 is open: its owner or a supervisor removes its CAPAs.",
+          "description": "The nonconformance is open and you are neither its owner nor a supervisor. Removing the link can change its CAPA decision, so its owner or a supervisor removes it. Your reason is kept on the form."
+        },
+        {
+          "label": "NC-000123 changed after you opened this page. Reload it and review the latest details.",
+          "description": "The nonconformance changed after the form was opened, for example it was closed or reopened, which changes what removing the link does to its CAPA decision. Nothing is removed and your reason is kept on the form."
+        },
+        {
+          "label": "Kept, never deleted",
+          "description": "A removed link is not deleted: it keeps who added it and when, and who removed it, when and why. The database refuses to delete a link or to change it except by that one removal. The nonconformance can be linked to the CAPA again later."
+        },
+        {
+          "label": "Versions",
+          "description": "Removing advances the version of both the CAPA and the nonconformance, so forms opened on either earlier are refused as stale. If this CAPA changed after you opened this form: This CAPA changed after you opened it. Reload it and review the latest details. Your reason is kept on the form."
+        },
+        {
+          "label": "Signed out by a time limit",
+          "description": "When a time limit signs you out, what you typed here is kept for 24 hours, for you in that browser only, and comes back on this page when you sign in again there (a form open in a dialog opens again on its own page). It is kept under the version of the nonconformance the form carries (after a refused save, the one it was sent with) as well as the CAPA's: typing against an earlier version of the nonconformance (before it was closed, reopened or edited, for example) is not given back to this form, also after a refused save. Typing given back keeps the version of the CAPA it was typed against: if the CAPA changed since, the page says This record changed after you typed it, and saving is refused with your typing on the form. Copy what you need, then select Discard on the notice, or after a refused save go back to the CAPA, to see it as it stands."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "nonconformance/urls.py",
+    "nonconformance/capa_views.py",
+    "nonconformance/capa_forms.py",
+    "nonconformance/capa_services.py",
+    "nonconformance/models.py",
+    "nonconformance/migrations/0004_capa.py",
+    "nonconformance/templates/nonconformance/capa_form.html",
+    "nonconformance/templates/nonconformance/capa_detail.html",
+    "nonconformance/tests/test_capa_services.py",
+    "accounts/kept.py",
+    "templates/includes/kept_notice.html"
+  ]
+}

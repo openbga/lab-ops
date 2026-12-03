@@ -13,7 +13,7 @@ from django.urls import reverse
 
 from attachments.inspection import inspect_bytes
 from core.models import AuditEvent, LabModule
-from nonconformance import services
+from nonconformance import capa_services, services
 from nonconformance.models import (
     FileDownload,
     RecordFile,
@@ -107,6 +107,13 @@ def close_record(nc, owner, closer):
     nc = services.record_effectiveness(
         actor=owner, nc=nc, expected_revision=nc.revision, result="no_action_needed", note="None."
     )
+    capa_services.record_no_capa(
+        actor=owner,
+        nc=nc,
+        expected_revision=nc.revision,
+        note="No CAPA needed: synthetic example.",
+    )
+    nc = fresh(nc)
     return services.close(actor=closer, nc=nc, expected_revision=nc.revision, note="Done.")
 
 

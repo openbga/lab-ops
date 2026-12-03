@@ -1,0 +1,162 @@
+{
+  "id": "nonconformance-capa-list",
+  "routes": [
+    "nonconformance:capa-list"
+  ],
+  "title": "CAPAs",
+  "purpose": "Find the laboratory's corrective and preventive action records (CAPAs), filter them by status and what they were opened for, and open a new one.",
+  "summary": "Every CAPA (corrective and preventive action) the laboratory has opened. The list opens on the CAPAs not yet closed. Find one, check its owner and overdue actions, or open a new one.",
+  "tasks": [
+    {
+      "title": "Find a CAPA",
+      "steps": [
+        "Type a number such as CAPA-000012 or words from the title in [[Search]] and select [[Apply]].",
+        "To include closed CAPAs, set [[Show]] to [[All]] or [[Closed]] first.",
+        "Select a CAPA's number to open it."
+      ]
+    },
+    {
+      "title": "Open a CAPA (supervisors)",
+      "steps": [
+        "Select [[New CAPA]], give the title and the problem statement, choose what it is opened for and select [[Open CAPA]].",
+        "For a CAPA that answers a nonconformance, you can instead select [[Start a CAPA]] on the nonconformance's page, which links the two."
+      ]
+    },
+    {
+      "title": "See the CAPAs you work on",
+      "steps": [
+        "Set [[Show]] to [[Mine]] and select [[Apply]]. It lists the CAPAs not closed that you own or on which you hold an action waiting for approval or open."
+      ]
+    },
+    {
+      "title": "Find overdue work",
+      "steps": [
+        "Set [[Show]] to [[Overdue]] and select [[Apply]], or select the [[Action due]] heading.",
+        "Or open the [[CAPA actions]] tab to list the actions themselves."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Every staff role reads every CAPA. Only a supervisor opens one here; the owner of an open nonconformance can start one from that nonconformance's page.",
+    "A CAPA answers the nonconformances linked on its page, or none when it prevents a problem that has not happened.",
+    "The list opens on Open, which leaves out closed CAPAs. Choose All or Closed in Show to see them.",
+    "Risk levels and root-cause methods come from the laboratory's own lists. Select CAPA lists to read them.",
+    "If your laboratory turns the optional nonconformance module off, this page answers Not found. The CAPAs are kept and come back when it is turned on again."
+  ],
+  "sections": [
+    {
+      "title": "Access",
+      "paragraphs": [
+        "This page exists only while the optional nonconformance module is on. Every staff role can open it. Accounts without a staff role and client portal accounts cannot open it.",
+        "While the module is off, this address answers Not found and every CAPA is kept unchanged until the module is turned on again.",
+        "It is the CAPAs tab, reached from Nonconformances under Quality in the sidebar. The tabs are Nonconformances, Corrective actions, CAPAs (this list), CAPA actions (the actions of every CAPA's plan) and Summary."
+      ]
+    },
+    {
+      "title": "Search and actions",
+      "items": [
+        {
+          "label": "CAPA lists",
+          "description": "Every staff role. Opens the laboratory's risk levels and root-cause methods (see CAPA lists). Supervisors change them there; everyone else reads them."
+        },
+        {
+          "label": "New CAPA",
+          "description": "Supervisors (the admin role included). Opens the form to open a CAPA (see New CAPA). Hidden from other staff, and the server refuses them too."
+        },
+        {
+          "label": "Search",
+          "description": "Placeholder: Number or title. Finds the CAPAs whose number or title contains what you type, ignoring case. It does not search the problem statement, the investigation, the actions or the linked nonconformances. The search goes into the page address, so it can be bookmarked."
+        },
+        {
+          "label": "Show",
+          "description": "Open (the default): CAPAs that are not closed, that is in Open, Investigating, Plan approval, Implementing or Effectiveness check. Mine: CAPAs not closed that you own, or on which you are the person of an action waiting for approval or open. Overdue: CAPAs not closed with at least one open action whose due date is before today's date in the laboratory. Closed: closed CAPAs only. All: every CAPA."
+        },
+        {
+          "label": "Status",
+          "description": "Any status, or one of Open, Investigating, Plan approval, Implementing, Effectiveness check or Closed. It narrows the Show choice, so Show Open with Status Closed lists nothing."
+        },
+        {
+          "label": "Opened for",
+          "description": "More filters: Any origin, or Nonconformance, Complaint, Trend, Preventive: a problem that has not happened, or Other."
+        },
+        {
+          "label": "Apply, Clear all and filter chips",
+          "description": "Apply combines the search and filters across every CAPA and returns to page 1. Clear all removes the search and the filters; the sort and rows per page stay as you last chose them. Removing a chip clears one criterion."
+        },
+        {
+          "label": "Filter and sort (phones)",
+          "description": "On a phone the search, filters, Apply, Clear all, Columns and the sort choices are behind one Filter and sort button, which shows how many filters are active."
+        }
+      ]
+    },
+    {
+      "title": "Columns",
+      "paragraphs": [
+        "The list is sorted by Opened, newest first, unless you sort another column. Status sorts in workflow order (Open, Investigating, Plan approval, Implementing, Effectiveness check, Closed). Sorting covers every matching CAPA, not just the visible page."
+      ],
+      "items": [
+        {
+          "label": "Number",
+          "description": "CAPA- and six digits, for example CAPA-000012. It opens the CAPA and always stays visible. The number means nothing beyond its order."
+        },
+        {
+          "label": "Title",
+          "description": "The CAPA's title, with Risk and the level recorded below it when a risk level is recorded."
+        },
+        {
+          "label": "Status",
+          "description": "Open, Investigating, Plan approval, Implementing, Effectiveness check or Closed."
+        },
+        {
+          "label": "Opened for",
+          "description": "What it was opened for: Nonconformance, Complaint, Trend, Preventive: a problem that has not happened, or Other."
+        },
+        {
+          "label": "Owner",
+          "description": "The person who works the CAPA, or No owner yet."
+        },
+        {
+          "label": "Opened",
+          "description": "The date and time the CAPA was opened."
+        },
+        {
+          "label": "Action due",
+          "description": "Overdue action when at least one open action is past its due date (before today's date in the laboratory), otherwise a dash. Sorting it puts the CAPAs with an overdue action first or last."
+        }
+      ]
+    },
+    {
+      "title": "Table controls",
+      "items": [
+        {
+          "label": "Columns",
+          "description": "Show, hide or reorder columns. Number always stays. The preference is saved for your account and changes no data."
+        },
+        {
+          "label": "Rows per page and pagination",
+          "description": "25 rows by default; choose 25, 50 or 100. First, Previous, Next and Last keep the filters and sort; the footer gives the range and the total."
+        },
+        {
+          "label": "Empty states",
+          "description": "No CAPAs yet when none has been opened at all, whatever the search and filters, saying that a supervisor opens a CAPA, or the owner of a nonconformance opens one from it, with New CAPA for supervisors. Once any CAPA exists, a view that shows none, the default Open view included, says No CAPAs match; Show All includes closed CAPAs. An invalid filter shows an error and no rows."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "config/urls.py",
+    "nonconformance/urls.py",
+    "nonconformance/capa_views.py",
+    "nonconformance/capa_forms.py",
+    "nonconformance/capa_selectors.py",
+    "nonconformance/forms.py",
+    "nonconformance/models.py",
+    "nonconformance/templates/nonconformance/capa_list.html",
+    "nonconformance/tests/test_capa_pages.py",
+    "core/modules.py",
+    "core/lists.py",
+    "core/grids.py",
+    "core/templatetags/navigation.py",
+    "templates/includes/grid_toolbar.html"
+  ]
+}
