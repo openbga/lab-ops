@@ -13,12 +13,15 @@ YYYY-MM-DD and times as ISO 8601 in UTC: a signature keeps what its signer read.
 
 import hashlib
 import json
+import logging
 from datetime import UTC, date, datetime
 
 from django.db import connection
 
 from core import signoffs
 from core.models import SignOff, SignOffMeaning
+
+logger = logging.getLogger(__name__)
 
 SIGNED_CHANGED = (
     "What you would sign changed after this page was opened, such as the name of an action's "
@@ -361,8 +364,17 @@ def closings(rows, record_type, record_id, key):
         row.sign_off = stored.get(row.sign_off_id)
         try:
             row.intact = closing_holds(row, row.sign_off, record_type, record_id, key)
-        except ValueError, TypeError, KeyError, AttributeError, OverflowError:
-            # Content this reader cannot read is not shown as signed; the page still draws.
-            row.intact = False
-        row.signed = signoffs.signed(row.sign_off)["record"] if row.intact else {}
+            row.signed = signoffs.signed(row.sign_off)["record"] if row.intact else {}
+        except Exception as error:
+            # Whatever goes wrong reading one stored closing, it is not shown as signed and the
+            # page still draws, with the record's other closings. Logged by id and the kind of
+            # error only: an error's message could quote what was signed.
+            logger.warning(
+                "signed closing %s of %s %s could not be read: %s",
+                row.number,
+                record_type,
+                record_id,
+                type(error).__name__,
+            )
+            row.intact, row.signed = False, {}
     return rows
