@@ -212,7 +212,7 @@
         },
         {
           "label": "Due",
-          "description": "The due date. On an open action of an open CAPA it also shows Overdue with the number of days, Due today, Due in a number of days (within 30 days) or Scheduled. An action given more time shows Extended and the number of times, with the first due date (for example Extended 1 time, first due 2026-12-08). While a request for more time waits for a decision it shows More time asked and the date asked for."
+          "description": "The due date. On an open action of an open CAPA it also shows Overdue with the number of days, Due today or Due in a number of days (within 30 days); nothing more when it is due later. An action given more time shows Extended and the number of times, with the first due date (for example Extended 1 time, first due 2026-12-08). While a request for more time waits for a decision it shows More time asked and the date asked for."
         },
         {
           "label": "Status",

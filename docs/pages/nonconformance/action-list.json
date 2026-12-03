@@ -96,7 +96,7 @@
         },
         {
           "label": "Due",
-          "description": "The due date. An open action also shows Overdue with the number of days, Due today, Due in a number of days (within 30 days), or Scheduled."
+          "description": "The due date. An open action also shows Overdue with the number of days, Due today or Due in a number of days (within 30 days); nothing more when it is due later."
         },
         {
           "label": "Status",
