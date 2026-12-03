@@ -4,7 +4,7 @@
     "nonconformance:capa-detail"
   ],
   "title": "CAPA",
-  "purpose": "Read one corrective and preventive action record (CAPA) with its investigation, linked nonconformances, plan of actions, approved revisions, effectiveness check, closing and history, and work it through to closing.",
+  "purpose": "Read one corrective and preventive action record (CAPA) with its investigation, linked nonconformances, plan of actions, requests for more time, approved revisions, effectiveness check, closing and history, and work it through to closing.",
   "summary": "One CAPA: the problem, the investigation, the nonconformances it answers, its plan of actions with each approved revision, the effectiveness check and closing. The owner or a supervisor works it here.",
   "tasks": [
     {
@@ -23,15 +23,17 @@
       ]
     },
     {
-      "title": "Mark your action done",
+      "title": "Do, verify and extend the plan's actions",
       "steps": [
-        "In the Plan table select [[Mark done]] on your open action, describe [[What was done]] and save."
+        "In the Plan table select [[Mark done]] on your open action, describe [[What was done]] and what shows it, and save.",
+        "Someone else who works the CAPA selects [[Verify]] on it and records whether it was done as planned.",
+        "Need longer? Select [[Ask for more time]] with a new date and a reason. A supervisor selects [[Decide]] under [[More time]]."
       ]
     },
     {
       "title": "Check and close",
       "steps": [
-        "When every action is done or removed, use [[Change status]] to move it to Effectiveness check.",
+        "When every action is verified or removed, use [[Change status]] to move it to Effectiveness check.",
         "Select [[Record effectiveness]], choose the result and say what was checked.",
         "A supervisor who is not the owner then selects [[Close CAPA]] and writes the [[Closing note]]."
       ]
@@ -47,7 +49,7 @@
     "Every staff role reads every CAPA. A supervisor chooses the owner; the owner or a supervisor works it, and only a supervisor approves the plan.",
     "Actions wait for approval until a supervisor approves the plan with their password. Adding, changing or removing an action afterwards needs a new approval.",
     "Each approved revision is kept with what was signed. A removed action stays in the plan, struck through, with the reason.",
-    "Closing needs Effectiveness check, an approved plan with every action done or removed, an Effective check and a supervisor who is not the owner.",
+    "A done action waits for someone other than its person and whoever marked it done to verify it. Effectiveness check and closing need every action verified or removed.",
     "If the CAPA changed after you opened a form, your save is refused and your input kept. Reload the CAPA and review it first."
   ],
   "sections": [
@@ -55,7 +57,7 @@
       "title": "Access",
       "paragraphs": [
         "Every staff role opens every CAPA while the optional nonconformance module is on. While it is off, this page answers Not found and the CAPA is kept unchanged. Controls a role can never use are not shown; a control that is unavailable in the current state is shown disabled with the reason beside it. The server checks every change again. A portal account or an account without a staff role gets none of the module's pages.",
-        "Who does what: the owner or a supervisor (the supervisor role; the admin role counts as a supervisor) works an open CAPA: its details, investigation, linked nonconformances, plan, status, sending the plan for approval or returning it, and the effectiveness check. Only a supervisor chooses or changes the owner, approves the plan with a signature and reopens a closed CAPA; a supervisor who is not the owner closes it. The person of an open action may also mark that action done. Anyone else opening a work form is refused."
+        "Who does what: the owner or a supervisor (the supervisor role; the admin role counts as a supervisor) works an open CAPA: its details, investigation, linked nonconformances, plan, status, sending the plan for approval or returning it, and the effectiveness check. Only a supervisor chooses or changes the owner, approves the plan with a signature and reopens a closed CAPA; a supervisor who is not the owner closes it. The person of an open action may also mark that action done and ask for more time for it. The owner or a supervisor verifies a done action, unless it is their own action or they marked it done. A supervisor who did not ask and is not the action's person grants or refuses more time. Anyone else opening a work form is refused."
       ]
     },
     {
@@ -71,11 +73,11 @@
         },
         {
           "label": "More",
-          "description": "A menu. Choose owner, or Change owner once there is one, for supervisors on an open CAPA. For the owner or a supervisor, when it is not already the main button: Change status when the status can move by hand; Return plan for changes while the plan waits for approval; Record effectiveness in Effectiveness check."
+          "description": "A menu. Choose owner, or Change owner once there is one, for supervisors on an open CAPA. For the owner or a supervisor, when it is not already the main button: Change status when the status can move by hand; Return plan for changes while the plan waits for approval; Record effectiveness in Effectiveness check while every action is verified or removed."
         },
         {
           "label": "Main button",
-          "description": "The next step for you, the first that applies: Reopen CAPA on a closed CAPA (supervisors); Close CAPA when you may close it now; Approve plan while the plan waits for approval (supervisors), shown disabled when the plan cannot be approved now; Record effectiveness in Effectiveness check until a check found it effective; Change status in Implementing once it can move to Effectiveness check; Send plan for approval when the plan can be sent; Change status on an Open CAPA. Readers who do not work the CAPA get none."
+          "description": "The next step for you, the first that applies: Reopen CAPA on a closed CAPA (supervisors); Close CAPA when you may close it now; Approve plan while the plan waits for approval (supervisors), shown disabled when the plan cannot be approved now; Record effectiveness in Effectiveness check, while every action is verified or removed, until a check found it effective; Change status in Implementing once it can move to Effectiveness check; Send plan for approval when the plan can be sent; Change status on an Open CAPA. Readers who do not work the CAPA get none."
         },
         {
           "label": "Closed",
@@ -99,7 +101,7 @@
         },
         {
           "label": "On this page",
-          "description": "Links to the sections: Details, Investigation, Nonconformances with their count, Plan with the count of its actions not removed, Approved revisions with their count, Effectiveness check, Closing and History."
+          "description": "Links to the sections: Details, Investigation, Nonconformances with their count, Plan with the count of its actions not removed, More time with the count of requests, Approved revisions with their count, Effectiveness check, Closing and History."
         }
       ]
     },
@@ -197,7 +199,7 @@
         },
         {
           "label": "Action",
-          "description": "What is to be done, struck through once removed, with Done when: and what will show it is done below it."
+          "description": "What is to be done, struck through once removed, with Done when: and what will show it is done below it. An action returned as not verified also shows Not verified, the date, who returned it and the reason, until it is marked done again or removed."
         },
         {
           "label": "Kind",
@@ -209,23 +211,71 @@
         },
         {
           "label": "Due",
-          "description": "The due date. On an open action of an open CAPA it also shows Overdue with the number of days, Due today, Due in a number of days (within 30 days) or Scheduled."
+          "description": "The due date. On an open action of an open CAPA it also shows Overdue with the number of days, Due today, Due in a number of days (within 30 days) or Scheduled. An action given more time shows Extended and the number of times, with the first due date (for example Extended 1 time, first due 2026-12-08). While a request for more time waits for a decision it shows More time asked and the date asked for."
         },
         {
           "label": "Status",
-          "description": "Waiting for approval: in the plan, not yet covered by an approval of its current wording. Open: approved, to be done. Done. Removed. An action covered by an approval shows Revision and the number of the revision that approved it as it now reads."
+          "description": "Waiting for approval: in the plan, not yet covered by an approval of its current wording. Open: approved, to be done. Done, to verify: marked done, waiting for someone else to verify it. Verified. Removed. An action covered by an approval shows Revision and the number of the revision that approved it as it now reads."
         },
         {
-          "label": "Done or removed",
-          "description": "For a done action, the date, who marked it done and what was done; for a removed one, Removed, the date, who removed it and why. A dash otherwise."
+          "label": "Done, verified or removed",
+          "description": "For a done action: Done, the date, who marked it done and what was done; once verified, also Verified, the date, who verified it and what they checked, when they said. For a removed one: Removed, the date, who removed it and why. For an action returned as not verified, neither marked done again nor removed: Done before it was returned: and what was done as it was marked then. A dash otherwise."
         },
         {
-          "label": "Actions menu",
-          "description": "On an action waiting for approval or open, while the plan can change, for the owner or a supervisor: Mark done (open actions only), Change action and Remove action."
+          "label": "Actions menu and button",
+          "description": "The changes you may make to the action now. One shows as a button with its name; for the CAPA's owner or a supervisor several show in an Actions menu, in this order: Verify, Mark done, Decide on more time, Ask for more time, Change action and Remove action. Nothing shows on a closed CAPA or when none applies to you. An action's own person who does not work the CAPA gets buttons instead, Mark done and Ask for more time, which open without script."
         },
         {
           "label": "Mark done",
-          "description": "Shown as a button on an open action when there is no Actions menu: to the action's own person, and to the owner or a supervisor while the plan cannot change, such as while it waits for approval. Opens the Mark done form."
+          "description": "On an open action, for its own person, the owner or a supervisor. Opens the Mark done form. The action then shows Done, to verify."
+        },
+        {
+          "label": "Verify",
+          "description": "On an action that is Done, to verify, for the owner or a supervisor who is neither its person nor whoever marked it done. Opens the Verify action form, where it is recorded as verified or returned to its person with a reason."
+        },
+        {
+          "label": "Decide on more time",
+          "description": "On an action with a request for more time waiting, for a supervisor who did not ask for it and is not the action's person. Opens the Decide on more time form."
+        },
+        {
+          "label": "Ask for more time",
+          "description": "On an open action with no request waiting, for its own person, the owner or a supervisor. Opens the Ask for more time form."
+        },
+        {
+          "label": "Change action, Remove action",
+          "description": "On an action waiting for approval or open, for the owner or a supervisor, while the CAPA is Open, Investigating or Implementing. Open the action form and the removal form."
+        }
+      ]
+    },
+    {
+      "title": "More time",
+      "paragraphs": [
+        "Every request for more time for the plan's actions, newest first, with their count in the heading, whatever was decided. With none: No requests for more time, followed by who asks and who decides."
+      ],
+      "items": [
+        {
+          "label": "Action",
+          "description": "The action the request is for, shortened to 120 characters, with its person below."
+        },
+        {
+          "label": "Dates",
+          "description": "Due: the action's due date when the request was made. Asked for: the new due date asked for."
+        },
+        {
+          "label": "Asked",
+          "description": "The date of the request, who asked and why."
+        },
+        {
+          "label": "Decision",
+          "description": "Waiting for a decision, Granted, Refused or Lapsed. Once decided or lapsed, the date and who decided, or whose change made it lapse, and the note when one was given. A refusal always has its reason."
+        },
+        {
+          "label": "Lapsed",
+          "description": "The action was marked done, changed or removed while the request waited, so it can no longer be decided. Ask again if the action is open again and still needs more time."
+        },
+        {
+          "label": "Decide",
+          "description": "On a request waiting for a decision, for a supervisor who did not ask for it and is not the action's person, on a CAPA that is not closed. Opens the Decide on more time form."
         }
       ]
     },
@@ -266,7 +316,7 @@
       "items": [
         {
           "label": "Record effectiveness",
-          "description": "The owner or a supervisor, open CAPA. Available in Effectiveness check only; otherwise it is disabled with the note Record effectiveness: move it to Effectiveness check first, once every action is done or removed and the plan is approved."
+          "description": "The owner or a supervisor, open CAPA. Available in Effectiveness check while every action is verified or removed; otherwise it is disabled with the note Record effectiveness: move it to Effectiveness check first, once every action is verified or removed and the plan is approved, or, in Effectiveness check with actions done before verification existed, Record effectiveness: Its done actions are verified first."
         },
         {
           "label": "Result",
@@ -285,24 +335,24 @@
     {
       "title": "Closing",
       "paragraphs": [
-        "On a closed CAPA: when it was closed and by whom, and the Closing note. On an open CAPA a supervisor sees either Not ready to close followed by the reason, with Close CAPA disabled, or Ready to close: use Close CAPA at the top of the page. Other readers see the conditions for closing."
+        "On a closed CAPA: when it was closed and by whom, and the Closing note. On an open CAPA a supervisor sees either Not ready to close followed by the reason, with Close CAPA disabled, or Ready to close: use Close CAPA at the top of the page. Other readers see the conditions for closing: a supervisor who is not its owner closes it once it is in Effectiveness check, with an approved plan whose actions are all verified or removed and a check that found it effective."
       ],
       "items": [
         {
           "label": "Conditions for closing",
-          "description": "Checked in this order, each with its reason: an owner is chosen (Choose its owner first.); you are not the owner (You own this CAPA, so another supervisor closes it.); it is in Effectiveness check (Move it to Effectiveness check first.); no action waits for approval or is open and the plan has no change waiting for approval (Its plan has actions that are not finished or not approved.); and the effectiveness result is Effective (Record an effectiveness check that found it effective first.)."
+          "description": "Checked in this order, each with its reason: an owner is chosen (Choose its owner first.); you are not the owner (You own this CAPA, so another supervisor closes it.); it is in Effectiveness check (Move it to Effectiveness check first.); no action waits for approval or is open and the plan has no change waiting for approval (Its plan has actions that are not finished or not approved.); every done action is verified (Its plan has done actions that are not verified yet.); and the effectiveness result is Effective (Record an effectiveness check that found it effective first.)."
         }
       ]
     },
     {
       "title": "History",
       "paragraphs": [
-        "Every change to the CAPA and its actions, oldest first, each with who made it and when. A reason shows when one was given. Changes to the status, an action's status, what it was opened for, an action's kind, the effectiveness result, the risk, the method, a due date, the CAPA's owner (Owner) or an action's person (Person) show the value before and after. Text typed into the CAPA is not repeated here. Linked nonconformance entries add the nonconformance's number, Plan approved and signed adds the revision's number, and action entries add the action's kind and due date."
+        "Every change to the CAPA and its actions, oldest first, each with who made it and when. A reason shows when one was given. Changes to the status, an action's status, what it was opened for, an action's kind, the effectiveness result, the risk, the method, a due date, the CAPA's owner (Owner) or an action's person (Person) show the value before and after. Text typed into the CAPA is not repeated here. Linked nonconformance entries add the nonconformance's number, Plan approved and signed adds the revision's number, action entries add the action's kind and due date, and entries about more time add the due date when it was asked and the date asked for (Due 2026-12-08, asked for 2026-12-22) and, once it is decided or lapses, its state before and after, labelled More time; a granted request also shows the due date before and after."
       ],
       "items": [
         {
           "label": "Event titles",
-          "description": "Opened, Details edited, Owner changed, Investigation recorded, Status changed, Plan sent for approval, Plan returned for changes, Plan approved and signed, Effectiveness check recorded, Closed, Reopened, Nonconformance linked, Linked nonconformance removed, Action added to the plan, Action changed, Action removed from the plan, Action opened by the approval and Action marked done."
+          "description": "Opened, Details edited, Owner changed, Investigation recorded, Status changed, Plan sent for approval, Plan returned for changes, Plan approved and signed, Effectiveness check recorded, Closed, Reopened, Nonconformance linked, Linked nonconformance removed, Action added to the plan, Action changed, Action removed from the plan, Action opened by the approval, Action marked done, Action verified, Action not verified: returned to its person, More time asked for, More time granted, More time refused and Request for more time lapsed."
         }
       ]
     },
@@ -316,6 +366,14 @@
         {
           "label": "What an approval covers",
           "description": "An approval signs the CAPA's problem and investigation and every action of the plan as they stand at signing. The details and the investigation can still be changed afterwards, also while the plan waits for approval, without a new approval; each revision keeps what it signed. Approving checks again that the root cause is recorded and that the plan has an action. An action added, changed or removed after an approval waits for the next one."
+        },
+        {
+          "label": "Verification",
+          "description": "An action marked done waits as Done, to verify until the owner or a supervisor who is neither its person nor whoever marked it done verifies it, or finds it not verified, which returns it to Open with the reason. Actions already done when verification was added to the application show Done, to verify too, and are verified before an open CAPA moves to Effectiveness check or closes; a CAPA closed before then keeps its done actions as they were. Having someone else verify is this product's choice."
+        },
+        {
+          "label": "More time",
+          "description": "A granted request moves the action's due date without marking the plan changed or needing a new approval; each approved revision keeps the due date it signed. One request waits at a time per action. The application sends no notice of a request or a decision."
         },
         {
           "label": "Who approves",
@@ -347,12 +405,14 @@
     "nonconformance/templatetags/nonconformance.py",
     "nonconformance/templates/nonconformance/capa_detail.html",
     "nonconformance/migrations/0004_capa.py",
+    "nonconformance/migrations/0005_capa_verification.py",
     "nonconformance/tests/test_capa_pages.py",
     "nonconformance/tests/test_capa_services.py",
     "core/signoffs.py",
     "core/due.py",
     "core/modules.py",
     "desk/permissions.py",
-    "accounts/roles.py"
+    "accounts/roles.py",
+    "nonconformance/templates/nonconformance/capa_form.html"
   ]
 }

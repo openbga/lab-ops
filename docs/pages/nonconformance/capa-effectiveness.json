@@ -32,7 +32,7 @@
     {
       "title": "Access",
       "paragraphs": [
-        "Opens from Record effectiveness on the CAPA (the main button, under More, or under Effectiveness check), as a dialog or a full page. Only the CAPA's owner or a supervisor (the admin role included) may open it; anyone else is refused. It is offered only in Effectiveness check; otherwise opening it returns to the CAPA with This CAPA is closed. A supervisor can reopen it. or Move it to Effectiveness check before recording the check. While the optional nonconformance module is off it answers Not found."
+        "Opens from Record effectiveness on the CAPA (the main button, under More, or under Effectiveness check), as a dialog or a full page. Only the CAPA's owner or a supervisor (the admin role included) may open it; anyone else is refused. It is offered only in Effectiveness check, which the CAPA reaches once every action of its approved plan is verified or removed, while every action still is; otherwise opening it returns to the CAPA with This CAPA is closed. A supervisor can reopen it., Move it to Effectiveness check before recording the check., or Its done actions are verified first. (a CAPA that reached Effectiveness check with actions done before verification existed). While the optional nonconformance module is off it answers Not found."
       ]
     },
     {
@@ -69,6 +69,10 @@
         {
           "label": "Clearing",
           "description": "Moving the CAPA back to Implementing, and reopening it after closing, clear the result, the note and who recorded the check from the CAPA. The history keeps them."
+        },
+        {
+          "label": "Actions done before verification existed",
+          "description": "A CAPA that reached Effectiveness check with such actions records its check only once they are verified. If one is not verified, the CAPA goes back to Implementing and its check is cleared, so the reworked action is verified and the check recorded again before it closes."
         },
         {
           "label": "Stale form",

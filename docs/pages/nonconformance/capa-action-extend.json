@@ -1,0 +1,113 @@
+{
+  "id": "nonconformance-capa-action-extend",
+  "routes": [
+    "nonconformance:capa-action-extend"
+  ],
+  "title": "Ask for more time",
+  "purpose": "Ask for a later due date for an open action of a CAPA's plan, with the reason, for a supervisor to grant or refuse.",
+  "summary": "Ask for a later due date for an open action, with the reason. A supervisor other than you grants or refuses it. The action's person, the CAPA's owner or a supervisor can ask.",
+  "tasks": [
+    {
+      "title": "Ask for more time",
+      "steps": [
+        "On the CAPA, in the Plan table, select [[Ask for more time]] on the action: a button of its own, or in the action's [[Actions]] menu when you own the CAPA or are a supervisor.",
+        "Choose the [[New due date]], explain why in [[Reason]] and select [[Ask for more time]]."
+      ]
+    },
+    {
+      "title": "See what was decided",
+      "steps": [
+        "On the CAPA, read the [[More time]] panel. It lists every request with its decision and any note."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "The due date does not change until a supervisor grants the request. Until then the action keeps its due date and can become overdue.",
+    "One request waits at a time. The action shows More time asked until it is decided.",
+    "If the action is marked done, changed or removed while a request waits, the request lapses and is not decided.",
+    "Granting needs no new approval of the plan. The first due date and every extension stay on the CAPA."
+  ],
+  "sections": [
+    {
+      "title": "Access",
+      "paragraphs": [
+        "Opens from Ask for more time on an open action in the Plan table of the CAPA, as a button or in the action's Actions menu, as a dialog or a full page. The action's own person, the CAPA's owner or a supervisor (the admin role included) may open it; anyone else is refused (Its own person, the CAPA's owner or a supervisor asks for more time.). It is not offered on a closed CAPA (This CAPA is closed. A supervisor can reopen it.), for an action that is not open (Only an open action is given more time.), or while a request for the action waits for a decision (More time for this action is already waiting for a decision.): opening it then returns to the CAPA with the reason. While the optional nonconformance module is off it answers Not found."
+      ]
+    },
+    {
+      "title": "Fields and actions",
+      "items": [
+        {
+          "label": "CAPA",
+          "description": "Above the fields the form names the CAPA it changes: CAPA, its number and its title."
+        },
+        {
+          "label": "Form note",
+          "description": "The form says: A supervisor other than you grants or refuses it. Granting moves the due date without a new approval of the plan; the earlier date stays on the record."
+        },
+        {
+          "label": "Action, Kind, Person, Due, What will show it is done",
+          "description": "The action, as it reads now. Due is its current due date."
+        },
+        {
+          "label": "Not verified, What was done before it was returned",
+          "description": "Shown for an open action that was returned as not verified: when, by whom and the reason, and what was done as it was marked before it was returned."
+        },
+        {
+          "label": "New due date",
+          "description": "Required. After the action's due date (Choose a date after its due date, followed by that date.) and today or later (Choose today or a later date.). For an overdue action this means today or later."
+        },
+        {
+          "label": "Reason",
+          "description": "Required, up to 4,000 characters. Why more time is needed; the supervisor who decides reads it. Shown in the More time panel and kept with the request in the history."
+        },
+        {
+          "label": "Ask for more time",
+          "description": "Records the request with you and the time, returns to the CAPA and confirms More time asked for. A supervisor decides. The action shows More time asked and the date asked for under Due, the request is listed first in the More time panel as Waiting for a decision, and the history records More time asked for with the due date and the date asked for, and the reason."
+        },
+        {
+          "label": "Cancel",
+          "description": "Returns to the CAPA without asking."
+        }
+      ]
+    },
+    {
+      "title": "Rules",
+      "items": [
+        {
+          "label": "Who decides",
+          "description": "A supervisor who did not ask for it and is not the action's person grants or refuses it on the Decide on more time form. Having someone other than the asker decide is this product's choice."
+        },
+        {
+          "label": "Lapsed",
+          "description": "A request still waiting when its action is marked done, changed or removed lapses: it stays in the More time panel as Lapsed, with the date and the name of whoever made that change, and the history records Request for more time lapsed. Ask again if the action is open again and still needs more time."
+        },
+        {
+          "label": "Nothing is sent",
+          "description": "The application sends no notice of a request. Tell a supervisor, who finds waiting requests on the CAPA actions list with Show set to More time asked."
+        },
+        {
+          "label": "Stale form",
+          "description": "This CAPA changed after you opened it. Reload it and review the latest details. Your input is kept on the form. Asking for more time is itself a change to the CAPA, so forms others opened before it are refused as stale."
+        },
+        {
+          "label": "Signed out by a time limit",
+          "description": "When a time limit signs you out, what you typed here is kept for 24 hours, for you in that browser only, and comes back on this page when you sign in again there (a form open in a dialog opens again on its own page). It keeps the version of the CAPA you typed against: if the CAPA changed since, the page says This record changed after you typed it, and saving is refused with your typing on the form. Copy what you need, then select Discard on the notice, or after a refused save go back to the CAPA, to see it as it stands."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "nonconformance/urls.py",
+    "nonconformance/capa_views.py",
+    "nonconformance/capa_forms.py",
+    "nonconformance/capa_services.py",
+    "nonconformance/capa_selectors.py",
+    "nonconformance/models.py",
+    "nonconformance/migrations/0005_capa_verification.py",
+    "nonconformance/templates/nonconformance/capa_form.html",
+    "nonconformance/templates/nonconformance/capa_detail.html",
+    "accounts/kept.py",
+    "templates/includes/kept_notice.html"
+  ]
+}

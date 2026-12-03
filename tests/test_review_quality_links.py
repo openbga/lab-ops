@@ -1117,6 +1117,8 @@ def test_populated_0003_refuses_reversal_and_retains_each_history(
     rows = type(row).objects.filter(pk=row.pk)
     original = rows.values().get()
     with pytest.raises(DatabaseError, match="Linked records exist"), transaction.atomic():
+        # Reversing 0005 first alters tables this test's rows still hold deferred triggers on.
+        connection.cursor().execute("SET CONSTRAINTS ALL IMMEDIATE")
         MigrationExecutor(connection).migrate([("nonconformance", "0002_files")])
     assert ("nonconformance", "0003_links_and_relations") in MigrationRecorder(
         connection

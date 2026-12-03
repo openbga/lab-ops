@@ -247,7 +247,7 @@ nonconformance's page, which links the two. The owner or a supervisor works it.
 | Investigating | The extent, the risk and the root cause are worked out. |
 | Plan approval | The plan waits for a supervisor's approval and does not change. |
 | Implementing | The approved actions are carried out. |
-| Effectiveness check | Every action is done or removed, and whether they worked is recorded. |
+| Effectiveness check | Every action is verified or removed, and whether they worked is recorded. |
 | Closed | A supervisor who is not the owner has closed it. |
 
 The investigation records the extent (which other results, sites, clients or periods may be
@@ -281,14 +281,40 @@ approval; each revision keeps what it signed. A supervisor may approve the plan 
 the rule that a signer does not sign their own work comes with the signatures item on the
 [roadmap](roadmap.md) (open decision 11).
 
-An open action's person, the owner or a supervisor marks it done with what was done. A CAPA moves
-to Effectiveness check once its plan is approved, with no change waiting and every action done or
-removed. The owner or a supervisor records the check there as effective or not effective, with what
-was checked; moving back to Implementing clears it, and the history keeps it. A supervisor who is
-not the owner closes the CAPA once the check found it effective, as a nonconformance is closed; the
-closing is not signed. A supervisor reopens a closed CAPA with a reason. It returns to
-Implementing without its closing or check. Verifying each action with its evidence, extending a
-due date, planning the effectiveness check and signing the closing are on the roadmap.
+An open action's person, the owner or a supervisor marks it done with what was done and what shows
+it: the record, result or check, with its number or reference. The action then waits as "Done, to
+verify". The owner or a supervisor who is neither the action's person nor whoever marked it done
+verifies it: Verified, with their name, the time and, optionally, what they checked; or Not
+verified, with a reason, which returns it to Open for its person. Until it is marked done again or
+removed, its row and its Mark done form show who returned it, when and why, with what was done as
+it was marked before it was returned; a removed action's row shows its removal instead, and the
+history keeps the return. Requiring
+someone else to verify is this product's choice; a closed CAPA's actions are not verified.
+
+An action that needs longer gets more time on request. Its person, the owner or a supervisor asks,
+on an open action, for a new due date after its due date and not in the past, with a reason; one
+request waits at a time. A supervisor who did not ask and is not the action's person grants it,
+with an optional note, or refuses it with a reason; a date asked for that has passed is not
+granted. Having a supervisor other than the asker decide is also this product's choice. Granting
+moves the due date without a new approval of the plan, and each approved revision keeps the date
+it signed. The request keeps the earlier date, so the plan shows how many times an action was
+extended and its first due date, and the CAPA's page lists every request with its decision. A
+request still waiting when its action is marked done, changed or removed lapses. The application
+sends no notice of a request or a decision.
+
+A CAPA moves to Effectiveness check once its plan is approved, with no change waiting and every
+action verified or removed. Actions that were already done when verification was added are "Done,
+to verify" and are verified before their open CAPA moves on; a CAPA closed before then keeps its
+done actions as they were, and they are not listed among the actions to verify. The owner
+or a supervisor records the check there as effective or not effective, with what was checked,
+once every action is verified or removed; moving back to Implementing clears it, and the history
+keeps it. A CAPA that reached Effectiveness check with such an action done goes back to
+Implementing when the action is not verified, and its check is cleared: the reworked action is
+verified and the check recorded again before it closes. A supervisor who is not the owner
+closes the CAPA once the check found it effective, as a nonconformance is closed; the closing is not
+signed. A supervisor reopens a closed CAPA with a reason. It returns to Implementing without its
+closing or check. Files and links as evidence on an action, a signed verification, planning the
+effectiveness check and signing the closing are on the roadmap.
 
 A nonconformance records before it closes whether a CAPA is needed. On its page its owner or a
 supervisor records that none is needed, with the reason, which is refused while a CAPA is linked to
@@ -310,7 +336,7 @@ page check the CAPA's revision, which every change to the CAPA, its actions or i
 (an edit of a linked nonconformance itself does not); Remove also checks the linked
 nonconformance's revision, so an edit of that nonconformance refuses it. Start a CAPA and Record CAPA
 decision on a nonconformance's page check that nonconformance's revision. Each change is recorded in
-the history with the values before and after and the reason where one is given. Lists show open, mine and overdue CAPAs and the actions of every plan. The
+the history with the values before and after and the reason where one is given. Lists show open, mine and overdue CAPAs and the actions of every plan, with views of the actions of open CAPAs waiting to be verified and of those with a request for more time waiting. The
 application sends no notice about CAPAs, and a CAPA holds no files. As on a nonconformance, refer to
 orders, samples and tickets by their numbers and do not enter patient names or identifiers.
 
@@ -372,7 +398,7 @@ laboratory profile, for reference (Security settings and contacts, below).
 | --- | --- |
 | Any staff role | Read and work authorized tickets. Log contact, assign tickets, manage non-person links, fill form details and save personal views. |
 | Client services or account manager | Maintain client organizations, sites, contacts and portal access. Import organization data. |
-| Supervisor | Read restricted tickets across teams, review eligible complaints, withdraw replies or files, read a ticket's audit history and who opened it, share saved views and manage team membership. Choose the owner of a nonconformance, close one they do not own, reopen one and withdraw its files. Open a CAPA and choose its owner, approve its plan with a signature, close one they do not own, reopen one, and keep the CAPA lists. Manage controlled documents: add them, upload versions, send them for approval, set the day each takes effect, withdraw versions and retire documents. |
+| Supervisor | Read restricted tickets across teams, review eligible complaints, withdraw replies or files, read a ticket's audit history and who opened it, share saved views and manage team membership. Choose the owner of a nonconformance, close one they do not own, reopen one and withdraw its files. Open a CAPA and choose its owner, approve its plan with a signature, verify done actions that are not their own and that they did not mark done, grant or refuse more time asked for by someone else, close one they do not own, reopen one, and keep the CAPA lists. Manage controlled documents: add them, upload versions, send them for approval, set the day each takes effect, withdraw versions and retire documents. |
 | Administrator role | All operational roles plus laboratory settings, security and privacy contacts, the laboratory director, the Security settings page, optional modules, teams, taxonomy, forms, catalogs, external systems, business calendars, targets and scheduled jobs. |
 | Superuser | Manage identities and explicit grants through the admin console, including an optional last day for a capability given directly to an account. The staff workspace still requires a role. |
 | Can view patient information | An explicit grant to a staff account or group. It permits protected person-link actions and protected form-field actions on authorized records. |
@@ -492,8 +518,9 @@ signs the person out, what they were typing in a ticket's reply, note or logged 
 ticket, in a reply in the portal, in a new portal ticket, in a nonconformance form (the record,
 its investigation, impact, status, owner, effectiveness check, closing and reopening, its actions,
 linked tickets and files, starting a CAPA and its CAPA decision), or in a CAPA form (a new CAPA, its
-details, owner, status, investigation, linked nonconformances, plan actions, sending or returning the
-plan, effectiveness check, closing and reopening, and the CAPA lists) is kept for 24 hours, in the database
+details, owner, status, investigation, linked nonconformances, plan actions, marking an action done,
+verifying it, asking for or deciding on more time, sending or returning the plan, effectiveness
+check, closing and reopening, and the CAPA lists) is kept for 24 hours, in the database
 and for that account in that browser only: it comes back in the same form the next time they sign
 in there and open the page, with a notice and Discard, and also when they press Send after the
 sign-out. Ticked choices and quantities come back with the text. A new ticket comes back with its

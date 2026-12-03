@@ -21,7 +21,7 @@ served locally. [Browser dependency versions and licenses](../static/vendor/READ
 | `attachments` | Upload inspection, file metadata, bytes, withdrawal and authorized downloads, and the download answer every file download in the application uses |
 | `dataimport` | CSV previews and transactional updates for the client directory |
 | `jobs` | The notification outbox, the scheduled jobs command, its settings and the account the jobs act as |
-| `nonconformance` | The optional nonconformance and corrective action module: records, actions, linked tickets, linked records in other systems, links between records, files and monthly counts; CAPAs with their linked nonconformances, plans and approved plan revisions, the laboratory's CAPA lists, and each nonconformance's CAPA decision |
+| `nonconformance` | The optional nonconformance and corrective action module: records, actions, linked tickets, linked records in other systems, links between records, files and monthly counts; CAPAs with their linked nonconformances, plans, action verifications, requests for more time and approved plan revisions, the laboratory's CAPA lists, and each nonconformance's CAPA decision |
 | `documents` | The optional controlled documents module: documents, their versions and files, approval with a sign-off, effective and retirement dates, and the download of a version's file |
 | `audit_review` | The audit review workspace over the change history, access records and sign-in history, its counts by person, its exports and the record of its own use, and the signed review records with their notes and the review interval; the Access review section (`access_review` URLs at `/access-review/`): the access report, the unused accounts with their period, the signed access reviews, and the uses of emergency access with their reviews |
 
@@ -1199,7 +1199,8 @@ Operational entries present the conversation and state changes. Audit events rec
 when and why. Database triggers protect history, including audit rows, ticket entries, form
 values, attachment bytes, sign-offs, controlled documents with their versions and files,
 nonconformance files with their bytes, a nonconformance's linked records and links to other
-nonconformances, and a CAPA's links to nonconformances and approved plan revisions. A
+nonconformances, and a CAPA's links to nonconformances, approved plan revisions and requests for
+more time for its actions. A
 withdrawal or correction preserves prior material. Database administrators with control of the
 tables and triggers remain within the deployment's trust boundary. [Backup and restore](operations.md)
 
@@ -1275,13 +1276,44 @@ A CAPA (`nonconformance.models.Capa`, numbered `CAPA-` and six digits from its i
 problem, origin, owner, investigation, effectiveness check and closing, a `revision`, and for its
 plan `approved_revision` (0 before the first approval) and `plan_changed`. An action
 (`CapaAction`) is `planned` (waiting for an approval of its current wording, `approved_in` empty),
-`open`, `done` or `removed`, kept with who removed it, why and `removed_after`, the approved revision
-current at its removal; check constraints keep each state's columns complete (a closed CAPA's
-closing note, a recorded check's note and time, a done action's note and a removal's reason, each
+`open`, `done` (marked done, to verify), `verified` or `removed`, kept with who removed it, why and
+`removed_after`, the approved revision current at its removal; check constraints keep each state's
+columns complete (a closed CAPA's closing note, a recorded check's note and time, a done or verified
+action's note (`capa_action_finished_complete`), a verification's verifier and time
+(`capa_action_verified_complete`, which also refuses a verifier who is the action's person or who
+marked it done), the last return to Open with who, when, its reason and what was done as it was marked then
+(`capa_action_return_complete`: all four empty, or all set with a non-blank reason and note) and a
+removal's reason, each
 note and reason holding a character that is not whitespace, by the whitespace the application trims
 (`models.NOT_BLANK`, whatever the database's locale), as must a link's removal reason and a "no CAPA
 needed" reason), and
-`capa_closed_by_other` refuses a closer who is the owner. A link to a nonconformance
+`capa_closed_by_other` refuses a closer who is the owner. `capa_services.verify_action` records a
+done action as verified, or not verified with a reason, which sets it back to `open`, clears its
+finishing columns and fills `returned_by`, `returned_at`, `return_reason` and
+`returned_finish_note`, the finish note as it was, which the plan and the Mark done form show while
+the action is open again; the change event also keeps the cleared columns in its `before`, so
+earlier returns stay recorded. A return on a CAPA in `effectiveness_check` (reached with actions
+done before 0005) also moves it to `implementing` and clears its check, as leaving the status by
+`change_status` does (a `capa.status_changed` event with a fixed reason), and
+`record_effectiveness` takes only a CAPA in that status with every action verified or removed
+(`check_refusal`). The owner or a supervisor verifies (`can_work`), and
+`verify_refusal` refuses a closed CAPA, an action not `done`, its own person and whoever marked it
+done. A request for more time (`CapaActionExtension`) holds the action, the due date when asked
+(`due_on_before`), the date asked for, the reason, who asked and when, and its state: `asked`,
+`granted`, `refused` or `lapsed`, with who decided, when and a note (required to refuse). Its
+constraints allow one `asked` row per action (`capa_extension_one_waiting`), a date after the due
+date when asked, a non-blank reason, complete decision columns and a decider other than the asker
+for a grant or refusal (`capa_extension_decided_by_other`). `ask_extension` takes an open action
+of a CAPA that is not closed, from its person, the owner or a supervisor, and a date after the due
+date and not before the laboratory's today; `decide_extension` takes a supervisor who did not ask
+and is not the action's person (`decide_refusal`), refuses to grant a date that has passed, and on
+a grant sets the action's `due_on` without marking the plan changed. `finish_action`,
+`update_action` and `remove_action` mark a waiting request `lapsed`, with the acting account as its
+decider. Each step is a `capa_action.*` event on the action (`verified`, `not_verified`,
+`extension_asked`, `extension_granted`, `extension_refused`, `extension_lapsed`; the extension
+events keep its id, state and two dates, the reason or note as the event's reason).
+`unverified_count` joins `unfinished_count` in `effectiveness_refusal` and `close_refusal`, so a
+CAPA moves to Effectiveness check and closes only with every action verified or removed. A link to a nonconformance
 (`CapaLink`) is removed once, with who and why; a partial unique constraint allows one current row
 per pair. An approved revision (`PlanApproval`) holds its number and its sign-off by id
 (`sign_off_id`, unique, without a foreign key, as sign-offs name their records): approving signs
@@ -1328,10 +1360,17 @@ nonconformance also advances its revision and records `nonconformance.capa_linke
 `nonconformance_capa_link_history` and `nonconformance_plan_approval_history` (nonconformance
 migration 0004) refuse deleting a link and any update but its one removal, and any update or
 deletion of an approved revision. Reversing the migration is refused while a CAPA, a CAPA decision
-or the lists row exists, and `reset_demo`'s `TRUNCATE` is not seen by row triggers. The
+or the lists row exists, and `reset_demo`'s `TRUNCATE` is not seen by row triggers. Migration 0005
+adds the verification and return columns (`returned_finish_note` included), the `verified` state and the extensions table, whose
+trigger `nonconformance_capa_extension_history` refuses deleting a request and any update but its
+one decision, from `asked` to a decided state with every other column unchanged. It rewrites no
+row, so actions already `done` wait to be verified on CAPAs not closed (`capa_selectors.to_verify`
+lists only those; a closed CAPA keeps its `done` actions); reversing it is refused while an extension, a
+verified action or a returned one exists. The
 demonstration seed (`nonconformance.seed`) writes example lists, unless the laboratory has saved
 its own, and two CAPAs through the services; an example risk level or method not on the lists is
-left unrecorded.
+left unrecorded. On the first CAPA one action is verified, one was given more time and a request for
+more time for the third waits for `demo_supervisor`.
 [CAPA services](../nonconformance/capa_services.py)
 
 The directory import validates CSV rows and presents their proposed changes. On confirmation it

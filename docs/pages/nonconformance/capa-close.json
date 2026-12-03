@@ -4,8 +4,8 @@
     "nonconformance:capa-close"
   ],
   "title": "Close CAPA",
-  "purpose": "Close a CAPA once it is in Effectiveness check with an approved plan whose actions are all done or removed and a check that found it effective.",
-  "summary": "Close a CAPA once its approved plan is done and a check found it effective. Only a supervisor who is not the CAPA's owner can close it.",
+  "purpose": "Close a CAPA once it is in Effectiveness check with an approved plan whose actions are all verified or removed and a check that found it effective.",
+  "summary": "Close a CAPA once its approved plan is done and verified and a check found it effective. Only a supervisor who is not the CAPA's owner can close it.",
   "tasks": [
     {
       "title": "Close the CAPA",
@@ -22,7 +22,7 @@
     }
   ],
   "good_to_know": [
-    "Closing needs Effectiveness check, an approved plan with every action done or removed and no change waiting for approval, and an Effective check.",
+    "Closing needs Effectiveness check, an approved plan with every action verified or removed and no change waiting for approval, and an Effective check.",
     "The owner cannot close their own CAPA, even as a supervisor. Another supervisor closes it.",
     "The form shows what you close: the approved revision and the effectiveness check.",
     "Closing a CAPA does not close its nonconformances. Each closes on its own page.",
@@ -84,7 +84,11 @@
         },
         {
           "label": "Its plan has actions that are not finished or not approved.",
-          "description": "Every action must be done or removed, and no action added, changed or removed since the last approval may wait for approval."
+          "description": "Every action must be marked done or removed, and no action added, changed or removed since the last approval may wait for approval."
+        },
+        {
+          "label": "Its plan has done actions that are not verified yet.",
+          "description": "Every action marked done must also be verified, by someone other than its person and whoever marked it done. An action done before verification was added to the application is verified too; a CAPA already closed then keeps its done actions as they were."
         },
         {
           "label": "Record an effectiveness check that found it effective first.",

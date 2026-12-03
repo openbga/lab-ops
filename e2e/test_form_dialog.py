@@ -512,14 +512,18 @@ def capa_surfaces():
     from nonconformance import capa_services, services
     from nonconformance.models import (
         CapaAction,
+        CapaActionExtension,
         CapaActionState,
         CapaLink,
+        ExtensionState,
         Nonconformance,
         Status,
     )
 
     admin = User.objects.get(username="demo_admin")
     agent = User.objects.get(username="demo_client_services")
+    supervisor = User.objects.get(username="demo_supervisor")
+    supervisor = User.objects.get(username="demo_supervisor")
     unowned = Nonconformance.objects.get(status=Status.OPEN, owner__isnull=True)
 
     def fresh(capa):
@@ -527,8 +531,19 @@ def capa_surfaces():
 
     def stage(title, *, through):
         """A CAPA owned by the agent, taken through `through`: raised, planned (an action waits for
-        approval), sent, approved, checked (in Effectiveness check), effective, or closed."""
-        order = ["raised", "planned", "sent", "approved", "checked", "effective", "closed"]
+        approval), sent, approved, done (its action marked done by its person, the agent, waiting
+        to be verified), checked (the action verified by the supervisor, in Effectiveness check),
+        effective, or closed."""
+        order = [
+            "raised",
+            "planned",
+            "sent",
+            "approved",
+            "done",
+            "checked",
+            "effective",
+            "closed",
+        ]
         reached = order.index(through)
         capa = capa_services.raise_capa(
             actor=admin, title=title, problem="Synthetic.", origin="trend", owner=agent
@@ -567,11 +582,20 @@ def capa_surfaces():
         if reached >= 4:
             capa = fresh(capa)
             capa_services.finish_action(
-                actor=admin,
+                actor=agent,
                 capa=capa,
                 expected_revision=capa.revision,
                 action=action,
                 note="Synthetic.",
+            )
+        if reached >= 5:
+            capa = fresh(capa)
+            capa_services.verify_action(
+                actor=supervisor,
+                capa=capa,
+                expected_revision=capa.revision,
+                action=action,
+                result="verified",
             )
             capa = fresh(capa)
             capa = capa_services.change_status(
@@ -580,7 +604,7 @@ def capa_surfaces():
                 expected_revision=capa.revision,
                 status="effectiveness_check",
             )
-        if reached >= 5:
+        if reached >= 6:
             capa = capa_services.record_effectiveness(
                 actor=admin,
                 capa=fresh(capa),
@@ -588,7 +612,7 @@ def capa_surfaces():
                 result="effective",
                 note="Synthetic.",
             )
-        if reached >= 6:
+        if reached >= 7:
             capa = capa_services.close(
                 actor=admin, capa=fresh(capa), expected_revision=fresh(capa).revision, note="Done."
             )
@@ -613,13 +637,18 @@ def capa_surfaces():
     link = CapaLink.objects.get(capa=draft, nonconformance=linked_record, removed_at__isnull=True)
     sent = stage("E2E surface CAPA sent", through="sent")
     checking = stage("E2E surface CAPA checking", through="checked")
+    done = stage("E2E surface CAPA done", through="done")
+    to_verify = CapaAction.objects.get(capa=done, state=CapaActionState.DONE)
     ready = stage("E2E surface CAPA ready", through="effective")
     closed = stage("E2E surface CAPA closed", through="closed")
     working = CapaAction.objects.filter(state=CapaActionState.OPEN).exclude(
-        capa__in=[draft, sent, checking, ready, closed]
+        capa__in=[draft, sent, done, checking, ready, closed]
     )
-    open_action = working.order_by("pk").first()
+    # One with no request for more time waiting (the form asking for it), and the request that
+    # waits on the courier CAPA's third action, asked by the agent (the administrator decides it).
+    open_action = working.exclude(extensions__state=ExtensionState.ASKED).order_by("pk").first()
     assert open_action is not None
+    waiting_request = CapaActionExtension.objects.get(state=ExtensionState.ASKED)
 
     def url(name, *args):
         return reverse(f"nonconformance:{name}", args=list(args))
@@ -639,6 +668,13 @@ def capa_surfaces():
         "nonconformance:capa-action-remove": url("capa-action-remove", draft.pk, waiting.pk),
         "nonconformance:capa-action-done": url(
             "capa-action-done", open_action.capa_id, open_action.pk
+        ),
+        "nonconformance:capa-action-verify": url("capa-action-verify", done.pk, to_verify.pk),
+        "nonconformance:capa-action-extend": url(
+            "capa-action-extend", open_action.capa_id, open_action.pk
+        ),
+        "nonconformance:capa-extension-decide": url(
+            "capa-extension-decide", waiting_request.action.capa_id, waiting_request.pk
         ),
         "nonconformance:capa-submit": url("capa-submit", draft.pk),
         "nonconformance:capa-return": url("capa-return", sent.pk),

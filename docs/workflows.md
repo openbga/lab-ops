@@ -298,12 +298,26 @@ supervisor.
 A supervisor selects **Approve plan**, reads **What you sign**, enters **Your password** and selects
 **Sign approval**, or returns the plan with **Return plan for changes** and a reason. The approval
 opens the actions and moves the CAPA to Implementing. Each person marks their action done with
-**Mark done**, describing **What was done**; **CAPA actions** lists open and overdue actions. A
-later change to the plan, such as a new action, a new due date or a removed action, waits for a new
+**Mark done**, describing **What was done** and the record, result or check that shows it, with
+its number; **CAPA actions** lists open and overdue actions. A later change to the plan, such as a
+new action, a due date changed with **Change action** or a removed action, waits for a new
 approval, and the CAPA's page keeps every approved revision.
 
-When every action is done or removed, the owner moves the CAPA to Effectiveness check with **Change
-status**, selects **Record effectiveness** and records **Effective** or **Not effective** with
+A done action waits as Done, to verify. The owner or a supervisor who is neither its person nor
+whoever marked it done selects **Verify**, compares what was done with what will show it is done,
+and records **Verified** or **Not verified** with what is missing, which returns the action to Open
+for its person. On a CAPA that reached Effectiveness check with actions done before verification
+existed, Not verified also moves the CAPA back to Implementing and clears its check. **To verify**
+in **Show** on **CAPA actions** lists the actions waiting.
+
+When an action needs longer, its person, the owner or a supervisor selects **Ask for more time**,
+gives the **New due date** and the **Reason**. A supervisor who did not ask and is not the action's
+person selects **Decide** under More time and grants it, which moves the due date without a new
+approval, or refuses it with a reason. **More time asked** in **Show** lists the requests waiting.
+The application sends no notice, so tell a supervisor.
+
+When every action is verified or removed, the owner moves the CAPA to Effectiveness check with
+**Change status**, selects **Record effectiveness** and records **Effective** or **Not effective** with
 **What was checked**. After Not effective, move it back to Implementing and change the plan. Once a
 check found it effective, a supervisor who is not the owner selects **Close CAPA** and writes the
 **Closing note**. The nonconformances it answers close on their own pages.

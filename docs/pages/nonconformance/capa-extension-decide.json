@@ -1,0 +1,141 @@
+{
+  "id": "nonconformance-capa-extension-decide",
+  "routes": [
+    "nonconformance:capa-extension-decide"
+  ],
+  "title": "Decide on more time",
+  "purpose": "Grant or refuse a request for more time for an action of a CAPA's plan: granting moves the action's due date to the date asked for.",
+  "summary": "Grant or refuse a request for a later due date. Only a supervisor who did not ask for it and is not the action's person decides. Granting moves the due date without a new approval of the plan.",
+  "tasks": [
+    {
+      "title": "Grant more time",
+      "steps": [
+        "On the CAPA, select [[Decide]] on the request in the [[More time]] panel, or [[Decide on more time]] in the action's [[Actions]] menu.",
+        "Read the [[Reason]] and the [[Date asked for]].",
+        "Choose [[Grant: move its due date to the date asked for]], add a note if you like, and select [[Record decision]]."
+      ]
+    },
+    {
+      "title": "Refuse more time",
+      "steps": [
+        "Choose [[Refuse: keep its due date]], give the reason in [[Note]] and select [[Record decision]]. Whoever asked reads it."
+      ]
+    },
+    {
+      "title": "Find requests waiting for a decision",
+      "steps": [
+        "Open the [[CAPA actions]] tab, set [[Show]] to [[More time asked]] and select [[Apply]]."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "You cannot decide a request you asked for, or one for your own action. Another supervisor decides it.",
+    "A date asked for that has already passed cannot be granted. Refuse it, and more time can be asked for again.",
+    "Granting changes only the due date. The earlier date stays on the request, and the plan shows how many times the action was extended.",
+    "A decision cannot be changed. A request can be decided once, and the database refuses any other change to it."
+  ],
+  "sections": [
+    {
+      "title": "Access",
+      "paragraphs": [
+        "Opens from Decide in the More time panel or from Decide on more time on the action in the Plan table of the CAPA, as a dialog or a full page. Only a supervisor (the admin role included) may open it; anyone else is refused (A supervisor grants or refuses more time.). Decide is offered only to supervisors who may decide that request now. Opened otherwise, it returns to the CAPA with the reason: This CAPA is closed. A supervisor can reopen it.; This request for more time is already decided, or it lapsed.; You asked for it: another supervisor decides.; or It is your own action: another supervisor decides. A request of another CAPA, or one that does not exist, answers Not found, as does every address while the optional nonconformance module is off.",
+        "Requests for more time decided by a supervisor other than whoever asked and the action's person are this product's choice; the laboratory decides who may extend a due date under its own procedures."
+      ]
+    },
+    {
+      "title": "Fields and actions",
+      "items": [
+        {
+          "label": "CAPA",
+          "description": "Above the fields the form names the CAPA it changes: CAPA, its number and its title."
+        },
+        {
+          "label": "Form note",
+          "description": "The form says: Granting moves the action's due date to the date asked for, without a new approval of the plan. Refusing keeps its due date."
+        },
+        {
+          "label": "Action, Kind, Person, Due, What will show it is done",
+          "description": "The action the request is for, as it reads now. Due is its current due date."
+        },
+        {
+          "label": "Not verified, What was done before it was returned",
+          "description": "Shown for an open action that was returned as not verified: when, by whom and the reason, and what was done as it was marked before it was returned."
+        },
+        {
+          "label": "Asked",
+          "description": "When the request was made, to the minute, and by whom."
+        },
+        {
+          "label": "Due date when asked",
+          "description": "The action's due date when the request was made. It stays on the request whatever is decided."
+        },
+        {
+          "label": "Date asked for",
+          "description": "The new due date asked for."
+        },
+        {
+          "label": "Reason",
+          "description": "Why more time was asked for."
+        },
+        {
+          "label": "Decision",
+          "description": "Required. Grant: move its due date to the date asked for, or Refuse: keep its due date. Without a choice: Choose whether to grant it."
+        },
+        {
+          "label": "Note",
+          "description": "Up to 2,000 characters. Optional when granting. Required when refusing (The reason for refusing is required.): whoever asked reads it. Shown with the decision in the More time panel and kept with the change in the history as its reason."
+        },
+        {
+          "label": "Record decision",
+          "description": "Records the decision with you and the time, returns to the CAPA and confirms Decision recorded. Granting moves the action's due date to the date asked for; the history records More time granted with the due date before and after. Refusing leaves the due date as it is; the history records More time refused with the reason."
+        },
+        {
+          "label": "Cancel",
+          "description": "Returns to the CAPA without deciding."
+        }
+      ]
+    },
+    {
+      "title": "Rules",
+      "items": [
+        {
+          "label": "The date asked for has passed: refuse it, and ask again.",
+          "description": "Granting is refused when the date asked for is before today's date in the laboratory. Refusing it is still possible."
+        },
+        {
+          "label": "Only an open action is given more time.",
+          "description": "Granting a request whose action stopped being open meanwhile. Such a request lapses when the action is marked done, changed or removed, so this is rarely seen."
+        },
+        {
+          "label": "What granting does not do",
+          "description": "It does not mark the plan changed or need a new approval, and it does not change what an approved revision signed: the revision keeps the due date it signed. The next approval signs the due date as it then stands."
+        },
+        {
+          "label": "Extensions counted",
+          "description": "Every granted request counts. Under Due in the Plan table the action shows Extended and the number of times, with the first due date before any extension."
+        },
+        {
+          "label": "Stale form",
+          "description": "This CAPA changed after you opened it. Reload it and review the latest details. Your input is kept on the form. A decision is itself a change to the CAPA, so forms others opened before it are refused as stale."
+        },
+        {
+          "label": "Signed out by a time limit",
+          "description": "When a time limit signs you out, what you typed here is kept for 24 hours, for you in that browser only, and comes back on this page when you sign in again there (a form open in a dialog opens again on its own page). It keeps the version of the CAPA you typed against: if the CAPA changed since, the page says This record changed after you typed it, and saving is refused with your typing on the form. Copy what you need, then select Discard on the notice, or after a refused save go back to the CAPA, to see it as it stands."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "nonconformance/urls.py",
+    "nonconformance/capa_views.py",
+    "nonconformance/capa_forms.py",
+    "nonconformance/capa_services.py",
+    "nonconformance/capa_selectors.py",
+    "nonconformance/models.py",
+    "nonconformance/migrations/0005_capa_verification.py",
+    "nonconformance/templates/nonconformance/capa_form.html",
+    "nonconformance/templates/nonconformance/capa_detail.html",
+    "accounts/kept.py",
+    "templates/includes/kept_notice.html"
+  ]
+}

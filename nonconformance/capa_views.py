@@ -34,8 +34,11 @@ from desk.permissions import is_supervisor
 from . import capa_selectors, capa_services, selectors
 from . import services as nc_services
 from .capa_forms import (
+    SHOW_EXTENSION,
+    SHOW_TO_VERIFY,
     STATUS_MOVES_TO,
     ApprovePlanForm,
+    AskExtensionForm,
     CapaActionFilter,
     CapaActionForm,
     CapaCreateForm,
@@ -45,6 +48,7 @@ from .capa_forms import (
     CapaOwnerForm,
     CapaStatusForm,
     CloseForm,
+    DecideExtensionForm,
     EffectivenessForm,
     FinishCapaActionForm,
     InvestigationForm,
@@ -54,17 +58,20 @@ from .capa_forms import (
     SettingsForm,
     SubmitPlanForm,
     UnlinkForm,
+    VerifyCapaActionForm,
 )
 from .forms import NO_PATIENT_DATA, SHOW_CLOSED, SHOW_MINE, SHOW_OPEN, SHOW_OVERDUE
 from .models import (
     CAPA_PREFIX,
     CapaAction,
+    CapaActionExtension,
     CapaActionKind,
     CapaActionState,
     CapaEffectiveness,
     CapaLink,
     CapaOrigin,
     CapaStatus,
+    ExtensionState,
     Nonconformance,
 )
 from .views import (
@@ -252,6 +259,10 @@ def _action_refine(user):
             )
         if show == SHOW_OVERDUE:
             return capa_selectors.overdue_actions(queryset)
+        if show == SHOW_TO_VERIFY:
+            return capa_selectors.to_verify(queryset)
+        if show == SHOW_EXTENSION:
+            return capa_selectors.extension_waiting(queryset)
         return queryset
 
     return refine
@@ -262,7 +273,9 @@ def capa_action_list(request):
     user = request.user
     return list_response(
         request,
-        queryset=capa_selectors.staff_actions(user).select_related("capa", "owner"),
+        queryset=capa_selectors.with_waiting_extension(
+            capa_selectors.staff_actions(user).select_related("capa", "owner")
+        ),
         columns=ACTION_COLUMNS,
         default_sort="due_on",
         form_class=CapaActionFilter,
@@ -303,6 +316,12 @@ HISTORY_TITLES = {
     "capa_action.removed": "Action removed from the plan",
     "capa_action.opened": "Action opened by the approval",
     "capa_action.done": "Action marked done",
+    "capa_action.verified": "Action verified",
+    "capa_action.not_verified": "Action not verified: returned to its person",
+    "capa_action.extension_asked": "More time asked for",
+    "capa_action.extension_granted": "More time granted",
+    "capa_action.extension_refused": "More time refused",
+    "capa_action.extension_lapsed": "Request for more time lapsed",
 }
 CODED = {
     "status": ("Status", dict(CapaStatus.choices)),
@@ -313,6 +332,7 @@ CODED = {
     "risk_level": ("Risk", {}),
     "root_cause_method": ("Method", {}),
     "due_on": ("Due date", {}),
+    "extension": ("More time", dict(ExtensionState.choices)),
 }
 PEOPLE = {"owner": "Owner"}  # an action's own person is its "owner" too: named Person there
 LINK_EVENTS = ("capa.nonconformance_linked", "capa.nonconformance_unlinked")
@@ -377,6 +397,11 @@ def _history(capa, actions):
             detail = numbers.get((after or before).get("nonconformance_id"), "")
         elif event.action == "capa.plan_approved":
             detail = f"Revision {after.get('approved_revision', '')}"
+        elif event.action.startswith("capa_action.extension_"):
+            values = after or before
+            detail = (
+                f"Due {values.get('asked_due_on', '')}, asked for {values.get('new_due_on', '')}"
+            )
         elif event.object_type == "nonconformance.capaaction":
             values = after or before
             kind = dict(CapaActionKind.choices).get(values.get("kind"), "")
@@ -392,6 +417,29 @@ def _history(capa, actions):
             }
         )
     return items
+
+
+def _action_controls(capa, action):
+    """The changes the reader may make to one action of the plan now, as (label, address): one
+    shows as a button, several in a menu for the owner or a supervisor. An action's own person who
+    does not work the CAPA has at most Mark done and Ask for more time, shown as buttons, which
+    open without script."""
+    args = (capa.pk, action.pk)
+    controls = []
+    if action.can_verify:
+        controls.append(("Verify", reverse("nonconformance:capa-action-verify", args=args)))
+    if action.can_finish:
+        controls.append(("Mark done", reverse("nonconformance:capa-action-done", args=args)))
+    if action.can_decide:
+        decide = reverse("nonconformance:capa-extension-decide", args=(capa.pk, action.waiting.pk))
+        controls.append(("Decide on more time", decide))
+    if action.can_ask:
+        extend = reverse("nonconformance:capa-action-extend", args=args)
+        controls.append(("Ask for more time", extend))
+    if action.can_change:
+        controls.append(("Change action", reverse("nonconformance:capa-action-edit", args=args)))
+        controls.append(("Remove action", reverse("nonconformance:capa-action-remove", args=args)))
+    return controls
 
 
 def _plan_state(capa):
@@ -418,7 +466,12 @@ def capa_detail(request, pk):
 def _detail_page(request, pk):
     user = request.user
     capa = _capa_or_404(user, pk)
-    actions = list(capa.actions.select_related("owner", "finished_by", "removed_by"))
+    actions = list(
+        capa.actions.select_related(
+            "owner", "finished_by", "removed_by", "verified_by", "returned_by"
+        )
+    )
+    extensions = list(capa_selectors.extensions_of(capa))
     today = timezone.localdate()
     closed = capa.is_closed
     work = not closed and capa_services.can_work(user, capa)
@@ -429,19 +482,48 @@ def _detail_page(request, pk):
     live = [a for a in actions if a.state != CapaActionState.REMOVED]
     open_actions = [a for a in actions if a.state == CapaActionState.OPEN]
     overdue_count = sum(1 for action in open_actions if action.due_on < today)
+    unverified = [a for a in actions if a.state == CapaActionState.DONE]
+    by_action = {}
+    for extension in reversed(extensions):  # oldest first
+        by_action.setdefault(extension.action_id, []).append(extension)
     for action in actions:
         changeable = action.state in (CapaActionState.PLANNED, CapaActionState.OPEN)
         action.can_change = plan_open and changeable
-        action.can_finish = (
-            not closed
-            and action.state == CapaActionState.OPEN
-            and capa_services.can_finish_action(user, capa, action)
+        is_open = not closed and action.state == CapaActionState.OPEN
+        action.can_finish = is_open and capa_services.can_finish_action(user, capa, action)
+        own = by_action.get(action.pk, [])
+        granted = [row for row in own if row.state == ExtensionState.GRANTED]
+        action.extension_count = len(granted)
+        action.first_due_on = granted[0].due_on_before if granted else None
+        action.waiting = next((row for row in own if row.state == ExtensionState.ASKED), None)
+        action.can_ask = (
+            is_open
+            and action.waiting is None
+            and capa_services.can_ask_extension(user, capa, action)
+        )
+        action.can_decide = bool(
+            action.waiting
+            and supervisor
+            and not capa_services.decide_refusal(user, capa, action.waiting)
+        )
+        action.can_verify = (
+            work
+            and action.state == CapaActionState.DONE
+            and not capa_services.verify_refusal(user, capa, action)
+        )
+        action.controls = _action_controls(capa, action)
+    for extension in extensions:
+        extension.can_decide = (
+            supervisor
+            and not closed
+            and extension.state == ExtensionState.ASKED
+            and not capa_services.decide_refusal(user, capa, extension)
         )
     links = list(capa_selectors.linked_nonconformances(capa))
     approvals = capa_selectors.approvals(capa)
     submit_refusal = capa_services.submit_refusal(capa, len(live)) if work else ""
     close_refusal = (
-        capa_services.close_refusal(user, capa, len(unfinished))
+        capa_services.close_refusal(user, capa, len(unfinished), len(unverified))
         if supervisor and not closed
         else ""
     )
@@ -449,15 +531,21 @@ def _detail_page(request, pk):
     waiting = supervisor and capa.status == CapaStatus.PLAN_APPROVAL
     approve_refusal = capa_services.approve_refusal(user, capa, len(live)) if waiting else ""
     can_approve = waiting and not approve_refusal
-    effectiveness_refusal = capa_services.effectiveness_refusal(capa, len(unfinished))
+    effectiveness_refusal = capa_services.effectiveness_refusal(
+        capa, len(unfinished), len(unverified)
+    )
     in_check = capa.status == CapaStatus.EFFECTIVENESS_CHECK
+    check_refusal = (
+        capa_services.check_refusal(capa, len(unfinished), len(unverified)) if work else ""
+    )
+    can_check = work and not check_refusal
     if closed:
         next_step = "reopen" if supervisor else ""
     elif can_close:
         next_step = "close"
     elif waiting:
         next_step = "approve"
-    elif work and in_check and capa.effectiveness != CapaEffectiveness.EFFECTIVE:
+    elif can_check and capa.effectiveness != CapaEffectiveness.EFFECTIVE:
         next_step = "effectiveness"
     elif work and capa.status == CapaStatus.IMPLEMENTING and not effectiveness_refusal:
         next_step = "status"
@@ -472,6 +560,7 @@ def _detail_page(request, pk):
         ("investigation-heading", "Investigation"),
         ("nonconformances-heading", f"Nonconformances ({len(links)})"),
         ("plan-heading", f"Plan ({len(live)})"),
+        ("extensions-heading", f"More time ({len(extensions)})"),
         ("approvals-heading", f"Approved revisions ({len(approvals)})"),
         ("effectiveness-heading", "Effectiveness check"),
         ("closing-heading", "Closing"),
@@ -486,6 +575,7 @@ def _detail_page(request, pk):
             "actions": actions,
             "live_count": len(live),
             "open_count": len(open_actions),
+            "extensions": extensions,
             "overdue_label": (
                 f"{overdue_count} overdue action{'s' if overdue_count != 1 else ''}"
                 if overdue_count and not closed
@@ -508,6 +598,8 @@ def _detail_page(request, pk):
             "is_supervisor": supervisor,
             "is_closed": closed,
             "in_check": in_check,
+            "can_check": can_check,
+            "check_refusal": check_refusal,
             "can_approve": can_approve,
             "approve_refusal": approve_refusal,
             "status_moves": bool(capa_services.status_choices(capa)) and work,
@@ -812,11 +904,8 @@ def capa_effectiveness(request, pk):
         notes=(
             "Not effective keeps the CAPA open: move it back to Implementing and change the plan.",
         ),
-        unavailable=_closed(capa)
-        or (
-            ""
-            if capa.status == CapaStatus.EFFECTIVENESS_CHECK
-            else "Move it to Effectiveness check before recording the check."
+        unavailable=capa_services.check_refusal(
+            capa, capa_services.unfinished_count(capa), capa_services.unverified_count(capa)
         ),
     )
 
@@ -827,6 +916,7 @@ def capa_close(request, pk):
     user = request.user
     capa = _capa_or_404(user, pk)
     unfinished = capa_services.unfinished_count(capa)
+    unverified = capa_services.unverified_count(capa)
     form = CloseForm(request.POST or None, initial=_revision(capa))
     return _form(
         request,
@@ -840,7 +930,7 @@ def capa_close(request, pk):
         success="CAPA closed.",
         keep=_key(capa.pk, "close"),
         extra={"closing": True},
-        unavailable=capa_services.close_refusal(user, capa, unfinished),
+        unavailable=capa_services.close_refusal(user, capa, unfinished, unverified),
     )
 
 
@@ -1011,7 +1101,7 @@ def _capa_and_action(user, pk, action_pk):
     capas = capa_selectors.staff_capas(user)
     action = (
         CapaAction.objects.filter(pk=action_pk, capa_id=pk, capa__in=capas)
-        .select_related("owner", "capa", "capa__owner")
+        .select_related("owner", "finished_by", "returned_by", "capa", "capa__owner")
         .first()
     )
     if action is None:
@@ -1123,11 +1213,126 @@ def capa_action_done(request, pk, action_pk):
             actor=user, capa=capa, action=action, **data
         ),
         allowed=capa_services.can_finish_action(user, capa, action),
-        refusal="Its own person, the CAPA's owner or a supervisor marks it done.",
-        success="Action marked done.",
+        refusal=capa_services.FINISHER,
+        success="Action marked done. Someone else verifies it.",
         keep=_key(capa.pk, "action", action.pk, "done"),
+        notes=(
+            "Someone other than its person and you then verifies it: the CAPA's owner or a "
+            "supervisor. A request for more time still waiting lapses.",
+        ),
         extra={"action": action},
         unavailable=unavailable,
+    )
+
+
+@login_required
+@_drawn_in_reading
+def capa_action_verify(request, pk, action_pk):
+    user = request.user
+    capa, action = _capa_and_action(user, pk, action_pk)
+    form = VerifyCapaActionForm(request.POST or None, initial=_revision(capa))
+    return _form(
+        request,
+        capa,
+        form,
+        title="Verify action",
+        submit_label="Record verification",
+        apply=lambda data: capa_services.verify_action(
+            actor=user, capa=capa, action=action, **data
+        ),
+        allowed=capa_services.can_work(user, capa),
+        refusal=capa_services.VERIFIER,
+        success="Verification recorded.",
+        keep=_key(capa.pk, "action", action.pk, "verify"),
+        notes=(
+            "Check what was done against what will show it is done. Not verified returns the "
+            "action to Open for its person, with your reason and what was done shown on it until "
+            "it is marked done again or removed.",
+            *(
+                (
+                    "Not verified also moves the CAPA back to Implementing and clears its "
+                    "effectiveness check; the history keeps it.",
+                )
+                if capa.status == CapaStatus.EFFECTIVENESS_CHECK
+                else ()
+            ),
+        ),
+        extra={"action": action, "verifying": True},
+        unavailable=capa_services.verify_refusal(user, capa, action),
+    )
+
+
+@login_required
+@_drawn_in_reading
+def capa_action_extend(request, pk, action_pk):
+    user = request.user
+    capa, action = _capa_and_action(user, pk, action_pk)
+    waiting = CapaActionExtension.objects.filter(action=action, state=ExtensionState.ASKED).exists()
+    form = AskExtensionForm(request.POST or None, initial=_revision(capa))
+    return _form(
+        request,
+        capa,
+        form,
+        title="Ask for more time",
+        submit_label="Ask for more time",
+        apply=lambda data: capa_services.ask_extension(
+            actor=user, capa=capa, action=action, **data
+        ),
+        allowed=capa_services.can_ask_extension(user, capa, action),
+        refusal=capa_services.ASKER,
+        success="More time asked for. A supervisor decides.",
+        keep=_key(capa.pk, "action", action.pk, "extension"),
+        notes=(
+            "A supervisor other than you grants or refuses it. Granting moves the due date "
+            "without a new approval of the plan; the earlier date stays on the record.",
+        ),
+        extra={"action": action},
+        unavailable=capa_services.ask_refusal(capa, action, waiting),
+    )
+
+
+def _capa_and_extension(user, pk, extension_pk):
+    """(CAPA, request for more time) read together in one statement (staff only; 404 while the
+    module is off)."""
+    capas = capa_selectors.staff_capas(user)
+    extension = (
+        CapaActionExtension.objects.filter(
+            pk=extension_pk, action__capa_id=pk, action__capa__in=capas
+        )
+        .select_related("action", "action__owner", "action__capa", "action__capa__owner")
+        .select_related("asked_by", "decided_by")
+        .first()
+    )
+    if extension is None:
+        raise Http404("No such request for more time.")
+    return extension.action.capa, extension
+
+
+@login_required
+@_drawn_in_reading
+def capa_extension_decide(request, pk, extension_pk):
+    user = request.user
+    capa, extension = _capa_and_extension(user, pk, extension_pk)
+    form = DecideExtensionForm(request.POST or None, initial=_revision(capa))
+    return _form(
+        request,
+        capa,
+        form,
+        title="Decide on more time",
+        submit_label="Record decision",
+        apply=lambda data: capa_services.decide_extension(
+            actor=user, capa=capa, extension=extension, **data
+        ),
+        allowed=is_supervisor(user),
+        refusal=capa_services.DECIDER,
+        success="Decision recorded.",
+        keep=_key(capa.pk, "extension", extension.pk, "decide"),
+        notes=(
+            "Granting moves the action's due date to the date asked for, without a new approval "
+            "of the plan. Refusing keeps its due date.",
+        ),
+        extra={"action": extension.action, "extension": extension},
+        unavailable=capa_services.decide_refusal(user, capa, extension),
     )
 
 

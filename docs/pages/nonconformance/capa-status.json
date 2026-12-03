@@ -16,7 +16,7 @@
     {
       "title": "Move to the effectiveness check",
       "steps": [
-        "Once every action is done or removed and the plan is approved, choose [[Effectiveness check]] in [[New status]] and save."
+        "Once every action is verified or removed and the plan is approved, choose [[Effectiveness check]] in [[New status]] and save."
       ]
     },
     {
@@ -28,7 +28,7 @@
   ],
   "good_to_know": [
     "Sending the plan moves the CAPA to Plan approval. Approving it, or returning it after an earlier approval, moves it to Implementing.",
-    "Effectiveness check needs every action done or removed and no change to the plan waiting for approval.",
+    "Effectiveness check needs every action verified or removed and no change to the plan waiting for approval.",
     "Moving back to Implementing clears the recorded effectiveness check. The history keeps it.",
     "While the plan waits for approval the status cannot be changed here."
   ],
@@ -60,7 +60,7 @@
         },
         {
           "label": "Effectiveness check",
-          "description": "Every action is done or removed; whether they worked is checked. Moves back to Implementing here."
+          "description": "Every action is verified or removed; whether they worked is checked. Moves back to Implementing here."
         },
         {
           "label": "Closed",
@@ -106,6 +106,10 @@
         {
           "label": "Finish its open actions first, or remove them from the plan.",
           "description": "Moving to Effectiveness check while an action is waiting for approval or open."
+        },
+        {
+          "label": "Its done actions are verified first.",
+          "description": "Moving to Effectiveness check while an action is marked done and not verified yet (Done, to verify). Someone other than its person and whoever marked it done verifies it on the CAPA."
         },
         {
           "label": "This CAPA cannot move to that status from its own.",

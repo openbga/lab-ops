@@ -6,13 +6,17 @@ One CAPA (docs/ui-standards.md section 6). Everything here comes from one readin
 history and the reader's account); each form opened from this page takes the CAPA's revision when
 it opens. Context: capa, actions (every action of the plan, removed ones included, each with
 can_change: the owner or a supervisor while the plan can change, on an action waiting for
-approval or open; and can_finish: also the action's own person, on an open action), live_count
+approval or open; can_finish: also the action's own person, on an open action; can_verify, can_ask,
+can_decide; waiting (its request for more time waiting, or None); extension_count and first_due_on
+(granted extensions); and controls, the (label, address) pairs the reader may use), extensions (every
+request for more time, newest first, each with can_decide), live_count
 (actions not removed), open_count (actions open now), overdue_label ("" when none or closed), today, links (current linked
 nonconformances), links_empty (that panel's empty text for this reader), approvals (approved revisions, newest first, each with sign_off, signed and
 intact: capa_selectors.approvals), plan_state (how the plan stands, in words), plan_open (the
 reader may change the plan now), plan_refusal (why the plan cannot change, for a reader who works
 it; "" otherwise), submit_refusal (why the plan cannot be sent for approval, for a reader who
-works it; shown while plan_pending: never approved, or changed since), can_work, is_supervisor, is_closed, in_check, can_approve (a supervisor may approve the waiting plan now), approve_refusal (why a supervisor
+works it; shown while plan_pending: never approved, or changed since), can_work, is_supervisor, is_closed, in_check, can_check and check_refusal (the effectiveness check may be
+recorded now, or why not, for a reader who works it), can_approve (a supervisor may approve the waiting plan now), approve_refusal (why a supervisor
 cannot approve the waiting plan now; the Approve plan button is then disabled), status_moves (the reader
 can change the status with the form), close_refusal, next_step (reopen | close | approve |
 effectiveness | status | submit | ""), has_own_actions, history (coded values only), toc.
@@ -34,7 +38,7 @@ with the reason beside it. The server checks every change again.
   {% if is_supervisor and not is_closed %}<li><a class="dropdown-item" href="{% url 'nonconformance:capa-owner' capa.pk %}">{% if capa.owner_id %}Change owner{% else %}Choose owner{% endif %}</a></li>{% endif %}
   {% if status_moves and next_step != "status" %}<li><a class="dropdown-item" href="{% url 'nonconformance:capa-status' capa.pk %}">Change status</a></li>{% endif %}
   {% if can_work and capa.status == "plan_approval" %}<li><a class="dropdown-item" href="{% url 'nonconformance:capa-return' capa.pk %}">Return plan for changes</a></li>{% endif %}
-  {% if can_work and in_check and next_step != "effectiveness" %}<li><a class="dropdown-item" href="{% url 'nonconformance:capa-effectiveness' capa.pk %}">Record effectiveness</a></li>{% endif %}
+  {% if can_check and next_step != "effectiveness" %}<li><a class="dropdown-item" href="{% url 'nonconformance:capa-effectiveness' capa.pk %}">Record effectiveness</a></li>{% endif %}
 {% endmore_actions %}
 {% if next_step == "reopen" %}<a class="btn btn-primary" href="{% url 'nonconformance:capa-reopen' capa.pk %}">Reopen CAPA</a>
 {% elif next_step == "close" %}<a class="btn btn-primary" href="{% url 'nonconformance:capa-close' capa.pk %}">Close CAPA</a>
@@ -112,27 +116,52 @@ with the reason beside it. The server checks every change again.
           <th scope="col">Person</th>
           <th scope="col">Due</th>
           <th scope="col">Status</th>
-          <th scope="col" data-vr-col-priority="low">Done or removed</th>
+          <th scope="col" data-vr-col-priority="low">Done, verified or removed</th>
           <th scope="col" class="text-end"><span class="visually-hidden">Actions</span></th>
         </tr></thead>
         <tbody>
           {% for action in actions %}
           <tr>
-            <th scope="row" class="vr-wrap">{% if action.state == "removed" %}<s>{{ action.description|linebreaksbr }}</s>{% else %}{{ action.description|linebreaksbr }}{% endif %}<br><span class="vr-muted small">Done when: {{ action.done_when }}</span></th>
+            <th scope="row" class="vr-wrap">{% if action.state == "removed" %}<s>{{ action.description|linebreaksbr }}</s>{% else %}{{ action.description|linebreaksbr }}{% endif %}<br><span class="vr-muted small">Done when: {{ action.done_when }}</span>{% if action.returned_at and not action.finished_at and action.state != "removed" %}<br><span class="small">Not verified <time datetime="{{ action.returned_at|date:'c' }}">{{ action.returned_at|date:"Y-m-d" }}</time> by {{ action.returned_by|person }}: {{ action.return_reason|linebreaksbr }}</span>{% endif %}</th>
             <td>{{ action.get_kind_display }}</td>
             <td>{{ action.owner|person }}</td>
-            <td class="vr-nowrap"><time datetime="{{ action.due_on|date:'Y-m-d' }}">{{ action.due_on|date:"Y-m-d" }}</time>{% if action.state == "open" and not is_closed %} {% due_pill due=action.due_on today=today plain=True %}{% endif %}</td>
+            <td><div><span class="vr-nowrap"><time datetime="{{ action.due_on|date:'Y-m-d' }}">{{ action.due_on|date:"Y-m-d" }}</time>{% if action.state == "open" and not is_closed %} {% due_pill due=action.due_on today=today plain=True %}{% endif %}</span>{% if action.extension_count %}<br><span class="vr-muted small">Extended {{ action.extension_count }} time{{ action.extension_count|pluralize }}, first due <time datetime="{{ action.first_due_on|date:'Y-m-d' }}">{{ action.first_due_on|date:"Y-m-d" }}</time></span>{% endif %}{% if action.waiting %}<br>{% status label="More time asked" tone="warning" plain=True %} <span class="vr-muted small">to <time datetime="{{ action.waiting.new_due_on|date:'Y-m-d' }}">{{ action.waiting.new_due_on|date:"Y-m-d" }}</time></span>{% endif %}</div></td>
             <td>{% status label=action.get_state_display tone=action.state|capa_action_tone plain=True %}{% if action.approved_in %}<br><span class="vr-muted small">Revision {{ action.approved_in }}</span>{% endif %}</td>
-            <td class="vr-wrap">{% if action.finished_at %}<time datetime="{{ action.finished_at|date:'c' }}">{{ action.finished_at|date:"Y-m-d" }}</time> by {{ action.finished_by|person }}<br><span class="vr-muted small">{{ action.finish_note|linebreaksbr }}</span>{% elif action.removed_at %}Removed <time datetime="{{ action.removed_at|date:'c' }}">{{ action.removed_at|date:"Y-m-d" }}</time> by {{ action.removed_by|person }}<br><span class="vr-muted small">{{ action.removal_reason|linebreaksbr }}</span>{% else %}<span class="vr-muted">—</span>{% endif %}</td>
+            <td class="vr-wrap"><div>{% if action.finished_at %}Done <time datetime="{{ action.finished_at|date:'c' }}">{{ action.finished_at|date:"Y-m-d" }}</time> by {{ action.finished_by|person }}<br><span class="vr-muted small">{{ action.finish_note|linebreaksbr }}</span>{% if action.verified_at %}<br>Verified <time datetime="{{ action.verified_at|date:'c' }}">{{ action.verified_at|date:"Y-m-d" }}</time> by {{ action.verified_by|person }}{% if action.verification_note %}<br><span class="vr-muted small">{{ action.verification_note|linebreaksbr }}</span>{% endif %}{% endif %}{% elif action.removed_at %}Removed <time datetime="{{ action.removed_at|date:'c' }}">{{ action.removed_at|date:"Y-m-d" }}</time> by {{ action.removed_by|person }}<br><span class="vr-muted small">{{ action.removal_reason|linebreaksbr }}</span>{% elif action.returned_at %}Done before it was returned:<br><span class="vr-muted small">{{ action.returned_finish_note|linebreaksbr }}</span>{% else %}<span class="vr-muted">—</span>{% endif %}</div></td>
             <td class="text-end vr-nowrap">
-              {% if action.can_change %}
+              {% if can_work and action.controls|length > 1 %}
               {% more_actions label="Actions" small=True %}
-                {% if action.can_finish %}<li><a class="dropdown-item" href="{% url 'nonconformance:capa-action-done' capa.pk action.pk %}">Mark done</a></li>{% endif %}
-                <li><a class="dropdown-item" href="{% url 'nonconformance:capa-action-edit' capa.pk action.pk %}">Change action</a></li>
-                <li><a class="dropdown-item" href="{% url 'nonconformance:capa-action-remove' capa.pk action.pk %}">Remove action</a></li>
+                {% for label, url in action.controls %}<li><a class="dropdown-item" href="{{ url }}">{{ label }}</a></li>{% endfor %}
               {% endmore_actions %}
-              {% elif action.can_finish %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'nonconformance:capa-action-done' capa.pk action.pk %}">Mark done</a>{% endif %}
+              {% elif action.controls %}<div class="d-inline-flex flex-wrap justify-content-end gap-1">{% for label, url in action.controls %}<a class="btn btn-sm btn-outline-secondary" href="{{ url }}">{{ label }}</a>{% endfor %}</div>{% endif %}
             </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% endlist_results %}
+  {% endpanel %}
+
+  {% panel title="More time" heading_id="extensions-heading" count=extensions|length table=True flush=True class="mb-3" %}
+    {% list_results items=extensions empty_title="No requests for more time" empty_body="The person of an open action, the CAPA's owner or a supervisor asks for more time with a reason and a new date. A supervisor other than whoever asked grants or refuses it." %}
+    <div class="vr-table-wrap">
+      <table class="table vr-table" aria-labelledby="extensions-heading">
+        <thead><tr>
+          <th scope="col">Action</th>
+          <th scope="col">Dates</th>
+          <th scope="col">Asked</th>
+          <th scope="col">Decision</th>
+          <th scope="col" class="text-end"><span class="visually-hidden">Actions</span></th>
+        </tr></thead>
+        <tbody>
+          {% for extension in extensions %}
+          <tr>
+            <th scope="row" class="vr-wrap">{{ extension.action.description|truncatechars:120 }}<br><span class="vr-muted small">{{ extension.action.owner|person }}</span></th>
+            <td><div><span class="vr-nowrap">Due <time datetime="{{ extension.due_on_before|date:'Y-m-d' }}">{{ extension.due_on_before|date:"Y-m-d" }}</time></span><br><span class="vr-nowrap">Asked for <time datetime="{{ extension.new_due_on|date:'Y-m-d' }}">{{ extension.new_due_on|date:"Y-m-d" }}</time></span></div></td>
+            <td class="vr-wrap"><div><time datetime="{{ extension.asked_at|date:'c' }}">{{ extension.asked_at|date:"Y-m-d" }}</time> by {{ extension.asked_by|person }}<br><span class="vr-muted small">{{ extension.reason|linebreaksbr }}</span></div></td>
+            <td class="vr-wrap"><div>{% status label=extension.get_state_display tone=extension.state|capa_extension_tone plain=True %}{% if extension.decided_at %}<br><span class="vr-muted small"><time datetime="{{ extension.decided_at|date:'c' }}">{{ extension.decided_at|date:"Y-m-d" }}</time> by {{ extension.decided_by|person }}</span>{% endif %}{% if extension.decision_note %}<br><span class="vr-muted small">{{ extension.decision_note|linebreaksbr }}</span>{% endif %}</div></td>
+            <td class="text-end vr-nowrap">{% if extension.can_decide %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'nonconformance:capa-extension-decide' capa.pk extension.pk %}">Decide</a>{% endif %}</td>
           </tr>
           {% endfor %}
         </tbody>
@@ -175,8 +204,8 @@ with the reason beside it. The server checks every change again.
   {% endpanel %}
 
   {% panel title="Effectiveness check" heading_id="effectiveness-heading" class="mb-3" %}
-    {% fill actions %}{% if can_work %}{% if in_check %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'nonconformance:capa-effectiveness' capa.pk %}">Record effectiveness</a>{% else %}<button class="btn btn-sm btn-outline-secondary" type="button" disabled aria-describedby="effectiveness-unavailable">Record effectiveness</button>{% endif %}{% endif %}{% endfill %}
-    {% if can_work and not in_check %}<p class="vr-form-note" id="effectiveness-unavailable">Record effectiveness: move it to Effectiveness check first, once every action is done or removed and the plan is approved.</p>{% endif %}
+    {% fill actions %}{% if can_work %}{% if can_check %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'nonconformance:capa-effectiveness' capa.pk %}">Record effectiveness</a>{% else %}<button class="btn btn-sm btn-outline-secondary" type="button" disabled aria-describedby="effectiveness-unavailable">Record effectiveness</button>{% endif %}{% endif %}{% endfill %}
+    {% if can_work and not can_check %}<p class="vr-form-note" id="effectiveness-unavailable">Record effectiveness: {% if in_check %}{{ check_refusal }}{% else %}move it to Effectiveness check first, once every action is verified or removed and the plan is approved.{% endif %}</p>{% endif %}
     <dl class="vr-facts">
       {% fact label="Result" empty="Not checked yet" %}{% if capa.effectiveness %}{{ capa.get_effectiveness_display }}{% endif %}{% endfact %}
       {% if capa.effectiveness %}{% fact label="Checked" %}<time datetime="{{ capa.effectiveness_checked_at|date:'c' }}">{{ capa.effectiveness_checked_at|date:"Y-m-d H:i" }}</time> by {{ capa.effectiveness_checked_by|person }}{% endfact %}
@@ -193,7 +222,7 @@ with the reason beside it. The server checks every change again.
     </dl>
     {% elif close_refusal %}<p class="vr-form-note" id="close-unavailable">Not ready to close: {{ close_refusal }}</p>
     {% elif is_supervisor %}<p class="vr-form-note">Ready to close: use Close CAPA at the top of the page.</p>
-    {% else %}<p class="vr-form-note">A supervisor who is not its owner closes it once it is in Effectiveness check, with an approved plan whose actions are all done or removed and a check that found it effective.</p>
+    {% else %}<p class="vr-form-note">A supervisor who is not its owner closes it once it is in Effectiveness check, with an approved plan whose actions are all verified or removed and a check that found it effective.</p>
     {% endif %}
   {% endpanel %}
 {% endrecord_layout %}

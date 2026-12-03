@@ -24,7 +24,7 @@
   "good_to_know": [
     "A removed action is never deleted. It stays in the plan, struck through, with who removed it, when and why.",
     "Removing an action of an approved plan changes the plan: it needs a new approval, which lists the removal when the last approved revision held the action.",
-    "Only an action waiting for approval or open can be removed. A done action stays as it is.",
+    "Only an action waiting for approval or open can be removed. A done or verified action stays as it is.",
     "The plan needs at least one action that is not removed before it can be sent for approval."
   ],
   "sections": [
@@ -50,12 +50,16 @@
           "description": "The action being removed, as it reads now."
         },
         {
+          "label": "Not verified, What was done before it was returned",
+          "description": "Shown for an open action that was returned as not verified: when, by whom and the reason, and what was done as it was marked before it was returned."
+        },
+        {
           "label": "Reason",
           "description": "Required, up to 4,000 characters. Shown beside the removed action in the plan and kept with the change in the history."
         },
         {
           "label": "Remove action",
-          "description": "Marks the action Removed, returns to the CAPA and confirms Action removed from the plan. The plan lists it struck through with Removed, the date, who removed it and why. The history records Action removed from the plan with the reason and the status before and after."
+          "description": "Marks the action Removed, returns to the CAPA and confirms Action removed from the plan. The plan lists it struck through with Removed, the date, who removed it and why. The history records Action removed from the plan with the reason and the status before and after. A request for more time still waiting for the action lapses, and the history records Request for more time lapsed."
         },
         {
           "label": "Cancel",
@@ -72,7 +76,7 @@
         },
         {
           "label": "Only an action waiting for approval or open is removed.",
-          "description": "The action was done or removed meanwhile."
+          "description": "The action was marked done, verified or removed meanwhile."
         },
         {
           "label": "Stale form",
