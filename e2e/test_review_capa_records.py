@@ -32,6 +32,19 @@ def finish_open_actions(record, actor):
 
     for action in record.actions.filter(state="open"):
         apply_to(record, service.finish_action, actor, action=action, note="Completion checked.")
+    # Verified by someone who is neither its person nor whoever marked it done: the administrator,
+    # or the CAPA's owner for the administrator's own action.
+    from accounts.models import User
+
+    for action in record.actions.filter(state="done"):
+        verifier = User.objects.get(
+            username="demo_client_services"
+            if action.owner.username == "demo_admin"
+            else "demo_admin"
+        )
+        apply_to(
+            record, service.verify_action, verifier, action=action, result="verified", note="Seen."
+        )
 
 
 def check_surface(target, view, name, problems):

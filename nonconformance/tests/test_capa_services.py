@@ -152,6 +152,19 @@ def finish(c, action=None, actor=None, note="Done and checked."):
     )
 
 
+def verify(c, action=None, actor=None, result="verified", note=""):
+    """Verify a done action: by default the CAPA's owner, who is neither its person nor whoever
+    finished it."""
+    return capa_services.verify_action(
+        actor=actor or c.agent,
+        capa=cur(c),
+        expected_revision=rev(c),
+        action=action or c.action,
+        result=result,
+        note=note,
+    )
+
+
 def status(c, target, actor=None):
     return capa_services.change_status(
         actor=actor or c.agent, capa=cur(c), expected_revision=rev(c), status=target
@@ -190,6 +203,7 @@ def to_implementing(c):
 def to_effectiveness(c):
     to_implementing(c)
     finish(c)
+    verify(c)
     return status(c, CapaStatus.EFFECTIVENESS_CHECK)
 
 
@@ -1298,6 +1312,7 @@ def test_implementing_moves_only_to_the_effectiveness_check(ctx, target):
 def test_implementing_moves_to_the_effectiveness_check_when_everything_is_done(ctx):
     to_implementing(ctx)
     finish(ctx)
+    verify(ctx)
     assert status(ctx, CapaStatus.EFFECTIVENESS_CHECK).status == "effectiveness_check"
 
 

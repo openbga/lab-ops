@@ -124,6 +124,11 @@ class Migration(migrations.Migration):
         ),
         migrations.AddField(
             model_name="capaaction",
+            name="returned_finish_note",
+            field=models.TextField(blank=True, max_length=2000),
+        ),
+        migrations.AddField(
+            model_name="capaaction",
             name="verification_note",
             field=models.TextField(blank=True, max_length=2000),
         ),
@@ -213,12 +218,17 @@ class Migration(migrations.Migration):
                         ("return_reason", ""),
                         ("returned_at__isnull", True),
                         ("returned_by__isnull", True),
+                        ("returned_finish_note", ""),
                     ),
                     models.Q(
                         ("returned_at__isnull", False),
                         ("returned_by__isnull", False),
                         (
                             "return_reason__regex",
+                            "[^\t\n\x0b\x0c\r \x1c-\x1f\x85\xa0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000]",
+                        ),
+                        (
+                            "returned_finish_note__regex",
                             "[^\t\n\x0b\x0c\r \x1c-\x1f\x85\xa0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000]",
                         ),
                     ),

@@ -29,6 +29,8 @@ revision.
     {% fact label="What will show it is done" wide=True value=action.done_when|linebreaksbr %}
     {% if verifying and action.finished_at %}{% fact label="Marked done" %}<time datetime="{{ action.finished_at|date:'c' }}">{{ action.finished_at|date:"Y-m-d H:i" }}</time> by {{ action.finished_by|person }}{% endfact %}
     {% fact label="What was done" wide=True value=action.finish_note|linebreaksbr %}{% endif %}
+    {% if not verifying and action.state == "open" and action.returned_at %}{% fact label="Not verified" wide=True %}<time datetime="{{ action.returned_at|date:'c' }}">{{ action.returned_at|date:"Y-m-d H:i" }}</time> by {{ action.returned_by|person }}: {{ action.return_reason|linebreaksbr }}{% endfact %}
+    {% fact label="What was done before it was returned" wide=True value=action.returned_finish_note|linebreaksbr %}{% endif %}
   </dl>{% endif %}
   {% if extension %}<dl class="vr-facts mt-3">
     {% fact label="Asked" %}<time datetime="{{ extension.asked_at|date:'c' }}">{{ extension.asked_at|date:"Y-m-d H:i" }}</time> by {{ extension.asked_by|person }}{% endfact %}

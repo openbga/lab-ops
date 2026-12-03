@@ -569,7 +569,6 @@ def _detail_page(request, pk):
             "actions": actions,
             "live_count": len(live),
             "open_count": len(open_actions),
-            "verify_count": len(unverified),
             "extensions": extensions,
             "overdue_label": (
                 f"{overdue_count} overdue action{'s' if overdue_count != 1 else ''}"
@@ -1097,7 +1096,7 @@ def _capa_and_action(user, pk, action_pk):
     capas = capa_selectors.staff_capas(user)
     action = (
         CapaAction.objects.filter(pk=action_pk, capa_id=pk, capa__in=capas)
-        .select_related("owner", "capa", "capa__owner")
+        .select_related("owner", "finished_by", "returned_by", "capa", "capa__owner")
         .first()
     )
     if action is None:
@@ -1242,8 +1241,8 @@ def capa_action_verify(request, pk, action_pk):
         keep=_key(capa.pk, "action", action.pk, "verify"),
         notes=(
             "Check what was done against what will show it is done. Not verified returns the "
-            "action to Open for its person, with your reason; what was done stays in its "
-            "history.",
+            "action to Open for its person, with your reason and what was done shown on it until "
+            "it is marked done again.",
         ),
         extra={"action": action, "verifying": True},
         unavailable=capa_services.verify_refusal(user, capa, action),

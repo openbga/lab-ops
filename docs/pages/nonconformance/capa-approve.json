@@ -53,7 +53,7 @@
         },
         {
           "label": "Actions",
-          "description": "Every action not removed, each with its kind, person, due date and status (waiting for approval, open or done), and Done when: with what will show it is done. The actions that the last approved revision held and that have been removed since are listed struck through, in the wording that revision approved, with (as revision 2 approved it; removed: and the reason); an action added and removed between two approvals is not listed. With none, No actions. The signature covers each listed action's text, kind, person, due date, what will show it is done and status, and each removed action's approved wording; the reason for a removal is shown here but not signed."
+          "description": "Every action not removed, each with its kind, person, due date and status (waiting for approval, open, done, to verify or verified), and Done when: with what will show it is done. The actions that the last approved revision held and that have been removed since are listed struck through, in the wording that revision approved, with (as revision 2 approved it; removed: and the reason); an action added and removed between two approvals is not listed. With none, No actions. The signature covers each listed action's text, kind, person, due date, what will show it is done and status, and each removed action's approved wording; the reason for a removal is shown here but not signed."
         }
       ]
     },

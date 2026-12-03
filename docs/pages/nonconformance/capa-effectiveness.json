@@ -32,7 +32,7 @@
     {
       "title": "Access",
       "paragraphs": [
-        "Opens from Record effectiveness on the CAPA (the main button, under More, or under Effectiveness check), as a dialog or a full page. Only the CAPA's owner or a supervisor (the admin role included) may open it; anyone else is refused. It is offered only in Effectiveness check; otherwise opening it returns to the CAPA with This CAPA is closed. A supervisor can reopen it. or Move it to Effectiveness check before recording the check. While the optional nonconformance module is off it answers Not found."
+        "Opens from Record effectiveness on the CAPA (the main button, under More, or under Effectiveness check), as a dialog or a full page. Only the CAPA's owner or a supervisor (the admin role included) may open it; anyone else is refused. It is offered only in Effectiveness check, which the CAPA reaches once every action of its approved plan is verified or removed; otherwise opening it returns to the CAPA with This CAPA is closed. A supervisor can reopen it. or Move it to Effectiveness check before recording the check. While the optional nonconformance module is off it answers Not found."
       ]
     },
     {

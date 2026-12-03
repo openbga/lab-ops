@@ -17,6 +17,7 @@ from nonconformance import capa_services, services
 from nonconformance.models import (
     Capa,
     CapaAction,
+    CapaActionExtension,
     CapaActionState,
     CapaDecision,
     CapaLink,
@@ -266,7 +267,15 @@ class TestFlow:
         )
         assert response.status_code == 302 and fresh(action).state == CapaActionState.DONE
 
+        # Not the person, not whoever marked it done: the owner verifies it before the check.
         client.force_login(agent)
+        verify = reverse("nonconformance:capa-action-verify", args=[capa.pk, action.pk])
+        assert "Switch the bench printer" in main(client.get(verify))
+        response = client.post(
+            verify,
+            {"expected_revision": fresh(capa).revision, "result": "verified", "note": ""},
+        )
+        assert response.status_code == 302 and fresh(action).state == CapaActionState.VERIFIED
         status = reverse("nonconformance:capa-status", args=[capa.pk])
         response = client.post(
             status,
@@ -485,7 +494,7 @@ def other(make_user):
     return make_user("elsewhere", "account_manager")
 
 
-def capa_routes(capa, action, link, nc):
+def capa_routes(capa, action, link, nc, extension):
     """Every CAPA route: (args, who may GET, who may POST, GET answers a redirect because the
     CAPA's state does not offer the form now)."""
     one, rows = (capa.pk,), {}
@@ -506,6 +515,17 @@ def capa_routes(capa, action, link, nc):
         rows[name] = ((capa.pk, action.pk), WORKERS, WORKERS, False)
     # The action is tech's own, but it waits for approval: marking it done is not offered yet.
     rows["capa-action-done"] = ((capa.pk, action.pk), WORKERS | {"tech"}, WORKERS | {"tech"}, True)
+    # Verifying (the CAPA's owner or a supervisor) and asking for more time (the action's person
+    # too) are not offered for an action that waits for approval; deciding (any supervisor, here
+    # neither the asker nor the action's person) is offered on a waiting request.
+    rows["capa-action-verify"] = ((capa.pk, action.pk), WORKERS, WORKERS, True)
+    rows["capa-action-extend"] = (
+        (capa.pk, action.pk),
+        WORKERS | {"tech"},
+        WORKERS | {"tech"},
+        True,
+    )
+    rows["capa-extension-decide"] = ((capa.pk, extension.pk), SUPERVISORS, SUPERVISORS, False)
     for name in ("capa-from-nc", "capa-decision"):
         rows[name] = ((nc.pk,), WORKERS, WORKERS, False)
     from nonconformance.urls import urlpatterns
@@ -525,6 +545,13 @@ def test_direct_capa_pages(client, request, who, enabled, owned_nc, capa, agent,
     link = capa_services.link_nonconformance(
         actor=agent, capa=capa, expected_revision=fresh(capa).revision, nc=owned_nc
     )
+    extension = CapaActionExtension.objects.create(
+        action=action,
+        due_on_before=action.due_on,
+        new_due_on=action.due_on + timedelta(days=3),
+        reason="Waiting for the ribbon to arrive.",
+        asked_by=agent,
+    )
     capa, nc = fresh(capa), fresh(owned_nc)
     if who != "anonymous":
         client.force_login(request.getfixturevalue(who))
@@ -532,7 +559,9 @@ def test_direct_capa_pages(client, request, who, enabled, owned_nc, capa, agent,
         LabModule.objects.update(is_enabled=False)
     before = (capa.revision, nc.revision, AuditEvent.objects.count())
     wrong = []
-    for name, (args, readers, posters, redirects) in capa_routes(capa, action, link, nc).items():
+    for name, (args, readers, posters, redirects) in capa_routes(
+        capa, action, link, nc, extension
+    ).items():
         url = reverse(f"nonconformance:{name}", args=args)
         revision = nc.revision if name in ("capa-from-nc", "capa-decision") else capa.revision
         for method, allowed in (("get", readers), ("post", posters)):

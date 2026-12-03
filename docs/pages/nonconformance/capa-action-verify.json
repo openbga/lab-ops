@@ -1,0 +1,134 @@
+{
+  "id": "nonconformance-capa-action-verify",
+  "routes": [
+    "nonconformance:capa-action-verify"
+  ],
+  "title": "Verify CAPA action",
+  "purpose": "Record whether an action marked done was done as planned: verified, or not verified with the reason, which returns it to its person.",
+  "summary": "Check an action marked done against what will show it is done, then record Verified or Not verified. The CAPA's owner or a supervisor does this, never the action's own person or whoever marked it done.",
+  "tasks": [
+    {
+      "title": "Verify a done action",
+      "steps": [
+        "On the CAPA, in the Plan table, select [[Verify]] on an action that is Done, to verify.",
+        "Compare [[What was done]] with [[What will show it is done]], for example by opening the record it names.",
+        "Choose [[Verified: it was done as planned]], say what you checked if you like, and select [[Record verification]]."
+      ]
+    },
+    {
+      "title": "Return an action that is not done",
+      "steps": [
+        "Choose [[Not verified: return it to its person]].",
+        "Say what is missing in [[What was checked, or why it is not verified]] and select [[Record verification]]. The action is open again for its person."
+      ]
+    },
+    {
+      "title": "Find actions waiting to be verified",
+      "steps": [
+        "Open the [[CAPA actions]] tab, set [[Show]] to [[To verify]] and select [[Apply]]."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "You cannot verify your own action, or one you marked done. Someone else who works the CAPA does it.",
+    "A CAPA moves to Effectiveness check, and closes, only when every action of its plan is verified or removed.",
+    "Not verified needs a reason. Its person reads it under the action on the CAPA and on the Mark done form, with what was done before.",
+    "A verification cannot be changed or taken back. It shows on the action with your name and the date."
+  ],
+  "sections": [
+    {
+      "title": "Access",
+      "paragraphs": [
+        "Opens from Verify on an action that is Done, to verify in the Plan table of the CAPA, as a button or in the action's Actions menu, as a dialog or a full page. Only the CAPA's owner or a supervisor (the admin role included) may open it; anyone else is refused (The CAPA's owner or a supervisor verifies an action.). Verify is offered only to those who may use it now. Opened otherwise, it returns to the CAPA with the reason: This CAPA is closed. A supervisor can reopen it.; Only an action marked done is verified.; It is your own action: someone else verifies it.; or You marked it done: someone else verifies it. While the optional nonconformance module is off it answers Not found.",
+        "Verifying someone else's work, by someone who is neither the action's person nor whoever marked it done, is how this product works; the laboratory decides what its own procedures ask for."
+      ]
+    },
+    {
+      "title": "Fields and actions",
+      "items": [
+        {
+          "label": "CAPA",
+          "description": "Above the fields the form names the CAPA it changes: CAPA, its number and its title."
+        },
+        {
+          "label": "Form note",
+          "description": "The form says: Check what was done against what will show it is done. Not verified returns the action to Open for its person, with your reason and what was done shown on it until it is marked done again."
+        },
+        {
+          "label": "Action, Kind, Person, Due, What will show it is done",
+          "description": "The action being verified, as it reads now."
+        },
+        {
+          "label": "Marked done",
+          "description": "When the action was marked done, to the minute, and by whom."
+        },
+        {
+          "label": "What was done",
+          "description": "What its person, the owner or a supervisor wrote when marking it done: what was done and the record, result or check that shows it."
+        },
+        {
+          "label": "Result",
+          "description": "Required. Verified: it was done as planned, or Not verified: return it to its person. Without a choice: Choose whether it is verified."
+        },
+        {
+          "label": "What was checked, or why it is not verified",
+          "description": "Up to 2,000 characters. Optional when verified: what you checked, shown under the verification on the CAPA. Required when not verified (Why it is not verified is required.): what is missing, shown to its person on the CAPA and kept with the change in the history as its reason."
+        },
+        {
+          "label": "Record verification",
+          "description": "Saves the result, returns to the CAPA and confirms Verification recorded. Verified sets the action to Verified with you and the time; the history records Action verified. Not verified sets it back to Open and clears who marked it done and when; what was done is kept on the action as it was marked. Until it is marked done again, the CAPA shows Not verified, the date, your name and the reason under the action's description, and Done before it was returned: with what was done under Done, verified or removed; its Mark done form shows both too. The history records Action not verified: returned to its person, with the reason."
+        },
+        {
+          "label": "Cancel",
+          "description": "Returns to the CAPA without changing anything."
+        }
+      ]
+    },
+    {
+      "title": "Rules",
+      "items": [
+        {
+          "label": "Who verifies",
+          "description": "The CAPA's owner or a supervisor who is neither the action's person nor whoever marked it done. The database also refuses a verification by either of them."
+        },
+        {
+          "label": "After Not verified",
+          "description": "The action is Open again with its due date unchanged, so it may already be overdue. Its person, the owner or a supervisor marks it done again, with what was done this time, or asks for more time; it then waits to be verified again. A later verification replaces the Not verified line on its row."
+        },
+        {
+          "label": "What was done before it was returned",
+          "description": "Not verified keeps what was done, as it was marked, on the action, shown on the CAPA and on the Mark done form until the action is marked done again. Only the last return is shown there; an earlier one is kept in the change record, which the CAPA's History lists with its reason but without the typed text."
+        },
+        {
+          "label": "When verification is possible",
+          "description": "On any CAPA that is not closed, also while a changed plan waits for approval or the CAPA is in Effectiveness check. Verified actions are never changed or removed."
+        },
+        {
+          "label": "Evidence",
+          "description": "What was done is recorded as text. Files and links cannot be added to a CAPA's actions yet."
+        },
+        {
+          "label": "Stale form",
+          "description": "This CAPA changed after you opened it. Reload it and review the latest details. Your input is kept on the form. Recording a verification is itself a change to the CAPA, so forms others opened before it are refused as stale."
+        },
+        {
+          "label": "Signed out by a time limit",
+          "description": "When a time limit signs you out, what you typed here is kept for 24 hours, for you in that browser only, and comes back on this page when you sign in again there (a form open in a dialog opens again on its own page). It keeps the version of the CAPA you typed against: if the CAPA changed since, the page says This record changed after you typed it, and saving is refused with your typing on the form. Copy what you need, then select Discard on the notice, or after a refused save go back to the CAPA, to see it as it stands."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "nonconformance/urls.py",
+    "nonconformance/capa_views.py",
+    "nonconformance/capa_forms.py",
+    "nonconformance/capa_services.py",
+    "nonconformance/capa_selectors.py",
+    "nonconformance/models.py",
+    "nonconformance/migrations/0005_capa_verification.py",
+    "nonconformance/templates/nonconformance/capa_form.html",
+    "nonconformance/templates/nonconformance/capa_detail.html",
+    "accounts/kept.py",
+    "templates/includes/kept_notice.html"
+  ]
+}

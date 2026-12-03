@@ -28,13 +28,14 @@
     "A new or changed action waits for approval. It opens when a supervisor approves the plan.",
     "Changing an approved action needs a reason, and it waits for the plan's next approval before it is worked on again.",
     "Actions are added and changed while the CAPA is Open, Investigating or Implementing, never while the plan waits for approval.",
-    "A new or changed due date must be today or later. A due date already past may stay as it is."
+    "A new or changed due date must be today or later. A due date already past may stay as it is.",
+    "Changing an open action makes a request for more time still waiting for it lapse. Ask again once the change is approved."
   ],
   "sections": [
     {
       "title": "Access",
       "paragraphs": [
-        "Opens from Add action under Plan, or Change action in an action's Actions menu, on the CAPA, as a dialog or a full page. Only the CAPA's owner or a supervisor (the admin role included) may open it; anyone else is refused. It is offered while the CAPA is Open, Investigating or Implementing. Otherwise opening it returns to the CAPA with the reason: This CAPA is closed. A supervisor can reopen it.; The plan is waiting for approval. Return it for changes first.; or, in Effectiveness check, Move it back to Implementing to change the plan. Change action is not offered for an action that is done or removed (This action no longer changes.). While the optional nonconformance module is off it answers Not found."
+        "Opens from Add action under Plan, or Change action in an action's Actions menu, on the CAPA, as a dialog or a full page. Only the CAPA's owner or a supervisor (the admin role included) may open it; anyone else is refused. It is offered while the CAPA is Open, Investigating or Implementing. Otherwise opening it returns to the CAPA with the reason: This CAPA is closed. A supervisor can reopen it.; The plan is waiting for approval. Return it for changes first.; or, in Effectiveness check, Move it back to Implementing to change the plan. Change action is not offered for an action that is done, verified or removed (This action no longer changes.). While the optional nonconformance module is off it answers Not found."
       ]
     },
     {
@@ -82,7 +83,7 @@
         },
         {
           "label": "Save changes",
-          "description": "Saves the change, puts the action back to Waiting for approval and confirms Action saved. The history records Action changed with the reason when given, and the kind, due date, status and person before and after when they changed."
+          "description": "Saves the change, puts the action back to Waiting for approval and confirms Action saved. The history records Action changed with the reason when given, and the kind, due date, status and person before and after when they changed. A request for more time still waiting for the action lapses: the history records Request for more time lapsed, and the More time panel shows it as Lapsed. To move only the due date of an open action, ask for more time instead: granting it needs no new approval."
         },
         {
           "label": "Cancel",
@@ -95,7 +96,7 @@
       "items": [
         {
           "label": "Refusals",
-          "description": "A change that changes nothing: Change at least one detail before saving. An action done or removed meanwhile: Only an action waiting for approval or open changes. The plan sent for approval meanwhile: The plan is waiting for approval. Return it for changes first."
+          "description": "A change that changes nothing: Change at least one detail before saving. An action done, verified or removed meanwhile: Only an action waiting for approval or open changes. The plan sent for approval meanwhile: The plan is waiting for approval. Return it for changes first."
         },
         {
           "label": "Stale form",

@@ -751,13 +751,14 @@ class CapaAction(models.Model):
     )
     verified_at = models.DateTimeField(null=True, blank=True)
     verification_note = models.TextField(blank=True, max_length=2000)
-    # The last time it was found not verified and returned to Open, by whom and why. What was done
-    # before it was returned is in its history.
+    # The last time it was found not verified and returned to Open: by whom, why, and what was
+    # done as it was marked then (each earlier return is in its history).
     returned_by = models.ForeignKey(
         settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.PROTECT, related_name="+"
     )
     returned_at = models.DateTimeField(null=True, blank=True)
     return_reason = models.TextField(blank=True, max_length=2000)
+    returned_finish_note = models.TextField(blank=True, max_length=2000)
     removed_by = models.ForeignKey(
         settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.PROTECT, related_name="+"
     )
@@ -792,8 +793,9 @@ class CapaAction(models.Model):
             ),
             models.CheckConstraint(
                 condition=Q(returned_at__isnull=True, returned_by__isnull=True, return_reason="")
+                & Q(returned_finish_note="")
                 | Q(returned_at__isnull=False, returned_by__isnull=False)
-                & Q(return_reason__regex=NOT_BLANK),
+                & Q(return_reason__regex=NOT_BLANK, returned_finish_note__regex=NOT_BLANK),
                 name="capa_action_return_complete",
             ),
             models.CheckConstraint(

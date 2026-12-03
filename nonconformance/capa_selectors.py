@@ -51,8 +51,9 @@ def overdue_actions(actions, today=None):
 
 
 def to_verify(actions):
-    """Actions marked done and waiting for someone to verify them."""
-    return actions.filter(state=CapaActionState.DONE)
+    """Actions marked done and waiting for someone to verify them, on CAPAs that are not closed (a
+    CAPA closed before verification existed keeps its done actions as they were)."""
+    return actions.filter(state=CapaActionState.DONE, capa__status__in=CAPA_ACTIVE_STATUSES)
 
 
 def _waiting():

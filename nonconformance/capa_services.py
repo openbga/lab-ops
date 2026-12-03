@@ -332,7 +332,8 @@ def unverified_count(capa):
 
 
 def live_count(capa):
-    return _count(capa, CapaActionState.PLANNED, CapaActionState.OPEN, CapaActionState.DONE)
+    """The plan's actions that are not removed."""
+    return CapaAction.objects.filter(capa=capa).exclude(state=CapaActionState.REMOVED).count()
 
 
 # ------------------------------------------------------------------------------ the CAPA
@@ -788,8 +789,8 @@ class VerificationResult:
 def verify_action(*, actor, capa, expected_revision, action, result, note=""):
     """Verify a done action (the CAPA's owner or a supervisor, who is neither the action's person
     nor whoever marked it done): verified, with what was checked (optional), or not verified, with
-    the reason, which returns it to Open for its person to finish again. What was done before is
-    kept in its history."""
+    the reason, which returns it to Open for its person to finish again; the action then shows the
+    reason and what was done as it was marked (returned_finish_note)."""
     capa, actor = _lock(actor, capa, expected_revision)
     if capa.status == CapaStatus.CLOSED:
         raise ValidationError(CLOSED)
@@ -809,6 +810,7 @@ def verify_action(*, actor, capa, expected_revision, action, result, note=""):
         _action_event(actor, action, "capa_action.verified", before)
     else:
         reason = _text(note, "note", "Why it is not verified", 2000)
+        action.returned_finish_note = action.finish_note
         action.state = CapaActionState.OPEN
         action.finished_by, action.finished_at, action.finish_note = None, None, ""
         action.returned_by, action.returned_at = actor, timezone.now()
