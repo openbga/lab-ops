@@ -292,7 +292,7 @@
       "items": [
         {
           "label": "Action",
-          "description": "The action the request is for, shortened to 120 characters, with its person below."
+          "description": "The action the request is for, in full, with its person below."
         },
         {
           "label": "Dates",

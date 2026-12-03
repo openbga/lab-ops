@@ -190,7 +190,7 @@ with the reason beside it. The server checks every change again.
         <tbody>
           {% for extension in extensions %}
           <tr>
-            <th scope="row" class="vr-wrap vr-break-anywhere">{{ extension.action.description|truncatechars:120 }}<br><span class="vr-muted small">{{ extension.action.owner|person }}</span></th>
+            <th scope="row" class="vr-wrap vr-break-anywhere">{{ extension.action.description|linebreaksbr }}<br><span class="vr-muted small">{{ extension.action.owner|person }}</span></th>
             <td><div><span class="vr-nowrap">Due <time datetime="{{ extension.due_on_before|date:'Y-m-d' }}">{{ extension.due_on_before|date:"Y-m-d" }}</time></span><br><span class="vr-nowrap">Asked for <time datetime="{{ extension.new_due_on|date:'Y-m-d' }}">{{ extension.new_due_on|date:"Y-m-d" }}</time></span></div></td>
             <td class="vr-wrap"><div class="vr-break-anywhere"><time datetime="{{ extension.asked_at|date:'c' }}">{{ extension.asked_at|date:"Y-m-d" }}</time> by {{ extension.asked_by|person }}<br><span class="vr-muted small">{{ extension.reason|linebreaksbr }}</span></div></td>
             <td class="vr-wrap"><div class="vr-break-anywhere">{% status label=extension.get_state_display tone=extension.state|capa_extension_tone plain=True %}{% if extension.decided_at %}<br><span class="vr-muted small"><time datetime="{{ extension.decided_at|date:'c' }}">{{ extension.decided_at|date:"Y-m-d" }}</time> by {{ extension.decided_by|person }}</span>{% endif %}{% if extension.decision_note %}<br><span class="vr-muted small">{{ extension.decision_note|linebreaksbr }}</span>{% endif %}</div></td>

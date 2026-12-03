@@ -43,7 +43,7 @@ revision.
   </dl>{% endif %}
   {% if evidence_link %}<dl class="vr-facts mt-3">
     {% fact label="Record" %}<span class="vr-break-anywhere">{{ evidence_link.link.display_label }}</span>{% endfact %}
-    {% fact label="Identifier" %}<span class="vr-break-anywhere">{{ evidence_link.link.identifier }}</span>{% if evidence_link.link.identifier_scheme %} <span class="vr-muted small">{{ evidence_link.link.identifier_scheme }}</span>{% endif %}{% endfact %}
+    {% fact label="Identifier" %}<span class="vr-verbatim">{{ evidence_link.link.identifier }}</span>{% if evidence_link.link.identifier_scheme %} <span class="vr-muted small">{{ evidence_link.link.identifier_scheme }}</span>{% endif %}{% endfact %}
     {% fact label="Type" value=evidence_link.link.get_record_type_display %}
     {% fact label="System" value=evidence_link.link.system.name %}
     {% fact label="Linked" %}<time datetime="{{ evidence_link.added_at|date:'c' }}">{{ evidence_link.added_at|date:"Y-m-d H:i" }}</time> by {{ evidence_link.added_by|person }}{% endfact %}
