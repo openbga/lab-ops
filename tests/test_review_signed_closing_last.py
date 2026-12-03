@@ -40,6 +40,19 @@ signed_copy = fifth.signed_copy
 tech = fifth.tech
 
 
+# Rounds 6 and 7 asked the closing check to refuse a stored closing whose times are out of order.
+# Round 7 then showed that doing so hides genuine closings: each time is read from the clock of the
+# server process that recorded it, and clocks can disagree by a moment. The check therefore does not
+# compare times (nonconformance.signing._complete); a sign-off's checksum is not keyed, and sealing
+# records against whoever can rewrite them is the roadmap's tamper-evident audit records. These
+# cases stay as strict expected failures, recording that decision.
+TIME_ORDER_NOT_CHECKED = pytest.mark.xfail(
+    strict=True,
+    reason="By design: a closing's times are shown as recorded and their order is not checked, "
+    "since server clocks can disagree and a genuine closing must never be hidden.",
+)
+
+
 def disclosure(record_type, facts):
     key = "capa" if record_type == "capa" else "nc"
     return render_to_string(
@@ -277,6 +290,7 @@ def test_an_unrecorded_notice_cannot_be_presented_alongside_a_recorded_notice(si
         )
 
 
+@TIME_ORDER_NOT_CHECKED
 def test_a_signed_action_cannot_show_verification_before_the_completion_it_verifies(signed_copy):
     facts, accepted = signed_copy("capa")
     action = next(item for item in facts["actions"] if item["verified"])

@@ -1410,7 +1410,14 @@ its people and the signer are read again, never from a relation cached by the fi
 name signed stays the person's name until the closing commits (a rename waits for it). Related nonconformances' titles and linked records' labels are read as they stand
 when the closing reads them. A closing is shown as signed only when its sign-off holds every value
 a closing of its kind writes, each of its JSON kind (`signing.CLOSING_SHAPES`: the closing note,
-the effectiveness result and each action's text never blank). The `capa.closed` and `nonconformance.closed` events add to their `after` the
+the effectiveness result and each action's text never blank, times and dates that parse, nothing
+null that closing requires) and agrees with the rules that let it close (`signing._complete`:
+action statuses and their history, the effectiveness result, the client notice and its details,
+the CAPA decision and the CAPAs linked). The order of its times is not checked: each was read from
+the clock of the server process that recorded it, clocks can disagree by a moment, and a genuine
+closing must never be hidden. Content this reader cannot read shows as not matching; the page
+still draws. The checksum is not keyed, so whoever can rewrite a sign-off can write a well-formed
+false one; sealing records against that is the roadmap's tamper-evident audit records. The `capa.closed` and `nonconformance.closed` events add to their `after` the
 closing's number (`closing`), the sign-off's id (`sign_off`), its `meaning`, `signer_roles`,
 `signed_at` and `checksum`; the history shows them as Signed closing N. Reopening clears the
 record's closing columns and keeps its closing rows. The triggers

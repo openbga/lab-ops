@@ -178,14 +178,18 @@ CLOSING_SHAPES = {
 }
 
 
-def _complete(record, key, signed_at):
+def _complete(record, key):
     """What the shapes cannot say, as closing requires it (close_refusal, the services' rules):
-    every time between the record being raised and the signing; every action of a closed CAPA
-    either removed, or marked done and later verified, and saying so (its status as the page names
-    it), and its check found it effective; every action of a closed nonconformance done or
-    cancelled, its check one that allows closing, its client notice agreeing with its details, and
-    its CAPA decision with the CAPAs linked. The names are the models' labels: a label renamed
-    later must still be accepted here for the closings signed before."""
+    every action of a closed CAPA either removed, or marked done and verified, and saying so (its
+    status as the page names it), and its check found it effective; every action of a closed
+    nonconformance done or cancelled, its check one that allows closing, its client notice
+    agreeing with its details, and its CAPA decision with the CAPAs linked. The names are the
+    models' labels: a label renamed later must still be accepted here for the closings signed
+    before.
+
+    The order of the times a closing holds is not checked: each was read from the clock of the
+    server process that recorded it, and those clocks can disagree by a moment, so a genuine
+    closing could seem to sign a check made after it. Times are shown as recorded."""
     from .models import (
         CLOSABLE_RESULTS,
         ActionStatus,
@@ -197,9 +201,6 @@ def _complete(record, key, signed_at):
         Impact,
     )
 
-    raised = _parsed(record[key]["raised_at"])
-    if not all(raised <= moment <= signed_at for moment in _moments(record)):
-        return False
     if key == "nonconformance":
         impact, decision = record["impact"], record["capa_decision"]
         told = impact["client_notice"] == ClientNotice.TOLD.label
@@ -236,7 +237,6 @@ def _complete(record, key, signed_at):
             and item["removed"] is None
             and item["done"] is not None
             and item["verified"] is not None
-            and _parsed(item["done"]["at"]) <= _parsed(item["verified"]["at"])
         )
         for item in record["actions"]
     )
@@ -246,22 +246,9 @@ def _parsed(value):
     return datetime.fromisoformat(value)
 
 
-def _moments(value):
-    """Every time a closing's facts hold (each "at" and "raised_at" recorded), parsed."""
-    if isinstance(value, dict):
-        for part, held in value.items():
-            if part in ("at", "raised_at") and isinstance(held, str) and held:
-                yield _parsed(held)
-            else:
-                yield from _moments(held)
-    elif isinstance(value, list):
-        for item in value:
-            yield from _moments(item)
-
-
 def _moment(value):
     try:
-        return datetime.fromisoformat(value).tzinfo is not None
+        return _parsed(value).tzinfo is not None
     except ValueError:
         return False
 
@@ -355,7 +342,7 @@ def closing_holds(closing, sign_off, record_type, record_id, key):
         return False
     if not _shaped(record, CLOSING_SHAPES[key]):
         return False
-    if not _complete(record, key, sign_off.signed_at):
+    if not _complete(record, key):
         return False
     subject, signed_closing = record[key], record["closing"]
     number, signed_id = signed_closing.get("number"), subject.get("id")
@@ -372,6 +359,10 @@ def closings(rows, record_type, record_id, key):
     }
     for row in rows:
         row.sign_off = stored.get(row.sign_off_id)
-        row.intact = closing_holds(row, row.sign_off, record_type, record_id, key)
+        try:
+            row.intact = closing_holds(row, row.sign_off, record_type, record_id, key)
+        except ValueError, TypeError, KeyError, AttributeError, OverflowError:
+            # Content this reader cannot read is not shown as signed; the page still draws.
+            row.intact = False
         row.signed = signoffs.signed(row.sign_off)["record"] if row.intact else {}
     return rows

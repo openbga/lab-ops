@@ -44,7 +44,7 @@ inside a signed closing's section of the record's Closing panel).
 <dl class="vr-facts">
   {% fact label="CAPA decision" value=decision.decision empty="Not recorded" %}
   {% if decision.decision %}{% fact label="Recorded" %}<time datetime="{{ decision.at }}">{{ decision.at|signed_moment|date:"Y-m-d H:i" }}</time> by {{ decision.by.name }}{% endfact %}{% endif %}
-  {% if decision.note %}{% fact label="Why no CAPA is needed" wide=True value=decision.note|linebreaksbr %}{% endif %}
+  {% if decision.note %}{% if decision.capas %}{% fact label="Note" wide=True value=decision.note|linebreaksbr %}{% else %}{% fact label="Why no CAPA is needed" wide=True value=decision.note|linebreaksbr %}{% endif %}{% endif %}
   {% fact label="Linked CAPAs" wide=True empty="None" class="vr-break-anywhere" %}{% for capa in decision.capas %}<span class="vr-id">{{ capa.number }}</span> {{ capa.title }} <span class="vr-muted small">({{ capa.status|lower }})</span>{% if not forloop.last %}<br>{% endif %}{% endfor %}{% endfact %}
 </dl>
 <h{{ level }} class="h6 mt-3">Linked records ({{ facts.records|length }})</h{{ level }}>
