@@ -56,45 +56,138 @@ def facts_digest(facts, signer):
     return hashlib.sha256(content.encode()).hexdigest()
 
 
-# The parts a closing writes (capa_services.closing_facts, services.closing_facts, with the note),
-# by the key naming the record: a dict, or a list of dicts. A nested part is given as a shape too.
+class Optional:
+    """A value of `shape`, or null."""
+
+    def __init__(self, shape):
+        self.shape = shape
+
+
+TEXT, NONBLANK, NUMBER, FLAG = "text", "nonblank", "number", "flag"
+PERSON = {"id": NUMBER, "name": TEXT}  # person()
+SOMEONE = Optional(PERSON)
+CHECK = {"result": NONBLANK, "note": TEXT, "by": SOMEONE, "at": TEXT}  # a closing needs a result
+CLOSING = {"number": NUMBER, "note": NONBLANK}
+DONE = Optional({"by": SOMEONE, "at": TEXT, "note": TEXT})
+
+# What a closing writes (capa_services.closing_facts, services.closing_facts, with the note), by
+# the key naming the record: every value its pages show, each of its kind. A dict is an object
+# with those keys (others may follow), a one-item list a list of such items.
 CLOSING_SHAPES = {
     "capa": {
-        "capa": dict,
-        "actions": list,
-        "effectiveness": dict,
-        "nonconformances": list,
-        "closing": dict,
+        "capa": {
+            "id": NUMBER,
+            "number": NONBLANK,
+            "title": NONBLANK,
+            "problem": TEXT,
+            "origin": TEXT,
+            "owner": SOMEONE,
+            "raised_at": TEXT,
+            "extent": TEXT,
+            "risk_level": TEXT,
+            "risk_reasoning": TEXT,
+            "root_cause": TEXT,
+            "root_cause_method": TEXT,
+            "approved_revision": NUMBER,
+        },
+        "actions": [
+            {
+                "id": NUMBER,
+                "kind": TEXT,
+                "description": NONBLANK,
+                "person": PERSON,
+                "due_on": TEXT,
+                "extended": Optional({"times": NUMBER, "first_due_on": TEXT}),
+                "done_when": TEXT,
+                "state": TEXT,
+                "done": DONE,
+                "verified": DONE,
+                "removed": Optional({"by": SOMEONE, "at": TEXT, "reason": TEXT}),
+            }
+        ],
+        "effectiveness": CHECK,
+        "nonconformances": [{"id": NUMBER, "number": TEXT, "title": TEXT, "status": TEXT}],
+        "closing": CLOSING,
     },
     "nonconformance": {
-        "nonconformance": dict,
-        "impact": dict,
-        "actions": list,
-        "effectiveness": dict,
-        "capa_decision": {"capas": list},
-        "records": list,
-        "related": list,
-        "files": list,
-        "closing": dict,
+        "nonconformance": {
+            "id": NUMBER,
+            "number": NONBLANK,
+            "title": NONBLANK,
+            "description": TEXT,
+            "source": TEXT,
+            "severity": TEXT,
+            "area": TEXT,
+            "owner": SOMEONE,
+            "raised_at": TEXT,
+            "containment": TEXT,
+            "root_cause": TEXT,
+            "similar_cases": TEXT,
+        },
+        "impact": {
+            "decision": TEXT,
+            "reviewed": TEXT,
+            "by": SOMEONE,
+            "at": TEXT,
+            "client_notice": TEXT,
+            "client_told_on": TEXT,
+            "client_told_how": TEXT,
+            "client_told_by": SOMEONE,
+        },
+        "actions": [
+            {
+                "id": NUMBER,
+                "description": NONBLANK,
+                "person": PERSON,
+                "due_on": TEXT,
+                "status": TEXT,
+                "finished": DONE,
+            }
+        ],
+        "effectiveness": CHECK,
+        "capa_decision": {
+            "decision": TEXT,
+            "note": TEXT,
+            "by": SOMEONE,
+            "at": TEXT,
+            "capas": [{"id": NUMBER, "number": TEXT, "title": TEXT, "status": TEXT}],
+        },
+        "records": [
+            {"system": TEXT, "record_type": TEXT, "identifier": TEXT, "label": TEXT, "role": TEXT}
+        ],
+        "related": [{"number": TEXT, "title": TEXT, "how": TEXT}],
+        "files": [
+            {
+                "id": NUMBER,
+                "description": TEXT,
+                "name": TEXT,
+                "size": NUMBER,
+                "sha256": TEXT,
+                "withdrawn": FLAG,
+            }
+        ],
+        "closing": CLOSING,
     },
 }
 
 
 def _shaped(value, shape):
-    """Whether `value` is a dict holding every part `shape` names, each of its kind (a list's
-    items all dicts)."""
-    if not isinstance(value, dict):
-        return False
-    for part, kind in shape.items():
-        held = value.get(part)
-        if isinstance(kind, dict):
-            if not _shaped(held, kind):
-                return False
-        elif not isinstance(held, kind):
-            return False
-        elif kind is list and not all(isinstance(item, dict) for item in held):
-            return False
-    return True
+    """Whether `value` is of `shape` (CLOSING_SHAPES): exact JSON kinds, so true is no number."""
+    if isinstance(shape, Optional):
+        return value is None or _shaped(value, shape.shape)
+    if isinstance(shape, dict):
+        return isinstance(value, dict) and all(
+            part in value and _shaped(value[part], kind) for part, kind in shape.items()
+        )
+    if isinstance(shape, list):
+        return isinstance(value, list) and all(_shaped(item, shape[0]) for item in value)
+    if shape == NUMBER:
+        return type(value) is int and value >= 0
+    if shape == FLAG:
+        return type(value) is bool
+    if shape == NONBLANK:
+        return isinstance(value, str) and bool(value.strip())
+    return isinstance(value, str)  # TEXT
 
 
 def named_people(facts):
@@ -116,28 +209,35 @@ def named_people(facts):
     return sorted(found)
 
 
-def hold_people(facts):
-    """Hold the accounts `facts` names FOR SHARE, in id order, until the signing commits: a change
-    to one of them (a new name) waits for the signature, and one committed before this lock is
-    read by the facts computed after it. Called after the records' own locks, as every change
-    that locks a person locks its record first."""
+def hold_people(facts, signer):
+    """Hold the accounts `facts` names and the signer's FOR SHARE, in id order, until the signing
+    commits: a change to one of them (a new name, saved however) waits for the signature, and one
+    committed before this lock is read by what is read after it (closing_facts reads the people
+    again; held_signer the signer). Called after the records' own locks, as every change that
+    locks a person locks its record first. The signer's own hold (accounts.acting, FOR KEY SHARE)
+    lets a save of their name through, so it is held here too."""
     from accounts.models import User
 
-    ids = named_people(facts)
-    if not ids:
-        return
+    ids = sorted({*named_people(facts), signer.pk})
     table = connection.ops.quote_name(User._meta.db_table)
     with connection.cursor() as cursor:
         cursor.execute(f"SELECT id FROM {table} WHERE id = ANY(%s) ORDER BY id FOR SHARE", [ids])
 
 
+def held_signer(signer):
+    """The signer read again after hold_people, so the name signed is the name as held."""
+    from accounts.models import User
+
+    return User.objects.get(pk=signer.pk)
+
+
 def closing_holds(closing, sign_off, record_type, record_id, key):
     """Whether a stored closing's sign-off is what closing the record wrote: intact (its checksum
     and columns match), meaning Approved, of this record, whose signed facts name this record
-    (under `key`: "capa" or "nonconformance"), this closing's number and a closing note, which
-    every closing has, and that holds every part a closing of that kind writes, each of its kind
-    (CLOSING_SHAPES: a part left out is not shown as empty). Anything else stored there is not
-    shown as signed."""
+    (under `key`: "capa" or "nonconformance") and this closing's number, and that holds every value
+    a closing of that kind writes, each of its kind (CLOSING_SHAPES: the closing note, the
+    effectiveness result and each action's text never blank; a value left out is never shown as
+    empty). Anything else stored there is not shown as signed."""
     if sign_off is None or (sign_off.record_type, sign_off.record_id) != (record_type, record_id):
         return False
     if sign_off.meaning != SignOffMeaning.APPROVED or not signoffs.intact(sign_off):
@@ -149,15 +249,7 @@ def closing_holds(closing, sign_off, record_type, record_id, key):
         return False
     subject, signed_closing = record[key], record["closing"]
     number, signed_id = signed_closing.get("number"), subject.get("id")
-    note = signed_closing.get("note")
-    return (
-        type(number) is int
-        and number == closing.number
-        and type(signed_id) is int
-        and signed_id == record_id
-        and isinstance(note, str)
-        and bool(note.strip())
-    )
+    return number == closing.number and signed_id == record_id
 
 
 def closings(rows, record_type, record_id, key):

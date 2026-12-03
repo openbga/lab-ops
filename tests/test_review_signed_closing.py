@@ -242,7 +242,7 @@ def test_restricted_ticket_fields_and_person_link_are_absent_from_nc_closing(
     reader = Client()
     reader.force_login(ctx.tech)
     supervisor_detail = signer.get(nc.detail_url())
-    assert ticket.number in supervisor_detail.content.decode()
+    assert ticket.number in page_of(supervisor_detail)
     drawn = signer.get(nc.url())
     assert drawn.status_code == 200
     signed = signer.post(

@@ -75,6 +75,7 @@ from .signing import (
     SIGNED_CHANGED,
     day,
     facts_digest,
+    held_signer,
     hold_people,
     moment,
     person,
@@ -611,7 +612,10 @@ def closing_facts(capa):
     approved revision of its plan, every action with what was done and its verification (a
     removed one with the reason), its granted extensions, the effectiveness check, the
     nonconformances linked now and the closing's number. `capa` as read under its lock (close) or
-    in the closing page's reading."""
+    in the closing page's reading. The CAPA and the people it names are read again here, never
+    from a relation an earlier reading cached, so a name read after signing.hold_people is the
+    name as held."""
+    capa = Capa.objects.select_related("owner", "effectiveness_checked_by").get(pk=capa.pk)
     granted = {}
     for extension in CapaActionExtension.objects.filter(
         action__capa=capa, state=ExtensionState.GRANTED
@@ -720,9 +724,12 @@ def close(
     # change touching both locks them, so none changes (or closes, signing this CAPA's status)
     # while this closing reads and signs it.
     nc_services.lock_linked_nonconformances(capa)
-    # The people it names are held too, and the facts read again under that hold, so a name signed
-    # is the person's name until this commits.
-    hold_people(closing_facts(capa))
+    # The people it names and the signer are held too, and both read again under that hold, so a
+    # name signed is the person's name until this commits.
+    hold_people(closing_facts(capa), signer)
+    signer = held_signer(signer)
+    if password_hash is not None and signer.password != password_hash:
+        raise ValidationError({"confirm_password": PASSWORD_CHANGED})
     facts = closing_facts(capa)
     if shown_digest is not None and facts_digest(facts, signer) != shown_digest:
         raise ValidationError(SIGNED_CHANGED)

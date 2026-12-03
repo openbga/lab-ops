@@ -71,6 +71,7 @@ from .signing import (
     SIGNED_CHANGED,
     day,
     facts_digest,
+    held_signer,
     hold_people,
     moment,
     person,
@@ -565,8 +566,14 @@ def closing_facts(nc):
     CAPAs linked now, its linked records, its links to other nonconformances and its files (with
     their checksums), and the closing's number. `nc` as read under its lock (close) or in the
     closing page's reading. Every staff role reads all of these on the record. Its linked tickets
-    are left out: who may read each ticket differs."""
+    are left out: who may read each ticket differs. The record and the people it names are read
+    again here, never from a relation an earlier reading cached, so a name read after
+    signing.hold_people is the name as held."""
     from .selectors import external_links, related_records
+
+    nc = Nonconformance.objects.select_related(
+        "owner", "impact_recorded_by", "client_told_by", "effectiveness_checked_by"
+    ).get(pk=nc.pk)
 
     actions = [
         {
@@ -723,9 +730,12 @@ def close(
     if refusal := close_refusal(signer, nc, open_actions):
         raise ValidationError(refusal)
     note = _text(note, "note", "A closing note")
-    # The people it names are held too, and the facts read again under that hold, so a name signed
-    # is the person's name until this commits.
-    hold_people(closing_facts(nc))
+    # The people it names and the signer are held too, and both read again under that hold, so a
+    # name signed is the person's name until this commits.
+    hold_people(closing_facts(nc), signer)
+    signer = held_signer(signer)
+    if password_hash is not None and signer.password != password_hash:
+        raise ValidationError({"confirm_password": PASSWORD_CHANGED})
     facts = closing_facts(nc)
     if shown_digest is not None and facts_digest(facts, signer) != shown_digest:
         raise ValidationError(SIGNED_CHANGED)
