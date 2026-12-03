@@ -131,6 +131,17 @@ def investigate(capa, actor):
     )
 
 
+def verified(capa, action, actor):
+    """Verify a done action as `actor`, who is neither its person nor whoever marked it done."""
+    return capa_services.verify_action(
+        actor=actor,
+        capa=fresh(capa),
+        expected_revision=fresh(capa).revision,
+        action=action,
+        result="verified",
+    )
+
+
 def approved(capa, owner, supervisor):
     """The CAPA with an investigation, one action and an approved plan (revision 1)."""
     investigate(capa, owner)

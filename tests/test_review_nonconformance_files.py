@@ -956,6 +956,8 @@ def test_review_postgres_guards_remain_after_refused_migration(owned, agent, cli
     download = FileDownload.objects.filter(pk=row.pk)
     file_rows = RecordFile.objects.filter(pk=stored.pk)
     with pytest.raises(DatabaseError, match="Nonconformance files exist"), transaction.atomic():
+        # Reversing 0005 first alters tables this test's rows still hold deferred triggers on.
+        connection.cursor().execute("SET CONSTRAINTS ALL IMMEDIATE")
         MigrationExecutor(connection).migrate([("nonconformance", "0001_initial")])
     assert (
         MigrationRecorder(connection)

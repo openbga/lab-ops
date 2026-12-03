@@ -29,6 +29,7 @@ from nonconformance.forms import SHOW_ALL
 from nonconformance.models import (
     Capa,
     CapaAction,
+    CapaActionExtension,
     CapaActionState,
     CapaLink,
     CapaSettings,
@@ -388,6 +389,8 @@ def test_default_open_list_distinguishes_filtered_records_from_an_empty_lab(
             actor=agent, capa=capa, expected_revision=capa.revision, action=action, note="Checked."
         )
         capa.refresh_from_db()
+        capa_pages.verified(capa, action, lead)
+        capa.refresh_from_db()
         capa = capa_services.change_status(
             actor=agent, capa=capa, expected_revision=capa.revision, status="effectiveness_check"
         )
@@ -557,6 +560,7 @@ def test_record_forms_refuse_earlier_revisions_through_the_plan_lifecycle(
     in_other("approve", confirm_password=PASSWORD)
     opened = capa.actions.get(state=CapaActionState.OPEN)
     _save_in_window(other, address("action-done", opened.pk), note="Inspected.")
+    capa_pages.verified(capa, opened, agent)
     in_other("status", status="effectiveness_check")
     in_other("effectiveness", result="effective", note="Inspection matched.")
     stale(
@@ -683,12 +687,13 @@ def test_obsolete_list_values_are_refused_and_saved_historical_values_still_work
 
 
 def test_session_limited_typing_restores_the_old_version_after_closure(
-    client, review_capa, lead, agent
+    client, review_capa, lead, lead2, agent
 ):
     capa = review_capa
     capa, action = capa_pages.approved(capa, agent, lead)
     other = _second_client(lead)
     _save_in_window(other, _form_address("capa-action-done", capa.pk, action.pk), note="Inspected.")
+    capa_pages.verified(capa, action, lead2)
     _save_in_window(other, _form_address("capa-status", capa.pk), status="effectiveness_check")
     _save_in_window(
         other, _form_address("capa-effectiveness", capa.pk), result="effective", note="Passed."
@@ -877,8 +882,13 @@ def test_each_kind_of_remaining_record_blocks_reversal(module_on, lead, agent, r
         saved = capa_services.save_settings(
             actor=lead, expected_revision=1, risk_levels="Minor", root_cause_methods="Timeline"
         )
-    with pytest.raises(DatabaseError, match="CAPA records exist"):
-        MigrationExecutor(connection).migrate([("nonconformance", "0003_links_and_relations")])
+    leaves = MigrationExecutor(connection).loader.graph.leaf_nodes()
+    try:
+        with pytest.raises(DatabaseError, match="CAPA records exist"):
+            MigrationExecutor(connection).migrate([("nonconformance", "0003_links_and_relations")])
+    finally:
+        # Reversing 0005 committed before 0004 refused: bring the schema forward again.
+        MigrationExecutor(connection).migrate(leaves)
     assert ("nonconformance", "0004_capa") in MigrationExecutor(
         connection
     ).loader.applied_migrations
@@ -953,6 +963,7 @@ def test_demonstration_capas_survive_a_second_seed_and_reset_restores_their_hist
     tracked = (
         Capa,
         CapaAction,
+        CapaActionExtension,
         CapaLink,
         PlanApproval,
         CapaSettings,
@@ -977,7 +988,14 @@ def test_demonstration_capas_survive_a_second_seed_and_reset_restores_their_hist
         [approval] = capa_selectors.approvals(courier)
         assert approval.intact and approval.sign_off.signer_username == "demo_supervisor"
         assert approval.signed["record"]["plan_revision"] == courier.approved_revision == 1
-        assert sorted(courier.actions.values_list("state", flat=True)) == ["done", "open", "open"]
+        assert sorted(courier.actions.values_list("state", flat=True)) == [
+            "open",
+            "open",
+            "verified",
+        ]
+        assert sorted(
+            CapaActionExtension.objects.filter(action__capa=courier).values_list("state", flat=True)
+        ) == ["asked", "granted"]
         assert Capa.objects.get(number="CAPA-000002").status == "investigating"
         assert NonconformanceCapaDecision.objects.get(nonconformance__number="NC-000003").note
         assert CapaSettings.objects.get().risk_levels == ["Low", "Medium", "High"]
@@ -1392,6 +1410,13 @@ def route_records(module_on, lead, agent, tech, make_user):
                 expected_revision=fresh(c).revision,
                 action=a,
                 note="Bench log complete.",
+            )
+            capa_services.verify_action(
+                actor=agent,
+                capa=c,
+                expected_revision=fresh(c).revision,
+                action=a,
+                result="verified",
             )
             capa_services.change_status(
                 actor=agent,

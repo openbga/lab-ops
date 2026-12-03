@@ -154,9 +154,11 @@ def finish(c, action=None, actor=None, note="Done and checked."):
 
 def verify(c, action=None, actor=None, result="verified", note=""):
     """Verify a done action: by default the CAPA's owner, who is neither its person nor whoever
-    finished it."""
+    finished it (a supervisor when the owner is the person, as in tests that give `agent` both)."""
+    if actor is None:
+        actor = c.lead if c.agent == c.tech else c.agent
     return capa_services.verify_action(
-        actor=actor or c.agent,
+        actor=actor,
         capa=cur(c),
         expected_revision=rev(c),
         action=action or c.action,
