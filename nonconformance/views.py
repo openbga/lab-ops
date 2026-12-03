@@ -404,9 +404,10 @@ def _closing_response(
     this revision, why they may not sign) and nothing to sign, so the note can be copied. Any
     revision posted other than this reading's is refused as stale before the password is
     checked. A record that cannot close now sends a page opened with GET back to
-    the record with the reason, unless a kept copy typed against an earlier revision is given
-    back: it is drawn with that copy's revision, so its signing is refused as changed since with
-    the note kept. `context(state)` adds the template's own values."""
+    the record with the reason, unless a kept copy is given back: it is drawn with the reason and
+    nothing to sign (or, typed against an earlier revision of a record that can close, with that
+    revision, so its signing is refused as changed since with the note kept). `context(state)`
+    adds the template's own values."""
     user = request.user
     posting = request.method == "POST"
     state = read()
