@@ -39,8 +39,9 @@ class AnnouncementForm(forms.ModelForm):
             "ends_at": "Show until",
         }
         help_texts = {
-            "body": f"Plain text, at most {BODY_LIMIT} characters. Line breaks are kept; "
-            "formatting and links are not.",
+            "body": f"Plain text, at most {BODY_LIMIT} characters. Line breaks are kept. Words "
+            "between double asterisks, such as **closed today**, show in bold; other formatting "
+            "and links are shown as typed.",
             "tone": "Important announcements are marked Important and use the warning colours.",
             "starts_at": "Laboratory local time. A later time schedules the announcement.",
             "ends_at": "Optional. Leave blank to show the announcement until it is withdrawn.",

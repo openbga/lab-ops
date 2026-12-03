@@ -142,6 +142,27 @@ def test_each_audience_sees_only_its_own_current_announcements(client, staff, ad
     assert not announcements_for(staffer).exists()
 
 
+def test_a_message_shows_marked_words_in_bold_and_no_other_markup(client, admin):
+    post(
+        admin,
+        "For visitors",
+        "on_sign_in",
+        body="**demo_one**: first, **two words**\n"
+        "**<b>three</b>** & <a href='https://example.invalid'>four</a>\n"
+        "** spaced ** **open\n"
+        "close** 2 ** 3 ****",
+    )
+    text = client.get(reverse("account_login")).content.decode()
+    assert (
+        "<strong>demo_one</strong>: first, <strong>two words</strong><br>"
+        "<strong>&lt;b&gt;three&lt;/b&gt;</strong> &amp; "
+        "&lt;a href=&#x27;https://example.invalid&#x27;&gt;four&lt;/a&gt;<br>"
+        # Marks with a space inside, across lines or with nothing between stay as typed.
+        "** spaced ** **open<br>"
+        "close** 2 ** 3 ****"
+    ) in text
+
+
 def test_only_the_admin_role_manages_announcements(client, staff, admin, portal_user):
     existing = post(admin, "Standing notice", "to_staff")
     urls = [

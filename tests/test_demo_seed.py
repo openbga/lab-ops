@@ -1,3 +1,5 @@
+import re
+
 import pytest
 from django.contrib.auth.models import AnonymousUser, Group
 from django.core.management import call_command
@@ -169,7 +171,7 @@ def test_fresh_seed_announces_the_demo_accounts_without_the_admin(monkeypatch):
     assert f"Password for each: {SHARED}" in notice.body
     assert notice.body.endswith("Anyone can use these accounts. Erased every day at 08:00 UTC.")
     assert "demo_admin" not in notice.body and ADMIN_ONLY not in notice.body
-    listed = {line.split(":")[0] for line in notice.body.splitlines() if line.startswith("demo_")}
+    listed = set(re.findall(r"^\*\*(demo_\w+)\*\*: ", notice.body, flags=re.MULTILINE))
     # Every account but the administrator is published, except the Access review's example of an
     # unused account (audit_review.seed), which has no password: nobody signs in as it.
     unused = User.objects.get(username=UNUSED_USERNAME)

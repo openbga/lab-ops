@@ -341,10 +341,11 @@ def test_announcement_checks_every_demo_account_at_expiry_and_after_restoration(
     compare_all(expired=False)
     call_command("seed_demo", announce_accounts=True, stdout=StringIO())
     published = Announcement.objects.get(show_on_sign_in=True)
+    # Adapted (coordinator): the notice now writes each username in bold, as **name**:.
     lines = {
-        line.split(":", 1)[0]: line
+        line.split(":", 1)[0].strip("*"): line
         for line in published.body.splitlines()
-        if line.startswith("demo_")
+        if line.startswith("**demo_")
     }
     assert set(lines) == staff | portal
     assert {name for name, line in lines.items() if "emergency access" in line} == {holder.username}

@@ -366,7 +366,8 @@ class Command(BaseCommand):
             )
         if Announcement.objects.filter(title=ACCOUNTS_ANNOUNCEMENT).exists():
             return False  # posted before; an administrator may have changed or withdrawn it
-        lines = [f"{name}: {work}" for name, work in shared]
+        # Usernames in bold (the announcement_text filter), to tell the accounts apart.
+        lines = [f"**{name}**: {work}" for name, work in shared]
         # A deployment with a scheduled reset_demo says when (render.demo.yaml sets this).
         reset_note = (
             os.environ.get("DEMO_RESET_NOTE", "").strip()
