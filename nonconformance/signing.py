@@ -178,18 +178,53 @@ CLOSING_SHAPES = {
 }
 
 
-def _complete(record, key):
-    """What the shapes cannot say: every action of a closed CAPA is either removed, or marked done
-    and verified, and says so (its status as the page names it); every action of a closed
-    nonconformance is done or cancelled. The names are the models' labels: a label renamed later
-    must still be accepted here for the closings signed before."""
-    from .models import ActionStatus, CapaActionState
+def _complete(record, key, signed_at):
+    """What the shapes cannot say, as closing requires it (close_refusal, the services' rules):
+    every time between the record being raised and the signing; every action of a closed CAPA
+    either removed, or marked done and later verified, and saying so (its status as the page names
+    it), and its check found it effective; every action of a closed nonconformance done or
+    cancelled, its check one that allows closing, its client notice agreeing with its details, and
+    its CAPA decision with the CAPAs linked. The names are the models' labels: a label renamed
+    later must still be accepted here for the closings signed before."""
+    from .models import (
+        CLOSABLE_RESULTS,
+        ActionStatus,
+        CapaActionState,
+        CapaDecision,
+        CapaEffectiveness,
+        ClientNotice,
+        Effectiveness,
+        Impact,
+    )
 
+    raised = _parsed(record[key]["raised_at"])
+    if not all(raised <= moment <= signed_at for moment in _moments(record)):
+        return False
     if key == "nonconformance":
-        finished = {ActionStatus.DONE.label, ActionStatus.CANCELLED.label}
-        return all(item["status"] in finished for item in record["actions"])
+        impact, decision = record["impact"], record["capa_decision"]
+        told = impact["client_notice"] == ClientNotice.TOLD.label
+        details = (impact["client_told_on"], impact["client_told_how"], impact["client_told_by"])
+        return (
+            all(
+                item["status"] in {ActionStatus.DONE.label, ActionStatus.CANCELLED.label}
+                for item in record["actions"]
+            )
+            and record["effectiveness"]["result"]
+            in {Effectiveness(result).label for result in CLOSABLE_RESULTS}
+            and impact["decision"] in Impact.labels
+            and impact["client_notice"] in {"", *ClientNotice.labels}
+            and (impact["client_notice"] or impact["decision"] != Impact.AFFECTED.label)
+            # Told: at least the day (who told them and how are shown when recorded). Otherwise
+            # none of the details, which the page would show beside a notice that says otherwise.
+            and (bool(details[0]) if told else details == ("", "", None))
+            and (
+                bool(decision["capas"])
+                if decision["decision"] == CapaDecision.NEEDED.label
+                else decision["decision"] == CapaDecision.NOT_NEEDED.label and not decision["capas"]
+            )
+        )
     removed, verified = CapaActionState.REMOVED.label, CapaActionState.VERIFIED.label
-    return all(
+    return record["effectiveness"]["result"] == CapaEffectiveness.EFFECTIVE.label and all(
         (
             item["state"] == removed
             and item["removed"] is not None
@@ -201,9 +236,27 @@ def _complete(record, key):
             and item["removed"] is None
             and item["done"] is not None
             and item["verified"] is not None
+            and _parsed(item["done"]["at"]) <= _parsed(item["verified"]["at"])
         )
         for item in record["actions"]
     )
+
+
+def _parsed(value):
+    return datetime.fromisoformat(value)
+
+
+def _moments(value):
+    """Every time a closing's facts hold (each "at" and "raised_at" recorded), parsed."""
+    if isinstance(value, dict):
+        for part, held in value.items():
+            if part in ("at", "raised_at") and isinstance(held, str) and held:
+                yield _parsed(held)
+            else:
+                yield from _moments(held)
+    elif isinstance(value, list):
+        for item in value:
+            yield from _moments(item)
 
 
 def _moment(value):
@@ -300,7 +353,9 @@ def closing_holds(closing, sign_off, record_type, record_id, key):
     record = signoffs.signed(sign_off).get("record")
     if not isinstance(record, dict):
         return False
-    if not _shaped(record, CLOSING_SHAPES[key]) or not _complete(record, key):
+    if not _shaped(record, CLOSING_SHAPES[key]):
+        return False
+    if not _complete(record, key, sign_off.signed_at):
         return False
     subject, signed_closing = record[key], record["closing"]
     number, signed_id = signed_closing.get("number"), subject.get("id")
