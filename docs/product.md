@@ -313,9 +313,22 @@ Implementing when the action is not verified, and its check is cleared: the rewo
 verified and the check recorded again before it closes. A supervisor who is not the owner
 closes the CAPA once the check found it effective, signing the closing as a nonconformance's
 closing is signed (Signed closings, below). A supervisor reopens a closed CAPA with a reason. It
-returns to Implementing without its closing note or check, keeping its signed closings. Files and
-links as evidence on an action, a signed verification and planning the effectiveness check are on
-the roadmap.
+returns to Implementing without its closing note or check, keeping its signed closings. A signed
+verification and planning the effectiveness check are on the roadmap.
+
+An action carries evidence that it was done: files, such as a scan of a signed training sheet, and
+records in the laboratory's other systems, such as a change request or a shipment, linked by their
+number. Its person, the owner or a supervisor adds them while the action is open or done and
+waiting for verification, on a CAPA that is not closed, before or after marking it done. Files are
+checked and given a checksum as a nonconformance's files are, share one description when added
+together, and are never changed or deleted; a supervisor withdraws one with a reason at any time,
+also on a closed CAPA, and it stays listed, downloadable by supervisors only. A linked record is a
+link shared with tickets and nonconformances, never a patient, research participant or donor; the
+same people remove it with a reason while they could add one, and the row stays in the history.
+Every staff role reads the evidence and downloads its files; each download is recorded, and
+supervisors see who downloaded which file. The Evidence panel of the CAPA's page lists it by
+action, the Plan shows how much each action has, and the Mark done and Verify forms show the
+action's evidence. A link's own page lists the CAPA actions that carry it.
 
 A nonconformance records before it closes whether a CAPA is needed. On its page its owner or a
 supervisor records that none is needed, with the reason, which is refused while a CAPA is linked to
@@ -333,12 +346,12 @@ statuses, and closes once its decision is recorded, whatever the state of its CA
 closes no nonconformance.
 
 A form saved after what it checks changed is refused, with the typing kept. The forms on a CAPA's
-page check the CAPA's revision, which every change to the CAPA, its actions or its links advances
-(an edit of a linked nonconformance itself does not); Remove also checks the linked
+page check the CAPA's revision, which every change to the CAPA, its actions, their evidence or its
+links advances (an edit of a linked nonconformance itself does not); Remove also checks the linked
 nonconformance's revision, so an edit of that nonconformance refuses it. Start a CAPA and Record CAPA
 decision on a nonconformance's page check that nonconformance's revision. Each change is recorded in
 the history with the values before and after and the reason where one is given. Lists show open, mine and overdue CAPAs and the actions of every plan, with views of the actions of open CAPAs waiting to be verified and of those with a request for more time waiting. The
-application sends no notice about CAPAs, and a CAPA holds no files. As on a nonconformance, refer to
+application sends no notice about CAPAs. As on a nonconformance, refer to
 orders, samples and tickets by their numbers and do not enter patient names or identifiers.
 
 #### Signed closings
@@ -349,7 +362,9 @@ enters their password again. For a CAPA that is the CAPA (number, title, owner, 
 for, the approved plan revision, the problem, extent, risk with its reasoning, root cause and
 method), every action (its kind, text, person and due date, the extensions granted with the first
 due date, what will show it is done, its status, when and by whom it was marked done with what was
-done, and its verification; a removed action with who removed it, when and why), the effectiveness
+done, and its verification; a removed action with who removed it, when and why; and its evidence:
+its files with their size and checksum and whether each is withdrawn, and the records linked to it
+then), the effectiveness
 check, the nonconformances linked to it then with their status, the closing's number and the
 closing note. For a nonconformance it is the record (number, title, owner, source, severity, area,
 when raised, what happened, containment, root cause and similar cases), the decision on reported
@@ -362,7 +377,8 @@ The sign-off keeps the meaning Approved, the signer's name, username and roles a
 time, what was signed and its checksum, as for a plan's approval. Signing is refused, before the
 password is checked, when the record changed after the page was opened or when anything the page
 shows changed without it, such as a person's name, a linked record's title or status or the
-signer's own name; the page is then drawn again as the record stands, with the closing note kept.
+signer's own name; an edit of a linked record's label or its system's name saved while a closing is
+signed waits for the signature. The page is then drawn again as the record stands, with the closing note kept.
 A wrong password signs nothing and counts toward the failed sign-in limit, as for the other
 signatures. Typing kept across a session limit keeps the closing note, never the password. Only
 a supervisor who is not the record's owner signs a closing.
@@ -370,7 +386,8 @@ a supervisor who is not the record's owner signs a closing.
 The record's page lists every signed closing under Closing, newest first, with its signer, time,
 meaning and checksum and what was signed, and marks one whose stored sign-off no longer matches.
 Reopening keeps every signed closing, and the database refuses to change or delete one. A record
-closed before closings were signed says that no signature is kept for that closing. No source the
+closed before closings were signed says that no signature is kept for that closing. A CAPA closing
+signed before actions carried evidence holds none and still shows as signed. No source the
 roadmap cites asks for a signed closing; signing it is this product's choice.
 
 ### Controlled documents

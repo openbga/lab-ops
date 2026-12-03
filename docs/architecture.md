@@ -21,7 +21,7 @@ served locally. [Browser dependency versions and licenses](../static/vendor/READ
 | `attachments` | Upload inspection, file metadata, bytes, withdrawal and authorized downloads, and the download answer every file download in the application uses |
 | `dataimport` | CSV previews and transactional updates for the client directory |
 | `jobs` | The notification outbox, the scheduled jobs command, its settings and the account the jobs act as |
-| `nonconformance` | The optional nonconformance and corrective action module: records, actions, linked tickets, linked records in other systems, links between records, files and monthly counts; CAPAs with their linked nonconformances, plans, action verifications, requests for more time and approved plan revisions, the laboratory's CAPA lists, and each nonconformance's CAPA decision |
+| `nonconformance` | The optional nonconformance and corrective action module: records, actions, linked tickets, linked records in other systems, links between records, files and monthly counts; CAPAs with their linked nonconformances, plans, action verifications, action evidence, requests for more time and approved plan revisions, the laboratory's CAPA lists, and each nonconformance's CAPA decision |
 | `documents` | The optional controlled documents module: documents, their versions and files, approval with a sign-off, effective and retirement dates, and the download of a version's file |
 | `audit_review` | The audit review workspace over the change history, access records and sign-in history, its counts by person, its exports and the record of its own use, and the signed review records with their notes and the review interval; the Access review section (`access_review` URLs at `/access-review/`): the access report, the unused accounts with their period, the signed access reviews, and the uses of emergency access with their reviews |
 
@@ -1369,15 +1369,36 @@ lists only those; a closed CAPA keeps its `done` actions); reversing it is refus
 verified action or a returned one exists. The
 demonstration seed (`nonconformance.seed`) writes example lists, unless the laboratory has saved
 its own, and two CAPAs through the services; an example risk level or method not on the lists is
-left unrecorded. On the first CAPA one action is verified, one was given more time and a request for
-more time for the third waits for `demo_supervisor`.
+left unrecorded. On the first CAPA one action is verified, with an evidence file and a linked
+record, one was given more time and a request for more time for the third waits for
+`demo_supervisor`.
+
+An action's evidence (nonconformance migration 0007) is files (`CapaEvidenceFile`, with its bytes
+in `CapaEvidenceFileBlob`, read only by the download), records in other systems
+(`CapaEvidenceLink`, a shared `links.ExternalRecordLink` reused through
+`links.services.quality_reference`) and downloads (`CapaEvidenceDownload`, written with the answer
+through `core.access.keep`). Files are inspected and checksummed as a nonconformance's files are,
+and named in a download by the CAPA's number and the file's id. `capa_services` adds files, links
+and removes records for whoever may mark the action done, on an `open` or `done` action of a CAPA
+that is not closed (`evidence_refusal`); a supervisor withdraws a file in any state. Each change
+locks the CAPA, then the action, records a `capa_action.*` event on the action with ids, sizes,
+checksums and codes only, never a name, label or identifier, and advances the CAPA's revision, so
+a Verify form drawn before evidence changed is refused as stale. The triggers
+`capa_evidence_file_immutable` and `capa_evidence_link_history` refuse deletion and any update but
+one withdrawal or one removal, the second also an insert of a link that is missing or person-level
+(holding it `FOR SHARE`); `capa_evidence_file_blob_immutable` and
+`capa_evidence_download_immutable` refuse any update or deletion; and
+`nonconformance_carried_link_guard` now also keeps the record type and person-level flag of a link
+a CAPA action carries or carried. Reversing the migration is refused while an evidence file or
+record exists. `capa_selectors.carrying` lists a link's CAPA actions on its page.
 [CAPA services](../nonconformance/capa_services.py)
 
 Closing a CAPA or a nonconformance is a sign-off by the supervisor who closes it, of
 `nonconformance.capa` or `nonconformance.nonconformance`, over what the closing page showed:
 `capa_services.closing_facts` (the CAPA's details and investigation, its approved revision, every
 action with its kind, text, person, due date, granted extensions counted with the first due date,
-what will show it is done, state, marking done, verification or removal, the effectiveness check,
+what will show it is done, state, marking done, verification or removal and its evidence (files
+with size and SHA-256, withdrawn ones marked, and the records linked now), the effectiveness check,
 the nonconformances linked now with their status, and the closing's number) or
 `services.closing_facts` (the record, the decision on reported results and the client notice, its
 actions, the effectiveness check, the CAPA decision with the CAPAs linked now, its linked records,
@@ -1407,13 +1428,20 @@ as closed or is refused as changed. The people the facts name (owners, action pe
 marked done, verified, removed, checked or decided) and the signer are then held `FOR SHARE` in id
 order (the signer's own hold, `FOR KEY SHARE`, lets a save of their name through), and the record,
 its people and the signer are read again, never from a relation cached by the first reading, so a
-name signed stays the person's name until the closing commits (a rename waits for it). Related nonconformances' titles and linked records' labels are read as they stand
-when the closing reads them. A closing is shown as signed only when its sign-off holds every value
+name signed stays the person's name until the closing commits (a rename waits for it). After
+them `signing.hold_links` holds the records the facts link (a nonconformance's linked records, a
+CAPA's current evidence records) `FOR SHARE`, their systems first and then the links, each in id
+order as `links.services` locks them, so an edit of a label or a system's name waits for the
+closing, and one committed before it is read by the facts computed again (a signing whose facts
+then differ is refused). Related nonconformances' titles are read as they stand when the closing
+reads them. A closing is shown as signed only when its sign-off holds every value
 a closing of its kind writes, each of its JSON kind (`signing.CLOSING_SHAPES`: the closing note,
 the effectiveness result and each action's text never blank, times and dates that parse, nothing
 null that closing requires) and agrees with the rules that let it close (`signing._complete`:
 action statuses and their history, the effectiveness result, the client notice and its details,
-the CAPA decision and the CAPAs linked). The order of its times is not checked: each was read from
+the CAPA decision and the CAPAs linked). An action's evidence has the shape `signing.Since`: absent
+from CAPA closings signed before 0007, which still show as signed, and of its shape wherever
+present; `_complete` refuses a closing that holds it for some actions but not all. The order of its times is not checked: each was read from
 the clock of the server process that recorded it, clocks can disagree by a moment, and a genuine
 closing must never be hidden. Content this reader cannot read shows as not matching; the page
 still draws. The checksum is not keyed, so whoever can rewrite a sign-off can write a well-formed

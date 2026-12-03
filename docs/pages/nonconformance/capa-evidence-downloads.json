@@ -1,0 +1,100 @@
+{
+  "id": "nonconformance-capa-evidence-downloads",
+  "routes": [
+    "nonconformance:capa-evidence-downloads"
+  ],
+  "title": "Who downloaded its evidence",
+  "purpose": "See each download of a CAPA's evidence files: when, by whom, which file and the request ID. Supervisors only.",
+  "summary": "Each time someone downloaded one of this CAPA's evidence files, newest first: when, who, which file and the request ID. Only supervisors see this page; it never shows what a file holds.",
+  "tasks": [
+    {
+      "title": "See who downloaded an evidence file",
+      "steps": [
+        "On the CAPA, below the Evidence table, select [[Who downloaded its evidence]].",
+        "Read [[When]], [[Person]] and [[File]] for each row, newest first. Use the pager below the table for older rows."
+      ]
+    },
+    {
+      "title": "Match a row with the server's logs",
+      "steps": [
+        "Give the [[Request ID]] of the row to whoever runs the deployment. The same ID is in the access log line of that request."
+      ]
+    },
+    {
+      "title": "See downloads made since you opened the page",
+      "steps": [
+        "Go back to the CAPA and select [[Who downloaded its evidence]] again."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Every download of the CAPA's evidence files is listed, by any staff role, withdrawn files included. Opening the CAPA itself is not recorded.",
+    "Rows are never changed or deleted. They are kept apart from the CAPA's history, and the Audit review workspace does not list them.",
+    "A row records who downloaded which file and when, never what the file holds.",
+    "Later pages leave out downloads recorded after you opened the first page."
+  ],
+  "sections": [
+    {
+      "title": "Access",
+      "paragraphs": [
+        "Only supervisors (the admin role included) open this page, from Who downloaded its evidence below the Evidence table on the CAPA, shown once an action of the CAPA has at least one file. Other staff are refused (Who downloaded a CAPA's evidence is for supervisors.). While the optional nonconformance module is off it answers Not found."
+      ]
+    },
+    {
+      "title": "What is recorded",
+      "paragraphs": [
+        "Each download of one of the CAPA's evidence files, from the CAPA's page or from the Mark done and Verify forms, by any staff role, writes a row with the account, the time, the CAPA, the file and the request ID, never the file's content. A supervisor's download of a withdrawn file is recorded too. A download refused, one that failed with a server error, or one whose row cannot be written records nothing; in the last case the file is not sent either.",
+        "These rows are not access records: a ticket's Who opened it and the Audit review workspace do not list them. The database refuses to change or delete them, and the application keeps them with no retention period."
+      ]
+    },
+    {
+      "title": "Columns",
+      "items": [
+        {
+          "label": "When",
+          "description": "The date and time to the second, in the laboratory's time zone, by the database's clock when the row was written."
+        },
+        {
+          "label": "Person",
+          "description": "The account's name and username as they stand now, or Account no longer there."
+        },
+        {
+          "label": "File",
+          "description": "The file's name as the CAPA's Evidence panel lists it, and Withdrawn under it once the file is withdrawn."
+        },
+        {
+          "label": "Request ID",
+          "description": "The identifier the server gave the download's request, also sent to the browser in the X-Request-ID header and written in the server's access log. Not recorded for a row written without one."
+        }
+      ]
+    },
+    {
+      "title": "Paging and navigation",
+      "items": [
+        {
+          "label": "Downloads",
+          "description": "The panel's heading, with the number of downloads listed. With none: No downloads yet. Nobody has downloaded an evidence file of this CAPA."
+        },
+        {
+          "label": "Pager",
+          "description": "25 rows a page, newest first; the page size cannot be changed. Every page is drawn as of when the first page was opened, so downloads recorded since never move a row to the next page. Open the page again from the CAPA to see them."
+        },
+        {
+          "label": "Back to the CAPA",
+          "description": "The link above the table, with the CAPA's number, returns to the CAPA."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "nonconformance/urls.py",
+    "nonconformance/capa_views.py",
+    "nonconformance/capa_selectors.py",
+    "nonconformance/models.py",
+    "nonconformance/migrations/0007_capa_evidence.py",
+    "nonconformance/templates/nonconformance/capa_evidence_downloads.html",
+    "nonconformance/templates/nonconformance/capa_detail.html",
+    "core/access.py",
+    "templates/includes/pagination.html"
+  ]
+}

@@ -1,0 +1,137 @@
+{
+  "id": "nonconformance-capa-evidence-link",
+  "routes": [
+    "nonconformance:capa-evidence-link"
+  ],
+  "title": "Link a record as evidence",
+  "purpose": "Link a record in one of the laboratory's other systems, such as a change request, a training record, a report or a shipment, to a CAPA action as evidence that it was done.",
+  "summary": "Link a record in another system that shows an action was done, such as a change request or a shipment, by its number. Its person, the CAPA's owner or a supervisor does this while the action is open or waiting for verification.",
+  "tasks": [
+    {
+      "title": "Link a record to an action",
+      "steps": [
+        "Under Evidence on the CAPA select [[Link a record]] on the action's row.",
+        "Choose the [[System]] and [[Record type]], and type the [[Identifier]] as that system writes it, such as SHP-TEST-000117.",
+        "Give a [[Label]] that says what it shows if you like, and select [[Link record]]."
+      ]
+    },
+    {
+      "title": "Correct a record linked by mistake",
+      "steps": [
+        "Under Evidence select [[Remove]] beside it and give a reason, then link the right one here."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Patients, research participants and donors are never linked here. Link the order, sample, report or other record, and do not type a person's name in the label.",
+    "A record already linked from a ticket, a nonconformance or another action is the same link. It keeps its label and address: what you type in those two fields is checked but not used.",
+    "The identifier is kept as you type it. It is not checked against the other system.",
+    "If no external system takes new links, Link a record is disabled. An administrator sets systems up under External systems.",
+    "Linking changes the CAPA: a form opened on it before, a Verify form included, is refused as stale and must be reloaded."
+  ],
+  "sections": [
+    {
+      "title": "Access",
+      "paragraphs": [
+        "Opens from Link a record on an action's row under Evidence on the CAPA, as a dialog or a full page. The action's own person, the CAPA's owner or a supervisor (the admin role included) may open it; anyone else is refused (Its own person, the CAPA's owner or a supervisor adds or removes its evidence.). It is offered only on a CAPA that is not closed, for an action that is Open or Done, to verify, while at least one external system is active. Opened otherwise, it returns to the CAPA with the reason: This CAPA is closed. A supervisor can reopen it.; Evidence is added to an open action, or to one marked done and waiting for verification.; or No external system takes new links. An administrator sets them up under External systems. The one exception is typing kept from before a time limit signed you out, against a version of the CAPA that has changed since: it comes back on the form once so that you can copy it, and saving it is refused. While the optional nonconformance module is off it answers Not found."
+      ]
+    },
+    {
+      "title": "Fields and actions",
+      "items": [
+        {
+          "label": "CAPA",
+          "description": "Above the fields the form names the CAPA it changes: CAPA, its number and its title."
+        },
+        {
+          "label": "Form note",
+          "description": "The form says: Every staff role reads CAPAs. Link the records that show the action was done, such as a report, a lot or a shipment, by their number, or choose Other for another kind of record. Patients, research participants and donors cannot be linked here. Do not put a person's name in a label."
+        },
+        {
+          "label": "Action, Kind, Person, Due, What will show it is done, Evidence",
+          "description": "The action the record is linked to, as it reads now, with its evidence so far: its files and the records linked to it now, or None yet."
+        },
+        {
+          "label": "System",
+          "description": "Required. One of the active external systems, starting from Choose a system. A system made inactive after the form was opened is refused when you save."
+        },
+        {
+          "label": "Record type",
+          "description": "Required: Order, Accession, Requisition, Sample, Custody form, Report, Invoice, Shipment, Project, Lot or batch, Study or Other. Patient, Research participant and Donor are never offered; a save that sends one anyway is refused, and nothing is linked."
+        },
+        {
+          "label": "Identifier",
+          "description": "Required, up to 200 characters, as the source system writes it. Surrounding spaces are removed, and control or invisible characters are refused. It is not checked against the other system."
+        },
+        {
+          "label": "Identifier scheme",
+          "description": "Optional, up to 40 characters, when the system has several kinds of number. The same identifier under another scheme is a different record."
+        },
+        {
+          "label": "Label",
+          "description": "Optional, up to 120 characters. What staff see; left empty, the identifier. A link that already exists keeps its label. For an identifier longer than 120 characters, give a label when the link is new. The label is not checked: never type a person's name in it."
+        },
+        {
+          "label": "Address",
+          "description": "Optional https link to the record, up to 500 characters, with no user name or password. Only for a system with a base address, and on that system's own host; otherwise it is refused with the reason. A link that already exists keeps its address. The application never opens or reads it."
+        },
+        {
+          "label": "Link record",
+          "description": "Links the record to the action, returns to the CAPA and confirms Record linked to the action's evidence. It is listed under Evidence, and the CAPA's history records Record linked as evidence with the record's type and the action's kind and due date. A link new to the application is created first, and its own page records that it was created; the link's page lists this CAPA action under CAPA evidence."
+        },
+        {
+          "label": "Cancel",
+          "description": "Returns to the CAPA without linking anything."
+        }
+      ]
+    },
+    {
+      "title": "Rules",
+      "items": [
+        {
+          "label": "Patients, participants and donors",
+          "description": "A CAPA action never carries a person-level link. The form does not offer those types, the application refuses them, and the database refuses them too."
+        },
+        {
+          "label": "One link per record in another system",
+          "description": "A link is one record per system, record type, identifier scheme and identifier, shared with the tickets, organizations, nonconformances and CAPA actions that carry it. Linking one that exists reuses it with its label and address; correct those on the link's own page, which changes them everywhere it is carried."
+        },
+        {
+          "label": "Already linked",
+          "description": "A record already linked to this action is refused: This record is already linked to this action. One whose link was removed can be linked again. The same record can be linked to several actions."
+        },
+        {
+          "label": "Closing",
+          "description": "Closing the CAPA signs the records linked to each action at that moment: label, type, system and identifier."
+        },
+        {
+          "label": "Stale form",
+          "description": "Linking advances the version of the CAPA, so forms opened on it earlier are refused as stale. If the CAPA changed after you opened this form: This CAPA changed after you opened it. Reload it and review the latest details. Your input is kept on the form."
+        },
+        {
+          "label": "Signed out by a time limit",
+          "description": "When a time limit signs you out, what you typed here is kept for 24 hours, for you in that browser only, and comes back on this page when you sign in again there (a form open in a dialog opens again on its own page). It keeps the version of the CAPA you typed against: if the CAPA changed since, the page says This record changed after you typed it, and saving is refused with your typing on the form."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "nonconformance/urls.py",
+    "nonconformance/capa_views.py",
+    "nonconformance/capa_forms.py",
+    "nonconformance/forms.py",
+    "nonconformance/views.py",
+    "nonconformance/capa_services.py",
+    "nonconformance/models.py",
+    "nonconformance/migrations/0007_capa_evidence.py",
+    "nonconformance/templates/nonconformance/capa_form.html",
+    "nonconformance/templates/nonconformance/includes/capa_evidence.html",
+    "nonconformance/templates/nonconformance/capa_detail.html",
+    "links/models.py",
+    "links/services.py",
+    "links/templates/links/link_detail.html",
+    "core/form_surfaces.py",
+    "accounts/kept.py",
+    "templates/includes/kept_notice.html"
+  ]
+}

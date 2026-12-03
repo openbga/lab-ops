@@ -335,7 +335,8 @@ def test_0006_upgrades_existing_closed_and_reopened_records_without_inventing_si
     client, kind, reopened_before_upgrade
 ):
     old = ("nonconformance", "0005_capa_verification")
-    new = ("nonconformance", "0006_signed_closings")
+    # Upgraded to the latest migrations (0006 and every one after it), as a deployment is.
+    leaves = MigrationExecutor(connection).loader.graph.leaf_nodes()
     with connection.cursor() as cursor:
         cursor.execute("SET CONSTRAINTS ALL IMMEDIATE")
     MigrationExecutor(connection).migrate([old])
@@ -345,7 +346,7 @@ def test_0006_upgrades_existing_closed_and_reopened_records_without_inventing_si
             kind.reopen()
         legacy = snapshot(kind.record())
     finally:
-        MigrationExecutor(connection).migrate([new])
+        MigrationExecutor(connection).migrate(leaves)
     assert snapshot(kind.record()) == legacy
     assert kind.closings() == []
     client.force_login(kind.closer)

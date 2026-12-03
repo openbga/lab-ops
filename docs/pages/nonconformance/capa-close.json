@@ -11,7 +11,7 @@
       "title": "Close the CAPA",
       "steps": [
         "On the CAPA select [[Close CAPA]].",
-        "Read [[What you sign]]: the CAPA, every action with its verification, the effectiveness check and the linked nonconformances.",
+        "Read [[What you sign]]: the CAPA, every action with its verification and evidence, the effectiveness check and the linked nonconformances.",
         "Explain why it can close in [[Closing note]], enter [[Your password]] and select [[Sign and close]]."
       ]
     },
@@ -60,7 +60,7 @@
         },
         {
           "label": "Actions",
-          "description": "Every action of the plan, with their count. Each shows its text, kind, person, due date and status; when more time was granted, how many times and the first due date; and Done when: with what will show it is done. A done action adds when and by whom it was marked done with what was done, and a verified one when and by whom it was verified with the note given. A removed action is struck through, with the same facts and who removed it, when and the reason. With none, No actions."
+          "description": "Every action of the plan, with their count. Each shows its text, kind, person, due date and status; when more time was granted, how many times and the first due date; and Done when: with what will show it is done. A done action adds when and by whom it was marked done with what was done, and a verified one when and by whom it was verified with the note given. Each action then shows Evidence: its files, each with its description, name, size (rounded, then in bytes) and SHA-256 checksum, a withdrawn file struck through and marked withdrawn, and the records linked to it now, each with its label, type, system and identifier; none when it has neither. A removed action is struck through, with the same facts and who removed it, when and the reason. With none, No actions."
         },
         {
           "label": "Effectiveness check",
@@ -141,11 +141,11 @@
         },
         {
           "label": "Stale form",
-          "description": "If the CAPA, one of its actions, a request for more time or a link to a nonconformance changed after the page was drawn, signing is refused under Not signed with This CAPA changed after you opened it. Reload it and review the latest details. A change saved before you select Sign and close is refused before your password is checked, so no attempt is counted; one saved while your password is being checked is refused after the check, the same way."
+          "description": "If the CAPA, one of its actions, an action's evidence, a request for more time or a link to a nonconformance changed after the page was drawn, signing is refused under Not signed with This CAPA changed after you opened it. Reload it and review the latest details. A change saved before you select Sign and close is refused before your password is checked, so no attempt is counted; one saved while your password is being checked is refused after the check, the same way."
         },
         {
           "label": "What you would sign changed after this page was opened, such as the name of an action's person or your own. Read it again before you sign.",
-          "description": "Something you would sign, or your own name, changed without a change to the CAPA, such as a person's name on their account or a linked nonconformance's title or status. When the page you sent differs from what it would show now, the signing is refused before your password is checked, so no attempt is counted; a change saved while your password is being checked is refused after the check. Either way nothing is signed and the page is drawn again, under Not signed, carrying what it now shows."
+          "description": "Something you would sign, or your own name, changed without a change to the CAPA, such as a person's name on their account, a linked nonconformance's title or status, or the label of a record linked as evidence or the name of its system. An edit of such a label or system name saved while you sign waits until the signing ends. When the page you sent differs from what it would show now, the signing is refused before your password is checked, so no attempt is counted; a change saved while your password is being checked is refused after the check. Either way nothing is signed and the page is drawn again, under Not signed, carrying what it now shows."
         },
         {
           "label": "Your password changed while this page was open. Enter your password again to sign.",
@@ -159,6 +159,12 @@
           "label": "Signed out by a time limit",
           "description": "When a time limit signs you out, the closing note you typed is kept for 24 hours, for you in that browser only, and comes back on this page when you sign in again there (a form open in a dialog opens again on its own page). Your password is never kept. The note keeps the version of the CAPA you typed against: if the CAPA changed since, the page says This record changed after you typed it, and signing is refused with your note on the form. Copy what you need, then select Discard on the notice, or after a refused signing go back to the CAPA, to see it as it stands. It comes back even where the form is no longer offered, for example after the CAPA was closed."
         }
+      ]
+    },
+    {
+      "title": "Closings signed earlier",
+      "paragraphs": [
+        "A closing signed before actions carried evidence holds no evidence. It still shows as signed under Closing on the CAPA, without an evidence line."
       ]
     }
   ],
@@ -183,6 +189,7 @@
     "documents/forms.py",
     "accounts/confirmation.py",
     "accounts/kept.py",
-    "templates/includes/kept_notice.html"
+    "templates/includes/kept_notice.html",
+    "nonconformance/migrations/0007_capa_evidence.py"
   ]
 }

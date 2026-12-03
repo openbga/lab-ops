@@ -305,9 +305,16 @@ its number; **CAPA actions** lists open and overdue actions. A later change to t
 new action, a due date changed with **Change action** or a removed action, waits for a new
 approval, and the CAPA's page keeps every approved revision.
 
+Before or after marking it done, and until it is verified, the action's person, the owner or a
+supervisor adds what shows it was done under Evidence on the CAPA's page: **Add files** with one
+**Description** for the files chosen, such as a scan of the signed training sheet, or **Link a
+record** for a record in another system, such as a change request, by its **Identifier**. Do not
+add a file or label that names a patient. A record linked by mistake is removed with **Remove** and
+a reason; a file added by mistake is withdrawn by a supervisor with **Withdraw** and a reason.
+
 A done action waits as Done, to verify. The owner or a supervisor who is neither its person nor
-whoever marked it done selects **Verify**, compares what was done with what will show it is done,
-and records **Verified** or **Not verified** with what is missing, which returns the action to Open
+whoever marked it done selects **Verify**, compares what was done and the action's evidence, shown
+on the form, with what will show it is done, and records **Verified** or **Not verified** with what is missing, which returns the action to Open
 for its person. On a CAPA that reached Effectiveness check with actions done before verification
 existed, Not verified also moves the CAPA back to Implementing and clears its check. **To verify**
 in **Show** on **CAPA actions** lists the actions waiting.

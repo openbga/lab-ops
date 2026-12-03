@@ -1,0 +1,104 @@
+{
+  "id": "nonconformance-capa-evidence-withdraw",
+  "routes": [
+    "nonconformance:capa-evidence-withdraw"
+  ],
+  "title": "Withdraw evidence file",
+  "purpose": "Withdraw an evidence file on a CAPA action, with a reason; it stays listed as Withdrawn and only supervisors can still download it.",
+  "summary": "Withdraw a file added to a CAPA action's evidence by mistake, such as one that names a patient, with a reason. It stays listed as Withdrawn, and only supervisors can still download it. Only supervisors withdraw files.",
+  "tasks": [
+    {
+      "title": "Withdraw an evidence file",
+      "steps": [
+        "Under Evidence on the CAPA select [[Withdraw]] below the file.",
+        "Check the [[File]], [[Description]] and [[Added]] shown, explain in [[Reason]] and select [[Withdraw file]]."
+      ]
+    },
+    {
+      "title": "Keep the right file instead",
+      "steps": [
+        "While the action is open or waiting for verification, its person, the owner or a supervisor selects [[Add files]] on its row under Evidence and adds the right file."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Withdrawing cannot be undone. The file is never deleted or replaced.",
+    "Other staff still see the file's name, labelled Withdrawn with your reason, but can no longer download it.",
+    "You can withdraw a file whatever the action's state, also on a closed CAPA. It counts as a change to the CAPA and is kept in its history.",
+    "A closing signed before the withdrawal keeps the file as it was signed. A later closing marks it withdrawn."
+  ],
+  "sections": [
+    {
+      "title": "Access",
+      "paragraphs": [
+        "Opens from Withdraw below a file under Evidence on the CAPA, as a dialog or a full page. Only a supervisor (the admin role included) may open it, on an open or a closed CAPA, for an action in any state; anyone else is refused (A supervisor withdraws an evidence file.). A file that is not on this CAPA answers Not found. Opened for a file already withdrawn, it returns to the CAPA with This file was already withdrawn. While the optional nonconformance module is off it answers Not found."
+      ]
+    },
+    {
+      "title": "Fields and actions",
+      "items": [
+        {
+          "label": "CAPA",
+          "description": "Above the fields the form names the CAPA it changes: CAPA, its number and its title."
+        },
+        {
+          "label": "Action, Kind, Person, Due, What will show it is done",
+          "description": "The action the file is evidence for, as it reads now."
+        },
+        {
+          "label": "File, Description, Added",
+          "description": "The file you are withdrawing: its name as it was added, what it shows, and when and by whom it was added."
+        },
+        {
+          "label": "Reason",
+          "description": "Required, up to 4,000 characters. Kept with the file, which stays listed as Withdrawn with the date, your name and the reason, and kept in the CAPA's history."
+        },
+        {
+          "label": "Withdraw file",
+          "description": "Withdraws the file at once, records you and the time, returns to the CAPA and confirms File withdrawn. The CAPA's history records Evidence file withdrawn with the action's kind and due date and your reason."
+        },
+        {
+          "label": "Cancel",
+          "description": "Returns to the CAPA and leaves the file as it is."
+        }
+      ]
+    },
+    {
+      "title": "Rules",
+      "items": [
+        {
+          "label": "Once only",
+          "description": "A file is withdrawn once, and the withdrawal cannot be changed. If someone withdrew it after you opened the form, saving is refused as stale."
+        },
+        {
+          "label": "After withdrawal",
+          "description": "Supervisors still download the file from Evidence on the CAPA. Other staff see its name without a link, and its download address answers You do not have access to this page. On the Mark done and Verify forms a withdrawn file is listed without a link for everyone. Its size, type and checksum stay on record, and nothing of it is deleted."
+        },
+        {
+          "label": "Stale form",
+          "description": "Withdrawing advances the version of the CAPA, so forms opened on it earlier are refused as stale. If the CAPA changed after you opened this form: This CAPA changed after you opened it. Reload it and review the latest details. Your reason is kept on the form."
+        },
+        {
+          "label": "Signed out by a time limit",
+          "description": "When a time limit signs you out, what you typed here is kept for 24 hours, for you in that browser only, and comes back on this page when you sign in again there (a form open in a dialog opens again on its own page). It keeps the version of the CAPA you typed against: if the CAPA changed since, the page says This record changed after you typed it, and saving is refused with your typing on the form."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "nonconformance/urls.py",
+    "nonconformance/capa_views.py",
+    "nonconformance/capa_forms.py",
+    "nonconformance/forms.py",
+    "nonconformance/capa_services.py",
+    "nonconformance/capa_selectors.py",
+    "nonconformance/models.py",
+    "nonconformance/migrations/0007_capa_evidence.py",
+    "nonconformance/templates/nonconformance/capa_form.html",
+    "nonconformance/templates/nonconformance/includes/capa_evidence.html",
+    "nonconformance/templates/nonconformance/capa_detail.html",
+    "core/form_surfaces.py",
+    "accounts/kept.py",
+    "templates/includes/kept_notice.html"
+  ]
+}

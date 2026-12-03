@@ -11,7 +11,7 @@
       "title": "Verify a done action",
       "steps": [
         "On the CAPA, in the Plan table, select [[Verify]] on an action that is Done, to verify.",
-        "Compare [[What was done]] with [[What will show it is done]], for example by opening the record it names.",
+        "Compare [[What was done]] and [[Evidence]] with [[What will show it is done]], for example by downloading a file or opening the record it names.",
         "Choose [[Verified: it was done as planned]], say what you checked if you like, and select [[Record verification]]."
       ]
     },
@@ -33,7 +33,8 @@
     "You cannot verify your own action, or one you marked done. Someone else who works the CAPA does it.",
     "A CAPA moves to Effectiveness check, and closes, only when every action of its plan is verified or removed.",
     "Not verified needs a reason. Its person reads it under the action on the CAPA and on the Mark done form, with what was done before.",
-    "A verification cannot be changed or taken back. It shows on the action with your name and the date."
+    "A verification cannot be changed or taken back. It shows on the action with your name and the date.",
+    "If evidence is added or removed while this form is open, your save is refused as stale. Reload and check the evidence again."
   ],
   "sections": [
     {
@@ -52,7 +53,7 @@
         },
         {
           "label": "Form note",
-          "description": "The form says: Check what was done against what will show it is done. Not verified returns the action to Open for its person, with your reason and what was done shown on it until it is marked done again or removed. On a CAPA in Effectiveness check it adds: Not verified also moves the CAPA back to Implementing and clears its effectiveness check; the history keeps it."
+          "description": "The form says: Check what was done, and its evidence, against what will show it is done. Not verified returns the action to Open for its person, with your reason and what was done shown on it until it is marked done again or removed. On a CAPA in Effectiveness check it adds: Not verified also moves the CAPA back to Implementing and clears its effectiveness check; the history keeps it."
         },
         {
           "label": "Action, Kind, Person, Due, What will show it is done",
@@ -65,6 +66,10 @@
         {
           "label": "What was done",
           "description": "What its person, the owner or a supervisor wrote when marking it done: what was done and the record, result or check that shows it."
+        },
+        {
+          "label": "Evidence",
+          "description": "The action's evidence: its files, oldest first, each a download unless withdrawn (then labelled Withdrawn, without a link; a supervisor downloads it from Evidence on the CAPA), with its size and description, then the records in other systems linked to it now, with their type, system and identifier. None yet. when it has none. Each download is recorded."
         },
         {
           "label": "Result",
@@ -105,7 +110,7 @@
         },
         {
           "label": "Evidence",
-          "description": "What was done is recorded as text. Files and links cannot be added to a CAPA's actions yet."
+          "description": "Files and linked records can still be added to a done action until it is verified, and linked records removed. Each such change advances the CAPA's version, so a Verify form opened before it is refused as stale: reload the CAPA and check the evidence again. Once verified, files can no longer be added and records no longer linked or removed; a supervisor can still withdraw a file."
         },
         {
           "label": "Stale form",
@@ -129,6 +134,7 @@
     "nonconformance/templates/nonconformance/capa_form.html",
     "nonconformance/templates/nonconformance/capa_detail.html",
     "accounts/kept.py",
-    "templates/includes/kept_notice.html"
+    "templates/includes/kept_notice.html",
+    "nonconformance/templates/nonconformance/includes/capa_evidence.html"
   ]
 }

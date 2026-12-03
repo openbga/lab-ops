@@ -4,7 +4,7 @@
     "nonconformance:capa-detail"
   ],
   "title": "CAPA",
-  "purpose": "Read one corrective and preventive action record (CAPA) with its investigation, linked nonconformances, plan of actions, requests for more time, approved revisions, effectiveness check, closing and history, and work it through to closing.",
+  "purpose": "Read one corrective and preventive action record (CAPA) with its investigation, linked nonconformances, plan of actions with their evidence, requests for more time, approved revisions, effectiveness check, closing and history, and work it through to closing.",
   "summary": "One CAPA: the problem, the investigation, the nonconformances it answers, its plan of actions with each approved revision, the effectiveness check and closing. The owner or a supervisor works it here.",
   "tasks": [
     {
@@ -26,6 +26,7 @@
       "title": "Do, verify and extend the plan's actions",
       "steps": [
         "In the Plan table select [[Mark done]] on your open action, describe [[What was done]] and what shows it, and save.",
+        "Under Evidence select [[Add files]] or [[Link a record]] on the action's row to keep what shows it was done, before or after marking it done.",
         "Someone else who works the CAPA selects [[Verify]] on it and records whether it was done as planned.",
         "Need longer? Select [[Ask for more time]] with a new date and a reason. A supervisor selects [[Decide]] under [[More time]]."
       ]
@@ -57,7 +58,7 @@
       "title": "Access",
       "paragraphs": [
         "Every staff role opens every CAPA while the optional nonconformance module is on. While it is off, this page answers Not found and the CAPA is kept unchanged. Controls a role can never use are not shown; a control that is unavailable in the current state is shown disabled with the reason beside it. The server checks every change again. A portal account or an account without a staff role gets none of the module's pages.",
-        "Who does what: the owner or a supervisor (the supervisor role; the admin role counts as a supervisor) works an open CAPA: its details, investigation, linked nonconformances, plan, status, sending the plan for approval or returning it, and the effectiveness check. Only a supervisor chooses or changes the owner, approves the plan with a signature and reopens a closed CAPA; a supervisor who is not the owner closes it, signing the closing with their password. The person of an open action may also mark that action done and ask for more time for it. The owner or a supervisor verifies a done action, unless it is their own action or they marked it done. A supervisor who did not ask and is not the action's person grants or refuses more time. Anyone else opening a work form is refused."
+        "Who does what: the owner or a supervisor (the supervisor role; the admin role counts as a supervisor) works an open CAPA: its details, investigation, linked nonconformances, plan, status, sending the plan for approval or returning it, and the effectiveness check. Only a supervisor chooses or changes the owner, approves the plan with a signature and reopens a closed CAPA; a supervisor who is not the owner closes it, signing the closing with their password. The person of an open action may also mark that action done and ask for more time for it. The action's person, the owner or a supervisor adds files and links records as its evidence while it is open or done and waiting for verification, and removes a linked record then; only a supervisor withdraws an evidence file, at any time. The owner or a supervisor verifies a done action, unless it is their own action or they marked it done. A supervisor who did not ask and is not the action's person grants or refuses more time. Anyone else opening a work form is refused."
       ]
     },
     {
@@ -101,7 +102,7 @@
         },
         {
           "label": "On this page",
-          "description": "Links to the sections: Details, Investigation, Nonconformances with their count, Plan with the count of its actions not removed, More time with the count of requests, Approved revisions with their count, Effectiveness check, Closing and History."
+          "description": "Links to the sections: Details, Investigation, Nonconformances with their count, Plan with the count of its actions not removed, Evidence with the count of files and linked records, More time with the count of requests, Approved revisions with their count, Effectiveness check, Closing and History."
         }
       ]
     },
@@ -199,7 +200,7 @@
         },
         {
           "label": "Action",
-          "description": "What is to be done, struck through once removed, with Done when: and what will show it is done below it. An action returned as not verified also shows Not verified, the date, who returned it and the reason, until it is marked done again or removed."
+          "description": "What is to be done, struck through once removed, with Done when: and what will show it is done below it. An action with evidence also shows Evidence: and how many files and linked records it has, such as 1 file, 1 linked record; the files and records themselves are under Evidence. An action returned as not verified also shows Not verified, the date, who returned it and the reason, until it is marked done again or removed."
         },
         {
           "label": "Kind",
@@ -244,6 +245,42 @@
         {
           "label": "Change action, Remove action",
           "description": "On an action waiting for approval or open, for the owner or a supervisor, while the CAPA is Open, Investigating or Implementing. Open the action form and the removal form."
+        }
+      ]
+    },
+    {
+      "title": "Evidence",
+      "paragraphs": [
+        "What shows each action was done: files and records in the laboratory's other systems, by action in the plan's order, with the count of files and linked records in the heading. It lists every action that has evidence and every action that is Open, Done, to verify or Verified. Every staff role reads it. With none, No evidence yet, followed by who adds evidence and when. While no external system takes new links, a line above the table says Link a record: and why, on a CAPA that is not closed."
+      ],
+      "items": [
+        {
+          "label": "Action",
+          "description": "The action, shortened to 160 characters and struck through once removed, with its kind, person and status below."
+        },
+        {
+          "label": "Files",
+          "description": "Each file added to the action, oldest first: its name, a download for every staff role (a withdrawn file only for supervisors; others see its name without a link), its size, the description, and when and by whom it was added. A withdrawn file is labelled Withdrawn, with when, by whom and why. None when there are none. Downloads are named from the CAPA's number and the file's number, such as CAPA-000123-evidence-7.pdf."
+        },
+        {
+          "label": "Withdraw",
+          "description": "Below a file not withdrawn, for supervisors, on an open or a closed CAPA. Opens the Withdraw evidence file form."
+        },
+        {
+          "label": "Linked records",
+          "description": "Each record linked to the action now, oldest first: its label, which opens the link's own page, its identifier when it differs, its type and system, and when and by whom it was linked. A removed one is no longer listed; the CAPA's history and the link's page keep it. None when there are none."
+        },
+        {
+          "label": "Remove",
+          "description": "Beside a linked record, for the action's person, the owner or a supervisor, while the action is Open or Done, to verify on a CAPA that is not closed. Opens the Remove linked record form."
+        },
+        {
+          "label": "Add files, Link a record",
+          "description": "On an action that is Open or Done, to verify on a CAPA that is not closed, for its person, the owner or a supervisor. Open the Add evidence files and Link a record as evidence forms. Link a record is disabled while no external system takes new links."
+        },
+        {
+          "label": "Who downloaded its evidence",
+          "description": "Below the table, for supervisors, once an action has a file: Each download is recorded, with a link to the page that lists each download."
         }
       ]
     },
@@ -360,7 +397,7 @@
         },
         {
           "label": "What was signed",
-          "description": "Opens to list every fact the closing signed, whatever changed later, as the Close CAPA page showed it (see its Help), with the closing note."
+          "description": "Opens to list every fact the closing signed, whatever changed later, as the Close CAPA page showed it (see its Help), with the closing note. A closing signed before actions carried evidence holds none and shows no evidence line; it still shows as signed."
         },
         {
           "label": "Does not match",
@@ -375,12 +412,12 @@
     {
       "title": "History",
       "paragraphs": [
-        "Every change to the CAPA and its actions, oldest first, each with who made it and when. A reason shows when one was given. Changes to the status, an action's status, what it was opened for, an action's kind, the effectiveness result, the risk, the method, a due date, the CAPA's owner (Owner) or an action's person (Person) show the value before and after. Text typed into the CAPA is not repeated here. Linked nonconformance entries add the nonconformance's number, Plan approved and signed adds the revision's number, Closed adds the signed closing's number (Signed closing 1), action entries add the action's kind and due date, and entries about more time add the due date when it was asked and the date asked for (Due 2026-12-08, asked for 2026-12-22) and, once it is decided or lapses, its state before and after, labelled More time; a granted request also shows the due date before and after."
+        "Every change to the CAPA and its actions, oldest first, each with who made it and when. A reason shows when one was given. Changes to the status, an action's status, what it was opened for, an action's kind, the effectiveness result, the risk, the method, a due date, the CAPA's owner (Owner) or an action's person (Person) show the value before and after. Text typed into the CAPA is not repeated here. Linked nonconformance entries add the nonconformance's number, Plan approved and signed adds the revision's number, Closed adds the signed closing's number (Signed closing 1), action entries, evidence entries included, add the action's kind and due date (never a file's name, a description or a record's label or identifier), and entries about more time add the due date when it was asked and the date asked for (Due 2026-12-08, asked for 2026-12-22) and, once it is decided or lapses, its state before and after, labelled More time; a granted request also shows the due date before and after."
       ],
       "items": [
         {
           "label": "Event titles",
-          "description": "Opened, Details edited, Owner changed, Investigation recorded, Status changed, Plan sent for approval, Plan returned for changes, Plan approved and signed, Effectiveness check recorded, Closed, Reopened, Nonconformance linked, Linked nonconformance removed, Action added to the plan, Action changed, Action removed from the plan, Action opened by the approval, Action marked done, Action verified, Action not verified: returned to its person, More time asked for, More time granted, More time refused and Request for more time lapsed."
+          "description": "Opened, Details edited, Owner changed, Investigation recorded, Status changed, Plan sent for approval, Plan returned for changes, Plan approved and signed, Effectiveness check recorded, Closed, Reopened, Nonconformance linked, Linked nonconformance removed, Action added to the plan, Action changed, Action removed from the plan, Action opened by the approval, Action marked done, Action verified, Action not verified: returned to its person, More time asked for, More time granted, More time refused, Request for more time lapsed, Evidence file added, Evidence file withdrawn, Record linked as evidence and Evidence record removed."
         }
       ]
     },
@@ -389,7 +426,7 @@
       "items": [
         {
           "label": "Stale forms",
-          "description": "Every form carries the version of the CAPA as it stood when the form was opened (typing kept across a time-limit sign-out keeps the version it was typed against). Any change to the CAPA or one of its actions advances that version, and so does linking or removing a nonconformance, also from a nonconformance's page. A change to a linked nonconformance itself, such as its title, does not. Saving after someone else changed the CAPA since the form was opened is refused with your input kept: This CAPA changed after you opened it. Reload it and review the latest details. That holds even if the change means you can no longer make it, such as a new owner."
+          "description": "Every form carries the version of the CAPA as it stood when the form was opened (typing kept across a time-limit sign-out keeps the version it was typed against). Any change to the CAPA or one of its actions, their evidence included, advances that version, and so does linking or removing a nonconformance, also from a nonconformance's page. A change to a linked nonconformance itself, such as its title, does not. Saving after someone else changed the CAPA since the form was opened is refused with your input kept: This CAPA changed after you opened it. Reload it and review the latest details. That holds even if the change means you can no longer make it, such as a new owner."
         },
         {
           "label": "What an approval covers",
@@ -417,7 +454,7 @@
         },
         {
           "label": "Patient data",
-          "description": "The forms ask you to refer to an order, sample or ticket number and not to enter patient names or identifiers, because every staff role reads every CAPA."
+          "description": "The forms ask you to refer to an order, sample or ticket number and not to enter patient names or identifiers, or add files that show them, because every staff role reads every CAPA and downloads its evidence files. A patient, research participant or donor is never linked as evidence."
         }
       ]
     }
@@ -444,6 +481,9 @@
     "nonconformance/templates/nonconformance/capa_form.html",
     "nonconformance/signing.py",
     "nonconformance/migrations/0006_signed_closings.py",
-    "nonconformance/templates/nonconformance/includes/capa_closing_facts.html"
+    "nonconformance/templates/nonconformance/includes/capa_closing_facts.html",
+    "nonconformance/migrations/0007_capa_evidence.py",
+    "nonconformance/templates/nonconformance/includes/capa_evidence.html",
+    "nonconformance/templates/nonconformance/capa_evidence_downloads.html"
   ]
 }
