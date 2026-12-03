@@ -1067,3 +1067,434 @@ def test_extension_constraints_reject_invalid_dates_blank_reasons_and_incomplete
     assert not CapaActionExtension.objects.filter(action=ctx.action).exists()
     saved = verification_cases.ask(ctx)
     assert saved.state == "asked"
+
+
+# Round 2
+
+
+def _assessment(capa):
+    return (
+        capa.effectiveness,
+        capa.effectiveness_note,
+        capa.effectiveness_checked_by_id,
+        capa.effectiveness_checked_at,
+    )
+
+
+@pytest.mark.django_db(transaction=True)
+def test_round2_verifying_an_upgraded_action_preserves_the_entire_existing_check(upgrade_done_plan):
+    case = upgrade_done_plan("effectiveness_check", effective=True)
+    before = service_cases.cur(case)
+    events_before = set(AuditEvent.objects.values_list("pk", flat=True))
+    assert all(_assessment(before))
+
+    service_cases.verify(case, actor=case.lead, note="Both original shifts are accounted for.")
+
+    after = service_cases.cur(case)
+    assert after.status == before.status == "effectiveness_check"
+    assert _assessment(after) == _assessment(before)
+    assert after.revision == before.revision + 1
+    [event] = AuditEvent.objects.exclude(pk__in=events_before)
+    assert event.action == "capa_action.verified" and event.actor == case.lead
+    assert service_cases.close(case).status == "closed"
+
+
+def test_round2_returning_in_implementing_records_only_the_action_change(ctx):
+    verification_cases.done(ctx, note="Original rota reviewed.")
+    before = service_cases.row(ctx.capa)
+    events_before = set(AuditEvent.objects.values_list("pk", flat=True))
+    reason = "One shift is missing from the rota."
+
+    service_cases.verify(ctx, actor=ctx.lead, result="not_verified", note=reason)
+
+    assert before["status"] == "implementing"
+    after = service_cases.row(ctx.capa)
+    assert after.pop("updated_at") >= before.pop("updated_at")
+    assert after == {**before, "revision": before["revision"] + 1}
+    action = service_cases.fresh(ctx.action)
+    assert (action.state, action.return_reason) == ("open", reason)
+    [event] = AuditEvent.objects.exclude(pk__in=events_before)
+    assert event.action == "capa_action.not_verified" and event.reason == reason
+
+
+@pytest.mark.django_db(transaction=True)
+@pytest.mark.parametrize("operation", ["close", "record_check"])
+@pytest.mark.parametrize("return_first", [True, False], ids=["return-first", "assessment-first"])
+def test_round2_return_and_assessment_serialize_with_one_revision(
+    upgrade_done_plan, operation, return_first
+):
+    from tests.test_review_capa_records import _commit_while_waiting
+
+    case = upgrade_done_plan("effectiveness_check", effective=True)
+    original = service_cases.cur(case)
+    revision = original.revision
+    events_before = set(AuditEvent.objects.values_list("pk", flat=True))
+    reason = "The revised sheet lacks the second collection."
+    blocked = (
+        "Its plan has done actions that are not verified yet."
+        if operation == "close"
+        else "Its done actions are verified first."
+    )
+
+    def return_action():
+        return verification_cases.verify_as(
+            case, case.lead, result="not_verified", note=reason, revision=revision
+        )
+
+    def assess():
+        common = {"actor": case.lead2, "capa": case.capa, "expected_revision": revision}
+        if operation == "close":
+            return capa_services.close(**common, note="Close after review.")
+        return capa_services.record_effectiveness(**common, result="effective", note="New check.")
+
+    if return_first:
+        refused = _commit_while_waiting(return_action, assess)
+        assert isinstance(refused, ValidationError) and refused.messages == [capa_services.STALE]
+    else:
+
+        def assess_before_return():
+            # Keep the row locked by the outer transaction after the refused service rolls
+            # back its savepoint, so PostgreSQL can observe the return waiting on that reader.
+            type(case.capa).objects.select_for_update().get(pk=case.capa.pk)
+            with pytest.raises(ValidationError) as refused:
+                assess()
+            assert refused.value.messages == [blocked]
+            assert _assessment(service_cases.cur(case)) == _assessment(original)
+
+        assert _commit_while_waiting(assess_before_return, return_action).state == "open"
+
+    after = service_cases.cur(case)
+    assert (after.status, after.revision) == ("implementing", revision + 1)
+    assert _assessment(after) == ("", "", None, None)
+    assert service_cases.fresh(case.action).state == "open"
+    events = AuditEvent.objects.exclude(pk__in=events_before)
+    assert sorted(events.values_list("action", flat=True)) == [
+        "capa.status_changed",
+        "capa_action.not_verified",
+    ]
+    moved = events.get(action="capa.status_changed")
+    assert moved.actor == case.lead and moved.reason == capa_services.BACK_TO_IMPLEMENTING
+    assert moved.before["effectiveness_note"] == original.effectiveness_note
+    assert moved.after["effectiveness_note"] == ""
+    assert events.get(action="capa_action.not_verified").reason == reason
+
+
+def test_round2_record_effectiveness_controls_and_form_follow_the_whole_workflow(client, ctx):
+    """Check the header, panel and actual form as the same CAPA changes state."""
+    client.force_login(ctx.lead)
+    detail = _address(ctx, "detail")
+    form_url = _address(ctx, "effectiveness")
+    href = f'href="{form_url}"'
+    disabled = 'disabled aria-describedby="effectiveness-unavailable"'
+
+    def unavailable(message, *, closed=False):
+        body = verification_cases.main(client.get(detail))
+        assert href not in body
+        assert (disabled in body) == (not closed)
+        if not closed:
+            assert 'id="effectiveness-unavailable"' in body
+        redirected = client.get(form_url, follow=True)
+        assert redirected.redirect_chain == [(detail, 302)] and message in redirected.text
+        before = service_cases.row(ctx.capa), AuditEvent.objects.count()
+        refused = client.post(
+            form_url,
+            {"expected_revision": before[0]["revision"], "result": "effective", "note": "Checked."},
+        )
+        assert refused.status_code == 200 and message in refused.context["form"].non_field_errors()
+        assert (service_cases.row(ctx.capa), AuditEvent.objects.count()) == before
+
+    def available(*, primary):
+        body = verification_cases.main(client.get(detail))
+        assert body.count(href) == 2  # one in the header, one in the panel
+        assert disabled not in body
+        assert (f'class="btn btn-primary" {href}' in body) == primary
+        assert (f'class="dropdown-item" {href}' in body) != primary
+        inputs = PostedControls(client.get(form_url)).values
+        assert int(inputs["expected_revision"]) == service_cases.rev(ctx)
+        return inputs
+
+    move_first = "Move it to Effectiveness check before recording the check."
+    unavailable(move_first)  # Open
+    service_cases.status(ctx, "investigating")
+    unavailable(move_first)
+    service_cases.investigate(ctx)
+    ctx.action = service_cases.add(ctx)
+    retired = service_cases.add(ctx, description="Check the obsolete rota.")
+    capa_services.remove_action(
+        actor=ctx.agent,
+        capa=ctx.capa,
+        expected_revision=service_cases.rev(ctx),
+        action=retired,
+        reason="Rota replaced.",
+    )
+    service_cases.submit(ctx)
+    unavailable(move_first)  # Plan approval
+    service_cases.approve(ctx)
+    unavailable(move_first)  # Implementing
+    service_cases.finish(ctx)
+
+    # A CAPA that entered this status under 0004, with its one remaining action Done.
+    type(ctx.capa).objects.filter(pk=ctx.capa.pk).update(status="effectiveness_check")
+    unavailable("Its done actions are verified first.")
+    service_cases.verify(ctx, result="not_verified", note="Second shift missing.")
+    unavailable(move_first)  # returned to Implementing
+    service_cases.finish(ctx, note="Both shifts checked.")
+    service_cases.verify(ctx)
+    service_cases.status(ctx, "effectiveness_check")
+    inputs = available(primary=True)  # one Verified and one Removed
+    for result in ("not_effective", "effective"):
+        saved = client.post(
+            form_url, {**inputs, "result": result, "note": "Sample shifts checked."}
+        )
+        assert saved.status_code == 302 and saved.url == detail
+        assert service_cases.cur(ctx).effectiveness == result
+        inputs = available(primary=result != "effective")
+    service_cases.close(ctx)
+    unavailable(capa_services.CLOSED, closed=True)
+    service_cases.reopen(ctx)
+    unavailable(move_first)
+
+
+def test_round2_effectiveness_form_refuses_unfinished_actions_in_check(client, ctx):
+    service_cases.investigate(ctx)
+    ctx.action = service_cases.add(ctx)
+    done_action = service_cases.add(ctx, description="Check the printed schedule.")
+    service_cases.submit(ctx)
+    service_cases.approve(ctx)
+    service_cases.finish(ctx, action=done_action)
+    # Exercise the incomplete-state branch separately from a legacy Done-only plan.
+    type(ctx.capa).objects.filter(pk=ctx.capa.pk).update(status="effectiveness_check")
+    client.force_login(ctx.agent)
+    detail = _address(ctx, "detail")
+    form_url = _address(ctx, "effectiveness")
+    reason = "Finish its open actions first, or remove them from the plan."
+    body = verification_cases.main(client.get(detail))
+    assert f'href="{form_url}"' not in body and f"Record effectiveness: {reason}" in body
+    result = client.get(form_url, follow=True)
+    assert result.redirect_chain == [(detail, 302)] and reason in result.text
+    before = service_cases.row(ctx.capa), AuditEvent.objects.count()
+    result = client.post(
+        form_url,
+        {"expected_revision": before[0]["revision"], "result": "effective", "note": "Checked."},
+    )
+    assert reason in result.context["form"].non_field_errors()
+    assert (service_cases.row(ctx.capa), AuditEvent.objects.count()) == before
+
+
+def test_round2_return_history_retains_the_original_evidence_after_removal(client, ctx):
+    finish_note = "Both original shifts appear in sheet 17."
+    reason = "The weekend collection is absent."
+    verification_cases.done(ctx, note=finish_note)
+    service_cases.verify(ctx, actor=ctx.lead, result="not_verified", note=reason)
+    capa_services.remove_action(
+        actor=ctx.agent,
+        capa=ctx.capa,
+        action=ctx.action,
+        expected_revision=service_cases.rev(ctx),
+        reason="Schedule superseded.",
+    )
+    client.force_login(ctx.agent)
+    detail = client.get(_address(ctx, "detail"))
+    table = verification_cases._plan(detail)
+    assert "Schedule superseded." in table
+    assert finish_note not in table and reason not in table
+    event = AuditEvent.objects.get(action="capa_action.not_verified")
+    assert event.before["finish_note"] == finish_note and event.reason == reason
+    history = detail.context["history"]
+    item = next(row for row in history if row["title"] == capa_views.HISTORY_TITLES[event.action])
+    assert item["reason"] == reason
+    assert finish_note not in str(history)
+    assert reason not in str(item["changes"]) and reason not in item["detail"]
+
+
+def test_round2_extension_reason_one_character_over_the_limit_is_refused(client, ctx):
+    service_cases.to_implementing(ctx)
+    client.force_login(ctx.tech)
+    form_url = _address(ctx, "action-extend", ctx.action)
+    original = PostedControls(client.get(form_url)).values
+    before = service_cases.rev(ctx), AuditEvent.objects.count()
+    reason = "x" * 4001
+    refused = client.post(
+        form_url,
+        {
+            **original,
+            "new_due_on": (ctx.action.due_on + timedelta(days=2)).isoformat(),
+            "reason": reason,
+        },
+    )
+    assert refused.status_code == 200
+    assert refused.context["form"].errors.as_data()["reason"][0].code == "max_length"
+    assert not CapaActionExtension.objects.filter(action=ctx.action).exists()
+    assert (service_cases.rev(ctx), AuditEvent.objects.count()) == before
+    with pytest.raises(ValidationError, match="4000"):
+        CapaActionExtension._meta.get_field("reason").formfield().clean(reason)
+
+
+def _round2_help(route):
+    path = settings.BASE_DIR / "docs" / "pages" / "nonconformance" / (route + ".json")
+    return json.loads(path.read_text())
+
+
+def test_round2_ask_instructions_match_the_assignees_plan_row(client, ctx):
+    service_cases.to_implementing(ctx)
+    client.force_login(ctx.tech)
+    row = verification_cases._plan(client.get(_address(ctx, "detail")))
+    assert "dropdown-toggle" not in row
+    assert f'href="{_address(ctx, "action-extend", ctx.action)}">Ask for more time</a>' in row
+    steps = next(
+        task["steps"]
+        for task in _round2_help("capa-action-extend")["tasks"]
+        if task["title"] == "Ask for more time"
+    )
+    assert not any(
+        step.lower().startswith(
+            "on the capa, in the plan table, open the action's [[actions]] menu and select"
+        )
+        for step in steps
+    ), f"The assignee sees a direct button. Instructions given: {steps}"
+
+
+def test_round2_verify_instructions_cover_removal_as_an_end_to_displaying_evidence(client, ctx):
+    completion = "Rota 12 includes the scheduled shifts."
+    reason = "The relief shift is missing."
+    verification_cases.done(ctx, note=completion)
+    client.force_login(ctx.agent)
+    verification = client.get(_address(ctx, "action-verify", ctx.action))
+    assert verification.status_code == 200
+    descriptions = {
+        item["label"]: item["description"]
+        for section in _round2_help("capa-action-verify")["sections"]
+        for item in section.get("items", [])
+    }
+    claims = {
+        "Verify form": " ".join(verification.context["notes"]),
+        "Form note help": descriptions["Form note"],
+        "Record verification help": descriptions["Record verification"],
+        "Prior completion help": descriptions["What was done before it was returned"],
+    }
+    _save_form(
+        client, _address(ctx, "action-verify", ctx.action), result="not_verified", note=reason
+    )
+    _save_form(client, _address(ctx, "action-remove", ctx.action), reason="Rota retired.")
+    row = verification_cases._plan(client.get(_address(ctx, "detail")))
+    assert "Rota retired." in row and completion not in row and reason not in row
+    unqualified = [
+        name
+        for name, words in claims.items()
+        if any("until it is marked done again" + end in words.lower() for end in [".", ","])
+    ]
+    assert not unqualified, (
+        f"The removed row hides the prior evidence. Unqualified claims: {unqualified}"
+    )
+
+
+@pytest.mark.django_db(transaction=True)
+def test_round2_return_rolls_back_if_the_status_event_cannot_be_written(
+    upgrade_done_plan, monkeypatch
+):
+    case = upgrade_done_plan("effectiveness_check", effective=True)
+    prior = service_cases.row(case.capa), service_cases.row(case.action), AuditEvent.objects.count()
+    original_audit = capa_services._audit
+
+    def refuse_status_event(actor, name, obj, before, reason=""):
+        if name == "capa.status_changed":
+            raise DatabaseError("Synthetic failure writing the status history")
+        return original_audit(actor, name, obj, before, reason)
+
+    monkeypatch.setattr(capa_services, "_audit", refuse_status_event)
+    with pytest.raises(DatabaseError, match="Synthetic failure writing the status history"):
+        service_cases.verify(case, result="not_verified", note="One shift still needs review.")
+    assert (
+        service_cases.row(case.capa),
+        service_cases.row(case.action),
+        AuditEvent.objects.count(),
+    ) == prior
+
+
+def test_round2_successive_verification_events_keep_their_own_evidence_out_of_displayed_changes(
+    client, ctx
+):
+    evidence = ["First rota checked.", "Second rota checked.", "Final rota checked."]
+    reasons = ["Cover shift missing.", "Night shift missing."]
+    verification_cases.done(ctx, note=evidence[0])
+    for reason, subsequent in zip(reasons, evidence[1:], strict=True):
+        service_cases.verify(ctx, result="not_verified", note=reason)
+        service_cases.finish(ctx, note=subsequent)
+    note = "All shifts reconciled to the synthetic register."
+    service_cases.verify(ctx, note=note)
+    returns = AuditEvent.objects.filter(action="capa_action.not_verified").order_by("occurred_at")
+    assert [(event.reason, event.before["finish_note"]) for event in returns] == list(
+        zip(reasons, evidence[:2], strict=True)
+    )
+    verified = AuditEvent.objects.get(action="capa_action.verified")
+    assert verified.after["verification_note"] == note
+    client.force_login(ctx.lead)
+    detail = client.get(_address(ctx, "detail"))
+    history = detail.context["history"]
+    assert [
+        item["reason"]
+        for item in history
+        if item["title"] == capa_views.HISTORY_TITLES["capa_action.not_verified"]
+    ] == reasons
+    for item in history:
+        displayed = (item["detail"], str(item["changes"]))
+        assert all(text not in field for field in displayed for text in [*evidence, *reasons, note])
+
+
+@pytest.mark.parametrize("route", ["action-extend", "extension-decide", "action-remove"])
+def test_round2_help_covers_return_facts_when_they_appear(client, ctx, route):
+    service_cases.to_implementing(ctx)
+    client.force_login(ctx.lead)
+
+    def read_form():
+        target = verification_cases.ask(ctx) if route == "extension-decide" else ctx.action
+        response = client.get(_address(ctx, route, target))
+        assert response.status_code == 200
+        return verification_cases.main(response)
+
+    label = "What was done before it was returned"
+    assert label not in read_form()
+    original = "Weekday collections were compared with sheet 18."
+    reason = "The weekend entry is missing."
+    service_cases.finish(ctx, note=original)
+    service_cases.verify(ctx, actor=ctx.agent, result="not_verified", note=reason)
+    after = read_form()
+    for fact in ("Not verified", label, original, reason):
+        assert fact in after
+    items = [
+        item
+        for section in _round2_help("capa-" + route)["sections"]
+        for item in section.get("items", [])
+    ]
+    described = next(item for item in items if label in item["label"])
+    assert "Not verified" in described["label"]
+    assert "open action" in described["description"] and "returned" in described["description"]
+
+
+@pytest.mark.parametrize(
+    "route,choice,value,message",
+    [
+        ("action-verify", "result", "verified", "Choose whether it is verified."),
+        ("extension-decide", "decision", "granted", "Choose whether to grant it."),
+    ],
+)
+def test_round2_missing_choice_keeps_the_note_and_a_corrected_form_saves(
+    client, audience_plan, route, choice, value, message
+):
+    case = audience_plan
+    client.force_login(case.admin)
+    target = case.to_verify if choice == "result" else case.requested
+    address = _address(case, route, target)
+    original = PostedControls(client.get(address)).values
+    note = "Reviewed the revised rota for shift seven."
+    before = service_cases.rev(case), AuditEvent.objects.count()
+    refused = client.post(address, {**original, "note": note})
+    assert refused.status_code == 200 and list(refused.context["form"].errors[choice]) == [message]
+    fields = PostedControls(refused).values
+    assert fields["note"] == note and fields["expected_revision"] == original["expected_revision"]
+    assert (service_cases.rev(case), AuditEvent.objects.count()) == before
+    saved = client.post(address, {**fields, choice: value})
+    assert saved.status_code == 302 and saved.url == _address(case, "detail")
+    current = service_cases.fresh(target)
+    assert current.state == value
+    assert (current.verification_note if choice == "result" else current.decision_note) == note

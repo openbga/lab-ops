@@ -1247,7 +1247,7 @@ def capa_action_verify(request, pk, action_pk):
         notes=(
             "Check what was done against what will show it is done. Not verified returns the "
             "action to Open for its person, with your reason and what was done shown on it until "
-            "it is marked done again.",
+            "it is marked done again or removed.",
             *(
                 (
                     "Not verified also moves the CAPA back to Implementing and clears its "

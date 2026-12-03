@@ -211,3 +211,85 @@ def test_direct_form_urls_in_both_themes(page, view, demo, plan):
         expect(main.get_by_role("button", name=submit, exact=True)).to_be_visible()
         check_surface(page, view, f"{heading} as a standalone page", problems)
     assert not problems, "\n".join(problems)
+
+
+# Round 2
+
+
+@pytest.mark.parametrize("size", SIZES)
+@pytest.mark.parametrize("reader", ["assignee", "owner", "supervisor", "owner-and-assignee"])
+def test_round2_plan_controls_before_and_after_asking_for_time(page, demo, plan, reader, size):
+    from accounts.models import User
+    from nonconformance import capa_services
+
+    usernames = {
+        "assignee": "demo_technical",
+        "owner": "demo_client_services",
+        "supervisor": "demo_supervisor",
+        "owner-and-assignee": "demo_technical",
+    }
+    username = usernames[reader]
+    if reader == "owner-and-assignee":
+        plan = capa_services.set_owner(
+            actor=User.objects.get(username="demo_supervisor"),
+            capa=plan,
+            expected_revision=plan.revision,
+            owner=User.objects.get(username=username),
+            reason="Assigned both the action and the CAPA.",
+        )
+
+    page.set_viewport_size(size)
+    sign_in(page, username, demo.password)
+    open_plan(page, plan)
+    row = plan_row(page, FIRST)
+    expected = ["Mark done", "Ask for more time"]
+    has_menu = reader != "assignee"
+    if has_menu:
+        expected.extend(["Change action", "Remove action"])
+
+    def check_row(labels):
+        menu = row.get_by_role("button", name=re.compile("^Actions"))
+        if has_menu:
+            expect(menu).to_be_visible()
+            menu.click()
+        else:
+            expect(menu).to_have_count(0)
+        expect(row.get_by_role("link")).to_have_text(labels)
+        for label in labels:
+            expect(row.get_by_role("link", name=label, exact=True)).to_be_visible()
+        if has_menu:
+            menu.click()
+
+    check_row(expected)
+    use(row, "Ask for more time")
+    dialog = dialog_of(page)
+    field(dialog, "New due date").fill(iso(40))
+    field(dialog, "Reason").fill("The revised timetable arrives next week.")
+    dialog.get_by_role("button", name="Ask for more time", exact=True).click()
+    expect(extension_row(page, FIRST)).to_contain_text("Waiting for a decision")
+    check_row([name for name in expected if name != "Ask for more time"])
+    use(row, "Mark done")
+    expect(dialog_of(page).get_by_role("heading", name="Mark done", exact=True)).to_be_visible()
+
+
+def test_round2_assignee_can_follow_both_plain_links_on_a_phone_without_script(
+    browser, live_server, demo, plan
+):
+    with browser.new_context(
+        base_url=live_server.url, java_script_enabled=False, viewport={"width": 390, "height": 844}
+    ) as context:
+        page = context.new_page()
+        sign_in(page, "demo_technical", demo.password)
+        for label in ("Mark done", "Ask for more time"):
+            open_plan(page, plan)
+            row = plan_row(page, FIRST)
+            expect(row.get_by_role("button", name=re.compile("^Actions"))).to_have_count(0)
+            link = row.get_by_role("link", name=label, exact=True)
+            expect(link).to_be_visible()
+            link.scroll_into_view_if_needed()
+            box = link.bounding_box()
+            assert box["width"] >= 44 and box["height"] >= 44
+            assert box["x"] >= 0 and box["x"] + box["width"] <= 391
+            link.click()
+            expect(page.get_by_role("heading", level=1)).to_have_text(label)
+            expect(page.get_by_role("button", name=label, exact=True)).to_be_visible()

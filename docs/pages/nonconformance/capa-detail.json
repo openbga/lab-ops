@@ -219,7 +219,7 @@
         },
         {
           "label": "Done, verified or removed",
-          "description": "For a done action: Done, the date, who marked it done and what was done; once verified, also Verified, the date, who verified it and what they checked, when they said. For a removed one: Removed, the date, who removed it and why. For an action returned as not verified and not marked done again: Done before it was returned: and what was done as it was marked then. A dash otherwise."
+          "description": "For a done action: Done, the date, who marked it done and what was done; once verified, also Verified, the date, who verified it and what they checked, when they said. For a removed one: Removed, the date, who removed it and why. For an action returned as not verified, neither marked done again nor removed: Done before it was returned: and what was done as it was marked then. A dash otherwise."
         },
         {
           "label": "Actions menu and button",

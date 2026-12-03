@@ -10,7 +10,7 @@
     {
       "title": "Ask for more time",
       "steps": [
-        "On the CAPA, in the Plan table, open the action's [[Actions]] menu and select [[Ask for more time]].",
+        "On the CAPA, in the Plan table, select [[Ask for more time]] on the action: a button of its own, or in the action's [[Actions]] menu when you own the CAPA or are a supervisor.",
         "Choose the [[New due date]], explain why in [[Reason]] and select [[Ask for more time]]."
       ]
     },
