@@ -665,6 +665,7 @@ def _detail_page(request, pk):
             "close_refusal": close_refusal,
             "next_step": next_step,
             "has_own_actions": any(action.can_finish for action in actions),
+            "has_own_evidence": any(action.can_add_evidence for action in actions),
             "history": _history(capa, actions),
             "toc": toc,
         },
@@ -1329,16 +1330,32 @@ def capa_action_done(request, pk, action_pk):
 def capa_action_verify(request, pk, action_pk):
     user = request.user
     capa, action = _capa_and_action(user, pk, action_pk)
-    form = VerifyCapaActionForm(request.POST or None, initial=_revision(capa))
+    form = VerifyCapaActionForm(
+        request.POST or None,
+        initial={**_revision(capa), "shown_evidence": capa_services.evidence_digest(action)},
+    )
+
+    def apply(data):
+        # The form always sends the checksum of the evidence it showed; a request without one
+        # did not come from the form, and there is nothing shown to compare.
+        data = {**data, "shown_evidence": data.get("shown_evidence") or None}
+        try:
+            capa_services.verify_action(actor=user, capa=capa, action=action, **data)
+        except ValidationError as refused:
+            if capa_services.EVIDENCE_CHANGED in refused.messages:
+                # Drawn again with the evidence as it stands now and its checksum, so verifying
+                # again verifies what the form then shows.
+                form.data = form.data.copy()
+                form.data["shown_evidence"] = capa_services.evidence_digest(action)
+            raise
+
     return _form(
         request,
         capa,
         form,
         title="Verify action",
         submit_label="Record verification",
-        apply=lambda data: capa_services.verify_action(
-            actor=user, capa=capa, action=action, **data
-        ),
+        apply=apply,
         allowed=capa_services.can_work(user, capa),
         refusal=capa_services.VERIFIER,
         success="Verification recorded.",

@@ -1383,7 +1383,10 @@ and removes records for whoever may mark the action done, on an `open` or `done`
 that is not closed (`evidence_refusal`); a supervisor withdraws a file in any state. Each change
 locks the CAPA, then the action, records a `capa_action.*` event on the action with ids, sizes,
 checksums and codes only, never a name, label or identifier, and advances the CAPA's revision, so
-a Verify form drawn before evidence changed is refused as stale. The triggers
+a Verify form drawn before evidence changed is refused as stale. A linked record's label and its
+system's name change without the CAPA's revision, so the Verify form also carries
+`capa_services.evidence_digest` of the evidence it shows, and `verify_action` holds the action's
+links (`signing.hold_links`) and refuses a verification whose evidence no longer matches. The triggers
 `capa_evidence_file_immutable` and `capa_evidence_link_history` refuse deletion and any update but
 one withdrawal or one removal, the second also an insert of a link that is missing or person-level
 (holding it `FOR SHARE`); `capa_evidence_file_blob_immutable` and

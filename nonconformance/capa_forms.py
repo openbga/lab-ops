@@ -274,6 +274,8 @@ class VerifyCapaActionForm(RevisionForm):
         help_text="Optional when verified. When not verified, say what is missing: its person "
         "reads it.",
     )
+    # capa_services.evidence_digest of the evidence the form shows.
+    shown_evidence = forms.CharField(widget=forms.HiddenInput, required=False, max_length=64)
 
 
 class AskExtensionForm(RevisionForm):

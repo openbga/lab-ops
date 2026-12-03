@@ -113,6 +113,10 @@
           "description": "Files and linked records can still be added to a done action until it is verified, and linked records removed. Each such change advances the CAPA's version, so a Verify form opened before it is refused as stale: reload the CAPA and check the evidence again. Once verified, files can no longer be added and records no longer linked or removed; a supervisor can still withdraw a file."
         },
         {
+          "label": "Evidence changed",
+          "description": "The evidence shown on this form changed after it was opened, such as a linked record's label or its system's name. Read it again before you verify. A record's label or its system's name can be corrected elsewhere without a change to the CAPA, so the form carries a checksum of the evidence it shows and the save is refused when the evidence differs. The form is shown again with the evidence as it stands now and your input kept: check it and save again. An edit of such a label or name saved while you save waits until your verification is recorded."
+        },
+        {
           "label": "Stale form",
           "description": "This CAPA changed after you opened it. Reload it and review the latest details. Your input is kept on the form. Recording a verification is itself a change to the CAPA, so forms others opened before it are refused as stale."
         },

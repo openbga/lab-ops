@@ -40,6 +40,9 @@ at any time. Each is a change to the CAPA: it locks the CAPA, then the action, a
 CAPA's revision, so a verification drawn before evidence changed is refused as stale.
 """
 
+import hashlib
+import json
+
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import IntegrityError, transaction
 from django.http import Http404
@@ -119,6 +122,10 @@ NOT_EVIDENCED = (
     "Evidence is added to an open action, or to one marked done and waiting for verification."
 )
 EVIDENCE_LINKED = "This record is already linked to this action."
+EVIDENCE_CHANGED = (
+    "The evidence shown on this form changed after it was opened, such as a linked record's label "
+    "or its system's name. Read it again before you verify."
+)
 EVIDENCE_GONE = "This record is no longer linked to this action."
 BACK_TO_IMPLEMENTING = (
     "An action was not verified: it is worked again before the effectiveness check."
@@ -1014,12 +1021,41 @@ class VerificationResult:
     values = (VERIFIED, NOT_VERIFIED)
 
 
+def evidence_digest(action):
+    """A checksum of `action`'s evidence as the Verify form shows it: its files (withdrawn ones
+    marked) and the records linked to it now, each with its system's name, type, scheme,
+    identifier and label. Adding or removing evidence advances the CAPA's revision, but a linked
+    record's label or its system's name changes without it: the form carries this checksum, and
+    verify_action refuses a verification whose evidence differs from what the form showed."""
+    files = [
+        [row.pk, row.original_name, row.description, row.size, row.withdrawn_at is not None]
+        for row in CapaEvidenceFile.objects.filter(action=action).order_by("added_at", "pk")
+    ]
+    records = [
+        [
+            row.pk,
+            row.link.system.name,
+            row.link.record_type,
+            row.link.identifier_scheme,
+            row.link.identifier,
+            row.link.display_label,
+        ]
+        for row in CapaEvidenceLink.objects.filter(action=action, removed_at__isnull=True)
+        .select_related("link", "link__system")
+        .order_by("added_at", "pk")
+    ]
+    content = json.dumps({"files": files, "records": records}, ensure_ascii=False)
+    return hashlib.sha256(content.encode()).hexdigest()
+
+
 @acting_change
-def verify_action(*, actor, capa, expected_revision, action, result, note=""):
+def verify_action(*, actor, capa, expected_revision, action, result, note="", shown_evidence=None):
     """Verify a done action (the CAPA's owner or a supervisor, who is neither the action's person
-    nor whoever marked it done): verified, with what was checked (optional), or not verified, with
-    the reason, which returns it to Open for its person to finish again; the action then shows the
-    reason and what was done as it was marked (returned_finish_note). A CAPA in Effectiveness check
+    nor whoever marked it done), refused when `shown_evidence` (evidence_digest of what the form
+    showed; None from callers without a form) no longer matches: verified, with what was checked
+    (optional), or not verified, with the reason, which returns it to Open for its person to
+    finish again; the action then shows the reason and what was done as it was marked
+    (returned_finish_note). A CAPA in Effectiveness check
     (one that got there with actions done before verification existed) goes back to Implementing
     on a return, and its effectiveness check is cleared: the reworked action is checked again."""
     capa, actor = _lock(actor, capa, expected_revision)
@@ -1031,6 +1067,17 @@ def verify_action(*, actor, capa, expected_revision, action, result, note=""):
     if refusal := verify_refusal(actor, capa, action):
         raise ValidationError(refusal)
     _choice(result, VerificationResult, "result", "Choose whether it is verified.")
+    if shown_evidence is not None:
+        # `shown_evidence` is evidence_digest of what the form showed. The records the action
+        # links, and their systems, are held as a closing holds them, so a label or system name
+        # saved now waits for this verification, and one saved before is read here.
+        hold_links(
+            CapaEvidenceLink.objects.filter(action=action, removed_at__isnull=True).values_list(
+                "link_id", flat=True
+            )
+        )
+        if evidence_digest(action) != shown_evidence:
+            raise ValidationError(EVIDENCE_CHANGED)
     before = snapshot(action)
     if result == VerificationResult.VERIFIED:
         note = _text(note, "note", "What was checked", 2000, required=False)

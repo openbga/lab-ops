@@ -115,7 +115,7 @@
     {
       "title": "CAPA evidence",
       "paragraphs": [
-        "Shown while the optional nonconformance module is on, when at least one CAPA action carries or carried the link as evidence that it was done; never for a person-level link, which a CAPA action cannot carry. Every staff role sees it. One row each time the link was added to an action, oldest first: the CAPA (its number, which opens it, and its title), the Action (its text, shortened to 160 characters), when it was Added, and its Status: Current, or Removed with the reason. Removed rows stay. Records are linked to and removed from an action under Evidence on the CAPA's page."
+        "Shown while the optional nonconformance module is on, when at least one CAPA action carries or carried the link as evidence that it was done; never for a person-level link, which a CAPA action cannot carry. Every staff role sees it. One row each time the link was added to an action, oldest first: the CAPA (its number, which opens it, and its title), the Action (its full text), when it was Added, and its Status: Current, or Removed with the reason. Removed rows stay. Records are linked to and removed from an action under Evidence on the CAPA's page."
       ]
     },
     {

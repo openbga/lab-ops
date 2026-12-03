@@ -86,7 +86,7 @@
         },
         {
           "label": "Read only",
-          "description": "Notice for anyone who does not work the CAPA: Its owner or a supervisor works this CAPA. It adds You can mark done the open actions that are yours. when that applies."
+          "description": "Notice for anyone who does not work the CAPA: Its owner or a supervisor works this CAPA. It adds, when they apply, You can mark done the open actions that are yours and add evidence to your actions that are open or waiting for verification, or either part alone."
         },
         {
           "label": "Plan approval",
@@ -256,7 +256,7 @@
       "items": [
         {
           "label": "Action",
-          "description": "The action, shortened to 160 characters and struck through once removed, with its kind, person and status below."
+          "description": "The action in full, struck through once removed, with its kind, person and status below."
         },
         {
           "label": "Files",

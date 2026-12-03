@@ -102,7 +102,7 @@
         },
         {
           "label": "Closing",
-          "description": "Closing the CAPA signs the records linked to each action at that moment: label, type, system and identifier."
+          "description": "Closing the CAPA signs the records linked to each action at that moment: label, type, system, identifier scheme (empty when there is none) and identifier."
         },
         {
           "label": "Stale form",
