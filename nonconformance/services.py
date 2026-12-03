@@ -12,7 +12,9 @@ histories and advances both revisions.
 
 Who does what (docs/product.md "Nonconformance and corrective action"): every staff role raises
 a record and reads every record. The owner or a supervisor works it. A supervisor chooses the
-owner, and a supervisor who is not the owner closes it or reopens it with a reason. An action's
+owner, and a supervisor who is not the owner closes it, with a signature (core.signoffs) over the
+record as closed, the password entered again; a supervisor reopens it with a reason, and its
+signed closings stay (NonconformanceClosing). An action's
 assignee may also mark it done. The owner or a supervisor adds files to an open record; a
 supervisor withdraws one, with a reason, also from a closed record. The owner or a supervisor of
 an open record links and removes records in other systems and other nonconformances (which may be
@@ -28,7 +30,9 @@ from django.utils import timezone
 from accounts.acting import acting_change
 from accounts.roles import ROLES, has_role, require_staff
 from attachments.services import check_batch
+from core import signoffs
 from core.audit import record_event, snapshot
+from core.models import SignOffMeaning
 from core.modules import lock_enabled
 from desk import services as desk_services
 from desk.models import ComplaintReview, ServiceRequest
@@ -51,6 +55,7 @@ from .models import (
     LinkRole,
     Nonconformance,
     NonconformanceCapaDecision,
+    NonconformanceClosing,
     RecordFile,
     RecordFileBlob,
     Relation,
@@ -60,8 +65,10 @@ from .models import (
     Status,
     TicketLink,
 )
+from .signing import PASSWORD_CHANGED, SIGNED_CHANGED, day, facts_digest, moment, person
 
 MODULE = "nonconformance"
+SIGNED_RECORD = "nonconformance.nonconformance"
 STALE = "This nonconformance changed after you opened it. Reload it and review the latest details."
 CLOSED = "This nonconformance is closed. A supervisor can reopen it."
 TEXT_LIMIT = 4000
@@ -543,33 +550,209 @@ def record_effectiveness(*, actor, nc, expected_revision, result, note):
     return nc
 
 
+def closing_facts(nc):
+    """What closing `nc` signs, besides the closing note: the record, its actions, the decision on
+    reported results and the client notice, its effectiveness check, its CAPA decision with the
+    CAPAs linked now, its linked records, its links to other nonconformances and its files (with
+    their checksums), and the closing's number. `nc` as read under its lock (close) or in the
+    closing page's reading. Every staff role reads all of these on the record. Its linked tickets
+    are left out: who may read each ticket differs."""
+    from .selectors import external_links, related_records
+
+    actions = [
+        {
+            "id": action.pk,
+            "description": action.description,
+            "person": person(action.assignee),
+            "due_on": day(action.due_on),
+            "status": action.get_status_display(),
+            "finished": {
+                "by": person(action.finished_by),
+                "at": moment(action.finished_at),
+                "note": action.finish_note,
+            }
+            if action.finished_at
+            else None,
+        }
+        for action in CorrectiveAction.objects.filter(nonconformance=nc)
+        .select_related("assignee", "finished_by")
+        .order_by("due_on", "pk")
+    ]
+    decision = (
+        NonconformanceCapaDecision.objects.filter(nonconformance=nc)
+        .select_related("decided_by")
+        .first()
+    )
+    capas = (
+        CapaLink.objects.filter(nonconformance=nc, removed_at__isnull=True)
+        .select_related("capa")
+        .order_by("added_at", "pk")
+    )
+    return {
+        "nonconformance": {
+            "id": nc.pk,
+            "number": nc.number,
+            "title": nc.title,
+            "description": nc.description,
+            "source": nc.get_source_display(),
+            "severity": nc.get_severity_display(),
+            "area": nc.area,
+            "owner": person(nc.owner),
+            "raised_at": moment(nc.raised_at),
+            "containment": nc.containment,
+            "root_cause": nc.root_cause,
+            "similar_cases": nc.similar_cases,
+        },
+        "impact": {
+            "decision": nc.get_impact_display() if nc.impact else "",
+            "reviewed": nc.impact_assessment,
+            "by": person(nc.impact_recorded_by),
+            "at": moment(nc.impact_recorded_at),
+            "client_notice": nc.get_client_notice_display() if nc.client_notice else "",
+            "client_told_on": day(nc.client_told_on),
+            "client_told_how": nc.client_told_how,
+            "client_told_by": person(nc.client_told_by),
+        },
+        "actions": actions,
+        "effectiveness": {
+            "result": nc.get_effectiveness_display() if nc.effectiveness else "",
+            "note": nc.effectiveness_note,
+            "by": person(nc.effectiveness_checked_by),
+            "at": moment(nc.effectiveness_checked_at),
+        },
+        "capa_decision": {
+            "decision": decision.get_decision_display() if decision and decision.decision else "",
+            "note": decision.note if decision else "",
+            "by": person(decision.decided_by) if decision else None,
+            "at": moment(decision.decided_at) if decision else "",
+            "capas": [
+                {
+                    "id": link.capa_id,
+                    "number": link.capa.number,
+                    "title": link.capa.title,
+                    "status": link.capa.get_status_display(),
+                }
+                for link in capas
+            ],
+        },
+        "records": [
+            {
+                "system": row.link.system.name,
+                "record_type": row.link.get_record_type_display(),
+                "identifier": row.link.identifier,
+                "label": row.link.display_label,
+                "role": row.get_role_display(),
+            }
+            for row in external_links(nc)
+        ],
+        "related": [
+            {
+                "number": row.other.number,
+                "title": row.other.title,
+                "how": RELATION_WORDS[row.direction],
+            }
+            for row in related_records(nc)
+        ],
+        "files": [
+            {
+                "id": row.pk,
+                "description": row.description,
+                "name": row.original_name,
+                "size": row.size,
+                "sha256": row.sha256,
+                "withdrawn": row.withdrawn_at is not None,
+            }
+            for row in RecordFile.objects.filter(nonconformance=nc).order_by("added_at", "pk")
+        ],
+        "closing": {"number": NonconformanceClosing.objects.filter(nonconformance=nc).count() + 1},
+    }
+
+
+# How a link to another nonconformance reads from this record (selectors.related_records).
+RELATION_WORDS = {
+    "related": "Related",
+    "recurrence_of": "This is a recurrence of it",
+    "recurred_in": "It is a recurrence of this one",
+}
+
+
 @acting_change
-def close(*, actor, nc, expected_revision, note):
-    """Close the record: a supervisor who is not its owner, once it is in Verification with the
-    decision on reported results, every action finished, an effectiveness check that allows it
-    and its decision on whether a CAPA is needed. Every condition is checked on the locked record
-    (a change to the CAPA decision locks the record first)."""
-    nc, actor = _lock(actor, nc, expected_revision)
+def close(
+    *,
+    actor,
+    nc,
+    expected_revision,
+    note,
+    password_hash=None,
+    shown_digest=None,
+    request_ref="",
+):
+    """Close the record, signed by `actor`: a supervisor who is not its owner, once it is in
+    Verification with the decision on reported results, every action finished, an effectiveness
+    check that allows it and its decision on whether a CAPA is needed. Every condition is checked
+    on the locked record (a change to the CAPA decision locks the record first). The closing is a
+    sign-off (meaning Approved) of closing_facts and the closing note, kept as a
+    NonconformanceClosing. The caller checked the password entered at signing; `password_hash` is
+    the stored hash that check accepted, and the account as held must still have it.
+    `shown_digest` is signing.facts_digest of the facts the page showed: the closing is refused
+    when what it would sign differs."""
+    nc, signer = _lock(actor, nc, expected_revision)
     open_actions = CorrectiveAction.objects.filter(
         nonconformance=nc, status=ActionStatus.OPEN
     ).count()
-    if not is_supervisor(actor):
+    if not is_supervisor(signer):
         raise PermissionDenied("A supervisor closes a nonconformance.")
-    if refusal := close_refusal(actor, nc, open_actions):
+    if password_hash is not None and signer.password != password_hash:
+        raise ValidationError({"confirm_password": PASSWORD_CHANGED})
+    if refusal := close_refusal(signer, nc, open_actions):
         raise ValidationError(refusal)
+    note = _text(note, "note", "A closing note")
+    facts = closing_facts(nc)
+    if shown_digest is not None and facts_digest(facts, signer) != shown_digest:
+        raise ValidationError(SIGNED_CHANGED)
+    number = facts["closing"]["number"]
+    sign_off = signoffs.sign(
+        signer=signer,
+        meaning=SignOffMeaning.APPROVED,
+        record_type=SIGNED_RECORD,
+        record_id=nc.pk,
+        facts={**facts, "closing": {"number": number, "note": note}},
+        request_ref=request_ref,
+    )
+    NonconformanceClosing.objects.create(nonconformance=nc, number=number, sign_off_id=sign_off.pk)
     before = snapshot(nc)
     nc.status = Status.CLOSED
-    nc.closed_at, nc.closed_by = timezone.now(), actor
-    nc.closure_note = _text(note, "note", "A closing note")
+    nc.closed_at, nc.closed_by = sign_off.signed_at, signer
+    nc.closure_note = note
     _save(nc)
-    _audit(actor, "nonconformance.closed", nc, before)
+    record_event(
+        actor=signer,
+        action="nonconformance.closed",
+        obj=nc,
+        before=before,
+        after={**snapshot(nc), **sign_off_payload(sign_off, number)},
+    )
     return nc
+
+
+def sign_off_payload(sign_off, number):
+    """What a closing's audit event records of its signature: the closing's number and the
+    sign-off by id, with its meaning, the signer's roles, the time and the checksum."""
+    return {
+        "closing": number,
+        "sign_off": sign_off.pk,
+        "meaning": sign_off.meaning,
+        "signer_roles": sign_off.signer_roles,
+        "signed_at": sign_off.signed_at.isoformat(),
+        "checksum": sign_off.checksum,
+    }
 
 
 @acting_change
 def reopen(*, actor, nc, expected_revision, reason):
     """Reopen a closed record with a reason (a supervisor). It returns to Investigating; the
-    closing and the effectiveness check are cleared from the record and kept in its history. Its
+    closing and the effectiveness check are cleared from the record and kept in its history, and
+    its signed closings stay (NonconformanceClosing). Its
     CAPA decision is brought in line with the CAPAs linked now, which may have changed while it
     was closed (_reconcile_capa_decision)."""
     nc, actor = _lock(actor, nc, expected_revision)

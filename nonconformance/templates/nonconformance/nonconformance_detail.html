@@ -278,10 +278,26 @@ with the reason beside it. The server checks every change again.
       {% fact label="Closed" %}<time datetime="{{ nc.closed_at|date:'c' }}">{{ nc.closed_at|date:"Y-m-d H:i" }}</time> by {{ nc.closed_by|person }}{% endfact %}
       {% fact label="Closing note" wide=True value=nc.closure_note|linebreaksbr %}
     </dl>
+    {% if not closings %}<p class="vr-form-note">Closed before closings were signed: no signature is kept for this closing.</p>{% endif %}
     {% elif close_refusal %}<p class="vr-form-note" id="close-unavailable">Not ready to close: {{ close_refusal }}</p>
-    {% elif is_supervisor %}<p class="vr-form-note">Ready to close: use Close nonconformance at the top of the page.</p>
-    {% else %}<p class="vr-form-note">A supervisor who is not its owner closes it once it is in Verification, with the decision on reported results, every action done or cancelled, an effectiveness check that allows closing and its CAPA decision.</p>
+    {% elif is_supervisor %}<p class="vr-form-note">Ready to close: use Close nonconformance at the top of the page. Closing is signed with your password.</p>
+    {% else %}<p class="vr-form-note">A supervisor who is not its owner closes it, with a signature, once it is in Verification, with the decision on reported results, every action done or cancelled, an effectiveness check that allows closing and its CAPA decision.</p>
     {% endif %}
+    {% for closing in closings %}
+    <section class="vr-form-section" aria-labelledby="closing-{{ closing.number }}">
+      <h3 class="h6" id="closing-{{ closing.number }}">Closing {{ closing.number }}{% if forloop.first and is_closed %}, signed{% else %}, signed; reopened afterwards{% endif %}</h3>
+      {% if not closing.intact %}{% notice tone="danger" label="Does not match" %}The sign-off stored for this closing is not the closing as written: its checksum, its meaning, the nonconformance or the closing it names differ. What it signed cannot be shown. Tell the laboratory's administrator.{% endnotice %}{% endif %}
+      {% if closing.sign_off %}<dl class="vr-facts">
+        {% fact label=closing.intact|yesno:"Closed and signed by,Signed by" %}<span class="vr-break-anywhere">{{ closing.sign_off.signer_name }}</span> ({{ closing.sign_off.signer_username }}{% if closing.sign_off.signer_roles %}, {{ closing.sign_off.signer_roles }}{% endif %}){% endfact %}
+        {% fact label="Signed" %}<time datetime="{{ closing.sign_off.signed_at|date:'c' }}">{{ closing.sign_off.signed_at|date:"Y-m-d H:i" }}</time>, meaning {{ closing.sign_off.get_meaning_display }}{% endfact %}
+        {% fact label="Checksum (SHA-256)" wide=True %}<span class="vr-break-anywhere">{{ closing.sign_off.checksum }}</span>{% endfact %}
+      </dl>{% endif %}
+      {% if closing.intact %}<details class="vr-disclosure">
+        <summary>What was signed</summary>
+        {% include "nonconformance/includes/nc_closing_facts.html" with facts=closing.signed level=4 %}
+      </details>{% endif %}
+    </section>
+    {% endfor %}
   {% endpanel %}
 {% endrecord_layout %}
 {% history_panel events=history heading_id="history-heading" empty_title="No recorded changes" %}{% for event in history %}

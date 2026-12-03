@@ -1,7 +1,7 @@
 """Reads of CAPAs. Every page, list and lookup of CAPAs starts here: the reader must be a staff
 account and the nonconformance module on (404 otherwise, so the addresses do not exist while it
-is off). Every staff role reads every CAPA, its plan, its approved revisions and the
-nonconformances linked to it (every staff role reads every nonconformance)."""
+is off). Every staff role reads every CAPA, its plan, its approved revisions, its signed closings
+and the nonconformances linked to it (every staff role reads every nonconformance)."""
 
 from django.db.models import Exists, OuterRef, Q
 from django.utils import timezone
@@ -11,12 +11,14 @@ from core import signoffs
 from core.models import SignOffMeaning
 from core.modules import require_enabled
 
+from . import signing
 from .models import (
     CAPA_ACTIVE_STATUSES,
     Capa,
     CapaAction,
     CapaActionExtension,
     CapaActionState,
+    CapaClosing,
     CapaLink,
     ExtensionState,
     PlanApproval,
@@ -152,3 +154,9 @@ def approval_holds(approval, sign_off, capa):
         and type(signed_capa) is int
         and signed_capa == capa.pk
     )
+
+
+def closings(capa):
+    """The CAPA's signed closings, newest first, each with `sign_off`, `signed` (what it signed:
+    the CAPA as closed and the closing note) and `intact` (signing.closing_holds)."""
+    return signing.closings(CapaClosing.objects.filter(capa=capa), SIGNED_RECORD, capa.pk, "capa")

@@ -3,9 +3,13 @@
 nonconformance.services, whose refusals the views show on these forms."""
 
 from django import forms
+from django.views.decorators.debug import sensitive_variables
 
+from accounts import confirmation
 from attachments.forms import AttachmentsField
+from audit_review.review_forms import NO_PASSWORD, signing_refusal
 from core.forms import REASON_HELP, SearchFilter, StaffChoiceField, StyledForm
+from documents.forms import NO_PASSWORD_TO_SIGN
 from links.models import NON_PERSON_TYPES, ExternalSystem
 
 from .models import (
@@ -373,7 +377,52 @@ class EffectivenessForm(RevisionForm):
 
 
 class CloseForm(RevisionForm):
+    """Close the record and sign the closing (services.close, capa_services.close). The page shows
+    what is signed and carries a checksum of it (`shown_digest`, signing.facts_digest). The
+    password is asked for at each signing, and checked only once everything else on the form is
+    accepted (check_password). What a session limit keeps of it is the closing note, never the
+    password."""
+
     note = _text("Closing note", help_text="Why the record can close.")
+    shown_digest = forms.CharField(widget=forms.HiddenInput, min_length=64, max_length=64)
+
+    def __init__(self, *args, request=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.request = request
+        field = confirmation.password_field()
+        field.help_text = (
+            "Signing asks for your password each time. A closing cannot be changed or taken "
+            "back; reopening keeps it."
+        )
+        field.error_messages["required"] = "Enter your password to sign this closing."
+        self.fields[confirmation.PASSWORD_FIELD] = field
+        if self.request is not None:
+            confirmation.mark_sensitive(self.request)
+
+    @property
+    def password(self):
+        return self[confirmation.PASSWORD_FIELD]
+
+    @sensitive_variables()
+    def full_clean(self):
+        return super().full_clean()
+
+    @sensitive_variables()
+    def check_password(self):
+        """Once every other field is accepted: whether the password entered is accepted (the
+        refusal is added to its field). False without checking it when anything else is
+        refused."""
+        name = confirmation.PASSWORD_FIELD
+        if not self.is_valid():
+            return False
+        refusal = signing_refusal(self.request, self.cleaned_data.pop(name, ""))
+        if refusal == NO_PASSWORD:
+            refusal = NO_PASSWORD_TO_SIGN
+        if refusal:
+            self.add_error(name, refusal)
+            return False
+        self.checked_hash = getattr(self.request, confirmation.CHECKED, None)
+        return True
 
 
 class OpenFromComplaintForm(RevisionForm):

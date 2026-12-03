@@ -75,6 +75,8 @@ from .models import (
     Nonconformance,
 )
 from .views import (
+    Closing,
+    _closing_response,
     _drawn_in_reading,
     _errors,
     _form_response,
@@ -397,6 +399,8 @@ def _history(capa, actions):
             detail = numbers.get((after or before).get("nonconformance_id"), "")
         elif event.action == "capa.plan_approved":
             detail = f"Revision {after.get('approved_revision', '')}"
+        elif event.action == "capa.closed" and type(after.get("closing")) is int:
+            detail = f"Closing {after['closing']}, signed"
         elif event.action.startswith("capa_action.extension_"):
             values = after or before
             detail = (
@@ -521,6 +525,7 @@ def _detail_page(request, pk):
         )
     links = list(capa_selectors.linked_nonconformances(capa))
     approvals = capa_selectors.approvals(capa)
+    closings = capa_selectors.closings(capa)
     submit_refusal = capa_services.submit_refusal(capa, len(live)) if work else ""
     close_refusal = (
         capa_services.close_refusal(user, capa, len(unfinished), len(unverified))
@@ -589,6 +594,7 @@ def _detail_page(request, pk):
                 else "Its owner or a supervisor links nonconformances while it is open."
             ),
             "approvals": approvals,
+            "closings": closings,
             "plan_state": _plan_state(capa),
             "plan_open": plan_open,
             "plan_refusal": plan_refusal if work else "",
@@ -910,27 +916,62 @@ def capa_effectiveness(request, pk):
     )
 
 
+def _closing_reading(user, pk):
+    """The CAPA and what closing it would sign, from one reading (inside the page's own on GET)."""
+    from accounts.models import User
+
+    with one_reading():
+        capa = _capa_or_404(user, pk)
+        unfinished = capa_services.unfinished_count(capa)
+        unverified = capa_services.unverified_count(capa)
+        facts = capa_services.closing_facts(capa)
+        signer = User.objects.get(pk=user.pk)
+    return Closing(
+        record=capa,
+        facts=facts,
+        signer=signer,
+        unavailable=capa_services.close_refusal(user, capa, unfinished, unverified),
+        allowed=is_supervisor(user),
+        url=_capa_url(capa),
+    )
+
+
 @login_required
 @_drawn_in_reading
 def capa_close(request, pk):
+    """Close the CAPA and sign the closing (a supervisor who is not its owner): the page shows
+    exactly what is signed (capa_services.closing_facts) and views._closing_response handles the
+    signing."""
     user = request.user
-    capa = _capa_or_404(user, pk)
-    unfinished = capa_services.unfinished_count(capa)
-    unverified = capa_services.unverified_count(capa)
-    form = CloseForm(request.POST or None, initial=_revision(capa))
-    return _form(
+    title = "Close CAPA"
+
+    def close(capa, data, password_hash, request_ref):
+        capa_services.close(
+            actor=user,
+            capa=capa,
+            expected_revision=data["expected_revision"],
+            note=data["note"],
+            password_hash=password_hash,
+            shown_digest=data["shown_digest"],
+            request_ref=request_ref,
+        )
+
+    return _closing_response(
         request,
-        capa,
-        form,
-        title="Close CAPA",
-        submit_label="Close CAPA",
-        apply=lambda data: capa_services.close(actor=user, capa=capa, **data),
-        allowed=is_supervisor(user),
+        lambda: _closing_reading(user, pk),
+        form_class=CloseForm,
+        close=close,
+        stale=capa_services.STALE,
         refusal=capa_services.CLOSER,
-        success="CAPA closed.",
-        keep=_key(capa.pk, "close"),
-        extra={"closing": True},
-        unavailable=capa_services.close_refusal(user, capa, unfinished, unverified),
+        success="CAPA closed and signed.",
+        keep=_key(pk, "close"),
+        template="nonconformance/capa_close.html",
+        context=lambda state: {
+            "page_title": title,
+            "capa": state.record,
+            "submit_label": "Sign and close",
+            "crumbs": _crumbs(state.record, title),
+        },
     )
 
 
@@ -952,7 +993,10 @@ def capa_reopen(request, pk):
         refusal="A supervisor reopens a CAPA.",
         success="CAPA reopened.",
         keep=_key(capa.pk, "reopen"),
-        notes=(f"It returns to {back}. Its closing and effectiveness check stay in the history.",),
+        notes=(
+            f"It returns to {back}. Its signed closing stays on the CAPA, and its effectiveness "
+            "check in the history.",
+        ),
         unavailable=capa_services.reopen_refusal(user, capa),
     )
 

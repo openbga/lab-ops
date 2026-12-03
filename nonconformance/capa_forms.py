@@ -10,7 +10,16 @@ from audit_review.review_forms import NO_PASSWORD, signing_refusal
 from core.forms import REASON_HELP, SearchFilter, StaffChoiceField, StyledForm
 from documents.forms import NO_PASSWORD_TO_SIGN
 
-from .forms import SHOW_ALL, SHOW_CLOSED, SHOW_MINE, SHOW_OPEN, SHOW_OVERDUE, RevisionForm, _text
+from .forms import (
+    SHOW_ALL,
+    SHOW_CLOSED,
+    SHOW_MINE,
+    SHOW_OPEN,
+    SHOW_OVERDUE,
+    RevisionForm,
+    _text,
+)
+from .forms import CloseForm as NonconformanceCloseForm
 from .models import (
     CapaActionKind,
     CapaActionState,
@@ -358,7 +367,9 @@ class EffectivenessForm(RevisionForm):
     note = _text("What was checked", help_text="What was checked and what it showed.")
 
 
-class CloseForm(RevisionForm):
+class CloseForm(NonconformanceCloseForm):
+    """Close the CAPA and sign the closing (capa_services.close), as forms.CloseForm."""
+
     note = _text("Closing note", help_text="Why the CAPA can close.")
 
 
