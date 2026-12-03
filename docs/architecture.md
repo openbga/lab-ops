@@ -1403,8 +1403,12 @@ locked first: a CAPA's closing locks the CAPA, then its linked nonconformances i
 nonconformance's closing locks its linked CAPAs in id order, then the nonconformance (a link
 added or removed in between advances the record's revision, which its lock then refuses). So a
 CAPA and its nonconformance closing at the same moment take turns, and the second signs the first
-as closed or is refused as changed. Related nonconformances' titles and linked records' labels are
-read as they stand when the closing reads them. The `capa.closed` and `nonconformance.closed` events add to their `after` the
+as closed or is refused as changed. The people the facts name (owners, action persons, whoever
+marked done, verified, removed, checked or decided) are then held `FOR SHARE` in id order and the
+facts read again, so a name signed stays the person's name until the closing commits (a rename
+waits for it). Related nonconformances' titles and linked records' labels are read as they stand
+when the closing reads them. A closing is shown as signed only when its sign-off holds every part
+a closing of its kind writes (`signing.CLOSING_SHAPES`). The `capa.closed` and `nonconformance.closed` events add to their `after` the
 closing's number (`closing`), the sign-off's id (`sign_off`), its `meaning`, `signer_roles`,
 `signed_at` and `checksum`; the history shows them as Signed closing N. Reopening clears the
 record's closing columns and keeps its closing rows. The triggers
