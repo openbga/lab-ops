@@ -27,6 +27,7 @@ from desk.tests.test_kept_typing import browser_for, end_open
 from nonconformance import capa_services, services, views
 from nonconformance.models import Nonconformance, Status
 from nonconformance.tests import test_review_round1 as original
+from nonconformance.tests.conftest import PASSWORD
 
 pytestmark = pytest.mark.django_db
 owned = original.owned
@@ -168,7 +169,7 @@ SUCCESS = {
     "investigation": "Investigation saved.",
     "impact": "Impact on reported results saved.",
     "effectiveness": "Effectiveness check recorded.",
-    "close": "Nonconformance closed.",
+    "close": "Nonconformance closed and signed.",
     "reopen": "Nonconformance reopened.",
     "action-add": "Action added.",
     "action-edit": "Action saved.",
@@ -252,13 +253,18 @@ def test_record_form_posts_its_rendered_revision(
     assert fields["expected_revision"] == old
     assert "no-store" in page["Cache-Control"]
     event_count = AuditEvent.objects.count()
+    if name == "close":
+        # A closing is a signature: the password is entered at each signing, never kept.
+        fields = {**fields, "confirm_password": PASSWORD}
     response = browser.post(address, fields)
     owned.refresh_from_db()
     if changed:
-        assert (
-            response.status_code == 200
-            and services.STALE in response.context["form"].non_field_errors()
+        stale_shown = (
+            response.context["refused"] == services.STALE
+            if name == "close"
+            else services.STALE in response.context["form"].non_field_errors()
         )
+        assert response.status_code == 200 and stale_shown
         again = PostedControls(response).values
         assert {key: again.get(key) for key in typed} == typed
         assert owned.revision == before and AuditEvent.objects.count() == event_count

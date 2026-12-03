@@ -237,7 +237,8 @@ def test_the_close_form_shows_the_client_notice_actions_and_check_it_closes(
         "Reports RPT-TEST-000901 and 000902 affected",
         "Client told",
         "Phone call",
-        "1 done, 0 cancelled, 0 open",
+        "Actions (1)",
+        ", done)",
         "Effective",
         "Re-checked",
     ):

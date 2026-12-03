@@ -293,7 +293,12 @@ def _close_plan(http, plan):
         _save_form(independent, _address(plan, "action-verify", action), result="verified")
     _save_form(http, _address(plan, "status"), status="effectiveness_check")
     _save_form(http, _address(plan, "effectiveness"), result="effective", note="Sheet reviewed.")
-    _save_form(http, _address(plan, "close"), note="Review complete.")
+    _save_form(
+        http,
+        _address(plan, "close"),
+        note="Review complete.",
+        confirm_password=nc_fixtures.PASSWORD,
+    )
 
 
 @pytest.mark.parametrize(

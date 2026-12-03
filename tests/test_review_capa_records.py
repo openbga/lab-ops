@@ -24,7 +24,7 @@ from accounts.tests.test_confirm_identity import account_change
 from core import signoffs
 from core.models import AuditEvent, LabModule, SignOff
 from jobs.actor import system_account
-from nonconformance import capa_forms, capa_selectors, capa_services, services
+from nonconformance import capa_forms, capa_selectors, capa_services, services, signing
 from nonconformance.forms import SHOW_ALL
 from nonconformance.models import (
     Capa,
@@ -460,6 +460,9 @@ def _second_client(account):
 
 def _save_in_window(window, address, **fields):
     original = nc_controls.PostedControls(window.get(address)).values
+    if address.endswith("/close/"):
+        # Adapted (coordinator): closing is a signature, signed with the password.
+        fields = {"confirm_password": PASSWORD, **fields}
     result = window.post(address, {**original, **fields})
     assert result.status_code == 302, (address, result.context["form"].errors)
     return result
@@ -1530,6 +1533,8 @@ def route_cases(records, agent, tech):
     # signer included: added per signer in the test below (approval_payload).
     form("approve", supervisor, pending, confirm_password=PASSWORD)
     form("effectiveness", writer, check, result="not_effective", note="One label failed.")
+    # Adapted (coordinator): the closing form carries the checksum of what its page shows to the
+    # signer and the password: added per signer in the test below (closing_payload).
     form("close", supervisor, check, note="Closed after inspection.")
     form("reopen", supervisor, closed, reason="A label faded again.")
     return cases
@@ -1542,6 +1547,14 @@ def approval_payload(pending, signer, payload):
         pending, capa_services.plan_actions(pending), pending.approved_revision + 1
     )
     return {**payload, "shown_digest": capa_services.facts_digest(facts, signer)}
+
+
+def closing_payload(check, signer, payload):
+    """Adapted (coordinator): the closing form's checksum of what its page shows to `signer`, and
+    the password entered to sign."""
+    check.refresh_from_db()
+    digest = signing.facts_digest(capa_services.closing_facts(check), signer)
+    return {**payload, "shown_digest": digest, "confirm_password": PASSWORD}
 
 
 def route_snapshot():
@@ -1597,6 +1610,8 @@ def test_every_capa_address_checks_role_and_method(
     for name, url, roles, payload in route_cases(route_records, agent, tech):
         if name == "approve" and audience in people:
             payload = approval_payload(route_records[3], people[audience], payload)
+        if name == "close" and audience in people:
+            payload = closing_payload(route_records[6], people[audience], payload)
         for method in ("get", "head", "post"):
             allowed = audience in roles
             if name == "settings" and method == "post":

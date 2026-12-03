@@ -232,12 +232,24 @@ def test_file_form_drawn_in_a_first_client_respects_changes_from_a_second(
             note="No CAPA needed: synthetic example.",
         )
         if change == "reopened" and form_name == "file-withdraw":
-            post_current(second, "close", [owned.pk], note="Review complete.")
+            post_current(
+                second,
+                "close",
+                [owned.pk],
+                note="Review complete.",
+                confirm_password=nc_fixtures.PASSWORD,
+            )
     url = address(form_name, owned.pk, *([stored.pk] if form_name == "file-withdraw" else []))
     drawn = PostedControls(first.get(url)).values
     if change in {"closed", "reopened"}:
         if not candidate.fresh(owned).is_closed:
-            post_current(second, "close", [owned.pk], note="Review complete.")
+            post_current(
+                second,
+                "close",
+                [owned.pk],
+                note="Review complete.",
+                confirm_password=nc_fixtures.PASSWORD,
+            )
         if change == "reopened":
             post_current(second, "reopen", [owned.pk], reason="Review another reading.")
     elif change == "new-owner":

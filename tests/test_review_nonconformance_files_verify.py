@@ -132,7 +132,13 @@ def test_record_controls_panels_and_history_share_the_initial_reading(
         elif change == "withdraw":
             submit(writer, "file-withdraw", [nc.pk, stored.pk], reason="Recorder replaced.")
         elif change == "close":
-            submit(writer, "close", [nc.pk], note="Shift check completed.")
+            submit(
+                writer,
+                "close",
+                [nc.pk],
+                note="Shift check completed.",
+                confirm_password=fixtures.PASSWORD,
+            )
         elif change == "reopen":
             submit(writer, "reopen", [nc.pk], reason="Review another reading.")
         elif change == "owner":
