@@ -41,3 +41,48 @@ def action_tone(status):
 @register.filter
 def record_role_tone(role):
     return ROLE_TONES.get(role, "neutral")
+
+
+CAPA_STATUS_TONES = {
+    "open": "info",
+    "investigating": "progress",
+    "plan_approval": "warning",
+    "implementing": "progress",
+    "effectiveness_check": "progress",
+    "closed": "neutral",
+}
+CAPA_ACTION_TONES = {"planned": "warning", "open": "info", "done": "success", "removed": "neutral"}
+
+
+@register.filter
+def capa_status_tone(status):
+    return CAPA_STATUS_TONES.get(status, "neutral")
+
+
+@register.filter
+def capa_action_tone(state):
+    return CAPA_ACTION_TONES.get(state, "neutral")
+
+
+@register.filter
+def capa_kind_label(kind):
+    """A plan action's kind as the page names it, from the code a sign-off stores."""
+    from nonconformance.models import CapaActionKind
+
+    return dict(CapaActionKind.choices).get(kind, kind)
+
+
+@register.filter
+def capa_origin_label(origin):
+    """What a CAPA was opened for, as the page names it, from the code a sign-off stores."""
+    from nonconformance.models import CapaOrigin
+
+    return dict(CapaOrigin.choices).get(origin, origin)
+
+
+@register.filter
+def capa_state_label(state):
+    """A plan action's status as the page names it, from the code a sign-off stores."""
+    from nonconformance.models import CapaActionState
+
+    return dict(CapaActionState.choices).get(state, state)

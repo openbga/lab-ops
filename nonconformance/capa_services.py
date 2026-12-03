@@ -1,0 +1,1106 @@
+"""Changes to CAPAs (corrective and preventive actions), their plans, their links to
+nonconformances, a nonconformance's CAPA decision and the laboratory's CAPA lists.
+
+Every change runs in one transaction that holds the acting account first (accounts.acting), then
+the module's switch (core.modules.lock_enabled), then locks the CAPA, compares the revision the
+page showed, decides who may make the change from the CAPA and the accounts as they stand under
+those locks, writes the change and its audit event (values before and after) and advances the
+CAPA's revision. A change to an action or a link advances it too, so one revision guards
+everything its page shows. A change that touches a nonconformance locks the CAPA first and the
+nonconformance after it, advances the nonconformance's revision and records it in its history.
+
+Who does what (docs/product.md "Corrective and preventive action"): every staff role reads every
+CAPA. A supervisor opens a CAPA, or the owner of an open nonconformance opens one from it; a
+supervisor chooses the owner. The owner or a supervisor works an open CAPA: its details, the
+investigation, the plan, its links to nonconformances and its status. An action's own person may
+also mark it done. A supervisor approves the plan with a sign-off (core.signoffs), the password
+entered again; a supervisor who is not the owner closes the CAPA, and a supervisor reopens it with
+a reason. Supervisors keep the laboratory's risk levels and root-cause methods.
+
+The plan. Actions are added while the CAPA is Open, Investigating or Implementing; each waits for
+approval ("planned") until a supervisor approves the plan, which opens them. Adding, changing or
+removing an action of an approved plan marks the plan changed: a changed action waits for approval
+again, a removed one is kept with the reason, and the next approval lists both. Each approval is a
+new revision (PlanApproval), signed with what the plan holds at that moment.
+"""
+
+import hashlib
+import json
+
+from django.core.exceptions import PermissionDenied, ValidationError
+from django.db import IntegrityError, transaction
+from django.http import Http404
+from django.utils import timezone
+
+from accounts.acting import acting_change
+from accounts.roles import require_staff
+from core import signoffs
+from core.audit import record_event, snapshot
+from core.models import SignOffMeaning
+from core.modules import lock_enabled
+from desk.permissions import is_supervisor
+
+from . import capa_selectors
+from . import services as nc_services
+from .models import (
+    CAPA_PREFIX,
+    PLAN_EDITABLE_STATUSES,
+    Capa,
+    CapaAction,
+    CapaActionKind,
+    CapaActionState,
+    CapaDecision,
+    CapaEffectiveness,
+    CapaLink,
+    CapaOrigin,
+    CapaSettings,
+    CapaStatus,
+    Nonconformance,
+    NonconformanceCapaDecision,
+    PlanApproval,
+    Status,
+)
+
+MODULE = "nonconformance"
+SIGNED_RECORD = "nonconformance.capa"
+STALE = "This CAPA changed after you opened it. Reload it and review the latest details."
+CLOSED = "This CAPA is closed. A supervisor can reopen it."
+WORK = "The owner or a supervisor works this CAPA."
+OPENER = "A supervisor opens a CAPA."
+FROM_NC = "The owner of this nonconformance or a supervisor opens a CAPA from it."
+APPROVER = "A supervisor approves a CAPA's plan."
+CLOSER = "A supervisor closes a CAPA."
+SETTINGS_KEEPER = "Supervisors keep the CAPA lists."
+PASSWORD_CHANGED = (
+    "Your password changed while this page was open. Enter your password again to sign."
+)
+PLAN_WAITING = "The plan is waiting for approval. Return it for changes first."
+PLAN_FROZEN = "Move it back to Implementing to change the plan."
+TEXT_LIMIT = 4000
+LIST_LIMIT = 30  # entries in each of the laboratory's lists
+ENTRY_LIMIT = 80  # characters in an entry
+
+
+# ------------------------------------------------------------------------------ who
+
+
+def can_work(user, capa):
+    """The owner or a supervisor works a CAPA."""
+    return bool(capa.owner_id and user.pk == capa.owner_id) or is_supervisor(user)
+
+
+def can_finish_action(user, capa, action):
+    return action.owner_id == user.pk or can_work(user, capa)
+
+
+def can_open_from(user, nc):
+    """Who opens a CAPA from a nonconformance: its owner or a supervisor."""
+    return nc_services.can_work(user, nc)
+
+
+def plan_refusal(capa):
+    """Why the plan cannot change in the CAPA's status, or ""."""
+    if capa.status == CapaStatus.CLOSED:
+        return CLOSED
+    if capa.status == CapaStatus.PLAN_APPROVAL:
+        return PLAN_WAITING
+    if capa.status not in PLAN_EDITABLE_STATUSES:
+        return PLAN_FROZEN
+    return ""
+
+
+def submit_refusal(capa, live_actions):
+    """Why the plan cannot be sent for approval now, or "". `live_actions` is the number of its
+    actions that are not removed, from the same reading as `capa`."""
+    if capa.status == CapaStatus.CLOSED:
+        return CLOSED
+    if capa.status == CapaStatus.PLAN_APPROVAL:
+        return "The plan is already waiting for approval."
+    if capa.status not in PLAN_EDITABLE_STATUSES:
+        return PLAN_FROZEN
+    if not capa.root_cause:
+        return "Record the root cause, or for a preventive action the potential cause, first."
+    if not live_actions:
+        return "Add at least one action to the plan first."
+    if capa.approved_revision and not capa.plan_changed:
+        return f"The plan has not changed since revision {capa.approved_revision} was approved."
+    return ""
+
+
+def approve_refusal(user, capa, live_actions):
+    """Why `user` may not approve the plan now, or "". `live_actions` is the number of its
+    actions that are not removed, from the same reading as `capa`: the conditions of sending it
+    for approval hold again (its investigation can still change while it waits)."""
+    if capa.status != CapaStatus.PLAN_APPROVAL:
+        return "Only a plan sent for approval is approved."
+    if not is_supervisor(user):
+        return APPROVER
+    if not capa.root_cause:
+        return "Its root cause is no longer recorded: return the plan to record it."
+    if not live_actions:
+        return "Its plan has no actions: return it to add them."
+    return ""
+
+
+def effectiveness_refusal(capa, unfinished):
+    """Why the CAPA cannot move to Effectiveness check now, or "". `unfinished` is the number of
+    its actions planned or open."""
+    if capa.status != CapaStatus.IMPLEMENTING:
+        return "Only a CAPA in Implementing moves to Effectiveness check."
+    if capa.plan_changed:
+        return "The plan has changes that are not approved yet."
+    if unfinished:
+        return "Finish its open actions first, or remove them from the plan."
+    return ""
+
+
+def close_refusal(user, capa, unfinished):
+    """Why `user` may not close `capa` now, or "" when they may. `unfinished` is the number of its
+    actions planned or open, from the same reading as `capa`."""
+    if capa.status == CapaStatus.CLOSED:
+        return CLOSED
+    if not is_supervisor(user):
+        return CLOSER
+    if capa.owner_id is None:
+        return "Choose its owner first."
+    if user.pk == capa.owner_id:
+        return "You own this CAPA, so another supervisor closes it."
+    if capa.status != CapaStatus.EFFECTIVENESS_CHECK:
+        return "Move it to Effectiveness check first."
+    if unfinished or capa.plan_changed:
+        return "Its plan has actions that are not finished or not approved."
+    if capa.effectiveness != CapaEffectiveness.EFFECTIVE:
+        return "Record an effectiveness check that found it effective first."
+    return ""
+
+
+def reopen_refusal(user, capa):
+    if capa.status != CapaStatus.CLOSED:
+        return "This CAPA is not closed."
+    if not is_supervisor(user):
+        return "A supervisor reopens a CAPA."
+    return ""
+
+
+# Status moves made with the Change status form; the plan's approval, the effectiveness check's
+# result and closing have their own changes.
+STATUS_MOVES = {
+    CapaStatus.OPEN: (CapaStatus.INVESTIGATING,),
+    CapaStatus.INVESTIGATING: (CapaStatus.OPEN,),
+    CapaStatus.IMPLEMENTING: (CapaStatus.EFFECTIVENESS_CHECK,),
+    CapaStatus.EFFECTIVENESS_CHECK: (CapaStatus.IMPLEMENTING,),
+}
+
+
+def status_choices(capa):
+    return STATUS_MOVES.get(capa.status, ())
+
+
+# ------------------------------------------------------------------------------ helpers
+
+_text = nc_services._text
+_reason = nc_services._reason
+_staff_account = nc_services._staff_account
+_current_actor = nc_services._current_actor
+
+
+def _choice(value, choices, field, message):
+    if value not in choices.values:
+        raise ValidationError({field: message})
+    return value
+
+
+def _recheck(actor, allowed, message):
+    actor = _current_actor(actor)
+    if not allowed(actor):
+        raise PermissionDenied(message)
+    return actor
+
+
+def _lock(actor, capa, expected_revision):
+    """(CAPA, actor): the CAPA locked for a change and the acting account read after the lock,
+    once the module, the account and the revision are checked."""
+    require_staff(actor)
+    lock_enabled(MODULE)
+    locked = Capa.objects.select_for_update().filter(pk=getattr(capa, "pk", capa)).first()
+    if locked is None:
+        raise Http404("No such CAPA.")
+    actor = _current_actor(actor)
+    if expected_revision is None or locked.revision != expected_revision:
+        raise ValidationError(STALE)
+    return locked, actor
+
+
+def _work(actor, capa, expected_revision):
+    """(CAPA, actor) for the owner's or a supervisor's change to an open CAPA."""
+    locked, actor = _lock(actor, capa, expected_revision)
+    if locked.status == CapaStatus.CLOSED:
+        raise ValidationError(CLOSED)
+    if not can_work(actor, locked):
+        raise PermissionDenied(WORK)
+    return locked, actor
+
+
+def _save(record):
+    record.revision += 1
+    record.save()
+
+
+def _audit(actor, action, obj, before, reason=""):
+    record_event(
+        actor=actor, action=action, obj=obj, before=before, after=snapshot(obj), reason=reason
+    )
+
+
+def _count(capa, *states):
+    return CapaAction.objects.filter(capa=capa, state__in=states).count()
+
+
+def unfinished_count(capa):
+    return _count(capa, CapaActionState.PLANNED, CapaActionState.OPEN)
+
+
+def live_count(capa):
+    return _count(capa, CapaActionState.PLANNED, CapaActionState.OPEN, CapaActionState.DONE)
+
+
+# ------------------------------------------------------------------------------ the CAPA
+
+
+def _details(title, problem, origin):
+    return {
+        "title": _text(title, "title", "A title", 160),
+        "problem": _text(problem, "problem", "The problem statement"),
+        "origin": _choice(origin, CapaOrigin, "origin", "Choose what it was opened for."),
+    }
+
+
+def _create(actor, *, owner, **details):
+    capa = Capa.objects.create(**details, owner=owner, raised_by=actor)
+    capa.number = f"{CAPA_PREFIX}{capa.pk:06d}"
+    capa.save(update_fields=["number"])
+    record_event(actor=actor, action="capa.raised", obj=capa, after=snapshot(capa))
+    return capa
+
+
+def _owner(actor, owner):
+    """The owner a supervisor chose, as it stands now (an active staff account), and the acting
+    account read again after that lock."""
+    if not is_supervisor(actor):
+        raise PermissionDenied("A supervisor chooses the owner.")
+    owner = _staff_account(owner, "owner", "the owner")
+    actor = _recheck(actor, is_supervisor, "A supervisor chooses the owner.")
+    return owner, actor
+
+
+@acting_change
+def raise_capa(*, actor, title, problem, origin, owner=None):
+    """Open a CAPA on its own (a supervisor): for a trend, a complaint, a problem that has not
+    happened yet, or nonconformances linked afterwards."""
+    require_staff(actor)
+    lock_enabled(MODULE)
+    actor = _current_actor(actor)
+    if not is_supervisor(actor):
+        raise PermissionDenied(OPENER)
+    details = _details(title, problem, origin)
+    if owner is not None:
+        owner, actor = _owner(actor, owner)
+    return _create(actor, owner=owner, **details)
+
+
+def _decision_row(nc, lock=True):
+    rows = NonconformanceCapaDecision.objects.filter(nonconformance=nc)
+    if lock:
+        rows = rows.select_for_update()
+    return rows.first()
+
+
+def _decision_payload(row):
+    if row is None or not row.decision:
+        return {"capa_decision": ""}
+    return {"capa_decision": row.decision}
+
+
+def _set_needed(actor, nc):
+    """A nonconformance linked to a CAPA while it is open records that a CAPA is needed (in place
+    of "no CAPA needed" or no decision). Returns True when that changed its decision."""
+    row = _decision_row(nc)
+    if row is not None and row.decision == CapaDecision.NEEDED:
+        return False
+    before = _decision_payload(row)
+    if row is None:
+        row = NonconformanceCapaDecision(nonconformance=nc)
+    row.decision, row.note = CapaDecision.NEEDED, ""
+    row.decided_by, row.decided_at = actor, timezone.now()
+    row.save()
+    record_event(
+        actor=actor,
+        action="nonconformance.capa_decision_recorded",
+        obj=nc,
+        before=before,
+        after={"capa_decision": row.decision},
+    )
+    return True
+
+
+def _link(actor, capa, nc):
+    if CapaLink.objects.filter(capa=capa, nonconformance=nc, removed_at__isnull=True).exists():
+        raise ValidationError({"number": "This nonconformance is already linked to this CAPA."})
+    link = CapaLink(capa=capa, nonconformance=nc, added_by=actor)
+    try:
+        with transaction.atomic():
+            link.save()
+    except IntegrityError as error:
+        raise ValidationError(
+            {"number": "This nonconformance is already linked to this CAPA."}
+        ) from error
+    payload = {"capa_link_id": link.pk, "nonconformance_id": nc.pk, "capa_id": capa.pk}
+    record_event(actor=actor, action="capa.nonconformance_linked", obj=capa, after=payload)
+    record_event(actor=actor, action="nonconformance.capa_linked", obj=nc, after=payload)
+    if nc.status != Status.CLOSED:
+        _set_needed(actor, nc)
+    nc_services._save(nc)
+    return link
+
+
+@acting_change
+def open_from_nonconformance(*, actor, nc, expected_revision, title, problem, owner=None):
+    """Open a CAPA from an open nonconformance (its owner or a supervisor), linked to it; the
+    nonconformance records that a CAPA is needed. Only a supervisor chooses the owner here."""
+    nc, actor = nc_services._lock(actor, nc, expected_revision)
+    if nc.status == Status.CLOSED:
+        raise ValidationError(nc_services.CLOSED)
+    if not can_open_from(actor, nc):
+        raise PermissionDenied(FROM_NC)
+    details = _details(title, problem, CapaOrigin.NONCONFORMANCE)
+    if owner is not None:
+        owner, actor = _owner(actor, owner)
+    actor = _recheck(actor, lambda current: can_open_from(current, nc), FROM_NC)
+    capa = _create(actor, owner=owner, **details)
+    _link(actor, capa, nc)
+    return capa
+
+
+@acting_change
+def update_details(*, actor, capa, expected_revision, title, problem, origin, reason):
+    capa, actor = _work(actor, capa, expected_revision)
+    details = _details(title, problem, origin)
+    reason = _reason(reason)
+    before = snapshot(capa)
+    for name, value in details.items():
+        setattr(capa, name, value)
+    if snapshot(capa) == before:
+        raise ValidationError("Change at least one detail before saving.")
+    _save(capa)
+    _audit(actor, "capa.updated", capa, before, reason)
+    return capa
+
+
+@acting_change
+def set_owner(*, actor, capa, expected_revision, owner, reason=""):
+    """Choose or change the owner (a supervisor)."""
+    capa, actor = _lock(actor, capa, expected_revision)
+    if capa.status == CapaStatus.CLOSED:
+        raise ValidationError(CLOSED)
+    owner, actor = _owner(actor, owner)
+    if owner.pk == capa.owner_id:
+        raise ValidationError({"owner": "This person already owns it."})
+    before = {"owner": capa.owner_id}
+    capa.owner = owner
+    _save(capa)
+    record_event(
+        actor=actor,
+        action="capa.owner_changed",
+        obj=capa,
+        before=before,
+        after={"owner": owner.pk},
+        reason=_reason(reason, required=False),
+    )
+    return capa
+
+
+def _listed(value, current, entries, field, label):
+    """A value chosen from one of the laboratory's lists: one of its entries now, or the value the
+    CAPA already holds (kept as written when the list changed since)."""
+    value = (value or "").strip()
+    if value and value != current and value not in entries:
+        raise ValidationError(
+            {field: f"Choose a {label} from the laboratory's list as it stands now."}
+        )
+    return value
+
+
+@acting_change
+def record_investigation(
+    *,
+    actor,
+    capa,
+    expected_revision,
+    extent,
+    risk_level,
+    risk_reasoning,
+    root_cause,
+    root_cause_method,
+):
+    """The extent (what else may be affected and what was checked), the risk on the laboratory's
+    own scale with the reasoning, and the root cause with the method used to find it."""
+    capa, actor = _work(actor, capa, expected_revision)
+    lists = current_settings(lock=True)
+    before = snapshot(capa)
+    capa.extent = _text(extent, "extent", "The extent", required=False)
+    capa.risk_level = _listed(
+        risk_level, capa.risk_level, lists.risk_levels, "risk_level", "risk level"
+    )
+    capa.risk_reasoning = _text(risk_reasoning, "risk_reasoning", "The reasoning", required=False)
+    capa.root_cause = _text(root_cause, "root_cause", "The root cause", required=False)
+    capa.root_cause_method = _listed(
+        root_cause_method,
+        capa.root_cause_method,
+        lists.root_cause_methods,
+        "root_cause_method",
+        "method",
+    )
+    if snapshot(capa) == before:
+        raise ValidationError("Change at least one detail before saving.")
+    _save(capa)
+    _audit(actor, "capa.investigation_recorded", capa, before)
+    return capa
+
+
+@acting_change
+def change_status(*, actor, capa, expected_revision, status, reason=""):
+    """Move a CAPA between Open and Investigating, or between Implementing and Effectiveness check.
+    Sending the plan for approval, approving it, returning it, closing and reopening have their
+    own changes. Leaving Effectiveness check clears its check, which the history keeps."""
+    capa, actor = _work(actor, capa, expected_revision)
+    if status not in status_choices(capa):
+        raise ValidationError({"status": "This CAPA cannot move to that status from its own."})
+    if status == CapaStatus.EFFECTIVENESS_CHECK:
+        refusal = effectiveness_refusal(capa, unfinished_count(capa))
+        if refusal:
+            raise ValidationError({"status": refusal})
+    before = snapshot(capa)
+    if capa.status == CapaStatus.EFFECTIVENESS_CHECK:
+        _clear_effectiveness(capa)
+    capa.status = status
+    _save(capa)
+    _audit(actor, "capa.status_changed", capa, before, _reason(reason, required=False))
+    return capa
+
+
+def _clear_effectiveness(capa):
+    capa.effectiveness, capa.effectiveness_note = "", ""
+    capa.effectiveness_checked_by, capa.effectiveness_checked_at = None, None
+
+
+@acting_change
+def record_effectiveness(*, actor, capa, expected_revision, result, note):
+    """The effectiveness check, in Effectiveness check: effective or not effective, with what was
+    checked. Not effective keeps the CAPA open: move it back to Implementing and change the
+    plan."""
+    capa, actor = _work(actor, capa, expected_revision)
+    if capa.status != CapaStatus.EFFECTIVENESS_CHECK:
+        raise ValidationError("Move it to Effectiveness check before recording the check.")
+    result = _choice(result, CapaEffectiveness, "result", "Choose the result of the check.")
+    note = _text(note, "note", "What was checked")
+    before = snapshot(capa)
+    capa.effectiveness, capa.effectiveness_note = result, note
+    capa.effectiveness_checked_by, capa.effectiveness_checked_at = actor, timezone.now()
+    _save(capa)
+    _audit(actor, "capa.effectiveness_recorded", capa, before)
+    return capa
+
+
+@acting_change
+def close(*, actor, capa, expected_revision, note):
+    """Close the CAPA: a supervisor who is not its owner, in Effectiveness check with every action
+    done or removed, an approved plan and a check that found it effective."""
+    capa, actor = _lock(actor, capa, expected_revision)
+    if not is_supervisor(actor):
+        raise PermissionDenied(CLOSER)
+    if refusal := close_refusal(actor, capa, unfinished_count(capa)):
+        raise ValidationError(refusal)
+    before = snapshot(capa)
+    capa.status = CapaStatus.CLOSED
+    capa.closed_at, capa.closed_by = timezone.now(), actor
+    capa.closure_note = _text(note, "note", "A closing note")
+    _save(capa)
+    _audit(actor, "capa.closed", capa, before)
+    return capa
+
+
+@acting_change
+def reopen(*, actor, capa, expected_revision, reason):
+    """Reopen a closed CAPA with a reason (a supervisor). It returns to Implementing, or to
+    Investigating when its plan was never approved; its closing and effectiveness check are
+    cleared from the record and kept in its history."""
+    capa, actor = _lock(actor, capa, expected_revision)
+    if not is_supervisor(actor):
+        raise PermissionDenied("A supervisor reopens a CAPA.")
+    if refusal := reopen_refusal(actor, capa):
+        raise ValidationError(refusal)
+    reason = _reason(reason)
+    before = snapshot(capa)
+    capa.status = CapaStatus.IMPLEMENTING if capa.approved_revision else CapaStatus.INVESTIGATING
+    capa.closed_at, capa.closed_by, capa.closure_note = None, None, ""
+    _clear_effectiveness(capa)
+    _save(capa)
+    _audit(actor, "capa.reopened", capa, before, reason)
+    return capa
+
+
+# ------------------------------------------------------------------------------ the plan
+
+
+def _plan(actor, capa, expected_revision):
+    """(CAPA, actor) for a change to the plan: the owner or a supervisor, in a status in which the
+    plan changes."""
+    capa, actor = _work(actor, capa, expected_revision)
+    if refusal := plan_refusal(capa):
+        raise ValidationError(refusal)
+    return capa, actor
+
+
+def _action_values(kind, description, owner, due_on, done_when, *, check_date=True):
+    errors = {}
+    if kind not in CapaActionKind.values:
+        errors["kind"] = "Choose what kind of action it is."
+    for field, value, label, limit in (
+        ("description", description, "The action", 2000),
+        ("done_when", done_when, "What will show it is done", 1000),
+    ):
+        try:
+            _text(value, field, label, limit)
+        except ValidationError as error:
+            errors.update(error.message_dict)
+    if due_on is None:
+        errors["due_on"] = "Enter a due date."
+    elif check_date and due_on < timezone.localdate():
+        errors["due_on"] = "Choose today or a later date."
+    if owner is None:
+        errors["owner"] = "Choose who does it."
+    if errors:
+        raise ValidationError(errors)
+    return {
+        "kind": kind,
+        "description": description.strip(),
+        "done_when": done_when.strip(),
+        "due_on": due_on,
+        "owner": _staff_account(owner, "owner", "the person who does it"),
+    }
+
+
+def _locked_action(capa, action):
+    locked = (
+        CapaAction.objects.select_for_update()
+        .filter(pk=getattr(action, "pk", action), capa=capa)
+        .first()
+    )
+    if locked is None:
+        raise Http404("No such action.")
+    return locked
+
+
+def _plan_changed(capa):
+    """A change to the plan, recorded by the action's own event: the plan waits for a new
+    approval, and the CAPA's revision advances."""
+    capa.plan_changed = True
+    _save(capa)
+
+
+def _action_event(actor, action, name, before=None, reason=""):
+    record_event(
+        actor=actor,
+        action=name,
+        obj=action,
+        before=before,
+        after=snapshot(action),
+        reason=reason,
+    )
+
+
+@acting_change
+def add_action(*, actor, capa, expected_revision, kind, description, owner, due_on, done_when):
+    """Add an action to the plan. It waits for the plan's approval before it opens."""
+    capa, actor = _plan(actor, capa, expected_revision)
+    values = _action_values(kind, description, owner, due_on, done_when)
+    actor = _recheck(actor, lambda current: can_work(current, capa), WORK)
+    action = CapaAction.objects.create(capa=capa, created_by=actor, **values)
+    _action_event(actor, action, "capa_action.added")
+    _plan_changed(capa)
+    return action
+
+
+@acting_change
+def update_action(
+    *, actor, capa, expected_revision, action, kind, description, owner, due_on, done_when, reason
+):
+    """Change an action that is waiting for approval or open. A change to an approved action
+    needs a reason, and the action waits for the plan's next approval before it is worked on
+    again. A due date already past may stay as it is; a new one is today or later."""
+    capa, actor = _plan(actor, capa, expected_revision)
+    action = _locked_action(capa, action)
+    if action.state not in (CapaActionState.PLANNED, CapaActionState.OPEN):
+        raise ValidationError("Only an action waiting for approval or open changes.")
+    values = _action_values(
+        kind, description, owner, due_on, done_when, check_date=due_on != action.due_on
+    )
+    approved = action.approved_in is not None
+    reason = _reason(reason, required=approved)
+    actor = _recheck(actor, lambda current: can_work(current, capa), WORK)
+    before = snapshot(action)
+    for name, value in values.items():
+        setattr(action, name, value)
+    if snapshot(action) == before:
+        raise ValidationError("Change at least one detail before saving.")
+    action.state, action.approved_in = CapaActionState.PLANNED, None
+    action.save()
+    _action_event(actor, action, "capa_action.updated", before, reason)
+    _plan_changed(capa)
+    return action
+
+
+@acting_change
+def remove_action(*, actor, capa, expected_revision, action, reason):
+    """Take an action that is waiting for approval or open out of the plan, with a reason. It is
+    kept, marked removed; removing an approved action is a change the next approval lists."""
+    capa, actor = _plan(actor, capa, expected_revision)
+    action = _locked_action(capa, action)
+    if action.state not in (CapaActionState.PLANNED, CapaActionState.OPEN):
+        raise ValidationError("Only an action waiting for approval or open is removed.")
+    reason = _reason(reason)
+    actor = _recheck(actor, lambda current: can_work(current, capa), WORK)
+    before = snapshot(action)
+    action.state = CapaActionState.REMOVED
+    action.removed_by, action.removed_at, action.removal_reason = actor, timezone.now(), reason
+    action.removed_after = capa.approved_revision
+    action.save()
+    _action_event(actor, action, "capa_action.removed", before, reason)
+    _plan_changed(capa)
+    return action
+
+
+@acting_change
+def finish_action(*, actor, capa, expected_revision, action, note):
+    """Mark an open action done, with what was done: its own person, the CAPA's owner or a
+    supervisor, while the CAPA is Implementing or its changed plan waits for approval."""
+    capa, actor = _lock(actor, capa, expected_revision)
+    if capa.status == CapaStatus.CLOSED:
+        raise ValidationError(CLOSED)
+    action = _locked_action(capa, action)
+    actor = _current_actor(actor)
+    if not can_finish_action(actor, capa, action):
+        raise PermissionDenied("Its own person, the CAPA's owner or a supervisor marks it done.")
+    if action.state != CapaActionState.OPEN:
+        raise ValidationError("Only an open action is marked done.")
+    before = snapshot(action)
+    action.state = CapaActionState.DONE
+    action.finished_by, action.finished_at = actor, timezone.now()
+    action.finish_note = _text(note, "note", "What was done", 2000)
+    action.save()
+    _action_event(actor, action, "capa_action.done", before)
+    _save(capa)
+    return action
+
+
+@acting_change
+def submit_plan(*, actor, capa, expected_revision, note=""):
+    """Send the plan for approval (the owner or a supervisor): it then waits, unchanged, for a
+    supervisor to approve it or return it."""
+    capa, actor = _work(actor, capa, expected_revision)
+    if refusal := submit_refusal(capa, live_count(capa)):
+        raise ValidationError(refusal)
+    before = snapshot(capa)
+    capa.status = CapaStatus.PLAN_APPROVAL
+    _save(capa)
+    _audit(actor, "capa.plan_submitted", capa, before, _reason(note, required=False))
+    return capa
+
+
+@acting_change
+def return_plan(*, actor, capa, expected_revision, reason):
+    """Return a plan sent for approval, with a reason (the owner or a supervisor). The CAPA goes
+    back to Implementing when an earlier revision is approved, otherwise to Investigating."""
+    capa, actor = _work(actor, capa, expected_revision)
+    if capa.status != CapaStatus.PLAN_APPROVAL:
+        raise ValidationError("The plan is not waiting for approval.")
+    reason = _reason(reason)
+    before = snapshot(capa)
+    capa.status = CapaStatus.IMPLEMENTING if capa.approved_revision else CapaStatus.INVESTIGATING
+    _save(capa)
+    _audit(actor, "capa.plan_returned", capa, before, reason)
+    return capa
+
+
+def _person(account):
+    return {"id": account.pk, "name": signoffs.name_of(account)}
+
+
+def signed_facts(capa, actions, revision):
+    """What an approver signs: the CAPA and its plan as the page showed them, as revision
+    `revision`. `actions` are its actions that are not removed, with those removed since the last
+    approval listed apart."""
+    plan, removed = [], []
+    for action in actions:
+        if action.state == CapaActionState.REMOVED:
+            # As the last approved revision signed it: a change made before the removal was
+            # never approved.
+            wording = getattr(action, "signed_description", action.description)
+            removed.append({"id": action.pk, "description": wording})
+            continue
+        plan.append(
+            {
+                "id": action.pk,
+                "kind": action.kind,
+                "description": action.description,
+                "person": _person(action.owner),
+                "due_on": action.due_on.isoformat(),
+                "done_when": action.done_when,
+                "state": action.state,
+            }
+        )
+    return {
+        "capa": {
+            "id": capa.pk,
+            "number": capa.number,
+            "title": capa.title,
+            "problem": capa.problem,
+            "origin": capa.origin,
+            "extent": capa.extent,
+            "risk_level": capa.risk_level,
+            "risk_reasoning": capa.risk_reasoning,
+            "root_cause": capa.root_cause,
+            "root_cause_method": capa.root_cause_method,
+        },
+        "plan_revision": revision,
+        "actions": plan,
+        "removed_since_last_approval": removed,
+    }
+
+
+def last_signed_actions(capa):
+    """The actions the last approved revision signed, by id, as it signed them (none before the
+    first approval)."""
+    approval = PlanApproval.objects.filter(capa=capa).order_by("-number").first()
+    sign_off = (
+        signoffs.SignOff.objects.filter(pk=approval.sign_off_id).first() if approval else None
+    )
+    if approval is None or not capa_selectors.approval_holds(approval, sign_off, capa):
+        return {}
+    return {item.get("id"): item for item in signoffs.signed(sign_off)["record"].get("actions", [])}
+
+
+def plan_actions(capa):
+    """The actions an approval signs: every action not removed, and the actions the last approved
+    revision held that have been removed since (none before the first approval), each of those
+    with `signed_description`, its wording in that revision."""
+    actions = list(capa.actions.select_related("owner").order_by("due_on", "pk"))
+    removed = any(action.state == CapaActionState.REMOVED for action in actions)
+    signed = last_signed_actions(capa) if removed else {}
+    shown = []
+    for action in actions:
+        if action.state != CapaActionState.REMOVED:
+            shown.append(action)
+        elif action.pk in signed:
+            action.signed_description = signed[action.pk].get("description", "")
+            shown.append(action)
+    return shown
+
+
+def facts_digest(facts, signer):
+    """A checksum of what an approval would sign, so the page that showed it can be compared with
+    what the service would sign: the facts and the signer's id and name (a person's name can
+    change without the CAPA)."""
+    shown = {"facts": facts, "signer": {"id": signer.pk, "name": signoffs.name_of(signer)}}
+    content = json.dumps(shown, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+    return hashlib.sha256(content.encode()).hexdigest()
+
+
+SIGNED_CHANGED = (
+    "What you would sign changed after this page was opened, such as the name of an action's "
+    "person or your own. Read it again before you sign."
+)
+
+
+@acting_change
+def approve_plan(
+    *, actor, capa, expected_revision, password_hash=None, shown_digest=None, request_ref=""
+):
+    """Approve the plan sent for approval, signed by `actor`, a supervisor: a new revision whose
+    sign-off (meaning Approved) holds the CAPA's investigation and every action of the plan. Its
+    actions waiting for approval open; the CAPA moves to Implementing. The caller checked the
+    password entered at signing; `password_hash` is the stored hash that check accepted, and the
+    account as held must still have it. `shown_digest` is facts_digest of the facts the page
+    showed: the approval is refused when what it would sign differs."""
+    capa, signer = _lock(actor, capa, expected_revision)
+    if not is_supervisor(signer):
+        raise PermissionDenied(APPROVER)
+    if password_hash is not None and signer.password != password_hash:
+        raise ValidationError({"confirm_password": PASSWORD_CHANGED})
+    if refusal := approve_refusal(signer, capa, live_count(capa)):
+        raise ValidationError(refusal)
+    revision = capa.approved_revision + 1
+    # Every change to an action locks the CAPA first, so the plan read here is the one signed.
+    actions = plan_actions(capa)
+    facts = signed_facts(capa, actions, revision)
+    if shown_digest is not None and facts_digest(facts, signer) != shown_digest:
+        raise ValidationError(SIGNED_CHANGED)
+    sign_off = signoffs.sign(
+        signer=signer,
+        meaning=SignOffMeaning.APPROVED,
+        record_type=SIGNED_RECORD,
+        record_id=capa.pk,
+        facts=facts,
+        request_ref=request_ref,
+    )
+    PlanApproval.objects.create(capa=capa, number=revision, sign_off_id=sign_off.pk)
+    planned = [action for action in actions if action.state == CapaActionState.PLANNED]
+    before = snapshot(capa)
+    capa.approved_revision, capa.plan_changed = revision, False
+    capa.status = CapaStatus.IMPLEMENTING
+    _save(capa)
+    record_event(
+        actor=signer,
+        action="capa.plan_approved",
+        obj=capa,
+        before={key: before[key] for key in ("status", "approved_revision", "plan_changed")},
+        after={
+            "status": capa.status,
+            "approved_revision": revision,
+            "plan_changed": False,
+            "actions_opened": [action.pk for action in planned],
+            "sign_off": sign_off.pk,
+            "meaning": sign_off.meaning,
+            "signer_roles": sign_off.signer_roles,
+            "signed_at": sign_off.signed_at.isoformat(),
+            "checksum": sign_off.checksum,
+        },
+    )
+    for action in planned:
+        before = snapshot(action)
+        action.state, action.approved_in = CapaActionState.OPEN, revision
+        action.save(update_fields=["state", "approved_in"])
+        _action_event(signer, action, "capa_action.opened", before)
+    return capa
+
+
+# ------------------------------------------------------------------------------ nonconformances
+
+
+def _locked_nc(pk):
+    locked = Nonconformance.objects.select_for_update().filter(pk=pk).first()
+    if locked is None:
+        raise Http404("No such nonconformance.")
+    return locked
+
+
+def _refuse_other_open(actor, nc, linking):
+    """Linking a CAPA to an open nonconformance, or removing that link, changes its CAPA
+    decision: also its owner's or a supervisor's work, read on the locked record. A closed one's
+    decision does not change, so whoever works the CAPA links it or removes the link."""
+    if nc.status == Status.CLOSED or nc_services.can_work(actor, nc):
+        return
+    if linking:
+        raise ValidationError(
+            {"number": f"{nc.number} is open: its owner or a supervisor links it to a CAPA."}
+        )
+    raise ValidationError(f"{nc.number} is open: its owner or a supervisor removes its CAPAs.")
+
+
+@acting_change
+def link_nonconformance(*, actor, capa, expected_revision, nc):
+    """Link a nonconformance to an open CAPA (its owner or a supervisor), from the CAPA's page.
+    The nonconformance may be closed (a trend links earlier records); an open one records that a
+    CAPA is needed, so it also takes its owner or a supervisor. Both records' histories record it
+    and both advance their revision."""
+    capa, actor = _work(actor, capa, expected_revision)
+    nc = _locked_nc(getattr(nc, "pk", nc))
+    actor = _recheck(actor, lambda current: can_work(current, capa), WORK)
+    _refuse_other_open(actor, nc, linking=True)
+    link = _link(actor, capa, nc)
+    _save(capa)
+    return link
+
+
+@acting_change
+def link_from_nonconformance(*, actor, nc, expected_revision, capa):
+    """From an open nonconformance's page (its owner or a supervisor): link it to a CAPA that is
+    not closed; it records that a CAPA is needed. The CAPA is locked first, as every change that
+    touches both does."""
+    require_staff(actor)
+    lock_enabled(MODULE)
+    capa = Capa.objects.select_for_update().filter(pk=getattr(capa, "pk", capa)).first()
+    nc, actor = nc_services._lock(actor, nc, expected_revision)
+    if nc.status == Status.CLOSED:
+        raise ValidationError(nc_services.CLOSED)
+    if not nc_services.can_work(actor, nc):
+        raise PermissionDenied(nc_services.WORK)
+    if capa is None:
+        raise ValidationError({"number": "No CAPA with that number."})
+    if capa.status == CapaStatus.CLOSED:
+        raise ValidationError({"number": f"{capa.number} is closed: a supervisor can reopen it."})
+    link = _link(actor, capa, nc)
+    _save(capa)
+    return link
+
+
+@acting_change
+def unlink_nonconformance(
+    *, actor, capa, expected_revision, link, reason, expected_nc_revision=None
+):
+    """Remove a nonconformance from an open CAPA, with a reason (its owner or a supervisor; for an
+    open nonconformance also its owner or a supervisor). The row stays with who removed it and
+    why. An open nonconformance left with no CAPA loses its "CAPA needed" decision and records it
+    again before it closes. `expected_nc_revision` is the nonconformance's revision the page
+    showed."""
+    capa, actor = _work(actor, capa, expected_revision)
+    row = (
+        CapaLink.objects.select_for_update()
+        .filter(pk=getattr(link, "pk", link), capa=capa, removed_at__isnull=True)
+        .first()
+    )
+    if row is None:
+        raise Http404("No such linked nonconformance.")
+    nc = _locked_nc(row.nonconformance_id)
+    # What removing it does depends on the nonconformance (open or closed): a page that showed it
+    # at another revision is refused.
+    if expected_nc_revision is not None and nc.revision != expected_nc_revision:
+        raise ValidationError(
+            f"{nc.number} changed after you opened this page. Reload it and review the latest "
+            "details."
+        )
+    actor = _recheck(actor, lambda current: can_work(current, capa), WORK)
+    _refuse_other_open(actor, nc, linking=False)
+    reason = _reason(reason)
+    row.removed_by, row.removed_at, row.removal_reason = actor, timezone.now(), reason
+    row.save(update_fields=["removed_by", "removed_at", "removal_reason"])
+    payload = {"capa_link_id": row.pk, "nonconformance_id": nc.pk, "capa_id": capa.pk}
+    record_event(
+        actor=actor, action="capa.nonconformance_unlinked", obj=capa, before=payload, reason=reason
+    )
+    record_event(
+        actor=actor, action="nonconformance.capa_unlinked", obj=nc, before=payload, reason=reason
+    )
+    if nc.status != Status.CLOSED:
+        decision = _decision_row(nc)
+        others = CapaLink.objects.filter(nonconformance=nc, removed_at__isnull=True).exists()
+        if decision is not None and decision.decision == CapaDecision.NEEDED and not others:
+            before = _decision_payload(decision)
+            decision.decision, decision.note = "", ""
+            decision.decided_by, decision.decided_at = None, None
+            decision.save()
+            record_event(
+                actor=actor,
+                action="nonconformance.capa_decision_cleared",
+                obj=nc,
+                before=before,
+                after={"capa_decision": ""},
+            )
+    nc_services._save(nc)
+    _save(capa)
+    return row
+
+
+@acting_change
+def record_no_capa(*, actor, nc, expected_revision, note):
+    """An open nonconformance records that no CAPA is needed, with the reason (its owner or a
+    supervisor). Refused while a CAPA is linked to it: remove it from that CAPA first."""
+    nc, actor = nc_services._work(actor, nc, expected_revision)
+    note = _text(note, "note", "The reason no CAPA is needed", 2000)
+    linked = (
+        CapaLink.objects.filter(nonconformance=nc, removed_at__isnull=True)
+        .select_related("capa")
+        .first()
+    )
+    if linked is not None:
+        raise ValidationError(
+            f"It is linked to {linked.capa.number}: remove it from that CAPA first."
+        )
+    row = _decision_row(nc)
+    before = _decision_payload(row)
+    if row is not None and row.decision == CapaDecision.NOT_NEEDED and row.note == note:
+        raise ValidationError("Change at least one detail before saving.")
+    if row is None:
+        row = NonconformanceCapaDecision(nonconformance=nc)
+    row.decision, row.note = CapaDecision.NOT_NEEDED, note
+    row.decided_by, row.decided_at = actor, timezone.now()
+    row.save()
+    nc_services._save(nc)
+    record_event(
+        actor=actor,
+        action="nonconformance.capa_decision_recorded",
+        obj=nc,
+        before=before,
+        after={"capa_decision": row.decision},
+        reason=note,
+    )
+    return row
+
+
+# ------------------------------------------------------------------------------ the lists
+
+
+def current_settings(lock=False):
+    """The laboratory's CAPA lists as they stand (an unsaved empty row at revision 1 when never
+    saved, the revision the first save expects, as a record's revisions start at 1). With
+    `lock`, held until the transaction ends, so a change to the lists waits for the change that
+    checked a value against them."""
+    rows = CapaSettings.objects.filter(pk=1)
+    if lock:
+        rows = rows.select_for_update(no_key=True)
+    return rows.first() or CapaSettings(pk=1, revision=1)
+
+
+def _entries(lines, field, label):
+    entries, seen = [], set()
+    for raw in (lines or "").splitlines():
+        entry = " ".join(raw.split())
+        if not entry:
+            continue
+        if len(entry) > ENTRY_LIMIT:
+            raise ValidationError({field: f"Keep each {label} to {ENTRY_LIMIT} characters."})
+        if entry.casefold() in seen:
+            raise ValidationError({field: f"Each {label} is listed once: {entry}."})
+        seen.add(entry.casefold())
+        entries.append(entry)
+    if len(entries) > LIST_LIMIT:
+        raise ValidationError({field: f"List at most {LIST_LIMIT} entries."})
+    return entries
+
+
+@acting_change
+def save_settings(*, actor, expected_revision, risk_levels, root_cause_methods):
+    """Save the laboratory's risk levels (lowest first) and root-cause methods, one per line (a
+    supervisor). A CAPA keeps the level and method it recorded, whatever the lists say later."""
+    require_staff(actor)
+    lock_enabled(MODULE)
+    try:
+        with transaction.atomic():
+            CapaSettings.objects.get_or_create(pk=1, defaults={"revision": 1})
+    except IntegrityError:  # created meanwhile by a concurrent first save
+        pass
+    row = CapaSettings.objects.select_for_update().get(pk=1)
+    actor = _current_actor(actor)
+    if not is_supervisor(actor):
+        raise PermissionDenied(SETTINGS_KEEPER)
+    if expected_revision is None or row.revision != expected_revision:
+        raise ValidationError(
+            "The CAPA lists changed after you opened this page. Reload it and review them."
+        )
+    levels = _entries(risk_levels, "risk_levels", "risk level")
+    methods = _entries(root_cause_methods, "root_cause_methods", "method")
+    before = {"risk_levels": row.risk_levels, "root_cause_methods": row.root_cause_methods}
+    if before == {"risk_levels": levels, "root_cause_methods": methods}:
+        raise ValidationError("Change at least one entry before saving.")
+    row.risk_levels, row.root_cause_methods = levels, methods
+    row.updated_by, row.updated_at = actor, timezone.now()
+    row.revision += 1
+    row.save()
+    record_event(
+        actor=actor,
+        action="capa.settings_changed",
+        obj=row,
+        before=before,
+        after={"risk_levels": levels, "root_cause_methods": methods},
+    )
+    return row

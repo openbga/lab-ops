@@ -1,0 +1,119 @@
+{
+  "id": "nonconformance-capa-investigation",
+  "routes": [
+    "nonconformance:capa-investigation"
+  ],
+  "title": "Record CAPA investigation",
+  "purpose": "Record what else may be affected, the risk on the laboratory's own scale with the reasoning, and the root cause with the method used to find it.",
+  "summary": "Record what else may be affected, the risk on the laboratory's own scale with its reasoning, and the root cause with the method used to find it. The CAPA's owner or a supervisor does this.",
+  "tasks": [
+    {
+      "title": "Record the investigation",
+      "steps": [
+        "On the CAPA select [[Record investigation]].",
+        "Describe the [[Extent]]: which other results, sites, clients or periods may be affected and what you checked.",
+        "Choose the [[Risk]] and explain it in [[Reasoning for the risk]].",
+        "Write the [[Root cause]], choose the [[Method]] and select [[Save investigation]]."
+      ]
+    },
+    {
+      "title": "Update it as you learn more",
+      "steps": [
+        "Open [[Record investigation]] again, change what you learned and select [[Save investigation]]. The history shows the risk and method before and after."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "The plan cannot be sent for approval until the root cause is recorded. For a preventive action, record the potential cause.",
+    "Risk and Method offer the laboratory's own lists. If a list is empty, a supervisor adds its entries under CAPA lists.",
+    "A level or method taken off a list stays on this CAPA as recorded and is still offered here for it.",
+    "Each approved plan revision keeps the investigation as it was signed. Changing it here needs no new approval.",
+    "Refer to orders, samples or tickets by number. Do not enter patient names or identifiers."
+  ],
+  "sections": [
+    {
+      "title": "Access",
+      "paragraphs": [
+        "Opens from Record investigation under Investigation on the CAPA, as a dialog or a full page. Only the owner or a supervisor (the admin role included) may open it; anyone else is refused. It is offered in every status but Closed, also while the plan waits for approval; on a closed CAPA, opening it returns to the CAPA with This CAPA is closed. A supervisor can reopen it. While the optional nonconformance module is off it answers Not found."
+      ]
+    },
+    {
+      "title": "Fields and actions",
+      "paragraphs": [
+        "The form starts with what is recorded and the note Refer to an order, sample or ticket number. Do not enter patient names or identifiers. While the laboratory's risk levels or root-cause methods are not listed, it also says: The laboratory's risk levels or root-cause methods are not listed yet: a supervisor adds them under CAPA lists. Every field is optional; leading and trailing spaces are removed from text."
+      ],
+      "items": [
+        {
+          "label": "CAPA",
+          "description": "Above the fields the form names the CAPA it changes: CAPA, its number and its title."
+        },
+        {
+          "label": "Extent",
+          "description": "Up to 4,000 characters. Which other results, sites, clients or periods may be affected, and what was checked to find out."
+        },
+        {
+          "label": "Risk",
+          "description": "Not recorded, or a level from the laboratory's risk levels (CAPA lists), lowest first. The value the CAPA holds is offered too when the list no longer has it. The levels mean what the laboratory's procedures say; the application compares nothing against them."
+        },
+        {
+          "label": "Reasoning for the risk",
+          "description": "Up to 4,000 characters. How likely it is to happen again and how much it would matter."
+        },
+        {
+          "label": "Root cause",
+          "description": "Up to 4,000 characters. Why it happened, or for a preventive action why it could happen. Required before the plan is sent for approval."
+        },
+        {
+          "label": "Method",
+          "description": "Not recorded, or a method from the laboratory's root-cause methods (CAPA lists). The value the CAPA holds is offered too when the list no longer has it."
+        },
+        {
+          "label": "Save investigation",
+          "description": "Saves every field and confirms Investigation saved. The history records Investigation recorded with the risk and method before and after when they changed; the text is not repeated there."
+        },
+        {
+          "label": "Cancel",
+          "description": "Returns to the CAPA without changing anything."
+        }
+      ]
+    },
+    {
+      "title": "Rules",
+      "items": [
+        {
+          "label": "Change at least one detail before saving.",
+          "description": "Every field is as it was."
+        },
+        {
+          "label": "The laboratory's lists",
+          "description": "A risk level or method must be on the laboratory's list as it stands when you save, or be the value the CAPA already holds; anything else is refused. A CAPA keeps the level and method it recorded when the lists change."
+        },
+        {
+          "label": "Approved revisions",
+          "description": "An approved revision of the plan keeps the investigation as it was signed. Saving here changes the CAPA, not what was signed, and needs no new approval. While the plan waits for approval, a supervisor signs it as saved here; clearing the root cause then stops the approval until the plan is returned and the root cause recorded again."
+        },
+        {
+          "label": "Stale form",
+          "description": "This CAPA changed after you opened it. Reload it and review the latest details. Your input is kept on the form."
+        },
+        {
+          "label": "Signed out by a time limit",
+          "description": "When a time limit signs you out, what you typed here is kept for 24 hours, for you in that browser only, and comes back on this page when you sign in again there (a form open in a dialog opens again on its own page). It keeps the version of the CAPA you typed against: if the CAPA changed since, the page says This record changed after you typed it, and saving is refused with your typing on the form. Copy what you need, then select Discard on the notice, or after a refused save go back to the CAPA, to see it as it stands. It comes back even where the form is no longer offered, for example after the CAPA was closed."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "nonconformance/urls.py",
+    "nonconformance/capa_views.py",
+    "nonconformance/capa_forms.py",
+    "nonconformance/capa_services.py",
+    "nonconformance/models.py",
+    "nonconformance/templates/nonconformance/capa_form.html",
+    "nonconformance/templates/nonconformance/capa_detail.html",
+    "nonconformance/tests/test_capa_pages.py",
+    "nonconformance/tests/test_capa_services.py",
+    "accounts/kept.py",
+    "templates/includes/kept_notice.html"
+  ]
+}

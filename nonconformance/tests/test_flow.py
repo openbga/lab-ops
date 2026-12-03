@@ -10,7 +10,7 @@ from django.utils import timezone
 
 from core.models import AuditEvent
 from desk.models import EntryKind
-from nonconformance import services
+from nonconformance import capa_services, services
 from nonconformance.models import ActionStatus, Nonconformance, Status
 
 
@@ -104,6 +104,13 @@ def test_a_record_from_complaint_to_closing(module_on, agent, lead, lead2, compl
         result="effective",
         note="No late results in the next two weeks.",
     )
+    capa_services.record_no_capa(
+        actor=agent,
+        nc=nc,
+        expected_revision=nc.revision,
+        note="No CAPA needed: synthetic example.",
+    )
+    nc = fresh(nc)
     with pytest.raises(PermissionDenied):  # the agent owns it and is no supervisor
         services.close(actor=agent, nc=nc, expected_revision=nc.revision, note="Done")
     stale = nc.revision

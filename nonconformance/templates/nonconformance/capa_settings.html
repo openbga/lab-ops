@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% load ui desk %}
+{% comment %}
+CAPA lists (nonconformance.capa_views.capa_settings): the laboratory's own risk levels, lowest
+first, and root-cause methods, offered on a CAPA's investigation form. Every staff role reads them
+here; supervisors change them. The product ships neither list. A CAPA keeps the level and method
+it recorded, whatever the lists say later. Context: page_title, form (capa_forms.SettingsForm),
+kept, lists (models.CapaSettings, unsaved and empty until first saved), can_keep (the reader is a
+supervisor), submit_label, cancel_url, crumbs.
+{% endcomment %}
+{% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
+{% block content %}
+{% if lists.updated_at %}<p class="vr-muted small">Last changed <time datetime="{{ lists.updated_at|date:'c' }}">{{ lists.updated_at|date:"Y-m-d H:i" }}</time> by {{ lists.updated_by|person }}. Each change is kept in the change history.</p>{% endif %}
+{% if can_keep %}
+{% form_page form=form cancel_url=cancel_url submit_label=submit_label kept=kept %}
+  <p class="vr-form-note">Your procedures say what each risk level means and how each method is used. A CAPA keeps the level and method it recorded when these lists change.</p>
+  <fieldset class="vr-form-section">
+    {{ form.risk_levels.as_field_group }}
+    {{ form.root_cause_methods.as_field_group }}
+  </fieldset>
+  {% for field in form.hidden_fields %}{{ field }}{% endfor %}
+{% endform_page %}
+{% else %}
+{% panel title="Risk levels" heading_id="levels-heading" class="mb-3" %}
+  {% if lists.risk_levels %}<ol class="mb-0">{% for level in lists.risk_levels %}<li>{{ level }}</li>{% endfor %}</ol>{% else %}<p class="vr-form-note mb-0">None listed yet. A supervisor lists the laboratory's risk levels.</p>{% endif %}
+{% endpanel %}
+{% panel title="Root-cause methods" heading_id="methods-heading" class="mb-3" %}
+  {% if lists.root_cause_methods %}<ul class="mb-0">{% for method in lists.root_cause_methods %}<li>{{ method }}</li>{% endfor %}</ul>{% else %}<p class="vr-form-note mb-0">None listed yet. A supervisor lists the methods the laboratory uses.</p>{% endif %}
+{% endpanel %}
+<p class="vr-muted small">Supervisors keep these lists.</p>
+{% endif %}
+{% endblock %}

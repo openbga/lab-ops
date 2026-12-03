@@ -58,7 +58,7 @@ ships, move it to Built in the same change.
 | Notifications | Email notices of replies, status changes and assignments that carry no ticket content; staff can turn off their own; email notices to the account holder, which cannot be turned off, when a superuser marks their password as compromised or removes their authenticator app or recovery codes, or when an authenticator app is added, new recovery codes are issued or the app is removed on their own two-factor pages, naming what changed, when and the laboratory's security contact, with no code, address or ticket content |
 | Safeguards | Roles and explicit capabilities for patient information, for access and audit review and for emergency access, checked on the server; attributed, append-only change history; masked person-level keys and audited reveals; an access record each time a staff or client portal account opens a ticket, its audit history, its form details or its complaint forms, downloads a file, is shown a patient-marked answer or a person-level key, or is shown its entries on a client organization's timeline, with who, when, in which capacity, which record and the request identifier and never what was shown, append-only and kept apart from the change history, which supervisors read on the ticket's Who opened it page, and change events that keep the request identifier; an Audit review workspace where holders of the review capability filter the change history, the access records and every account's sign-in history by person, ticket, client organization, action, dates and activity outside a business calendar's hours and export them, without values, reasons or what was shown, and count by person over a period each account's sign-ins, failed or refused sign-ins, tickets opened, files downloaded, patient information shown, changes and how many fell outside business hours, each count opening the rows it counted, each page shown and each export recorded, append-only, and a signed review record of each period reviewed, with what was examined, the findings and follow-up, the reviewer's password entered again at signing and a checksum of what was signed, never changed and corrected by notes, with the next review due at the interval the laboratory sets; an access report of every account with who gave each role and capability, the list of accounts unused for a period the laboratory sets, and a signed access review of each grant, kept or to be removed; an optional last day on a capability given directly and on portal access, after which the grant gives nothing at every check; emergency access for staff the laboratory names, who after giving a reason reveal the patient information on one ticket, or open one restricted ticket outside their team to read it without changing it, for 60 minutes, with a banner, email notices to supervisors and reviewers, access records that name the use and a review of each use by someone else; a record of what an account held each time the application deactivates it, with who deactivated it, when and, from the Deactivate page, the reason, which the database refuses to change; authenticator sign-in with recovery codes, which an administrator can require of every staff account, chosen roles, holders of the patient-information capability, admin console accounts or portal accounts, an account the rule covers setting one up at its next sign-in before anything else; passwords of at least 15 characters, or 8 where a second factor is required, refused when common or expected (a common password or a name of the laboratory, the application or the account with only digits, symbols, spaces or letter case changed, a repeat or a run), with no composition rules and no periodic change, and each password form stating the rule for its account; a superuser marks a password someone else may know as compromised, with a reason, which ends the account's sessions, stops the password signing in on its own and holds a sign-in that also gave a second factor or an emailed code to choosing a new password, any new password lifting the mark and the marked one refused; limits on failed sign-ins, counted in the database so that every server process counts the same attempts; file inspection and checksums; HTTPS, a content security policy and logs that carry no ticket content; sign-out after a period without activity and after a longest session, set by an administrator for staff and for portal accounts, with a warning and Stay signed in; what a person was typing in a ticket's reply, note or logged contact, a new ticket logged by staff (with its category, organization and ticket form), a portal reply, a new portal ticket or a nonconformance form kept for 24 hours when a limit signs them out, and given back in that form when they sign in again in the same browser, a form typed in the form dialog on its own page; a nonconformance form keeps the revision it was typed against, so its save is refused, with the typing kept, when the record changed since; deactivation and a new password end sessions at once; a page where each person sees where they are signed in, with the browser and address each session reported, and signs out the others; each account's sign-ins, sign-outs and failed or refused sign-in attempts kept in the database, append-only, with a Sign-in history page where each person reads their own; an email notice to the person when their password is marked as compromised or an authenticator app or recovery codes are added, replaced or removed, and audit events for the changes they make on their own two-factor pages; a superuser ends a person's sessions from the account administration, with a reason; the password, and the second factor where the account has one, asked for again before a change to an account, a role, the session limits, the second-factor rule or the confirmation before revealing, unless given in the last 5 minutes, and, where an administrator turns it on, before the first reveal of patient information in each session; signed-in pages marked not to be stored by the browser; an account page that refuses a save when the account changed after the page was opened, and password changes that save only the password; a Security settings page that lists what protects sign-in, sessions and patient information and who sets it; the laboratory's security and privacy contacts on its profile; and a [safeguards reference](safeguards.md) of what the application does for each safeguard this page cites |
 | Platform | Page help on every page, announcements, laboratory certificates and a retention statement, What's new, and a synthetic demonstration; each person's list layouts, page sizes, sidebar state and What's new visits are saved for their account and read for each page, so a change in one tab or on one workstation shows on the next page in the others, and the limit of 300 saved preferences holds when two are added at the same moment |
-| Quality records | An optional nonconformance and corrective action module, switched on by an administrator: records with source, severity, area and owner, five statuses, containment, root cause, the decision on reported results and the client notice, actions with a person and a due date, an effectiveness check, closing by a supervisor who is not the owner and reopening with a reason; opened from a complaint or linked to tickets; lists of open, mine and overdue work and monthly counts by source and area. An optional controlled documents module, also switched on by an administrator: procedures, policies, forms and external documents under the laboratory's own numbers, each version uploaded as a file with a change summary, sent for approval and approved with a signed sign-off by holders of the grant for its type, then given an effective date that retires the version before it; withdrawal and retirement with a reason, nothing deleted; every staff role reads the current list and downloads the version in effect, and the laboratory director named on the profile is shown beside approvals. Files on a nonconformance: added with a description by its owner or a supervisor while it is open, inspected and given a checksum, never changed or deleted, withdrawn by a supervisor with a reason, downloaded by every staff role (a withdrawn file by supervisors only), each download recorded and listed for supervisors on the record. Linked records on a nonconformance: the orders, samples, reports, lots and other records a nonconformance concerns or that were reviewed for it, linked as typed references to records in the laboratory's systems, shared with the tickets that carry them, each marked involved, reviewed and not affected, reviewed and affected, or corrected or replacement, added by its owner or a supervisor while it is open and removed with a reason; never a patient, participant or donor, which the application and the database refuse; the text on what was reviewed now says how the results were reviewed and the conclusion, and text written before stays as written. Links between nonconformances, as related or as a recurrence of an earlier one, listed and recorded on both records. The list's search finds a record by a linked record's identifier. Not built: files on other kinds of record, which come with the items that build those records; a preview of files in the page; checking that a linked record exists in the other system; and the downloads of a quality record's files in the Audit review workspace, which lists the access records of tickets. Separate CAPA records, signed closing, document review periods and read acknowledgement are planned under Next |
+| Quality records | An optional nonconformance and corrective action module, switched on by an administrator: records with source, severity, area and owner, five statuses, containment, root cause, the decision on reported results and the client notice, actions with a person and a due date, an effectiveness check, closing by a supervisor who is not the owner and reopening with a reason; opened from a complaint or linked to tickets; lists of open, mine and overdue work and monthly counts by source and area. An optional controlled documents module, also switched on by an administrator: procedures, policies, forms and external documents under the laboratory's own numbers, each version uploaded as a file with a change summary, sent for approval and approved with a signed sign-off by holders of the grant for its type, then given an effective date that retires the version before it; withdrawal and retirement with a reason, nothing deleted; every staff role reads the current list and downloads the version in effect, and the laboratory director named on the profile is shown beside approvals. Files on a nonconformance: added with a description by its owner or a supervisor while it is open, inspected and given a checksum, never changed or deleted, withdrawn by a supervisor with a reason, downloaded by every staff role (a withdrawn file by supervisors only), each download recorded and listed for supervisors on the record. Linked records on a nonconformance: the orders, samples, reports, lots and other records a nonconformance concerns or that were reviewed for it, linked as typed references to records in the laboratory's systems, shared with the tickets that carry them, each marked involved, reviewed and not affected, reviewed and affected, or corrected or replacement, added by its owner or a supervisor while it is open and removed with a reason; never a patient, participant or donor, which the application and the database refuse; the text on what was reviewed now says how the results were reviewed and the conclusion, and text written before stays as written. Links between nonconformances, as related or as a recurrence of an earlier one, listed and recorded on both records. The list's search finds a record by a linked record's identifier. CAPA records (`CAPA-000123`) in the nonconformance module: opened by a supervisor for a nonconformance, a complaint, a trend, a problem that has not happened yet or another reason, or started from an open nonconformance by its owner or a supervisor; linked to the nonconformances they answer, closed ones included, or to none; a CAPA for a complaint is linked to the nonconformance opened from that complaint, not to the ticket; the extent, the risk on the laboratory's own scale with the reasoning, and the root cause with the method used, from risk levels and methods that supervisors keep and the product does not ship; a plan of corrections, corrective actions and preventive actions, each with a person, a due date and what will show it is done, approved by a supervisor with a signed sign-off (meaning Approved, the password entered again) before its actions open, every change to an approved plan approved again and every approved revision kept with what it signed; Open, Investigating, Plan approval, Implementing, Effectiveness check and Closed; actions marked done with what was done, an effectiveness check, closing by a supervisor who is not the owner and reopening with a reason; lists of open, mine and overdue CAPAs and actions. A nonconformance records, before it closes, whether a CAPA is needed, with the CAPA linked or the reason none is. Not built: files on other kinds of record, which come with the items that build those records; a preview of files in the page; checking that a linked record exists in the other system; the downloads of a quality record's files in the Audit review workspace, which lists the access records of tickets; a CAPA opened from an audit finding, which comes with internal audits; refusing a supervisor who approves the plan of a CAPA they own, which comes with signatures at the level of OpenBGA QM LIMS ([open decision](#open-decisions) 11); a preset risk scale ([open decision](#open-decisions) 4); and recalls, field corrections, reports to authorities and requests for corrective action sent to suppliers, which stay in the laboratory's or manufacturer's own quality system. The verification of CAPA actions, extensions, a planned effectiveness check, signed closing, document review periods and read acknowledgement are planned under Next |
 | Scheduled jobs | One management command, run by a scheduler every few minutes, that sends email notices from a durable outbox with retries, tells the people responsible, as they stand when it decides, when a service clock passes its due time and, when an administrator sets a period, closes resolved tickets; an administrators' page shows the jobs' last runs and notices that need attention. The jobs act as an account of their own, named with a random suffix nobody can know in advance, so a person's account registered at the same moment under its old name, in any letter case, neither delays its first use nor ends up differing from it only in case. The public demonstration has no scheduler and keeps email off |
 | Release checks | On every pull request and weekly: static analysis of the application code and its workflows, an audit of the locked and vendored dependencies for known vulnerabilities, a scan of the history for committed secrets and a scan of the container image; a software bill of materials of the image for each run and each published release; the security policy says what is checked and what is not. Penetration testing, a bug bounty and scanning of anyone's deployment are left out |
 
@@ -71,9 +71,10 @@ acknowledgement; signatures and record history brought to the level OpenBGA QM L
 inbound API through which the other OpenBGA products open and follow quality records and read
 supply orders and pickups.
 
-Each of the five is split into parts that are useful on their own. CAPA starts with files and linked
-records, because a plan's evidence, a verification and an audit finding all need them. Audits follow
-the CAPA record, so that a finding can open or join one. Read acknowledgement follows review periods,
+Each of the five is split into parts that are useful on their own. CAPA started with files and linked
+records, because a plan's evidence, a verification and an audit finding all need them, and then the
+CAPA record with its approved plan. Audits follow the CAPA record, so that a finding can open or join
+one. Read acknowledgement follows review periods,
 because a new version's record of whether it must be read again decides who is asked. Signatures and
 record history come fourth: they change every signature and history built before them, CAPA closings,
 audit reports and acknowledgements included, so building them after those means one pass over all of
@@ -84,7 +85,7 @@ records, and before the competency records that do.
 The privacy records, staff access by team, encryption inside the application and tamper-evident
 audit records complete the safeguards. They keep their order among themselves and now follow the
 quality work: none of them needs it, and it needs none of them. The incident record reuses the
-corrective actions that are built, and links a CAPA once CAPAs exist; the audit seal needs the
+corrective actions and the CAPAs that are built; the audit seal needs the
 scheduled job, which is built, and also covers the fuller history and the sign-offs the fourth item
 writes. Email comes after the outbox it depends on, and
 reminders and due lists gather the dates that every module above sets.
@@ -101,42 +102,6 @@ webhooks, single sign-on and the fuller supply and pickup work matter once a lab
 desk every day, so they come last.
 
 ## Next
-
-### Full CAPA, part 2: CAPA records with an approved plan
-
-- **Delivers:** a corrective and preventive action record (`CAPA-000123`) in the nonconformance
-  module, opened from one or more nonconformances, from a complaint, from a trend, from an audit
-  finding once audits exist, or on its own as a preventive action for a problem that has not
-  happened yet; a nonconformance records, before it closes, whether a CAPA is needed, with the
-  CAPA's number or the reason none is. The CAPA holds the problem statement; the extent, meaning
-  which other results, sites, clients or periods may be affected and what was checked; the risk on
-  the laboratory's own scale, with the reasoning; the root cause and the method used to find it,
-  from a list the laboratory keeps; and an action plan, each action marked as a correction, a
-  corrective action or a preventive action, with an owner, a due date and what will show it is done.
-  A supervisor approves the plan with a sign-off (meaning Approved, the password entered again)
-  before its actions open. Adding, removing or changing an action in an approved plan needs a new
-  approval, and every approved revision is kept. Statuses are Open, Investigating, Plan approval,
-  Implementing, Effectiveness check and Closed. A nonconformance keeps its own actions and statuses
-  as today, for its correction and the work that needs no CAPA, and can close once its CAPA decision
-  is recorded, the CAPA following on as its own record ([open decision](#open-decisions) 10). Until
-  part 3, a CAPA closes as a nonconformance does today, by a supervisor who is not its owner. Lists
-  show open, mine and overdue CAPAs and actions.
-- **Basis:** FDA, Quality Systems Approach to Pharmaceutical CGMP Regulations (2006) §III.D and
-  §IV.D.4-5 (correction, corrective action and preventive action as three concepts; the root cause
-  investigated and action taken within a defined timeframe; preventive action evaluated and
-  recorded); ICH Q10 §3.2.2 (a structured investigation to the root cause, with effort and
-  documentation in proportion to risk, in line with ICH Q9(R1)); 21 CFR §211.22(a) and §211.192 (the
-  quality control unit reviews investigations); ISO/IEC 17025:2017 §8.5 and §8.7.1, ISO 15189:2022
-  §8.5.2 and §8.7.1, and TNI 2016 Volume 1 Module 2 §4.11 and §4.12 (causes determined, similar
-  nonconformities looked for, actions in proportion to risk, actions on risks or preventive action);
-  21 CFR §820.10(a), which since 2026-02-02 brings in ISO 13485:2016, whose clauses 8.5.2 and 8.5.3
-  cover corrective and preventive action for device manufacturers. No source read asks for a plan to
-  be approved before work starts. The approval is this product's choice.
-- **Depends on:** nothing unbuilt.
-- **Leaves out:** risk scales, root-cause templates and diagrams shipped by the product; recalls,
-  field corrections and reports to authorities, which stay in the laboratory's or manufacturer's own
-  quality system; requests for corrective action sent to suppliers. Also a preset risk scale, until
-  [open decision](#open-decisions) 4 is decided.
 
 ### Full CAPA, part 3: verification, extensions and signed closing
 
@@ -157,7 +122,7 @@ desk every day, so they come last.
   Module 2 §4.11.4 and §4.14.4 (effectiveness reviewed; implementation verified and recorded). No
   source read asks for extensions to be approved or a closing to be signed. Both are this product's
   choice.
-- **Depends on:** full CAPA, part 2.
+- **Depends on:** nothing unbuilt.
 - **Leaves out:** reminders before a due date or a check, which join reminders and due lists.
 
 ### Full CAPA, part 4: trends and recurrence
@@ -210,7 +175,7 @@ desk every day, so they come last.
   reports (89 FR 7496, comment 55); FDA's CPG Sec. 130.300 (2007) still describes not reviewing
   other quality audit reports. Whether an inspector sees an audit report is the laboratory's
   decision.
-- **Depends on:** full CAPA, part 2.
+- **Depends on:** nothing unbuilt.
 - **Leaves out:** checklist libraries and scoring, audits of suppliers, and audits by clients.
 
 ### Internal audits, part 2: the audit programme
@@ -366,7 +331,7 @@ desk every day, so they come last.
   these tokens exceed, so each is scoped to one system, expires, and is revoked or replaced by the
   administrator); the Internet-Draft draft-ietf-httpapi-idempotency-key-header-09, not yet a
   standard (one key for one request body; a key reused with another body refused).
-- **Depends on:** full CAPA, part 2. Nothing in the other products: the API works with no system
+- **Depends on:** nothing unbuilt. Nothing in the other products: the API works with no system
   connected, and Lab Ops calls no other product in this part. The caller it is designed for is
   OpenBGA QM LIMS, which is expected to open a nonconformance from an out-of-specification
   investigation or an impact assessment with a token the laboratory's Lab Ops administrator issues,
@@ -476,8 +441,8 @@ desk every day, so they come last.
   discovered, the records and systems involved as links, containment and mitigation with dates, and
   the outcome; an assessment section with the four factors the rule lists, the conclusion, who
   reached it and when; the dates of notice to individuals, the Secretary of Health and Human
-  Services and the media where given; corrective actions through a linked nonconformance, or a CAPA
-  once CAPAs exist; a yearly list of incidents for the laboratory's own reporting. The product
+  Services and the media where given; corrective actions through a linked nonconformance or a CAPA;
+  a yearly list of incidents for the laboratory's own reporting. The product
   records the assessment and decides nothing. Part of the privacy records module.
 - **Basis:** 45 CFR §164.308(a)(6)(ii) (document security incidents and their outcomes, required);
   §164.402 (the risk assessment and its four factors); §164.404, §164.406, §164.408 and §164.410
@@ -714,7 +679,7 @@ desk every day, so they come last.
   scope, and its approver.
 - **Basis:** 21 CFR §58.81(a) and §211.100(b) (changes authorized; deviations recorded and
   justified); ISO 15189:2022 §5.5 c).
-- **Depends on:** controlled documents; full CAPA, part 2, whose actions can open a change record.
+- **Depends on:** controlled documents; CAPA records, whose actions can open a change record.
 - **Leaves out:** multi-stage routing and validation plans.
 
 ### Declarations of impartiality and confidentiality

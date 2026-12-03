@@ -25,6 +25,7 @@
     "It returns to Investigating. Its closing and effectiveness check stay in the history.",
     "The closing note and the effectiveness check are cleared from the record, so a new check is needed before it can close again.",
     "Its actions, investigation, impact, owner and linked tickets stay as they were.",
+    "Its CAPA decision is brought in line with the CAPAs linked to it now, which may have changed while it was closed.",
     "The reason is required and is kept with the change in the history."
   ],
   "sections": [
@@ -43,7 +44,7 @@
         },
         {
           "label": "Reopen nonconformance",
-          "description": "Sets the status to Investigating, clears when and by whom it was closed, the closing note and the effectiveness check, and confirms Nonconformance reopened. The history records Reopened with your reason."
+          "description": "Sets the status to Investigating, clears when and by whom it was closed, the closing note and the effectiveness check, and confirms Nonconformance reopened. The history records Reopened with your reason. Its CAPA decision is then brought in line with the CAPAs linked to it now: with a CAPA linked it becomes CAPA needed (the history records CAPA decision recorded); CAPA needed with no CAPA linked any more is cleared, to be recorded again before closing (CAPA decision cleared); otherwise it stays as it was."
         },
         {
           "label": "Cancel",
@@ -72,6 +73,7 @@
     "nonconformance/services.py",
     "nonconformance/templates/nonconformance/action_form.html",
     "accounts/kept.py",
-    "templates/includes/kept_notice.html"
+    "templates/includes/kept_notice.html",
+    "nonconformance/capa_services.py"
   ]
 }

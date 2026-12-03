@@ -12,7 +12,7 @@ link to another nonconformance being removed, with other and direction), record_
 being withdrawn), multipart (the
 Add files form), closing (the Close form: the record's decision on
 reported results, client notice, action counts and effectiveness check, from the reading whose
-revision the form posts), kept (what a session limit kept of the form, accounts.kept.prepare;
+revision the form posts; capa_decision, its recorded CAPA decision or None), kept (what a session limit kept of the form, accounts.kept.prepare;
 views._render_form). A form unavailable in the record's current state is not
 offered: opening it returns to the record with the reason (views._form_response), unless what a
 session limit kept of it was typed against an earlier revision: it is drawn with that typing and
@@ -37,6 +37,7 @@ revision, so its save is refused as changed since with the typing kept.
     {% fact label="Actions" %}{{ nc.done_action_count }} done, {{ nc.cancelled_action_count }} cancelled, {{ nc.open_action_count }} open{% endfact %}
     {% fact label="Effectiveness check" empty="Not recorded" %}{% if nc.effectiveness %}{{ nc.get_effectiveness_display }} · {{ nc.effectiveness_checked_by|person }}{% endif %}{% endfact %}
     {% if nc.effectiveness_note %}{% fact label="What was checked" wide=True value=nc.effectiveness_note|linebreaksbr %}{% endif %}
+    {% fact label="CAPA decision" empty="Not recorded" %}{% if capa_decision %}{{ capa_decision.get_decision_display }}{% endif %}{% endfact %}
   </dl>{% endif %}
   {% if record_file %}<dl class="vr-facts">
     {% fact label="File" %}<span class="vr-break-anywhere">{{ record_file.original_name }}</span>{% endfact %}

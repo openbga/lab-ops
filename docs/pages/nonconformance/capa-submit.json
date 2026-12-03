@@ -1,0 +1,116 @@
+{
+  "id": "nonconformance-capa-submit",
+  "routes": [
+    "nonconformance:capa-submit"
+  ],
+  "title": "Send CAPA plan for approval",
+  "purpose": "Send a CAPA's plan to a supervisor for approval once the root cause is recorded and the plan has an action.",
+  "summary": "Send a CAPA's plan to a supervisor for approval. The CAPA's owner or a supervisor does this once the root cause is recorded and the plan has an action.",
+  "tasks": [
+    {
+      "title": "Send the plan",
+      "steps": [
+        "On the CAPA select [[Send plan for approval]].",
+        "Add a [[Note (optional)]] for the approver if it helps, and select [[Send for approval]].",
+        "Tell a supervisor: the application sends no notice."
+      ]
+    },
+    {
+      "title": "Take the plan back",
+      "steps": [
+        "On the CAPA open [[More]], select [[Return plan for changes]] and give the reason."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "While the plan waits, no action can be added, changed or removed, and the status stays at Plan approval.",
+    "The details and the investigation can still change meanwhile. The approver signs them as they stand, and approval is refused if the root cause has been cleared.",
+    "Actions approved earlier stay open and can be marked done meanwhile.",
+    "A plan already approved is sent again only after a change to it."
+  ],
+  "sections": [
+    {
+      "title": "Access",
+      "paragraphs": [
+        "Opens from Send plan for approval at the top of the CAPA, as a dialog or a full page. Only the CAPA's owner or a supervisor (the admin role included) may open it; anyone else is refused. It is offered only when the plan can be sent; otherwise opening it returns to the CAPA with the reason (see Rules). While the optional nonconformance module is off it answers Not found."
+      ]
+    },
+    {
+      "title": "Fields and actions",
+      "items": [
+        {
+          "label": "CAPA",
+          "description": "Above the fields the form names the CAPA it changes: CAPA, its number and its title."
+        },
+        {
+          "label": "Form note",
+          "description": "The form says: A supervisor approves the plan with a signature, or returns it. Until then the plan does not change."
+        },
+        {
+          "label": "Note (optional)",
+          "description": "Up to 4,000 characters. Kept with the change in the history, as its reason."
+        },
+        {
+          "label": "Send for approval",
+          "description": "Moves the CAPA to Plan approval, returns to the CAPA and confirms Plan sent for approval. The history records Plan sent for approval with the status before and after. Supervisors then see Approve plan on the CAPA."
+        },
+        {
+          "label": "Cancel",
+          "description": "Returns to the CAPA without sending anything."
+        }
+      ]
+    },
+    {
+      "title": "Rules",
+      "paragraphs": [
+        "The plan is sent only while the CAPA is Open, Investigating or Implementing. The reasons it cannot be sent, checked in this order, also show on the CAPA under Plan."
+      ],
+      "items": [
+        {
+          "label": "This CAPA is closed. A supervisor can reopen it.",
+          "description": "The CAPA is closed."
+        },
+        {
+          "label": "The plan is already waiting for approval.",
+          "description": "It was sent already."
+        },
+        {
+          "label": "Move it back to Implementing to change the plan.",
+          "description": "The CAPA is in Effectiveness check."
+        },
+        {
+          "label": "Record the root cause, or for a preventive action the potential cause, first.",
+          "description": "No root cause is recorded under Investigation."
+        },
+        {
+          "label": "Add at least one action to the plan first.",
+          "description": "Every action is removed, or there is none."
+        },
+        {
+          "label": "The plan has not changed since revision 2 was approved.",
+          "description": "An approved plan is sent again only after an action was added, changed or removed."
+        },
+        {
+          "label": "Stale form",
+          "description": "This CAPA changed after you opened it. Reload it and review the latest details. Your note is kept on the form."
+        },
+        {
+          "label": "Signed out by a time limit",
+          "description": "When a time limit signs you out, what you typed here is kept for 24 hours, for you in that browser only, and comes back on this page when you sign in again there. It keeps the version of the CAPA you typed against: if the CAPA changed since, saving is refused with your typing on the form."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "nonconformance/urls.py",
+    "nonconformance/capa_views.py",
+    "nonconformance/capa_forms.py",
+    "nonconformance/capa_services.py",
+    "nonconformance/models.py",
+    "nonconformance/templates/nonconformance/capa_form.html",
+    "nonconformance/templates/nonconformance/capa_detail.html",
+    "nonconformance/tests/test_capa_pages.py",
+    "nonconformance/tests/test_capa_services.py",
+    "accounts/kept.py"
+  ]
+}

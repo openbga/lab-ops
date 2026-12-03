@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% load ui %}
+{% comment %}
+New CAPA (supervisors): a shared form dialog, a full page without script. The nonconformances it
+answers are linked on its page afterwards; a CAPA opened from a nonconformance's page is linked to
+it at once (capa_views.capa_from_nonconformance). Context: page_title, form
+(capa_forms.CapaCreateForm), submit_label, cancel_url, crumbs, kept (what a session limit kept of
+the form, accounts.kept.prepare).
+{% endcomment %}
+{% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
+{% block content %}
+{% form_page form=form cancel_url=cancel_url submit_label=submit_label kept=kept %}
+  {% notice tone="info" label="No patient data" %}Refer to an order, sample or ticket number. Do not enter patient names or identifiers.{% endnotice %}
+  <fieldset class="vr-form-section">
+    <legend>The problem</legend>
+    {{ form.title.as_field_group }}
+    {{ form.problem.as_field_group }}
+    {{ form.origin.as_field_group }}
+    {{ form.owner.as_field_group }}
+  </fieldset>
+  {% for field in form.hidden_fields %}{{ field }}{% endfor %}
+{% endform_page %}
+{% endblock %}

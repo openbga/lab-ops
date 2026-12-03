@@ -1,0 +1,125 @@
+{
+  "id": "nonconformance-capa-decision",
+  "routes": [
+    "nonconformance:capa-decision"
+  ],
+  "title": "Record CAPA decision",
+  "purpose": "Record whether a nonconformance needs a CAPA: no CAPA, with the reason, or a link to a CAPA that is not closed.",
+  "summary": "Record whether this nonconformance needs a CAPA: no CAPA, with the reason, or a link to an open CAPA. It must be recorded before the nonconformance can close. Its owner or a supervisor does this.",
+  "tasks": [
+    {
+      "title": "Record that no CAPA is needed",
+      "steps": [
+        "On the nonconformance select [[Record CAPA decision]] under CAPA.",
+        "Choose [[No CAPA is needed]], explain [[Why no CAPA is needed]] and select [[Record decision]]."
+      ]
+    },
+    {
+      "title": "Link a CAPA that already exists",
+      "steps": [
+        "Choose [[A CAPA is needed: link an open CAPA]], type the [[CAPA number]], such as CAPA-000012, and select [[Record decision]]."
+      ]
+    },
+    {
+      "title": "Start a new CAPA",
+      "steps": [
+        "Select [[Cancel]], then [[Start a CAPA]] on the nonconformance."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Closing the nonconformance is refused until its CAPA decision is recorded.",
+    "No CAPA is refused while a CAPA is linked. The link is removed on that CAPA's page, by its owner or a supervisor.",
+    "A closed CAPA cannot be linked. A supervisor can reopen it.",
+    "Linking changes both records: forms opened on either before are refused as stale.",
+    "Removing an open nonconformance's last CAPA link clears its CAPA needed decision."
+  ],
+  "sections": [
+    {
+      "title": "Access",
+      "paragraphs": [
+        "Opens from Record CAPA decision in the CAPA panel of the nonconformance, as a dialog or a full page. Only the nonconformance's owner or a supervisor (the admin role included) may open it; anyone else is refused (The owner or a supervisor works this nonconformance.). Who owns the CAPA does not matter. On a closed nonconformance it is not offered, and opening it returns to the nonconformance with This nonconformance is closed. A supervisor can reopen it. While the optional nonconformance module is off it answers Not found."
+      ]
+    },
+    {
+      "title": "Fields and actions",
+      "paragraphs": [
+        "The form names the nonconformance, for example Nonconformance NC-000123: and its title, then says: A nonconformance records whether a CAPA is needed before it closes. To open a new CAPA for it, use Start a CAPA on its page."
+      ],
+      "items": [
+        {
+          "label": "Decision",
+          "description": "Required: No CAPA is needed, or A CAPA is needed: link an open CAPA."
+        },
+        {
+          "label": "Why no CAPA is needed",
+          "description": "Up to 2,000 characters. Required when no CAPA is needed (Say why no CAPA is needed.), for example: a one-off error, corrected, with no sign of a wider cause. Shown in the CAPA panel and kept with the change in the history. Ignored when linking a CAPA."
+        },
+        {
+          "label": "CAPA number",
+          "description": "Up to 40 characters. Required when linking (Enter the CAPA's number.). The CAPA's number, with or without the CAPA- prefix and leading zeros, in capitals or not: CAPA-000012, capa-12 and 12 name the same CAPA. Ignored when no CAPA is needed."
+        },
+        {
+          "label": "Record decision",
+          "description": "Records the decision, returns to the nonconformance and confirms CAPA decision recorded. No CAPA is needed records No CAPA needed with your reason, you and the time, and the history records CAPA decision recorded with the decision before and after and the reason. Linking links the two records, which both list the link, and records CAPA needed; the nonconformance's history records Linked to a CAPA and CAPA decision recorded, and the CAPA's history Nonconformance linked."
+        },
+        {
+          "label": "Cancel",
+          "description": "Returns to the nonconformance without changing anything."
+        }
+      ]
+    },
+    {
+      "title": "Rules",
+      "items": [
+        {
+          "label": "It is linked to CAPA-000012: remove it from that CAPA first.",
+          "description": "No CAPA is needed while a CAPA is linked to this nonconformance. The CAPA's owner or a supervisor removes the link on the CAPA's page, with a reason."
+        },
+        {
+          "label": "Change at least one detail before saving.",
+          "description": "No CAPA needed is already recorded with the same reason."
+        },
+        {
+          "label": "No CAPA with that number.",
+          "description": "No CAPA has the number you typed."
+        },
+        {
+          "label": "CAPA-000012 is closed: a supervisor can reopen it.",
+          "description": "A closed CAPA is not linked from here."
+        },
+        {
+          "label": "This nonconformance is already linked to this CAPA.",
+          "description": "It is linked to that CAPA now."
+        },
+        {
+          "label": "Changing the decision",
+          "description": "Linking a CAPA replaces No CAPA needed. To go from CAPA needed to No CAPA needed, the nonconformance's CAPA links are removed first; removing the last one clears the decision."
+        },
+        {
+          "label": "Stale form",
+          "description": "This nonconformance changed after you opened it. Reload it and review the latest details. Your input is kept on the form. Linking advances the version of the CAPA too, so forms opened on it before are refused as stale."
+        },
+        {
+          "label": "Signed out by a time limit",
+          "description": "When a time limit signs you out, what you typed here is kept for 24 hours, for you in that browser only, and comes back on this page when you sign in again there (a form open in a dialog opens again on its own page). It keeps the version of the nonconformance you typed against: if the nonconformance changed since, the page says This record changed after you typed it, and saving is refused with your typing on the form. Copy what you need, then select Discard on the notice, or after a refused save go back to the nonconformance, to see it as it stands."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "nonconformance/urls.py",
+    "nonconformance/capa_views.py",
+    "nonconformance/capa_forms.py",
+    "nonconformance/capa_services.py",
+    "nonconformance/models.py",
+    "nonconformance/views.py",
+    "nonconformance/services.py",
+    "nonconformance/templates/nonconformance/action_form.html",
+    "nonconformance/templates/nonconformance/nonconformance_detail.html",
+    "nonconformance/tests/test_capa_pages.py",
+    "nonconformance/tests/test_capa_services.py",
+    "accounts/kept.py",
+    "templates/includes/kept_notice.html"
+  ]
+}
