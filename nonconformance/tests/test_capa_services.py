@@ -26,6 +26,7 @@ from nonconformance.models import (
     PlanApproval,
     Status,
 )
+from nonconformance.tests.conftest import plan_check_for  # noqa: E402
 
 pytestmark = pytest.mark.django_db
 
@@ -132,7 +133,13 @@ def add(c, *, actor=None, **extra):
     )
 
 
+def plan_check(c):
+    """Plan the check the plan needs before it is sent (once; later revisions keep theirs)."""
+    return plan_check_for(c.agent, c.capa)
+
+
 def submit(c, actor=None):
+    plan_check(c)
     return capa_services.submit_plan(actor=actor or c.agent, capa=cur(c), expected_revision=rev(c))
 
 
@@ -292,6 +299,7 @@ def _prep_action(c):
 def _prep_submit(c):
     investigate(c)
     c.action = add(c)
+    plan_check(c)
 
 
 def _prep_link(c):
@@ -1364,9 +1372,12 @@ def test_the_check_is_recorded_only_in_the_effectiveness_check(ctx, setup):
 def test_the_check_is_recorded(ctx):
     to_effectiveness(ctx)
     capa = check(ctx, "not_effective", "Errors continued.")
-    assert capa.effectiveness == "not_effective" and capa.effectiveness_note
-    assert capa.effectiveness_checked_by == ctx.agent
-    assert capa.effectiveness_checked_at is not None
+    assert capa.status == CapaStatus.IMPLEMENTING
+    assert capa.effectiveness == "" and capa.effectiveness_note == ""
+    recorded = capa.checks.get()
+    assert (recorded.number, recorded.result) == (1, "not_effective")
+    assert recorded.note == "Errors continued." and recorded.checked_by == ctx.agent
+    assert recorded.checked_at is not None
 
 
 @names("values, field", [({"result": "maybe"}, "result"), ({"note": " "}, "note")])
@@ -1437,7 +1448,7 @@ def test_a_check_that_is_missing_blocks_closing(ctx):
 def test_a_not_effective_check_blocks_closing(ctx):
     to_effectiveness(ctx)
     check(ctx, "not_effective", "Errors continued.")
-    with pytest.raises(ValidationError, match="effective"):
+    with pytest.raises(ValidationError, match="Effectiveness check"):
         close(ctx)
 
 

@@ -27,6 +27,25 @@ def apply_to(record, change, actor, **fields):
     return change(actor=actor, capa=record, expected_revision=record.revision, **fields)
 
 
+def check_day_today(record, actor):
+    """The demonstration's courier CAPA plans its check for a later day: plan it from today
+    (a change to an approved plan: a reason, a new approval) so that it can be recorded now."""
+    from django.utils import timezone
+
+    from nonconformance import capa_services as service
+
+    apply_to(
+        record,
+        service.plan_check,
+        actor,
+        check_plan=record.check_plan,
+        check_from=timezone.localdate(),
+        reason="The check can be done now.",
+    )
+    apply_to(record, service.submit_plan, actor)
+    apply_to(record, service.approve_plan, actor)
+
+
 def finish_open_actions(record, actor):
     from nonconformance import capa_services as service
 
@@ -135,6 +154,7 @@ def test_all_capa_page_states_and_form_surfaces(page, browser, view, supervisor,
         detail(approved, "Implementing")
         form("capa-action-done", approved.pk, open_action.pk)
         finish_open_actions(approved, supervisor)
+        check_day_today(approved, supervisor)
         apply_to(approved, service.change_status, supervisor, status="effectiveness_check")
         detail(approved, "Effectiveness check")
         form("capa-effectiveness", approved.pk)
@@ -193,6 +213,7 @@ def test_each_record_dialog_names_the_object_being_changed(page, supervisor):
     check_dialog("capa-action-done", (open_action.description,), approved.pk, open_action.pk)
     capa = (approved.number, approved.title)
     finish_open_actions(approved, supervisor)
+    check_day_today(approved, supervisor)
     apply_to(approved, service.change_status, supervisor, status="effectiveness_check")
     check_dialog("capa-effectiveness", capa, approved.pk)
     apply_to(

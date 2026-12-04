@@ -113,6 +113,23 @@ EVIDENCE = Since(
     }
 )
 
+# The check a CAPA's approved plan planned ("" and "" for a plan approved before checks were
+# planned) and the checks recorded before the one a closing signs, which closings signed from
+# 2026-12-04 on hold.
+PLANNED_CHECK = Since({"what": TEXT, "from": DAY_OR_BLANK})
+EARLIER_CHECKS = Since(
+    [
+        {
+            "number": NUMBER,
+            "plan_revision": NUMBER,
+            "result": NONBLANK,
+            "note": NONBLANK,
+            "by": PERSON,
+            "at": MOMENT,
+        }
+    ]
+)
+
 # What a closing writes (capa_services.closing_facts, services.closing_facts, with the note), by
 # the key naming the record: every value its pages show, each of its kind, and never null where
 # closing needs it (an owner, the check, the decision on results and on a CAPA, who did what). A
@@ -151,6 +168,8 @@ CLOSING_SHAPES = {
             }
         ],
         "effectiveness": CHECK,
+        "planned_check": PLANNED_CHECK,
+        "earlier_checks": EARLIER_CHECKS,
         "nonconformances": [{"id": NUMBER, "number": TEXT, "title": TEXT, "status": TEXT}],
         "closing": CLOSING,
     },
@@ -221,11 +240,13 @@ CLOSING_SHAPES = {
 def _complete(record, key):
     """What the shapes cannot say, as closing requires it (close_refusal, the services' rules):
     every action of a closed CAPA either removed, or marked done and verified, and saying so (its
-    status as the page names it), and its check found it effective; every action of a closed
-    nonconformance done or cancelled, its check one that allows closing, its client notice
-    agreeing with its details, and its CAPA decision with the CAPAs linked. The names are the
-    models' labels: a label renamed later must still be accepted here for the closings signed
-    before.
+    status as the page names it), and its check found it effective, with the check its plan
+    planned (both what and from which day, or neither) and the checks recorded before it, each
+    effective or not and numbered 1, 2, ... in order, held together or not at all; every
+    action of a closed nonconformance done or cancelled, its check one that allows closing, its
+    client notice agreeing with its details, and its CAPA decision with the CAPAs linked. The
+    names are the models' labels: a label renamed later must still be accepted here for the
+    closings signed before.
 
     The order of the times a closing holds is not checked: each was read from the clock of the
     server process that recorded it, and those clocks can disagree by a moment, so a genuine
@@ -271,8 +292,19 @@ def _complete(record, key):
     # A closing signed with evidence lists it for every action (an empty list where an action has
     # none); one signed before evidence existed lists it for none.
     evidenced = {"evidence" in item for item in record["actions"]}
+    # A closing signed with the planned check holds the checks before it too, and the reverse.
+    if ("planned_check" in record) != ("earlier_checks" in record):
+        return False
+    planned = record.get("planned_check", {"what": "", "from": ""})
+    if bool(planned["what"].strip()) != bool(planned["from"]):
+        return False
+    results = set(CapaEffectiveness.labels)
+    # The checks before the one signed are numbered 1, 2, ... in the order they were recorded.
+    numbers = [item["number"] for item in record.get("earlier_checks", [])]
     return (
         len(evidenced) <= 1
+        and numbers == list(range(1, len(numbers) + 1))
+        and all(item["result"] in results for item in record.get("earlier_checks", []))
         and record["effectiveness"]["result"] == CapaEffectiveness.EFFECTIVE.label
         and all(
             (

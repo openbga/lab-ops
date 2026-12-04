@@ -1,8 +1,9 @@
 """Reads of CAPAs. Every page, list and lookup of CAPAs starts here: the reader must be a staff
 account and the nonconformance module on (404 otherwise, so the addresses do not exist while it
 is off). Every staff role reads every CAPA, its plan, its approved revisions, its signed closings,
-its actions' evidence and the nonconformances linked to it (every staff role reads every
-nonconformance). Every staff role downloads its evidence files, a withdrawn one supervisors only."""
+its actions' evidence, its effectiveness checks and the nonconformances linked to it (every staff
+role reads every nonconformance). Every staff role downloads its evidence files, a withdrawn one
+supervisors only."""
 
 from django.core.exceptions import ObjectDoesNotExist, PermissionDenied
 from django.core.paginator import Paginator
@@ -22,6 +23,7 @@ from .models import (
     CapaAction,
     CapaActionExtension,
     CapaActionState,
+    CapaCheck,
     CapaClosing,
     CapaEvidenceDownload,
     CapaEvidenceFile,
@@ -162,6 +164,11 @@ def approval_holds(approval, sign_off, capa):
         and type(signed_capa) is int
         and signed_capa == capa.pk
     )
+
+
+def checks_of(capa):
+    """The effectiveness checks recorded on the CAPA, oldest first, with who recorded each."""
+    return CapaCheck.objects.filter(capa=capa).select_related("checked_by").order_by("number")
 
 
 def closings(capa):

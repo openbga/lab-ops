@@ -4,7 +4,7 @@
     "nonconformance:capa-detail"
   ],
   "title": "CAPA",
-  "purpose": "Read one corrective and preventive action record (CAPA) with its investigation, linked nonconformances, plan of actions with their evidence, requests for more time, approved revisions, effectiveness check, closing and history, and work it through to closing.",
+  "purpose": "Read one corrective and preventive action record (CAPA) with its investigation, linked nonconformances, plan of actions with their evidence, requests for more time, approved revisions, planned and recorded effectiveness checks, closing and history, and work it through to closing.",
   "summary": "One CAPA: the problem, the investigation, the nonconformances it answers, its plan of actions with each approved revision, the effectiveness check and closing. The owner or a supervisor works it here.",
   "tasks": [
     {
@@ -12,6 +12,7 @@
       "steps": [
         "Select [[Record investigation]] and record the extent, the risk with its reasoning, the root cause and the method.",
         "Under Plan select [[Add action]] for each correction, corrective action or preventive action, with a person, a due date and what will show it is done.",
+        "Under Effectiveness check select [[Plan check]] and say what will be checked and from which day.",
         "Select [[Send plan for approval]]."
       ]
     },
@@ -35,8 +36,9 @@
       "title": "Check and close",
       "steps": [
         "When every action is verified or removed, use [[Change status]] to move it to Effectiveness check.",
-        "Select [[Record effectiveness]], choose the result and say what was checked.",
-        "A supervisor who is not the owner then selects [[Close CAPA]], writes the [[Closing note]] and signs with their password."
+        "From the day under [[Can be done from]], select [[Record effectiveness]], choose the result and say what was checked.",
+        "Not effective returns it to Implementing: change the plan, select [[Change planned check]] to plan the next check on a later day, and send the plan again.",
+        "Once a check found it effective, a supervisor who is not the owner selects [[Close CAPA]], writes the [[Closing note]] and signs with their password."
       ]
     },
     {
@@ -74,11 +76,11 @@
         },
         {
           "label": "More",
-          "description": "A menu. Choose owner, or Change owner once there is one, for supervisors on an open CAPA. For the owner or a supervisor, when it is not already the main button: Change status when the status can move by hand; Return plan for changes while the plan waits for approval; Record effectiveness in Effectiveness check while every action is verified or removed."
+          "description": "A menu. Choose owner, or Change owner once there is one, for supervisors on an open CAPA. For the owner or a supervisor, when it is not already the main button: Change status when the status can move by hand; Return plan for changes while the plan waits for approval; Record effectiveness in Effectiveness check while every action is verified or removed, from the day the check can be done."
         },
         {
           "label": "Main button",
-          "description": "The next step for you, the first that applies: Reopen CAPA on a closed CAPA (supervisors); Close CAPA when you may close it now; Approve plan while the plan waits for approval (supervisors), shown disabled when the plan cannot be approved now; Record effectiveness in Effectiveness check, while every action is verified or removed, until a check found it effective; Change status in Implementing once it can move to Effectiveness check; Send plan for approval when the plan can be sent; Change status on an Open CAPA. Readers who do not work the CAPA get none."
+          "description": "The next step for you, the first that applies: Reopen CAPA on a closed CAPA (supervisors); Close CAPA when you may close it now; Approve plan while the plan waits for approval (supervisors), shown disabled when the plan cannot be approved now; Record effectiveness in Effectiveness check, while every action is verified or removed and from the day the check can be done, until a check found it effective; Change status in Implementing once it can move to Effectiveness check; Send plan for approval when the plan can be sent; Plan effectiveness check when the plan can change and its check, not yet planned or, after a check found it not effective, not planned on a later day, is all that stops it being sent; Change status on an Open CAPA. Readers who do not work the CAPA get none."
         },
         {
           "label": "Closed",
@@ -90,11 +92,15 @@
         },
         {
           "label": "Plan approval",
-          "description": "Notice while the plan waits for approval: The plan is waiting for a supervisor's approval. Until it is approved or returned, no action is added, changed or removed, adding, when the CAPA has open actions, that its open actions stay open and can still be marked done. For a supervisor, when the plan cannot be approved now, it adds It cannot be approved now: and the reason (Its root cause is no longer recorded: return the plan to record it. or Its plan has no actions: return it to add them.), and Approve plan is disabled."
+          "description": "Notice while the plan waits for approval: The plan is waiting for a supervisor's approval. Until it is approved or returned, no action is added, changed or removed, adding, when the CAPA has open actions, that its open actions stay open and can still be marked done. For a supervisor, when the plan cannot be approved now, it adds It cannot be approved now: and the reason (Its root cause is no longer recorded: return the plan to record it.; Its plan has no actions: return it to add them.; Its effectiveness check is not planned: return the plan to plan it.; or Its next effectiveness check is not after the check that found the plan not effective: return the plan to plan it on a later day.), and Approve plan is disabled."
+        },
+        {
+          "label": "Not effective",
+          "description": "Notice on an open CAPA, outside Plan approval, whose last check found the approved revision not effective: Check 2 found revision 1 of the plan not effective on 2026-12-10. It then says to change the plan (in Effectiveness check, to move it back to Implementing first), plan the next check on a later day and send the plan for approval: it moves to Effectiveness check again once a new revision is approved. It shows instead of Plan changed."
         },
         {
           "label": "Plan changed",
-          "description": "Notice on an open CAPA whose approved plan has changed since: the changed and added actions wait for approval, so send the plan for approval when it is ready."
+          "description": "Notice on an open CAPA whose approved plan has changed since: the changed and added actions, and a changed effectiveness check, wait for approval, so send the plan for approval when it is ready."
         },
         {
           "label": "Overdue",
@@ -102,7 +108,7 @@
         },
         {
           "label": "On this page",
-          "description": "Links to the sections: Details, Investigation, Nonconformances with their count, Plan with the count of its actions not removed, Evidence with the count of files and linked records, More time with the count of requests, Approved revisions with their count, Effectiveness check, Closing and History."
+          "description": "Links to the sections: Details, Investigation, Nonconformances with their count, Plan with the count of its actions not removed, Evidence with the count of files and linked records, More time with the count of requests, Approved revisions with their count, Effectiveness check with the count of checks recorded, Closing and History."
         }
       ]
     },
@@ -123,7 +129,7 @@
         },
         {
           "label": "Plan",
-          "description": "How the plan stands: Not approved yet; Waiting for approval; Revision 2 approved; or Changed since revision 2 was approved."
+          "description": "How the plan stands: Not approved yet; Waiting for approval; Revision 2 approved; Changed since revision 2 was approved; or, after a check found the approved revision not effective and before the plan changes, Revision 2 approved, found not effective: a new revision is needed."
         },
         {
           "label": "Problem statement",
@@ -191,7 +197,7 @@
     {
       "title": "Plan",
       "paragraphs": [
-        "Every action of the plan in due date order, removed ones included, with the count of the actions not removed in the heading. A line under the heading says how the plan stands. To the owner or a supervisor it adds The plan cannot change now: and the reason while actions cannot be added, changed or removed, or, while the plan has not been approved or has changed since its last approval, Before it goes for approval: and what is still missing. With no actions, No actions yet, with what to add and that a supervisor approves the plan before its actions open."
+        "Every action of the plan in due date order, removed ones included, with the count of the actions not removed in the heading. A line under the heading says how the plan stands. To the owner or a supervisor it adds The plan cannot change now: and the reason while actions cannot be added, changed or removed, or, while the plan has not been approved, has changed since its last approval or was found not effective, Before it goes for approval: and what is still missing, such as Plan the effectiveness check first: what will be checked and the day from which it can be done. With no actions, No actions yet, with what to add and that a supervisor approves the plan before its actions open."
       ],
       "items": [
         {
@@ -340,7 +346,7 @@
         },
         {
           "label": "What was signed",
-          "description": "Opens to list every fact the revision signed, whatever changed later: CAPA (number and title), Opened for, Problem statement, Extent, Risk, Reasoning for the risk, Root cause and Method, each or Not recorded; then the actions signed, each with its kind, person, due date and its status when signed (for example waiting for approval when signed), with Done when: below; and the actions the previous revision held that were removed before this approval, struck through in the wording that revision approved."
+          "description": "Opens to list every fact the revision signed, whatever changed later: CAPA (number and title), Opened for, Problem statement, Extent, Risk, Reasoning for the risk, Root cause and Method, each or Not recorded; then the actions signed, each with its kind, person, due date and its status when signed (for example waiting for approval when signed), with Done when: below; for a revision approved since checks were planned, Effectiveness check: what will be checked and Check can be done from; and the actions the previous revision held that were removed before this approval, struck through in the wording that revision approved."
         },
         {
           "label": "Does not match",
@@ -352,21 +358,36 @@
       "title": "Effectiveness check",
       "items": [
         {
+          "label": "Plan check, Change planned check",
+          "description": "The owner or a supervisor, while the plan can change (Open, Investigating or Implementing). Plan check while none is planned, Change planned check once one is. Opens the Plan effectiveness check form. A change on a plan with an approved revision needs a reason and a new approval."
+        },
+        {
           "label": "Record effectiveness",
-          "description": "The owner or a supervisor, open CAPA. Available in Effectiveness check while every action is verified or removed; otherwise it is disabled with the note Record effectiveness: move it to Effectiveness check first, once every action is verified or removed and the plan is approved, or, in Effectiveness check with actions done before verification existed, Record effectiveness: Its done actions are verified first."
+          "description": "The owner or a supervisor, open CAPA. Available in Effectiveness check while every action is verified or removed, from the day under Can be done from; otherwise it is disabled with a note: Record effectiveness: move it to Effectiveness check first, once every action is verified or removed and the plan is approved; or, in Effectiveness check, Record effectiveness: and the reason, such as The check can be done from 2026-12-10. or Its done actions are verified first. (actions done before verification existed)."
+        },
+        {
+          "label": "What will be checked",
+          "description": "What the plan plans to check: the records, results or measures, over which period, and what will show the actions worked, or Not planned yet. It is the plan as it stands now, which may be a change waiting for approval; the revision approved shows its own under Approved revisions."
+        },
+        {
+          "label": "Can be done from",
+          "description": "The first day the check can be recorded, a laboratory date, or Not planned yet. Before that day, on an open CAPA, it adds (not yet)."
         },
         {
           "label": "Result",
-          "description": "Effective or Not effective, or Not checked yet."
+          "description": "The result of the check of the current round, with its number (Effective, check 2), or Not checked yet. A check found not effective returns the CAPA to Implementing and leaves this empty; moving back to Implementing and reopening clear it too. The check itself stays listed below."
         },
         {
-          "label": "Checked",
-          "description": "When the check was recorded and by whom."
+          "label": "Approved before checks were planned",
+          "description": "A note when the approved revision has no planned check, no change waits and no check found it not effective: it says the revision was approved before checks were planned, so no day is set for its check, and that the next revision plans one. After a check found it not effective the note is not shown: the Not effective notice says what to do instead."
         },
         {
-          "label": "What was checked",
-          "description": "What was checked and what it showed."
+          "label": "Check 2: not effective",
+          "description": "One section for each check recorded, newest first, headed with its number and result: Checked, when and by whom; Plan revision, the approved revision it checked; What was checked, what it showed; Planned, what that revision planned to check with From and its day, or Not planned: approved before checks were planned. A check is never changed or deleted."
         }
+      ],
+      "paragraphs": [
+        "The check the plan plans, then the result of the current check and every check recorded, newest first, with their count in the heading. The check is planned with the plan and approved and signed with it; it is recorded from its day once the CAPA is in Effectiveness check."
       ]
     },
     {
@@ -412,12 +433,12 @@
     {
       "title": "History",
       "paragraphs": [
-        "Every change to the CAPA and its actions, oldest first, each with who made it and when. A reason shows when one was given. Changes to the status, an action's status, what it was opened for, an action's kind, the effectiveness result, the risk, the method, a due date, the CAPA's owner (Owner) or an action's person (Person) show the value before and after. Text typed into the CAPA is not repeated here. Linked nonconformance entries add the nonconformance's number, Plan approved and signed adds the revision's number, Closed adds the signed closing's number (Signed closing 1), action entries, evidence entries included, add the action's kind and due date (never a file's name, a description or a record's label or identifier), and entries about more time add the due date when it was asked and the date asked for (Due 2026-12-08, asked for 2026-12-22) and, once it is decided or lapses, its state before and after, labelled More time; a granted request also shows the due date before and after."
+        "Every change to the CAPA and its actions, oldest first, each with who made it and when. A reason shows when one was given. Changes to the status, an action's status, what it was opened for, an action's kind, the effectiveness result, the risk, the method, a due date, the day the check can be done from (Check from), the CAPA's owner (Owner) or an action's person (Person) show the value before and after. Text typed into the CAPA is not repeated here. Linked nonconformance entries add the nonconformance's number, Plan approved and signed adds the revision's number, Effectiveness check recorded adds the check's number and result (Check 2: Not effective), Closed adds the signed closing's number (Signed closing 1), action entries, evidence entries included, add the action's kind and due date (never a file's name, a description or a record's label or identifier), and entries about more time add the due date when it was asked and the date asked for (Due 2026-12-08, asked for 2026-12-22) and, once it is decided or lapses, its state before and after, labelled More time; a granted request also shows the due date before and after."
       ],
       "items": [
         {
           "label": "Event titles",
-          "description": "Opened, Details edited, Owner changed, Investigation recorded, Status changed, Plan sent for approval, Plan returned for changes, Plan approved and signed, Effectiveness check recorded, Closed, Reopened, Nonconformance linked, Linked nonconformance removed, Action added to the plan, Action changed, Action removed from the plan, Action opened by the approval, Action marked done, Action verified, Action not verified: returned to its person, More time asked for, More time granted, More time refused, Request for more time lapsed, Evidence file added, Evidence file withdrawn, Record linked as evidence and Evidence record removed."
+          "description": "Opened, Details edited, Owner changed, Investigation recorded, Status changed, Plan sent for approval, Plan returned for changes, Plan approved and signed, Effectiveness check planned, Effectiveness check recorded, Closed, Reopened, Nonconformance linked, Linked nonconformance removed, Action added to the plan, Action changed, Action removed from the plan, Action opened by the approval, Action marked done, Action verified, Action not verified: returned to its person, More time asked for, More time granted, More time refused, Request for more time lapsed, Evidence file added, Evidence file withdrawn, Record linked as evidence and Evidence record removed."
         }
       ]
     },
@@ -430,7 +451,7 @@
         },
         {
           "label": "What an approval covers",
-          "description": "An approval signs the CAPA's problem and investigation and every action of the plan as they stand at signing. The details and the investigation can still be changed afterwards, also while the plan waits for approval, without a new approval; each revision keeps what it signed. Approving checks again that the root cause is recorded and that the plan has an action. An action added, changed or removed after an approval waits for the next one."
+          "description": "An approval signs the CAPA's problem and investigation, every action of the plan and its planned effectiveness check as they stand at signing. The details and the investigation can still be changed afterwards, also while the plan waits for approval, without a new approval; each revision keeps what it signed. Approving checks again that the root cause is recorded, that the plan has an action and that its check is planned. An action added, changed or removed, or the planned check changed, after an approval waits for the next one."
         },
         {
           "label": "Verification",
@@ -439,6 +460,10 @@
         {
           "label": "More time",
           "description": "A granted request moves the action's due date without marking the plan changed or needing a new approval; each approved revision keeps the due date it signed. One request waits at a time per action. The application sends no notice of a request or a decision."
+        },
+        {
+          "label": "Effectiveness checks",
+          "description": "The check is planned with the plan: what will be checked and the first day it can be done, approved and signed with it. A plan is sent for approval and approved only with its check planned. From that day the owner or a supervisor records it in Effectiveness check. Effective lets a supervisor close the CAPA. Not effective returns the CAPA to Implementing: it moves to Effectiveness check again only once the plan is changed, with the next check planned on a day after the failed one, and approved as a new revision. Every check is kept, numbered, and a closing signs the planned check and the checks before the one it closes on. The laboratory decides what to check and when; planning the check in advance and the later day are this product's choices."
         },
         {
           "label": "Who approves",
@@ -484,6 +509,8 @@
     "nonconformance/templates/nonconformance/includes/capa_closing_facts.html",
     "nonconformance/migrations/0007_capa_evidence.py",
     "nonconformance/templates/nonconformance/includes/capa_evidence.html",
-    "nonconformance/templates/nonconformance/capa_evidence_downloads.html"
+    "nonconformance/templates/nonconformance/capa_evidence_downloads.html",
+    "nonconformance/migrations/0008_capa_planned_check.py",
+    "nonconformance/templates/nonconformance/capa_approve.html"
   ]
 }

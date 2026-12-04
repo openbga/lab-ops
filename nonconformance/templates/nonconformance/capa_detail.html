@@ -17,14 +17,16 @@ linked now: no external system takes links; "" otherwise), extensions (every
 request for more time, newest first, each with can_decide), live_count
 (actions not removed), open_count (actions open now), overdue_label ("" when none or closed), today, links (current linked
 nonconformances), links_empty (that panel's empty text for this reader), approvals (approved revisions, newest first, each with sign_off, signed and
-intact: capa_selectors.approvals), plan_state (how the plan stands, in words), plan_open (the
+intact: capa_selectors.approvals), checks (the effectiveness checks recorded, newest first),
+failed (the check that found the approved revision not effective, or None) and failed_on (its
+laboratory date), check_waits (the planned check's day has not come), plan_state (how the plan stands, in words), plan_open (the
 reader may change the plan now), plan_refusal (why the plan cannot change, for a reader who works
 it; "" otherwise), submit_refusal (why the plan cannot be sent for approval, for a reader who
-works it; shown while plan_pending: never approved, or changed since), can_work, is_supervisor, is_closed, in_check, can_check and check_refusal (the effectiveness check may be
+works it; shown while plan_pending: never approved, changed since, or found not effective), can_work, is_supervisor, is_closed, in_check, can_check and check_refusal (the effectiveness check may be
 recorded now, or why not, for a reader who works it), can_approve (a supervisor may approve the waiting plan now), approve_refusal (why a supervisor
 cannot approve the waiting plan now; the Approve plan button is then disabled), status_moves (the reader
 can change the status with the form), close_refusal, next_step (reopen | close | approve |
-effectiveness | status | submit | ""), has_own_actions, has_own_evidence (the reader may add evidence to one of
+effectiveness | status | submit | check | ""), has_own_actions, has_own_evidence (the reader may add evidence to one of
 their actions), history (coded values only), toc.
 Controls a role can never use are not rendered; one unavailable in the current state is disabled
 with the reason beside it. The server checks every change again.
@@ -51,6 +53,7 @@ with the reason beside it. The server checks every change again.
 {% elif next_step == "approve" %}{% if can_approve %}<a class="btn btn-primary" href="{% url 'nonconformance:capa-approve' capa.pk %}">Approve plan</a>{% else %}<button class="btn btn-primary" type="button" disabled aria-describedby="approve-unavailable">Approve plan</button>{% endif %}
 {% elif next_step == "effectiveness" %}<a class="btn btn-primary" href="{% url 'nonconformance:capa-effectiveness' capa.pk %}">Record effectiveness</a>
 {% elif next_step == "submit" %}<a class="btn btn-primary" href="{% url 'nonconformance:capa-submit' capa.pk %}">Send plan for approval</a>
+{% elif next_step == "check" %}<a class="btn btn-primary" href="{% url 'nonconformance:capa-check-plan' capa.pk %}">Plan effectiveness check</a>
 {% elif next_step == "status" %}<a class="btn btn-primary" href="{% url 'nonconformance:capa-status' capa.pk %}">Change status</a>{% endif %}
 {% endblock %}
 {% block content %}
@@ -58,7 +61,8 @@ with the reason beside it. The server checks every change again.
 {% if is_closed %}{% notice tone="neutral" label="Closed" %}This CAPA is closed and does not change, except that a supervisor can withdraw one of its evidence files. A supervisor can reopen it with a reason.{% endnotice %}
 {% elif not can_work %}{% notice tone="info" label="Read only" %}Its owner or a supervisor works this CAPA.{% if has_own_actions or has_own_evidence %} You can {% if has_own_actions %}mark done the open actions that are yours{% if has_own_evidence %} and {% endif %}{% endif %}{% if has_own_evidence %}add evidence to your actions that are open or waiting for verification{% endif %}.{% endif %}{% endnotice %}{% endif %}
 {% if capa.status == "plan_approval" %}{% notice tone="warning" label="Plan approval" %}The plan is waiting for a supervisor's approval. Until it is approved or returned, no action is added, changed or removed{% if open_count %}; its open actions stay open and can still be marked done{% endif %}.{% if approve_refusal %} <span id="approve-unavailable">It cannot be approved now: {{ approve_refusal }}</span>{% endif %}{% endnotice %}
-{% elif capa.plan_changed and capa.approved_revision and not is_closed %}{% notice tone="warning" label="Plan changed" %}The plan has changed since revision {{ capa.approved_revision }} was approved. The changed and added actions wait for approval: send the plan for approval when it is ready.{% endnotice %}{% endif %}
+{% elif failed and not is_closed %}{% notice tone="warning" label="Not effective" %}Check {{ failed.number }} found revision {{ failed.plan_revision }} of the plan not effective on <time datetime="{{ failed_on|date:'Y-m-d' }}">{{ failed_on|date:"Y-m-d" }}</time>. {% if in_check %}Move it back to Implementing, then change{% else %}Change{% endif %} the plan, plan the next check on a later day and send the plan for approval: it moves to Effectiveness check again once a new revision is approved.{% endnotice %}
+{% elif capa.plan_changed and capa.approved_revision and not is_closed %}{% notice tone="warning" label="Plan changed" %}The plan has changed since revision {{ capa.approved_revision }} was approved. The changed and added actions, and a changed effectiveness check, wait for approval: send the plan for approval when it is ready.{% endnotice %}{% endif %}
 {% if overdue_label %}{% notice tone="danger" label="Overdue" %}{{ overdue_label|capfirst }} on this CAPA: see the Due column under Plan.{% endnotice %}{% endif %}
 {% record_layout %}
   {% fill lead %}
@@ -226,6 +230,10 @@ with the reason beside it. The server checks every change again.
           {% fact label="Root cause" wide=True value=signed.root_cause|linebreaksbr empty="Not recorded" %}
           {% fact label="Method" value=signed.root_cause_method empty="Not recorded" %}
         </dl>{% endwith %}
+        {% if approval.signed.record.effectiveness_check %}{% with check=approval.signed.record.effectiveness_check %}<dl class="vr-facts">
+          {% fact label="Effectiveness check: what will be checked" wide=True value=check.what|linebreaksbr empty="Not planned" %}
+          {% fact label="Check can be done from" value=check.from empty="Not planned" %}
+        </dl>{% endwith %}{% endif %}
         <ul class="mt-2">
           {% for item in approval.signed.record.actions %}<li class="vr-wrap">{{ item.description }} <span class="vr-muted small">({{ item.kind|capa_kind_label }}, {{ item.person.name }}, due {{ item.due_on }}, {{ item.state|capa_state_label|lower }} when signed)</span><br><span class="vr-muted small">Done when: {{ item.done_when }}</span></li>{% endfor %}
           {% for item in approval.signed.record.removed_since_last_approval %}<li class="vr-wrap"><s>{{ item.description }}</s> <span class="vr-muted small">(removed from the plan)</span></li>{% endfor %}
@@ -236,14 +244,27 @@ with the reason beside it. The server checks every change again.
     {% else %}<p class="vr-form-note mb-0">No revision of the plan is approved yet. A supervisor approves the plan, with a signature, once it is sent for approval.</p>{% endif %}
   {% endpanel %}
 
-  {% panel title="Effectiveness check" heading_id="effectiveness-heading" class="mb-3" %}
-    {% fill actions %}{% if can_work %}{% if can_check %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'nonconformance:capa-effectiveness' capa.pk %}">Record effectiveness</a>{% else %}<button class="btn btn-sm btn-outline-secondary" type="button" disabled aria-describedby="effectiveness-unavailable">Record effectiveness</button>{% endif %}{% endif %}{% endfill %}
+  {% panel title="Effectiveness check" heading_id="effectiveness-heading" count=checks|length class="mb-3" %}
+    {% fill actions %}{% if can_work %}{% if plan_open %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'nonconformance:capa-check-plan' capa.pk %}">{% if capa.check_plan %}Change planned check{% else %}Plan check{% endif %}</a>{% endif %}
+      {% if can_check %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'nonconformance:capa-effectiveness' capa.pk %}">Record effectiveness</a>{% else %}<button class="btn btn-sm btn-outline-secondary" type="button" disabled aria-describedby="effectiveness-unavailable">Record effectiveness</button>{% endif %}{% endif %}{% endfill %}
     {% if can_work and not can_check %}<p class="vr-form-note" id="effectiveness-unavailable">Record effectiveness: {% if in_check %}{{ check_refusal }}{% else %}move it to Effectiveness check first, once every action is verified or removed and the plan is approved.{% endif %}</p>{% endif %}
     <dl class="vr-facts">
-      {% fact label="Result" empty="Not checked yet" %}{% if capa.effectiveness %}{{ capa.get_effectiveness_display }}{% endif %}{% endfact %}
-      {% if capa.effectiveness %}{% fact label="Checked" %}<time datetime="{{ capa.effectiveness_checked_at|date:'c' }}">{{ capa.effectiveness_checked_at|date:"Y-m-d H:i" }}</time> by {{ capa.effectiveness_checked_by|person }}{% endfact %}
-      {% fact label="What was checked" wide=True value=capa.effectiveness_note|linebreaksbr %}{% endif %}
+      {% fact label="What will be checked" wide=True value=capa.check_plan|linebreaksbr empty="Not planned yet" %}
+      {% fact label="Can be done from" empty="Not planned yet" %}{% if capa.check_from %}<time datetime="{{ capa.check_from|date:'Y-m-d' }}">{{ capa.check_from|date:"Y-m-d" }}</time>{% if check_waits and not is_closed %} <span class="vr-muted">(not yet)</span>{% endif %}{% endif %}{% endfact %}
+      {% fact label="Result" empty="Not checked yet" %}{% if capa.effectiveness %}{{ capa.get_effectiveness_display }}{% if checks %}, check {{ checks.0.number }}{% endif %}{% endif %}{% endfact %}
     </dl>
+    {% if not capa.check_plan and capa.approved_revision and not capa.plan_changed and not failed and capa.status != "plan_approval" %}<p class="vr-form-note">Revision {{ capa.approved_revision }} of the plan was approved before checks were planned, so no day is set for its check. The next revision plans one.</p>{% endif %}
+    {% for check in checks %}
+    <section class="vr-form-section" aria-labelledby="check-{{ check.number }}">
+      <h3 class="h6" id="check-{{ check.number }}">Check {{ check.number }}: {{ check.get_result_display|lower }}</h3>
+      <dl class="vr-facts">
+        {% fact label="Checked" %}<time datetime="{{ check.checked_at|date:'c' }}">{{ check.checked_at|date:"Y-m-d H:i" }}</time> by {{ check.checked_by|person }}{% endfact %}
+        {% fact label="Plan revision" value=check.plan_revision %}
+        {% fact label="What was checked" wide=True value=check.note|linebreaksbr %}
+        {% fact label="Planned" wide=True empty="Not planned: approved before checks were planned" %}{% if check.planned %}{{ check.planned|linebreaksbr }}<br><span class="vr-muted">From <time datetime="{{ check.planned_from|date:'Y-m-d' }}">{{ check.planned_from|date:"Y-m-d" }}</time></span>{% endif %}{% endfact %}
+      </dl>
+    </section>
+    {% endfor %}
   {% endpanel %}
 
   {% panel title="Closing" heading_id="closing-heading" class="mb-3" %}

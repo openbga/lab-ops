@@ -167,6 +167,19 @@ def _choice(value, choices, field, message):
     return value
 
 
+def one_way(text):
+    """`text` with its line breaks written as LF (a browser sends them as CR LF from a page and as
+    LF from the form dialog)."""
+    return (text or "").replace("\r\n", "\n").replace("\r", "\n")
+
+
+def kept_text(new, stored):
+    """`stored` when `new` is the same text once line breaks are written one way (text saved
+    before keeps the way it was sent), otherwise `new`: a field saved again unchanged stays as it
+    was, and is not a change."""
+    return stored if one_way(new) == one_way(stored) else new
+
+
 def _reason(reason, required=True):
     return _text(reason, "reason", "A reason", required=required)
 
@@ -923,7 +936,8 @@ def update_action(*, actor, nc, expected_revision, action, description, assignee
     )
     actor = _recheck(actor, lambda current: can_work(current, nc), WORK)
     before = snapshot(action)
-    action.description, action.assignee, action.due_on = description, assignee, due_on
+    action.description = kept_text(description, action.description)
+    action.assignee, action.due_on = assignee, due_on
     if snapshot(action) == before:
         raise ValidationError("Change at least one detail before saving.")
     cleared = _work_changed(nc)

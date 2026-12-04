@@ -294,7 +294,8 @@ The owner selects **Record investigation** and records the **Extent**, the **Ris
 reasoning, the **Root cause** and the **Method**, choosing the level and the method from the
 laboratory's **CAPA lists**, which supervisors keep. Under Plan, **Add action** for each correction,
 corrective action or preventive action, with a **Person**, a **Due date** and **What will show it is
-done**, then select **Send plan for approval**. The application sends no notice, so tell a
+done**. Under Effectiveness check, **Plan check** with **What will be checked** and the day it **Can
+be done from**, then select **Send plan for approval**. The application sends no notice, so tell a
 supervisor.
 
 A supervisor selects **Approve plan**, reads **What you sign**, enters **Your password** and selects
@@ -302,8 +303,8 @@ A supervisor selects **Approve plan**, reads **What you sign**, enters **Your pa
 opens the actions and moves the CAPA to Implementing. Each person marks their action done with
 **Mark done**, describing **What was done** and the record, result or check that shows it, with
 its number; **CAPA actions** lists open and overdue actions. A later change to the plan, such as a
-new action, a due date changed with **Change action** or a removed action, waits for a new
-approval, and the CAPA's page keeps every approved revision.
+new action, a due date changed with **Change action**, a removed action or a changed planned check,
+waits for a new approval, and the CAPA's page keeps every approved revision.
 
 Before or after marking it done, and until it is verified, the action's person, the owner or a
 supervisor adds what shows it was done under Evidence on the CAPA's page: **Add files** with one
@@ -316,7 +317,8 @@ A done action waits as Done, to verify. The owner or a supervisor who is neither
 whoever marked it done selects **Verify**, compares what was done and the action's evidence, shown
 on the form, with what will show it is done, and records **Verified** or **Not verified** with what is missing, which returns the action to Open
 for its person. On a CAPA that reached Effectiveness check with actions done before verification
-existed, Not verified also moves the CAPA back to Implementing and clears its check. **To verify**
+existed, Not verified also moves the CAPA back to Implementing and clears the result of its
+check, which stays listed. **To verify**
 in **Show** on **CAPA actions** lists the actions waiting.
 
 When an action needs longer, its person, the owner or a supervisor selects **Ask for more time**,
@@ -326,8 +328,11 @@ approval, or refuses it with a reason. **More time asked** in **Show** lists the
 The application sends no notice, so tell a supervisor.
 
 When every action is verified or removed, the owner moves the CAPA to Effectiveness check with
-**Change status**, selects **Record effectiveness** and records **Effective** or **Not effective** with
-**What was checked**. After Not effective, move it back to Implementing and change the plan. Once a
+**Change status** and, from the day the check can be done, selects **Record effectiveness** and
+records **Effective** or **Not effective** with **What was checked**. Not effective returns the CAPA
+to Implementing: change the plan, plan the next check on a later day with **Change planned check**
+and send the plan for approval; once the new revision is approved and its actions are verified, the
+CAPA moves to Effectiveness check again. Every check stays listed on the CAPA. Once a
 check found it effective, a supervisor who is not the owner selects **Close CAPA**, reads **What
 you sign**, writes the **Closing note**, enters **Your password** and selects **Sign and close**.
 The nonconformances it answers close on their own pages. A supervisor can reopen a closed CAPA with

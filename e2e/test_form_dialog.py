@@ -570,7 +570,13 @@ def capa_surfaces():
             due_on=timezone.localdate() + timedelta(days=7),
             done_when="Synthetic evidence.",
         )
-        capa = fresh(capa)
+        capa = capa_services.plan_check(
+            actor=admin,
+            capa=fresh(capa),
+            expected_revision=fresh(capa).revision,
+            check_plan="Synthetic: read the log for a month.",
+            check_from=timezone.localdate(),
+        )
         if reached >= 2:
             capa = capa_services.submit_plan(
                 actor=admin, capa=capa, expected_revision=capa.revision
@@ -717,6 +723,7 @@ def capa_surfaces():
         "nonconformance:capa-extension-decide": url(
             "capa-extension-decide", waiting_request.action.capa_id, waiting_request.pk
         ),
+        "nonconformance:capa-check-plan": url("capa-check-plan", draft.pk),
         "nonconformance:capa-submit": url("capa-submit", draft.pk),
         "nonconformance:capa-return": url("capa-return", sent.pk),
         "nonconformance:capa-approve": url("capa-approve", sent.pk),

@@ -69,6 +69,13 @@ def plan(demo: Lab):
             due_on=timezone.localdate() + timedelta(days=days),
             done_when="Synthetic evidence.",
         )
+    service.plan_check(
+        actor=admin,
+        capa=fresh(capa),
+        expected_revision=fresh(capa).revision,
+        check_plan="Synthetic: read the log for a month.",
+        check_from=timezone.localdate(),
+    )
     capa = service.submit_plan(
         actor=admin, capa=fresh(capa), expected_revision=fresh(capa).revision
     )

@@ -19,6 +19,7 @@ from .forms import (
     FilesForm,
     LinkRecordForm,
     RevisionForm,
+    TextAreaField,
     WithdrawFileForm,
     _text,
 )
@@ -395,6 +396,36 @@ class CapaDecisionForm(RevisionForm):
         if decision == self.LINK and not (data.get("number") or "").strip():
             self.add_error("number", "Enter the CAPA's number.")
         return data
+
+
+class PlanCheckForm(RevisionForm):
+    """Plan the effectiveness check, or change it (capa_services.plan_check). The reason is asked
+    for once the plan has an approved revision."""
+
+    check_plan = TextAreaField(
+        label="What will be checked",
+        max_length=2000,
+        help_text="The records, results or measures that will be looked at, over which period, "
+        "and what will show the actions worked.",
+        widget=forms.Textarea(attrs={"rows": 3}),
+    )
+    check_from = forms.DateField(
+        label="Can be done from",
+        widget=forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d"),
+        help_text="The first day the check can be recorded: leave enough time for the actions to "
+        "show their effect. A new day is today or later; a day already planned may stay.",
+    )
+    reason = TextAreaField(
+        label="Reason",
+        max_length=4000,
+        help_text=REASON_HELP,
+        widget=forms.Textarea(attrs={"rows": 2}),
+    )
+
+    def __init__(self, *args, approved=False, **kwargs):
+        super().__init__(*args, **kwargs)
+        if not approved:
+            del self.fields["reason"]
 
 
 class EffectivenessForm(RevisionForm):

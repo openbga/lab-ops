@@ -843,7 +843,9 @@ def test_the_migration_cannot_be_reversed_while_evidence_exists(world, kind):
     assert type(stored).objects.filter(pk=stored.pk).exists()
 
 
-def test_the_migration_is_reversed_and_applied_again_when_no_evidence_exists(world):
+def test_the_migration_is_reversed_and_applied_again_when_no_evidence_exists():
+    # No CAPA exists here: migration 0008, which sits after it, refuses to be reversed while a
+    # CAPA has a planned check.
     head = MigrationExecutor(connection).loader.graph.leaf_nodes()
     # Past evidence that was added and never written: nothing to lose. The whole change happens
     # in one transaction, which is rolled back at the end (schema changes roll back in

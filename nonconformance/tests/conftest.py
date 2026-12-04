@@ -12,6 +12,27 @@ from taxonomy.models import RequestCategory
 from teams.models import Team, TeamMembership
 
 PASSWORD = "test-password-729!"
+CHECK_WHAT = "A month of sample labels, compared with the receiving list."
+
+
+def plan_check_for(actor, capa, day=None, what=CHECK_WHAT):
+    """Plan the effectiveness check of a CAPA that has none, so its plan can be sent for approval
+    (from `day`, today by default). The given record is refreshed. Does nothing once planned."""
+    from django.utils import timezone
+
+    from nonconformance import capa_services
+
+    capa.refresh_from_db()
+    if capa.check_from is None:
+        capa_services.plan_check(
+            actor=actor,
+            capa=capa,
+            expected_revision=capa.revision,
+            check_plan=what,
+            check_from=day or timezone.localdate(),
+        )
+        capa.refresh_from_db()
+    return capa
 
 
 @pytest.fixture(autouse=True)

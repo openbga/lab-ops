@@ -482,7 +482,8 @@ def _capa_step(clock, function, *, minutes=0, days=0, **kwargs):
 
 def _courier_capa(users, now, nc):
     """Opened by the supervisor from the late-results record, owned by the agent: investigated,
-    a plan of three actions approved and signed (revision 1); one action done, with a file and a
+    a plan of three actions and its effectiveness check approved and signed (revision 1); one
+    action done, with a file and a
     linked record as its evidence, and verified by the supervisor, one given two more weeks, and
     more time asked for the third, waiting for the supervisor to decide."""
     agent, lead, admin = users[AGENT], users[LEAD], users["demo_admin"]
@@ -560,6 +561,17 @@ def _courier_capa(users, now, nc):
                 done_when=done_when,
             )
         )
+    _capa_step(
+        clock,
+        capa_services.plan_check,
+        minutes=10,
+        actor=agent,
+        capa=capa,
+        check_plan="Compare the delivery log with the courier's pickup times for the two months "
+        "after the last action is done: effective when no released result misses its run "
+        "because of a pickup change.",
+        check_from=_day(clock.moment + timedelta(days=75)),
+    )
     _capa_step(clock, capa_services.submit_plan, minutes=10, actor=agent, capa=capa)
     _capa_step(clock, capa_services.approve_plan, minutes=60, actor=lead, capa=capa)
     _capa_step(
@@ -642,7 +654,8 @@ def _courier_capa(users, now, nc):
 
 def _seal_capa(users, now, nc):
     """Opened by the supervisor for a trend of worn door seals, owned by technical staff and
-    linked to the refrigerator record: investigated, its plan a draft of two actions."""
+    linked to the refrigerator record: investigated, its plan a draft of two actions and its
+    effectiveness check."""
     tech, lead = users[TECH], users[LEAD]
     clock = _Clock(_fresh(nc).updated_at, now)
     with transaction.atomic(), clock.at(minutes=60):
@@ -697,6 +710,16 @@ def _seal_capa(users, now, nc):
             due_on=_day(clock.moment + timedelta(days=days)),
             done_when=done_when,
         )
+    _capa_step(
+        clock,
+        capa_services.plan_check,
+        minutes=10,
+        actor=tech,
+        capa=capa,
+        check_plan="Read the refrigerators' temperature records and door alarm log for three "
+        "months after the alarms are fitted: effective when no door is found open overnight.",
+        check_from=_day(clock.moment + timedelta(days=120)),
+    )
     return capa
 
 

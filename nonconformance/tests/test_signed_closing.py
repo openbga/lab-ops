@@ -823,8 +823,10 @@ def test_the_seed_leaves_a_closed_nonconformance_with_an_intact_signed_closing(m
 
 def test_the_migration_cannot_be_reversed_while_a_closing_exists(kind, signed):
     [closing] = kind.closings()
-    with pytest.raises(DatabaseError, match="0006 cannot be reversed"), transaction.atomic():
-        # Reversing it alters tables this test's rows still hold deferred triggers on.
+    with pytest.raises(DatabaseError, match="cannot be reversed"), transaction.atomic():
+        # A CAPA with a closing also has a planned check, which migration 0008 refuses to reverse
+        # first; the nonconformance case reaches 0006 itself. Reversing it alters tables this
+        # test's rows still hold deferred triggers on.
         connection.cursor().execute("SET CONSTRAINTS ALL IMMEDIATE")
         MigrationExecutor(connection).migrate([("nonconformance", "0005_capa_verification")])
     assert (

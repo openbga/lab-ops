@@ -22,7 +22,7 @@
     }
   ],
   "good_to_know": [
-    "Its closing note and effectiveness check are cleared from the CAPA, and the history keeps both. Its signed closing stays on the CAPA, under Closing.",
+    "Its closing note and the result of its last effectiveness check are cleared, so it is checked again before it closes. Every check and its signed closing stay on the CAPA.",
     "Its plan, approved revisions, actions, owner and linked nonconformances stay as they were.",
     "The reason is required and is kept with the change in the history."
   ],
@@ -42,7 +42,7 @@
         },
         {
           "label": "Form note",
-          "description": "The form says where it returns: It returns to Implementing (Investigating for a CAPA whose plan was never approved). Its signed closing stays on the CAPA, and its effectiveness check in the history."
+          "description": "The form says where it returns: It returns to Implementing (Investigating for a CAPA whose plan was never approved). Its signed closing and its effectiveness checks stay on the CAPA; the result of the last check is cleared, so it is checked again before it closes."
         },
         {
           "label": "Reason",
@@ -50,7 +50,7 @@
         },
         {
           "label": "Reopen CAPA",
-          "description": "Reopens the CAPA, clears its closing (when, by whom and the closing note) and its effectiveness check, returns to it and confirms CAPA reopened. Its signed closings stay under Closing on the CAPA, the latest now marked reopened afterwards; the database refuses to change or delete one. The history records Reopened with the status before and after and the reason."
+          "description": "Reopens the CAPA, clears its closing (when, by whom and the closing note) and the result of its last effectiveness check, which stays listed under Effectiveness check, returns to it and confirms CAPA reopened. Its signed closings stay under Closing on the CAPA, the latest now marked reopened afterwards; the database refuses to change or delete one. The history records Reopened with the status before and after and the reason."
         },
         {
           "label": "Cancel",

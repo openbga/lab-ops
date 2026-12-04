@@ -4,46 +4,60 @@
     "nonconformance:capa-effectiveness"
   ],
   "title": "Record CAPA effectiveness",
-  "purpose": "Record whether a CAPA's actions worked, effective or not effective, with what was checked.",
-  "summary": "Record whether the CAPA's actions worked: effective or not effective, with what was checked. The CAPA's owner or a supervisor does this in Effectiveness check.",
+  "purpose": "Record whether a CAPA's actions worked, effective or not effective, with what was checked, from the day its plan planned the check.",
+  "summary": "Record whether the CAPA's actions worked: effective or not effective, with what was checked. The CAPA's owner or a supervisor does this in Effectiveness check, from the day the plan planned the check.",
   "tasks": [
     {
       "title": "Record the check",
       "steps": [
         "On a CAPA in Effectiveness check select [[Record effectiveness]].",
-        "Choose the [[Result]], describe [[What was checked]] and select [[Record effectiveness]]."
+        "Read the planned check on the form: [[What will be checked]] and [[Can be done from]].",
+        "Choose the [[Result]], describe [[What was checked]] and what it showed, and select [[Record effectiveness]]."
       ]
     },
     {
       "title": "When it did not work",
       "steps": [
-        "Record [[Not effective]].",
-        "Use [[Change status]] on the CAPA to move it back to Implementing, change the plan and send it for approval again."
+        "Record [[Not effective]]. The CAPA returns to Implementing.",
+        "Change the plan, select [[Change planned check]] to plan the next check on a later day, and send the plan for approval."
       ]
     }
   ],
   "good_to_know": [
     "Only an Effective result lets a supervisor close the CAPA.",
-    "Not effective keeps the CAPA open. Moving it back to Implementing clears the check; the history keeps it.",
-    "Recording the check again replaces the result shown. The history keeps each one.",
-    "The application does not set what to check or when. That is the laboratory's decision."
+    "The check cannot be recorded before the day under Can be done from.",
+    "Not effective returns the CAPA to Implementing. It moves on again only once a new revision of the plan, with its next check on a later day, is approved.",
+    "Every check is kept on the CAPA, numbered, under Effectiveness check. A check is never changed or deleted.",
+    "The application does not set what to check or when. The plan does, as the laboratory decides."
   ],
   "sections": [
     {
       "title": "Access",
       "paragraphs": [
-        "Opens from Record effectiveness on the CAPA (the main button, under More, or under Effectiveness check), as a dialog or a full page. Only the CAPA's owner or a supervisor (the admin role included) may open it; anyone else is refused. It is offered only in Effectiveness check, which the CAPA reaches once every action of its approved plan is verified or removed, while every action still is; otherwise opening it returns to the CAPA with This CAPA is closed. A supervisor can reopen it., Move it to Effectiveness check before recording the check., or Its done actions are verified first. (a CAPA that reached Effectiveness check with actions done before verification existed). While the optional nonconformance module is off it answers Not found."
+        "Opens from Record effectiveness on the CAPA (the main button, under More, or under Effectiveness check), as a dialog or a full page. Only the CAPA's owner or a supervisor (the admin role included) may open it; anyone else is refused. It is offered only in Effectiveness check, which the CAPA reaches once every action of its approved plan is verified or removed, while every action still is, and from the day the plan planned the check; otherwise opening it returns to the CAPA with This CAPA is closed. A supervisor can reopen it., Move it to Effectiveness check before recording the check., Its done actions are verified first. (a CAPA that reached Effectiveness check with actions done before verification existed), or The check can be done from 2026-12-10. before that day. A CAPA whose check was found not effective before checks were planned, and that stayed in Effectiveness check, says Check 1 found revision 1 of the plan not effective: move it back to Implementing and change the plan. While the optional nonconformance module is off it answers Not found."
       ]
     },
     {
       "title": "Fields and actions",
       "paragraphs": [
-        "The form says: Not effective keeps the CAPA open: move it back to Implementing and change the plan."
+        "The form says: Check what the plan planned, below. Every check is kept on the CAPA. Not effective returns the CAPA to Implementing: change the plan, plan the next check on a later day and send the plan for approval."
       ],
       "items": [
         {
           "label": "CAPA",
           "description": "Above the fields the form names the CAPA it changes: CAPA, its number and its title."
+        },
+        {
+          "label": "Plan",
+          "description": "The approved revision whose check this is: Revision 2 approved."
+        },
+        {
+          "label": "What will be checked",
+          "description": "What the approved plan planned to check, or Not planned: this revision was approved before checks were planned."
+        },
+        {
+          "label": "Can be done from",
+          "description": "The first day the check can be recorded, as the plan planned it, or Not planned."
         },
         {
           "label": "Result",
@@ -55,7 +69,7 @@
         },
         {
           "label": "Record effectiveness",
-          "description": "Records the result with you and the time, returns to the CAPA and confirms Effectiveness check recorded. The history records Effectiveness check recorded with the result before and after."
+          "description": "Records the check as the next numbered check of the CAPA (Check 1, Check 2 and so on), with you, the time, the approved revision it checked and the check that revision planned, returns to the CAPA and confirms Effectiveness check recorded. Effective sets the CAPA's result, which lets a supervisor close it, and the CAPA stays in Effectiveness check. Not effective returns the CAPA to Implementing and leaves its result empty; the check stays listed under Effectiveness check. The history records Effectiveness check recorded with Check 2: Effective or Check 2: Not effective, and the values that changed, such as the result or the status."
         },
         {
           "label": "Cancel",
@@ -67,8 +81,24 @@
       "title": "Rules",
       "items": [
         {
+          "label": "Not effective",
+          "description": "The CAPA returns to Implementing. It does not move to Effectiveness check again (Check 2 found revision 1 of the plan not effective: change the plan and have it approved first.) until its plan is changed, with the next check planned on a day after the day of the failed check, and approved as a new revision."
+        },
+        {
+          "label": "Every check kept",
+          "description": "Each check recorded is kept on the CAPA as its own numbered check, with the plan revision it checked and the check that revision planned, and is never changed or deleted. The CAPA's page lists every check, newest first, and a closing signs the checks recorded before the one it closes on."
+        },
+        {
           "label": "Clearing",
-          "description": "Moving the CAPA back to Implementing, and reopening it after closing, clear the result, the note and who recorded the check from the CAPA. The history keeps them."
+          "description": "Moving the CAPA back to Implementing, and reopening it after closing, clear the result, the note and who recorded the check from the CAPA, so Result reads Not checked yet. The check stays listed under Effectiveness check and in the history."
+        },
+        {
+          "label": "Recording again",
+          "description": "After an Effective check, while the CAPA is still in Effectiveness check, a new check can be recorded. It becomes the result shown, and if it is Not effective the CAPA returns to Implementing."
+        },
+        {
+          "label": "Plans approved before checks were planned",
+          "description": "A revision approved before checks were planned has no planned check, so no day is set for its check and no day refuses it; the form says Not planned."
         },
         {
           "label": "Actions done before verification existed",
@@ -96,6 +126,8 @@
     "nonconformance/tests/test_capa_pages.py",
     "nonconformance/tests/test_capa_services.py",
     "accounts/kept.py",
-    "templates/includes/kept_notice.html"
+    "templates/includes/kept_notice.html",
+    "nonconformance/capa_selectors.py",
+    "nonconformance/migrations/0008_capa_planned_check.py"
   ]
 }
