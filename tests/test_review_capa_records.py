@@ -42,7 +42,7 @@ from nonconformance.tests import test_capa_pages as capa_pages
 from nonconformance.tests import test_capa_services as capa_cases
 from nonconformance.tests import test_kept_typing as nc_typing
 from nonconformance.tests import test_review_kept_typing_nonconformance as nc_controls
-from nonconformance.tests.conftest import PASSWORD
+from nonconformance.tests.conftest import PASSWORD, plan_check_for
 from nonconformance.tests.test_capa_pages import add, approved, fresh, investigate
 from nonconformance.tests.test_capa_services import make_nc, ready_nc
 from tests.test_demo_seed import SHARED
@@ -70,6 +70,7 @@ capa = capa_pages.capa
 
 def _submit_for_signature(capa, owner):
     capa.refresh_from_db()
+    plan_check_for(owner, capa)
     return capa_services.submit_plan(actor=owner, capa=capa, expected_revision=capa.revision)
 
 
@@ -513,6 +514,7 @@ def test_record_forms_refuse_earlier_revisions_through_the_plan_lifecycle(
     )
     capa_pages.investigate(capa, agent)
     action = capa_pages.add(capa, agent)
+    plan_check_for(agent, capa)
     fields = {
         "kind": "preventive",
         "description": "Review the seal again.",
@@ -531,6 +533,10 @@ def test_record_forms_refuse_earlier_revisions_through_the_plan_lifecycle(
             (address("action-add"), fields),
             (address("action-edit", action.pk), fields),
             (address("action-remove", action.pk), {"reason": "Superseded."}),
+            (
+                address("check-plan"),
+                {"check_plan": "Read the seal log again.", "check_from": "2099-01-01"},
+            ),
             (address("submit"), {"note": "Reviewed."}),
         ],
         lambda: in_other("submit"),
@@ -644,6 +650,7 @@ def test_password_changed_after_opening_approval_cannot_sign_with_old_session(
     capa_pages.investigate(capa, agent)
     capa_pages.add(capa, agent)
     capa.refresh_from_db()
+    plan_check_for(agent, capa)
     capa_services.submit_plan(actor=agent, capa=capa, expected_revision=capa.revision)
     client.force_login(lead)
     address = _form_address("capa-approve", capa.pk)
@@ -1402,6 +1409,7 @@ def route_records(module_on, lead, agent, tech, make_user):
         )
         investigate(c, agent)
         a = add(c, agent, owner=tech)
+        plan_check_for(agent, c)
         if stage != "draft":
             capa_services.submit_plan(actor=agent, capa=c, expected_revision=fresh(c).revision)
         if stage in ("working", "check", "closed"):
@@ -1527,6 +1535,13 @@ def route_cases(records, agent, tech):
     form("action-edit", writer, draft, planned, **task, reason="Revise description.")
     form("action-remove", writer, draft, planned, reason="Duplicate task.")
     form("action-done", writer | {"person"}, working, opened, note="Tray label replaced.")
+    form(
+        "check-plan",
+        writer,
+        draft,
+        check_plan="Read the label printer log for two weeks.",
+        check_from=(timezone.localdate() + timedelta(days=3)).isoformat(),
+    )
     form("submit", writer, draft, note="Ready for review.")
     form("return", writer, pending, reason="Revise the evidence.")
     # Adapted (coordinator): the approval form carries the checksum of what the page shows, the

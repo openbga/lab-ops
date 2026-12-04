@@ -22,14 +22,15 @@
     {
       "title": "Go back to Implementing",
       "steps": [
-        "From Effectiveness check choose [[Implementing]] and save, for example to change the plan after a check found it not effective."
+        "From Effectiveness check choose [[Implementing]] and save, for example to change the plan before the check is recorded."
       ]
     }
   ],
   "good_to_know": [
     "Sending the plan moves the CAPA to Plan approval. Approving it, or returning it after an earlier approval, moves it to Implementing.",
     "Effectiveness check needs every action verified or removed and no change to the plan waiting for approval.",
-    "Moving back to Implementing clears the recorded effectiveness check. The history keeps it.",
+    "A check recorded as not effective returns the CAPA to Implementing by itself. It moves to Effectiveness check again only after a new revision of the plan is approved.",
+    "Moving back to Implementing clears the result from the CAPA. The recorded check stays listed under Effectiveness check.",
     "While the plan waits for approval the status cannot be changed here."
   ],
   "sections": [
@@ -56,11 +57,11 @@
         },
         {
           "label": "Implementing",
-          "description": "The plan is approved and its actions are under way. Moves to Effectiveness check here."
+          "description": "The plan is approved and its actions are under way. Moves to Effectiveness check here. A check recorded as not effective also returns the CAPA here."
         },
         {
           "label": "Effectiveness check",
-          "description": "Every action is verified or removed; whether they worked is checked. Moves back to Implementing here."
+          "description": "Every action is verified or removed; whether they worked is checked, from the day the plan planned the check. Moves back to Implementing here."
         },
         {
           "label": "Closed",
@@ -71,7 +72,7 @@
     {
       "title": "Fields and actions",
       "paragraphs": [
-        "The form says Now: and the current status. In Effectiveness check it also says: Moving it back to Implementing clears its effectiveness check; the history keeps it."
+        "The form says Now: and the current status. In Effectiveness check it also says: Moving it back to Implementing clears the result of its effectiveness check; the check stays listed on the CAPA."
       ],
       "items": [
         {
@@ -88,7 +89,7 @@
         },
         {
           "label": "Change status",
-          "description": "Saves the move and confirms Status changed. The history records Status changed with the status before and after, and the reason when given. Leaving Effectiveness check clears the result, the note and who recorded the check."
+          "description": "Saves the move and confirms Status changed. The history records Status changed with the status before and after, and the reason when given. Leaving Effectiveness check clears the result, the note and who recorded the check from the CAPA; a check already recorded stays listed under Effectiveness check."
         },
         {
           "label": "Cancel",
@@ -101,7 +102,11 @@
       "items": [
         {
           "label": "The plan has changes that are not approved yet.",
-          "description": "Moving to Effectiveness check while an action was added, changed or removed since the last approval. Send the plan for approval first."
+          "description": "Moving to Effectiveness check while an action or the planned check was added, changed or removed since the last approval. Send the plan for approval first."
+        },
+        {
+          "label": "Check 2 found revision 1 of the plan not effective: change the plan and have it approved first.",
+          "description": "Moving to Effectiveness check after the last check found the approved revision not effective. Change the plan, plan the next check on a later day, and have the plan approved as a new revision."
         },
         {
           "label": "Finish its open actions first, or remove them from the plan.",
@@ -135,6 +140,7 @@
     "nonconformance/templates/nonconformance/capa_form.html",
     "nonconformance/templates/nonconformance/capa_detail.html",
     "nonconformance/tests/test_capa_services.py",
-    "accounts/kept.py"
+    "accounts/kept.py",
+    "nonconformance/migrations/0008_capa_planned_check.py"
   ]
 }

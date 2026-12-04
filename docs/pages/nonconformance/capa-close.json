@@ -64,7 +64,7 @@
         },
         {
           "label": "Effectiveness check",
-          "description": "The result, when and by whom it was recorded, and What was checked."
+          "description": "What was to be checked and Could be done from: the check the approved plan planned, or Not planned: the plan was approved before checks were planned. Then the result, when and by whom it was recorded, and What was checked. Earlier checks, with their count, lists each check recorded on the CAPA before the one signed, with its number, plan revision, result, when and by whom, and what was checked, such as a check found not effective that sent the plan back for a new revision."
         },
         {
           "label": "Linked nonconformances",
@@ -164,7 +164,8 @@
     {
       "title": "Closings signed earlier",
       "paragraphs": [
-        "A closing signed before actions carried evidence holds no evidence. It still shows as signed under Closing on the CAPA, without an evidence line."
+        "A closing signed before actions carried evidence holds no evidence. It still shows as signed under Closing on the CAPA, without an evidence line.",
+        "A closing signed before checks were planned holds neither the planned check nor the earlier checks. It still shows as signed, without them."
       ]
     }
   ],
@@ -190,6 +191,7 @@
     "accounts/confirmation.py",
     "accounts/kept.py",
     "templates/includes/kept_notice.html",
-    "nonconformance/migrations/0007_capa_evidence.py"
+    "nonconformance/migrations/0007_capa_evidence.py",
+    "nonconformance/migrations/0008_capa_planned_check.py"
   ]
 }

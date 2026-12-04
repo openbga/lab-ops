@@ -30,7 +30,7 @@ from nonconformance.models import (
     PlanApproval,
     Status,
 )
-from nonconformance.tests.conftest import PASSWORD
+from nonconformance.tests.conftest import PASSWORD, plan_check_for
 
 pytestmark = pytest.mark.django_db
 
@@ -150,6 +150,7 @@ def approved(capa, owner, supervisor):
     """The CAPA with an investigation, one action and an approved plan (revision 1)."""
     investigate(capa, owner)
     action = add(capa, owner)
+    plan_check_for(owner, capa)
     capa_services.submit_plan(actor=owner, capa=capa, expected_revision=fresh(capa).revision)
     capa_services.approve_plan(actor=supervisor, capa=capa, expected_revision=fresh(capa).revision)
     return fresh(capa), fresh(action)
@@ -249,7 +250,19 @@ class TestFlow:
         action = CapaAction.objects.get()
         assert action.state == CapaActionState.PLANNED
         page = main(client.get(detail))
-        assert "Waiting for approval" in page and "Send plan for approval" in page
+        assert "Waiting for approval" in page and "Plan effectiveness check" in page
+        url = reverse("nonconformance:capa-check-plan", args=[capa.pk])
+        response = client.post(
+            url,
+            {
+                "expected_revision": fresh(capa).revision,
+                "check_plan": "A month of freezer racks, read for smudged labels.",
+                "check_from": timezone.localdate().isoformat(),
+            },
+        )
+        assert response.status_code == 302 and response["Location"] == detail
+        page = main(client.get(detail))
+        assert "Send plan for approval" in page and "A month of freezer racks" in page
 
         url = reverse("nonconformance:capa-submit", args=[capa.pk])
         assert client.post(url, {"expected_revision": fresh(capa).revision}).status_code == 302
@@ -347,6 +360,7 @@ class TestFlow:
     def test_the_plan_form_is_not_offered_while_waiting_for_approval(self, client, capa, agent):
         investigate(capa, agent)
         add(capa, agent)
+        plan_check_for(agent, capa)
         capa_services.submit_plan(actor=agent, capa=capa, expected_revision=fresh(capa).revision)
         client.force_login(agent)
         url = reverse("nonconformance:capa-action-add", args=[capa.pk])
@@ -359,6 +373,7 @@ class TestFlow:
     ):
         investigate(capa, agent)
         add(capa, agent)
+        plan_check_for(agent, capa)
         capa_services.submit_plan(actor=agent, capa=capa, expected_revision=fresh(capa).revision)
         drawn = fresh(capa).revision
         capa_services.return_plan(
@@ -534,6 +549,7 @@ def capa_routes(capa, action, link, nc, extension, evidence_file, evidence_link)
     rows["capa-detail"] = (one, STAFF, STAFF, False)
     for name in ("capa-edit", "capa-status", "capa-investigation", "capa-link", "capa-action-add"):
         rows[name] = (one, WORKERS, WORKERS, False)
+    rows["capa-check-plan"] = (one, WORKERS, WORKERS, False)
     for name in ("capa-submit", "capa-return", "capa-effectiveness"):
         rows[name] = (one, WORKERS, WORKERS, True)
     rows["capa-owner"] = (one, SUPERVISORS, SUPERVISORS, False)
@@ -668,6 +684,7 @@ class TestApprovalRechecks:
     def test_a_root_cause_cleared_while_waiting_is_refused_at_approval(self, capa, agent, lead):
         investigate(capa, agent)
         add(capa, agent)
+        plan_check_for(agent, capa)
         capa_services.submit_plan(actor=agent, capa=capa, expected_revision=fresh(capa).revision)
         capa_services.record_investigation(
             actor=agent,
@@ -690,6 +707,7 @@ class TestApprovalRechecks:
     ):
         investigate(capa, agent)
         add(capa, agent)
+        plan_check_for(agent, capa)
         capa_services.submit_plan(actor=agent, capa=capa, expected_revision=fresh(capa).revision)
         drawn = fresh(capa).revision
         capa_services.update_details(
@@ -808,6 +826,7 @@ class TestRevisionsAndHistory:
                 reason="Not needed.",
             )
         add(capa, agent, description="The replacement step.")
+        plan_check_for(agent, capa)
         capa_services.submit_plan(actor=agent, capa=capa, expected_revision=fresh(capa).revision)
         capa_services.approve_plan(actor=lead, capa=capa, expected_revision=fresh(capa).revision)
         second = PlanApproval.objects.get(capa=capa, number=2)
@@ -946,6 +965,7 @@ class TestReviewRound1:
     ):
         investigate(capa, agent)
         add(capa, agent, owner=tech)
+        plan_check_for(agent, capa)
         capa_services.submit_plan(actor=agent, capa=capa, expected_revision=fresh(capa).revision)
         client.force_login(lead)
         url = reverse("nonconformance:capa-approve", args=[capa.pk])
@@ -965,6 +985,7 @@ class TestReviewRound1:
     def test_a_crafted_signing_without_the_checksum_is_refused(self, client, capa, agent, lead):
         investigate(capa, agent)
         add(capa, agent)
+        plan_check_for(agent, capa)
         capa_services.submit_plan(actor=agent, capa=capa, expected_revision=fresh(capa).revision)
         client.force_login(lead)
         url = reverse("nonconformance:capa-approve", args=[capa.pk])
@@ -1002,6 +1023,7 @@ class TestVerifyRound:
     def pending(self, capa, agent):
         investigate(capa, agent)
         add(capa, agent)
+        plan_check_for(agent, capa)
         return capa_services.submit_plan(
             actor=agent, capa=capa, expected_revision=fresh(capa).revision
         )
@@ -1103,6 +1125,7 @@ class TestConfirmRound:
 
         investigate(capa, agent)
         add(capa, agent)
+        plan_check_for(agent, capa)
         capa_services.submit_plan(actor=agent, capa=capa, expected_revision=fresh(capa).revision)
         client.force_login(lead)
         url = reverse("nonconformance:capa-approve", args=[capa.pk])

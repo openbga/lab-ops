@@ -4,8 +4,8 @@
     "nonconformance:capa-submit"
   ],
   "title": "Send CAPA plan for approval",
-  "purpose": "Send a CAPA's plan to a supervisor for approval once the root cause is recorded and the plan has an action.",
-  "summary": "Send a CAPA's plan to a supervisor for approval. The CAPA's owner or a supervisor does this once the root cause is recorded and the plan has an action.",
+  "purpose": "Send a CAPA's plan to a supervisor for approval once the root cause is recorded, the plan has an action and its effectiveness check is planned.",
+  "summary": "Send a CAPA's plan to a supervisor for approval. The CAPA's owner or a supervisor does this once the root cause is recorded, the plan has an action and its effectiveness check is planned.",
   "tasks": [
     {
       "title": "Send the plan",
@@ -24,6 +24,7 @@
   ],
   "good_to_know": [
     "While the plan waits, no action can be added, changed or removed, and the status stays at Plan approval.",
+    "The effectiveness check must be planned first, and is approved with the plan. After a check that was not effective, the next one must be planned on a later day.",
     "The details and the investigation can still change meanwhile. The approver signs them as they stand, and approval is refused if the root cause has been cleared.",
     "Actions approved earlier stay open and can be marked done meanwhile.",
     "A plan already approved is sent again only after a change to it."
@@ -87,8 +88,16 @@
           "description": "Every action is removed, or there is none."
         },
         {
+          "label": "Plan the effectiveness check first: what will be checked and the day from which it can be done.",
+          "description": "No effectiveness check is planned. Select Plan check under Effectiveness check on the CAPA."
+        },
+        {
+          "label": "Check 2 found revision 1 of the plan not effective on 2026-12-10: plan the next effectiveness check on a later day first.",
+          "description": "The last check found the approved revision not effective, and the planned check's day is not after the day that check was recorded. Select Change planned check and choose a later day."
+        },
+        {
           "label": "The plan has not changed since revision 2 was approved.",
-          "description": "An approved plan is sent again only after an action was added, changed or removed."
+          "description": "An approved plan is sent again only after a change to it: an action added, changed or removed, or its planned check changed."
         },
         {
           "label": "Stale form",
@@ -111,6 +120,7 @@
     "nonconformance/templates/nonconformance/capa_detail.html",
     "nonconformance/tests/test_capa_pages.py",
     "nonconformance/tests/test_capa_services.py",
-    "accounts/kept.py"
+    "accounts/kept.py",
+    "nonconformance/migrations/0008_capa_planned_check.py"
   ]
 }

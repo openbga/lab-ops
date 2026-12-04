@@ -16,7 +16,7 @@ from django.utils import timezone
 
 from core.models import AuditEvent
 from nonconformance import capa_selectors, capa_services, capa_views
-from nonconformance.models import CapaAction, CapaActionExtension
+from nonconformance.models import Capa, CapaAction, CapaActionExtension
 from nonconformance.tests import conftest as nc_fixtures
 from nonconformance.tests import test_capa_services as service_cases
 from nonconformance.tests import test_capa_verification as verification_cases
@@ -482,6 +482,10 @@ def upgrade_done_plan(ctx):
 
     def upgrade(status, *, effective=False):
         previous = [("nonconformance", "0004_capa")]
+        # Migration 0008 is reversed first, and is refused while a CAPA has a planned check: the
+        # plan stands as one approved before checks were planned.
+        Capa.objects.filter(pk=ctx.capa.pk).update(check_plan="", check_from=None)
+        revision = service_cases.rev(ctx)  # read while the model's columns exist
         executor = MigrationExecutor(connection)
         leaves = executor.loader.graph.leaf_nodes()
         try:
@@ -496,7 +500,7 @@ def upgrade_done_plan(ctx):
                 finished_by_id=ctx.tech.pk,
                 finish_note="Both original courier shifts followed the recorded collection time.",
             )
-            values = {"status": status, "revision": service_cases.rev(ctx) + 1}
+            values = {"status": status, "revision": revision + 1}
             if effective:
                 values.update(
                     effectiveness="effective",
@@ -515,7 +519,10 @@ def upgrade_done_plan(ctx):
             prior_capa = capas.filter(pk=ctx.capa.pk).values().get()
         finally:
             MigrationExecutor(connection).migrate(leaves)
-        assert service_cases.row(ctx.capa) == prior_capa
+        unplanned = {"check_plan", "check_from"}
+        assert {k: v for k, v in service_cases.row(ctx.capa).items() if k not in unplanned} == (
+            prior_capa
+        )
         assert (
             CapaAction.objects.filter(pk=ctx.action.pk).values(*prior_action).get() == prior_action
         )
@@ -592,6 +599,7 @@ def test_each_new_record_independently_prevents_reversal_of_0005(ctx, record):
         service_cases.finish(ctx)
         result = "not_verified" if record == "returned" else "verified"
         saved = service_cases.verify(ctx, result=result, note="Checked the courier log.")
+    Capa.objects.filter(pk=ctx.capa.pk).update(check_plan="", check_from=None)  # as above
     values = service_cases.row(saved)
     leaves = MigrationExecutor(connection).loader.graph.leaf_nodes()
     try:
@@ -1184,7 +1192,9 @@ def test_round2_return_and_assessment_serialize_with_one_revision(
     assert events.get(action="capa_action.not_verified").reason == reason
 
 
-def test_round2_record_effectiveness_controls_and_form_follow_the_whole_workflow(client, ctx):
+def test_round2_record_effectiveness_controls_and_form_follow_the_whole_workflow(
+    client, ctx, monkeypatch
+):
     """Check the header, panel and actual form as the same CAPA changes state."""
     client.force_login(ctx.lead)
     detail = _address(ctx, "detail")
@@ -1247,13 +1257,31 @@ def test_round2_record_effectiveness_controls_and_form_follow_the_whole_workflow
     service_cases.verify(ctx)
     service_cases.status(ctx, "effectiveness_check")
     inputs = available(primary=True)  # one Verified and one Removed
-    for result in ("not_effective", "effective"):
-        saved = client.post(
-            form_url, {**inputs, "result": result, "note": "Sample shifts checked."}
-        )
-        assert saved.status_code == 302 and saved.url == detail
-        assert service_cases.cur(ctx).effectiveness == result
-        inputs = available(primary=result != "effective")
+    saved = client.post(
+        form_url, {**inputs, "result": "not_effective", "note": "Sample shifts checked."}
+    )
+    assert saved.status_code == 302 and saved.url == detail
+    assert service_cases.cur(ctx).status == "implementing"
+    assert service_cases.cur(ctx).effectiveness == ""
+    unavailable(move_first)  # returned to Implementing, its next check not planned or approved yet
+    later = timezone.localdate() + timedelta(days=1)
+    capa_services.plan_check(
+        actor=ctx.agent,
+        capa=service_cases.cur(ctx),
+        expected_revision=service_cases.rev(ctx),
+        check_plan="Sample the shifts again.",
+        check_from=later,
+        reason="The first check found it not effective.",
+    )
+    service_cases.submit(ctx)
+    service_cases.approve(ctx)
+    service_cases.status(ctx, "effectiveness_check")
+    real = timezone.localdate
+    monkeypatch.setattr(timezone, "localdate", lambda value=None: real(value) if value else later)
+    inputs = available(primary=True)
+    saved = client.post(form_url, {**inputs, "result": "effective", "note": "Both shifts met it."})
+    assert saved.status_code == 302 and saved.url == detail
+    assert service_cases.cur(ctx).effectiveness == "effective"
     service_cases.close(ctx)
     unavailable(capa_services.CLOSED, closed=True)
     service_cases.reopen(ctx)

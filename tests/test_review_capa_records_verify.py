@@ -29,7 +29,7 @@ from nonconformance.tests import conftest as nc_fixtures
 from nonconformance.tests import test_capa_pages as pages
 from nonconformance.tests import test_capa_services as cases
 from nonconformance.tests import test_review_kept_typing_nonconformance as drafts
-from nonconformance.tests.conftest import PASSWORD
+from nonconformance.tests.conftest import PASSWORD, plan_check_for
 from tests import test_review_capa_records as adopted
 from tests.test_demo_seed import SHARED
 
@@ -48,6 +48,7 @@ def waiting_form(client, capa, owner, signer):
     pages.investigate(capa, owner)
     pages.add(capa, owner)
     capa.refresh_from_db()
+    plan_check_for(owner, capa)
     capa_services.submit_plan(actor=owner, capa=capa, expected_revision=capa.revision)
     client.force_login(signer)
     url = reverse("nonconformance:capa-approve", args=[capa.pk])
@@ -194,6 +195,7 @@ def test_waiting_notice_does_not_report_the_only_changed_action_as_still_open(
         reason="Change the observation period.",
     )
     capa.refresh_from_db()
+    plan_check_for(agent, capa)
     capa_services.submit_plan(actor=agent, capa=capa, expected_revision=capa.revision)
     assert not capa.actions.filter(state="open").exists()
     client.force_login(lead)

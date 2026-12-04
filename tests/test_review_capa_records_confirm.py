@@ -26,7 +26,7 @@ from nonconformance.tests import conftest as fixtures
 from nonconformance.tests import test_capa_pages as pages
 from nonconformance.tests import test_capa_services as cases
 from nonconformance.tests import test_review_kept_typing_nonconformance as drafts
-from nonconformance.tests.conftest import PASSWORD
+from nonconformance.tests.conftest import PASSWORD, plan_check_for
 from tests import test_review_capa_records_verify as previous
 from tests.test_demo_seed import SHARED
 
@@ -102,6 +102,7 @@ def test_the_waiting_plan_notice_allows_for_an_open_action_being_finished(
 ):
     capa, action = pages.approved(capa, agent, lead)
     pages.add(capa, agent, description="Check the next shift.")
+    plan_check_for(agent, capa)
     capa_services.submit_plan(actor=agent, capa=capa, expected_revision=cases.fresh(capa).revision)
     client.force_login(lead)
     detail = reverse("nonconformance:capa-detail", args=[capa.pk])
@@ -484,6 +485,7 @@ def test_stale_status_choice_survives_a_second_timeout_even_if_the_plan_now_wait
     )
     pages.investigate(capa, lead)
     pages.add(capa, lead)
+    plan_check_for(lead, capa)
     capa_services.submit_plan(actor=lead, capa=capa, expected_revision=cases.fresh(capa).revision)
     first = client.get(url)
     assert displayed_fields(first)["status"] == "investigating"

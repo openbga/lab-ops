@@ -15,9 +15,11 @@ from django.core.exceptions import ValidationError
 from django.core.management import call_command
 from django.db import connection, connections, transaction
 from django.db.migrations.executor import MigrationExecutor
+from django.db.models import F
 from django.db.models.functions import Now
 from django.test import Client
 from django.urls import reverse
+from django.utils import timezone
 
 from accounts import confirmation
 from accounts.models import AccountSession, KeptDraft, SignInEvent
@@ -29,7 +31,7 @@ from links import services as link_services
 from links.models import ExternalSystem
 from links.tests.conftest import lis as lis
 from nonconformance import capa_services, services, signing
-from nonconformance.models import CapaStatus, Nonconformance, NonconformanceClosing, Status
+from nonconformance.models import Capa, CapaStatus, Nonconformance, NonconformanceClosing, Status
 from nonconformance.tests import conftest as nc_fixtures
 from nonconformance.tests import test_capa_services as plan
 from nonconformance.tests import test_capa_verification as verification_cases
@@ -339,15 +341,53 @@ def test_0006_upgrades_existing_closed_and_reopened_records_without_inventing_si
     leaves = MigrationExecutor(connection).loader.graph.leaf_nodes()
     with connection.cursor() as cursor:
         cursor.execute("SET CONSTRAINTS ALL IMMEDIATE")
+    # Migration 0008 is reversed first and refused while a CAPA has a planned check: the CAPA
+    # stands as one whose plan was approved before checks were planned.
+    Capa.objects.update(check_plan="", check_from=None)
+    model, pk = type(kind.record()), kind.pk
+    # The columns of the record at 0005: the model's own reads would name the planned check's
+    # columns (migration 0008), which do not exist there, so the CAPA is written and read through
+    # its columns of 0005 only (its id taken before).
+    columns = [
+        field.attname
+        for field in model._meta.concrete_fields
+        if field.attname not in {"check_plan", "check_from"}
+    ]
+
+    def stored():
+        return model.objects.filter(pk=pk).values(*columns).get()
+
     MigrationExecutor(connection).migrate([old])
     try:
-        kind.legacy_close()
-        if reopened_before_upgrade:
-            kind.reopen()
-        legacy = snapshot(kind.record())
+        if kind.key == "capa":
+            # Closed and, for the second case, reopened as the services before 0006 did it.
+            Capa.objects.filter(pk=pk).update(
+                status=CapaStatus.CLOSED,
+                closed_at=timezone.now(),
+                closed_by=kind.closer,
+                closure_note="Closed long ago.",
+            )
+            if reopened_before_upgrade:
+                approved = Capa.objects.filter(pk=pk).values_list("approved_revision", flat=True)
+                Capa.objects.filter(pk=pk).update(
+                    status=CapaStatus.IMPLEMENTING if approved.get() else CapaStatus.INVESTIGATING,
+                    closed_at=None,
+                    closed_by=None,
+                    closure_note="",
+                    effectiveness="",
+                    effectiveness_note="",
+                    effectiveness_checked_by=None,
+                    effectiveness_checked_at=None,
+                    revision=F("revision") + 1,
+                )
+        else:
+            kind.legacy_close()
+            if reopened_before_upgrade:
+                kind.reopen()
+        legacy = stored()
     finally:
         MigrationExecutor(connection).migrate(leaves)
-    assert snapshot(kind.record()) == legacy
+    assert stored() == legacy
     assert kind.closings() == []
     client.force_login(kind.closer)
     main = page_of(client.get(kind.detail_url()))

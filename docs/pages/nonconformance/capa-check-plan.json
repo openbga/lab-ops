@@ -1,0 +1,125 @@
+{
+  "id": "nonconformance-capa-check-plan",
+  "routes": [
+    "nonconformance:capa-check-plan"
+  ],
+  "title": "Plan effectiveness check",
+  "purpose": "Plan a CAPA's effectiveness check, what will be checked and the first day it can be done, or change it, as part of the plan a supervisor approves.",
+  "summary": "Plan how the CAPA's effectiveness check will be done: what will be checked and the first day it can be recorded. The check is part of the plan, approved and signed with it. The owner or a supervisor plans it.",
+  "tasks": [
+    {
+      "title": "Plan the check",
+      "steps": [
+        "On the CAPA select [[Plan check]] under Effectiveness check.",
+        "Describe [[What will be checked]]: the records, results or measures, over which period, and what will show the actions worked.",
+        "Choose the day in [[Can be done from]] and select [[Save planned check]]."
+      ]
+    },
+    {
+      "title": "Change the planned check",
+      "steps": [
+        "Select [[Change planned check]] under Effectiveness check.",
+        "Change what will be checked or the day, give the [[Reason]] once a revision of the plan is approved, and select [[Save planned check]].",
+        "Send the plan for approval again."
+      ]
+    },
+    {
+      "title": "Plan the next check after one was not effective",
+      "steps": [
+        "Change the plan's actions as needed, then select [[Change planned check]].",
+        "Choose a day after the day the failed check was recorded, give the [[Reason]] and save. Then send the plan for approval."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "A plan is sent for approval, and approved, only with its check planned. The approver signs what will be checked and the day.",
+    "The check cannot be recorded before the day you choose. Leave enough time for the actions to show their effect.",
+    "Changing the planned check of an approved plan is a change to the plan: it needs a reason and a new approval.",
+    "After a check found the plan not effective, the next check must be planned on a later day than that check.",
+    "The application does not decide what to check or when. That is the laboratory's decision."
+  ],
+  "sections": [
+    {
+      "title": "Access",
+      "paragraphs": [
+        "Opens from Plan check, or Change planned check once a check is planned, under Effectiveness check on the CAPA, as a dialog or a full page. Only the CAPA's owner or a supervisor (the admin role included) may open it; anyone else is refused (The owner or a supervisor works this CAPA.). The button shows only while the plan can change: while the CAPA is Open, Investigating or Implementing. Otherwise opening the form returns to the CAPA with the reason: This CAPA is closed. A supervisor can reopen it.; The plan is waiting for approval. Return it for changes first.; or, in Effectiveness check, Move it back to Implementing to change the plan. While the optional nonconformance module is off it answers Not found."
+      ]
+    },
+    {
+      "title": "Form notes",
+      "paragraphs": [
+        "The form names the CAPA it changes (CAPA, its number and its title) and says: Refer to an order, sample or ticket number. Do not enter patient names or identifiers.",
+        "After a check that found the approved revision not effective it adds, for example: Check 2 found revision 1 of the plan not effective on 2026-12-10: plan the next check on a later day.",
+        "Before the first approval it says: The check is approved and signed with the plan. Once a revision is approved it says instead: A change to the planned check is a change to the plan: the plan waits for a new approval before the CAPA moves to Effectiveness check."
+      ]
+    },
+    {
+      "title": "Fields and actions",
+      "items": [
+        {
+          "label": "What will be checked",
+          "description": "Required, up to 2,000 characters. The records, results or measures that will be looked at, over which period, and what will show the actions worked. It starts with the check planned now, if any."
+        },
+        {
+          "label": "Can be done from",
+          "description": "Required. The first day the check can be recorded, as a laboratory date: Record effectiveness is refused before it. A new or changed day must be today or later (Choose today or a later day.); an unchanged day already past may stay when only the text changes. After a check that found the approved revision not effective, the day must be after the day that check was recorded (Choose a day after 2026-12-10, when check 2 found the plan not effective.)."
+        },
+        {
+          "label": "Reason",
+          "description": "Shown only once a revision of the plan is approved, and then required, up to 4,000 characters. Kept with the change in the history."
+        },
+        {
+          "label": "Save planned check",
+          "description": "Saves what will be checked and the day, returns to the CAPA and confirms Effectiveness check planned. On a plan with an approved revision it also marks the plan changed, so the CAPA does not move to Effectiveness check until the plan is sent and approved again. The history records Effectiveness check planned with Check from before and after, and the reason when given; the text itself is not repeated there."
+        },
+        {
+          "label": "Cancel",
+          "description": "Returns to the CAPA without changing anything."
+        }
+      ]
+    },
+    {
+      "title": "Rules",
+      "items": [
+        {
+          "label": "Approval",
+          "description": "Send plan for approval is refused while no check is planned (Plan the effectiveness check first: what will be checked and the day from which it can be done.), and so is Approve plan for a plan sent before checks were planned (Its effectiveness check is not planned: return the plan to plan it.). The approval signs what will be checked and the day with the rest of the plan, and the approved revision shows them under Approved revisions."
+        },
+        {
+          "label": "After a check that was not effective",
+          "description": "Recording Not effective returns the CAPA to Implementing. Its plan, with the next check planned on a day after the failed check, is sent and approved as a new revision before the CAPA moves to Effectiveness check again. Until then sending is refused (Check 2 found revision 1 of the plan not effective on 2026-12-10: plan the next effectiveness check on a later day first.), and so is approving (Its next effectiveness check is not after the check that found the plan not effective: return the plan to plan it on a later day.)."
+        },
+        {
+          "label": "Plans approved before checks were planned",
+          "description": "A revision approved before checks were planned has no planned check: its check can be recorded whenever the CAPA is in Effectiveness check. The next revision is sent and approved only with a check planned."
+        },
+        {
+          "label": "Change at least one detail before saving.",
+          "description": "Saving the same text and day as already planned."
+        },
+        {
+          "label": "Stale form",
+          "description": "This CAPA changed after you opened it. Reload it and review the latest details. Your input is kept on the form."
+        },
+        {
+          "label": "Signed out by a time limit",
+          "description": "When a time limit signs you out, what you typed here is kept for 24 hours, for you in that browser only, and comes back on this page when you sign in again there (a form open in a dialog opens again on its own page). It keeps the version of the CAPA you typed against: if the CAPA changed since, the page says This record changed after you typed it, and saving is refused with your typing on the form. Copy what you need, then select Discard on the notice, or after a refused save go back to the CAPA, to see it as it stands."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "nonconformance/urls.py",
+    "nonconformance/capa_views.py",
+    "nonconformance/capa_forms.py",
+    "nonconformance/capa_services.py",
+    "nonconformance/models.py",
+    "nonconformance/forms.py",
+    "nonconformance/migrations/0008_capa_planned_check.py",
+    "nonconformance/templates/nonconformance/capa_form.html",
+    "nonconformance/templates/nonconformance/capa_detail.html",
+    "nonconformance/templates/nonconformance/capa_approve.html",
+    "accounts/kept.py",
+    "templates/includes/kept_notice.html"
+  ]
+}

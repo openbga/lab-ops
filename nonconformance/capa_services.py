@@ -229,7 +229,10 @@ READ = object()
 def failed_check(capa):
     """The check that found the CAPA's current approved revision not effective, or None: its
     latest check, when that is not effective and of the revision approved now. Until a new revision
-    is approved, the CAPA does not move to Effectiveness check again."""
+    is approved, the CAPA does not move to Effectiveness check again. None for a CAPA not saved
+    yet."""
+    if capa.pk is None:
+        return None
     latest = CapaCheck.objects.filter(capa=capa).order_by("-number").first()
     if latest is None or latest.result != CapaEffectiveness.NOT_EFFECTIVE:
         return None
@@ -308,8 +311,13 @@ def approve_refusal(user, capa, live_actions, failed=READ):
         return "Its root cause is no longer recorded: return the plan to record it."
     if not live_actions:
         return "Its plan has no actions: return it to add them."
+    if not capa.check_plan or capa.check_from is None:
+        return "Its effectiveness check is not planned: return the plan to plan it."
     if check_plan_refusal(capa, _failed(capa, failed)):
-        return "Its effectiveness check is not planned as it must be: return the plan to plan it."
+        return (
+            "Its next effectiveness check is not after the check that found the plan not "
+            "effective: return the plan to plan it on a later day."
+        )
     return ""
 
 

@@ -481,14 +481,20 @@ def _action_controls(capa, action):
     return controls
 
 
-def _plan_state(capa):
-    """How the plan stands, as the page says it."""
+def _plan_state(capa, failed=None):
+    """How the plan stands, as the page says it. `failed` is the check that found the approved
+    revision not effective (capa_services.failed_check), from the same reading."""
     if capa.status == CapaStatus.PLAN_APPROVAL:
         return "Waiting for approval"
     if not capa.approved_revision:
         return "Not approved yet"
     if capa.plan_changed:
         return f"Changed since revision {capa.approved_revision} was approved"
+    if failed is not None:
+        return (
+            f"Revision {capa.approved_revision} approved, found not effective: a new revision "
+            "is needed"
+        )
     return f"Revision {capa.approved_revision} approved"
 
 
@@ -616,6 +622,9 @@ def _detail_page(request, pk):
         next_step = "status"
     elif work and not submit_refusal:
         next_step = "submit"
+    elif plan_open and submit_refusal == capa_services.check_plan_refusal(capa, failed):
+        # Everything else is ready to send: the check is what the plan waits for.
+        next_step = "check"
     elif work and capa.status == CapaStatus.OPEN:
         next_step = "status"
     else:
@@ -664,7 +673,7 @@ def _detail_page(request, pk):
             "failed": failed,
             "failed_on": capa_services.check_day(failed) if failed else None,
             "check_waits": bool(capa.check_from and today < capa.check_from),
-            "plan_state": _plan_state(capa),
+            "plan_state": _plan_state(capa, failed),
             "plan_open": plan_open,
             "plan_refusal": plan_refusal if work else "",
             "submit_refusal": submit_refusal,
@@ -897,7 +906,8 @@ def capa_status(request, pk):
     notes = ()
     if capa.status == CapaStatus.EFFECTIVENESS_CHECK:
         notes = (
-            "Moving it back to Implementing clears its effectiveness check; the history keeps it.",
+            "Moving it back to Implementing clears the result of its effectiveness check; the "
+            "check stays listed on the CAPA.",
         )
     return _form(
         request,
@@ -1018,6 +1028,10 @@ def capa_check_plan(request, pk):
             f"Check {failed.number} found revision {failed.plan_revision} of the plan not "
             f"effective on {on}: plan the next check on a later day."
         )
+        form.fields["check_from"].help_text = (
+            "The first day the check can be recorded: leave enough time for the actions to show "
+            f"their effect. A day after {on}."
+        )
     if approved:
         notes.append(
             "A change to the planned check is a change to the plan: the plan waits for a new "
@@ -1119,8 +1133,9 @@ def capa_reopen(request, pk):
         success="CAPA reopened.",
         keep=_key(capa.pk, "reopen"),
         notes=(
-            f"It returns to {back}. Its signed closing stays on the CAPA, and its effectiveness "
-            "check in the history.",
+            f"It returns to {back}. Its signed closing and its effectiveness checks stay on the "
+            "CAPA; the result of the last check is cleared, so it is checked again before it "
+            "closes.",
         ),
         unavailable=capa_services.reopen_refusal(user, capa),
     )
@@ -1440,8 +1455,8 @@ def capa_action_verify(request, pk, action_pk):
             "it is marked done again or removed.",
             *(
                 (
-                    "Not verified also moves the CAPA back to Implementing and clears its "
-                    "effectiveness check; the history keeps it.",
+                    "Not verified also moves the CAPA back to Implementing and clears the result "
+                    "of its effectiveness check; the check stays listed on the CAPA.",
                 )
                 if capa.status == CapaStatus.EFFECTIVENESS_CHECK
                 else ()

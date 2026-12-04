@@ -247,7 +247,7 @@ nonconformance's page, which links the two. The owner or a supervisor works it.
 | Investigating | The extent, the risk and the root cause are worked out. |
 | Plan approval | The plan waits for a supervisor's approval and does not change. |
 | Implementing | The approved actions are carried out. |
-| Effectiveness check | Every action is verified or removed, and whether they worked is recorded. |
+| Effectiveness check | Every action is verified or removed, and from the day the plan planned, whether they worked is recorded. |
 | Closed | A supervisor who is not the owner has closed it. |
 
 The investigation records the extent (which other results, sites, clients or periods may be
@@ -259,18 +259,23 @@ list. A CAPA keeps the level and method it recorded when a list changes.
 
 The plan holds actions, each a correction, a corrective action or a preventive action, with a
 person, a due date and what will show it is done. The owner or a supervisor adds, changes and
-removes actions while the CAPA is Open, Investigating or Implementing, and sends the plan for
-approval once the root cause is recorded and the plan has an action; either can return it with a
-reason. Actions wait for approval until a supervisor approves the plan. The approval form shows
-what the signature covers: the problem, the investigation and every action, with the actions
-removed since the last approval. The supervisor signs by entering their password again, and the
+removes actions while the CAPA is Open, Investigating or Implementing. The plan also plans the
+effectiveness check: what will be checked (the records, results or measures, over which period,
+and what will show the actions worked) and the first day it can be done, today or later when set.
+They send the plan for approval once the root cause is recorded, the plan has an action and its
+check is planned; either can return it with a reason. Actions wait for approval until a supervisor
+approves the plan. The approval form shows what the signature covers: the problem, the
+investigation, every action, with the actions removed since the last approval, and the planned
+check. The supervisor signs by entering their password again, and the
 sign-off keeps the meaning Approved, the signer's name, username and roles as they stood, the time,
 what was signed and its checksum, as for controlled documents. Each approval is a new revision of
 the plan: the actions waiting for it open and the CAPA moves to Implementing. Adding, changing or
-removing an action afterwards marks the plan changed. A changed action needs a reason and waits for
+removing an action, or changing the planned check, afterwards marks the plan changed. A changed
+action needs a reason and waits for
 approval again; a removed one stays listed with its reason, and the next approval lists it when the
-last approved revision held it. Approving checks again that the root cause is recorded and that the
-plan has an action, since the investigation can still change while the plan waits. The
+last approved revision held it. Approving checks again that the root cause is recorded, that the
+plan has an action and that its check is planned, since the investigation can still change while
+the plan waits and a plan sent before checks were planned has none. The
 CAPA's page keeps every approved revision, with every fact it signed and whether the stored
 sign-off still matches its checksum, means Approved, names this CAPA and carries this revision's
 number. Signing is
@@ -307,14 +312,23 @@ action verified or removed. Actions that were already done when verification was
 to verify" and are verified before their open CAPA moves on; a CAPA closed before then keeps its
 done actions as they were, and they are not listed among the actions to verify. The owner
 or a supervisor records the check there as effective or not effective, with what was checked,
-once every action is verified or removed; moving back to Implementing clears it, and the history
-keeps it. A CAPA that reached Effectiveness check with such an action done goes back to
-Implementing when the action is not verified, and its check is cleared: the reworked action is
-verified and the check recorded again before it closes. A supervisor who is not the owner
-closes the CAPA once the check found it effective, signing the closing as a nonconformance's
-closing is signed (Signed closings, below). A supervisor reopens a closed CAPA with a reason. It
-returns to Implementing without its closing note or check, keeping its signed closings. A signed
-verification and planning the effectiveness check are on the roadmap.
+once every action is verified or removed and not before the day the plan planned; the form shows
+the check the approved revision planned. Each check is kept as a numbered check of the CAPA, with
+the plan revision it checked and the check that revision planned, never changed or deleted, and
+the CAPA's page lists every one. Effective lets the CAPA close. Not effective returns it to
+Implementing: it moves to Effectiveness check again only once its plan is changed, with the next
+check planned on a day after the failed one, and approved as a new revision. Moving back to
+Implementing, or a CAPA that reached Effectiveness check with such an action done going back when
+the action is not verified, clears the result from the CAPA, and the check stays listed: the
+reworked action is verified and the check recorded again before it closes. A revision approved
+before checks were planned has no planned check; its check is recorded on any day in
+Effectiveness check, and the next revision plans one. Planning the check in advance and requiring
+the next one on a later day are this product's choices; what to check and when is the
+laboratory's. A supervisor who is not the owner closes the CAPA once the check found it effective,
+signing the closing as a nonconformance's closing is signed (Signed closings, below). A supervisor
+reopens a closed CAPA with a reason. It returns to Implementing without its closing note or the
+result of its last check, keeping its checks and signed closings. A signed verification is on the
+roadmap.
 
 An action carries evidence that it was done: files, such as a scan of a signed training sheet, and
 records in the laboratory's other systems, such as a change request or a shipment, linked by their
@@ -364,8 +378,8 @@ method), every action (its kind, text, person and due date, the extensions grant
 due date, what will show it is done, its status, when and by whom it was marked done with what was
 done, and its verification; a removed action with who removed it, when and why; and its evidence:
 its files with their size and checksum and whether each is withdrawn, and the records linked to it
-then), the effectiveness
-check, the nonconformances linked to it then with their status, the closing's number and the
+then), the check the approved plan planned, the effectiveness check, the checks recorded before
+it, the nonconformances linked to it then with their status, the closing's number and the
 closing note. For a nonconformance it is the record (number, title, owner, source, severity, area,
 when raised, what happened, containment, root cause and similar cases), the decision on reported
 results and the client notice, its actions with how each finished, the effectiveness check, the
@@ -569,8 +583,9 @@ ticket, in a reply in the portal, in a new portal ticket, in a nonconformance fo
 its investigation, impact, status, owner, effectiveness check, closing and reopening, its actions,
 linked tickets and files, starting a CAPA and its CAPA decision), or in a CAPA form (a new CAPA, its
 details, owner, status, investigation, linked nonconformances, plan actions, marking an action done,
-verifying it, asking for or deciding on more time, sending or returning the plan, effectiveness
-check, closing and reopening, and the CAPA lists) is kept for 24 hours, in the database
+verifying it, asking for or deciding on more time, sending or returning the plan, planning and
+recording the effectiveness check, closing and reopening, and the CAPA lists) is kept for 24 hours,
+in the database
 and for that account in that browser only: it comes back in the same form the next time they sign
 in there and open the page, with a notice and Discard, and also when they press Send after the
 sign-out. Ticked choices and quantities come back with the text. A new ticket comes back with its
