@@ -338,14 +338,14 @@ with the reason beside it. The server checks every change again.
           <th scope="col" class="text-end"><span class="visually-hidden">Actions</span></th>
         </tr></thead>
         <tbody>
-          {% for mark in marks %}
+          {% for mark in marks %}{% timezone mark.watch.laboratory_zone %}
           <tr>
             <th scope="row" class="vr-wrap"><a class="vr-row-link vr-id" href="{% url 'nonconformance:detail' mark.nonconformance_id %}">{{ mark.nonconformance.number }}</a><br><span class="small vr-break-anywhere">{{ mark.nonconformance.title }}</span><br><span class="small vr-muted">Raised <time datetime="{{ mark.nonconformance.raised_at|date:'c' }}">{{ mark.nonconformance.raised_at|date:"Y-m-d" }}</time></span></th>
             <td class="vr-wrap"><span class="vr-verbatim vr-break-anywhere">{{ mark.area }}</span>, {{ mark.get_source_display }}</td>
             <td class="vr-wrap">{% status label=mark|recurrence_decision_label tone=mark.decision|recurrence_decision_tone plain=True %}{% if not mark.is_waiting %}<br><span class="small"><time datetime="{{ mark.decided_at|date:'c' }}">{{ mark.decided_at|date:"Y-m-d" }}</time> by {{ mark.decided_by|person }}: <span class="vr-break-anywhere">{{ mark.decision_note }}</span></span>{% endif %}</td>
             <td class="text-end vr-nowrap">{% if mark.can_decide %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'nonconformance:recurrence-decision' mark.pk %}">Record decision<span class="visually-hidden"> on {{ mark.nonconformance.number }}</span></a>{% endif %}</td>
           </tr>
-          {% endfor %}
+          {% endtimezone %}{% endfor %}
         </tbody>
       </table>
     </div>

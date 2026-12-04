@@ -18,7 +18,8 @@
     {
       "title": "Act on a recurrence",
       "steps": [
-        "While the CAPA is closed, a supervisor reopens it with [[Reopen CAPA]]; once it is in Implementing, its owner or a supervisor changes its plan.",
+        "While the CAPA is closed, a supervisor reopens it with [[Reopen CAPA]].",
+        "Once it is open again (Investigating if its plan was never approved, otherwise Implementing), its owner or a supervisor changes its plan.",
         "Or, while the new record is open, its owner or a supervisor selects [[Start a CAPA]] on it."
       ]
     }

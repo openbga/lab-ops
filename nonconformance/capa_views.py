@@ -2015,7 +2015,7 @@ def capa_settings(request):
     keeper = is_supervisor(user)
     if request.method == "POST" and not keeper:
         raise PermissionDenied(capa_services.SETTINGS_KEEPER)
-    posted = request.POST or None
+    posted = request.POST if request.method == "POST" else None
     if posted is not None and "recurrence_watch_days" not in posted:
         # A form drawn without the field (the release before, during an upgrade) keeps the period
         # it did not show: the period read now, saved only at the revision that form showed (a save

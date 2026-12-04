@@ -180,3 +180,32 @@ def test_supervisor_can_retry_an_older_form_without_losing_the_period(page, demo
     saved = capa_services.current_settings()
     assert saved.recurrence_watch_days == 180 and saved.risk_levels == ["Routine", "High"]
     assert not problems and not page.console_errors
+
+
+# Adopted in round 4 (the reviewer's e2e/test_review_recurrence_round4.py, appended here so the
+# file keeps its place in the sorted list CI splits by).
+def test_invalid_settings_keep_the_typing_and_show_the_other_save(page, demo, view):
+    sign_in(page, "demo_supervisor", demo.password)
+    page.goto(reverse("nonconformance:capa-settings"))
+    expect(page.locator("html")).to_have_attribute("data-bs-theme", view.theme)
+    current = capa_services.current_settings()
+    capa_services.save_settings(
+        actor=User.objects.get(username="demo_admin"),
+        expected_revision=current.revision,
+        risk_levels="\n".join(current.risk_levels),
+        root_cause_methods="\n".join(current.root_cause_methods),
+        recurrence_watch_days=40,
+    )
+    field(page, "Risk levels").fill("Synthetic level")
+    field(page, "Recurrence watch (days)").fill("731")
+    page.get_by_role("button", name="Save lists", exact=True).first.click()
+    expect(page.get_by_text(capa_services.SETTINGS_STALE, exact=True).first).to_be_visible()
+    expect(
+        page.get_by_text("Enter 1 to 730 days, or leave it empty.", exact=True).first
+    ).to_be_visible()
+    expect(field(page, "Recurrence watch (days)")).to_have_value("731")
+    expect(field(page, "Risk levels")).to_have_value("Synthetic level")
+    assert capa_services.current_settings().recurrence_watch_days == 40
+    problems = []
+    sideways(page, "stale CAPA lists with a field error", problems)
+    assert not problems and not page.console_errors

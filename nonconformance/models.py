@@ -1646,10 +1646,18 @@ class RecurrenceWatch(models.Model):
         not saved yet): `ends_on`, or, when reopened before, the day of the last moment it covered
         (it covers moments before `ended_at`, so a reopening at midnight ends it on the day
         before)."""
+        zone = zone or self.laboratory_zone
+        # The natural last day: `ends_on` as counted at closing, read from the moment it ends in
+        # the zone shown (the same day while the stored zone can be read).
+        natural = (
+            timezone.localdate(self.ends_at - timedelta(microseconds=1), zone)
+            if self.ends_at is not None
+            else self.ends_on
+        )
         if self.ended_at is None:
-            return self.ends_on
+            return natural
         last = max(self.ended_at - timedelta(microseconds=1), self.started_at)
-        return min(self.ends_on, timezone.localdate(last, zone or self.laboratory_zone))
+        return min(natural, timezone.localdate(last, zone))
 
 
 class RecurrenceDecision(models.TextChoices):

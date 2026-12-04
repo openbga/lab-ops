@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load attachment_files ui nonconformance desk %}
+{% load attachment_files ui nonconformance desk tz %}
 {% comment %}
 One nonconformance (docs/ui-standards.md section 6). Everything here comes from one reading
 (nonconformance.views.nonconformance_detail: the record, its related rows, its history and the
@@ -275,14 +275,14 @@ with the reason beside it. The server checks every change again.
           <th scope="col" class="text-end"><span class="visually-hidden">Actions</span></th>
         </tr></thead>
         <tbody>
-          {% for mark in marks %}
+          {% for mark in marks %}{% timezone mark.watch.laboratory_zone %}
           <tr>
             <th scope="row" class="vr-wrap"><a class="vr-row-link vr-id" href="{% url 'nonconformance:capa-detail' mark.watch.capa_id %}#recurrence-heading">{{ mark.watch.capa.number }}</a><br><span class="small vr-break-anywhere">{{ mark.watch.capa.title }}</span></th>
             <td class="vr-wrap"><span class="vr-verbatim vr-break-anywhere">{{ mark.area }}</span>, {{ mark.get_source_display }}<br><span class="small vr-muted">Marked <time datetime="{{ mark.marked_at|date:'c' }}">{{ mark.marked_at|date:"Y-m-d" }}</time></span></td>
             <td class="vr-wrap">{% status label=mark|recurrence_decision_label tone=mark.decision|recurrence_decision_tone plain=True %}{% if not mark.is_waiting %}<br><span class="small"><time datetime="{{ mark.decided_at|date:'c' }}">{{ mark.decided_at|date:"Y-m-d" }}</time> by {{ mark.decided_by|person }}: <span class="vr-break-anywhere">{{ mark.decision_note }}</span></span>{% endif %}</td>
             <td class="text-end vr-nowrap">{% if mark.can_decide %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'nonconformance:recurrence-decision' mark.pk %}">Record decision<span class="visually-hidden"> on {{ mark.watch.capa.number }}</span></a>{% endif %}</td>
           </tr>
-          {% endfor %}
+          {% endtimezone %}{% endfor %}
         </tbody>
       </table>
     </div>

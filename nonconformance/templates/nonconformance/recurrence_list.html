@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load ui navigation nonconformance %}
+{% load ui navigation nonconformance tz %}
 {% comment %}
 Recurrences (docs/ui-standards.md section 5), a Quality section tab: each nonconformance marked as a
 possible recurrence of a closed CAPA's problem by the CAPA's recurrence watch
@@ -29,7 +29,7 @@ watch_days (the laboratory's watch period, 0 for none).
         </tr>
       </thead>
       <tbody>
-        {% for mark in page_obj %}
+        {% for mark in page_obj %}{% timezone mark.watch.laboratory_zone %}
         <tr>
           <th scope="row" class="vr-wrap"><a class="vr-row-link vr-id" href="{% url 'nonconformance:detail' mark.nonconformance_id %}">{{ mark.nonconformance.number }}</a><br><span class="small vr-break-anywhere">{{ mark.nonconformance.title }}</span></th>
           <td class="vr-wrap"><a class="vr-id" href="{% url 'nonconformance:capa-detail' mark.watch.capa_id %}#recurrence-heading">{{ mark.watch.capa.number }}</a><br><span class="small vr-break-anywhere">{{ mark.watch.capa.title }}</span></td>
@@ -37,7 +37,7 @@ watch_days (the laboratory's watch period, 0 for none).
           <td class="vr-nowrap"><time datetime="{{ mark.marked_at|date:'c' }}">{{ mark.marked_at|date:"Y-m-d" }}</time></td>
           <td>{% status label=mark|recurrence_decision_label tone=mark.decision|recurrence_decision_tone plain=True %}</td>
         </tr>
-        {% endfor %}
+        {% endtimezone %}{% endfor %}
       </tbody>
     </table>
   </div>
