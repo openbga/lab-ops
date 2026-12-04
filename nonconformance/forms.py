@@ -41,8 +41,10 @@ class TextAreaField(forms.CharField):
     (services.kept_text), so a value sent either way and unchanged is not a change."""
 
     def to_python(self, value):
+        from .services import one_way
+
         value = super().to_python(value)
-        return value.replace("\r\n", "\n").replace("\r", "\n") if value else value
+        return one_way(value) if value else value
 
 
 def _text(label, rows=3, required=True, help_text="", max_length=4000):

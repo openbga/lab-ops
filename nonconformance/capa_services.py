@@ -1075,7 +1075,10 @@ def plan_check(*, actor, capa, expected_revision, check_plan, check_from, reason
     capa, actor = _plan(actor, capa, expected_revision)
     errors = {}
     try:
-        check_plan = _text(check_plan, "check_plan", "What will be checked", 2000)
+        # Its line breaks written one way, as its form sends them, before its length is counted.
+        check_plan = _text(
+            nc_services.one_way(check_plan), "check_plan", "What will be checked", 2000
+        )
     except ValidationError as error:
         errors.update(error.message_dict)
     failure = latest_failure(capa)
