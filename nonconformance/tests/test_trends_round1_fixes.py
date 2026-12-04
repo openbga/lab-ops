@@ -68,6 +68,8 @@ def test_a_large_trend_keeps_every_record_it_counted(lead, tech):
 
 
 def test_a_trend_is_not_dated_before_the_decision_on_its_groups_trend_before(lead, tech):
+    """Round 2: a decision recorded after the count's clock still holds the group for that count;
+    the next count, after the decision, reaches the next trend."""
     rule = make_rule(lead, grouping="area", threshold=2)
     many(tech, 2, area="Reception", at=NOW - timedelta(hours=3))
     (first,) = count(rule, lead, now=NOW - timedelta(hours=2))
@@ -76,8 +78,9 @@ def test_a_trend_is_not_dated_before_the_decision_on_its_groups_trend_before(lea
         decision="no_capa", decision_note="Each corrected.", decided_by=lead, decided_at=decided
     )
     many(tech, 2, area="Reception", at=NOW - timedelta(hours=1))
-    (second,) = count(rule, lead)
-    assert second.reached_at == decided
+    assert count(rule, lead) == []
+    (second,) = count(rule, lead, now=decided + timedelta(minutes=1))
+    assert second.reached_at > decided
 
 
 def test_a_decision_on_another_group_does_not_move_a_trends_date(lead, tech):
@@ -142,15 +145,18 @@ def test_names_are_compared_in_compatibility_form_on_create_and_change(lead):
         new_rule(lead, name="STRASSE CHECKS")
 
 
-def test_the_database_refuses_a_name_in_use_in_compatibility_form(lead):
+def test_a_name_in_use_written_through_the_orm_is_compared_in_compatibility_form(lead):
     make_rule(lead, name="Straße checks")
-    with pytest.raises(DatabaseError), transaction.atomic():
-        make_rule(lead, name="STRASSE  CHECKS")
+    with pytest.raises(ValidationError):
+        new_rule(lead, name="STRASSE  CHECKS")
 
 
-def test_the_longest_name_that_expands_when_folded_is_kept(lead):
-    rule, _ = new_rule(lead, name="ß" * 120)
-    assert TrendRule.objects.get(pk=rule.pk).name_key == "ss" * 120
+def test_the_longest_name_that_expands_when_folded_is_compared(lead):
+    rule, _ = new_rule(lead, name="ß" * 120)  # folds to 240 characters
+    assert TrendRule.objects.get(pk=rule.pk).name == "ß" * 120
+    new_rule(lead, name="ß" * 60)
+    with pytest.raises(ValidationError):
+        new_rule(lead, name="SS" * 60)  # 120 characters, the same name folded
 
 
 def test_an_area_keeps_its_spacing_but_not_its_outer_spaces(lead, tech):

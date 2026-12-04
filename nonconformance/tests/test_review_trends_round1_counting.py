@@ -12,7 +12,7 @@ from django.utils import timezone
 
 from jobs import actor as job_actor
 from nonconformance import services, trends
-from nonconformance.models import Nonconformance, Source, Trend, TrendCount
+from nonconformance.models import Nonconformance, Source, Trend, TrendCount, TrendRule
 
 pytestmark = [pytest.mark.django_db, pytest.mark.usefixtures("module_on")]
 
@@ -32,7 +32,7 @@ def record(user, *, area="", source="internal", at=None):
 
 
 def write(user, *, name="Synthetic count", grouping="all", sources=(), period=7, threshold=2):
-    return trends.create_rule(
+    rule, reached = trends.create_rule(
         actor=user,
         name=name,
         sources=list(sources),
@@ -40,6 +40,12 @@ def write(user, *, name="Synthetic count", grouping="all", sources=(), period=7,
         period_days=period,
         threshold=threshold,
     )
+    # Adopted in round 2: a scheduled run leaves a rule written after its clock to the next run,
+    # and these tests run the job with a clock fixed in the past, so the rule is dated as written
+    # long before it.
+    TrendRule.objects.filter(pk=rule.pk).update(changed_at=datetime(2000, 1, 1, tzinfo=UTC))
+    rule.refresh_from_db()
+    return rule, reached
 
 
 def participants(trend):

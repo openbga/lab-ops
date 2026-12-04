@@ -13,7 +13,7 @@ is_supervisor. The decision is recorded once; every staff role reads the page.
 {% block page_heading %}<span class="vr-id">{{ trend.number }}</span> <span class="vr-break-anywhere">{{ trend.rule_name }}</span>{% endblock %}
 {% block page_meta %}{% page_meta %}
   <li>{% status label=trend|trend_decision_label tone=trend.decision|trend_decision_tone %}</li>
-  <li><span class="vr-break-anywhere">{{ trend.group_label }}</span></li>
+  <li><span class="vr-verbatim">{{ trend.group_label }}</span></li>
   <li>{{ trend.count }} in {{ trend.period_days }} day{{ trend.period_days|pluralize }}</li>
 {% endpage_meta %}{% endblock %}
 {% block page_actions %}
@@ -29,7 +29,7 @@ is_supervisor. The decision is recorded once; every staff role reads the page.
       {% fact label="Rule" %}<span class="vr-break-anywhere">{{ trend.rule_name }}</span>{% endfact %}
       {% fact label="Counts" value=sources %}
       {% fact label="Grouping" value=trend.get_grouping_display %}
-      {% fact label="Group" %}<span class="vr-break-anywhere">{{ trend.group_label }}</span>{% endfact %}
+      {% fact label="Group" %}<span class="vr-verbatim">{{ trend.group_label }}</span>{% endfact %}
       {% fact label="Threshold" %}{{ trend.threshold }} or more in {{ trend.period_days }} day{{ trend.period_days|pluralize }}{% endfact %}
       {% fact label="Records counted" %}{{ trend.count }} raised from <time datetime="{{ trend.counted_from|date:'Y-m-d' }}">{{ trend.counted_from|date:"Y-m-d" }}</time>{% endfact %}
       {% fact label="Reached" %}<time datetime="{{ trend.reached_at|date:'c' }}">{{ trend.reached_at|date:"Y-m-d H:i" }}</time>{% endfact %}

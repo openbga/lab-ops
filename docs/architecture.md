@@ -1521,8 +1521,10 @@ Trend rules and trends (nonconformance migration 0009) live in
 `nonconformance.trend_views` under `/quality/trends/`. A `TrendRule` holds its name, the sources it
 counts (an empty list: every source), its grouping (`all`, `area`, `source`, `area_source`), its
 period (1 to 365 days) and threshold (2 to 999), who wrote it, and its retirement with a reason;
-`name_key`, set on every save (`models.compared`: NFKC, spaces collapsed, `casefold`), has a partial
-unique index (`trend_rule_name_in_use`) that keeps two rules in use from sharing a name. A `Trend`
+`changed_at`, the moment the services last wrote, changed or retired it. The services compare a
+new or changed name with those of the rules in use (`models.compared`: NFKC, spaces collapsed,
+`casefold`) under a transaction-level advisory lock (`trends.NAMES_LOCK`), so two saves of one name
+take turns and the second is refused; the database itself does not compare names. A `Trend`
 (numbered `TRD-` and six digits from its id) copies the rule's revision, name, sources, grouping,
 period and threshold when it is reached, with the group (`group_key`, text, compares;
 `group_source`, and `group_area` as written on the oldest record counted), the first laboratory day
@@ -1537,16 +1539,18 @@ trend waiting for its decision per rule and group (`trend_one_waiting`). Each re
 `count_rule` reads the nonconformances raised from midnight in the laboratory's zone (`TIME_ZONE`,
 whatever zone a caller activated) at the start of `period_start(today, period_days)` (today being
 the last day of the period) up to the moment of counting, of the rule's sources, any status, not
-yet counted by the rule, groups them (`area_key`, the same comparison as `name_key`; a blank area is
+yet counted by the rule, groups them (`area_key`, the same comparison as rule names; a blank area is
 left out of an area grouping), skips a group with a trend waiting, and records a trend for each
 group at or above the threshold with its `TrendCount` rows, a `trend.reached` event (ids and codes
-only) and its notices. A trend is dated at the moment of counting, or at the decision on its
-group's trend before it when that decision was recorded later (a decision committed after the job
-read its clock), so a trend never comes before the decision that let its group reach again. `create_rule` and `change_rule`
+only) and its notices. A count sees the rule's groups as they stood at its clock: a
+group whose trend is still waiting, or was decided after that moment, reaches no trend in it, so the
+next trend of a group is counted, and dated, after the decision on the one before it. `create_rule` and `change_rule`
 count the rule in their own transaction; the scheduled job `count_trends`, which runs before
 `send_notices` in [the registry](../jobs/registry.py), counts each rule not retired in a transaction
 of its own as the jobs' account, holding the module's switch and locking the rule without waiting,
-so a rule someone is saving is left for the next run, and does nothing while the module is off.
+so a rule someone is saving is left for the next run, as is a rule written, changed or retired
+after the run read its clock (its own save counted it then), and does nothing while the module is
+off.
 Every change holds the acting account, then the module's switch, then locks the rule, or for a
 decision the trend; linking a CAPA locks the CAPA first and then the trend, as every change touching
 a CAPA and another record does, advances the CAPA's revision and records `capa.trend_linked` on it
@@ -1574,7 +1578,9 @@ The triggers `nonconformance_trend_rule_history` (a rule is never deleted, its s
 author never change, a retired rule never changes), `nonconformance_trend_history` (a trend is never
 deleted, what it counted never changes, its decision is written once) and
 `nonconformance_trend_count_history` (no update or deletion; an inserted row repeats its trend's
-rule, and a trend takes no more rows than its count, read with the trend locked) keep this history.
+rule, and a trend takes no more rows than its count, read with the trend locked) and the deferred
+constraint trigger `nonconformance_trend_complete` (a trend commits with exactly its count of rows,
+so none is added after the transaction that recorded it) keep this history.
 Reversing the migration is refused while a rule exists, checked with the three tables locked so a
 rule being saved is waited for. The demonstration seed (`seed_trends`) writes three rules
 as `demo_supervisor` once every example record exists, which counts them as they are saved, and

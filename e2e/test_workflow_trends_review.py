@@ -10,7 +10,7 @@ from django.urls import reverse
 from helpers import sign_in
 from playwright.sync_api import expect
 from test_documentation import help_article
-from test_workflow_trends import form_of, sideways, user
+from test_workflow_trends import form_of, raise_records, sideways, user
 
 from nonconformance import trends
 from nonconformance.models import Trend
@@ -307,3 +307,71 @@ def test_invalid_rule_filter_explains_why_all_rows_are_hidden(page, demo):
     expect(page.get_by_role("link", name=trend.number)).to_have_count(0)
     message = page.locator("main .vr-empty").inner_text()
     assert "No trends are hidden" not in message
+
+
+# ------------------------------------------------------------------------------ round 2
+
+
+def area_trend(area, name="Round two receiving"):
+    raise_records(area=area, count=2)
+    _, reached = trends.create_rule(
+        actor=user("supervisor"),
+        name=name,
+        sources=["internal"],
+        grouping="area",
+        period_days=7,
+        threshold=2,
+    )
+    return next(trend for trend in reached if trend.group_area == area)
+
+
+def test_group_fact_displays_the_spelling_and_spaces_of_the_oldest_area(page, demo):
+    trend = area_trend("Annex   North")
+    sign_in(page, "demo_technical", demo.password)
+    page.goto(path("trend-detail", trend.pk))
+    # Read visible text in the Group fact, excluding the separate Grouping fact.
+    fact = page.locator('section[aria-labelledby="reached-heading"]').get_by_text(
+        "Group", exact=True
+    )
+    value = fact.locator("xpath=following-sibling::dd")
+    expect(value).to_be_visible()
+    assert value.text_content().strip() == trend.group_area
+    assert value.inner_text() == trend.group_area
+
+
+def test_long_group_rule_and_reasons_fit_on_decided_retired_and_filtered_pages(page, demo, view):
+    actor = user("supervisor")
+    area = "West" * 20
+    name = "ReceivingSOP" * 10
+    note = "Inspection" * 200
+    reached = area_trend(area, name)
+    trends.record_no_capa(actor=actor, trend=reached, expected_revision=1, note=note)
+    trends.retire_rule(actor=actor, rule=reached.rule, expected_revision=1, reason=note)
+    second = area_trend(area, "SpecimenCode" * 10)
+    capa = trends.open_capa(
+        actor=actor,
+        trend=second,
+        expected_revision=1,
+        title="Investigate receiving",
+        problem="Synthetic trend",
+    )
+    sign_in(page, "demo_technical", demo.password)
+    pages = [
+        ("capa-detail", path("capa-detail", capa.pk), "#trends-heading"),
+        ("trend-detail", path("trend-detail", reached.pk), "#decision-heading"),
+        ("trend-rules", path("trend-rules"), "#retired-heading"),
+        ("trend-list", path("trend-list") + f"?show=decided&rule={reached.rule_id}", ".vr-table"),
+    ]
+    problems = []
+    for route, address, marker in pages:
+        page.goto(address)
+        expect(page.locator(marker).first).to_be_visible()
+        expect(page.locator("html")).to_have_attribute("data-bs-theme", view.theme)
+        excess = page.evaluate("document.documentElement.scrollWidth - innerWidth")
+        if route == "capa-detail":
+            panel = page.locator('section[aria-labelledby="trends-heading"]')
+            expect(panel).to_contain_text(second.rule_name)
+            expect(panel).to_contain_text(area)
+        if excess > 1:
+            problems.append((route, excess))
+    assert not problems, f"Horizontal overflow in pixels: {problems}"

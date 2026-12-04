@@ -3,9 +3,10 @@
 The database keeps their history: a rule is never deleted, what it counts (its sources and
 grouping) and who wrote it never change, and a retired rule does not change; a trend is never
 deleted, what it counted (the rule as it stood, its group, period and count) never changes, and its
-CAPA decision is recorded once; a counted record never changes or goes, and a trend takes at most
-its count of them, each repeating the trend's own rule. Reversing this migration is refused while
-any rule exists, checked with the three tables locked, so a rule saved meanwhile is waited for.
+CAPA decision is recorded once; a trend commits with exactly its count of counted records, each
+repeating the trend's own rule, and a counted record never changes or goes, nor is one added later.
+Reversing this migration is refused while any rule exists, checked with the three tables locked,
+so a rule saved meanwhile is waited for.
 """
 
 import django.db.models.deletion
@@ -85,6 +86,20 @@ $$ LANGUAGE plpgsql;
 CREATE TRIGGER nonconformance_trend_count_history
   BEFORE INSERT OR UPDATE OR DELETE ON nonconformance_trendcount
   FOR EACH ROW EXECUTE FUNCTION nonconformance_trend_count_guard();
+
+-- A trend commits with exactly its count of counted records (checked when its transaction
+-- commits), so with the guard above none is ever added after the transaction that recorded it.
+CREATE OR REPLACE FUNCTION nonconformance_trend_complete() RETURNS trigger AS $$
+BEGIN
+  IF (SELECT count(*) FROM nonconformance_trendcount WHERE trend_id = NEW.id) <> NEW.count THEN
+    RAISE EXCEPTION 'A trend is recorded with exactly the records it counted';
+  END IF;
+  RETURN NULL;
+END;
+$$ LANGUAGE plpgsql;
+CREATE CONSTRAINT TRIGGER nonconformance_trend_complete
+  AFTER INSERT ON nonconformance_trend DEFERRABLE INITIALLY DEFERRED
+  FOR EACH ROW EXECUTE FUNCTION nonconformance_trend_complete();
 """
 
 # The tables are locked before the check, so a rule being saved meanwhile is waited for and seen.
@@ -98,6 +113,8 @@ BEGIN
   END IF;
 END
 $$;
+DROP TRIGGER nonconformance_trend_complete ON nonconformance_trend;
+DROP FUNCTION nonconformance_trend_complete();
 DROP TRIGGER nonconformance_trend_count_history ON nonconformance_trendcount;
 DROP FUNCTION nonconformance_trend_count_guard();
 DROP TRIGGER nonconformance_trend_history ON nonconformance_trend;
@@ -232,7 +249,6 @@ class Migration(migrations.Migration):
                     ),
                 ),
                 ("name", models.CharField(max_length=120)),
-                ("name_key", models.TextField(editable=False)),
                 ("sources", models.JSONField(blank=True, default=list)),
                 (
                     "grouping",
@@ -249,6 +265,7 @@ class Migration(migrations.Migration):
                 ("period_days", models.PositiveSmallIntegerField(verbose_name="period in days")),
                 ("threshold", models.PositiveSmallIntegerField()),
                 ("created_at", models.DateTimeField(auto_now_add=True)),
+                ("changed_at", models.DateTimeField(blank=True, null=True)),
                 ("retired_at", models.DateTimeField(blank=True, null=True)),
                 ("retire_reason", models.TextField(blank=True, max_length=2000)),
                 ("revision", models.PositiveIntegerField(default=1)),
@@ -357,26 +374,6 @@ class Migration(migrations.Migration):
                     )
                 ),
                 name="trend_rule_name",
-            ),
-        ),
-        migrations.AddConstraint(
-            model_name="trendrule",
-            constraint=models.UniqueConstraint(
-                condition=models.Q(("retired_at__isnull", True)),
-                fields=("name_key",),
-                name="trend_rule_name_in_use",
-            ),
-        ),
-        migrations.AddConstraint(
-            model_name="trendrule",
-            constraint=models.CheckConstraint(
-                condition=models.Q(
-                    (
-                        "name_key__regex",
-                        "[^\t\n\x0b\x0c\r \x1c-\x1f\x85\xa0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000]",
-                    )
-                ),
-                name="trend_rule_key",
             ),
         ),
         migrations.AddConstraint(

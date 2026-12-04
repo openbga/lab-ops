@@ -4,6 +4,7 @@ demonstration data. All data is synthetic."""
 
 import threading
 from datetime import date, datetime, time, timedelta
+from unittest import mock
 from urllib.parse import quote
 from zoneinfo import ZoneInfo
 
@@ -223,13 +224,15 @@ def test_a_retired_rules_name_may_be_used_again(lead, rule):
     assert again.name == "Synthetic rule" and TrendRule.objects.count() == 2
 
 
-def test_the_database_refuses_two_rules_in_use_with_one_name(lead, rule):
-    with pytest.raises(IntegrityError), transaction.atomic():
-        make_rule(lead, name="SYNTHETIC RULE")
+def test_the_service_refuses_a_name_of_a_rule_in_use_written_any_other_way(lead, rule):
+    # The services compare the names of the rules in use as they stand (round 2 of the review
+    # removed the stored key), so a rule written through the ORM counts too.
+    with pytest.raises(ValidationError):
+        new_rule(lead, name="SYNTHETIC RULE")
     TrendRule.objects.filter(pk=rule.pk).update(
         retired_at=timezone.now(), retired_by=lead, retire_reason="Done."
     )
-    make_rule(lead, name="synthetic rule")
+    assert new_rule(lead, name="synthetic rule")[0].name == "synthetic rule"
 
 
 # ------------------------------------------------------------------------------ roles
@@ -536,7 +539,9 @@ def test_a_waiting_trend_blocks_its_group_and_a_new_trend_follows_its_decision(l
     many(tech, 2, area="Chemistry")
     (other,) = count(rule, lead)
     assert other.group_area == "Chemistry"
-    trends.record_no_capa(actor=lead, trend=first, expected_revision=1, note="Each corrected.")
+    # Decided before the count's clock: a decision recorded after it would still hold the group.
+    with mock.patch("django.utils.timezone.now", return_value=NOW - timedelta(minutes=1)):
+        trends.record_no_capa(actor=lead, trend=first, expected_revision=1, note="Each corrected.")
     (second,) = count(rule, lead)
     assert second.group_area == "Receiving" and second.count == 2
     counted = set(

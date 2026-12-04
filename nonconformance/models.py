@@ -1329,9 +1329,6 @@ THRESHOLD_LIMITS = (2, 999)
 
 class TrendRule(models.Model):
     name = models.CharField(max_length=120)
-    # The name as two rules' names are compared (compared, set on every save): Unicode
-    # compatibility form, spaces collapsed and case folded, so "Straße" and "STRASSE" are one.
-    name_key = models.TextField(editable=False)
     # Source values (Source); empty: every source.
     sources = models.JSONField(default=list, blank=True)
     grouping = models.CharField(max_length=20, choices=TrendGrouping.choices)
@@ -1341,6 +1338,10 @@ class TrendRule(models.Model):
         settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+"
     )
     created_at = models.DateTimeField(auto_now_add=True)
+    # When the services last wrote, changed or retired it: a scheduled count that began before
+    # leaves it to the next run (nonconformance.trends.count_trends). Empty for a row written
+    # otherwise.
+    changed_at = models.DateTimeField(null=True, blank=True)
     retired_by = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         null=True,
@@ -1369,13 +1370,6 @@ class TrendRule(models.Model):
                 condition=Q(grouping__in=TrendGrouping.values), name="trend_rule_grouping"
             ),
             models.CheckConstraint(condition=Q(name__regex=NOT_BLANK), name="trend_rule_name"),
-            # Two rules in use never share a name, whatever its letter case.
-            models.UniqueConstraint(
-                fields=["name_key"],
-                condition=Q(retired_at__isnull=True),
-                name="trend_rule_name_in_use",
-            ),
-            models.CheckConstraint(condition=Q(name_key__regex=NOT_BLANK), name="trend_rule_key"),
             models.CheckConstraint(
                 condition=Q(retired_at__isnull=True, retired_by__isnull=True, retire_reason="")
                 | Q(
@@ -1389,14 +1383,6 @@ class TrendRule(models.Model):
 
     def __str__(self):
         return self.name
-
-    def save(self, *args, **kwargs):
-        # The key the database compares rules in use by is always the name's (compared).
-        self.name_key = compared(self.name)
-        fields = kwargs.get("update_fields")
-        if fields is not None and "name" in fields:
-            kwargs["update_fields"] = {*fields, "name_key"}
-        super().save(*args, **kwargs)
 
     @property
     def is_retired(self):

@@ -76,7 +76,7 @@
         },
         {
           "label": "Count trends",
-          "description": "Counts each trend rule of the nonconformance module that is not retired, as the Scheduled jobs account, and records each trend it reaches, which waits for a supervisor's CAPA decision; the supervisors who receive email notices are told, and Send email notices then sends those notices. A rule someone is changing at that moment is left for the next run. Does nothing while the module is off. Last run did says how many trend rules it counted and trends it reached, for example 3 trend rules counted, 1 trend reached."
+          "description": "Counts each trend rule of the nonconformance module that is not retired, as the Scheduled jobs account, and records each trend it reaches, which waits for a supervisor's CAPA decision; the supervisors who receive email notices are told, and Send email notices then sends those notices. A rule someone is changing at that moment, or one written, changed or retired after the run began (its own save counted it), is left for the next run. A trend decided after the run began still holds its group until the next run. Does nothing while the module is off. Last run did says how many trend rules it counted and trends it reached, for example 3 trend rules counted, 1 trend reached."
         },
         {
           "label": "Send email notices",

@@ -36,8 +36,8 @@ from collections import Counter
 from datetime import datetime, time, timedelta
 
 from django.core.exceptions import PermissionDenied, ValidationError
-from django.db import IntegrityError, OperationalError, transaction
-from django.db.models import Max
+from django.db import OperationalError, connection, transaction
+from django.db.models import Q
 from django.http import Http404
 from django.utils import timezone
 
@@ -186,21 +186,18 @@ def count_rule(rule, *, now, actor):
     `now`, and record each trend it reaches, with its records, audit event and notices. Returns
     the trends reached."""
     first = period_start(timezone.localdate(now, laboratory_zone()), rule.period_days)
+    # The groups with a trend waiting at `now`: still waiting, or decided after `now` (a decision
+    # recorded after a scheduled run read its clock), so the next trend of a group is counted, and
+    # dated, after the decision on the one before it.
     waiting_keys = set(
-        Trend.objects.filter(rule=rule, decision="").values_list("group_key", flat=True)
+        Trend.objects.filter(rule=rule)
+        .filter(Q(decision="") | Q(decided_at__gt=now))
+        .values_list("group_key", flat=True)
     )
     reached = []
     for key, (group_source, group_area, ids) in sorted(_groups(rule, first, now).items()):
         if len(ids) < rule.threshold or key in waiting_keys:
             continue
-        # Never dated before the decision on the group's trend before it, which this count read:
-        # a decision committed after the job read its clock still comes first in the record.
-        decided = (
-            Trend.objects.filter(rule=rule, group_key=key)
-            .aggregate(latest=Max("decided_at"))
-            .get("latest")
-        )
-        at = max(now, decided) if decided else now
         trend = Trend.objects.create(
             rule=rule,
             rule_revision=rule.revision,
@@ -213,7 +210,7 @@ def count_rule(rule, *, now, actor):
             group_source=group_source,
             group_area=group_area,
             counted_from=first,
-            reached_at=at,
+            reached_at=now,
             count=len(ids),
             raised_by=actor,
         )
@@ -245,8 +242,10 @@ def count_rule(rule, *, now, actor):
 
 def count_trends(now=None):
     """The scheduled job (jobs.registry): count every rule that is not retired, each in its own
-    transaction with the module's switch held and the rule locked. A rule someone is changing at
-    that moment is left for the next run; with the module off the job does nothing."""
+    transaction with the module's switch held and the rule locked, as it stood at `now` (the run's
+    clock). A rule someone is changing at that moment, or one the services wrote, changed or
+    retired after `now` (counted by its own save), is left for the next run; with the module off
+    the job does nothing."""
     from jobs.actor import system_account
     from jobs.locks import is_lock_unavailable
 
@@ -276,6 +275,11 @@ def count_trends(now=None):
                     .first()
                 )
                 if rule is None:  # retired since the list was read
+                    continue
+                if rule.changed_at is not None and rule.changed_at > now:
+                    # Written or changed after this run read its clock, and counted then: the
+                    # run would count it as it stood before the change. The next run counts it.
+                    counts["busy"] += 1
                     continue
                 reached = count_rule(rule, now=now, actor=actor)
         except ModuleOff:
@@ -335,26 +339,24 @@ def _grouping(value):
 NAME_IN_USE = "Another rule in use has this name. Choose another name."
 
 
+# pg_advisory_xact_lock key the services hold while they compare and write a rule's name, so two
+# saves at the same moment take turns: "LabOpTrn" in ASCII.
+NAMES_LOCK = 0x4C61624F7054726E
+
+
 def _name_free(name, rule=None):
     """Refuse `name` when another rule in use has it, compared as `compared` does (letter case,
-    spaces and compatibility forms ignored). The database's unique index on the stored key decides
-    between two saves at the same moment (_saved)."""
-    others = TrendRule.objects.filter(retired_at__isnull=True, name_key=compared(name))
+    spaces and compatibility forms ignored), read under the names' lock held until the change
+    commits."""
+    with connection.cursor() as cursor:
+        cursor.execute("SELECT pg_advisory_xact_lock(%s)", [NAMES_LOCK])
+    others = TrendRule.objects.filter(retired_at__isnull=True)
     if rule is not None:
         others = others.exclude(pk=rule.pk)
-    if others.exists():
+    key = compared(name)
+    if any(compared(other) == key for other in others.values_list("name", flat=True)):
         raise ValidationError({"name": NAME_IN_USE})
     return name
-
-
-def _saved(rule, **kwargs):
-    try:
-        with transaction.atomic():
-            rule.save(**kwargs)
-    except IntegrityError as error:
-        if "trend_rule_name_in_use" in str(error):
-            raise ValidationError({"name": NAME_IN_USE}) from error
-        raise
 
 
 def _keeper(actor):
@@ -375,18 +377,18 @@ def create_rule(*, actor, name, sources, grouping, period_days, threshold):
     require_staff(actor)
     lock_enabled(MODULE)
     actor = _keeper(actor)
-    name = _name_free(_name(name))
-    rule = TrendRule(
-        name=name,
+    now = timezone.now()
+    rule = TrendRule.objects.create(
+        name=_name_free(_name(name)),
         sources=_sources(sources),
         grouping=_grouping(grouping),
         period_days=_period(period_days),
         threshold=_threshold(threshold),
         created_by=actor,
+        changed_at=now,
     )
-    _saved(rule)
     record_event(actor=actor, action="trend_rule.created", obj=rule, after=snapshot(rule))
-    return rule, count_rule(rule, now=timezone.now(), actor=actor)
+    return rule, count_rule(rule, now=now, actor=actor)
 
 
 def _lock_rule(actor, rule, expected_revision):
@@ -420,8 +422,10 @@ def change_rule(*, actor, rule, expected_revision, name, period_days, threshold,
         raise ValidationError(UNCHANGED)
     for field, value in values.items():
         setattr(rule, field, value)
+    now = timezone.now()
+    rule.changed_at = now
     rule.revision += 1
-    _saved(rule)
+    rule.save()
     record_event(
         actor=actor,
         action="trend_rule.changed",
@@ -430,7 +434,7 @@ def change_rule(*, actor, rule, expected_revision, name, period_days, threshold,
         after=_rule_values(rule),
         reason=reason,
     )
-    return rule, count_rule(rule, now=timezone.now(), actor=actor)
+    return rule, count_rule(rule, now=now, actor=actor)
 
 
 @acting_change
@@ -439,7 +443,9 @@ def retire_rule(*, actor, rule, expected_revision, reason):
     waiting for its decision still waits."""
     rule, actor = _lock_rule(actor, rule, expected_revision)
     reason = nc_services._text(reason, "reason", "A reason", NOTE_LIMIT)
-    rule.retired_by, rule.retired_at, rule.retire_reason = actor, timezone.now(), reason
+    now = timezone.now()
+    rule.retired_by, rule.retired_at, rule.retire_reason = actor, now, reason
+    rule.changed_at = now
     rule.revision += 1
     rule.save()
     record_event(

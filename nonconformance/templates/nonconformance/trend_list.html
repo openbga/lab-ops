@@ -32,7 +32,7 @@ context, has_any (any trend exists: an empty page is then a view with no matches
         <tr>
           <th scope="row"><a class="vr-row-link vr-id" href="{% url 'nonconformance:trend-detail' trend.pk %}">{{ trend.number }}</a></th>
           <td class="vr-wrap"><span class="vr-break-anywhere">{{ trend.rule_name }}</span></td>
-          <td class="vr-wrap"><span class="vr-break-anywhere">{{ trend.group_label }}</span></td>
+          <td class="vr-wrap"><span class="vr-verbatim">{{ trend.group_label }}</span></td>
           <td>{{ trend.count }} in {{ trend.period_days }} day{{ trend.period_days|pluralize }}</td>
           <td class="vr-nowrap"><time datetime="{{ trend.reached_at|date:'c' }}">{{ trend.reached_at|date:"Y-m-d H:i" }}</time></td>
           <td>{% status label=trend|trend_decision_label tone=trend.decision|trend_decision_tone plain=True %}{% if trend.capa %}<br><span class="vr-id small">{{ trend.capa.number }}</span>{% endif %}</td>

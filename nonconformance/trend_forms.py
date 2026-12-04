@@ -21,6 +21,7 @@ from .models import (
 )
 
 SHOW_WAITING, SHOW_DECIDED, SHOW_ALL = "", "decided", "any"
+ANY_RULE = "Any rule"
 
 NAME_HELP = "What the rule watches for, in your laboratory's words. For example: Labelling errors."
 PERIOD_HELP = (
@@ -51,32 +52,41 @@ class TrendFilter(SearchFilter):
         super().__init__(*args, **kwargs)
         # Every rule, retired ones included (the list's view already checked the reader may read
         # trends and rules).
-        self.fields["rule"].choices = [("", "Any rule"), *rule_choices()]
+        self.fields["rule"].choices = [("", ANY_RULE), *rule_choices()]
 
 
-def rule_choices():
+def rule_choices(taken=(ANY_RULE,)):
     """(id, label) of every rule: a rule in use by its name, a retired one with the days it was
-    written and retired, so a name used again after a rule was retired reads differently; labels
-    still alike are numbered in the order the rules were written."""
-    rows = TrendRule.objects.order_by("retired_at", "name", "pk")
-    labels = []
+    written and retired, so a name used again after a rule was retired reads differently. A label
+    that would read like another choice, `taken` ones included, is numbered, in the order the rules
+    were written, until every choice reads differently."""
+    zone = timezone.get_default_timezone()
+    rows = list(TrendRule.objects.order_by("pk"))
+    bases = {}
     for rule in rows:
         label = rule.name
         if rule.retired_at is not None:
-            written = timezone.localdate(rule.created_at, timezone.get_default_timezone())
-            retired = timezone.localdate(rule.retired_at, timezone.get_default_timezone())
+            written = timezone.localdate(rule.created_at, zone)
+            retired = timezone.localdate(rule.retired_at, zone)
             label = f"{rule.name} (written {written:%Y-%m-%d}, retired {retired:%Y-%m-%d})"
-        labels.append((str(rule.pk), label))
-    repeated = Counter(label for _, label in labels)
-    seen = Counter()
-    numbered = []
-    for value, label in sorted(labels, key=lambda pair: int(pair[0])):
-        if repeated[label] > 1:
-            seen[label] += 1
-            label = f"{label} ({seen[label]})"
-        numbered.append((value, label))
-    order = {value: index for index, (value, _) in enumerate(labels)}
-    return sorted(numbered, key=lambda pair: order[pair[0]])
+        bases[rule.pk] = label
+    repeated = Counter(bases.values())
+    used = set(taken)
+    labels = {}
+    for rule in rows:  # oldest first, so the numbers follow the order the rules were written
+        base = bases[rule.pk]
+        label, number = base, 0
+        if repeated[base] > 1 or base in used:
+            number = 1
+            label = f"{base} ({number})"
+        while label in used:
+            number += 1
+            label = f"{base} ({number})"
+        used.add(label)
+        labels[rule.pk] = label
+    in_use = sorted((rule for rule in rows if rule.retired_at is None), key=lambda r: r.name)
+    retired = sorted((rule for rule in rows if rule.retired_at), key=lambda r: (r.retired_at, r.pk))
+    return [(str(rule.pk), labels[rule.pk]) for rule in [*in_use, *retired]]
 
 
 def _period():
