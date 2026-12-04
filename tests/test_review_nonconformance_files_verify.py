@@ -66,26 +66,35 @@ class MainText(HTMLParser):
         assert response.status_code == 200
         self.links = []
         self.words = []
+        self.in_foot = False
+        self.in_drawn_time = False
         self.feed(files.main(response))
         self.close()
 
     def handle_starttag(self, tag, attrs):
+        attrs = dict(attrs)
         if tag == "a":
-            self.links.append(dict(attrs).get("href"))
+            self.links.append(attrs.get("href"))
+        if tag == "footer" and "vr-record-foot" in (attrs.get("class") or "").split():
+            self.in_foot = True
+        if tag == "time" and self.in_foot:
+            self.in_drawn_time = True
+
+    def handle_endtag(self, tag):
+        if tag == "footer":
+            self.in_foot = False
+        if tag == "time":
+            self.in_drawn_time = False
 
     def handle_data(self, data):
         if word := " ".join(data.split()):
-            self.words.append(word)
+            # The record foot says when the page was drawn; two drawings can straddle a minute.
+            self.words.append("(time drawn)" if self.in_drawn_time else word)
 
 
 def panels(response):
     main = MainText(response)
-    words = list(main.words)
-    # The record foot says when the page was drawn; two drawings can straddle a minute.
-    for index, word in enumerate(words[:-1]):
-        if word == "Viewed":
-            words[index + 1] = "(time drawn)"
-    return {"links": main.links, "text": words}
+    return {"links": main.links, "text": main.words}
 
 
 @pytest.mark.parametrize(
