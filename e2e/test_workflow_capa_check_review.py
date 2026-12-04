@@ -1,5 +1,8 @@
 """Independent browser checks of CAPA planning, both signing surfaces and recorded checks."""
 
+# The independent review's journeys of the planned effectiveness check (rounds 1-5), named to sort
+# last as e2e/test_workflow_capa_effectiveness_check.py explains.
+
 import json
 from datetime import timedelta
 
@@ -9,7 +12,8 @@ from django.utils import timezone
 from helpers import contrast_failures, field, sign_in, theme_samples
 from playwright.sync_api import expect
 from test_capa import dialog_of
-from test_capa_planned_check import (
+from test_phone_layout import check
+from test_workflow_capa_effectiveness_check import (
     WHAT,
     approve,
     change,
@@ -19,8 +23,7 @@ from test_capa_planned_check import (
     reach_check,
     ready,
 )
-from test_capa_planned_check import capa as capa
-from test_phone_layout import check
+from test_workflow_capa_effectiveness_check import capa as capa
 
 from core.models import SignOff
 from nonconformance import capa_services

@@ -6,6 +6,10 @@ be recorded; a check that finds the plan not effective returns the CAPA to Imple
 check needs a later day; the Plan check form is completed with the keyboard; and a long unbroken
 word in what will be checked does not make the page or its panel scroll sideways."""
 
+# Named to sort after every other journey file: CI splits the files into four jobs by their
+# position in name order, and a name placed among the others moves every later file to another job
+# (shard 3 then ran past its 60-minute limit).
+
 import re
 from datetime import date, timedelta
 
