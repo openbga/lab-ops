@@ -36,7 +36,7 @@ from desk.forms import person_name
 from desk.permissions import is_supervisor
 from links.models import RecordType
 
-from . import capa_selectors, capa_services, selectors
+from . import capa_selectors, capa_services, recurrence, selectors
 from . import services as nc_services
 from .capa_forms import (
     SHOW_EXTENSION,
@@ -93,6 +93,7 @@ from .models import (
     CapaStatus,
     ExtensionState,
     Nonconformance,
+    RecurrenceDecision,
 )
 from .views import (
     Closing,
@@ -336,6 +337,10 @@ HISTORY_TITLES = {
     "capa.nonconformance_linked": "Nonconformance linked",
     "capa.nonconformance_unlinked": "Linked nonconformance removed",
     "capa.trend_linked": "Trend linked",
+    "capa.recurrence_watch_started": "Recurrence watch started",
+    "capa.recurrence_watch_ended": "Recurrence watch ended by the reopening",
+    "capa.possible_recurrence": "Possible recurrence marked",
+    "capa.recurrence_decided": "Recurrence decision recorded",
     "capa_action.added": "Action added to the plan",
     "capa_action.updated": "Action changed",
     "capa_action.removed": "Action removed from the plan",
@@ -428,6 +433,12 @@ def _history(capa, actions):
             detail = numbers.get((after or before).get("nonconformance_id"), "")
         elif event.action == "capa.trend_linked":
             detail = str(after.get("trend_number", ""))
+        elif event.action == "capa.recurrence_watch_started":
+            detail = f"{after.get('period_days', '')} days, to {after.get('ends_on', '')}"
+        elif event.action in ("capa.possible_recurrence", "capa.recurrence_decided"):
+            detail = str(after.get("nonconformance_number", ""))
+            decision = dict(RecurrenceDecision.choices).get(after.get("decision"), "")
+            detail = f"{detail}: {decision}" if decision else detail
         elif event.action == "capa.plan_approved":
             detail = f"Revision {after.get('approved_revision', '')}"
         elif event.action == "capa.closed" and type(after.get("closing")) is int:
@@ -523,6 +534,16 @@ def _detail_page(request, pk):
     today = timezone.localdate()
     # The trends this CAPA was opened for or linked to (nonconformance.trends).
     trends = list(capa.trends.select_related("decided_by").order_by("reached_at", "pk"))
+    # Its recurrence watches and the records they marked (nonconformance.recurrence).
+    watches = list(recurrence.watches_of(capa).select_related("closing", "ended_by"))
+    marks = list(recurrence.marks_of_capa(capa))
+    may_decide = recurrence.can_decide(user, capa)
+    for mark in marks:
+        mark.can_decide = mark.is_waiting and may_decide
+    zone = recurrence.laboratory_zone()
+    for watch in watches:
+        watch.last_day = watch.ended_on(zone)
+        watch.in_force = recurrence.in_force(watch, timezone.now())
     closed = capa.is_closed
     work = not closed and capa_services.can_work(user, capa)
     supervisor = is_supervisor(user)
@@ -649,6 +670,7 @@ def _detail_page(request, pk):
         ("approvals-heading", f"Approved revisions ({len(approvals)})"),
         ("effectiveness-heading", f"Effectiveness check ({len(checks)})"),
         ("closing-heading", "Closing"),
+        ("recurrence-heading", f"Recurrence watch ({len(marks)})"),
         ("history-heading", "History"),
     ]
     return render(
@@ -673,6 +695,9 @@ def _detail_page(request, pk):
             "today": today,
             "links": links,
             "trends": trends,
+            "watches": watches,
+            "marks": marks,
+            "watch_days": recurrence.watch_days(),
             "links_empty": (
                 "Link the nonconformances this CAPA answers. A preventive action may have none."
                 if work
@@ -1982,8 +2007,8 @@ def _approval_reading(user, pk):
 @login_required
 @_drawn_in_reading
 def capa_settings(request):
-    """The laboratory's risk levels and root-cause methods (supervisors keep them; every staff
-    role reads them here)."""
+    """The laboratory's risk levels and root-cause methods, and the days a closed CAPA is watched
+    for a recurrence (supervisors keep them; every staff role reads them here)."""
     user = request.user
     capa_selectors.staff_capas(user)  # staff only; 404 while the module is off
     lists = capa_services.current_settings()
@@ -1996,6 +2021,7 @@ def capa_settings(request):
             "expected_revision": lists.revision,
             "risk_levels": "\n".join(lists.risk_levels),
             "root_cause_methods": "\n".join(lists.root_cause_methods),
+            "recurrence_watch_days": lists.recurrence_watch_days,
         },
     )
     if request.method == "POST" and form.is_valid():

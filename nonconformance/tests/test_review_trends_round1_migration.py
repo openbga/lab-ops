@@ -34,6 +34,22 @@ def raise_record(actor, title):
     )
 
 
+def record_on_older_schema(actor, title):
+    """A record written straight to the table while the schema is the older one: the services
+    now read the recurrence watches, whose tables that schema does not have."""
+    record = Nonconformance.objects.create(
+        title=title,
+        description="Synthetic check of retained counts.",
+        source="internal",
+        severity="minor",
+        area="Receiving",
+        raised_by=actor,
+    )
+    record.number = f"NC-{record.pk:06d}"
+    record.save(update_fields=["number"])
+    return record
+
+
 def create_rule(actor, name, threshold=2):
     return trends.create_rule(
         actor=actor, name=name, sources=[], grouping="all", period_days=7, threshold=threshold
@@ -60,7 +76,7 @@ def test_empty_reverse_and_forward_preserve_existing_quality_records(lead, modul
         migrate_previous()
         assert not TABLES.intersection(connection.introspection.table_names())
         assert Nonconformance.objects.get(pk=original.pk).number == original.number
-        later = raise_record(lead, "Raised on the older schema")
+        later = record_on_older_schema(lead, "Raised on the older schema")
     finally:
         MigrationExecutor(connection).migrate(leaves)
     assert TABLES <= set(connection.introspection.table_names())

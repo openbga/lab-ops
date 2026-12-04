@@ -24,7 +24,9 @@ class EmailNoticesForm(StyledForm, forms.Form):
         "ticket assigned to you, and when a ticket assigned to you, or in a team you lead, passes "
         "a service target. When a ticket has no assignee and its team no lead, every member of "
         "the team is told. It names only the ticket number. A supervisor is also told when a "
-        "trend rule of the nonconformance module is reached, naming only the trend's number.",
+        "trend rule of the nonconformance module is reached, naming only the trend's number, "
+        "and a CAPA's owner when a new nonconformance may be a recurrence of its problem, naming "
+        "only the two numbers.",
     )
 
 

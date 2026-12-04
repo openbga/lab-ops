@@ -4,8 +4,8 @@
     "nonconformance:capa-settings"
   ],
   "title": "CAPA lists",
-  "purpose": "Keep the laboratory's own risk levels and root-cause methods, which a CAPA's investigation form offers, or read them.",
-  "summary": "The laboratory's own risk levels and root-cause methods, offered on a CAPA's investigation form. Every staff role reads them; only a supervisor changes them.",
+  "purpose": "Keep the laboratory's own risk levels and root-cause methods, which a CAPA's investigation form offers, and the recurrence watch period after a CAPA closes, or read them.",
+  "summary": "The laboratory's own risk levels and root-cause methods, offered on a CAPA's investigation form, and how long a closed CAPA is watched for a recurrence. Every staff role reads them; only a supervisor changes them.",
   "tasks": [
     {
       "title": "Set up the lists (supervisors)",
@@ -21,23 +21,30 @@
       ]
     },
     {
-      "title": "Read the lists",
+      "title": "Set the recurrence watch (supervisors)",
       "steps": [
-        "Select [[CAPA lists]] above the CAPAs list. Staff who are not supervisors see the two lists without a form."
+        "Enter the number of days in [[Recurrence watch (days)]], from 1 to 730, and select [[Save lists]].",
+        "To stop starting watches, empty the field and save. Watches already running keep their period."
+      ]
+    },
+    {
+      "title": "Read the lists and the watch period",
+      "steps": [
+        "Select [[CAPA lists]] above the CAPAs or Recurrences list. Staff who are not supervisors see the lists and the watch period without a form."
       ]
     }
   ],
   "good_to_know": [
-    "The product ships no risk levels or methods. Until a supervisor lists them, the investigation form offers none.",
-    "A CAPA keeps the level and method it recorded, also after they are changed or taken off a list.",
-    "Your procedures say what each level means and how each method is used. The application only checks that a value is on the list.",
+    "The product ships no risk levels, methods or watch period. Until a supervisor sets them, the investigation form offers none and a CAPA closed starts no watch.",
+    "A CAPA keeps the level and method it recorded, also after they are changed or taken off a list. A watch keeps the period it began with.",
+    "Your procedures say what each level means, how each method is used and how long to watch. The application only checks that a value is allowed.",
     "Each list holds at most 30 entries of up to 80 characters. The same entry twice, in any letter case, is refused."
   ],
   "sections": [
     {
       "title": "Access",
       "paragraphs": [
-        "Every staff role opens this page from CAPA lists on the CAPAs list while the optional nonconformance module is on; otherwise it answers Not found. Supervisors (the admin role included) see the form and change the lists. Other staff see Risk levels, numbered lowest first, and Root-cause methods, with Supervisors keep these lists., and no form; a save sent by anyone who is not a supervisor is refused."
+        "Every staff role opens this page from CAPA lists on the CAPAs list while the optional nonconformance module is on; otherwise it answers Not found. Supervisors (the admin role included) see the form and change the lists. Other staff see Risk levels, numbered lowest first, Root-cause methods and Recurrence watch, with Supervisors keep these lists., and no form; a save sent by anyone who is not a supervisor is refused. The Recurrences tab of the quality lists also links here with CAPA lists."
       ]
     },
     {
@@ -59,8 +66,12 @@
           "description": "Spaces at either end of a line are removed, runs of spaces inside it become one and blank lines are dropped. Each entry is up to 80 characters (Keep each risk level to 80 characters.) and appears once in its list, ignoring letter case (Each risk level is listed once: High.). More than 30 entries: List at most 30 entries. A list may be empty."
         },
         {
+          "label": "Recurrence watch (days)",
+          "description": "Under the heading Recurrence watch. Optional: a whole number from 1 to 730, or empty for no watch (the default). For this many days after a CAPA closes, a new nonconformance with the same area and source as one linked to it is marked as a possible recurrence. The note below says: A watch starts with each closing and keeps the period it began with. Watches already running keep their period when you change it. A value outside 1 to 730 is refused with the message Enter 1 to 730 days, or leave it empty."
+        },
+        {
           "label": "Save lists",
-          "description": "Saves both lists, stays on this page and confirms CAPA lists saved. The change is recorded in the change history with the lists before and after. Saving lists that are unchanged is refused: Change at least one entry before saving."
+          "description": "Saves both lists and the watch period, stays on this page and confirms CAPA lists saved. The change is recorded in the change history with the lists and the period before and after. Saving when nothing changed is refused: Change at least one entry before saving. A save waits for a CAPA being closed or reopened at that moment, and a closing waits for the save, so each closing signs the period as it stands."
         },
         {
           "label": "Cancel",
@@ -68,7 +79,7 @@
         },
         {
           "label": "None listed yet",
-          "description": "What staff who are not supervisors see for a list with no entries, with A supervisor lists the laboratory's risk levels. or A supervisor lists the methods the laboratory uses."
+          "description": "What staff who are not supervisors see for a list with no entries, with A supervisor lists the laboratory's risk levels. or A supervisor lists the methods the laboratory uses. For the watch period they see either For 180 days after a CAPA closes, a new nonconformance with the same area and source as one linked to it is marked as a possible recurrence., or None set: a CAPA closed now starts no watch. A supervisor sets the period."
         }
       ]
     },
@@ -78,6 +89,10 @@
         {
           "label": "Values already recorded",
           "description": "A CAPA keeps the risk level and method it recorded, as written, whatever the lists say later. Its investigation form still offers its own value when the list no longer has it, so it can stay as it is or be cleared; any other value must be on the list as it stands when the investigation is saved."
+        },
+        {
+          "label": "Watches already running",
+          "description": "A watch takes the period as it stands when the CAPA's closing is signed, and keeps it. Changing or emptying the period affects only CAPAs closed afterwards; a watch already running ends on its own last day, or when its CAPA is reopened."
         },
         {
           "label": "Stale form",
@@ -101,6 +116,8 @@
     "nonconformance/tests/test_capa_pages.py",
     "nonconformance/tests/test_capa_services.py",
     "accounts/kept.py",
-    "templates/includes/kept_notice.html"
+    "templates/includes/kept_notice.html",
+    "nonconformance/recurrence.py",
+    "nonconformance/templates/nonconformance/recurrence_list.html"
   ]
 }

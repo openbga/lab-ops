@@ -6,7 +6,8 @@ signed closing's stored content, so both show exactly what is or was signed. Eac
 evidence (its files with their sizes and checksums, withdrawn ones marked, and the records linked
 to it) is shown where the closing holds it: a closing signed before evidence existed holds none
 and shows no evidence line. The check the plan planned and the checks recorded before the one
-signed are shown where the closing holds them (closings signed from 2026-12-04 on).
+signed are shown where the closing holds them (closings signed from 2026-12-04 on), and the
+recurrence watch the closing starts (nonconformance.recurrence) where it holds one (from 2026-12-05).
 Context: facts (the dict), level (the heading level of its parts, 2 on the closing page and 4
 inside a signed closing's section of the CAPA's Closing panel).
 {% endcomment %}
@@ -52,8 +53,15 @@ inside a signed closing's section of the CAPA's Closing panel).
 </ul>{% endif %}
 <h{{ level }} class="h6 mt-3">Linked nonconformances ({{ facts.nonconformances|length }})</h{{ level }}>
 <ul>
-  {% for linked in facts.nonconformances %}<li class="vr-break-anywhere"><span class="vr-id">{{ linked.number }}</span> {{ linked.title }} <span class="vr-muted small">({{ linked.status|lower }})</span></li>{% empty %}<li>None.</li>{% endfor %}
+  {% for linked in facts.nonconformances %}<li class="vr-break-anywhere"><span class="vr-id">{{ linked.number }}</span> {{ linked.title }} <span class="vr-muted small">({{ linked.status|lower }}{% if "source" in linked %}; {% if linked.area %}<span class="vr-verbatim">{{ linked.area }}</span>{% else %}no area{% endif %}, {{ linked.source }}{% endif %})</span></li>{% empty %}<li>None.</li>{% endfor %}
 </ul>
+{% if "recurrence_watch" in facts %}{% with watch=facts.recurrence_watch pairs=facts|signed_watch_pairs %}<h{{ level }} class="h6 mt-3">Recurrence watch</h{{ level }}>
+{% if not watch.days %}<p class="mb-0">None: the laboratory has set no recurrence watch.</p>
+{% elif not pairs %}<p class="mb-0">None: no linked nonconformance has an area to watch for.</p>
+{% else %}<p class="mb-1">For {{ watch.days }} day{{ watch.days|pluralize }} after the day it closes, a new nonconformance with one of these areas and sources is marked as a possible recurrence:</p>
+<ul>
+  {% for pair in pairs %}<li><span class="vr-verbatim vr-break-anywhere">{{ pair.area }}</span>, {{ pair.source }}</li>{% endfor %}
+</ul>{% endif %}{% endwith %}{% endif %}
 {% if facts.closing.note %}<dl class="vr-facts">
   {% fact label="Closing note" wide=True value=facts.closing.note|linebreaksbr %}
 </dl>{% endif %}

@@ -1,0 +1,147 @@
+{
+  "id": "nonconformance-recurrence-list",
+  "routes": [
+    "nonconformance:recurrence-list"
+  ],
+  "title": "Recurrences",
+  "purpose": "Find the nonconformances marked as possible recurrences of a closed CAPA's problem, see which wait for a decision, and open them or their CAPA.",
+  "summary": "Each new nonconformance a closed CAPA's recurrence watch marked as a possible recurrence. The list opens on those waiting for the CAPA's owner or a supervisor to decide whether it is one.",
+  "tasks": [
+    {
+      "title": "See what waits for a decision",
+      "steps": [
+        "Open the [[Recurrences]] tab. It lists the possible recurrences waiting for a decision, newest first.",
+        "To see only those of the CAPAs you own, set [[Show]] to [[Waiting on my CAPAs]] and select [[Apply]].",
+        "Select the CAPA's number, then [[Record decision]] on the row in its Recurrence watch panel."
+      ]
+    },
+    {
+      "title": "Find a possible recurrence",
+      "steps": [
+        "Type a nonconformance or CAPA number, or an area, in [[Search]] and select [[Apply]].",
+        "To include decided ones, set [[Show]] to [[All]] or [[Decided]] first."
+      ]
+    },
+    {
+      "title": "Set or read the watch period",
+      "steps": [
+        "Select [[CAPA lists]]. A supervisor sets [[Recurrence watch (days)]] there; everyone else reads it."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "A record is marked when it is raised during a closed CAPA's watch with the same area and source as a nonconformance linked to that CAPA, or is corrected to one.",
+    "Nothing is marked while no watch period is set. A notice No watch set then shows above the list.",
+    "Every staff role reads this list. Only the CAPA's owner or a supervisor records whether it is a recurrence.",
+    "The decision is recorded once, on both records, and does not change.",
+    "The list opens on those waiting for a decision. Choose All or Decided in Show to see the others."
+  ],
+  "sections": [
+    {
+      "title": "Access",
+      "paragraphs": [
+        "This page exists only while the optional nonconformance module is on; otherwise it answers Not found and every watch and mark is kept unchanged. Every staff role can open it. Accounts without a staff role and client portal accounts are refused.",
+        "It is the Recurrences tab, reached from Nonconformances under Quality in the sidebar. The tabs are Nonconformances, Corrective actions, CAPAs, CAPA actions, Trends, Recurrences (this list) and Summary.",
+        "When the laboratory has set no recurrence watch period, a notice above the list says No watch set: No recurrence watch period is set, so CAPAs closed now start no watch. A supervisor sets it under CAPA lists. Watches that already started keep running."
+      ]
+    },
+    {
+      "title": "How a record gets here",
+      "paragraphs": [
+        "Each signed closing of a CAPA starts a recurrence watch when the laboratory has set a period and at least one nonconformance linked to the CAPA has an area. It watches for the area and source of each such linked record, from the moment of the closing to the end of the laboratory day the period's number of days after the closing's day. Reopening the CAPA ends its watch.",
+        "A nonconformance raised while a watch is in force, with one of its areas and sources, is marked as a possible recurrence of that CAPA and listed here. A record whose area or source is later corrected to match is marked too, when that watch was in force when the record was raised. Areas match whatever their letter case or spacing. A record linked to the CAPA itself is not marked, and a watch marks a record once; two CAPAs' watches can each mark the same record, as two rows.",
+        "The CAPA's owner is sent an email notice naming the two numbers, unless they raised or corrected the record themselves or do not receive notices."
+      ]
+    },
+    {
+      "title": "Search and actions",
+      "items": [
+        {
+          "label": "CAPA lists",
+          "description": "Every staff role. Opens the CAPA lists page, where a supervisor sets the recurrence watch period and everyone else reads it."
+        },
+        {
+          "label": "Search",
+          "description": "Placeholder: Nonconformance, CAPA or area. Finds the marks whose nonconformance number, CAPA number or area as marked contains what you type, ignoring case. It does not search titles. The search goes into the page address, so it can be bookmarked."
+        },
+        {
+          "label": "Show",
+          "description": "Waiting for a decision (the default): marks whose decision is not recorded yet. Waiting on my CAPAs: those waiting whose CAPA you own now. Decided: marks with a decision. All: every mark."
+        },
+        {
+          "label": "Decision",
+          "description": "More filters: Any decision, A recurrence or Not a recurrence. It narrows the Show choice, so Show Waiting for a decision with a decision chosen lists nothing."
+        },
+        {
+          "label": "Apply, Clear all and filter chips",
+          "description": "Apply combines the search and filters across every mark and returns to page 1. Clear all removes the search and the filters; the sort and rows per page stay as you last chose them. Removing a chip clears one criterion."
+        },
+        {
+          "label": "Filter and sort (phones)",
+          "description": "On a phone the search, filters, Apply, Clear all, Columns and the sort choices are behind one Filter and sort button, which shows how many filters are active."
+        }
+      ]
+    },
+    {
+      "title": "Columns",
+      "paragraphs": [
+        "The list is sorted by Marked, newest first, unless you sort another column. Sorting covers every matching mark, not just the visible page. Area and source is not sortable."
+      ],
+      "items": [
+        {
+          "label": "Nonconformance",
+          "description": "The marked record's number, which opens it, and its title. It always stays visible."
+        },
+        {
+          "label": "CAPA",
+          "description": "The closed CAPA whose watch marked it: its number, which opens the CAPA at its Recurrence watch panel, and its title. A CAPA reopened since still shows its marks."
+        },
+        {
+          "label": "Area and source",
+          "description": "The record's area and source when it was marked, for example Specimen reception, Found internally. A later correction of the record does not change them."
+        },
+        {
+          "label": "Marked",
+          "description": "The date the record was marked: when it was raised, or when a correction of its area or source made it match."
+        },
+        {
+          "label": "Decision",
+          "description": "Waiting for a decision, A recurrence or Not a recurrence. The note, who decided and when are on the CAPA's and the nonconformance's pages."
+        }
+      ]
+    },
+    {
+      "title": "Table controls",
+      "items": [
+        {
+          "label": "Columns",
+          "description": "Show, hide or reorder columns. Nonconformance always stays. The preference is saved for your account and changes no data."
+        },
+        {
+          "label": "Rows per page and pagination",
+          "description": "25 rows by default; choose 25, 50 or 100. First, Previous, Next and Last keep the filters and sort; the footer gives the range and the total."
+        },
+        {
+          "label": "Empty states",
+          "description": "No possible recurrences yet when no record has ever been marked, whatever the search and filters. Once any mark exists, a view that shows none, the default view included, says Nothing matches: Nothing in this view matches. Show All to include those already decided. An invalid filter shows an error and no rows until it is corrected."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "config/urls.py",
+    "nonconformance/urls.py",
+    "nonconformance/recurrence_views.py",
+    "nonconformance/recurrence_forms.py",
+    "nonconformance/recurrence.py",
+    "nonconformance/models.py",
+    "nonconformance/services.py",
+    "nonconformance/templatetags/nonconformance.py",
+    "nonconformance/templates/nonconformance/recurrence_list.html",
+    "core/modules.py",
+    "core/lists.py",
+    "core/templatetags/navigation.py",
+    "templates/includes/grid_toolbar.html",
+    "nonconformance/tests/test_recurrence_pages.py"
+  ]
+}

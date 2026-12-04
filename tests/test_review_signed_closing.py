@@ -415,8 +415,12 @@ def test_repeated_demo_seed_and_reset_each_leave_one_intact_closing(monkeypatch)
 
     def read_demo_closing():
         nc = Nonconformance.objects.get(title="Report sent to a former project contact")
+        # That record's closings (the seed's recurrence story closes another record too).
         [closing] = signing.closings(
-            NonconformanceClosing.objects.all(), services.SIGNED_RECORD, nc.pk, "nonconformance"
+            NonconformanceClosing.objects.filter(nonconformance=nc),
+            services.SIGNED_RECORD,
+            nc.pk,
+            "nonconformance",
         )
         assert closing.number == 1 and closing.intact
         assert closing.sign_off.signer_username == "demo_supervisor"

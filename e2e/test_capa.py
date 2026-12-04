@@ -270,8 +270,10 @@ def test_the_lists_show_open_capas_mine_and_open_actions(page: Page, demo: Lab):
     page.goto("/quality/capas/?show=mine")
     expect(rows).to_have_count(1)
     expect(rows.first).to_contain_text(SEAL)
+    # The seed's one closed CAPA: the recurrence story's (nonconformance.seed.seed_recurrence).
     page.goto("/quality/capas/?show=closed")
-    expect(rows).to_have_count(0)
+    expect(rows).to_have_count(1)
+    expect(rows.first).to_contain_text("Collection times on specimen labels")
 
     # Open actions: the courier plan's approved, unfinished ones.
     page.goto("/quality/capas/actions/")

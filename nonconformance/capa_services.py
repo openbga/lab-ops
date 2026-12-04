@@ -66,7 +66,7 @@ from core.modules import lock_enabled
 from desk.permissions import is_supervisor
 from links.services import quality_reference
 
-from . import capa_selectors
+from . import capa_selectors, recurrence
 from . import services as nc_services
 from .models import (
     CAPA_PREFIX,
@@ -773,7 +773,8 @@ def closing_facts(capa):
     removed one with the reason), its granted extensions and its evidence (its files, withdrawn
     ones marked, with their checksums, and the records linked to it now), the effectiveness
     check, the check its plan planned, the checks recorded before it, the nonconformances linked
-    now and the closing's number. `capa` as read under its lock
+    now, the recurrence watch the closing starts (recurrence.watch_facts) and the closing's
+    number. `capa` as read under its lock
     (close) or in the closing page's reading. The CAPA and the people it names are read again
     here, never from a relation an earlier reading cached, so a name read after
     signing.hold_people is the name as held."""
@@ -901,9 +902,13 @@ def closing_facts(capa):
                 "number": link.nonconformance.number,
                 "title": link.nonconformance.title,
                 "status": link.nonconformance.get_status_display(),
+                # The area and source a recurrence watch starting with this closing watches for.
+                "area": link.nonconformance.area,
+                "source": link.nonconformance.get_source_display(),
             }
             for link in links
         ],
+        "recurrence_watch": recurrence.watch_facts(capa),
         "closing": {"number": CapaClosing.objects.filter(capa=capa).count() + 1},
     }
 
@@ -918,7 +923,12 @@ def close(
     CapaClosing. The caller checked the password entered at signing; `password_hash` is the stored
     hash that check accepted, and the account as held must still have it. `shown_digest` is
     signing.facts_digest of the facts the page showed: the closing is refused when what it would
-    sign differs."""
+    sign differs. The closing starts the recurrence watch it signs (recurrence.start_watch): the
+    watches' lock is held first, so the period cannot change and no nonconformance is raised while
+    it signs."""
+    require_staff(actor)
+    lock_enabled(MODULE)
+    recurrence.hold_watches(exclusive=True)
     capa, signer = _lock(actor, capa, expected_revision)
     if not is_supervisor(signer):
         raise PermissionDenied(CLOSER)
@@ -958,7 +968,7 @@ def close(
         facts={**facts, "closing": {"number": number, "note": note}},
         request_ref=request_ref,
     )
-    CapaClosing.objects.create(capa=capa, number=number, sign_off_id=sign_off.pk)
+    closing = CapaClosing.objects.create(capa=capa, number=number, sign_off_id=sign_off.pk)
     before = snapshot(capa)
     capa.status = CapaStatus.CLOSED
     capa.closed_at, capa.closed_by = sign_off.signed_at, signer
@@ -971,6 +981,7 @@ def close(
         before=before,
         after={**snapshot(capa), **nc_services.sign_off_payload(sign_off, number)},
     )
+    recurrence.start_watch(capa=capa, closing=closing, started_at=sign_off.signed_at, actor=signer)
     return capa
 
 
@@ -979,7 +990,10 @@ def reopen(*, actor, capa, expected_revision, reason):
     """Reopen a closed CAPA with a reason (a supervisor). It returns to Implementing, or to
     Investigating when its plan was never approved; its closing and effectiveness check are
     cleared from the record and kept in its history, and its signed closings stay
-    (CapaClosing)."""
+    (CapaClosing). Its recurrence watch still in force ends (the watches' lock held first)."""
+    require_staff(actor)
+    lock_enabled(MODULE)
+    recurrence.hold_watches(exclusive=True)
     capa, actor = _lock(actor, capa, expected_revision)
     if not is_supervisor(actor):
         raise PermissionDenied("A supervisor reopens a CAPA.")
@@ -992,6 +1006,7 @@ def reopen(*, actor, capa, expected_revision, reason):
     _clear_effectiveness(capa)
     _save(capa)
     _audit(actor, "capa.reopened", capa, before, reason)
+    recurrence.end_watch(capa=capa, actor=actor, at=timezone.now())
     return capa
 
 
@@ -2015,12 +2030,20 @@ def _entries(lines, field, label):
     return entries
 
 
+KEEP = object()  # save_settings: the watch period as it stands
+
+
 @acting_change
-def save_settings(*, actor, expected_revision, risk_levels, root_cause_methods):
-    """Save the laboratory's risk levels (lowest first) and root-cause methods, one per line (a
-    supervisor). A CAPA keeps the level and method it recorded, whatever the lists say later."""
+def save_settings(
+    *, actor, expected_revision, risk_levels, root_cause_methods, recurrence_watch_days=KEEP
+):
+    """Save the laboratory's risk levels (lowest first) and root-cause methods, one per line, and
+    the days a closed CAPA is watched for a recurrence (None: no watch) (a supervisor). A CAPA
+    keeps the level and method it recorded, and a watch the period it began with, whatever the
+    settings say later. The watches' lock is held first, so a closing signs the period as saved."""
     require_staff(actor)
     lock_enabled(MODULE)
+    recurrence.hold_watches(exclusive=True)
     try:
         with transaction.atomic():
             CapaSettings.objects.get_or_create(pk=1, defaults={"revision": 1})
@@ -2036,18 +2059,27 @@ def save_settings(*, actor, expected_revision, risk_levels, root_cause_methods):
         )
     levels = _entries(risk_levels, "risk_levels", "risk level")
     methods = _entries(root_cause_methods, "root_cause_methods", "method")
-    before = {"risk_levels": row.risk_levels, "root_cause_methods": row.root_cause_methods}
-    if before == {"risk_levels": levels, "root_cause_methods": methods}:
+    days = (
+        row.recurrence_watch_days
+        if recurrence_watch_days is KEEP
+        else recurrence.clean_days(recurrence_watch_days)
+    )
+    before = {
+        "risk_levels": row.risk_levels,
+        "root_cause_methods": row.root_cause_methods,
+        "recurrence_watch_days": row.recurrence_watch_days,
+    }
+    after = {
+        "risk_levels": levels,
+        "root_cause_methods": methods,
+        "recurrence_watch_days": days,
+    }
+    if before == after:
         raise ValidationError("Change at least one entry before saving.")
     row.risk_levels, row.root_cause_methods = levels, methods
+    row.recurrence_watch_days = days
     row.updated_by, row.updated_at = actor, timezone.now()
     row.revision += 1
     row.save()
-    record_event(
-        actor=actor,
-        action="capa.settings_changed",
-        obj=row,
-        before=before,
-        after={"risk_levels": levels, "root_cause_methods": methods},
-    )
+    record_event(actor=actor, action="capa.settings_changed", obj=row, before=before, after=after)
     return row

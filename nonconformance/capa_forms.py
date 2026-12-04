@@ -25,6 +25,7 @@ from .forms import (
 )
 from .forms import CloseForm as NonconformanceCloseForm
 from .models import (
+    WATCH_LIMITS,
     CapaActionKind,
     CapaActionState,
     CapaEffectiveness,
@@ -504,4 +505,19 @@ class SettingsForm(StyledForm, forms.Form):
         required=False,
         help_text="One per line: the methods your laboratory uses to find a root cause. At most "
         "30.",
+    )
+    recurrence_watch_days = forms.IntegerField(
+        required=False,
+        label="Recurrence watch (days)",
+        min_value=WATCH_LIMITS[0],
+        max_value=WATCH_LIMITS[1],
+        help_text="For this many days after a CAPA closes, a new nonconformance with the same area "
+        "and source as one linked to it is marked as a possible recurrence. "
+        f"{WATCH_LIMITS[0]} to {WATCH_LIMITS[1]}; leave it empty for no watch.",
+        widget=forms.NumberInput(attrs={"inputmode": "numeric"}),
+        error_messages={
+            "min_value": f"Enter {WATCH_LIMITS[0]} to {WATCH_LIMITS[1]} days, or leave it empty.",
+            "max_value": f"Enter {WATCH_LIMITS[0]} to {WATCH_LIMITS[1]} days, or leave it empty.",
+            "invalid": "Enter a whole number of days, or leave it empty.",
+        },
     )

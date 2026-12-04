@@ -50,7 +50,7 @@
         },
         {
           "label": "Reopen CAPA",
-          "description": "Reopens the CAPA, clears its closing (when, by whom and the closing note) and the result of its last effectiveness check, which stays listed under Effectiveness check, returns to it and confirms CAPA reopened. Its signed closings stay under Closing on the CAPA, the latest now marked reopened afterwards; the database refuses to change or delete one. The history records Reopened with the status before and after and the reason."
+          "description": "Reopens the CAPA, clears its closing (when, by whom and the closing note) and the result of its last effectiveness check, which stays listed under Effectiveness check, returns to it and confirms CAPA reopened. Its signed closings stay under Closing on the CAPA, the latest now marked reopened afterwards; the database refuses to change or delete one. The history records Reopened with the status before and after and the reason. Its recurrence watch, if one is still in force, ends at that moment: records raised afterwards are no longer marked, and possible recurrences already marked stay and can still be decided. Closing it again starts a new watch."
         },
         {
           "label": "Cancel",
@@ -82,6 +82,7 @@
     "nonconformance/templates/nonconformance/capa_detail.html",
     "nonconformance/tests/test_capa_services.py",
     "accounts/kept.py",
-    "nonconformance/migrations/0006_signed_closings.py"
+    "nonconformance/migrations/0006_signed_closings.py",
+    "nonconformance/recurrence.py"
   ]
 }

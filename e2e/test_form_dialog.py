@@ -376,7 +376,10 @@ def nonconformance_surfaces():
 
     admin = User.objects.get(username="demo_admin")
     agent = User.objects.get(username="demo_client_services")
-    unowned = Nonconformance.objects.get(status=Status.OPEN, owner__isnull=True)
+    # The seed's recurrence story adds a second open record with no owner: take the first.
+    unowned = Nonconformance.objects.filter(status=Status.OPEN, owner__isnull=True).order_by("pk")[
+        0
+    ]
     closed = Nonconformance.objects.filter(status=Status.CLOSED).first()
     action = CorrectiveAction.objects.filter(status=ActionStatus.OPEN).first()
     ticket = create_request(
@@ -524,7 +527,9 @@ def capa_surfaces():
     agent = User.objects.get(username="demo_client_services")
     supervisor = User.objects.get(username="demo_supervisor")
     supervisor = User.objects.get(username="demo_supervisor")
-    unowned = Nonconformance.objects.get(status=Status.OPEN, owner__isnull=True)
+    unowned = Nonconformance.objects.filter(status=Status.OPEN, owner__isnull=True).order_by("pk")[
+        0
+    ]
 
     def fresh(capa):
         return type(capa).objects.get(pk=capa.pk)
@@ -695,12 +700,19 @@ def capa_surfaces():
     rule = TrendRule.objects.filter(retired_at__isnull=True).order_by("pk").first()
     assert waiting_trend is not None and rule is not None
 
+    # The seed's recurrence story: one possible recurrence waiting for its decision.
+    from nonconformance.models import PossibleRecurrence
+
+    waiting_mark = PossibleRecurrence.objects.filter(decision="").order_by("pk").first()
+    assert waiting_mark is not None
+
     return {
         "nonconformance:trend-rule-create": url("trend-rule-create"),
         "nonconformance:trend-rule-edit": url("trend-rule-edit", rule.pk),
         "nonconformance:trend-rule-retire": url("trend-rule-retire", rule.pk),
         "nonconformance:trend-capa": url("trend-capa", waiting_trend.pk),
         "nonconformance:trend-decision": url("trend-decision", waiting_trend.pk),
+        "nonconformance:recurrence-decision": url("recurrence-decision", waiting_mark.pk),
         "nonconformance:capa-create": url("capa-create"),
         "nonconformance:capa-from-nc": url("capa-from-nc", unowned.pk),
         "nonconformance:capa-decision": url("capa-decision", unowned.pk),

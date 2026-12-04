@@ -125,6 +125,7 @@ FORM_SURFACES = {
     "nonconformance:trend-rule-retire": "lg",
     "nonconformance:trend-capa": "lg",
     "nonconformance:trend-decision": "lg",
+    "nonconformance:recurrence-decision": "lg",
     # Audit review records
     "audit_review:review-create": "lg",
     "audit_review:review-note": "lg",

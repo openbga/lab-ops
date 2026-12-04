@@ -255,7 +255,8 @@ affected, and what was checked), the risk on the laboratory's own scale with the
 the root cause with the method used to find it. Supervisors keep the risk levels, lowest first, and
 the root-cause methods on the CAPA lists page, at most 30 entries of up to 80 characters each, the
 same entry twice in any letter case refused; every staff role reads them. The product ships neither
-list. A CAPA keeps the level and method it recorded when a list changes.
+list. A CAPA keeps the level and method it recorded when a list changes. The same page holds the
+recurrence watch period (Recurrence watch, below).
 
 The plan holds actions, each a correction, a corrective action or a preventive action, with a
 person, a due date and what will show it is done. The owner or a supervisor adds, changes and
@@ -365,7 +366,7 @@ links advances (an edit of a linked nonconformance itself does not); Remove also
 nonconformance's revision, so an edit of that nonconformance refuses it. Start a CAPA and Record CAPA
 decision on a nonconformance's page check that nonconformance's revision. Each change is recorded in
 the history with the values before and after and the reason where one is given. Lists show open, mine and overdue CAPAs and the actions of every plan, with views of the actions of open CAPAs waiting to be verified and of those with a request for more time waiting. The
-application sends no notice about CAPAs. As on a nonconformance, refer to
+only notice about a CAPA tells its owner of a possible recurrence (Recurrence watch, below). As on a nonconformance, refer to
 orders, samples and tickets by their numbers and do not enter patient names or identifiers.
 
 #### Trends
@@ -407,6 +408,48 @@ groupings and counting each record once per rule are this product's choices, not
 source the roadmap cites; what to watch for, over which period and from which count is the
 laboratory's decision. The application suggests no rule.
 
+#### Recurrence watch
+
+After a CAPA closes, the application can watch for the problem coming back. A supervisor sets the
+watch period, a whole number of days from 1 to 730, under CAPA lists; the product sets none, and
+while it is empty a CAPA closed starts no watch. Each signed closing of a CAPA then starts a watch
+and signs it with the closing: the period and the area and source of each nonconformance linked to
+the CAPA that has an area, each pair once. A CAPA with no linked nonconformance that has an area
+starts no watch, so a CAPA opened for a trend should have the records the trend counted linked
+before it closes for its watch to cover them. The watch begins at the moment of the signature and
+lasts to the end of the laboratory day the period's number of days after the closing's day, in the
+laboratory's time zone. A watch keeps the period and the pairs it began with when the setting or
+the CAPA's links change later. Reopening the CAPA ends its watch at that moment; closing it again
+starts a new one from the setting as it then stands.
+
+A nonconformance raised while a watch is in force, with the same area and source as one of its
+pairs, is marked as a possible recurrence of that CAPA on both records. Areas are compared as
+trend rules compare them: letter case, runs of spaces and the form characters are written in are
+ignored. A record whose area or source is corrected later is marked when the correction makes it
+match a watch that was in force when it was raised. A record linked to the CAPA itself is not
+marked, and a watch marks a record once; several watches can each mark the same record. The mark
+keeps the area and source the record had then. Marking changes neither record's revision, so no
+form open on them is refused because of it.
+
+The CAPA's owner or a supervisor records once whether the record is a recurrence (A recurrence or
+Not a recurrence), with a note saying what was compared and why; it is recorded on both records
+and never changed. A recurrence does not reopen the CAPA or start a new one: a supervisor can
+reopen the CAPA to change its plan, or a CAPA can be started from the new record. Every staff role
+reads the watches and the marks: on the CAPA's page (Recurrence watch), on the nonconformance's
+page (Possible recurrence, shown only when it was marked) and under the Recurrences tab of the
+quality lists, which opens on the marks waiting for a decision.
+
+When a record is marked, the CAPA's owner is sent an email notice, unless the owner raised or
+corrected the record, or is no longer an active staff account with an email address who receives
+notices. The notice carries the CAPA's and the nonconformance's numbers, a fixed sentence, the
+laboratory's name and a sign-in link to the CAPA, and nothing else; it is not sent once the
+decision is recorded or when the CAPA has another owner by then. The period, its limits, having no
+default, matching on area and source of the linked records, and one decision with a note are this
+product's choices, not requirements of a source the roadmap cites; how long to watch, and what
+counts as a recurrence, is the laboratory's decision. The demonstration sets a period of 180 days
+and shows one CAPA closed about 170 days ago whose watch marked a new record 40 days ago, waiting
+for its owner's decision.
+
 #### Signed closings
 
 Closing a nonconformance or a CAPA is a signature. The closing page shows exactly what the
@@ -418,8 +461,9 @@ due date, what will show it is done, its status, when and by whom it was marked 
 done, and its verification; a removed action with who removed it, when and why; and its evidence:
 its files with their size and checksum and whether each is withdrawn, and the records linked to it
 then), the check the approved plan planned, the effectiveness check, the checks recorded before
-it, the nonconformances linked to it then with their status, the closing's number and the
-closing note. For a nonconformance it is the record (number, title, owner, source, severity, area,
+it, the nonconformances linked to it then with their status, the recurrence watch the closing
+starts (the period and the areas and sources watched, or why none starts), the closing's number and
+the closing note. For a nonconformance it is the record (number, title, owner, source, severity, area,
 when raised, what happened, containment, root cause and similar cases), the decision on reported
 results and the client notice, its actions with how each finished, the effectiveness check, the
 CAPA decision with the CAPAs linked then, its linked records, related nonconformances, its files
@@ -440,7 +484,8 @@ The record's page lists every signed closing under Closing, newest first, with i
 meaning and checksum and what was signed, and marks one whose stored sign-off no longer matches.
 Reopening keeps every signed closing, and the database refuses to change or delete one. A record
 closed before closings were signed says that no signature is kept for that closing. A CAPA closing
-signed before actions carried evidence holds none and still shows as signed. No source the
+signed before actions carried evidence holds none and still shows as signed, and one signed before
+recurrence watches existed holds no watch and started none. No source the
 roadmap cites asks for a signed closing; signing it is this product's choice.
 
 ### Controlled documents
@@ -501,7 +546,7 @@ laboratory profile, for reference (Security settings and contacts, below).
 | --- | --- |
 | Any staff role | Read and work authorized tickets. Log contact, assign tickets, manage non-person links, fill form details and save personal views. |
 | Client services or account manager | Maintain client organizations, sites, contacts and portal access. Import organization data. |
-| Supervisor | Read restricted tickets across teams, review eligible complaints, withdraw replies or files, read a ticket's audit history and who opened it, share saved views and manage team membership. Choose the owner of a nonconformance, close one they do not own with a signature, reopen one and withdraw its files. Open a CAPA and choose its owner, approve its plan with a signature, verify done actions that are not their own and that they did not mark done, grant or refuse more time asked for by someone else, close one they do not own with a signature, reopen one, and keep the CAPA lists. Write, change and retire trend rules and record each trend's CAPA decision. Manage controlled documents: add them, upload versions, send them for approval, set the day each takes effect, withdraw versions and retire documents. |
+| Supervisor | Read restricted tickets across teams, review eligible complaints, withdraw replies or files, read a ticket's audit history and who opened it, share saved views and manage team membership. Choose the owner of a nonconformance, close one they do not own with a signature, reopen one and withdraw its files. Open a CAPA and choose its owner, approve its plan with a signature, verify done actions that are not their own and that they did not mark done, grant or refuse more time asked for by someone else, close one they do not own with a signature, reopen one, and keep the CAPA lists, the recurrence watch period included. Write, change and retire trend rules and record each trend's CAPA decision. Record whether a possible recurrence of any CAPA is one (its owner can too). Manage controlled documents: add them, upload versions, send them for approval, set the day each takes effect, withdraw versions and retire documents. |
 | Administrator role | All operational roles plus laboratory settings, security and privacy contacts, the laboratory director, the Security settings page, optional modules, teams, taxonomy, forms, catalogs, external systems, business calendars, targets and scheduled jobs. |
 | Superuser | Manage identities and explicit grants through the admin console, including an optional last day for a capability given directly to an account. The staff workspace still requires a role. |
 | Can view patient information | An explicit grant to a staff account or group. It permits protected person-link actions and protected form-field actions on authorized records. |
@@ -528,7 +573,8 @@ assignee, and a passed service target notifies the people responsible (see Servi
 Notices use the ticket number, a fixed event description, the laboratory's name and a sign-in
 link. Conversation text and attachments stay in the application. Staff may disable their own
 notices. Supervisors are also told when a trend rule reaches a trend, with the trend's number only
-(Trends, above). The demonstration disables email.
+(Trends, above), and a CAPA's owner when a new nonconformance may be a recurrence of its problem,
+with the two records' numbers only (Recurrence watch, above). The demonstration disables email.
 
 The account holder also gets an email notice about a change to how their account signs in: when a
 superuser marks their password as compromised, or removes their authenticator app or recovery
@@ -626,7 +672,8 @@ its investigation, impact, status, owner, effectiveness check, closing and reope
 linked tickets and files, starting a CAPA and its CAPA decision), or in a CAPA form (a new CAPA, its
 details, owner, status, investigation, linked nonconformances, plan actions, marking an action done,
 verifying it, asking for or deciding on more time, sending or returning the plan, planning and
-recording the effectiveness check, closing and reopening, and the CAPA lists) is kept for 24 hours,
+recording the effectiveness check, closing and reopening, and the CAPA lists), or in the decision
+on a possible recurrence is kept for 24 hours,
 in the database
 and for that account in that browser only: it comes back in the same form the next time they sign
 in there and open the page, with a notice and Discard, and also when they press Send after the

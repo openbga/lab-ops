@@ -38,6 +38,7 @@ EVENT_LABELS = {
     "emergency_access": "Emergency access used",
     "emergency_ticket": "Emergency access used to open a restricted ticket",
     "trend_reached": "Trend reached",
+    "possible_recurrence": "Possible recurrence of a closed CAPA",
 }
 
 # A job's last-run counts in words: key -> (one, many). Keys not listed are left out.
@@ -115,12 +116,14 @@ def _notice(notice):
     from accounts.security_notices import TOPIC as ACCOUNT_TOPIC
 
     trend_id = getattr(notice, "trend_id", None)  # set by notices_needing_attention
-    named = notice.ticket_id is not None or trend_id is not None
+    capa_id = getattr(notice, "capa_id", None)  # likewise
+    named = notice.ticket_id is not None or trend_id is not None or capa_id is not None
     recipient = notice.recipient
     return {
         "created_at": notice.created_at,
         "ticket_id": notice.ticket_id,
         "trend_id": trend_id,
+        "capa_id": capa_id,
         # A notice to a person about their own sign-in factors (accounts.security_notices): about
         # no ticket, and the page does not say whose account it was.
         "account": notice.topic == ACCOUNT_TOPIC,

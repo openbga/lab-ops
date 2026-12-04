@@ -42,9 +42,11 @@
       ]
     },
     {
-      "title": "Link the nonconformances it answers",
+      "title": "Link its nonconformances and decide on recurrences",
       "steps": [
-        "Under Nonconformances select [[Link a nonconformance]], type its number and select [[Link nonconformance]]."
+        "Under Nonconformances select [[Link a nonconformance]], type its number and select [[Link nonconformance]].",
+        "Link them before it closes: the recurrence watch its closing starts covers only the areas and sources of linked records.",
+        "After it closes, the owner or a supervisor selects [[Record decision]] on a row under [[Recurrence watch]] and says whether it is a recurrence."
       ]
     }
   ],
@@ -108,7 +110,7 @@
         },
         {
           "label": "On this page",
-          "description": "Links to the sections: Details, Investigation, Nonconformances with their count, Trends with their count when the CAPA answers a trend, Plan with the count of its actions not removed, Evidence with the count of files and linked records, More time with the count of requests, Approved revisions with their count, Effectiveness check with the count of checks recorded, Closing and History."
+          "description": "Links to the sections: Details, Investigation, Nonconformances with their count, Trends with their count when the CAPA answers a trend, Plan with the count of its actions not removed, Evidence with the count of files and linked records, More time with the count of requests, Approved revisions with their count, Effectiveness check with the count of checks recorded, Closing, Recurrence watch with the count of possible recurrences and History."
         }
       ]
     },
@@ -438,7 +440,7 @@
         },
         {
           "label": "What was signed",
-          "description": "Opens to list every fact the closing signed, whatever changed later, as the Close CAPA page showed it (see its Help), with the closing note. A closing signed before actions carried evidence holds none and shows no evidence line; it still shows as signed."
+          "description": "Opens to list every fact the closing signed, whatever changed later, as the Close CAPA page showed it (see its Help), with the closing note. A closing signed before actions carried evidence holds none and shows no evidence line; it still shows as signed. A closing signed before recurrence watches existed holds no Recurrence watch part."
         },
         {
           "label": "Does not match",
@@ -451,14 +453,45 @@
       ]
     },
     {
+      "title": "Recurrence watch",
+      "paragraphs": [
+        "Always shown, after Closing, with the count of possible recurrences in the heading. Every staff role reads it. A recurrence watch starts with each signed closing when the laboratory has set a watch period under CAPA lists and at least one nonconformance linked to the CAPA has an area. It watches for new nonconformances with the area and source of each such linked record, from the moment of the closing to the end of the laboratory day the period's number of days after the closing's day. Reopening the CAPA ends it; closing again starts a new one.",
+        "Each watch the CAPA's closings started is listed, newest first: Watching while it is in force, Ended once its last day has passed, or Ended when it was reopened; then from closing 1 on its start date to its last day watched, with the period in days and, when the reopening ended it, when and by whom, followed by the areas and sources it watches for. A watch keeps the period and the areas and sources it began with, whatever the CAPA lists or the CAPA's links say later.",
+        "Without any watch the panel explains why. On a closed CAPA: Its closing started no recurrence watch: the laboratory had set no watch period, no linked nonconformance had an area, or it closed before watches existed. On an open CAPA with a period set: When it closes, new nonconformances raised in the next 180 days with the same area and source as one linked to it are marked as possible recurrences. With no period set: No watch starts when it closes: the laboratory has set no recurrence watch period. A supervisor sets it under CAPA lists.",
+        "A CAPA opened for a trend watches only the records linked to it, not the records the trend counted: link those it answers before closing if its watch should cover them."
+      ],
+      "items": [
+        {
+          "label": "Nonconformance",
+          "description": "The record marked as a possible recurrence: its number, which opens it, its title and the date it was raised. With none: No possible recurrences, Nonconformances raised during a watch with an area and source it watches for are listed here."
+        },
+        {
+          "label": "Area and source",
+          "description": "The record's area and source when it was marked. Areas match whatever their letter case or spacing. A record linked to this CAPA is never marked by its watch."
+        },
+        {
+          "label": "Decision",
+          "description": "Waiting for a decision, A recurrence or Not a recurrence; once recorded, the date, who recorded it and the note."
+        },
+        {
+          "label": "Record decision",
+          "description": "On a row waiting for a decision, for the CAPA's owner or a supervisor only; not shown to anyone else. Opens the form to record whether it is a recurrence (see Record whether it is a recurrence). It can be used while the CAPA is closed."
+        },
+        {
+          "label": "Email notice",
+          "description": "When a record is marked, the CAPA's owner is emailed a notice naming the CAPA's and the record's numbers, unless the owner raised or corrected the record, or does not receive notices. It is not sent once the decision is recorded or when the CAPA has another owner by then."
+        }
+      ]
+    },
+    {
       "title": "History",
       "paragraphs": [
-        "Every change to the CAPA and its actions, oldest first, each with who made it and when. A reason shows when one was given. Changes to the status, an action's status, what it was opened for, an action's kind, the effectiveness result, the risk, the method, a due date, the day the check can be done from (Check from), the CAPA's owner (Owner) or an action's person (Person) show the value before and after. Text typed into the CAPA is not repeated here. Linked nonconformance entries add the nonconformance's number, Trend linked adds the trend's number, Plan approved and signed adds the revision's number, Effectiveness check recorded adds the check's number and result (Check 2: Not effective), Closed adds the signed closing's number (Signed closing 1), action entries, evidence entries included, add the action's kind and due date (never a file's name, a description or a record's label or identifier), and entries about more time add the due date when it was asked and the date asked for (Due 2026-12-08, asked for 2026-12-22) and, once it is decided or lapses, its state before and after, labelled More time; a granted request also shows the due date before and after."
+        "Every change to the CAPA and its actions, oldest first, each with who made it and when. A reason shows when one was given. Changes to the status, an action's status, what it was opened for, an action's kind, the effectiveness result, the risk, the method, a due date, the day the check can be done from (Check from), the CAPA's owner (Owner) or an action's person (Person) show the value before and after. Text typed into the CAPA is not repeated here. Linked nonconformance entries add the nonconformance's number, Trend linked adds the trend's number, Plan approved and signed adds the revision's number, Effectiveness check recorded adds the check's number and result (Check 2: Not effective), Closed adds the signed closing's number (Signed closing 1), Recurrence watch started adds the period and the last day watched (180 days, to 2027-05-29), Possible recurrence marked adds the nonconformance's number, and Recurrence decision recorded adds it with the decision (NC-000031: A recurrence) and the note as the reason, action entries, evidence entries included, add the action's kind and due date (never a file's name, a description or a record's label or identifier), and entries about more time add the due date when it was asked and the date asked for (Due 2026-12-08, asked for 2026-12-22) and, once it is decided or lapses, its state before and after, labelled More time; a granted request also shows the due date before and after."
       ],
       "items": [
         {
           "label": "Event titles",
-          "description": "Opened, Details edited, Owner changed, Investigation recorded, Status changed, Plan sent for approval, Plan returned for changes, Plan approved and signed, Effectiveness check planned, Effectiveness check recorded, Closed, Reopened, Nonconformance linked, Linked nonconformance removed, Trend linked, Action added to the plan, Action changed, Action removed from the plan, Action opened by the approval, Action marked done, Action verified, Action not verified: returned to its person, More time asked for, More time granted, More time refused, Request for more time lapsed, Evidence file added, Evidence file withdrawn, Record linked as evidence and Evidence record removed."
+          "description": "Opened, Details edited, Owner changed, Investigation recorded, Status changed, Plan sent for approval, Plan returned for changes, Plan approved and signed, Effectiveness check planned, Effectiveness check recorded, Closed, Reopened, Nonconformance linked, Linked nonconformance removed, Trend linked, Action added to the plan, Action changed, Action removed from the plan, Action opened by the approval, Action marked done, Action verified, Action not verified: returned to its person, More time asked for, More time granted, More time refused, Request for more time lapsed, Evidence file added, Evidence file withdrawn, Record linked as evidence, Evidence record removed, Recurrence watch started, Recurrence watch ended by the reopening, Possible recurrence marked and Recurrence decision recorded."
         }
       ]
     },
@@ -495,7 +528,7 @@
         },
         {
           "label": "Closed CAPA",
-          "description": "A closed CAPA takes no changes until a supervisor reopens it with a reason, except that a supervisor can withdraw one of its evidence files, which its history keeps. It cannot be linked from a nonconformance's page."
+          "description": "A closed CAPA takes no changes until a supervisor reopens it with a reason, except that a supervisor can withdraw one of its evidence files, which its history keeps. It cannot be linked from a nonconformance's page. Its recurrence watch still runs, and its possible recurrences are still decided while it is closed."
         },
         {
           "label": "Patient data",
@@ -532,6 +565,9 @@
     "nonconformance/templates/nonconformance/includes/capa_evidence.html",
     "nonconformance/templates/nonconformance/capa_evidence_downloads.html",
     "nonconformance/migrations/0008_capa_planned_check.py",
-    "nonconformance/templates/nonconformance/capa_approve.html"
+    "nonconformance/templates/nonconformance/capa_approve.html",
+    "nonconformance/recurrence.py",
+    "nonconformance/recurrence_views.py",
+    "nonconformance/migrations/0010_recurrence_watch.py"
   ]
 }

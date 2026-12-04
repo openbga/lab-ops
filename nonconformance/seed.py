@@ -9,7 +9,12 @@ more time asked for the third), and one opened for a trend of refrigerator seals
 draft. The closed record says why it needed no CAPA. Last, three trend rules written by the
 supervisor once every record exists: complaints about delivering results (reached by the two
 complaints and decided: no CAPA, with the reason), four or more records in two weeks (reached and
-waiting for a decision) and repeated problems in one area (in use, not reached). Synthetic data
+waiting for a decision) and repeated problems in one area (in use, not reached). The CAPA lists
+set a recurrence watch of 180 days, and an earlier story shows it: a labelling record in specimen
+reception, its CAPA worked through to a signed closing about 170 days ago (which started the
+watch) and the record closed, then a new record in the same area and from the same source raised
+40 days ago, marked as a possible recurrence and waiting for the CAPA owner's decision. Its
+records are older than any trend rule's period, so the trends stay as described. Synthetic data
 only: example order, accession and report numbers, no patient details; the one file is a
 generated temperature log."""
 
@@ -31,7 +36,15 @@ from documents.sample import text_pdf
 from links.models import ExternalSystem
 
 from . import capa_services, services, trends
-from .models import Capa, CapaSettings, Nonconformance, Status, Trend, TrendRule
+from .models import (
+    Capa,
+    CapaSettings,
+    Nonconformance,
+    RecurrenceWatch,
+    Status,
+    Trend,
+    TrendRule,
+)
 
 MODULE = "nonconformance"
 
@@ -427,9 +440,11 @@ def seed_records(ctx):
     _unowned(users, now)
     seed_capas(users, now)
     seed_trends(users, now)
+    seed_recurrence(users, now)
 
 
 RISK_LEVELS = "Low\nMedium\nHigh"
+WATCH_DAYS = 180
 ROOT_CAUSE_METHODS = "Five whys\nCause and effect (fishbone) diagram\nProcess mapping\nFault tree"
 
 
@@ -438,7 +453,8 @@ def seed_capas(users, now):
     if Capa.objects.exists():
         return
     lead = users[LEAD]
-    with transaction.atomic(), happened_at(now - timedelta(days=13)):
+    # Before the recurrence story's CAPA (seed_recurrence), whose closing starts a watch.
+    with transaction.atomic(), happened_at(now - timedelta(days=210)):
         lists = capa_services.current_settings()
         if not CapaSettings.objects.filter(pk=1).exists():
             capa_services.save_settings(
@@ -446,6 +462,7 @@ def seed_capas(users, now):
                 expected_revision=lists.revision,
                 risk_levels=RISK_LEVELS,
                 root_cause_methods=ROOT_CAUSE_METHODS,
+                recurrence_watch_days=WATCH_DAYS,
             )
     late = Nonconformance.objects.filter(
         source_request__isnull=False, status=Status.CORRECTIVE_ACTION
@@ -781,3 +798,177 @@ def seed_trends(users, now):
                 expected_revision=complaints.revision,
                 note=NO_CAPA_NOTE,
             )
+
+
+RECEPTION = "Specimen reception"
+
+
+def seed_recurrence(users, now):
+    """The recurrence story (see the module docstring), once, while the laboratory's watch period
+    is set: a record in specimen reception and its CAPA closed about 170 days ago, then a new record
+    in the same area and from the same source, 40 days ago, marked as a possible recurrence."""
+    if (
+        RecurrenceWatch.objects.exists()
+        or not capa_services.current_settings().recurrence_watch_days
+    ):
+        return
+    tech, lead, agent = users[TECH], users[LEAD], users[AGENT]
+    clock = _Clock(now - timedelta(days=200), now)
+    with transaction.atomic(), clock.at():
+        nc = services.raise_nonconformance(
+            actor=lead,
+            title="Specimen labels printed with the wrong collection time",
+            description="Labels for one morning's specimens carried the time they were received "
+            "instead of the time they were collected.",
+            source="internal",
+            severity="minor",
+            area=RECEPTION,
+            owner=tech,
+        )
+    capa = _step(
+        clock,
+        capa_services.open_from_nonconformance,
+        minutes=60,
+        actor=lead,
+        nc=nc,
+        title="Collection times on specimen labels",
+        problem="Specimen labels can carry the time a specimen was received instead of the time "
+        "it was collected.",
+        owner=tech,
+    )
+    _capa_step(
+        clock, capa_services.change_status, minutes=5, actor=tech, capa=capa, status="investigating"
+    )
+    _capa_step(
+        clock,
+        capa_services.record_investigation,
+        minutes=60,
+        actor=tech,
+        capa=capa,
+        extent="Checked the labels printed in reception over the previous month: only that "
+        "morning's labels were wrong.",
+        risk_level=_listed("risk_levels", "Medium"),
+        risk_reasoning="A wrong collection time can make a time-sensitive test look valid.",
+        root_cause="The label template took the receipt time when the collection time was left "
+        "empty at entry.",
+        root_cause_method=_listed("root_cause_methods", "Five whys"),
+    )
+    action = _capa_step(
+        clock,
+        capa_services.add_action,
+        minutes=5,
+        actor=tech,
+        capa=capa,
+        kind="corrective",
+        description="Make the collection time required before a label prints.",
+        owner=tech,
+        due_on=_day(clock.moment + timedelta(days=10)),
+        done_when="A label cannot print without a collection time.",
+    )
+    _capa_step(
+        clock,
+        capa_services.plan_check,
+        minutes=10,
+        actor=tech,
+        capa=capa,
+        check_plan="Compare a month of reception labels with the collection times on the "
+        "requests: effective when none differs.",
+        check_from=_day(clock.moment + timedelta(days=30)),
+    )
+    _capa_step(clock, capa_services.submit_plan, minutes=10, actor=tech, capa=capa)
+    _capa_step(clock, capa_services.approve_plan, minutes=60, actor=lead, capa=capa)
+    _capa_step(
+        clock,
+        capa_services.finish_action,
+        days=3,
+        actor=tech,
+        capa=capa,
+        action=action,
+        note="The entry screen now refuses a label without a collection time.",
+    )
+    _capa_step(
+        clock,
+        capa_services.verify_action,
+        days=1,
+        actor=lead,
+        capa=capa,
+        action=action,
+        result="verified",
+        note="Tried to print a label with no collection time: refused.",
+    )
+    _capa_step(
+        clock,
+        capa_services.change_status,
+        minutes=5,
+        actor=tech,
+        capa=capa,
+        status="effectiveness_check",
+    )
+    _capa_step(
+        clock,
+        capa_services.record_effectiveness,
+        days=27,
+        actor=tech,
+        capa=capa,
+        result="effective",
+        note="Compared 412 reception labels with their requests: no collection time differed.",
+    )
+    _capa_step(
+        clock,
+        capa_services.close,
+        days=1,
+        actor=lead,
+        capa=capa,
+        note="The check found no wrong collection time in a month of labels.",
+    )
+    # The record it answered, worked through to its own closing.
+    _step(clock, services.change_status, minutes=30, actor=tech, nc=nc, status=Status.INVESTIGATING)
+    _step(
+        clock,
+        services.record_investigation,
+        minutes=10,
+        actor=tech,
+        nc=nc,
+        containment="Reprinted that morning's labels from the requests.",
+        root_cause="See the CAPA: the label template's fallback to the receipt time.",
+    )
+    _step(
+        clock,
+        services.record_impact,
+        minutes=10,
+        actor=tech,
+        nc=nc,
+        impact="none",
+        impact_assessment="No result from that morning depended on the collection time.",
+    )
+    for status in (Status.CORRECTIVE_ACTION, Status.VERIFICATION):
+        _step(clock, services.change_status, minutes=5, actor=tech, nc=nc, status=status)
+    _step(
+        clock,
+        services.record_effectiveness,
+        minutes=10,
+        actor=tech,
+        nc=nc,
+        result="effective",
+        note="The CAPA's check found it effective.",
+    )
+    _step(
+        clock,
+        services.close,
+        minutes=30,
+        actor=lead,
+        nc=nc,
+        note="Its CAPA is closed and found effective.",
+    )
+    # Raised during the watch, in the same area and from the same source: marked as a possible
+    # recurrence of the CAPA, waiting for its owner's decision.
+    later = _Clock(now - timedelta(days=40), now)
+    with transaction.atomic(), later.at():
+        services.raise_nonconformance(
+            actor=agent,
+            title="Collection time missing from two specimen labels",
+            description="Two labels printed at reception showed no collection time.",
+            source="internal",
+            severity="minor",
+            area=RECEPTION,
+        )

@@ -362,15 +362,35 @@ is needed**. The decision is recorded once. Until it is, that rule and group rea
 the records already counted are never counted again by the same rule. Other staff read the rules
 and the trends but do not record decisions.
 
+### 18. Watch for a recurrence after a CAPA closes
+
+Where the nonconformance module is on, a supervisor opens **CAPAs** under Quality, selects **CAPA
+lists** and enters **Recurrence watch (days)**, from 1 to 730, for example 180, then selects **Save
+lists**. Until a period is saved, a CAPA closed starts no watch. A watch covers the areas and
+sources of the nonconformances linked to the CAPA when it closes, so link the records it answers
+before closing; a CAPA opened for a trend should have the records the trend counted linked. **What
+you sign** on the closing page lists the watch the closing will start, or says why none starts.
+
+After the closing, each new nonconformance raised within the period with one of those areas and
+sources, or corrected to one, is marked as a possible recurrence: the CAPA's **Recurrence watch**
+panel lists it, the record shows a **Possible recurrence** panel, and the CAPA's owner gets an email
+notice naming the two numbers. **Recurrences** under Quality opens on the marks waiting for a
+decision; **Waiting on my CAPAs** in **Show** lists those of the CAPAs you own. The owner or a
+supervisor selects **Record decision**, chooses **A recurrence** or **Not a recurrence** under **Is
+it a recurrence?**, writes the **Note** and selects **Record decision**. The decision is recorded
+once, on both records. If it is a recurrence, a supervisor reopens the CAPA to change its plan, which
+ends its watch, or a CAPA is started from the new record. Other staff read the watches and the marks
+but do not record decisions.
+
 ## Client journeys
 
-### 18. Sign in and see open tickets
+### 19. Sign in and see open tickets
 
 The portal home offers services and lists open tickets, including those waiting for you. Choose
 **Tickets** for the fuller list. Access depends on the organization and sites assigned to your
 account. A restricted ticket appears only to the client account that raised it.
 
-### 19. Raise a ticket
+### 20. Raise a ticket
 
 Select a service, such as **Request a pickup**, or use **New ticket** for another topic. Choose
 a site when asked. Fill the required details, include an order or sample number in **Your
@@ -378,7 +398,7 @@ reference** if relevant and send. Keep the ticket number for follow-up. If a for
 available, **Request again** on a previous ticket starts another with eligible answers copied.
 Check them and enter any dates, times, confirmations or patient details again.
 
-### 20. Follow a ticket and reply
+### 21. Follow a ticket and reply
 
 Open a ticket to see its status, the conversation and any form details, files or references
 shared with you. Send a reply to answer the laboratory. Replying to a resolved ticket or one
@@ -395,7 +415,8 @@ When email is configured, a notice identifies the ticket and directs the recipie
 Read the message and download files inside the application. Staff can change their own email
 notice preference. The assignee and the team's leads also get a notice when a ticket passes a
 service target. Supervisors get a notice, naming only the trend's number, when a trend rule reaches
-a trend (journey 17). The demonstration sends no email.
+a trend (journey 17), and a CAPA's owner, naming only the two numbers, when a new nonconformance may
+be a recurrence of its problem (journey 18). The demonstration sends no email.
 
 ## Laboratory information
 

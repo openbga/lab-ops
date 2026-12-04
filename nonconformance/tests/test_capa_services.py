@@ -1897,8 +1897,13 @@ def test_a_supervisor_saves_the_lists(ctx):
     assert saved.root_cause_methods == ["5 Whys", "Fishbone"]
     assert saved.revision == 2 and saved.updated_by == ctx.lead
     event = AuditEvent.objects.get(action="capa.settings_changed")
-    assert event.before == {"risk_levels": [], "root_cause_methods": []}
+    assert event.before == {
+        "risk_levels": [],
+        "root_cause_methods": [],
+        "recurrence_watch_days": None,
+    }
     assert event.after["risk_levels"] == ["Low", "High"]
+    assert event.after["recurrence_watch_days"] is None
     assert capa_services.current_settings().risk_levels == ["Low", "High"]
 
 

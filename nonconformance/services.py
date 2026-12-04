@@ -313,6 +313,12 @@ def _details(title, description, source, severity, area):
 
 
 def _create(actor, *, owner, source_request=None, containment="", **details):
+    """Write a new record and mark it as a possible recurrence of each CAPA whose recurrence
+    watch is in force and watches for its area and source (nonconformance.recurrence). The caller
+    holds the watches' lock, shared (_hold_watches), so a closing or reopening at the same moment
+    comes wholly before or after the record."""
+    from . import recurrence
+
     nc = Nonconformance.objects.create(
         **details,
         owner=owner,
@@ -323,7 +329,17 @@ def _create(actor, *, owner, source_request=None, containment="", **details):
     nc.number = f"{NUMBER_PREFIX}{nc.pk:06d}"
     nc.save(update_fields=["number"])
     record_event(actor=actor, action="nonconformance.raised", obj=nc, after=snapshot(nc))
+    recurrence.mark(nc, actor)
     return nc
+
+
+def _hold_watches():
+    """Raising a record holds the recurrence watches' lock, shared, right after the module's
+    switch and before any record or person it locks: a CAPA's closing holds it exclusively and then
+    holds the people it names, so taking it after locking an owner could wait for each other."""
+    from . import recurrence
+
+    recurrence.hold_watches(exclusive=False)
 
 
 @acting_change
@@ -334,6 +350,7 @@ def raise_nonconformance(
     record waits for one."""
     require_staff(actor)
     lock_enabled(MODULE)
+    _hold_watches()
     actor = _current_actor(actor)
     details = _details(title, description, source, severity, area)
     if owner is not None:
@@ -353,6 +370,7 @@ def open_from_complaint(
     keeps the record's number in place of a free-text reference, and the ticket is linked."""
     require_staff(actor)
     lock_enabled(MODULE)
+    _hold_watches()
     ticket = _locked_ticket(actor, request.pk)
     actor = _current_actor(actor)
     if not staff_requests(actor).filter(pk=ticket.pk).exists():
@@ -398,16 +416,23 @@ def open_from_complaint(
 def update_details(
     *, actor, nc, expected_revision, title, description, source, severity, area="", reason
 ):
+    """Correct an open record's details, with a reason. A new area or source that matches a
+    recurrence watch in force when the record was raised marks it (nonconformance.recurrence)."""
+    from . import recurrence
+
     nc, actor = _work(actor, nc, expected_revision)
     details = _details(title, description, source, severity, area)
     reason = _reason(reason)  # a correction records why (AGENTS.md)
     before = snapshot(nc)
+    classified = (nc.area, nc.source)
     for name, value in details.items():
         setattr(nc, name, value)
     if snapshot(nc) == before:
         raise ValidationError("Change at least one detail before saving.")
     _save(nc)
     _audit(actor, "nonconformance.updated", nc, before, reason)
+    if (nc.area, nc.source) != classified:
+        recurrence.mark(nc, actor)
     return nc
 
 

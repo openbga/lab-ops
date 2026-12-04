@@ -78,6 +78,10 @@
       "title": "Rules",
       "items": [
         {
+          "label": "Possible recurrence",
+          "description": "Changing the area or source can mark the record as a possible recurrence of a closed CAPA, when the new area and source match a recurrence watch that was in force when the record was raised and has not marked it before. A mark is never taken back: correcting the record again leaves it, and the decision on it, as it is."
+        },
+        {
           "label": "Refusals",
           "description": "Nothing changed: Change at least one detail before saving. A closed record: This nonconformance is closed. A supervisor can reopen it."
         },
@@ -99,6 +103,7 @@
     "nonconformance/services.py",
     "nonconformance/templates/nonconformance/action_form.html",
     "accounts/kept.py",
-    "templates/includes/kept_notice.html"
+    "templates/includes/kept_notice.html",
+    "nonconformance/recurrence.py"
   ]
 }

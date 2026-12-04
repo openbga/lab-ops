@@ -137,3 +137,35 @@ def trend_decision_tone(decision):
 def trend_decision_label(trend):
     """A trend's decision as the lists show it: "Waiting for a decision" until one is recorded."""
     return trend.get_decision_display() if trend.decision else "Waiting for a decision"
+
+
+RECURRENCE_DECISION_TONES = {"": "warning", "recurrence": "danger", "not_recurrence": "neutral"}
+
+
+@register.filter
+def recurrence_decision_tone(decision):
+    return RECURRENCE_DECISION_TONES.get(decision or "", "neutral")
+
+
+@register.filter
+def recurrence_decision_label(mark):
+    """A possible recurrence's decision as the lists show it: "Waiting for a decision" until one
+    is recorded."""
+    return mark.get_decision_display() if mark.decision else "Waiting for a decision"
+
+
+@register.filter
+def nc_source_label(source):
+    """A nonconformance's source as the page names it, from the code a recurrence watch stores."""
+    from nonconformance.models import Source
+
+    return dict(Source.choices).get(source, source)
+
+
+@register.filter
+def signed_watch_pairs(facts):
+    """The (area, source) pairs a signed CAPA closing's recurrence watch watches for, from the
+    linked nonconformances it signed (recurrence.signed_pairs)."""
+    from nonconformance.recurrence import signed_pairs
+
+    return signed_pairs(facts)

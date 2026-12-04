@@ -68,7 +68,11 @@
         },
         {
           "label": "Linked nonconformances",
-          "description": "The nonconformances linked to the CAPA now, with their count: each one's number, title and status. With none, None."
+          "description": "The nonconformances linked to the CAPA now, with their count: each one's number, title and status, then its area (no area when it has none) and source, which the recurrence watch below watches for. With none, None."
+        },
+        {
+          "label": "Recurrence watch",
+          "description": "The watch this closing starts, signed with it: For 180 days after the day it closes, a new nonconformance with one of these areas and sources is marked as a possible recurrence, then each area and source, from the linked nonconformances that have an area, each pair once. Or None: the laboratory has set no recurrence watch, or None: no linked nonconformance has an area to watch for. Link the records the CAPA answers before closing if the watch should cover them; for a CAPA opened for a trend, the records the trend counted are not covered unless they are linked."
         }
       ]
     },
@@ -88,7 +92,7 @@
         },
         {
           "label": "Sign and close",
-          "description": "Reads the CAPA and your account again and, when what it would sign and your name are exactly what the page showed, closes the CAPA in one step: a sign-off with the meaning Approved, your name, username and roles as they stand when you sign, the time by the application's clock, what you sign as listed above with the closing note and a SHA-256 checksum of all of it; the closing is kept on the CAPA with its number; the CAPA is Closed, with you as the closer and the time of the signature. It confirms CAPA closed and signed. and returns to the CAPA, where the closing is listed under Closing. The history records Closed with the status before and after and Signed closing 1. The database refuses to change or delete a sign-off or a signed closing."
+          "description": "Reads the CAPA and your account again and, when what it would sign and your name are exactly what the page showed, closes the CAPA in one step: a sign-off with the meaning Approved, your name, username and roles as they stand when you sign, the time by the application's clock, what you sign as listed above with the closing note and a SHA-256 checksum of all of it; the closing is kept on the CAPA with its number; the CAPA is Closed, with you as the closer and the time of the signature. It confirms CAPA closed and signed. and returns to the CAPA, where the closing is listed under Closing. The history records Closed with the status before and after and Signed closing 1. The database refuses to change or delete a sign-off or a signed closing. When the closing holds a watch, it starts at the moment of the signature and lasts to the end of the last laboratory day: the CAPA's history records Recurrence watch started. A supervisor changing the watch period at that moment waits for the closing, or the closing waits for the save and is then refused because what it would sign changed."
         },
         {
           "label": "Cancel",
@@ -165,7 +169,8 @@
       "title": "Closings signed earlier",
       "paragraphs": [
         "A closing signed before actions carried evidence holds no evidence. It still shows as signed under Closing on the CAPA, without an evidence line.",
-        "A closing signed before checks were planned holds neither the planned check nor the earlier checks. It still shows as signed, without them."
+        "A closing signed before checks were planned holds neither the planned check nor the earlier checks. It still shows as signed, without them.",
+        "A closing signed before recurrence watches existed holds no Recurrence watch part and started no watch. It still shows as signed."
       ]
     }
   ],
@@ -192,6 +197,7 @@
     "accounts/kept.py",
     "templates/includes/kept_notice.html",
     "nonconformance/migrations/0007_capa_evidence.py",
-    "nonconformance/migrations/0008_capa_planned_check.py"
+    "nonconformance/migrations/0008_capa_planned_check.py",
+    "nonconformance/recurrence.py"
   ]
 }

@@ -7,7 +7,7 @@ from django.urls import path as django_path
 
 from core.modules import module_view
 
-from . import capa_views, summary_views, trend_views, views
+from . import capa_views, recurrence_views, summary_views, trend_views, views
 
 app_name = "nonconformance"
 RECORD = "nonconformances/<int:pk>/"
@@ -151,4 +151,11 @@ urlpatterns = [
     path(TREND, trend_views.trend_detail, name="trend-detail"),
     path(TREND + "capa/new/", trend_views.trend_capa, name="trend-capa"),
     path(TREND + "decision/", trend_views.trend_decision, name="trend-decision"),
+    # Possible recurrences: nonconformances raised during a closed CAPA's recurrence watch
+    path("recurrences/", recurrence_views.recurrence_list, name="recurrence-list"),
+    path(
+        "recurrences/<int:pk>/decision/",
+        recurrence_views.recurrence_decision,
+        name="recurrence-decision",
+    ),
 ]

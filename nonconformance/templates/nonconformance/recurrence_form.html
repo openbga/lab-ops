@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% load ui desk %}
+{% comment %}
+Record whether a possible recurrence is one (nonconformance.recurrence_views.recurrence_decision):
+a short form in the shared form dialog (core.form_surfaces), a full page without script. The form's
+hidden expected_revision is the mark's revision the page read; a stale save is refused with the
+input kept. Context: mark (PossibleRecurrence), nc (its nonconformance), capa (the closed CAPA whose
+watch marked it), watch, form, page_title, submit_label, notes, cancel_url, crumbs, kept.
+{% endcomment %}
+{% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
+{% block content %}
+{% form_page form=form cancel_url=cancel_url submit_label=submit_label kept=kept %}
+  {% if mark %}<p class="vr-form-note"><span class="vr-id">{{ nc.number }}</span> <span class="vr-break-anywhere">{{ nc.title }}</span>, raised <time datetime="{{ nc.raised_at|date:'c' }}">{{ nc.raised_at|date:"Y-m-d" }}</time> in <span class="vr-verbatim vr-break-anywhere">{{ mark.area }}</span>, {{ mark.get_source_display }}: during the recurrence watch that began when <span class="vr-id">{{ capa.number }}</span> <span class="vr-break-anywhere">{{ capa.title }}</span> closed on <time datetime="{{ watch.started_at|date:'c' }}">{{ watch.started_at|date:"Y-m-d" }}</time>, which watches for nonconformances with that area and source.</p>{% endif %}
+  {% for note in notes %}<p class="vr-form-note">{{ note }}</p>{% endfor %}
+  <fieldset class="vr-form-section">
+    {% for field in form.visible_fields %}{{ field.as_field_group }}{% endfor %}
+  </fieldset>
+  {% for field in form.hidden_fields %}{{ field }}{% endfor %}
+{% endform_page %}
+{% endblock %}

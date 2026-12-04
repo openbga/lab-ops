@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% load ui navigation nonconformance %}
+{% comment %}
+Recurrences (docs/ui-standards.md section 5), a Quality section tab: each nonconformance marked as a
+possible recurrence of a closed CAPA's problem by the CAPA's recurrence watch
+(nonconformance.recurrence), waiting for the decision of the CAPA's owner or a supervisor, or
+decided. Every staff role reads them. Context (core.lists.list_response): page_obj
+(PossibleRecurrence, with nonconformance and watch.capa), filter_form
+(recurrence_forms.RecurrenceFilter: show, decision), q, sort, per_page, active_filters and the
+toolbar context, has_any (any mark exists: an empty page is then a view with no matches),
+watch_days (the laboratory's watch period, 0 for none).
+{% endcomment %}
+{% block page_actions %}<a class="btn btn-outline-secondary" href="{% url 'nonconformance:capa-settings' %}">CAPA lists</a>{% endblock %}
+{% block content %}
+{% section_tabs "quality" %}
+{% if not watch_days %}{% notice tone="info" label="No watch set" %}No recurrence watch period is set, so CAPAs closed now start no watch. A supervisor sets it under CAPA lists.{% endnotice %}{% endif %}
+{% panel title=page_title table=True hidden_title=True %}
+  {% grid_toolbar label="Filter recurrences" grid="nonconformance.recurrences" invalid=filter_form.errors chips=active_filters sort=sort %}
+  {% list_results items=page_obj noun="possible recurrences" filtered=has_any invalid=filter_form.errors clear_url=request.path error_body="Correct the highlighted filter above. The list shows nothing until it is corrected." no_results_title="Nothing matches" no_results_body="Nothing in this view matches. Show All to include those already decided." empty_title="No possible recurrences yet" empty_body="When a CAPA closes, new nonconformances with the same area and source as one linked to it are watched for. Those raised during the watch are listed here." %}
+  <div class="vr-table-wrap">
+    <table class="table table-hover vr-table" data-vr-grid="nonconformance.recurrences" data-vr-grid-version="1" aria-label="{{ page_title }}">
+      <thead>
+        <tr>
+          {% sort_header label="Nonconformance" asc="nonconformance" desc="-nonconformance" col="nonconformance" locked=True first="desc" %}
+          {% sort_header label="CAPA" asc="capa" desc="-capa" col="capa" %}
+          <th scope="col" data-vr-col="area">Area and source</th>
+          {% sort_header label="Marked" asc="marked_at" desc="-marked_at" col="marked_at" first="desc" priority="low" %}
+          {% sort_header label="Decision" asc="decision" desc="-decision" col="decision" %}
+        </tr>
+      </thead>
+      <tbody>
+        {% for mark in page_obj %}
+        <tr>
+          <th scope="row" class="vr-wrap"><a class="vr-row-link vr-id" href="{% url 'nonconformance:detail' mark.nonconformance_id %}">{{ mark.nonconformance.number }}</a><br><span class="small vr-break-anywhere">{{ mark.nonconformance.title }}</span></th>
+          <td class="vr-wrap"><a class="vr-id" href="{% url 'nonconformance:capa-detail' mark.watch.capa_id %}#recurrence-heading">{{ mark.watch.capa.number }}</a><br><span class="small vr-break-anywhere">{{ mark.watch.capa.title }}</span></td>
+          <td class="vr-wrap"><span class="vr-verbatim vr-break-anywhere">{{ mark.area }}</span>, {{ mark.get_source_display }}</td>
+          <td class="vr-nowrap"><time datetime="{{ mark.marked_at|date:'c' }}">{{ mark.marked_at|date:"Y-m-d" }}</time></td>
+          <td>{% status label=mark|recurrence_decision_label tone=mark.decision|recurrence_decision_tone plain=True %}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% endlist_results %}
+{% endpanel %}
+{% endblock %}

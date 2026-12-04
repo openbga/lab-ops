@@ -194,6 +194,8 @@ STAFF_NAV = (
             "nonconformance:trend-detail",
             "nonconformance:trend-capa",
             "nonconformance:trend-decision",
+            "nonconformance:recurrence-list",
+            "nonconformance:recurrence-decision",
         ),
     ),
     # Quality (optional module "documents", core.modules)
@@ -533,6 +535,7 @@ SECTION_TABS = {
             Tab("CAPAs", "nonconformance:capa-list"),
             Tab("CAPA actions", "nonconformance:capa-action-list"),
             Tab("Trends", "nonconformance:trend-list"),
+            Tab("Recurrences", "nonconformance:recurrence-list"),
             Tab("Summary", "nonconformance:summary"),
         ),
     ),
