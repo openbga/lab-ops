@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{% load ui nonconformance desk %}
+{% comment %}
+One trend reached (docs/ui-standards.md section 6), drawn in one reading
+(nonconformance.trend_views.trend_detail): the rule as it stood when the trend was reached, the
+group, the period, the nonconformances counted and the CAPA decision. Context: trend (with rule,
+raised_by, decided_by, capa), records (the nonconformances counted, oldest first, with owner),
+sources (what the rule counted, in words), can_decide (a supervisor, while the trend waits),
+is_supervisor. The decision is recorded once; every staff role reads the page.
+{% endcomment %}
+{% block title %}{{ trend.number }} · Trends · OpenBGA Lab Ops{% endblock %}
+{% block breadcrumbs %}{% url 'nonconformance:trend-list' as list_url %}{% breadcrumbs section="Trends" section_url=list_url current=trend.number %}{% endblock %}
+{% block page_heading %}<span class="vr-id">{{ trend.number }}</span> {{ trend.rule_name }}{% endblock %}
+{% block page_meta %}{% page_meta %}
+  <li>{% status label=trend|trend_decision_label tone=trend.decision|trend_decision_tone %}</li>
+  <li>{{ trend.group_label }}</li>
+  <li>{{ trend.count }} in {{ trend.period_days }} day{{ trend.period_days|pluralize }}</li>
+{% endpage_meta %}{% endblock %}
+{% block page_actions %}
+{% if can_decide %}<a class="btn btn-outline-secondary" href="{% url 'nonconformance:trend-decision' trend.pk %}">Link a CAPA or record no CAPA</a>
+<a class="btn btn-primary" href="{% url 'nonconformance:trend-capa' trend.pk %}">Open a CAPA</a>{% endif %}
+{% endblock %}
+{% block content %}
+{% if trend.is_waiting %}{% notice tone="warning" label="Waiting for a decision" %}{% if can_decide %}Decide whether this trend needs a CAPA: open one, link an open CAPA that answers it, or record why none is needed.{% else %}A supervisor decides whether this trend needs a CAPA.{% endif %}{% endnotice %}{% endif %}
+{% record_layout %}
+  {% fill lead %}
+  {% panel title="What was reached" heading_id="reached-heading" %}
+    <dl class="vr-facts">
+      {% fact label="Rule" value=trend.rule_name %}
+      {% fact label="Counts" value=sources %}
+      {% fact label="Counted" value=trend.get_grouping_display %}
+      {% fact label="Group" value=trend.group_label %}
+      {% fact label="Threshold" %}{{ trend.threshold }} or more in {{ trend.period_days }} day{{ trend.period_days|pluralize }}{% endfact %}
+      {% fact label="Counted" %}{{ trend.count }} raised from <time datetime="{{ trend.counted_from|date:'Y-m-d' }}">{{ trend.counted_from|date:"Y-m-d" }}</time>{% endfact %}
+      {% fact label="Reached" %}<time datetime="{{ trend.reached_at|date:'c' }}">{{ trend.reached_at|date:"Y-m-d H:i" }}</time>{% endfact %}
+    </dl>
+    <p class="vr-form-note mb-0">{% if trend.rule.is_retired %}The rule has since been retired.{% elif trend.rule.name != trend.rule_name or trend.rule.threshold != trend.threshold or trend.rule.period_days != trend.period_days %}The rule has changed since; this is how it stood when the trend was reached.{% else %}Each nonconformance is counted by a rule once: its next trend needs new records.{% endif %}</p>
+  {% endpanel %}
+  {% endfill %}
+
+  {% panel title="Nonconformances counted" heading_id="records-heading" count=records|length table=True flush=True class="mb-3" %}
+    <div class="vr-table-wrap">
+      <table class="table vr-table" aria-labelledby="records-heading">
+        <thead><tr>
+          <th scope="col">Nonconformance</th>
+          <th scope="col">Source</th>
+          <th scope="col" data-vr-col-priority="low">Area</th>
+          <th scope="col">Raised</th>
+          <th scope="col">Status</th>
+        </tr></thead>
+        <tbody>
+          {% for record in records %}
+          <tr>
+            <th scope="row" class="vr-wrap"><a class="vr-row-link vr-id" href="{% url 'nonconformance:detail' record.pk %}">{{ record.number }}</a><br><span class="small">{{ record.title }}</span></th>
+            <td>{{ record.get_source_display }}</td>
+            <td class="vr-wrap">{{ record.area|default:"—" }}</td>
+            <td class="vr-nowrap"><time datetime="{{ record.raised_at|date:'c' }}">{{ record.raised_at|date:"Y-m-d" }}</time></td>
+            <td>{% status label=record.get_status_display tone=record.status|nc_status_tone plain=True %}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <p class="vr-form-note px-3">Each record as it stands now: its area, source or status may have changed since it was counted.</p>
+  {% endpanel %}
+
+  {% panel title="CAPA decision" heading_id="decision-heading" class="mb-3" %}
+    {% if trend.is_waiting %}<p class="mb-0">Not recorded yet.{% if not is_supervisor %} A supervisor records it.{% endif %}</p>
+    {% else %}<dl class="vr-facts">
+      {% fact label="Decision" value=trend.get_decision_display %}
+      {% if trend.capa %}{% fact label="CAPA" %}<a class="vr-id" href="{% url 'nonconformance:capa-detail' trend.capa_id %}">{{ trend.capa.number }}</a> {{ trend.capa.title }}{% endfact %}{% endif %}
+      {% if trend.decision_note %}{% fact label="Why no CAPA is needed" wide=True value=trend.decision_note|linebreaksbr %}{% endif %}
+      {% fact label="Recorded" %}<time datetime="{{ trend.decided_at|date:'c' }}">{{ trend.decided_at|date:"Y-m-d H:i" }}</time> by {{ trend.decided_by|person }}{% endfact %}
+    </dl>{% endif %}
+  {% endpanel %}
+{% endrecord_layout %}
+{% endblock %}

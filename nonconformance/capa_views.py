@@ -335,6 +335,7 @@ HISTORY_TITLES = {
     "capa.reopened": "Reopened",
     "capa.nonconformance_linked": "Nonconformance linked",
     "capa.nonconformance_unlinked": "Linked nonconformance removed",
+    "capa.trend_linked": "Trend linked",
     "capa_action.added": "Action added to the plan",
     "capa_action.updated": "Action changed",
     "capa_action.removed": "Action removed from the plan",
@@ -425,6 +426,8 @@ def _history(capa, actions):
         detail = ""
         if event.action in LINK_EVENTS:
             detail = numbers.get((after or before).get("nonconformance_id"), "")
+        elif event.action == "capa.trend_linked":
+            detail = str(after.get("trend_number", ""))
         elif event.action == "capa.plan_approved":
             detail = f"Revision {after.get('approved_revision', '')}"
         elif event.action == "capa.closed" and type(after.get("closing")) is int:
@@ -518,6 +521,8 @@ def _detail_page(request, pk):
     )
     extensions = list(capa_selectors.extensions_of(capa))
     today = timezone.localdate()
+    # The trends this CAPA was opened for or linked to (nonconformance.trends).
+    trends = list(capa.trends.select_related("decided_by").order_by("reached_at", "pk"))
     closed = capa.is_closed
     work = not closed and capa_services.can_work(user, capa)
     supervisor = is_supervisor(user)
@@ -637,6 +642,7 @@ def _detail_page(request, pk):
         ("details-heading", "Details"),
         ("investigation-heading", "Investigation"),
         ("nonconformances-heading", f"Nonconformances ({len(links)})"),
+        *([("trends-heading", f"Trends ({len(trends)})")] if trends else []),
         ("plan-heading", f"Plan ({len(live)})"),
         ("evidence-heading", f"Evidence ({evidence_count})"),
         ("extensions-heading", f"More time ({len(extensions)})"),
@@ -666,6 +672,7 @@ def _detail_page(request, pk):
             ),
             "today": today,
             "links": links,
+            "trends": trends,
             "links_empty": (
                 "Link the nonconformances this CAPA answers. A preventive action may have none."
                 if work

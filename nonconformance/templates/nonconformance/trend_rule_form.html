@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% load ui %}
+{% comment %}
+New trend rule (supervisors): a shared form dialog, a full page without script. What it counts
+(sources and grouping) is fixed once it is saved; its name, period and threshold change later with
+a reason. Saving counts it at once. Context: page_title, form (trend_forms.TrendRuleForm),
+submit_label, cancel_url, crumbs, kept (accounts.kept.prepare).
+{% endcomment %}
+{% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
+{% block content %}
+{% form_page form=form cancel_url=cancel_url submit_label=submit_label kept=kept %}
+  <p class="vr-form-note">The rule counts nonconformances raised in its period, today included, whatever their status. Saving it counts it at once.</p>
+  <fieldset class="vr-form-section">
+    <legend>The rule</legend>
+    {{ form.name.as_field_group }}
+    {{ form.sources.as_field_group }}
+    {{ form.grouping.as_field_group }}
+    {{ form.period_days.as_field_group }}
+    {{ form.threshold.as_field_group }}
+  </fieldset>
+  {% for field in form.hidden_fields %}{{ field }}{% endfor %}
+{% endform_page %}
+{% endblock %}

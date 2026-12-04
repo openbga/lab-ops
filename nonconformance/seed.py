@@ -6,9 +6,12 @@ results to a client are linked as related. Then the example laboratory's CAPA li
 levels and root-cause methods) and two CAPAs: one opened from the late-results record, its plan
 approved and signed by the supervisor and under way (one action verified, one given more time and
 more time asked for the third), and one opened for a trend of refrigerator seals, its plan still a
-draft. The closed record says why it needed no CAPA. Synthetic data only:
-example order, accession and report numbers, no patient details; the one file is a generated
-temperature log."""
+draft. The closed record says why it needed no CAPA. Last, three trend rules written by the
+supervisor once every record exists: complaints about delivering results (reached by the two
+complaints and decided: no CAPA, with the reason), four or more records in two weeks (reached and
+waiting for a decision) and repeated problems in one area (in use, not reached). Synthetic data
+only: example order, accession and report numbers, no patient details; the one file is a
+generated temperature log."""
 
 import itertools
 from contextlib import contextmanager
@@ -27,8 +30,8 @@ from desk.story import AGENT, LEAD, TECH
 from documents.sample import text_pdf
 from links.models import ExternalSystem
 
-from . import capa_services, services
-from .models import Capa, CapaSettings, Nonconformance, Status
+from . import capa_services, services, trends
+from .models import Capa, CapaSettings, Nonconformance, Status, Trend, TrendRule
 
 MODULE = "nonconformance"
 
@@ -423,6 +426,7 @@ def seed_records(ctx):
         _related(users, now, late, closed)
     _unowned(users, now)
     seed_capas(users, now)
+    seed_trends(users, now)
 
 
 RISK_LEVELS = "Low\nMedium\nHigh"
@@ -737,3 +741,43 @@ def _related(users, now, late, closed):
         other=closed,
         relation=services.RELATED,
     )
+
+
+TREND_RULES = (
+    ("Complaints about delivering results", ["complaint"], "all", 30, 2),
+    ("Four or more nonconformances in two weeks", [], "all", 14, 4),
+    ("Repeated problems in one area", [], "area", 30, 3),
+)
+NO_CAPA_NOTE = (
+    "The two complaints have different causes: a courier pickup change and a contact list out of "
+    "date. Each has its own corrective action, and the late results have a CAPA."
+)
+
+
+def seed_trends(users, now):
+    """The example laboratory's trend rules (see the module docstring), written by the supervisor
+    after the last record was raised, so saving each counts them; once."""
+    if TrendRule.objects.exists() or not Nonconformance.objects.exists():
+        return
+    lead = users[LEAD]
+    latest = Nonconformance.objects.order_by("-raised_at").values_list("raised_at", flat=True)[0]
+    clock = _Clock(latest, now)
+    for name, sources, grouping, period_days, threshold in TREND_RULES:
+        with transaction.atomic(), clock.at(minutes=1):
+            trends.create_rule(
+                actor=lead,
+                name=name,
+                sources=sources,
+                grouping=grouping,
+                period_days=period_days,
+                threshold=threshold,
+            )
+    complaints = Trend.objects.filter(rule__name=TREND_RULES[0][0], decision="").first()
+    if complaints is not None:
+        with transaction.atomic(), clock.at(minutes=1):
+            trends.record_no_capa(
+                actor=lead,
+                trend=complaints,
+                expected_revision=complaints.revision,
+                note=NO_CAPA_NOTE,
+            )

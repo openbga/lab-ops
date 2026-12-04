@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% load ui %}
+{% comment %}
+One action on a trend (open a CAPA for it, record its CAPA decision) or on a trend rule (change,
+retire): a short form in the shared form dialog (core.form_surfaces), a full page without script.
+The form's hidden expected_revision is the revision of the trend or rule the page read; a stale
+save is refused with the input kept. Context (nonconformance.trend_views): trend or rule (with
+sources: what the rule counts, in words), form, page_title, submit_label, destructive, notes,
+cancel_url, crumbs, kept.
+{% endcomment %}
+{% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
+{% block content %}
+{% form_page form=form cancel_url=cancel_url submit_label=submit_label destructive=destructive kept=kept %}
+  {% if trend %}<p class="vr-form-note">Trend <span class="vr-id">{{ trend.number }}</span> {{ trend.rule_name }}: {{ trend.count }} in {{ trend.group_label }}</p>{% endif %}
+  {% if rule %}<p class="vr-form-note">Rule {{ rule.name }}: {{ sources|lower|capfirst }}, {{ rule.get_grouping_display|lower }}, {{ rule.threshold }} or more in {{ rule.period_days }} day{{ rule.period_days|pluralize }}.</p>{% endif %}
+  {% for note in notes %}<p class="vr-form-note">{{ note }}</p>{% endfor %}
+  <fieldset class="vr-form-section">
+    {% for field in form.visible_fields %}{{ field.as_field_group }}{% endfor %}
+  </fieldset>
+  {% for field in form.hidden_fields %}{{ field }}{% endfor %}
+{% endform_page %}
+{% endblock %}

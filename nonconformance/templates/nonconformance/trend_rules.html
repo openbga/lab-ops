@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% load ui desk %}
+{% comment %}
+Trend rules (nonconformance.trend_views.trend_rules): what each rule counts, how, over which
+period and from which threshold a trend is reached. Every staff role reads them; supervisors write,
+change and retire them. Context: page_title, active and retired (TrendRule, each with
+waiting_count: its trends waiting for a decision, and described: what it counts, in words),
+can_keep (the reader is a supervisor), empty_body (the empty panel's text for this reader), crumbs.
+{% endcomment %}
+{% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
+{% block page_intro %}<p class="vr-page-intro">Each rule counts nonconformances over its period, today included, and reaches a trend when one group holds its threshold or more that it has not counted before. The scheduled job counts the rules, and a rule is counted when it is saved.</p>{% endblock %}
+{% block page_actions %}{% if can_keep %}<a class="btn btn-primary" href="{% url 'nonconformance:trend-rule-create' %}">{% icon name="plus-lg" %}New rule</a>{% endif %}{% endblock %}
+{% block content %}
+{% panel title="In use" heading_id="active-heading" count=active|length table=True flush=True class="mb-3" %}
+  {% if can_keep %}{% url 'nonconformance:trend-rule-create' as create_url %}{% endif %}
+  {% list_results items=active empty_title="No rules in use" empty_body=empty_body action_url=create_url action_label="New rule" %}
+  <div class="vr-table-wrap">
+    <table class="table vr-table" aria-labelledby="active-heading">
+      <thead><tr>
+        <th scope="col">Rule</th>
+        <th scope="col">Counts</th>
+        <th scope="col">Reached at</th>
+        <th scope="col" data-vr-col-priority="low">Waiting</th>
+        {% if can_keep %}<th scope="col" class="text-end"><span class="visually-hidden">Actions</span></th>{% endif %}
+      </tr></thead>
+      <tbody>
+        {% for rule in active %}
+        <tr>
+          <th scope="row" class="vr-wrap">{{ rule.name }}<br><span class="vr-muted small">Written <time datetime="{{ rule.created_at|date:'c' }}">{{ rule.created_at|date:"Y-m-d" }}</time> by {{ rule.created_by|person }}</span></th>
+          <td class="vr-wrap">{{ rule.described }}<br><span class="vr-muted small">{{ rule.get_grouping_display }}</span></td>
+          <td class="vr-wrap">{{ rule.threshold }} or more in {{ rule.period_days }} day{{ rule.period_days|pluralize }}</td>
+          <td>{% if rule.waiting_count %}<a href="{% url 'nonconformance:trend-list' %}?q={{ rule.name|urlencode }}">{{ rule.waiting_count }} waiting</a>{% else %}<span class="vr-muted">None</span>{% endif %}</td>
+          {% if can_keep %}<td class="text-end vr-nowrap"><a class="btn btn-sm btn-outline-secondary" href="{% url 'nonconformance:trend-rule-edit' rule.pk %}">Change<span class="visually-hidden"> {{ rule.name }}</span></a> <a class="btn btn-sm btn-outline-danger" href="{% url 'nonconformance:trend-rule-retire' rule.pk %}">Retire<span class="visually-hidden"> {{ rule.name }}</span></a></td>{% endif %}
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% endlist_results %}
+{% endpanel %}
+{% if retired %}
+{% panel title="Retired" heading_id="retired-heading" count=retired|length table=True flush=True class="mb-3" %}
+  <div class="vr-table-wrap">
+    <table class="table vr-table" aria-labelledby="retired-heading">
+      <thead><tr>
+        <th scope="col">Rule</th>
+        <th scope="col">Counted</th>
+        <th scope="col">Retired</th>
+      </tr></thead>
+      <tbody>
+        {% for rule in retired %}
+        <tr>
+          <th scope="row" class="vr-wrap">{{ rule.name }}</th>
+          <td class="vr-wrap">{{ rule.described }}, {{ rule.get_grouping_display|lower }}: {{ rule.threshold }} or more in {{ rule.period_days }} day{{ rule.period_days|pluralize }}</td>
+          <td class="vr-wrap"><time datetime="{{ rule.retired_at|date:'c' }}">{{ rule.retired_at|date:"Y-m-d" }}</time> by {{ rule.retired_by|person }}<br><span class="small">{{ rule.retire_reason }}</span></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+{% endpanel %}
+{% endif %}
+{% if not can_keep %}<p class="vr-muted small">Supervisors write the trend rules.</p>{% endif %}
+{% endblock %}

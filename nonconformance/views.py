@@ -356,6 +356,7 @@ def _with_kept(request, form, keep, taken, extra):
 def _render_form(request, nc, form, title, submit_label, destructive, notes, template, extra):
     if callable(extra):
         extra = extra()
+    extra = extra or {}
     response = render(
         request,
         template,
@@ -366,9 +367,10 @@ def _render_form(request, nc, form, title, submit_label, destructive, notes, tem
             "submit_label": submit_label,
             "destructive": destructive,
             "notes": notes,
-            "cancel_url": _record_url(nc),
-            "crumbs": _crumbs(nc, title),
-            **(extra or {}),
+            # The nonconformance's own, unless the caller names the page the form belongs to.
+            "cancel_url": extra["cancel_url"] if "cancel_url" in extra else _record_url(nc),
+            "crumbs": extra["crumbs"] if "crumbs" in extra else _crumbs(nc, title),
+            **extra,
         },
     )
     add_never_cache_headers(response)  # a refused page shows what was typed again

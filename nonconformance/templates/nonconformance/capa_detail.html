@@ -16,7 +16,7 @@ panel lists: those with evidence, and every open, done or verified action), evid
 linked now: no external system takes links; "" otherwise), extensions (every
 request for more time, newest first, each with can_decide), live_count
 (actions not removed), open_count (actions open now), overdue_label ("" when none or closed), today, links (current linked
-nonconformances), links_empty (that panel's empty text for this reader), approvals (approved revisions, newest first, each with sign_off, signed and
+nonconformances), links_empty (that panel's empty text for this reader), trends (the trends it was opened for or linked to, oldest first; the panel shows only when there are any), approvals (approved revisions, newest first, each with sign_off, signed and
 intact: capa_selectors.approvals), checks (the effectiveness checks recorded, newest first),
 failed (the check that found the approved revision not effective, or None) and failed_on (its
 laboratory date), check_waits (the planned check's day has not come), plan_state (how the plan stands, in words), plan_open (the
@@ -113,6 +113,29 @@ with the reason beside it. The server checks every change again.
     </div>
     {% endlist_results %}
   {% endpanel %}
+
+  {% if trends %}
+  {% panel title="Trends" heading_id="trends-heading" count=trends|length table=True flush=True class="mb-3" %}
+    <div class="vr-table-wrap">
+      <table class="table vr-table" aria-labelledby="trends-heading">
+        <thead><tr>
+          <th scope="col">Trend</th>
+          <th scope="col">Counted</th>
+          <th scope="col" data-vr-col-priority="low">Decided</th>
+        </tr></thead>
+        <tbody>
+          {% for trend in trends %}
+          <tr>
+            <th scope="row" class="vr-wrap"><a class="vr-row-link vr-id" href="{% url 'nonconformance:trend-detail' trend.pk %}">{{ trend.number }}</a><br><span class="small">{{ trend.rule_name }}</span></th>
+            <td class="vr-wrap">{{ trend.count }} in {{ trend.group_label }}</td>
+            <td class="vr-nowrap">{{ trend.get_decision_display }}<br><span class="small"><time datetime="{{ trend.decided_at|date:'c' }}">{{ trend.decided_at|date:"Y-m-d" }}</time> by {{ trend.decided_by|person }}</span></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% endpanel %}
+  {% endif %}
 
   {% panel title="Plan" heading_id="plan-heading" count=live_count table=True flush=True class="mb-3" %}
     {% fill actions %}{% if can_work %}{% if plan_open %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'nonconformance:capa-action-add' capa.pk %}">Add action</a>{% else %}<button class="btn btn-sm btn-outline-secondary" type="button" disabled aria-describedby="plan-unavailable">Add action</button>{% endif %}{% endif %}{% endfill %}

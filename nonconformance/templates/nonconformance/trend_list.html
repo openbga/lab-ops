@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% load ui navigation nonconformance %}
+{% comment %}
+Trends (docs/ui-standards.md section 5), a Quality section tab: each trend reached by a trend rule
+(nonconformance.trends), waiting for a supervisor's CAPA decision or decided. Every staff role
+reads them. Context (core.lists.list_response): page_obj (Trend, with capa), filter_form
+(trend_forms.TrendFilter: show, decision), q, sort, per_page, active_filters and the toolbar
+context, has_any (any trend exists: an empty page is then a view with no matches), rule_count
+(rules in use).
+{% endcomment %}
+{% block page_actions %}<a class="btn btn-outline-secondary" href="{% url 'nonconformance:trend-rules' %}">Trend rules</a>{% endblock %}
+{% block content %}
+{% section_tabs "quality" %}
+{% if not rule_count %}{% notice tone="info" label="No rules in use" %}No trend rule is in use, so nothing new is counted. A supervisor writes the rules under Trend rules.{% endnotice %}{% endif %}
+{% panel title=page_title table=True hidden_title=True %}
+  {% grid_toolbar label="Filter trends" grid="nonconformance.trends" invalid=filter_form.errors chips=active_filters sort=sort %}
+  {% list_results items=page_obj noun="trends" filtered=has_any invalid=filter_form.errors clear_url=request.path error_body="Correct the highlighted filter above. No trends are hidden by an invalid filter." no_results_title="No trends match" no_results_body="Nothing in this view matches. Show All to include trends already decided." empty_title="No trends reached yet" empty_body="A trend is reached when a trend rule counts enough nonconformances in one group within its period." %}
+  <div class="vr-table-wrap">
+    <table class="table table-hover vr-table" data-vr-grid="nonconformance.trends" data-vr-grid-version="1" aria-label="{{ page_title }}">
+      <thead>
+        <tr>
+          {% sort_header label="Number" asc="number" desc="-number" col="number" locked=True first="desc" %}
+          {% sort_header label="Rule" asc="rule" desc="-rule" col="rule" %}
+          <th scope="col" data-vr-col="group">Group</th>
+          {% sort_header label="Counted" asc="count" desc="-count" col="count" priority="low" %}
+          {% sort_header label="Reached" asc="reached_at" desc="-reached_at" col="reached_at" first="desc" %}
+          {% sort_header label="Decision" asc="decision" desc="-decision" col="decision" %}
+        </tr>
+      </thead>
+      <tbody>
+        {% for trend in page_obj %}
+        <tr>
+          <th scope="row"><a class="vr-row-link vr-id" href="{% url 'nonconformance:trend-detail' trend.pk %}">{{ trend.number }}</a></th>
+          <td class="vr-wrap">{{ trend.rule_name }}</td>
+          <td class="vr-wrap">{{ trend.group_label }}</td>
+          <td>{{ trend.count }} in {{ trend.period_days }} day{{ trend.period_days|pluralize }}</td>
+          <td class="vr-nowrap"><time datetime="{{ trend.reached_at|date:'c' }}">{{ trend.reached_at|date:"Y-m-d H:i" }}</time></td>
+          <td>{% status label=trend|trend_decision_label tone=trend.decision|trend_decision_tone plain=True %}{% if trend.capa %}<br><span class="vr-id small">{{ trend.capa.number }}</span>{% endif %}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% endlist_results %}
+{% endpanel %}
+{% endblock %}
