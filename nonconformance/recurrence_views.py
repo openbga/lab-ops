@@ -146,11 +146,16 @@ def recurrence_decision(request, pk):
     user = request.user
     row = _mark_or_404(user, pk)
     capa = row.watch.capa
-    # Bound on every POST, an empty one included, so its required fields are named.
-    form = RecurrenceDecisionForm(
-        request.POST if request.method == "POST" else None,
-        initial={"expected_revision": row.revision},
-    )
+    # Bound on every POST, an empty one included, so its required fields are named; one sent
+    # without a revision is given this reading's, so the form drawn again can be saved.
+    posted = request.POST if request.method == "POST" else None
+    if posted is not None and not (posted.get("expected_revision") or "").strip():
+        posted = posted.copy()
+        posted["expected_revision"] = str(row.revision)
+    form = RecurrenceDecisionForm(posted, initial={"expected_revision": row.revision})
+    if posted is not None and not row.is_waiting and not form.is_valid():
+        # Decided meanwhile: completing the fields cannot make it saveable, so it says so.
+        form.add_error(None, recurrence.DECIDED)
     title = "Record whether it is a recurrence"
 
     def drawn():

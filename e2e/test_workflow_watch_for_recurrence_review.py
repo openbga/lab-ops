@@ -260,3 +260,28 @@ def test_mark_dates_and_decision_help_survive_a_change_of_laboratory_zone(page, 
         expect(form).to_be_hidden()
     mark.refresh_from_db()
     assert mark.is_waiting and not problems and not page.console_errors
+
+
+# Adopted in round 6 (the reviewer's e2e/test_review_recurrence_round6.py, appended here so the
+# file keeps its place in the sorted list CI splits by).
+def test_staff_can_find_the_marked_dates_calendar_on_each_page(page, demo, view):
+    mark = the_mark()
+    sign_in(page, "demo_technical", demo.password)
+    page.goto(reverse("nonconformance:recurrence-list"))
+    expect(page.locator("html")).to_have_attribute("data-bs-theme", view.theme)
+    zone = re.compile(r"time zone as it was when that row's CAPA closed")
+    for section in ("Columns", "Possible recurrence"):
+        if section == "Possible recurrence":
+            grid = page.locator('table[data-vr-grid="nonconformance.recurrences"]')
+            grid.get_by_role("link", name=mark.nonconformance.number, exact=True).click()
+            panel = page.locator('section[aria-labelledby="recurrence-heading"]')
+            expect(panel.get_by_text(zone)).to_be_visible()
+        page.locator(".vr-topbar [data-vr-documentation-toggle]").click()
+        guide = help_article(page)
+        guide.get_by_role("searchbox", name="Find a field or action").fill("time zone")
+        reference = guide.locator("details").filter(
+            has=page.locator("summary").filter(has_text=section)
+        )
+        expect(reference.get_by_text(zone)).to_be_visible()
+        page.get_by_role("button", name="Close documentation", exact=True).click()
+    assert not page.console_errors

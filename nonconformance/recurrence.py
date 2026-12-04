@@ -88,6 +88,24 @@ def hold_watches(*, exclusive):
         cursor.execute(f"SELECT {function}(%s)", [WATCH_LOCK])
 
 
+def start_of_day(day, zone):
+    """The first moment of the laboratory day `day` in `zone`, in UTC: its midnight, the first one
+    where midnight happens twice, or, where the clock skipped midnight, the moment the day began."""
+    naive = datetime.combine(day, time.min)
+    first, second = (naive.replace(tzinfo=zone, fold=fold).astimezone(UTC) for fold in (0, 1))
+    low, high = min(first, second), max(first, second)
+    if low.astimezone(zone).date() >= day:
+        return low
+    # Midnight was skipped: the day began at the jump, between the two readings of midnight.
+    while high - low > timedelta(microseconds=1):
+        middle = low + (high - low) / 2
+        if middle.astimezone(zone).date() >= day:
+            high = middle
+        else:
+            low = middle
+    return high
+
+
 def laboratory_zone():
     """The laboratory's time zone (settings.TIME_ZONE), whatever zone a caller has activated: its
     days are the ones a watch lasts."""
@@ -213,11 +231,9 @@ def start_watch(*, capa, closing, started_at, actor):
     last = timezone.localdate(started_at, zone) + timedelta(days=days)
     # The moment the last day ends, fixed now in the laboratory's zone; the last day is read back
     # from it, so a date the zone's calendar skips is never named as the last day.
-    # In UTC before any arithmetic: an aware time in the laboratory's zone subtracts on its wall
-    # clock, which a skipped date or a fold would mislead.
-    ends_at = timezone.make_aware(
-        datetime.combine(last + timedelta(days=1), time.min), zone
-    ).astimezone(UTC)
+    # In UTC before any arithmetic (an aware time in the laboratory's zone subtracts on its wall
+    # clock, which a skipped date or a fold would mislead), at the day's real first moment.
+    ends_at = start_of_day(last + timedelta(days=1), zone)
     watch = RecurrenceWatch.objects.create(
         capa=capa,
         closing=closing,
