@@ -75,6 +75,10 @@
           "description": "Records one email notice when a ticket passes its first-response or resolution target: to the assignee and the leads of the ticket's team, or to every member of the team when it has neither. Only people who are active and can read the ticket when the job decides are told: someone deactivated, or whose role or team membership was removed, before then gets no notice. A ticket someone is changing at that moment, or a person whose access is being changed, is left for the next run. Each target is noticed once."
         },
         {
+          "label": "Count trends",
+          "description": "Counts each trend rule of the nonconformance module that is not retired, as the Scheduled jobs account, and records each trend it reaches, which waits for a supervisor's CAPA decision; the supervisors who receive email notices are told, and Send email notices then sends those notices. A rule someone is changing at that moment is left for the next run. Does nothing while the module is off. Last run did says how many trend rules it counted and trends it reached, for example 3 trend rules counted, 1 trend reached."
+        },
+        {
           "label": "Send email notices",
           "description": "Sends notices that are waiting and retries those that could not be sent: after 5, 15 and 30 minutes, then 1, 2, 4 and 8 hours. After the eighth failed attempt a notice is marked failed."
         },
@@ -145,7 +149,7 @@
         },
         {
           "label": "Ticket",
-          "description": "The ticket number, which opens the ticket. Not available to you when you may not open the ticket; the page then also hides who the notice was for. Account notice for a notice to a person about their own sign-in factors: the page shows a dash under For and does not say whose account it was. A notice about a use of emergency access names the ticket that use was for, under the same rule."
+          "description": "The ticket number, which opens the ticket. Not available to you when you may not open the ticket; the page then also hides who the notice was for. Account notice for a notice to a person about their own sign-in factors: the page shows a dash under For and does not say whose account it was. A notice about a use of emergency access names the ticket that use was for, under the same rule. A notice to supervisors that a trend was reached names the trend, which opens it, while the nonconformance module is on; with the module off it shows Not available to you."
         },
         {
           "label": "For",
@@ -153,7 +157,7 @@
         },
         {
           "label": "Notice",
-          "description": "What the notice was about: Reply, Waiting on client, Resolved, Assigned, Client reply, First-response target passed or Resolution target passed for a ticket; Password marked as compromised, Authenticator removed, Authenticator added or New recovery codes for an account notice; Emergency access used for a notice to supervisors and reviewers that someone started emergency access to a ticket's patient information, or Emergency access used to open a restricted ticket. One account notice can list two, such as Authenticator added, New recovery codes when an app was added with new recovery codes."
+          "description": "What the notice was about: Reply, Waiting on client, Resolved, Assigned, Client reply, First-response target passed or Resolution target passed for a ticket; Password marked as compromised, Authenticator removed, Authenticator added or New recovery codes for an account notice; Emergency access used for a notice to supervisors and reviewers that someone started emergency access to a ticket's patient information, or Emergency access used to open a restricted ticket. Trend reached for a notice to supervisors that a trend rule was reached. One account notice can list two, such as Authenticator added, New recovery codes when an app was added with new recovery codes."
         },
         {
           "label": "Status",
@@ -194,6 +198,7 @@
     "accounts/kept.py",
     "accounts/security_notices.py",
     "jobs/tests/test_pages.py",
-    "desk/emergency.py"
+    "desk/emergency.py",
+    "nonconformance/trends.py"
   ]
 }

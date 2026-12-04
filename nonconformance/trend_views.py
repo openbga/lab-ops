@@ -41,6 +41,8 @@ from .views import _drawn_in_reading, _errors, _form_response, _still_staff
 LIST_TITLE = "Trends"
 RULES_TITLE = "Trend rules"
 TEMPLATE = "nonconformance/trend_form.html"
+# The records' numbers the offered problem statement lists; the rest are on the trend's page.
+PROBLEM_NUMBERS = 50
 
 
 def _key(*parts):
@@ -164,7 +166,10 @@ def trend_detail(request, pk):
 def _problem(trend, records):
     """The problem statement offered when a CAPA is opened for `trend`: what was reached and the
     records' numbers, never their text."""
-    numbers = ", ".join(record.number for record in records)
+    shown = [record.number for record in records[:PROBLEM_NUMBERS]]
+    numbers = ", ".join(shown)
+    if len(records) > len(shown):
+        numbers += f" and {len(records) - len(shown)} more, listed on the trend"
     group = "" if trend.grouping == "all" else f" in {trend.group_label}"
     until = timezone.localdate(trend.reached_at)
     return (

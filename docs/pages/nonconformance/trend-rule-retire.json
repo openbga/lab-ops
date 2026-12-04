@@ -1,0 +1,92 @@
+{
+  "id": "nonconformance-trend-rule-retire",
+  "routes": [
+    "nonconformance:trend-rule-retire"
+  ],
+  "title": "Retire trend rule",
+  "purpose": "Retire a trend rule that is no longer needed, with the reason, so it counts no more; its trends stay.",
+  "summary": "Retire a rule the laboratory no longer needs, with the reason. It counts no more and cannot be used again; the trends it reached stay. Only a supervisor retires a rule.",
+  "tasks": [
+    {
+      "title": "Retire a rule",
+      "steps": [
+        "On Trend rules select [[Retire]] on the rule's row.",
+        "Say why in [[Reason]] and select [[Retire rule]]."
+      ]
+    },
+    {
+      "title": "Replace a rule with a different one",
+      "steps": [
+        "Write the new rule with [[New rule]] on Trend rules first, then retire this one."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Retiring cannot be undone. The rule stays listed under Retired with who retired it, when and why.",
+    "A trend of this rule waiting for its CAPA decision still waits, and a supervisor still records it.",
+    "To change only the name, period or threshold, select Change instead."
+  ],
+  "sections": [
+    {
+      "title": "Access",
+      "paragraphs": [
+        "Opens from Retire on a rule in use on the Trend rules page, as a dialog or a full page. Only a supervisor (the admin role included) may open it; anyone else is refused (A supervisor writes, changes and retires trend rules.). On a rule already retired it is not offered, and opening it returns to Trend rules with This trend rule is retired. While the optional nonconformance module is off it answers Not found."
+      ]
+    },
+    {
+      "title": "Fields and actions",
+      "paragraphs": [
+        "The form names the rule and what it counts, for example Rule Four or more nonconformances in two weeks: Every nonconformance, all together, 4 or more in 14 days. It then says: A retired rule counts no more and cannot be used again. The trends it reached stay, and one waiting for a decision still waits."
+      ],
+      "items": [
+        {
+          "label": "Reason",
+          "description": "Required, up to 2,000 characters. Why the rule is no longer needed. Shown with the rule under Retired on Trend rules and kept in the change history."
+        },
+        {
+          "label": "Retire rule",
+          "description": "Retires the rule with you, the time and the reason, returns to Trend rules and confirms Trend rule retired. The scheduled job no longer counts it."
+        },
+        {
+          "label": "Cancel",
+          "description": "Returns to Trend rules without changing anything."
+        }
+      ]
+    },
+    {
+      "title": "Rules",
+      "items": [
+        {
+          "label": "This trend rule is retired.",
+          "description": "Someone retired it after the form opened."
+        },
+        {
+          "label": "Stale form",
+          "description": "This trend rule changed after you opened it. Reload it and review the latest details. Your input is kept on the form."
+        },
+        {
+          "label": "Kept for good",
+          "description": "A rule is never deleted, and a retired rule does not change; the database refuses both. The Rule filter of the Trends list still offers it."
+        },
+        {
+          "label": "Signed out by a time limit",
+          "description": "When a time limit signs you out, what you typed here is kept for 24 hours, for you in that browser only, and comes back on this page when you sign in again there (a form open in a dialog opens again on its own page). It keeps the version of the rule you typed against: if the rule changed since, saving is refused with your typing on the form."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "nonconformance/urls.py",
+    "nonconformance/trend_views.py",
+    "nonconformance/trend_forms.py",
+    "nonconformance/trends.py",
+    "nonconformance/models.py",
+    "nonconformance/views.py",
+    "nonconformance/migrations/0009_trends.py",
+    "nonconformance/templates/nonconformance/trend_form.html",
+    "nonconformance/templates/nonconformance/trend_rules.html",
+    "nonconformance/tests/test_trends.py",
+    "accounts/kept.py",
+    "templates/includes/kept_notice.html"
+  ]
+}

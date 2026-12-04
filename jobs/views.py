@@ -37,6 +37,7 @@ EVENT_LABELS = {
     "recovery_codes_replaced": "New recovery codes",
     "emergency_access": "Emergency access used",
     "emergency_ticket": "Emergency access used to open a restricted ticket",
+    "trend_reached": "Trend reached",
 }
 
 # A job's last-run counts in words: key -> (one, many). Keys not listed are left out.
@@ -53,6 +54,8 @@ COUNT_WORDS = {
     "failed": ("notice failed", "notices failed"),
     "not_sent": ("notice not sent", "notices not sent"),
     "kept_removed": ("kept copy of typing removed", "kept copies of typing removed"),
+    "rules": ("trend rule counted", "trend rules counted"),
+    "trends": ("trend reached", "trends reached"),
     "busy": ("left for the next run", "left for the next run"),
     "left_for_next_run": (
         "notice left for the next run (the mail server failed three times in a row)",
@@ -111,11 +114,13 @@ def recipient_label(user):
 def _notice(notice):
     from accounts.security_notices import TOPIC as ACCOUNT_TOPIC
 
-    named = notice.ticket_id is not None
+    trend_id = getattr(notice, "trend_id", None)  # set by notices_needing_attention
+    named = notice.ticket_id is not None or trend_id is not None
     recipient = notice.recipient
     return {
         "created_at": notice.created_at,
         "ticket_id": notice.ticket_id,
+        "trend_id": trend_id,
         # A notice to a person about their own sign-in factors (accounts.security_notices): about
         # no ticket, and the page does not say whose account it was.
         "account": notice.topic == ACCOUNT_TOPIC,

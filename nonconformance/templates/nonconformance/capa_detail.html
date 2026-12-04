@@ -127,7 +127,7 @@ with the reason beside it. The server checks every change again.
           {% for trend in trends %}
           <tr>
             <th scope="row" class="vr-wrap"><a class="vr-row-link vr-id" href="{% url 'nonconformance:trend-detail' trend.pk %}">{{ trend.number }}</a><br><span class="small">{{ trend.rule_name }}</span></th>
-            <td class="vr-wrap">{{ trend.count }} in {{ trend.group_label }}</td>
+            <td class="vr-wrap">{{ trend.count }}{% if trend.grouping == "all" %} counted together{% else %} in {{ trend.group_label }}{% endif %}</td>
             <td class="vr-nowrap">{{ trend.get_decision_display }}<br><span class="small"><time datetime="{{ trend.decided_at|date:'c' }}">{{ trend.decided_at|date:"Y-m-d" }}</time> by {{ trend.decided_by|person }}</span></td>
           </tr>
           {% endfor %}

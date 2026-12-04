@@ -219,9 +219,10 @@ def routes(owned, action, linked, complaint, stored_file, linked_record=None, re
         "relation-add",
     ):
         targets[name] = ((owned.pk,), WORKERS)
-    # The CAPA routes have their own table (test_capa_pages.test_direct_capa_pages).
+    # The CAPA routes have their own table (test_capa_pages.test_direct_capa_pages), the trend
+    # routes theirs (test_trends.test_the_routes_by_audience).
     assert set(targets) == {
-        route.name for route in urlpatterns if not route.name.startswith("capa-")
+        route.name for route in urlpatterns if not route.name.startswith(("capa-", "trend-"))
     }
     return targets
 

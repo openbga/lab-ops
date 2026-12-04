@@ -1,0 +1,112 @@
+{
+  "id": "nonconformance-trend-decision",
+  "routes": [
+    "nonconformance:trend-decision"
+  ],
+  "title": "Record the CAPA decision",
+  "purpose": "Record a trend's CAPA decision without opening a new CAPA: link a CAPA that is not closed, or record why no CAPA is needed.",
+  "summary": "Record whether this trend needs a CAPA: link an open CAPA that answers it, or say why none is needed. The decision is recorded once. Only a supervisor does this.",
+  "tasks": [
+    {
+      "title": "Link a CAPA already open",
+      "steps": [
+        "On the trend select [[Link a CAPA or record no CAPA]].",
+        "Choose [[Link an open CAPA]], type the [[CAPA number]], such as CAPA-000012, and select [[Record decision]]."
+      ]
+    },
+    {
+      "title": "Record that no CAPA is needed",
+      "steps": [
+        "Choose [[No CAPA is needed]], explain [[Why no CAPA is needed]] and select [[Record decision]]."
+      ]
+    },
+    {
+      "title": "Open a new CAPA instead",
+      "steps": [
+        "Select [[Cancel]], then [[Open a CAPA]] on the trend."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "The decision is recorded once and does not change. Check the CAPA number or the reason before you save.",
+    "A closed CAPA cannot be linked. A supervisor can reopen it.",
+    "Linking changes the CAPA too: forms opened on the CAPA before are refused as stale.",
+    "Linking the CAPA does not link the nonconformances the trend counted. Link them on the CAPA's page if it answers them."
+  ],
+  "sections": [
+    {
+      "title": "Access",
+      "paragraphs": [
+        "Opens from Link a CAPA or record no CAPA on a trend waiting for its decision, as a dialog or a full page. Only a supervisor (the admin role included) may open it; anyone else is refused (A supervisor records a trend's CAPA decision.). Who owns the CAPA does not matter. On a trend already decided it is not offered, and opening it returns to the trend with The CAPA decision on this trend is already recorded. While the optional nonconformance module is off it answers Not found."
+      ]
+    },
+    {
+      "title": "Fields and actions",
+      "paragraphs": [
+        "The form names the trend, for example Trend TRD-000002 Four or more nonconformances in two weeks: 4 counted together, and says: Link the open CAPA that answers this trend, or say why no CAPA is needed. To open a new CAPA, use Open a CAPA instead. The decision is recorded once."
+      ],
+      "items": [
+        {
+          "label": "Decision",
+          "description": "Required: Link an open CAPA, or No CAPA is needed."
+        },
+        {
+          "label": "CAPA number",
+          "description": "Up to 40 characters. Required when linking (Enter the CAPA's number.). The CAPA's number, with or without the CAPA- prefix and leading zeros, in capitals or not: CAPA-000012, capa-12 and 12 name the same CAPA. Ignored when no CAPA is needed."
+        },
+        {
+          "label": "Why no CAPA is needed",
+          "description": "Up to 2,000 characters. Required when no CAPA is needed (Say why no CAPA is needed.), for example: the records share an area but not a cause, and each was corrected. Shown in the trend's CAPA decision panel and kept in the change history. Ignored when linking."
+        },
+        {
+          "label": "Record decision",
+          "description": "Records the decision with you and the time, returns to the trend and confirms CAPA decision recorded. Linking records Linked to a CAPA; the CAPA's history records Trend linked with the trend's number, and its Trends panel lists the trend. No CAPA is needed records No CAPA with your reason."
+        },
+        {
+          "label": "Cancel",
+          "description": "Returns to the trend without changing anything."
+        }
+      ]
+    },
+    {
+      "title": "Rules",
+      "items": [
+        {
+          "label": "No CAPA with that number.",
+          "description": "No CAPA has the number you typed."
+        },
+        {
+          "label": "CAPA-000012 is closed: a supervisor can reopen it.",
+          "description": "A closed CAPA is not linked. Any CAPA that is not closed can be, whatever its status, and one CAPA can answer several trends."
+        },
+        {
+          "label": "The CAPA decision on this trend is already recorded.",
+          "description": "Another supervisor recorded the decision after the form opened. Nothing is changed."
+        },
+        {
+          "label": "Stale form",
+          "description": "This trend changed after you opened it. Reload it and review the latest details. Your input is kept on the form."
+        },
+        {
+          "label": "Signed out by a time limit",
+          "description": "When a time limit signs you out, what you typed here is kept for 24 hours, for you in that browser only, and comes back on this page when you sign in again there (a form open in a dialog opens again on its own page). It keeps the version of the trend you typed against: if the trend changed since, saving is refused with your typing on the form."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "nonconformance/urls.py",
+    "nonconformance/trend_views.py",
+    "nonconformance/trend_forms.py",
+    "nonconformance/trends.py",
+    "nonconformance/capa_services.py",
+    "nonconformance/capa_views.py",
+    "nonconformance/capa_selectors.py",
+    "nonconformance/models.py",
+    "nonconformance/views.py",
+    "nonconformance/templates/nonconformance/trend_form.html",
+    "nonconformance/tests/test_trends.py",
+    "accounts/kept.py",
+    "templates/includes/kept_notice.html"
+  ]
+}

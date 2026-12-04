@@ -48,7 +48,7 @@
       "paragraphs": [
         "This page exists only while the optional nonconformance module is on. Every staff role can open it; the sidebar lists it as Nonconformances under Quality. Accounts without a staff role and client portal accounts cannot open it.",
         "While the module is off, the menu entry is gone, this address answers Not found, and every record is kept unchanged until the module is turned on again.",
-        "Five tabs sit above the list: Nonconformances (this list), Corrective actions (the actions of every record), CAPAs (corrective and preventive action records), CAPA actions (the actions of every CAPA's plan) and Summary."
+        "Six tabs sit above the list: Nonconformances (this list), Corrective actions (the actions of every record), CAPAs (corrective and preventive action records), CAPA actions (the actions of every CAPA's plan), Trends (the trends the laboratory's trend rules reached) and Summary."
       ]
     },
     {

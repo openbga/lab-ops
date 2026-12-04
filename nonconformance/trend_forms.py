@@ -4,7 +4,7 @@ refusals the views show on these forms."""
 
 from django import forms
 
-from core.forms import REASON_HELP, SearchFilter, StaffChoiceField, StyledForm
+from core.forms import SearchFilter, StaffChoiceField, StyledForm
 
 from .capa_forms import NUMBER_ATTRS, PROBLEM_HELP
 from .forms import RevisionForm, _text
@@ -101,7 +101,13 @@ class TrendRuleChangeForm(RevisionForm):
     name = forms.CharField(max_length=120, help_text=NAME_HELP)
     period_days = _period()
     threshold = _threshold()
-    reason = _text("Reason", rows=2, max_length=2000, help_text=REASON_HELP)
+    reason = _text(
+        "Reason",
+        rows=2,
+        max_length=2000,
+        help_text="Why the rule changes. Kept with the change in the change history, which "
+        "reviewers read in Audit review.",
+    )
 
 
 class RetireRuleForm(RevisionForm):

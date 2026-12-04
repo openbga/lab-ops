@@ -1,0 +1,182 @@
+{
+  "id": "nonconformance-trend-detail",
+  "routes": [
+    "nonconformance:trend-detail"
+  ],
+  "title": "Trend",
+  "purpose": "Read one trend a trend rule reached: the rule as it stood, the group, the nonconformances counted and the CAPA decision, and record that decision.",
+  "summary": "One trend a rule reached: what was counted, in which group and period, and the nonconformances counted. A supervisor decides here whether it needs a CAPA.",
+  "tasks": [
+    {
+      "title": "Decide whether the trend needs a CAPA (supervisors)",
+      "steps": [
+        "Read What was reached and open the nonconformances counted.",
+        "To start a new CAPA, select [[Open a CAPA]].",
+        "To link a CAPA already open, or to say why none is needed, select [[Link a CAPA or record no CAPA]]."
+      ]
+    },
+    {
+      "title": "See how the trend was decided",
+      "steps": [
+        "Read the CAPA decision panel: the decision, the CAPA or the reason no CAPA is needed, who recorded it and when."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "The decision is recorded once and does not change. Every staff role reads it; only a supervisor records it.",
+    "Opening a CAPA here does not link the nonconformances counted. Its problem statement lists their numbers; link them on the CAPA's page if it answers them.",
+    "The page shows the rule as it stood when the trend was reached. A rule changed or retired since says so.",
+    "The records counted show as they stand now. Their area, source or status may have changed since."
+  ],
+  "sections": [
+    {
+      "title": "Access",
+      "paragraphs": [
+        "Every staff role opens every trend while the optional nonconformance module is on; otherwise this page answers Not found. Accounts without a staff role and client portal accounts are refused. Only a supervisor (the supervisor role; the admin role counts as a supervisor) sees the decision buttons, and only while the trend waits for its decision. An email notice of a reached trend links to this page."
+      ]
+    },
+    {
+      "title": "Header and actions",
+      "items": [
+        {
+          "label": "Heading and badges",
+          "description": "The number (TRD- and six digits) and the rule's name as it stood when the trend was reached, then the decision (Waiting for a decision, CAPA opened, Linked to a CAPA or No CAPA), the group, and how many records were counted in how many days."
+        },
+        {
+          "label": "Open a CAPA",
+          "description": "Supervisors, while the trend waits. Opens the form to open a CAPA for the trend (see Open a CAPA for a trend)."
+        },
+        {
+          "label": "Link a CAPA or record no CAPA",
+          "description": "Supervisors, while the trend waits. Opens the form to link a CAPA that is not closed or to record why no CAPA is needed (see Record the CAPA decision)."
+        },
+        {
+          "label": "Waiting for a decision",
+          "description": "Notice while no decision is recorded. To a supervisor: Decide whether this trend needs a CAPA: open one, link an open CAPA that answers it, or record why none is needed. To other staff: A supervisor decides whether this trend needs a CAPA."
+        }
+      ]
+    },
+    {
+      "title": "What was reached",
+      "paragraphs": [
+        "What the rule counted when the trend was reached. These facts never change. A line below says The rule has since been retired., or The rule has changed since; this is how it stood when the trend was reached., or otherwise Each nonconformance is counted by a rule once: its next trend needs new records."
+      ],
+      "items": [
+        {
+          "label": "Rule",
+          "description": "The rule's name as it stood then."
+        },
+        {
+          "label": "Counts",
+          "description": "Every nonconformance, or Nonconformances from: and the sources the rule counts."
+        },
+        {
+          "label": "Grouping",
+          "description": "By area, By source, By area and source, or All together."
+        },
+        {
+          "label": "Group",
+          "description": "The group that reached the threshold: its area (as written on the oldest record counted), its source, both, or All counted together."
+        },
+        {
+          "label": "Threshold",
+          "description": "The threshold and the period as they stood, for example 4 or more in 14 days."
+        },
+        {
+          "label": "Records counted",
+          "description": "How many nonconformances were counted and the first laboratory day of the period, for example 4 raised from 2026-11-21. The period ends with the day the trend was reached."
+        },
+        {
+          "label": "Reached",
+          "description": "The date and time the trend was reached: when the scheduled job counted the rule or when a supervisor saved it."
+        }
+      ]
+    },
+    {
+      "title": "Nonconformances counted",
+      "paragraphs": [
+        "The nonconformances this trend counted, oldest first, with their count in the heading. No other trend of the same rule counts them. Each row shows the record as it stands now, which the line below the table recalls."
+      ],
+      "items": [
+        {
+          "label": "Nonconformance",
+          "description": "Its number, which opens it, and its title."
+        },
+        {
+          "label": "Source",
+          "description": "Its source now."
+        },
+        {
+          "label": "Area",
+          "description": "Its area now, or a dash."
+        },
+        {
+          "label": "Raised",
+          "description": "The date it was raised."
+        },
+        {
+          "label": "Status",
+          "description": "Its status now. Every status was counted."
+        }
+      ]
+    },
+    {
+      "title": "CAPA decision",
+      "paragraphs": [
+        "Not recorded yet while the trend waits (adding A supervisor records it. for other staff). Once recorded:"
+      ],
+      "items": [
+        {
+          "label": "Decision",
+          "description": "CAPA opened: a CAPA was opened for this trend. Linked to a CAPA: a CAPA that was not closed was linked. No CAPA: a supervisor recorded why none is needed."
+        },
+        {
+          "label": "CAPA",
+          "description": "For CAPA opened or Linked to a CAPA: the CAPA's number, which opens it, and its title. The CAPA lists the trend in its Trends panel."
+        },
+        {
+          "label": "Why no CAPA is needed",
+          "description": "For No CAPA: the reason given."
+        },
+        {
+          "label": "Recorded",
+          "description": "When the decision was recorded and by whom."
+        }
+      ]
+    },
+    {
+      "title": "Rules",
+      "items": [
+        {
+          "label": "Recorded once",
+          "description": "The decision is recorded once and is never changed; the database refuses it. A trend is never deleted, and what it counted never changes."
+        },
+        {
+          "label": "One waiting trend per group",
+          "description": "While this trend waits, the rule reaches no other trend for the same group. Once it is decided, records the rule has not counted can reach the next one."
+        },
+        {
+          "label": "Notices",
+          "description": "When the trend was reached, the active supervisors who receive email notices, except whoever saved the rule, were sent a notice with the trend's number and a link to this page, nothing else. A notice not yet sent when the decision is recorded is not sent."
+        },
+        {
+          "label": "Change history",
+          "description": "The change history records the trend reached, with the records counted by id, and the decision, with the reason for No CAPA. The page itself has no history panel."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "nonconformance/urls.py",
+    "nonconformance/trend_views.py",
+    "nonconformance/trends.py",
+    "nonconformance/models.py",
+    "nonconformance/migrations/0009_trends.py",
+    "nonconformance/templatetags/nonconformance.py",
+    "nonconformance/templates/nonconformance/trend_detail.html",
+    "nonconformance/templates/nonconformance/email/trend_body.txt",
+    "nonconformance/tests/test_trends.py",
+    "desk/permissions.py",
+    "core/modules.py"
+  ]
+}
