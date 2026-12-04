@@ -4,9 +4,11 @@ Named to sort after test_workflow_trends.py, whose helpers it uses, so the brows
 file keeps every earlier file where it was."""
 
 import re
+from unittest.mock import patch
 
 import pytest
 from django.urls import reverse
+from django.utils import timezone
 from helpers import sign_in
 from playwright.sync_api import expect
 from test_documentation import help_article
@@ -517,3 +519,115 @@ def test_both_decision_forms_and_capa_show_the_complete_group_caption(page, demo
         has=page.get_by_role("link", name=trend.number)
     )
     assert row.locator("td").first.inner_text() == caption
+
+
+# ------------------------------------------------------------------------------ round 5
+
+
+def imported_rule(actor, name):
+    return TrendRule.objects.create(
+        name=name, sources=[], grouping="all", period_days=7, threshold=2, created_by=actor
+    )
+
+
+def retire(rule, actor):
+    return trends.retire_rule(
+        actor=actor, rule=rule, expected_revision=rule.revision, reason="Procedure replaced."
+    )
+
+
+def dates(rule):
+    zone = timezone.get_default_timezone()
+    written = timezone.localdate(rule.created_at, zone)
+    retired = timezone.localdate(rule.retired_at, zone)
+    return f" (written {written}, retired {retired})"
+
+
+@pytest.mark.parametrize("retired", [False, True], ids=["active", "retired"])
+def test_option_labels_match_chromium_for_each_whitespace_character(page, demo, retired):
+    # Include the full set that Python's former whitespace split recognized, including
+    # vertical tab, ASCII record separators, line and paragraph separators, and no-break spaces.
+    characters = (
+        "\t\n\v\f\r\x1c\x1d\x1e\x1f \x85\xa0\u1680"
+        + "".join(chr(value) for value in range(0x2000, 0x200B))
+        + "\u2028\u2029\u202f\u205f\u3000"
+    )
+    supervisor = user("supervisor")
+    originals = {}
+    for char in characters:
+        name = f" \t{char}Bay {ord(char):04X}{char}{char}West{char}\r\n"
+        rule = imported_rule(supervisor, name)
+        if retired:
+            rule = retire(rule, supervisor)
+        originals[str(rule.pk)] = name + (dates(rule) if retired else "")
+
+    sign_in(page, "demo_technical", demo.password)
+    page.goto(path("trend-list"))
+    select = page.locator('select[name="rule"]')
+    differences = select.evaluate(
+        """(select, originals) => {
+            const options = new Map(Array.from(select.options, opt => [opt.value, opt.label]));
+            return Object.entries(originals).flatMap(([id, original]) => {
+                const expected = new Option(original).label;
+                const actual = options.get(id);
+                return actual === expected ? [] : [{original, expected, actual}];
+            });
+        }""",
+        originals,
+    )
+    assert not differences, ascii(differences)
+
+
+def test_any_rule_and_retired_labels_skip_numbers_already_taken_by_real_names(page, demo):
+    actor = user("supervisor")
+    instant = timezone.now()
+    day = timezone.localdate(instant, timezone.get_default_timezone())
+    retired_label = f"Intake bay (written {day}, retired {day})"
+    with patch.object(timezone, "now", return_value=instant):
+        reserved_any = imported_rule(actor, "Any rule (1)")
+        first_any = imported_rule(actor, " Any\r\nrule ")
+        second_any = imported_rule(actor, "Any\frule")
+        nonbreaking_any = imported_rule(actor, "Any\u00a0rule")
+        reserved_retired = imported_rule(actor, retired_label + " (1)")
+        first_old = retire(imported_rule(actor, "\tIntake\rbay"), actor)
+        second_old = retire(imported_rule(actor, "Intake \f bay\t"), actor)
+        wide_old = retire(imported_rule(actor, "Intake\u2003\u2003bay\u00a0"), actor)
+
+    expected = {
+        "": "Any rule",
+        str(reserved_any.pk): "Any rule (1)",
+        str(first_any.pk): "Any rule (2)",
+        str(second_any.pk): "Any rule (3)",
+        str(nonbreaking_any.pk): "Any\u00a0rule",
+        str(reserved_retired.pk): retired_label + " (1)",
+        str(first_old.pk): retired_label + " (2)",
+        str(second_old.pk): retired_label + " (3)",
+        str(wide_old.pk): wide_old.name + dates(wide_old),
+    }
+    sign_in(page, "demo_technical", demo.password)
+    page.goto(path("trend-list") + f"?show=any&rule={second_old.pk}")
+    select = page.locator('select[name="rule"]')
+    actual = select.evaluate(
+        "(select) => Object.fromEntries(Array.from(select.options, opt => [opt.value, opt.label]))"
+    )
+    assert {key: actual[key] for key in expected} == expected
+    assert len(set(actual.values())) == len(actual)
+    expect(select).to_have_value(str(second_old.pk))
+    assert expected[str(second_old.pk)] in page.locator(".vr-chips").inner_text()
+
+    combo = page.get_by_role("combobox", name="Rule", exact=True)
+    combo.click()
+    menu = page.locator(f"[id='{combo.get_attribute('aria-controls')}']")
+    wide_option = menu.locator(f"[data-value='{wide_old.pk}']")
+    assert wide_option.locator(".vr-ts-text").inner_text() == expected[str(wide_old.pk)]
+    wide_option.click()
+    page.get_by_role("button", name="Apply", exact=True).click()
+    expect(select).to_have_value(str(wide_old.pk))
+    assert expected[str(wide_old.pk)] in page.locator(".vr-chips").inner_text()
+    combo.click()
+    unfiltered = menu.locator('[data-value=""]')
+    assert unfiltered.locator(".vr-ts-text").inner_text() == expected[""]
+    unfiltered.click()
+    page.get_by_role("button", name="Apply", exact=True).click()
+    expect(select).to_have_value("")
+    assert page.get_by_role("link", name="Remove filter Rule:", exact=False).count() == 0
