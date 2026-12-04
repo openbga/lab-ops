@@ -28,10 +28,10 @@ is_supervisor. The decision is recorded once; every staff role reads the page.
     <dl class="vr-facts">
       {% fact label="Rule" value=trend.rule_name %}
       {% fact label="Counts" value=sources %}
-      {% fact label="Counted" value=trend.get_grouping_display %}
+      {% fact label="Grouping" value=trend.get_grouping_display %}
       {% fact label="Group" value=trend.group_label %}
       {% fact label="Threshold" %}{{ trend.threshold }} or more in {{ trend.period_days }} day{{ trend.period_days|pluralize }}{% endfact %}
-      {% fact label="Counted" %}{{ trend.count }} raised from <time datetime="{{ trend.counted_from|date:'Y-m-d' }}">{{ trend.counted_from|date:"Y-m-d" }}</time>{% endfact %}
+      {% fact label="Records counted" %}{{ trend.count }} raised from <time datetime="{{ trend.counted_from|date:'Y-m-d' }}">{{ trend.counted_from|date:"Y-m-d" }}</time>{% endfact %}
       {% fact label="Reached" %}<time datetime="{{ trend.reached_at|date:'c' }}">{{ trend.reached_at|date:"Y-m-d H:i" }}</time>{% endfact %}
     </dl>
     <p class="vr-form-note mb-0">{% if trend.rule.is_retired %}The rule has since been retired.{% elif trend.rule.name != trend.rule_name or trend.rule.threshold != trend.threshold or trend.rule.period_days != trend.period_days %}The rule has changed since; this is how it stood when the trend was reached.{% else %}Each nonconformance is counted by a rule once: its next trend needs new records.{% endif %}</p>

@@ -70,7 +70,7 @@ class TrendRuleForm(StyledForm, forms.Form):
         "the rule is saved.",
     )
     grouping = forms.ChoiceField(
-        label="Counted",
+        label="Grouping",
         choices=TrendGrouping.choices,
         widget=forms.RadioSelect,
         help_text="By area counts each area on its own and leaves out records with no area. "

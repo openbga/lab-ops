@@ -1322,7 +1322,7 @@ class TrendRule(models.Model):
     name = models.CharField(max_length=120)
     # Source values (Source); empty: every source.
     sources = models.JSONField(default=list, blank=True)
-    grouping = models.CharField("counted", max_length=20, choices=TrendGrouping.choices)
+    grouping = models.CharField(max_length=20, choices=TrendGrouping.choices)
     period_days = models.PositiveSmallIntegerField("period in days")
     threshold = models.PositiveSmallIntegerField()
     created_by = models.ForeignKey(

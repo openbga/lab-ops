@@ -220,7 +220,6 @@ class Migration(migrations.Migration):
                             ("all", "All together"),
                         ],
                         max_length=20,
-                        verbose_name="counted",
                     ),
                 ),
                 ("period_days", models.PositiveSmallIntegerField(verbose_name="period in days")),
