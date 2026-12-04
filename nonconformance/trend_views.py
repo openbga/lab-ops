@@ -171,7 +171,7 @@ def _problem(trend, records):
     if len(records) > len(shown):
         numbers += f" and {len(records) - len(shown)} more, listed on the trend"
     group = "" if trend.grouping == "all" else f" in {trend.group_label}"
-    until = timezone.localdate(trend.reached_at)
+    until = timezone.localdate(trend.reached_at, trends.laboratory_zone())
     return (
         f"Trend {trend.number}: {trend.count} nonconformances{group} from "
         f"{trend.counted_from:%Y-%m-%d} to {until:%Y-%m-%d}, at or above the threshold of "

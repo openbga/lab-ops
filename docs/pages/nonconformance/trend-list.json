@@ -71,7 +71,7 @@
         },
         {
           "label": "Rule",
-          "description": "More filters: Any rule, or one rule, retired rules included, listed by its current name. It lists the trends that rule reached, whatever the rule was called then. Waiting on the Trend rules page opens this list with the rule chosen."
+          "description": "More filters: Any rule, or one rule, retired rules included, a rule in use by its current name and a retired one with the days it was written and retired, numbered when two still read alike. It lists the trends that rule reached, whatever the rule was called then. Waiting on the Trend rules page opens this list with the rule chosen."
         },
         {
           "label": "Apply, Clear all and filter chips",
@@ -99,7 +99,7 @@
         },
         {
           "label": "Group",
-          "description": "The group the trend counted: an area, a source, an area and a source, or All counted together, depending on the rule's grouping. An area is shown as written on the oldest record counted."
+          "description": "The group the trend counted: an area, a source, an area and a source, or All counted together, depending on the rule's grouping. An area is shown as written on the oldest record counted, without spaces at either end."
         },
         {
           "label": "Records",
@@ -128,7 +128,7 @@
         },
         {
           "label": "Empty states",
-          "description": "No trends reached yet when no rule has reached a trend at all, whatever the search and filters. Once any trend exists, a view that shows none, the default view included, says No trends match; Show All includes trends already decided. An invalid filter shows an error and no rows."
+          "description": "No trends reached yet when no rule has reached a trend at all, whatever the search and filters. Once any trend exists, a view that shows none, the default view included, says No trends match; Show All includes trends already decided. An invalid filter shows an error and no rows, and says the list shows no trends until it is corrected."
         }
       ]
     }

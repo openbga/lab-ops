@@ -37,6 +37,7 @@ from datetime import datetime, time, timedelta
 
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import IntegrityError, OperationalError, transaction
+from django.db.models import Max
 from django.http import Http404
 from django.utils import timezone
 
@@ -64,6 +65,7 @@ from .models import (
     TrendDecision,
     TrendGrouping,
     TrendRule,
+    compared,
 )
 
 MODULE = "nonconformance"
@@ -132,8 +134,14 @@ def period_start(today, days):
 
 
 def area_key(area):
-    """An area as the count compares it: spaces collapsed, letter case ignored."""
-    return " ".join((area or "").split()).casefold()
+    """An area as the count compares it (compared)."""
+    return compared(area)
+
+
+def laboratory_zone():
+    """The laboratory's time zone (settings.TIME_ZONE), whatever zone a caller has activated:
+    its days are the ones a period counts."""
+    return timezone.get_default_timezone()
 
 
 def _group(grouping, source, area):
@@ -145,7 +153,7 @@ def _group(grouping, source, area):
         if not key:
             return None
         parts.append(f"area:{key}")
-        group_area = " ".join(area.split())
+        group_area = area.strip()  # as written on the oldest record counted
     if grouping in SOURCE_GROUPINGS:
         parts.append(f"source:{source}")
         group_source = source
@@ -156,8 +164,7 @@ def _groups(rule, first, now):
     """{key: (source, area, [record ids oldest first])} of the records `rule` would count now:
     raised from the start of `first` (a laboratory date) to `now`, of its sources, not counted by
     it before."""
-    zone = timezone.get_current_timezone()
-    since = timezone.make_aware(datetime.combine(first, time.min), zone)
+    since = timezone.make_aware(datetime.combine(first, time.min), laboratory_zone())
     records = Nonconformance.objects.filter(raised_at__gte=since, raised_at__lte=now)
     if rule.sources:
         records = records.filter(source__in=rule.sources)
@@ -178,7 +185,7 @@ def count_rule(rule, *, now, actor):
     """Count `rule` (locked by the caller, in the transaction that holds the module's switch) at
     `now`, and record each trend it reaches, with its records, audit event and notices. Returns
     the trends reached."""
-    first = period_start(timezone.localdate(now), rule.period_days)
+    first = period_start(timezone.localdate(now, laboratory_zone()), rule.period_days)
     waiting_keys = set(
         Trend.objects.filter(rule=rule, decision="").values_list("group_key", flat=True)
     )
@@ -186,8 +193,17 @@ def count_rule(rule, *, now, actor):
     for key, (group_source, group_area, ids) in sorted(_groups(rule, first, now).items()):
         if len(ids) < rule.threshold or key in waiting_keys:
             continue
+        # Never dated before the decision on the group's trend before it, which this count read:
+        # a decision committed after the job read its clock still comes first in the record.
+        decided = (
+            Trend.objects.filter(rule=rule, group_key=key)
+            .aggregate(latest=Max("decided_at"))
+            .get("latest")
+        )
+        at = max(now, decided) if decided else now
         trend = Trend.objects.create(
             rule=rule,
+            rule_revision=rule.revision,
             rule_name=rule.name,
             sources=list(rule.sources),
             grouping=rule.grouping,
@@ -197,7 +213,7 @@ def count_rule(rule, *, now, actor):
             group_source=group_source,
             group_area=group_area,
             counted_from=first,
-            reached_at=now,
+            reached_at=at,
             count=len(ids),
             raised_by=actor,
         )
@@ -320,9 +336,10 @@ NAME_IN_USE = "Another rule in use has this name. Choose another name."
 
 
 def _name_free(name, rule=None):
-    """Refuse `name` when another rule in use has it, whatever its letter case. The database's
-    unique index decides between two saves at the same moment (_saved)."""
-    others = TrendRule.objects.filter(retired_at__isnull=True, name__iexact=name)
+    """Refuse `name` when another rule in use has it, compared as `compared` does (letter case,
+    spaces and compatibility forms ignored). The database's unique index on the stored key decides
+    between two saves at the same moment (_saved)."""
+    others = TrendRule.objects.filter(retired_at__isnull=True, name_key=compared(name))
     if rule is not None:
         others = others.exclude(pk=rule.pk)
     if others.exists():
@@ -358,8 +375,9 @@ def create_rule(*, actor, name, sources, grouping, period_days, threshold):
     require_staff(actor)
     lock_enabled(MODULE)
     actor = _keeper(actor)
+    name = _name_free(_name(name))
     rule = TrendRule(
-        name=_name_free(_name(name)),
+        name=name,
         sources=_sources(sources),
         grouping=_grouping(grouping),
         period_days=_period(period_days),

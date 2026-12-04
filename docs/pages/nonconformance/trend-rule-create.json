@@ -25,7 +25,7 @@
   "good_to_know": [
     "The sources and the grouping are fixed once the rule is saved. Only the name, period and threshold can change later, with a reason.",
     "Saving counts the rule at once. If records already reach the threshold, a trend is reached and you go to the Trends list.",
-    "By area leaves out records with no area, and treats areas that differ only in spaces or letter case as one.",
+    "By area leaves out records with no area, and treats areas that differ only in spaces, letter case or the form a character is written in as one.",
     "Every status counts, closed records included. The period includes today."
   ],
   "sections": [
@@ -43,7 +43,7 @@
       "items": [
         {
           "label": "Name",
-          "description": "Required, up to 120 characters; runs of spaces become one. What the rule watches for, in your laboratory's words, for example Labelling errors. Two rules in use cannot share a name, whatever the letter case (Another rule in use has this name. Choose another name.); a retired rule's name can be used again. It names the rule's trends and can be changed later with a reason."
+          "description": "Required, up to 120 characters; runs of spaces become one. What the rule watches for, in your laboratory's words, for example Labelling errors. Two rules in use cannot share a name, whatever the letter case, spacing or the form a character is written in, so Straße and STRASSE are the same name (Another rule in use has this name. Choose another name.); a retired rule's name can be used again. It names the rule's trends and can be changed later with a reason."
         },
         {
           "label": "Sources counted",

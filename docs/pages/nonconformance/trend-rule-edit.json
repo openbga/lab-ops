@@ -43,7 +43,7 @@
       "items": [
         {
           "label": "Name",
-          "description": "Required, up to 120 characters; runs of spaces become one. No other rule in use may have it, whatever the letter case (Another rule in use has this name. Choose another name.); a retired rule's name may be used. Trends reached from now on carry the new name; earlier trends keep the name they were reached under."
+          "description": "Required, up to 120 characters; runs of spaces become one. No other rule in use may have it, whatever the letter case, spacing or the form a character is written in, so Straße and STRASSE are the same name (Another rule in use has this name. Choose another name.); a retired rule's name may be used. Trends reached from now on carry the new name; earlier trends keep the name they were reached under."
         },
         {
           "label": "Period in days",

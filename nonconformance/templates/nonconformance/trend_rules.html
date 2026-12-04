@@ -19,16 +19,14 @@ can_keep (the reader is a supervisor), empty_body (the empty panel's text for th
       <thead><tr>
         <th scope="col">Rule</th>
         <th scope="col">Counts</th>
-        <th scope="col">Threshold</th>
-        <th scope="col" data-vr-col-priority="low">Waiting</th>
+        <th scope="col">Waiting</th>
         {% if can_keep %}<th scope="col" class="text-end"><span class="visually-hidden">Actions</span></th>{% endif %}
       </tr></thead>
       <tbody>
         {% for rule in active %}
         <tr>
-          <th scope="row" class="vr-wrap">{{ rule.name }}<br><span class="vr-muted small">Written <time datetime="{{ rule.created_at|date:'c' }}">{{ rule.created_at|date:"Y-m-d" }}</time> by {{ rule.created_by|person }}</span></th>
-          <td class="vr-wrap">{{ rule.described }}<br><span class="vr-muted small">{{ rule.get_grouping_display }}</span></td>
-          <td class="vr-wrap">{{ rule.threshold }} or more in {{ rule.period_days }} day{{ rule.period_days|pluralize }}</td>
+          <th scope="row" class="vr-wrap"><span class="vr-break-anywhere">{{ rule.name }}</span><br><span class="vr-muted small">Written <time datetime="{{ rule.created_at|date:'c' }}">{{ rule.created_at|date:"Y-m-d" }}</time> by {{ rule.created_by|person }}</span></th>
+          <td class="vr-wrap">{{ rule.described }}<br><span class="vr-muted small">{{ rule.get_grouping_display }}: {{ rule.threshold }} or more in {{ rule.period_days }} day{{ rule.period_days|pluralize }}</span></td>
           <td>{% if rule.waiting_count %}<a href="{% url 'nonconformance:trend-list' %}?rule={{ rule.pk }}">{{ rule.waiting_count }} waiting</a>{% else %}<span class="vr-muted">None</span>{% endif %}</td>
           {% if can_keep %}<td class="text-end vr-nowrap"><a class="btn btn-sm btn-outline-secondary" href="{% url 'nonconformance:trend-rule-edit' rule.pk %}">Change<span class="visually-hidden"> {{ rule.name }}</span></a> <a class="btn btn-sm btn-outline-danger" href="{% url 'nonconformance:trend-rule-retire' rule.pk %}">Retire<span class="visually-hidden"> {{ rule.name }}</span></a></td>{% endif %}
         </tr>
@@ -50,9 +48,9 @@ can_keep (the reader is a supervisor), empty_body (the empty panel's text for th
       <tbody>
         {% for rule in retired %}
         <tr>
-          <th scope="row" class="vr-wrap">{{ rule.name }}</th>
+          <th scope="row" class="vr-wrap"><span class="vr-break-anywhere">{{ rule.name }}</span></th>
           <td class="vr-wrap">{{ rule.described }}, {{ rule.get_grouping_display|lower }}: {{ rule.threshold }} or more in {{ rule.period_days }} day{{ rule.period_days|pluralize }}</td>
-          <td class="vr-wrap"><time datetime="{{ rule.retired_at|date:'c' }}">{{ rule.retired_at|date:"Y-m-d" }}</time> by {{ rule.retired_by|person }}<br><span class="small">{{ rule.retire_reason }}</span></td>
+          <td class="vr-wrap"><time datetime="{{ rule.retired_at|date:'c' }}">{{ rule.retired_at|date:"Y-m-d" }}</time> by {{ rule.retired_by|person }}<br><span class="small vr-break-anywhere">{{ rule.retire_reason }}</span></td>
         </tr>
         {% endfor %}
       </tbody>

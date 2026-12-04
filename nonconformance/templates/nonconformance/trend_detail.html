@@ -10,10 +10,10 @@ is_supervisor. The decision is recorded once; every staff role reads the page.
 {% endcomment %}
 {% block title %}{{ trend.number }} · Trends · OpenBGA Lab Ops{% endblock %}
 {% block breadcrumbs %}{% url 'nonconformance:trend-list' as list_url %}{% breadcrumbs section="Trends" section_url=list_url current=trend.number %}{% endblock %}
-{% block page_heading %}<span class="vr-id">{{ trend.number }}</span> {{ trend.rule_name }}{% endblock %}
+{% block page_heading %}<span class="vr-id">{{ trend.number }}</span> <span class="vr-break-anywhere">{{ trend.rule_name }}</span>{% endblock %}
 {% block page_meta %}{% page_meta %}
   <li>{% status label=trend|trend_decision_label tone=trend.decision|trend_decision_tone %}</li>
-  <li>{{ trend.group_label }}</li>
+  <li><span class="vr-break-anywhere">{{ trend.group_label }}</span></li>
   <li>{{ trend.count }} in {{ trend.period_days }} day{{ trend.period_days|pluralize }}</li>
 {% endpage_meta %}{% endblock %}
 {% block page_actions %}
@@ -26,15 +26,15 @@ is_supervisor. The decision is recorded once; every staff role reads the page.
   {% fill lead %}
   {% panel title="What was reached" heading_id="reached-heading" %}
     <dl class="vr-facts">
-      {% fact label="Rule" value=trend.rule_name %}
+      {% fact label="Rule" %}<span class="vr-break-anywhere">{{ trend.rule_name }}</span>{% endfact %}
       {% fact label="Counts" value=sources %}
       {% fact label="Grouping" value=trend.get_grouping_display %}
-      {% fact label="Group" value=trend.group_label %}
+      {% fact label="Group" %}<span class="vr-break-anywhere">{{ trend.group_label }}</span>{% endfact %}
       {% fact label="Threshold" %}{{ trend.threshold }} or more in {{ trend.period_days }} day{{ trend.period_days|pluralize }}{% endfact %}
       {% fact label="Records counted" %}{{ trend.count }} raised from <time datetime="{{ trend.counted_from|date:'Y-m-d' }}">{{ trend.counted_from|date:"Y-m-d" }}</time>{% endfact %}
       {% fact label="Reached" %}<time datetime="{{ trend.reached_at|date:'c' }}">{{ trend.reached_at|date:"Y-m-d H:i" }}</time>{% endfact %}
     </dl>
-    <p class="vr-form-note mb-0">{% if trend.rule.is_retired %}The rule has since been retired.{% elif trend.rule.name != trend.rule_name or trend.rule.threshold != trend.threshold or trend.rule.period_days != trend.period_days %}The rule has changed since; this is how it stood when the trend was reached.{% else %}Each nonconformance is counted by a rule once: its next trend needs new records.{% endif %}</p>
+    <p class="vr-form-note mb-0">{% if trend.rule.is_retired %}The rule has since been retired.{% elif trend.rule_changed %}The rule has changed since; this is how it stood when the trend was reached.{% else %}Each nonconformance is counted by a rule once: its next trend needs new records.{% endif %}</p>
   {% endpanel %}
   {% endfill %}
 

@@ -488,7 +488,7 @@ def test_area_spaces_and_case_make_one_group_and_the_first_label_is_kept(lead, t
     nc(tech, area="cold room", at=NOW - timedelta(hours=2))
     nc(tech, area=" COLD ROOM ", at=NOW - timedelta(hours=1))
     (found,) = count(rule, lead)
-    assert found.count == 3 and found.group_area == "Cold Room"
+    assert found.count == 3 and found.group_area == "Cold  Room"  # as written on the oldest
     assert trends.area_key(" Cold   ROOM") == "cold room"
 
 
@@ -885,7 +885,9 @@ def test_the_database_keeps_the_counted_records(trend):
     other = Nonconformance.objects.exclude(pk=row.nonconformance_id).first()
     refused(lambda: TrendCount.objects.filter(pk=row.pk).update(nonconformance=other))
     refused(lambda: TrendCount.objects.filter(pk=row.pk).delete())
-    with pytest.raises(IntegrityError), transaction.atomic():
+    # A record added to a trend after it was reached is refused (migration 0009's trigger),
+    # whatever it is.
+    with pytest.raises(DatabaseError), transaction.atomic():
         TrendCount.objects.create(
             trend=trend, rule=trend.rule, nonconformance_id=row.nonconformance_id
         )

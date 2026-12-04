@@ -1,0 +1,309 @@
+"""Browser checks adopted from the first review of trend rules: help, forms and Cancel, the CAPA
+Trends panel, the Rule filter, the rules page on a phone, long rule names and an invalid filter.
+Named to sort after test_workflow_trends.py, whose helpers it uses, so the browser jobs' split by
+file keeps every earlier file where it was."""
+
+import re
+
+import pytest
+from django.urls import reverse
+from helpers import sign_in
+from playwright.sync_api import expect
+from test_documentation import help_article
+from test_workflow_trends import form_of, sideways, user
+
+from nonconformance import trends
+from nonconformance.models import Trend
+
+pytestmark = pytest.mark.django_db(transaction=True)
+
+
+def path(route, *ids):
+    return reverse(f"nonconformance:{route}", args=ids)
+
+
+def waiting():
+    return Trend.objects.select_related("rule").get(decision="")
+
+
+def read_help(page, surface, route):
+    surface.locator("[data-vr-documentation-toggle]:visible").first.click()
+    article = help_article(page)
+    expect(article).to_have_attribute("data-vr-documentation-id", f"nonconformance-{route}")
+    expect(article.get_by_text("Common tasks", exact=True).first).to_be_visible()
+    page.get_by_role("button", name="Close documentation", exact=True).click()
+
+
+def test_help_forms_and_cancel_on_the_trend_and_its_rule(page, demo, view):
+    trend = waiting()
+    sign_in(page, "demo_supervisor", demo.password)
+    problems = []
+    for parent, parent_ids, forms in (
+        ("trend-list", [], ()),
+        (
+            "trend-rules",
+            [],
+            (
+                ("trend-rule-create", [], "Save rule"),
+                ("trend-rule-edit", [trend.rule_id], "Save changes"),
+                ("trend-rule-retire", [trend.rule_id], "Retire rule"),
+            ),
+        ),
+        (
+            "trend-detail",
+            [trend.pk],
+            (
+                ("trend-capa", [trend.pk], "Open CAPA"),
+                ("trend-decision", [trend.pk], "Record decision"),
+            ),
+        ),
+    ):
+        parent_path = path(parent, *parent_ids)
+        page.goto(parent_path)
+        expect(page.locator("html")).to_have_attribute("data-bs-theme", view.theme)
+        read_help(page, page, parent)
+        sideways(page, parent, problems)
+        for route, ids, submit in forms:
+            opener = page.locator(f'a[href="{path(route, *ids)}"]:visible').first
+            opener.click()
+            form = form_of(page, submit)
+            read_help(page, form, route)
+            sideways(page, route, problems)
+            cancel = form.get_by_role("link", name="Cancel", exact=True)
+            expect(cancel).to_have_attribute("href", re.compile(re.escape(parent_path) + "$"))
+            cancel.click()
+            expect(form).to_be_hidden()
+            expect(page).to_have_url(re.compile(re.escape(parent_path) + "$"))
+            expect(opener).to_be_focused()
+    assert not page.console_errors
+    assert not problems, "\n".join(problems)
+
+
+def test_capa_panel_records_opened_and_linked_trends_but_no_automatic_nc_links(page, demo, view):
+    actor = user("supervisor")
+    first = waiting()
+    capa = trends.open_capa(
+        actor=actor,
+        trend=first,
+        expected_revision=first.revision,
+        title="Synthetic review of repeat findings",
+        problem="Review the two trends together.",
+    )
+    _, (second,) = trends.create_rule(
+        actor=actor,
+        name="Synthetic second group",
+        sources=[],
+        grouping="all",
+        period_days=365,
+        threshold=2,
+    )
+    trends.link_capa(actor=actor, trend=second, expected_revision=second.revision, capa=capa)
+    sign_in(page, "demo_technical", demo.password)
+    page.goto(path("capa-detail", capa.pk))
+    panel = page.locator("section[aria-labelledby=trends-heading]")
+    expect(panel.locator(".card-header .vr-count")).to_contain_text("2")
+    rows = panel.locator("tbody tr")
+    assert rows.count() == 2
+    for index, (trend, decision) in enumerate(
+        ((first, "CAPA opened"), (second, "Linked to a CAPA"))
+    ):
+        row = rows.nth(index)
+        expect(row.get_by_role("link", name=trend.number)).to_have_attribute(
+            "href", path("trend-detail", trend.pk)
+        )
+        expect(row).to_contain_text(trend.rule_name)
+        expect(row).to_contain_text(f"{trend.count} counted together")
+        # Below 1366px the secondary Decided column is intentionally hidden on the CAPA.
+        if not view.phone:
+            decided_cell = row.locator("td").last
+            expect(decided_cell).to_be_visible()
+            expect(decided_cell).to_contain_text(decision)
+    expect(page.locator("#nonconformances-heading + .vr-count")).to_contain_text("0")
+    read_help(page, page, "capa-detail")
+    problems = []
+    sideways(page, "CAPA with two trends", problems)
+    assert not problems, "\n".join(problems)
+    rows.first.get_by_role("link", name=first.number).click()
+    expect(page.locator("#decision-heading")).to_be_visible()
+    expect(page.get_by_role("link", name=capa.number)).to_be_visible()
+    assert not page.console_errors
+
+
+def test_rule_waiting_count_opens_its_waiting_trends(page, demo, view):
+    trend = waiting()
+    sign_in(page, "demo_technical", demo.password)
+    page.goto(path("trend-rules"))
+    row = page.locator("table tbody tr").filter(has_text=trend.rule_name)
+    waiting_link = row.locator(f'a[href="{path("trend-list")}?rule={trend.rule_id}"]')
+    assert waiting_link.is_visible(), "The rule's Waiting link is hidden"
+    waiting_link.click()
+    expect(page.get_by_role("link", name=trend.number)).to_be_visible()
+    assert not page.console_errors
+
+
+def test_filter_summary_names_the_selected_rule(page, demo, view):
+    trend = waiting()
+    sign_in(page, "demo_technical", demo.password)
+    page.goto(f"{path('trend-list')}?rule={trend.rule_id}")
+    summary = page.locator(".vr-filter-summary" if view.phone else ".vr-chips")
+    expect(summary).to_be_visible()
+    expect(page.get_by_role("link", name=trend.number)).to_be_visible()
+    assert trend.rule_name in summary.inner_text()
+
+
+def test_rule_changed_back_to_its_original_threshold_still_discloses_change(page, demo):
+    trend = waiting()
+    rule = trend.rule
+    for threshold in (rule.threshold + 1, rule.threshold):
+        rule, _ = trends.change_rule(
+            actor=user("supervisor"),
+            rule=rule,
+            expected_revision=rule.revision,
+            name=rule.name,
+            period_days=rule.period_days,
+            threshold=threshold,
+            reason="Synthetic threshold review.",
+        )
+    sign_in(page, "demo_technical", demo.password)
+    page.goto(path("trend-detail", trend.pk))
+    facts = page.locator("section[aria-labelledby=reached-heading]")
+    expect(facts).to_contain_text(f"{trend.threshold} or more")
+    assert "The rule has changed since" in facts.inner_text()
+
+
+def test_supported_rule_name_fits_the_trend_pages(page, demo, view):
+    name = "ReceivingSOP" * 10  # a valid 120-character identifier in the laboratory's own text
+    rule, (trend,) = trends.create_rule(
+        actor=user("supervisor"),
+        name=name,
+        sources=[],
+        grouping="all",
+        period_days=365,
+        threshold=2,
+    )
+    sign_in(page, "demo_supervisor", demo.password)
+    problems = []
+    for route, ids in (
+        ("trend-detail", [trend.pk]),
+        ("trend-rules", []),
+        ("trend-list", []),
+        ("trend-rule-edit", [rule.pk]),
+        ("trend-rule-retire", [rule.pk]),
+        ("trend-capa", [trend.pk]),
+        ("trend-decision", [trend.pk]),
+    ):
+        page.goto(path(route, *ids))
+        expect(page.get_by_text(name, exact=False).first).to_be_attached()
+        size = page.evaluate("document.documentElement.scrollWidth - innerWidth")
+        if size > 0:
+            problems.append(f"{route}: page extends {size}px beyond the viewport")
+        dialog_body = page.locator("#vr-form-content:visible")
+        if dialog_body.count():
+            over = dialog_body.evaluate("el => el.scrollWidth - el.clientWidth")
+            if over > 0:
+                problems.append(f"{route}: form content scrolls sideways by {over}px")
+        if route == "trend-detail":
+            # Some browsers clip overflow at the shell. Measure the visible heading too.
+            heading = page.get_by_role("heading", level=1)
+            right = heading.evaluate("""el => {
+                const r = document.createRange();
+                r.selectNodeContents(el);
+                return Math.round(r.getBoundingClientRect().right);
+            }""")
+            if right > view.viewport["width"] + 1:
+                problems.append(
+                    f"Trend heading ends at {right}px in a {view.viewport['width']}px viewport"
+                )
+    assert not problems, "\n".join(problems)
+
+
+def test_reused_rule_name_is_distinguishable_in_the_rule_filter(page, demo):
+    original = waiting().rule
+    actor = user("supervisor")
+    trends.retire_rule(
+        actor=actor,
+        rule=original,
+        expected_revision=original.revision,
+        reason="Revise the grouping.",
+    )
+    replacement, _ = trends.create_rule(
+        actor=actor,
+        name=original.name,
+        sources=[],
+        grouping="source",
+        period_days=7,
+        threshold=2,
+    )
+    sign_in(page, "demo_technical", demo.password)
+    page.goto(path("trend-list"))
+    page.get_by_role("button", name="More filters").click()
+    field = page.locator('select[name="rule"]')
+    options = [
+        field.locator(f'option[value="{rule.pk}"]').inner_text() for rule in (original, replacement)
+    ]
+    assert options[0] != options[1], f"Identical Rule choices: {options}"
+
+
+def test_without_javascript_forms_keep_their_breadcrumbs_and_cancel_destinations(new_context, demo):
+    page = new_context(java_script_enabled=False).new_page()
+    sign_in(page, "demo_supervisor", demo.password)
+    trend = waiting()
+    for route, ids, parent, submit in (
+        ("trend-rule-create", [], path("trend-rules"), "Save rule"),
+        ("trend-rule-edit", [trend.rule_id], path("trend-rules"), "Save changes"),
+        ("trend-rule-retire", [trend.rule_id], path("trend-rules"), "Retire rule"),
+        ("trend-capa", [trend.pk], path("trend-detail", trend.pk), "Open CAPA"),
+        ("trend-decision", [trend.pk], path("trend-detail", trend.pk), "Record decision"),
+    ):
+        page.goto(path(route, *ids))
+        expect(page.locator("main").get_by_role("button", name=submit, exact=True)).to_be_visible()
+        crumb = page.locator(f'.breadcrumb a[href="{parent}"]')
+        expect(crumb).to_be_visible()
+        cancel = page.get_by_role("link", name="Cancel", exact=True)
+        expect(cancel).to_have_attribute("href", parent)
+        cancel.click()
+        expect(page).to_have_url(re.compile(re.escape(parent) + "$"))
+
+
+def test_current_record_on_trend_page_preserves_the_original_group_and_search(page, demo):
+    from test_workflow_trends import AREA, reach_trend
+
+    from nonconformance import services
+
+    trend = reach_trend()
+    record = trends.counted_records(trend).first()
+    services.update_details(
+        actor=user("supervisor"),
+        nc=record,
+        expected_revision=record.revision,
+        title="Corrected bench observation",
+        description=record.description,
+        source="equipment",
+        severity=record.severity,
+        area="Receiving counter",
+        reason="Correct the synthetic instrument's location.",
+    )
+    sign_in(page, "demo_technical", demo.password)
+    page.goto(path("trend-detail", trend.pk))
+    facts = page.locator("section[aria-labelledby=reached-heading]")
+    expect(facts).to_contain_text(AREA)
+    records = page.locator("section[aria-labelledby=records-heading]")
+    row = records.locator("tbody tr").filter(has_text=record.number)
+    for value in ("Corrected bench observation", "Receiving counter", "Equipment"):
+        expect(row).to_contain_text(value)
+    expect(records).to_contain_text("Each record as it stands now")
+    for term, found in ((AREA, True), ("Receiving counter", False)):
+        page.goto(f"{path('trend-list')}?q={term}")
+        assert page.get_by_role("link", name=trend.number).is_visible() is found
+
+
+def test_invalid_rule_filter_explains_why_all_rows_are_hidden(page, demo):
+    trend = waiting()
+    sign_in(page, "demo_technical", demo.password)
+    page.goto(path("trend-list"))
+    expect(page.get_by_role("link", name=trend.number)).to_be_visible()
+    page.goto(f"{path('trend-list')}?rule=999999")
+    expect(page.get_by_text("These filters cannot be applied", exact=True)).to_be_visible()
+    expect(page.get_by_role("link", name=trend.number)).to_have_count(0)
+    message = page.locator("main .vr-empty").inner_text()
+    assert "No trends are hidden" not in message

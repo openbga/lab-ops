@@ -1,13 +1,14 @@
 """Trend rules, the trends they reach and the records each trend counted (nonconformance.trends).
 
 The database keeps their history: a rule is never deleted, what it counts (its sources and
-grouping) never changes, and a retired rule does not change; a trend is never deleted, what it
-counted never changes, and its CAPA decision is recorded once; a counted record is never changed
-or removed. Reversing this migration is refused while any rule exists.
+grouping) and who wrote it never change, and a retired rule does not change; a trend is never
+deleted, what it counted (the rule as it stood, its group, period and count) never changes, and its
+CAPA decision is recorded once; a counted record never changes or goes, and a trend takes at most
+its count of them, each repeating the trend's own rule. Reversing this migration is refused while
+any rule exists, checked with the three tables locked, so a rule saved meanwhile is waited for.
 """
 
 import django.db.models.deletion
-import django.db.models.functions.text
 from django.conf import settings
 from django.db import migrations, models
 
@@ -36,13 +37,13 @@ BEGIN
   IF TG_OP = 'DELETE' THEN
     RAISE EXCEPTION 'Trends cannot be deleted';
   END IF;
-  IF (NEW.rule_id, NEW.rule_name, NEW.sources, NEW.grouping, NEW.period_days, NEW.threshold,
-      NEW.group_key, NEW.group_source, NEW.group_area, NEW.counted_from, NEW.reached_at,
-      NEW.count, NEW.raised_by_id)
+  IF (NEW.rule_id, NEW.rule_revision, NEW.rule_name, NEW.sources, NEW.grouping, NEW.period_days,
+      NEW.threshold, NEW.group_key, NEW.group_source, NEW.group_area, NEW.counted_from,
+      NEW.reached_at, NEW.count, NEW.raised_by_id)
      IS DISTINCT FROM
-     (OLD.rule_id, OLD.rule_name, OLD.sources, OLD.grouping, OLD.period_days, OLD.threshold,
-      OLD.group_key, OLD.group_source, OLD.group_area, OLD.counted_from, OLD.reached_at,
-      OLD.count, OLD.raised_by_id)
+     (OLD.rule_id, OLD.rule_revision, OLD.rule_name, OLD.sources, OLD.grouping, OLD.period_days,
+      OLD.threshold, OLD.group_key, OLD.group_source, OLD.group_area, OLD.counted_from,
+      OLD.reached_at, OLD.count, OLD.raised_by_id)
      OR (OLD.number <> '' AND NEW.number IS DISTINCT FROM OLD.number) THEN
     RAISE EXCEPTION 'What a trend counted cannot be changed';
   END IF;
@@ -59,17 +60,37 @@ CREATE TRIGGER nonconformance_trend_history
   BEFORE UPDATE OR DELETE ON nonconformance_trend
   FOR EACH ROW EXECUTE FUNCTION nonconformance_trend_guard();
 
+-- A counted record repeats its trend's rule, and a trend takes at most its count of them: the
+-- trend is locked while the rows already counted are read, so two inserts for one trend take
+-- turns (the service adds them all in the transaction that records the trend).
 CREATE OR REPLACE FUNCTION nonconformance_trend_count_guard() RETURNS trigger AS $$
+DECLARE
+  owner_rule bigint;
+  allowed integer;
 BEGIN
-  RAISE EXCEPTION 'The records a trend counted cannot be changed or removed';
+  IF TG_OP <> 'INSERT' THEN
+    RAISE EXCEPTION 'The records a trend counted cannot be changed or removed';
+  END IF;
+  SELECT rule_id, count INTO owner_rule, allowed
+    FROM nonconformance_trend WHERE id = NEW.trend_id FOR UPDATE;
+  IF owner_rule IS DISTINCT FROM NEW.rule_id THEN
+    RAISE EXCEPTION 'A counted record repeats the rule of its trend';
+  END IF;
+  IF (SELECT count(*) FROM nonconformance_trendcount WHERE trend_id = NEW.trend_id) >= allowed THEN
+    RAISE EXCEPTION 'A trend counted only the records it counted when it was reached';
+  END IF;
+  RETURN NEW;
 END;
 $$ LANGUAGE plpgsql;
 CREATE TRIGGER nonconformance_trend_count_history
-  BEFORE UPDATE OR DELETE ON nonconformance_trendcount
+  BEFORE INSERT OR UPDATE OR DELETE ON nonconformance_trendcount
   FOR EACH ROW EXECUTE FUNCTION nonconformance_trend_count_guard();
 """
 
+# The tables are locked before the check, so a rule being saved meanwhile is waited for and seen.
 REVERSE = """
+LOCK TABLE nonconformance_trendrule, nonconformance_trend, nonconformance_trendcount
+  IN ACCESS EXCLUSIVE MODE;
 DO $$
 BEGIN
   IF EXISTS (SELECT 1 FROM nonconformance_trendrule) THEN
@@ -111,6 +132,7 @@ class Migration(migrations.Migration):
                         max_length=20,
                     ),
                 ),
+                ("rule_revision", models.PositiveIntegerField()),
                 ("rule_name", models.CharField(max_length=120)),
                 ("sources", models.JSONField(blank=True, default=list)),
                 (
@@ -127,7 +149,7 @@ class Migration(migrations.Migration):
                 ),
                 ("period_days", models.PositiveSmallIntegerField()),
                 ("threshold", models.PositiveSmallIntegerField()),
-                ("group_key", models.CharField(blank=True, max_length=200)),
+                ("group_key", models.TextField(blank=True)),
                 (
                     "group_source",
                     models.CharField(
@@ -210,6 +232,7 @@ class Migration(migrations.Migration):
                     ),
                 ),
                 ("name", models.CharField(max_length=120)),
+                ("name_key", models.TextField(editable=False)),
                 ("sources", models.JSONField(blank=True, default=list)),
                 (
                     "grouping",
@@ -338,6 +361,26 @@ class Migration(migrations.Migration):
         ),
         migrations.AddConstraint(
             model_name="trendrule",
+            constraint=models.UniqueConstraint(
+                condition=models.Q(("retired_at__isnull", True)),
+                fields=("name_key",),
+                name="trend_rule_name_in_use",
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="trendrule",
+            constraint=models.CheckConstraint(
+                condition=models.Q(
+                    (
+                        "name_key__regex",
+                        "[^\t\n\x0b\x0c\r \x1c-\x1f\x85\xa0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000]",
+                    )
+                ),
+                name="trend_rule_key",
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="trendrule",
             constraint=models.CheckConstraint(
                 condition=models.Q(
                     models.Q(
@@ -412,14 +455,6 @@ class Migration(migrations.Migration):
                     _connector="OR",
                 ),
                 name="trend_decision_complete",
-            ),
-        ),
-        migrations.AddConstraint(
-            model_name="trendrule",
-            constraint=models.UniqueConstraint(
-                django.db.models.functions.text.Lower("name"),
-                condition=models.Q(("retired_at__isnull", True)),
-                name="trend_rule_name_in_use",
             ),
         ),
         migrations.RunSQL(SQL, REVERSE),

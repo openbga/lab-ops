@@ -373,11 +373,11 @@ orders, samples and tickets by their numbers and do not enter patient names or i
 A trend rule counts nonconformances to show a problem that keeps coming back. A supervisor writes
 it: a name, the sources it counts (none chosen counts every source), how the records are grouped
 (all together, by area, by source, or by area and source), a period of 1 to 365 days and a
-threshold of 2 to 999. Two rules in use cannot share a name, in any letter case. The period is
+threshold of 2 to 999. Two rules in use cannot share a name, whatever its letter case, spacing or the form its characters are written in. The period is
 counted in laboratory days with today included: a period of 14 days counts the nonconformances
 raised from the start of the day 13 days before today, in the laboratory's time zone, up to the
 moment of counting. Every status counts, since a closed record still happened. Areas are compared
-with runs of spaces made one and letter case ignored, and a record with no area is not counted by a
+with runs of spaces made one, letter case ignored and characters in their usual form, and a record with no area is not counted by a
 rule that groups by area. A group whose records not yet counted by the rule number at least the
 threshold becomes a trend, with a permanent number such as `TRD-000123`. The trend keeps the rule as
 it stood (name, sources, grouping, period and threshold), the group, the first day counted, when it

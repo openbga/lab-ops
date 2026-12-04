@@ -25,7 +25,7 @@
   "good_to_know": [
     "The decision is recorded once and does not change. Every staff role reads it; only a supervisor records it.",
     "Opening a CAPA here does not link the nonconformances counted. Its problem statement lists their numbers; link them on the CAPA's page if it answers them.",
-    "The page shows the rule as it stood when the trend was reached. A rule changed or retired since says so.",
+    "The page shows the rule as it stood when the trend was reached. A rule changed or retired since says so, even when a change was later undone.",
     "The records counted show as they stand now. Their area, source or status may have changed since."
   ],
   "sections": [
@@ -76,7 +76,7 @@
         },
         {
           "label": "Group",
-          "description": "The group that reached the threshold: its area (as written on the oldest record counted), its source, both, or All counted together."
+          "description": "The group that reached the threshold: its area (as written on the oldest record counted, without spaces at either end), its source, both, or All counted together."
         },
         {
           "label": "Threshold",

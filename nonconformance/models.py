@@ -8,10 +8,12 @@ nonconformance.services, each audited with the values before and after; reads th
 nonconformance.selectors. docs/product.md "Nonconformance and corrective action".
 """
 
+import unicodedata
+
 from django.conf import settings
 from django.db import models
 from django.db.models import F, Q
-from django.db.models.functions import Lower, Now
+from django.db.models.functions import Now
 
 from attachments.limits import CEILING_BYTES
 from attachments.models import ScanStatus
@@ -1304,6 +1306,13 @@ class CapaSettings(models.Model):
 TREND_PREFIX = "TRD-"
 
 
+def compared(text):
+    """Text as two areas, or two rule names, are compared: Unicode compatibility form (NFKC),
+    spaces collapsed and case folded, so "Cold  room" and "COLD ROOM", or "Straße" and "STRASSE",
+    are the same."""
+    return " ".join(unicodedata.normalize("NFKC", text or "").split()).casefold()
+
+
 class TrendGrouping(models.TextChoices):
     AREA = "area", "By area"
     SOURCE = "source", "By source"
@@ -1320,6 +1329,9 @@ THRESHOLD_LIMITS = (2, 999)
 
 class TrendRule(models.Model):
     name = models.CharField(max_length=120)
+    # The name as two rules' names are compared (compared, set on every save): Unicode
+    # compatibility form, spaces collapsed and case folded, so "Straße" and "STRASSE" are one.
+    name_key = models.TextField(editable=False)
     # Source values (Source); empty: every source.
     sources = models.JSONField(default=list, blank=True)
     grouping = models.CharField(max_length=20, choices=TrendGrouping.choices)
@@ -1359,10 +1371,11 @@ class TrendRule(models.Model):
             models.CheckConstraint(condition=Q(name__regex=NOT_BLANK), name="trend_rule_name"),
             # Two rules in use never share a name, whatever its letter case.
             models.UniqueConstraint(
-                Lower("name"),
+                fields=["name_key"],
                 condition=Q(retired_at__isnull=True),
                 name="trend_rule_name_in_use",
             ),
+            models.CheckConstraint(condition=Q(name_key__regex=NOT_BLANK), name="trend_rule_key"),
             models.CheckConstraint(
                 condition=Q(retired_at__isnull=True, retired_by__isnull=True, retire_reason="")
                 | Q(
@@ -1376,6 +1389,14 @@ class TrendRule(models.Model):
 
     def __str__(self):
         return self.name
+
+    def save(self, *args, **kwargs):
+        # The key the database compares rules in use by is always the name's (compared).
+        self.name_key = compared(self.name)
+        fields = kwargs.get("update_fields")
+        if fields is not None and "name" in fields:
+            kwargs["update_fields"] = {*fields, "name_key"}
+        super().save(*args, **kwargs)
 
     @property
     def is_retired(self):
@@ -1394,9 +1415,9 @@ class TrendDecision(models.TextChoices):
 
 
 class Trend(models.Model):
-    """A trend rule reached: the rule as it stood (name, sources, grouping, period, threshold),
-    the group (its source and area as first written; `group_key` compares them), the first
-    laboratory day counted, when it was reached and how many records it counted, and the CAPA
+    """A trend rule reached: the rule as it stood (its revision, name, sources, grouping, period,
+    threshold), the group (its source and area as first written; `group_key` compares them), the
+    first laboratory day counted, when it was reached and how many records it counted, and the CAPA
     decision a supervisor records once: a CAPA opened for it, an open CAPA linked, or no CAPA with
     the reason."""
 
@@ -1407,12 +1428,14 @@ class Trend(models.Model):
         help_text="TRD- and six digits from the record's sequence; means nothing else.",
     )
     rule = models.ForeignKey(TrendRule, on_delete=models.PROTECT, related_name="trends")
+    # The rule's revision when the trend was reached: a later change shows, even one undone.
+    rule_revision = models.PositiveIntegerField()
     rule_name = models.CharField(max_length=120)
     sources = models.JSONField(default=list, blank=True)
     grouping = models.CharField(max_length=20, choices=TrendGrouping.choices)
     period_days = models.PositiveSmallIntegerField()
     threshold = models.PositiveSmallIntegerField()
-    group_key = models.CharField(max_length=200, blank=True)
+    group_key = models.TextField(blank=True)
     group_source = models.CharField(max_length=30, choices=Source.choices, blank=True)
     group_area = models.CharField(max_length=80, blank=True)
     counted_from = models.DateField("first day counted")
@@ -1473,9 +1496,20 @@ class Trend(models.Model):
     def __str__(self):
         return self.number or f"Trend {self.pk}"
 
+    def save(self, *args, **kwargs):
+        # A new trend keeps the revision of its rule as read now, unless the caller gave it.
+        if self._state.adding and self.rule_revision is None:
+            self.rule_revision = self.rule.revision
+        super().save(*args, **kwargs)
+
     @property
     def is_waiting(self):
         return not self.decision
+
+    @property
+    def rule_changed(self):
+        """Whether its rule changed or was retired after it was reached (the rule read with it)."""
+        return self.rule.revision != self.rule_revision
 
     @property
     def group_label(self):

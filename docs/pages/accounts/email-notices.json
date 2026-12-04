@@ -34,7 +34,7 @@
       "items": [
         {
           "label": "Email me ticket notices",
-          "description": "Ticked: you are emailed when someone else assigns a ticket to you, when a client replies on a ticket assigned to you, and once when a ticket passes its first-response or resolution target if you are its assignee or a lead of its team, or a member of its team when the ticket has no assignee and the team no lead; in each case only while you can read that ticket. Cleared: you receive none of these. Assigning a ticket to yourself never sends a notice."
+          "description": "Ticked: you are emailed when someone else assigns a ticket to you, when a client replies on a ticket assigned to you, and once when a ticket passes its first-response or resolution target if you are its assignee or a lead of its team, or a member of its team when the ticket has no assignee and the team no lead; in each case only while you can read that ticket. A supervisor is also emailed when a trend rule of the nonconformance module is reached, naming only the trend's number. Cleared: you receive none of these. Assigning a ticket to yourself never sends a notice."
         },
         {
           "label": "Save",

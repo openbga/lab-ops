@@ -14,7 +14,7 @@ context, has_any (any trend exists: an empty page is then a view with no matches
 {% if not rule_count %}{% notice tone="info" label="No rules in use" %}No trend rule is in use, so nothing new is counted. A supervisor writes the rules under Trend rules.{% endnotice %}{% endif %}
 {% panel title=page_title table=True hidden_title=True %}
   {% grid_toolbar label="Filter trends" grid="nonconformance.trends" invalid=filter_form.errors chips=active_filters sort=sort %}
-  {% list_results items=page_obj noun="trends" filtered=has_any invalid=filter_form.errors clear_url=request.path error_body="Correct the highlighted filter above. No trends are hidden by an invalid filter." no_results_title="No trends match" no_results_body="Nothing in this view matches. Show All to include trends already decided." empty_title="No trends reached yet" empty_body="A trend is reached when a trend rule counts enough nonconformances in one group within its period." %}
+  {% list_results items=page_obj noun="trends" filtered=has_any invalid=filter_form.errors clear_url=request.path error_body="Correct the highlighted filter above. The list shows no trends until it is corrected." no_results_title="No trends match" no_results_body="Nothing in this view matches. Show All to include trends already decided." empty_title="No trends reached yet" empty_body="A trend is reached when a trend rule counts enough nonconformances in one group within its period." %}
   <div class="vr-table-wrap">
     <table class="table table-hover vr-table" data-vr-grid="nonconformance.trends" data-vr-grid-version="1" aria-label="{{ page_title }}">
       <thead>
@@ -31,8 +31,8 @@ context, has_any (any trend exists: an empty page is then a view with no matches
         {% for trend in page_obj %}
         <tr>
           <th scope="row"><a class="vr-row-link vr-id" href="{% url 'nonconformance:trend-detail' trend.pk %}">{{ trend.number }}</a></th>
-          <td class="vr-wrap">{{ trend.rule_name }}</td>
-          <td class="vr-wrap">{{ trend.group_label }}</td>
+          <td class="vr-wrap"><span class="vr-break-anywhere">{{ trend.rule_name }}</span></td>
+          <td class="vr-wrap"><span class="vr-break-anywhere">{{ trend.group_label }}</span></td>
           <td>{{ trend.count }} in {{ trend.period_days }} day{{ trend.period_days|pluralize }}</td>
           <td class="vr-nowrap"><time datetime="{{ trend.reached_at|date:'c' }}">{{ trend.reached_at|date:"Y-m-d H:i" }}</time></td>
           <td>{% status label=trend|trend_decision_label tone=trend.decision|trend_decision_tone plain=True %}{% if trend.capa %}<br><span class="vr-id small">{{ trend.capa.number }}</span>{% endif %}</td>

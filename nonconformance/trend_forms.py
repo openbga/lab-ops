@@ -2,7 +2,10 @@
 the limits, the rule's and the trend's state) is checked again in nonconformance.trends, whose
 refusals the views show on these forms."""
 
+from collections import Counter
+
 from django import forms
+from django.utils import timezone
 
 from core.forms import SearchFilter, StaffChoiceField, StyledForm
 
@@ -42,14 +45,38 @@ class TrendFilter(SearchFilter):
     decision = forms.ChoiceField(
         required=False, choices=[("", "Any decision"), *TrendDecision.choices]
     )
-    rule = forms.TypedChoiceField(required=False, coerce=int, empty_value=None, label="Rule")
+    rule = forms.ChoiceField(required=False, label="Rule")
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        # Every rule, retired ones included, by its current name (the list's view already
-        # checked the reader may read trends and rules).
-        rules = TrendRule.objects.order_by("retired_at", "name", "pk").values_list("pk", "name")
-        self.fields["rule"].choices = [("", "Any rule"), *((str(pk), name) for pk, name in rules)]
+        # Every rule, retired ones included (the list's view already checked the reader may read
+        # trends and rules).
+        self.fields["rule"].choices = [("", "Any rule"), *rule_choices()]
+
+
+def rule_choices():
+    """(id, label) of every rule: a rule in use by its name, a retired one with the days it was
+    written and retired, so a name used again after a rule was retired reads differently; labels
+    still alike are numbered in the order the rules were written."""
+    rows = TrendRule.objects.order_by("retired_at", "name", "pk")
+    labels = []
+    for rule in rows:
+        label = rule.name
+        if rule.retired_at is not None:
+            written = timezone.localdate(rule.created_at, timezone.get_default_timezone())
+            retired = timezone.localdate(rule.retired_at, timezone.get_default_timezone())
+            label = f"{rule.name} (written {written:%Y-%m-%d}, retired {retired:%Y-%m-%d})"
+        labels.append((str(rule.pk), label))
+    repeated = Counter(label for _, label in labels)
+    seen = Counter()
+    numbered = []
+    for value, label in sorted(labels, key=lambda pair: int(pair[0])):
+        if repeated[label] > 1:
+            seen[label] += 1
+            label = f"{label} ({seen[label]})"
+        numbered.append((value, label))
+    order = {value: index for index, (value, _) in enumerate(labels)}
+    return sorted(numbered, key=lambda pair: order[pair[0]])
 
 
 def _period():

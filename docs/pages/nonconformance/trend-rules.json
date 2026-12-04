@@ -64,11 +64,7 @@
         },
         {
           "label": "Counts",
-          "description": "Which nonconformances the rule counts: Every nonconformance, or Nonconformances from: and the sources chosen. Below it, the grouping: By area (each area on its own), By source, By area and source, or All together."
-        },
-        {
-          "label": "Threshold",
-          "description": "The threshold and the period, for example 4 or more in 14 days: a group that holds this many records the rule has not counted before, raised within the period, reaches a trend."
+          "description": "Which nonconformances the rule counts: Every nonconformance, or Nonconformances from: and the sources chosen. Below it, the grouping (By area, each area on its own; By source; By area and source; or All together), the threshold and the period, for example All together: 4 or more in 14 days. A group that holds this many records the rule has not counted before, raised within the period, reaches a trend."
         },
         {
           "label": "Waiting",
@@ -113,7 +109,7 @@
         },
         {
           "label": "Groups",
-          "description": "All together counts every record in one group. By area counts each area on its own, comparing areas with runs of spaces made one and letter case ignored, so Accessioning and accessioning are one area; a record with no area is not counted. By source counts each source on its own. By area and source counts each pair."
+          "description": "All together counts every record in one group. By area counts each area on its own, comparing areas with runs of spaces made one, letter case ignored and characters written in their usual form (a ligature such as ﬁ as fi), so Accessioning and accessioning are one area; a record with no area is not counted. By source counts each source on its own. By area and source counts each pair."
         },
         {
           "label": "Counted once",
