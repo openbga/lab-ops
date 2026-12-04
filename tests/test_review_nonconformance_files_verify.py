@@ -80,7 +80,12 @@ class MainText(HTMLParser):
 
 def panels(response):
     main = MainText(response)
-    return {"links": main.links, "text": main.words}
+    words = list(main.words)
+    # The record foot says when the page was drawn; two drawings can straddle a minute.
+    for index, word in enumerate(words[:-1]):
+        if word == "Viewed":
+            words[index + 1] = "(time drawn)"
+    return {"links": main.links, "text": words}
 
 
 @pytest.mark.parametrize(
