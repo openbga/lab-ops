@@ -19,6 +19,7 @@ from .forms import (
     FilesForm,
     LinkRecordForm,
     RevisionForm,
+    TextAreaField,
     WithdrawFileForm,
     _text,
 )
@@ -401,11 +402,12 @@ class PlanCheckForm(RevisionForm):
     """Plan the effectiveness check, or change it (capa_services.plan_check). The reason is asked
     for once the plan has an approved revision."""
 
-    check_plan = _text(
-        "What will be checked",
+    check_plan = TextAreaField(
+        label="What will be checked",
         max_length=2000,
         help_text="The records, results or measures that will be looked at, over which period, "
         "and what will show the actions worked.",
+        widget=forms.Textarea(attrs={"rows": 3}),
     )
     check_from = forms.DateField(
         label="Can be done from",

@@ -253,7 +253,7 @@ with the reason beside it. The server checks every change again.
       {% fact label="Can be done from" empty="Not planned yet" %}{% if capa.check_from %}<time datetime="{{ capa.check_from|date:'Y-m-d' }}">{{ capa.check_from|date:"Y-m-d" }}</time>{% if check_waits and not is_closed %} <span class="vr-muted">(not yet)</span>{% endif %}{% endif %}{% endfact %}
       {% fact label="Result" empty="Not checked yet" %}{% if capa.effectiveness %}{{ capa.get_effectiveness_display }}{% if checks %}, check {{ checks.0.number }}{% endif %}{% endif %}{% endfact %}
     </dl>
-    {% if not capa.check_plan and capa.approved_revision and not capa.plan_changed and not failed and capa.status != "plan_approval" %}<p class="vr-form-note">Revision {{ capa.approved_revision }} of the plan was approved before checks were planned: its check can be recorded whenever it is in Effectiveness check. The next revision plans one.</p>{% endif %}
+    {% if not capa.check_plan and capa.approved_revision and not capa.plan_changed and not failed and capa.status != "plan_approval" %}<p class="vr-form-note">Revision {{ capa.approved_revision }} of the plan was approved before checks were planned, so no day is set for its check. The next revision plans one.</p>{% endif %}
     {% for check in checks %}
     <section class="vr-form-section" aria-labelledby="check-{{ check.number }}">
       <h3 class="h6" id="check-{{ check.number }}">Check {{ check.number }}: {{ check.get_result_display|lower }}</h3>

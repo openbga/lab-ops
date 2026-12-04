@@ -98,7 +98,7 @@
         },
         {
           "label": "Plans approved before checks were planned",
-          "description": "A revision approved before checks were planned has no planned check: its check can be recorded on any day while the CAPA is in Effectiveness check, and the form says Not planned."
+          "description": "A revision approved before checks were planned has no planned check, so no day is set for its check and no day refuses it; the form says Not planned."
         },
         {
           "label": "Actions done before verification existed",

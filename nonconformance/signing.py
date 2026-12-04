@@ -242,7 +242,7 @@ def _complete(record, key):
     every action of a closed CAPA either removed, or marked done and verified, and saying so (its
     status as the page names it), and its check found it effective, with the check its plan
     planned (both what and from which day, or neither) and the checks recorded before it, each
-    effective or not and each with its own number in order, held together or not at all; every
+    effective or not and numbered 1, 2, ... in order, held together or not at all; every
     action of a closed nonconformance done or cancelled, its check one that allows closing, its
     client notice agreeing with its details, and its CAPA decision with the CAPAs linked. The
     names are the models' labels: a label renamed later must still be accepted here for the
@@ -299,11 +299,11 @@ def _complete(record, key):
     if bool(planned["what"].strip()) != bool(planned["from"]):
         return False
     results = set(CapaEffectiveness.labels)
-    # Each check has its own number, in the order they were recorded.
+    # The checks before the one signed are numbered 1, 2, ... in the order they were recorded.
     numbers = [item["number"] for item in record.get("earlier_checks", [])]
     return (
         len(evidenced) <= 1
-        and numbers == sorted(set(numbers))
+        and numbers == list(range(1, len(numbers) + 1))
         and all(item["result"] in results for item in record.get("earlier_checks", []))
         and record["effectiveness"]["result"] == CapaEffectiveness.EFFECTIVE.label
         and all(

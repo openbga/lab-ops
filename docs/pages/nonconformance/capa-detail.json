@@ -379,7 +379,7 @@
         },
         {
           "label": "Approved before checks were planned",
-          "description": "A note when the approved revision has no planned check, no change waits and no check found it not effective: it says the revision was approved before checks were planned, so its check is recorded on any day while the CAPA is in Effectiveness check, and that the next revision plans one. After a check found it not effective the note is not shown: the Not effective notice says what to do instead."
+          "description": "A note when the approved revision has no planned check, no change waits and no check found it not effective: it says the revision was approved before checks were planned, so no day is set for its check, and that the next revision plans one. After a check found it not effective the note is not shown: the Not effective notice says what to do instead."
         },
         {
           "label": "Check 2: not effective",

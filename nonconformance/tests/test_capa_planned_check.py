@@ -3,7 +3,7 @@ approve a plan without it, the day from which it can be recorded, a check found 
 (which returns the CAPA to Implementing and is kept as a row), the facts a closing signs, the pages
 that show it, migration 0008 and the demonstration data. All data is synthetic."""
 
-from datetime import timedelta
+from datetime import datetime, time, timedelta
 
 import pytest
 from django.core.exceptions import PermissionDenied, ValidationError
@@ -76,16 +76,18 @@ def fresh_capa(c):
 
 
 def on_day(monkeypatch, day):
-    """The laboratory's date as `day` for the services, and the clock moved by as many days, so a
-    check recorded then is stored on that day (a stored time is still read as stored)."""
+    """The laboratory's date as `day` for the services, and the clock at noon of that day in the
+    laboratory's time zone, moving on from there, so a check recorded then is stored on that day
+    whatever the offset (daylight saving included; a stored time is still read as stored)."""
     real, real_now = timezone.localdate, timezone.now
-    shift = day - real()
+    started = real_now()
+    noon = timezone.make_aware(datetime.combine(day, time(12)))
 
     def localdate(value=None):
         return real(value) if value is not None else day
 
     monkeypatch.setattr(timezone, "localdate", localdate)
-    monkeypatch.setattr(timezone, "now", lambda: real_now() + shift)
+    monkeypatch.setattr(timezone, "now", lambda: noon + (real_now() - started))
 
 
 def events_of(action):

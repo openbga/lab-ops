@@ -1397,9 +1397,14 @@ result to its `after`. The views pass `failure` and `failed`, read with the CAPA
 
 The migration keeps the release before working while both run during an upgrade, as the deployment
 section asks: `check_plan` has a database default, so a CAPA that release opens is saved, and the
-trigger `capa_check_kept` adds a row for a check written to a CAPA's effectiveness columns that no
-row matches (result, note, who and when), as that release records one, numbered next, of the
-approved revision and with the planned check. The migration copies each CAPA's recorded check (its
+trigger `capa_check_kept` adds a row for a check written to a CAPA's effectiveness columns that the
+CAPA's latest row does not match (result, note, who and when), as that release records one,
+numbered next, of the approved revision and with the planned check. Compatible means that release
+keeps working and loses nothing; it still works by its own rules, which know nothing of planned
+checks: while both run, it records a check on any day and after a failed one, approves a plan
+without signing its planned check, closes a CAPA without signing the planned check and the checks
+before, and writes history entries with no check number. This release keeps what it wrote as
+written and reads it so; it does not refuse or redo it afterwards. The migration copies each CAPA's recorded check (its
 effectiveness columns) as its check 1 with no planned check, since earlier checks are in its
 history only. Reversing it locks both tables, then is refused while a CAPA has a planned check or a
 check exists that is not that copy (number 1, of the approved revision, no planned check, and the

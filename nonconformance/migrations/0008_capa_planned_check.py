@@ -26,8 +26,9 @@ FOR EACH ROW EXECUTE FUNCTION prevent_record_mutation();
 -- A check written to a CAPA's effectiveness columns without its row (an instance of the release
 -- before, still serving while both run during an upgrade, records a check that way) is kept as
 -- the CAPA's next check, of its approved revision and with its planned check. The services of
--- this release write the row first, so a row matching the columns exists and nothing is added.
--- The CAPA's row is locked by the update, so numbers are given one at a time.
+-- this release write the row first, so the CAPA's latest row matches the columns and nothing is
+-- added; an earlier row with the same values is a check of its own. The CAPA's row is locked by
+-- the update, so numbers are given one at a time.
 CREATE FUNCTION capa_check_keep() RETURNS trigger AS $$
 BEGIN
   IF NEW.effectiveness <> ''
@@ -36,14 +37,12 @@ BEGIN
          IS DISTINCT FROM
          (OLD.effectiveness, OLD.effectiveness_note, OLD.effectiveness_checked_by_id,
           OLD.effectiveness_checked_at)
-     AND NOT EXISTS (
-       SELECT 1 FROM nonconformance_capacheck c
-       WHERE c.capa_id = NEW.id
-         AND (c.result, c.note, c.checked_by_id, c.checked_at)
-             IS NOT DISTINCT FROM
-             (NEW.effectiveness, NEW.effectiveness_note, NEW.effectiveness_checked_by_id,
-              NEW.effectiveness_checked_at)
-     )
+     AND (SELECT ROW(c.result, c.note, c.checked_by_id, c.checked_at)
+          FROM nonconformance_capacheck c WHERE c.capa_id = NEW.id
+          ORDER BY c.number DESC LIMIT 1)
+         IS DISTINCT FROM
+         ROW(NEW.effectiveness, NEW.effectiveness_note, NEW.effectiveness_checked_by_id,
+             NEW.effectiveness_checked_at)
   THEN
     INSERT INTO nonconformance_capacheck
       (capa_id, number, plan_revision, planned, planned_from, result, note, checked_by_id,

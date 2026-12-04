@@ -91,7 +91,7 @@
         },
         {
           "label": "Plans approved before checks were planned",
-          "description": "A revision approved before checks were planned has no planned check: its check can be recorded whenever the CAPA is in Effectiveness check. The next revision is sent and approved only with a check planned."
+          "description": "A revision approved before checks were planned has no planned check, so no day is set for its check: Record effectiveness waits only for what it always waits for (every action verified or removed, the CAPA in Effectiveness check). The next revision is sent and approved only with a check planned."
         },
         {
           "label": "Change at least one detail before saving.",

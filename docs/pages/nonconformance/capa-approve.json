@@ -110,7 +110,7 @@
         },
         {
           "label": "Its next effectiveness check is not after the check that found the plan not effective: return the plan to plan it on a later day.",
-          "description": "The last check found the approved revision not effective, and the planned check's day is not after the day that check was recorded. Return the plan, select Change planned check, choose a later day and send it again."
+          "description": "The CAPA's latest check found the plan not effective (the revision it checked, which may be an earlier one than the revision approved now), and the planned check's day is not after the day that check was recorded. Return the plan, select Change planned check, choose a later day and send it again."
         },
         {
           "label": "Only a plan sent for approval is approved.",

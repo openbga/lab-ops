@@ -36,7 +36,9 @@ NO_PASSWORD_TO_CLOSE = (
 class TextAreaField(forms.CharField):
     """A text area's value with its line breaks as one character each, as the browser counts
     them against the field's limit: a browser sends each line break of a submitted form as CR LF,
-    which would otherwise count twice."""
+    which would otherwise count twice. Used for fields whose stored text has always been written
+    this way (a planned effectiveness check): text stored before with CR LF would read as changed
+    when saved again unchanged, so the module's other text areas keep what the browser sends."""
 
     def to_python(self, value):
         value = super().to_python(value)
@@ -44,7 +46,7 @@ class TextAreaField(forms.CharField):
 
 
 def _text(label, rows=3, required=True, help_text="", max_length=4000):
-    return TextAreaField(
+    return forms.CharField(
         label=label,
         required=required,
         max_length=max_length,
