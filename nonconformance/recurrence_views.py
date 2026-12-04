@@ -146,7 +146,11 @@ def recurrence_decision(request, pk):
     user = request.user
     row = _mark_or_404(user, pk)
     capa = row.watch.capa
-    form = RecurrenceDecisionForm(request.POST or None, initial={"expected_revision": row.revision})
+    # Bound on every POST, an empty one included, so its required fields are named.
+    form = RecurrenceDecisionForm(
+        request.POST if request.method == "POST" else None,
+        initial={"expected_revision": row.revision},
+    )
     title = "Record whether it is a recurrence"
 
     def drawn():

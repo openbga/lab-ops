@@ -102,7 +102,7 @@
         },
         {
           "label": "Marked",
-          "description": "The date the record was marked: when it was raised, or when a correction of its area or source made it match."
+          "description": "The date the record was marked: when it was raised, or when a correction of its area or source made it match. Each row's dates are the laboratory's days in its time zone as it was when that row's CAPA closed, so two rows for one change can show different dates after the zone changed."
         },
         {
           "label": "Decision",

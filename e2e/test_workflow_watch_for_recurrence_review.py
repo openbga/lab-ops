@@ -3,8 +3,10 @@
 import re
 from types import SimpleNamespace
 from unittest.mock import patch
+from zoneinfo import ZoneInfo
 
 import pytest
+from django.test import override_settings
 from django.urls import reverse
 from django.utils import timezone
 from helpers import field, sign_in
@@ -209,3 +211,52 @@ def test_invalid_settings_keep_the_typing_and_show_the_other_save(page, demo, vi
     problems = []
     sideways(page, "stale CAPA lists with a field error", problems)
     assert not problems and not page.console_errors
+
+
+# Adopted in round 5 (the reviewer's e2e/test_review_recurrence_round5.py, appended here so the
+# file keeps its place in the sorted list CI splits by).
+def test_mark_dates_and_decision_help_survive_a_change_of_laboratory_zone(page, demo, view):
+    mark = the_mark()
+    nc, watch = mark.nonconformance, mark.watch
+    shown = mark.marked_at.astimezone(watch.laboratory_zone).date()
+    alternate = next(
+        key
+        for key in ("Pacific/Kiritimati", "Pacific/Pago_Pago")
+        if mark.marked_at.astimezone(ZoneInfo(key)).date() != shown
+    )
+    sign_in(page, "demo_technical", demo.password)
+    problems = []
+    with override_settings(TIME_ZONE=alternate):
+        page.goto(reverse("nonconformance:recurrence-list"))
+        expect(page.locator("html")).to_have_attribute("data-bs-theme", view.theme)
+        grid = page.locator('table[data-vr-grid="nonconformance.recurrences"]')
+        if page.viewport_size["width"] < 576:
+            page.get_by_role("button", name="Filter and sort").click()
+            sheet = page.get_by_role("dialog", name="Filter and sort")
+            sheet.get_by_role("button", name="Columns").click()
+            columns = page.get_by_role("dialog", name="Columns", exact=True)
+            columns.get_by_role("checkbox", name="Marked", exact=True).check()
+            page.keyboard.press("Escape")
+            expect(columns).to_be_hidden()
+            if sheet.is_visible():
+                page.keyboard.press("Escape")
+                expect(sheet).to_be_hidden()
+        row = grid.get_by_role("row").filter(has_text=nc.number)
+        expect(row.locator("time")).to_have_text(shown.isoformat())
+        row.get_by_role("link", name=nc.number, exact=True).click()
+        panel = page.locator('section[aria-labelledby="recurrence-heading"]')
+        expect(panel).to_contain_text(f"Marked {shown.isoformat()}")
+        panel.get_by_role("link", name="Record decision", exact=False).click()
+        form = form_of(page, "Record decision")
+        raised = nc.raised_at.astimezone(watch.laboratory_zone).date()
+        expect(form).to_contain_text(f"raised {raised.isoformat()}, marked {shown.isoformat()}")
+        form.locator("[data-vr-documentation-toggle]:visible").first.click()
+        guide = help_article(page)
+        expect(guide).to_contain_text("Investigating if its plan was never approved")
+        expect(guide).to_contain_text("otherwise Implementing")
+        page.get_by_role("button", name="Close documentation", exact=True).click()
+        sideways(page, "decision after a zone change", problems)
+        form.get_by_role("link", name="Cancel", exact=True).click()
+        expect(form).to_be_hidden()
+    mark.refresh_from_db()
+    assert mark.is_waiting and not problems and not page.console_errors

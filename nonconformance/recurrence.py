@@ -33,7 +33,7 @@ nothing else. At sending it no longer applies once the decision is recorded, the
 the recipient is no longer the CAPA's owner and an active staff account.
 """
 
-from datetime import datetime, time, timedelta
+from datetime import UTC, datetime, time, timedelta
 
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import connection
@@ -211,14 +211,20 @@ def start_watch(*, capa, closing, started_at, actor):
         return None
     zone = laboratory_zone()
     last = timezone.localdate(started_at, zone) + timedelta(days=days)
+    # The moment the last day ends, fixed now in the laboratory's zone; the last day is read back
+    # from it, so a date the zone's calendar skips is never named as the last day.
+    # In UTC before any arithmetic: an aware time in the laboratory's zone subtracts on its wall
+    # clock, which a skipped date or a fold would mislead.
+    ends_at = timezone.make_aware(
+        datetime.combine(last + timedelta(days=1), time.min), zone
+    ).astimezone(UTC)
     watch = RecurrenceWatch.objects.create(
         capa=capa,
         closing=closing,
         period_days=days,
         started_at=started_at,
-        ends_on=last,
-        # The moment the last day ends, fixed now in the laboratory's zone.
-        ends_at=timezone.make_aware(datetime.combine(last + timedelta(days=1), time.min), zone),
+        ends_on=timezone.localdate(ends_at - timedelta(microseconds=1), zone),
+        ends_at=ends_at,
         zone=str(zone),
         pairs=pairs,
     )
