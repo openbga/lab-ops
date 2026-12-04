@@ -631,3 +631,67 @@ def test_any_rule_and_retired_labels_skip_numbers_already_taken_by_real_names(pa
     page.get_by_role("button", name="Apply", exact=True).click()
     expect(select).to_have_value("")
     assert page.get_by_role("link", name="Remove filter Rule:", exact=False).count() == 0
+
+
+# ------------------------------------------------------------------------------ round 6
+
+
+def article_for(page, surface, route):
+    surface.locator("[data-vr-documentation-toggle]:visible").first.click()
+    article = help_article(page)
+    expect(article).to_have_attribute("data-vr-documentation-id", f"nonconformance-{route}")
+    return article
+
+
+def test_trend_action_matches_the_form_decision_hints_and_trend_help(page, sign_in_as):
+    sign_in_as("supervisor")
+    trend = waiting()
+    action = "Start a CAPA"
+    page.goto(path("trend-detail", trend.pk))
+    link = page.get_by_role("link", name=action, exact=True).first
+    expect(link).to_have_attribute("href", path("trend-capa", trend.pk))
+    detail = article_for(page, page, "trend-detail")
+    expect(detail.locator(".vr-help-steps").get_by_text(action, exact=True)).to_be_visible()
+    expect(detail.get_by_text(action, exact=True).and_(detail.locator("dt"))).to_have_count(1)
+    page.get_by_role("button", name="Close documentation", exact=True).click()
+
+    page.goto(path("trend-capa", trend.pk))
+    expect(page.get_by_role("heading", name=action, exact=True)).to_be_visible()
+    expect(page.get_by_role("button", name=action, exact=True)).to_be_visible()
+    form_help = article_for(page, form_of(page, action), "trend-capa")
+    expect(form_help.get_by_role("heading", level=2)).to_have_text(action)
+    for step in ("On the trend", "Choose the"):
+        step_text = form_help.locator(".vr-help-steps li").filter(has_text=step)
+        expect(step_text.get_by_text(action, exact=True)).to_be_visible()
+    expect(form_help.get_by_text(action, exact=True).and_(form_help.locator("dt"))).to_have_count(1)
+    page.get_by_role("button", name="Close documentation", exact=True).click()
+
+    page.goto(path("trend-decision", trend.pk))
+    hint = f"use {action} instead"
+    expect(page.locator(".vr-form-note").filter(has_text=hint)).to_be_visible()
+    expect(page.get_by_role("textbox", name="CAPA number")).to_have_accessible_description(
+        f"For example CAPA-000012. To open a new one, {hint}."
+    )
+    decision = article_for(page, form_of(page, "Record decision"), "trend-decision")
+    expect(decision.locator(".vr-help-steps").get_by_text(action, exact=True)).to_be_visible()
+    expect(decision.locator("[data-vr-help-text]").filter(has_text=hint)).to_have_count(1)
+
+
+def test_new_capa_help_names_the_action_on_the_trend_page(page, sign_in_as):
+    sign_in_as("supervisor")
+    trend = waiting()
+    page.goto(path("trend-detail", trend.pk))
+    link = page.locator(f'a[href="{path("trend-capa", trend.pk)}"]:visible').first
+    expect(link).to_have_text("Start a CAPA")
+    trend_action = link.inner_text()
+
+    page.goto(path("capa-create"))
+    expect(page.get_by_role("button", name="Open CAPA", exact=True)).to_be_visible()
+    article = article_for(page, form_of(page, "Open CAPA"), "capa-create")
+    article.locator("summary").filter(has_text="Fields and actions").click()
+    field = article.get_by_text("Opened for", exact=True).and_(article.locator("dt"))
+    reference = field.locator("xpath=following-sibling::dd")
+    expect(reference).to_be_visible()
+    assert trend_action in reference.inner_text(), (
+        f"The Opened for help must name the trend action {trend_action!r}."
+    )

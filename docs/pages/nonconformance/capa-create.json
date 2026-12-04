@@ -51,7 +51,7 @@
         },
         {
           "label": "Opened for",
-          "description": "Required: Nonconformance, Complaint, Trend, Preventive: a problem that has not happened, or Other. It records why the CAPA was opened and links nothing: the nonconformances it answers are linked on its page, whatever it is opened for. A CAPA is never linked to a ticket; for a complaint, link the nonconformance opened from that complaint (the desk opens one nonconformance per complaint). For a trend a trend rule reached, Open a CAPA on the trend's page opens it for Trend and records it as the trend's CAPA decision; Trend chosen here records no trend."
+          "description": "Required: Nonconformance, Complaint, Trend, Preventive: a problem that has not happened, or Other. It records why the CAPA was opened and links nothing: the nonconformances it answers are linked on its page, whatever it is opened for. A CAPA is never linked to a ticket; for a complaint, link the nonconformance opened from that complaint (the desk opens one nonconformance per complaint). For a trend a trend rule reached, Start a CAPA on the trend's page opens it for Trend and records it as the trend's CAPA decision; Trend chosen here records no trend."
         },
         {
           "label": "Owner",
