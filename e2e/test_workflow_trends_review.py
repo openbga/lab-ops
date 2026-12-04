@@ -13,7 +13,7 @@ from test_documentation import help_article
 from test_workflow_trends import form_of, raise_records, sideways, user
 
 from nonconformance import trends
-from nonconformance.models import Trend
+from nonconformance.models import Trend, TrendRule
 
 pytestmark = pytest.mark.django_db(transaction=True)
 
@@ -375,3 +375,71 @@ def test_long_group_rule_and_reasons_fit_on_decided_retired_and_filtered_pages(p
         if excess > 1:
             problems.append((route, excess))
     assert not problems, f"Horizontal overflow in pixels: {problems}"
+
+
+# ------------------------------------------------------------------------------ round 3
+
+
+def test_list_and_detail_show_the_identical_stored_area(page, demo, view):
+    area = "Receiving   West"
+    trend = area_trend(area)
+    sign_in(page, "demo_supervisor", demo.password)
+    page.goto(path("trend-list") + f"?rule={trend.rule_id}")
+    row = page.get_by_role("row").filter(has=page.get_by_role("link", name=trend.number))
+    group = row.get_by_text(area, exact=True)
+    expect(group).to_be_visible()
+    assert group.inner_text() == area
+    row.get_by_role("link", name=trend.number).click()
+    fact = page.locator("section[aria-labelledby='reached-heading']").get_by_text(area, exact=True)
+    assert fact.inner_text() == area
+
+
+@pytest.mark.parametrize("surface", ["open-capa", "record-decision", "capa-panel"])
+def test_decision_workflow_shows_the_same_group_as_the_trend(page, demo, surface):
+    area = "Receiving   West"
+    trend = area_trend(area)
+    sign_in(page, "demo_supervisor", demo.password)
+    if surface == "capa-panel":
+        capa = trends.open_capa(
+            actor=user("supervisor"),
+            trend=trend,
+            expected_revision=trend.revision,
+            title="Receiving review",
+            problem="Review synthetic nonconformances.",
+        )
+        page.goto(path("capa-detail", capa.pk))
+        fact = (
+            page.locator("section[aria-labelledby='trends-heading'] tr")
+            .filter(has=page.get_by_role("link", name=trend.number))
+            .locator("td")
+            .first
+        )
+    else:
+        route = "trend-capa" if surface == "open-capa" else "trend-decision"
+        page.goto(path(route, trend.pk))
+        button = "Open CAPA" if surface == "open-capa" else "Record decision"
+        fact = form_of(page, button).locator(".vr-form-note").filter(has_text=trend.rule_name).first
+    expect(fact).to_be_visible()
+    assert area in fact.text_content()
+    assert area in fact.inner_text(), fact.inner_text()
+
+
+def test_rule_filter_option_labels_remain_distinct_for_an_imported_rule(page, demo):
+    imported = TrendRule.objects.create(
+        name="Any  rule",
+        grouping="all",
+        sources=[],
+        period_days=7,
+        threshold=2,
+        created_by=user("supervisor"),
+    )
+    sign_in(page, "demo_technical", demo.password)
+    page.goto(path("trend-list"))
+    select = page.locator('select[name="rule"]')
+    values = select.evaluate(
+        "(el, pk) => Array.from(el.options).filter(opt => ['', pk].includes(opt.value))"
+        ".map(opt => [opt.value, opt.label])",
+        str(imported.pk),
+    )
+    assert len(values) == 2
+    assert len({label for _, label in values}) == 2, f"Native Rule choices: {values}"

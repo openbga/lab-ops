@@ -64,11 +64,12 @@ def rule_choices(taken=(ANY_RULE,)):
     rows = list(TrendRule.objects.order_by("pk"))
     bases = {}
     for rule in rows:
-        label = rule.name
+        # As a list shows it: a browser shows a run of spaces in an option as one.
+        label = " ".join(rule.name.split())
         if rule.retired_at is not None:
             written = timezone.localdate(rule.created_at, zone)
             retired = timezone.localdate(rule.retired_at, zone)
-            label = f"{rule.name} (written {written:%Y-%m-%d}, retired {retired:%Y-%m-%d})"
+            label = f"{label} (written {written:%Y-%m-%d}, retired {retired:%Y-%m-%d})"
         bases[rule.pk] = label
     repeated = Counter(bases.values())
     used = set(taken)

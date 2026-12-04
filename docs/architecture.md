@@ -1548,9 +1548,20 @@ next trend of a group is counted, and dated, after the decision on the one befor
 count the rule in their own transaction; the scheduled job `count_trends`, which runs before
 `send_notices` in [the registry](../jobs/registry.py), counts each rule not retired in a transaction
 of its own as the jobs' account, holding the module's switch and locking the rule without waiting,
-so a rule someone is saving is left for the next run, as is a rule written, changed or retired
-after the run read its clock (its own save counted it then), and does nothing while the module is
-off.
+so a rule someone is saving is left for the next run, as is a rule written or changed after the
+run read its clock (its own save counted it then); a rule retired meanwhile is not counted; and it
+does nothing while the module is off. A new rule is counted at the moment it was written
+(`created_at`, read after the names' lock), so its first trend never comes before it.
+
+Limits of this design, each pinned by a strict xfail in the adopted review tests: a run reads each
+record's source and area as they stand when it counts the rule, a moment after its clock, so a
+correction committed in between is counted in a trend dated at the run's clock; the times come from
+the server's clock, which is assumed not to move backwards (one stepped back can order a revision, a
+retirement or a trend before the one it follows); a rule written outside the services has no
+`changed_at` and a run counts it as it stands; and the names' lock decides only for services running
+at PostgreSQL's default READ COMMITTED isolation, as the application does (a writer at REPEATABLE
+READ, or one writing rules outside the services at the same moment, can leave two rules in use with
+one name).
 Every change holds the acting account, then the module's switch, then locks the rule, or for a
 decision the trend; linking a CAPA locks the CAPA first and then the trend, as every change touching
 a CAPA and another record does, advances the CAPA's revision and records `capa.trend_linked` on it

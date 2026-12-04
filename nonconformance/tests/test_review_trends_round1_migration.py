@@ -1,6 +1,7 @@
 """Independent PostgreSQL regression checks for migration 0009 and the synthetic demonstration."""
 
 from concurrent.futures import ThreadPoolExecutor
+from datetime import timedelta
 from io import StringIO
 from queue import Queue
 from time import monotonic, sleep
@@ -142,7 +143,9 @@ def test_raw_sql_preserves_rule_counted_facts_and_recorded_decision(reached, lea
         ("sources", '["internal"]'),
         ("grouping", "area"),
         ("created_by_id", lead2.pk),
-        ("created_at", reached.reached_at),
+        # Adopted in round 3: a rule's first trend is now reached at the moment the rule was
+        # written, so the value is moved a second to be a change.
+        ("created_at", reached.reached_at + timedelta(seconds=1)),
     ):
         refuse_sql(
             f"UPDATE nonconformance_trendrule SET {assignment} = %s WHERE id = %s",

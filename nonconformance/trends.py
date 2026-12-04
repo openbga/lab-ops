@@ -243,9 +243,9 @@ def count_rule(rule, *, now, actor):
 def count_trends(now=None):
     """The scheduled job (jobs.registry): count every rule that is not retired, each in its own
     transaction with the module's switch held and the rule locked, as it stood at `now` (the run's
-    clock). A rule someone is changing at that moment, or one the services wrote, changed or
-    retired after `now` (counted by its own save), is left for the next run; with the module off
-    the job does nothing."""
+    clock). A rule someone is changing at that moment, or one the services wrote or changed after
+    `now` (counted by its own save), is left for the next run, and one retired meanwhile is not
+    counted; with the module off the job does nothing."""
     from jobs.actor import system_account
     from jobs.locks import is_lock_unavailable
 
@@ -377,16 +377,19 @@ def create_rule(*, actor, name, sources, grouping, period_days, threshold):
     require_staff(actor)
     lock_enabled(MODULE)
     actor = _keeper(actor)
-    now = timezone.now()
     rule = TrendRule.objects.create(
-        name=_name_free(_name(name)),
+        name=_name_free(_name(name)),  # waits for the names' lock first
         sources=_sources(sources),
         grouping=_grouping(grouping),
         period_days=_period(period_days),
         threshold=_threshold(threshold),
         created_by=actor,
-        changed_at=now,
     )
+    # Counted at the moment it was written, read after every lock it waited for, so its first
+    # trend is never dated, nor its period begun, before the rule existed.
+    now = rule.created_at
+    rule.changed_at = now
+    rule.save(update_fields=["changed_at"])
     record_event(actor=actor, action="trend_rule.created", obj=rule, after=snapshot(rule))
     return rule, count_rule(rule, now=now, actor=actor)
 
