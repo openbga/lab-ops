@@ -33,6 +33,14 @@ without a new approval, and the date before it stays on the extension. A request
 when its action stops being open (done, changed or removed) lapses. The CAPA moves to
 Effectiveness check, and closes, only once every action of its plan is verified or removed.
 
+The effectiveness check. The plan plans it: what will be checked and the first day it can be
+done, approved and signed with the plan; a change to it is a change to the plan. A plan is sent
+for approval, and approved, only with its check planned. Once every action is verified or removed
+the CAPA moves to Effectiveness check, and from that day its owner or a supervisor records the
+check: effective, which lets it close, or not effective, which returns it to Implementing for a
+new revision of its plan, whose next check is planned after the day of the one that failed. Every
+check is kept (CapaCheck).
+
 Evidence. Files and records in other systems that show an action was done are added to an open
 action, or one marked done and waiting for verification, by whoever may mark it done; a linked
 record is removed by the same people with a reason, and a supervisor withdraws a file with a reason
@@ -68,6 +76,7 @@ from .models import (
     CapaActionExtension,
     CapaActionKind,
     CapaActionState,
+    CapaCheck,
     CapaClosing,
     CapaDecision,
     CapaEffectiveness,
@@ -127,6 +136,10 @@ EVIDENCE_CHANGED = (
     "or its system's name. Read it again before you verify."
 )
 EVIDENCE_GONE = "This record is no longer linked to this action."
+CHECK_NOT_PLANNED = (
+    "Plan the effectiveness check first: what will be checked and the day from which it can be "
+    "done."
+)
 BACK_TO_IMPLEMENTING = (
     "An action was not verified: it is worked again before the effectiveness check."
 )
@@ -208,6 +221,48 @@ def can_open_from(user, nc):
     return nc_services.can_work(user, nc)
 
 
+# Passed for `failed` when the caller has not read it: the refusal reads it (in the caller's
+# reading or under its lock).
+READ = object()
+
+
+def failed_check(capa):
+    """The check that found the CAPA's current approved revision not effective, or None: its
+    latest check, when that is not effective and of the revision approved now. Until a new revision
+    is approved, the CAPA does not move to Effectiveness check again."""
+    latest = CapaCheck.objects.filter(capa=capa).order_by("-number").first()
+    if latest is None or latest.result != CapaEffectiveness.NOT_EFFECTIVE:
+        return None
+    return latest if latest.plan_revision == capa.approved_revision else None
+
+
+def check_day(check):
+    """The laboratory date a check was recorded on."""
+    return timezone.localdate(check.checked_at)
+
+
+def _failed(capa, failed):
+    return failed_check(capa) if failed is READ else failed
+
+
+def _not_effective(failed):
+    return f"Check {failed.number} found revision {failed.plan_revision} of the plan not effective"
+
+
+def check_plan_refusal(capa, failed):
+    """Why the plan's effectiveness check is not ready for an approval, or "": planned, and after
+    a check that found the approved revision not effective, planned on a later day than that
+    check."""
+    if not capa.check_plan or capa.check_from is None:
+        return CHECK_NOT_PLANNED
+    if failed is not None and capa.check_from <= check_day(failed):
+        return (
+            f"{_not_effective(failed)} on {check_day(failed).isoformat()}: plan the next "
+            "effectiveness check on a later day first."
+        )
+    return ""
+
+
 def plan_refusal(capa):
     """Why the plan cannot change in the CAPA's status, or ""."""
     if capa.status == CapaStatus.CLOSED:
@@ -219,9 +274,10 @@ def plan_refusal(capa):
     return ""
 
 
-def submit_refusal(capa, live_actions):
+def submit_refusal(capa, live_actions, failed=READ):
     """Why the plan cannot be sent for approval now, or "". `live_actions` is the number of its
-    actions that are not removed, from the same reading as `capa`."""
+    actions that are not removed, and `failed` the check that found its approved revision not
+    effective (failed_check), from the same reading as `capa`."""
     if capa.status == CapaStatus.CLOSED:
         return CLOSED
     if capa.status == CapaStatus.PLAN_APPROVAL:
@@ -232,15 +288,18 @@ def submit_refusal(capa, live_actions):
         return "Record the root cause, or for a preventive action the potential cause, first."
     if not live_actions:
         return "Add at least one action to the plan first."
+    if refusal := check_plan_refusal(capa, _failed(capa, failed)):
+        return refusal
     if capa.approved_revision and not capa.plan_changed:
         return f"The plan has not changed since revision {capa.approved_revision} was approved."
     return ""
 
 
-def approve_refusal(user, capa, live_actions):
+def approve_refusal(user, capa, live_actions, failed=READ):
     """Why `user` may not approve the plan now, or "". `live_actions` is the number of its
-    actions that are not removed, from the same reading as `capa`: the conditions of sending it
-    for approval hold again (its investigation can still change while it waits)."""
+    actions that are not removed, and `failed` as for submit_refusal, from the same reading as
+    `capa`: the conditions of sending it for approval hold again (its investigation can still
+    change while it waits, and a plan sent before checks were planned has none)."""
     if capa.status != CapaStatus.PLAN_APPROVAL:
         return "Only a plan sent for approval is approved."
     if not is_supervisor(user):
@@ -249,16 +308,21 @@ def approve_refusal(user, capa, live_actions):
         return "Its root cause is no longer recorded: return the plan to record it."
     if not live_actions:
         return "Its plan has no actions: return it to add them."
+    if check_plan_refusal(capa, _failed(capa, failed)):
+        return "Its effectiveness check is not planned as it must be: return the plan to plan it."
     return ""
 
 
-def effectiveness_refusal(capa, unfinished, unverified):
+def effectiveness_refusal(capa, unfinished, unverified, failed=READ):
     """Why the CAPA cannot move to Effectiveness check now, or "". `unfinished` is the number of
-    its actions planned or open, `unverified` of those done and not verified yet."""
+    its actions planned or open, `unverified` of those done and not verified yet, and `failed` the
+    check that found its approved revision not effective (failed_check), from the same reading."""
     if capa.status != CapaStatus.IMPLEMENTING:
         return "Only a CAPA in Implementing moves to Effectiveness check."
     if capa.plan_changed:
         return "The plan has changes that are not approved yet."
+    if failed := _failed(capa, failed):
+        return f"{_not_effective(failed)}: change the plan and have it approved first."
     if unfinished:
         return "Finish its open actions first, or remove them from the plan."
     if unverified:
@@ -266,10 +330,13 @@ def effectiveness_refusal(capa, unfinished, unverified):
     return ""
 
 
-def check_refusal(capa, unfinished, unverified):
+def check_refusal(capa, unfinished, unverified, failed=READ, today=None):
     """Why the effectiveness check cannot be recorded now, or "": in Effectiveness check, with
     every action verified or removed (an action done before verification existed is verified
-    first). Counts as for `effectiveness_refusal`."""
+    first), from the day its plan planned the check (a laboratory date; `today` by default the
+    laboratory's date now). A check found not effective before checks returned the CAPA to
+    Implementing is not followed by another of the same revision. Counts and `failed` as for
+    `effectiveness_refusal`."""
     if capa.status == CapaStatus.CLOSED:
         return CLOSED
     if capa.status != CapaStatus.EFFECTIVENESS_CHECK:
@@ -278,6 +345,11 @@ def check_refusal(capa, unfinished, unverified):
         return "Finish its open actions first, or remove them from the plan."
     if unverified:
         return "Its done actions are verified first."
+    if failed := _failed(capa, failed):
+        return f"{_not_effective(failed)}: move it back to Implementing and change the plan."
+    today = today or timezone.localdate()
+    if capa.check_from is not None and today < capa.check_from:
+        return f"The check can be done from {capa.check_from.isoformat()}."
     return ""
 
 
@@ -611,7 +683,9 @@ def change_status(*, actor, capa, expected_revision, status, reason=""):
     if status not in status_choices(capa):
         raise ValidationError({"status": "This CAPA cannot move to that status from its own."})
     if status == CapaStatus.EFFECTIVENESS_CHECK:
-        refusal = effectiveness_refusal(capa, unfinished_count(capa), unverified_count(capa))
+        refusal = effectiveness_refusal(
+            capa, unfinished_count(capa), unverified_count(capa), failed_check(capa)
+        )
         if refusal:
             raise ValidationError({"status": refusal})
     before = snapshot(capa)
@@ -630,19 +704,50 @@ def _clear_effectiveness(capa):
 
 @acting_change
 def record_effectiveness(*, actor, capa, expected_revision, result, note):
-    """The effectiveness check, in Effectiveness check with every action verified or removed:
-    effective or not effective, with what was checked. Not effective keeps the CAPA open: move it
-    back to Implementing and change the plan."""
+    """The effectiveness check, in Effectiveness check with every action verified or removed, from
+    the day the plan planned it: effective or not effective, with what was checked and what it
+    showed, kept as a CapaCheck. Effective is the check of this round, which lets a supervisor close
+    the CAPA. Not effective returns the CAPA to Implementing: its plan is changed, with its next
+    check planned on a later day, and approved as a new revision before it moves on."""
     capa, actor = _work(actor, capa, expected_revision)
-    if refusal := check_refusal(capa, unfinished_count(capa), unverified_count(capa)):
+    refusal = check_refusal(
+        capa,
+        unfinished_count(capa),
+        unverified_count(capa),
+        failed_check(capa),
+        timezone.localdate(),
+    )
+    if refusal:
         raise ValidationError(refusal)
     result = _choice(result, CapaEffectiveness, "result", "Choose the result of the check.")
     note = _text(note, "note", "What was checked")
     before = snapshot(capa)
-    capa.effectiveness, capa.effectiveness_note = result, note
-    capa.effectiveness_checked_by, capa.effectiveness_checked_at = actor, timezone.now()
+    now = timezone.now()
+    check = CapaCheck.objects.create(
+        capa=capa,
+        number=CapaCheck.objects.filter(capa=capa).count() + 1,
+        plan_revision=capa.approved_revision,
+        planned=capa.check_plan,
+        planned_from=capa.check_from,
+        result=result,
+        note=note,
+        checked_by=actor,
+        checked_at=now,
+    )
+    if result == CapaEffectiveness.EFFECTIVE:
+        capa.effectiveness, capa.effectiveness_note = result, note
+        capa.effectiveness_checked_by, capa.effectiveness_checked_at = actor, now
+    else:
+        _clear_effectiveness(capa)
+        capa.status = CapaStatus.IMPLEMENTING
     _save(capa)
-    _audit(actor, "capa.effectiveness_recorded", capa, before)
+    record_event(
+        actor=actor,
+        action="capa.effectiveness_recorded",
+        obj=capa,
+        before=before,
+        after={**snapshot(capa), "check": check.number, "result": result},
+    )
     return capa
 
 
@@ -651,7 +756,8 @@ def closing_facts(capa):
     approved revision of its plan, every action with what was done and its verification (a
     removed one with the reason), its granted extensions and its evidence (its files, withdrawn
     ones marked, with their checksums, and the records linked to it now), the effectiveness
-    check, the nonconformances linked now and the closing's number. `capa` as read under its lock
+    check, the check its plan planned, the checks recorded before it, the nonconformances linked
+    now and the closing's number. `capa` as read under its lock
     (close) or in the closing page's reading. The CAPA and the people it names are read again
     here, never from a relation an earlier reading cached, so a name read after
     signing.hold_people is the name as held."""
@@ -734,6 +840,10 @@ def closing_facts(capa):
         .select_related("nonconformance")
         .order_by("added_at", "pk")
     )
+    # The checks recorded before the one this closing signs (the CAPA's effectiveness columns are
+    # the latest check, when they hold one).
+    checks = list(CapaCheck.objects.filter(capa=capa).select_related("checked_by"))
+    earlier = checks[:-1] if capa.effectiveness and checks else checks
     return {
         "capa": {
             "id": capa.pk,
@@ -757,6 +867,18 @@ def closing_facts(capa):
             "by": person(capa.effectiveness_checked_by),
             "at": moment(capa.effectiveness_checked_at),
         },
+        "planned_check": {"what": capa.check_plan, "from": day(capa.check_from)},
+        "earlier_checks": [
+            {
+                "number": row.number,
+                "plan_revision": row.plan_revision,
+                "result": row.get_result_display(),
+                "note": row.note,
+                "by": person(row.checked_by),
+                "at": moment(row.checked_at),
+            }
+            for row in earlier
+        ],
         "nonconformances": [
             {
                 "id": link.nonconformance_id,
@@ -925,6 +1047,43 @@ def _action_event(actor, action, name, before=None, reason=""):
         after=snapshot(action),
         reason=reason,
     )
+
+
+@acting_change
+def plan_check(*, actor, capa, expected_revision, check_plan, check_from, reason=""):
+    """Plan the effectiveness check, or change it (the owner or a supervisor, while the plan can
+    change): what will be checked and the first day it can be done, today or later when the day
+    is new, and after a check that found the approved revision not effective, later than that
+    check. A change to a plan with an approved revision needs a reason and waits for the next
+    approval, as a change to an action does."""
+    capa, actor = _plan(actor, capa, expected_revision)
+    errors = {}
+    try:
+        check_plan = _text(check_plan, "check_plan", "What will be checked", 2000)
+    except ValidationError as error:
+        errors.update(error.message_dict)
+    failed = failed_check(capa)
+    if check_from is None:
+        errors["check_from"] = "Enter the day from which the check can be done."
+    elif check_from != capa.check_from and check_from < timezone.localdate():
+        errors["check_from"] = "Choose today or a later day."
+    elif failed is not None and check_from <= check_day(failed):
+        errors["check_from"] = (
+            f"Choose a day after {check_day(failed).isoformat()}, when check {failed.number} "
+            "found the plan not effective."
+        )
+    if errors:
+        raise ValidationError(errors)
+    reason = _reason(reason, required=bool(capa.approved_revision))
+    before = snapshot(capa)
+    capa.check_plan, capa.check_from = check_plan, check_from
+    if snapshot(capa) == before:
+        raise ValidationError("Change at least one detail before saving.")
+    if capa.approved_revision:
+        capa.plan_changed = True
+    _save(capa)
+    _audit(actor, "capa.check_planned", capa, before, reason)
+    return capa
 
 
 @acting_change
@@ -1488,7 +1647,7 @@ def submit_plan(*, actor, capa, expected_revision, note=""):
     """Send the plan for approval (the owner or a supervisor): it then waits, unchanged, for a
     supervisor to approve it or return it."""
     capa, actor = _work(actor, capa, expected_revision)
-    if refusal := submit_refusal(capa, live_count(capa)):
+    if refusal := submit_refusal(capa, live_count(capa), failed_check(capa)):
         raise ValidationError(refusal)
     before = snapshot(capa)
     capa.status = CapaStatus.PLAN_APPROVAL
@@ -1518,7 +1677,8 @@ _person = person
 def signed_facts(capa, actions, revision):
     """What an approver signs: the CAPA and its plan as the page showed them, as revision
     `revision`. `actions` are its actions that are not removed, with those removed since the last
-    approval listed apart."""
+    approval listed apart; the plan's effectiveness check, what will be checked and from which
+    day, is signed with them."""
     plan, removed = [], []
     for action in actions:
         if action.state == CapaActionState.REMOVED:
@@ -1554,6 +1714,7 @@ def signed_facts(capa, actions, revision):
         "plan_revision": revision,
         "actions": plan,
         "removed_since_last_approval": removed,
+        "effectiveness_check": {"what": capa.check_plan, "from": day(capa.check_from)},
     }
 
 
@@ -1601,7 +1762,7 @@ def approve_plan(
         raise PermissionDenied(APPROVER)
     if password_hash is not None and signer.password != password_hash:
         raise ValidationError({"confirm_password": PASSWORD_CHANGED})
-    if refusal := approve_refusal(signer, capa, live_count(capa)):
+    if refusal := approve_refusal(signer, capa, live_count(capa), failed_check(capa)):
         raise ValidationError(refusal)
     revision = capa.approved_revision + 1
     # Every change to an action locks the CAPA first, so the plan read here is the one signed.

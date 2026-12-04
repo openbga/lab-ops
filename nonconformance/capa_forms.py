@@ -397,6 +397,30 @@ class CapaDecisionForm(RevisionForm):
         return data
 
 
+class PlanCheckForm(RevisionForm):
+    """Plan the effectiveness check, or change it (capa_services.plan_check). The reason is asked
+    for once the plan has an approved revision."""
+
+    check_plan = _text(
+        "What will be checked",
+        max_length=2000,
+        help_text="The records, results or measures that will be looked at, over which period, "
+        "and what will show the actions worked.",
+    )
+    check_from = forms.DateField(
+        label="Can be done from",
+        widget=forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d"),
+        help_text="The first day the check can be recorded: leave enough time for the actions to "
+        "show their effect. Today or later.",
+    )
+    reason = _reason()
+
+    def __init__(self, *args, approved=False, **kwargs):
+        super().__init__(*args, **kwargs)
+        if not approved:
+            del self.fields["reason"]
+
+
 class EffectivenessForm(RevisionForm):
     result = forms.ChoiceField(
         label="Result", choices=CapaEffectiveness.choices, widget=forms.RadioSelect

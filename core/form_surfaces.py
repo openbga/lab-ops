@@ -116,6 +116,7 @@ FORM_SURFACES = {
     "nonconformance:capa-submit": "lg",
     "nonconformance:capa-return": "lg",
     "nonconformance:capa-approve": "lg",
+    "nonconformance:capa-check-plan": "lg",
     "nonconformance:capa-effectiveness": "lg",
     "nonconformance:capa-close": "lg",
     "nonconformance:capa-reopen": "lg",

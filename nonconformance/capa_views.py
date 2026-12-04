@@ -61,6 +61,7 @@ from .capa_forms import (
     InvestigationForm,
     LinkNonconformanceForm,
     OpenFromNonconformanceForm,
+    PlanCheckForm,
     ReasonForm,
     SettingsForm,
     SubmitPlanForm,
@@ -328,6 +329,7 @@ HISTORY_TITLES = {
     "capa.plan_submitted": "Plan sent for approval",
     "capa.plan_returned": "Plan returned for changes",
     "capa.plan_approved": "Plan approved and signed",
+    "capa.check_planned": "Effectiveness check planned",
     "capa.effectiveness_recorded": "Effectiveness check recorded",
     "capa.closed": "Closed",
     "capa.reopened": "Reopened",
@@ -358,6 +360,7 @@ CODED = {
     "risk_level": ("Risk", {}),
     "root_cause_method": ("Method", {}),
     "due_on": ("Due date", {}),
+    "check_from": ("Check from", {}),
     "extension": ("More time", dict(ExtensionState.choices)),
 }
 PEOPLE = {"owner": "Owner"}  # an action's own person is its "owner" too: named Person there
@@ -426,6 +429,9 @@ def _history(capa, actions):
             detail = f"Revision {after.get('approved_revision', '')}"
         elif event.action == "capa.closed" and type(after.get("closing")) is int:
             detail = f"Signed closing {after['closing']}"
+        elif event.action == "capa.effectiveness_recorded" and type(after.get("check")) is int:
+            result = dict(CapaEffectiveness.choices).get(after.get("result"), "")
+            detail = f"Check {after['check']}: {result}" if result else f"Check {after['check']}"
         elif event.action.startswith("capa_action.extension_"):
             values = after or before
             detail = (
@@ -574,7 +580,9 @@ def _detail_page(request, pk):
     links = list(capa_selectors.linked_nonconformances(capa))
     approvals = capa_selectors.approvals(capa)
     closings = capa_selectors.closings(capa)
-    submit_refusal = capa_services.submit_refusal(capa, len(live)) if work else ""
+    checks = list(capa_selectors.checks_of(capa))
+    failed = capa_services.failed_check(capa)
+    submit_refusal = capa_services.submit_refusal(capa, len(live), failed) if work else ""
     close_refusal = (
         capa_services.close_refusal(user, capa, len(unfinished), len(unverified))
         if supervisor and not closed
@@ -582,14 +590,18 @@ def _detail_page(request, pk):
     )
     can_close = supervisor and not closed and not close_refusal
     waiting = supervisor and capa.status == CapaStatus.PLAN_APPROVAL
-    approve_refusal = capa_services.approve_refusal(user, capa, len(live)) if waiting else ""
+    approve_refusal = (
+        capa_services.approve_refusal(user, capa, len(live), failed) if waiting else ""
+    )
     can_approve = waiting and not approve_refusal
     effectiveness_refusal = capa_services.effectiveness_refusal(
-        capa, len(unfinished), len(unverified)
+        capa, len(unfinished), len(unverified), failed
     )
     in_check = capa.status == CapaStatus.EFFECTIVENESS_CHECK
     check_refusal = (
-        capa_services.check_refusal(capa, len(unfinished), len(unverified)) if work else ""
+        capa_services.check_refusal(capa, len(unfinished), len(unverified), failed, today)
+        if work
+        else ""
     )
     can_check = work and not check_refusal
     if closed:
@@ -616,7 +628,7 @@ def _detail_page(request, pk):
         ("evidence-heading", f"Evidence ({evidence_count})"),
         ("extensions-heading", f"More time ({len(extensions)})"),
         ("approvals-heading", f"Approved revisions ({len(approvals)})"),
-        ("effectiveness-heading", "Effectiveness check"),
+        ("effectiveness-heading", f"Effectiveness check ({len(checks)})"),
         ("closing-heading", "Closing"),
         ("history-heading", "History"),
     ]
@@ -648,11 +660,15 @@ def _detail_page(request, pk):
             ),
             "approvals": approvals,
             "closings": closings,
+            "checks": list(reversed(checks)),
+            "failed": failed,
+            "failed_on": capa_services.check_day(failed) if failed else None,
+            "check_waits": bool(capa.check_from and today < capa.check_from),
             "plan_state": _plan_state(capa),
             "plan_open": plan_open,
             "plan_refusal": plan_refusal if work else "",
             "submit_refusal": submit_refusal,
-            "plan_pending": capa.plan_changed or not capa.approved_revision,
+            "plan_pending": capa.plan_changed or not capa.approved_revision or failed is not None,
             "can_work": work,
             "is_supervisor": supervisor,
             "is_closed": closed,
@@ -962,11 +978,66 @@ def capa_effectiveness(request, pk):
         success="Effectiveness check recorded.",
         keep=_key(capa.pk, "effectiveness"),
         notes=(
-            "Not effective keeps the CAPA open: move it back to Implementing and change the plan.",
+            "Check what the plan planned, below. Every check is kept on the CAPA. Not effective "
+            "returns the CAPA to Implementing: change the plan, plan the next check on a later "
+            "day and send the plan for approval.",
         ),
+        extra={"planned_check": True},
         unavailable=capa_services.check_refusal(
-            capa, capa_services.unfinished_count(capa), capa_services.unverified_count(capa)
+            capa,
+            capa_services.unfinished_count(capa),
+            capa_services.unverified_count(capa),
+            capa_services.failed_check(capa),
+            timezone.localdate(),
         ),
+    )
+
+
+@login_required
+@_drawn_in_reading
+def capa_check_plan(request, pk):
+    """Plan the effectiveness check, or change it: what will be checked and the first day it can
+    be done, while the plan can change (the owner or a supervisor)."""
+    user = request.user
+    capa = _capa_or_404(user, pk)
+    approved = bool(capa.approved_revision)
+    form = PlanCheckForm(
+        request.POST or None,
+        approved=approved,
+        initial={
+            **_revision(capa),
+            "check_plan": capa.check_plan,
+            "check_from": capa.check_from,
+        },
+    )
+    notes = [NO_PATIENT_DATA]
+    failed = capa_services.failed_check(capa)
+    if failed is not None:
+        on = capa_services.check_day(failed).isoformat()
+        notes.append(
+            f"Check {failed.number} found revision {failed.plan_revision} of the plan not "
+            f"effective on {on}: plan the next check on a later day."
+        )
+    if approved:
+        notes.append(
+            "A change to the planned check is a change to the plan: the plan waits for a new "
+            "approval before the CAPA moves to Effectiveness check."
+        )
+    else:
+        notes.append("The check is approved and signed with the plan.")
+    return _form(
+        request,
+        capa,
+        form,
+        title="Plan effectiveness check",
+        submit_label="Save planned check",
+        apply=lambda data: capa_services.plan_check(actor=user, capa=capa, **data),
+        allowed=capa_services.can_work(user, capa),
+        refusal=WORK_REFUSAL,
+        success="Effectiveness check planned.",
+        keep=_key(capa.pk, "check"),
+        notes=tuple(notes),
+        unavailable=_closed(capa) or capa_services.plan_refusal(capa),
     )
 
 
@@ -1736,7 +1807,9 @@ def capa_submit(request, pk):
             "A supervisor approves the plan with a signature, or returns it. Until then the plan "
             "does not change.",
         ),
-        unavailable=capa_services.submit_refusal(capa, capa_services.live_count(capa)),
+        unavailable=capa_services.submit_refusal(
+            capa, capa_services.live_count(capa), capa_services.failed_check(capa)
+        ),
     )
 
 
@@ -1793,7 +1866,7 @@ def capa_approve(request, pk):
             raise PermissionDenied(capa_services.APPROVER)
         refused = unavailable = capa_services.STALE
     else:
-        reason = capa_services.approve_refusal(user, capa, len(_live(actions)))
+        reason = capa_services.approve_refusal(user, capa, len(_live(actions)), capa.failed)
         if reason and request.method != "POST":
             messages.info(request, reason)
             raise _NotDrawn(redirect(_capa_url(capa)))
@@ -1821,7 +1894,9 @@ def capa_approve(request, pk):
                 if changed & set(exc.messages):
                     refused = next(m for m in exc.messages if m in changed)
                     capa, actions, revision, signer, digest = _approval_reading(user, pk)
-                    unavailable = capa_services.approve_refusal(user, capa, len(_live(actions)))
+                    unavailable = capa_services.approve_refusal(
+                        user, capa, len(_live(actions)), capa.failed
+                    )
                 else:
                     _errors(form, exc)
             except PermissionDenied as exc:
@@ -1866,6 +1941,8 @@ def _approval_reading(user, pk):
 
     with one_reading():
         capa = _capa_or_404(user, pk)
+        # The check that found the approved revision not effective, from the same reading.
+        capa.failed = capa_services.failed_check(capa)
         actions = capa_services.plan_actions(capa)
         revision = capa.approved_revision + 1
         facts = capa_services.signed_facts(capa, actions, revision)

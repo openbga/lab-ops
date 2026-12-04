@@ -11,7 +11,8 @@ session limit kept of the form, accounts.kept.prepare); optional current_status,
 action being marked done, verified, given more time or removed, or given evidence; with
 verifying, what was done), evidence (that action's evidence files and linked records, shown on
 the forms that mark it done, verify it or add to its evidence), evidence_file (the evidence file
-being withdrawn), evidence_link (the evidence record being removed), multipart (the Add evidence
+being withdrawn), evidence_link (the evidence record being removed), planned_check (the Record effectiveness form: the plan's approved revision and
+the check it planned), multipart (the Add evidence
 files form), extension (the request for more time being decided), link (the linked nonconformance being removed), closing
 (the Close form: the CAPA's plan and effectiveness check, from the reading whose revision the
 form posts). A form unavailable in the CAPA's current state is not offered: opening it returns to
@@ -24,6 +25,11 @@ revision.
   <p class="vr-form-note">CAPA <span class="vr-id">{{ capa.number }}</span> {{ capa.title }}</p>
   {% for note in notes %}<p class="vr-form-note">{{ note }}</p>{% endfor %}
   {% if current_status %}<p class="vr-form-note">Now: {{ current_status }}.</p>{% endif %}
+  {% if planned_check %}<dl class="vr-facts">
+    {% fact label="Plan" %}Revision {{ capa.approved_revision }} approved{% endfact %}
+    {% fact label="What will be checked" wide=True value=capa.check_plan|linebreaksbr empty="Not planned: this revision was approved before checks were planned" %}
+    {% fact label="Can be done from" empty="Not planned" %}{% if capa.check_from %}<time datetime="{{ capa.check_from|date:'Y-m-d' }}">{{ capa.check_from|date:"Y-m-d" }}</time>{% endif %}{% endfact %}
+  </dl>{% endif %}
   {% if action %}<dl class="vr-facts">
     {% fact label="Action" wide=True value=action.description|linebreaksbr %}
     {% fact label="Kind" value=action.get_kind_display %}

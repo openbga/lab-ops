@@ -182,6 +182,7 @@ STAFF_NAV = (
             "nonconformance:capa-submit",
             "nonconformance:capa-return",
             "nonconformance:capa-approve",
+            "nonconformance:capa-check-plan",
             "nonconformance:capa-effectiveness",
             "nonconformance:capa-close",
             "nonconformance:capa-reopen",

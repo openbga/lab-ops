@@ -3,9 +3,9 @@
 {% comment %}
 Approve a CAPA's plan and sign it (nonconformance.capa_views.capa_approve), for supervisors: a
 form in the shared form dialog, a full page without script. It shows exactly what the signature
-covers (capa_services.signed_facts): the CAPA's problem and investigation and every action of the
-plan, with the actions removed since the last approval. A change to the CAPA after the page was
-drawn advances its revision and refuses the signing. Signing asks for the password every time.
+covers (capa_services.signed_facts): the CAPA's problem and investigation, every action of the
+plan, with the actions removed since the last approval, and the plan's effectiveness check. A
+change to the CAPA after the page was drawn advances its revision and refuses the signing. Signing asks for the password every time.
 Context: page_title, form (capa_forms.ApprovePlanForm), capa, actions (capa_services.plan_actions),
 revision (the number this approval gives), signer (the signed-in account), unavailable (why the
 plan can no longer be approved, after a refusal: no submit is offered), refused (why a signing was
@@ -34,6 +34,11 @@ crumbs.
     <ul>
       {% for action in actions %}<li class="vr-wrap">{% if action.state == "removed" %}<s>{{ action.signed_description }}</s> <span class="vr-muted small">(as revision {{ capa.approved_revision }} approved it; removed: {{ action.removal_reason }})</span>{% else %}{{ action.description }} <span class="vr-muted small">({{ action.get_kind_display }}, {{ action.owner|person }}, due {{ action.due_on|date:"Y-m-d" }}, {{ action.get_state_display|lower }})</span><br><span class="vr-muted small">Done when: {{ action.done_when }}</span>{% endif %}</li>{% empty %}<li>No actions.</li>{% endfor %}
     </ul>
+    <h2 class="h6 mt-3">Effectiveness check</h2>
+    <dl class="vr-facts">
+      {% fact label="What will be checked" wide=True value=capa.check_plan|linebreaksbr empty="Not planned" %}
+      {% fact label="Can be done from" empty="Not planned" %}{% if capa.check_from %}<time datetime="{{ capa.check_from|date:'Y-m-d' }}">{{ capa.check_from|date:"Y-m-d" }}</time>{% endif %}{% endfact %}
+    </dl>
   </fieldset>
   {% if not unavailable %}<fieldset class="vr-form-section">
     <legend>Sign-off</legend>

@@ -629,6 +629,12 @@ class Capa(models.Model):
     # approved revision (0 before the first approval).
     plan_changed = models.BooleanField(default=False)
     approved_revision = models.PositiveIntegerField(default=0)
+    # The effectiveness check the plan plans, approved with it: what will be checked (the records,
+    # results or measures, and what will show the actions worked) and the first day it can be done
+    # (a laboratory date). Both or neither: a plan approved before checks were planned has
+    # neither. A change to them is a change to the plan.
+    check_plan = models.TextField("what will be checked", blank=True, max_length=2000)
+    check_from = models.DateField("check can be done from", null=True, blank=True)
 
     effectiveness = models.CharField(max_length=20, choices=CapaEffectiveness.choices, blank=True)
     effectiveness_note = models.TextField(blank=True, max_length=4000)
@@ -678,6 +684,11 @@ class Capa(models.Model):
                 & Q(effectiveness_note__regex=NOT_BLANK)
                 & Q(effectiveness_checked_by__isnull=False, effectiveness_checked_at__isnull=False),
                 name="capa_effectiveness_complete",
+            ),
+            models.CheckConstraint(
+                condition=Q(check_plan="", check_from__isnull=True)
+                | Q(check_plan__regex=NOT_BLANK, check_from__isnull=False),
+                name="capa_check_planned_complete",
             ),
         ]
         indexes = [
@@ -893,6 +904,49 @@ class CapaActionExtension(models.Model):
 
     def __str__(self):
         return f"Extension {self.pk} of action {self.action_id}"
+
+
+class CapaCheck(models.Model):
+    """One effectiveness check recorded on a CAPA: its number (1, 2, ... in the order recorded),
+    the approved plan revision it checked, the check that revision planned as it stood then (what
+    and from which day; blank for a plan approved before checks were planned), the result, what
+    was checked and what it showed, by whom and when. Not effective returns the CAPA to
+    Implementing for a new revision of its plan; the CAPA's own effectiveness columns hold only
+    the check of the current round, which a closing signs. Never changed or deleted (migration
+    0008), so every check stays on the record."""
+
+    capa = models.ForeignKey(Capa, on_delete=models.PROTECT, related_name="checks")
+    number = models.PositiveIntegerField()
+    plan_revision = models.PositiveIntegerField()
+    planned = models.TextField(blank=True, max_length=2000)
+    planned_from = models.DateField(null=True, blank=True)
+    result = models.CharField(max_length=20, choices=CapaEffectiveness.choices)
+    note = models.TextField(max_length=4000)
+    checked_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+"
+    )
+    checked_at = models.DateTimeField()
+
+    class Meta:
+        ordering = ["number"]
+        default_permissions = ()
+        verbose_name = "CAPA effectiveness check"
+        constraints = [
+            models.UniqueConstraint(fields=["capa", "number"], name="capa_check_once"),
+            models.CheckConstraint(condition=Q(number__gte=1), name="capa_check_number"),
+            models.CheckConstraint(
+                condition=Q(result__in=CapaEffectiveness.values), name="capa_check_result"
+            ),
+            models.CheckConstraint(condition=Q(note__regex=NOT_BLANK), name="capa_check_note"),
+            models.CheckConstraint(
+                condition=Q(planned="", planned_from__isnull=True)
+                | Q(planned__regex=NOT_BLANK, planned_from__isnull=False),
+                name="capa_check_row_planned_complete",
+            ),
+        ]
+
+    def __str__(self):
+        return f"Check {self.number} of {self.capa_id}"
 
 
 # ------------------------------------------------------------------------------ evidence
