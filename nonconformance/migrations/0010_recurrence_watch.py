@@ -1,10 +1,11 @@
 """Recurrence watches and possible recurrences (nonconformance.recurrence), and the laboratory's
 watch period on the CAPA settings.
 
-The database keeps their history: a watch is never deleted, what it watches (its CAPA and closing,
-period, start, last day and pairs) never changes, its CAPA is its closing's, and its early end is
-recorded once; a possible recurrence is never deleted, what was marked (the watch, the record, its
-area and source, who marked it and when) never changes, and its decision is recorded once.
+The database keeps their history: a watch is never deleted, what it watches (its id, CAPA and closing,
+period, start, last day, end and pairs) never changes, its CAPA is its closing's, and its early end
+is recorded once, by the reopening service or, when a CAPA leaves Closed any other way (a release
+before this one still serving during an upgrade), by the database at that moment; a possible recurrence is never deleted, what was marked (its id, the watch, the
+record, its area and source, who marked it and when) never changes, and its decision is recorded once.
 Reversing this migration is refused while any watch exists or a watch period is set, checked with
 the tables locked, so a closing or a save of the settings meanwhile is waited for.
 """
@@ -26,9 +27,11 @@ BEGIN
     END IF;
     RETURN NEW;
   END IF;
-  IF (NEW.capa_id, NEW.closing_id, NEW.period_days, NEW.started_at, NEW.ends_on, NEW.pairs)
+  IF (NEW.id, NEW.capa_id, NEW.closing_id, NEW.period_days, NEW.started_at, NEW.ends_on,
+      NEW.ends_at, NEW.pairs)
      IS DISTINCT FROM
-     (OLD.capa_id, OLD.closing_id, OLD.period_days, OLD.started_at, OLD.ends_on, OLD.pairs) THEN
+     (OLD.id, OLD.capa_id, OLD.closing_id, OLD.period_days, OLD.started_at, OLD.ends_on,
+      OLD.ends_at, OLD.pairs) THEN
     RAISE EXCEPTION 'What a recurrence watch watches cannot be changed';
   END IF;
   IF OLD.ended_at IS NOT NULL
@@ -47,9 +50,11 @@ BEGIN
   IF TG_OP = 'DELETE' THEN
     RAISE EXCEPTION 'Possible recurrences cannot be deleted';
   END IF;
-  IF (NEW.watch_id, NEW.nonconformance_id, NEW.area, NEW.source, NEW.marked_at, NEW.marked_by_id)
+  IF (NEW.id, NEW.watch_id, NEW.nonconformance_id, NEW.area, NEW.source, NEW.marked_at,
+      NEW.marked_by_id)
      IS DISTINCT FROM
-     (OLD.watch_id, OLD.nonconformance_id, OLD.area, OLD.source, OLD.marked_at, OLD.marked_by_id)
+     (OLD.id, OLD.watch_id, OLD.nonconformance_id, OLD.area, OLD.source, OLD.marked_at,
+      OLD.marked_by_id)
   THEN
     RAISE EXCEPTION 'What was marked as a possible recurrence cannot be changed';
   END IF;
@@ -65,6 +70,23 @@ $$ LANGUAGE plpgsql;
 CREATE TRIGGER nonconformance_possible_recurrence_history
   BEFORE UPDATE OR DELETE ON nonconformance_possiblerecurrence
   FOR EACH ROW EXECUTE FUNCTION nonconformance_possible_recurrence_guard();
+
+-- A CAPA that leaves Closed ends its watch still in force at that moment, whichever release wrote
+-- the change: the reopening service ends it first and names who did (recurrence.end_watch); a
+-- release before this one does not know watches, and nobody is named.
+CREATE OR REPLACE FUNCTION nonconformance_capa_reopen_ends_watch() RETURNS trigger AS $$
+BEGIN
+  IF OLD.status = 'closed' AND NEW.status <> 'closed' THEN
+    UPDATE nonconformance_recurrencewatch
+       SET ended_at = clock_timestamp()
+     WHERE capa_id = NEW.id AND ended_at IS NULL AND ends_at > clock_timestamp();
+  END IF;
+  RETURN NULL;
+END;
+$$ LANGUAGE plpgsql;
+CREATE TRIGGER nonconformance_capa_reopen_ends_watch
+  AFTER UPDATE OF status ON nonconformance_capa
+  FOR EACH ROW EXECUTE FUNCTION nonconformance_capa_reopen_ends_watch();
 """
 
 # The tables are locked before the check, so a closing or a settings save meanwhile is waited for
@@ -84,6 +106,8 @@ BEGIN
   END IF;
 END
 $$;
+DROP TRIGGER nonconformance_capa_reopen_ends_watch ON nonconformance_capa;
+DROP FUNCTION nonconformance_capa_reopen_ends_watch();
 DROP TRIGGER nonconformance_possible_recurrence_history ON nonconformance_possiblerecurrence;
 DROP FUNCTION nonconformance_possible_recurrence_guard();
 DROP TRIGGER nonconformance_recurrence_watch_history ON nonconformance_recurrencewatch;
@@ -158,6 +182,7 @@ class Migration(migrations.Migration):
                 ("period_days", models.PositiveSmallIntegerField()),
                 ("started_at", models.DateTimeField()),
                 ("ends_on", models.DateField(verbose_name="last day watched")),
+                ("ends_at", models.DateTimeField()),
                 ("pairs", models.JSONField(default=list)),
                 ("ended_at", models.DateTimeField(blank=True, null=True)),
             ],
@@ -266,11 +291,16 @@ class Migration(migrations.Migration):
             model_name="recurrencewatch",
             constraint=models.CheckConstraint(
                 condition=models.Q(
-                    models.Q(("ended_at__isnull", True), ("ended_by__isnull", True)),
-                    models.Q(("ended_at__isnull", False), ("ended_by__isnull", False)),
-                    _connector="OR",
+                    ("ended_by__isnull", True), ("ended_at__isnull", False), _connector="OR"
                 ),
                 name="recurrence_watch_ended_complete",
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="recurrencewatch",
+            constraint=models.CheckConstraint(
+                condition=models.Q(("ends_at__gt", models.F("started_at"))),
+                name="recurrence_watch_ends_after",
             ),
         ),
         migrations.AddIndex(

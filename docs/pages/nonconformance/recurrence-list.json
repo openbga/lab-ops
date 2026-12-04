@@ -31,7 +31,7 @@
   ],
   "good_to_know": [
     "A record is marked when it is raised during a closed CAPA's watch with the same area and source as a nonconformance linked to that CAPA, or is corrected to one.",
-    "Nothing is marked while no watch period is set. A notice No watch set then shows above the list.",
+    "While no watch period is set, CAPAs that close start no watch, and a notice No watch set shows above the list. Watches that already started keep running and still mark records.",
     "Every staff role reads this list. Only the CAPA's owner or a supervisor records whether it is a recurrence.",
     "The decision is recorded once, on both records, and does not change.",
     "The list opens on those waiting for a decision. Choose All or Decided in Show to see the others."

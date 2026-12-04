@@ -57,7 +57,7 @@ inside a signed closing's section of the CAPA's Closing panel).
 </ul>
 {% if "recurrence_watch" in facts %}{% with watch=facts.recurrence_watch pairs=facts|signed_watch_pairs %}<h{{ level }} class="h6 mt-3">Recurrence watch</h{{ level }}>
 {% if not watch.days %}<p class="mb-0">None: the laboratory has set no recurrence watch.</p>
-{% elif not pairs %}<p class="mb-0">None: no linked nonconformance has an area to watch for.</p>
+{% elif not pairs %}<p class="mb-0">None: the laboratory's period was {{ watch.days }} day{{ watch.days|pluralize }}, but no linked nonconformance has an area to watch for.</p>
 {% else %}<p class="mb-1">For {{ watch.days }} day{{ watch.days|pluralize }} after the day it closes, a new nonconformance with one of these areas and sources is marked as a possible recurrence:</p>
 <ul>
   {% for pair in pairs %}<li><span class="vr-verbatim vr-break-anywhere">{{ pair.area }}</span>, {{ pair.source }}</li>{% endfor %}

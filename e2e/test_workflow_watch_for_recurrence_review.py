@@ -1,0 +1,123 @@
+"""Recurrence pages, signed closing and scheduled-job row on desktop and phone layouts."""
+
+import re
+from types import SimpleNamespace
+
+import pytest
+from django.urls import reverse
+from django.utils import timezone
+from helpers import field, sign_in
+from playwright.sync_api import expect
+from test_documentation import help_article
+from test_workflow_watch_for_recurrence import form_of, sideways, the_mark
+
+from accounts.models import User
+from jobs.models import Notice, NoticeStatus
+from nonconformance import recurrence
+from nonconformance.tests.test_capa_services import check, reopen, status
+
+pytestmark = pytest.mark.django_db(transaction=True)
+
+
+def read_help(page, surface, document):
+    surface.locator("[data-vr-documentation-toggle]:visible").first.click()
+    guide = help_article(page)
+    expect(guide).to_have_attribute("data-vr-documentation-id", document)
+    expect(guide.get_by_role("heading", name="Common tasks").first).to_be_visible()
+    page.get_by_role("button", name="Close documentation", exact=True).click()
+
+
+def test_find_mark_read_its_help_and_cancel_back_to_the_record(page, demo, view):
+    mark = the_mark()
+    capa = mark.watch.capa
+    nc = mark.nonconformance
+    sign_in(page, "demo_technical", demo.password)
+    problems = []
+    page.goto(reverse("nonconformance:recurrence-list"), wait_until="domcontentloaded")
+    expect(page.locator("html")).to_have_attribute("data-bs-theme", view.theme)
+    read_help(page, page, "nonconformance-recurrence-list")
+    if view.phone:
+        page.get_by_role("button", name=re.compile("^Filter and sort")).click()
+    search = page.get_by_role("searchbox", name="Search", exact=True)
+    search.fill(nc.number.lower())
+    page.get_by_role("button", name="Apply", exact=True).click()
+    row = page.locator("table tbody tr").filter(has_text=nc.number)
+    expect(row).to_contain_text(mark.area)
+    expect(row).to_contain_text("Waiting for a decision")
+    sideways(page, "filtered recurrence list", problems)
+    row.get_by_role("link", name=capa.number, exact=True).click()
+    expect(page).to_have_url(re.compile("#recurrence-heading$"))
+    panel = page.locator("section[aria-labelledby=recurrence-heading]")
+    expect(panel).to_contain_text("Watching")
+    expect(panel).to_contain_text(nc.number)
+    closing = page.locator("section[aria-labelledby=closing-heading] details").first
+    closing.locator("summary").click()
+    expect(closing.get_by_role("heading", name="Recurrence watch")).to_be_visible()
+    expect(closing).to_contain_text(f"For {mark.watch.period_days} days")
+    sideways(page, "signed closing", problems)
+    opener = panel.get_by_role("link", name=re.compile("Record decision"))
+    opener.click()
+    form = form_of(page, "Record decision")
+    expect(form).to_contain_text(nc.number)
+    expect(form).to_contain_text(mark.area)
+    read_help(page, form, "nonconformance-recurrence-decision")
+    sideways(page, "recurrence decision", problems)
+    form.get_by_role("link", name="Cancel", exact=True).click()
+    expect(form).to_be_hidden()
+    expect(opener).to_be_focused()
+    mark.refresh_from_db()
+    assert mark.is_waiting
+    panel.get_by_role("link", name=nc.number, exact=True).click()
+    panel = page.locator("section[aria-labelledby=recurrence-heading]")
+    expect(panel.get_by_role("link", name=capa.number, exact=True)).to_be_visible()
+    sideways(page, "nonconformance recurrence panel", problems)
+    assert not problems, problems
+    assert not page.console_errors
+
+
+def test_close_again_and_review_the_failed_notice_on_both_layouts(page, demo, view):
+    mark = the_mark()
+    capa = mark.watch.capa
+    admin = User.objects.get(username="demo_admin")
+    world = SimpleNamespace(capa=capa, lead=admin, agent=capa.owner)
+    reopen(world)
+    status(world, "effectiveness_check")
+    check(world)
+    # Use a synthetic failed notice without contacting a mail service.
+    Notice.objects.update_or_create(
+        recipient=capa.owner,
+        topic=recurrence.TOPIC,
+        object_id=mark.pk,
+        defaults={
+            "reference": capa.number,
+            "events": [recurrence.EVENT],
+            "next_attempt_at": timezone.now(),
+            "status": NoticeStatus.FAILED,
+            "sent_at": None,
+            "not_sent_reason": "",
+            "attempts": 4,
+            "last_error": "OSError",
+        },
+    )
+    sign_in(page, "demo_admin", demo.password)
+    problems = []
+    page.goto(reverse("nonconformance:capa-settings"))
+    expect(field(page, "Recurrence watch (days)")).to_have_value("180")
+    read_help(page, page, "nonconformance-capa-settings")
+    sideways(page, "CAPA lists", problems)
+    page.goto(reverse("nonconformance:capa-close", args=[capa.pk]))
+    form = form_of(page, "Sign and close")
+    expect(form).to_contain_text("For 180 days")
+    expect(form).to_contain_text(mark.area)
+    read_help(page, form, "nonconformance-capa-close")
+    sideways(page, "close CAPA", problems)
+    page.goto(reverse("jobs:overview"))
+    row = page.locator("tbody tr").filter(has_text="Possible recurrence of a closed CAPA")
+    expect(row).to_contain_text("Failed")
+    expect(row).to_contain_text(capa.owner.get_full_name())
+    link = row.get_by_role("link", name=capa.number, exact=True)
+    expect(link).to_have_attribute("href", reverse("nonconformance:capa-detail", args=[capa.pk]))
+    read_help(page, page, "jobs-overview")
+    sideways(page, "scheduled jobs with recurrence notice", problems)
+    assert not problems, problems
+    assert not page.console_errors

@@ -12,13 +12,14 @@ is raised, or when a correction of its area or source makes it match a watch tha
 it was raised. A record linked to the CAPA itself is not marked, nor one a watch marked before. The
 CAPA's owner or a supervisor records once whether it is a recurrence, with a note.
 
-Closing and reopening a CAPA and saving the period hold the watches' lock (WATCH_LOCK) exclusively,
-and raising a nonconformance holds it shared, right after the module's switch and before any
-record or person they lock (services._hold_watches). So a record raised while a closing signs is
-raised either before the watch begins (and is not marked) or after it is committed (and is marked),
-and a record raised while a reopening ends a watch is marked only when it was raised before the
-end. A correction needs no lock: whether a watch
-was in force when the record was raised no longer changes.
+Closing and reopening a CAPA, changing its owner and saving the period hold the watches' lock
+(WATCH_LOCK) exclusively, and raising or correcting a nonconformance holds it shared, right after
+the module's switch and before any record or person they lock (services._hold_watches). So a
+record raised while a closing signs is raised either before the watch begins (and is not marked)
+or after it is committed (and is marked), a record raised while a reopening ends a watch is marked
+only when it was raised before the end, and the owner a mark's notice goes to is the CAPA's owner
+until the mark commits. Whether a watch was in force when a record was raised compares moments
+only (RecurrenceWatch.ends_at), so it no longer changes.
 
 Marking writes the mark and an audit event on both records (ids and numbers only) without changing
 either record's revision: no form of theirs depends on it. The decision locks the CAPA, then the
@@ -32,7 +33,7 @@ nothing else. At sending it no longer applies once the decision is recorded, the
 the recipient is no longer the CAPA's owner and an active staff account.
 """
 
-from datetime import timedelta
+from datetime import datetime, time, timedelta
 
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import connection
@@ -178,18 +179,16 @@ def marks_of_nc(nc):
 
 
 def in_force(watch, at):
-    """Whether `watch` was in force at `at`."""
-    return (
-        watch.started_at <= at
-        and timezone.localdate(at, laboratory_zone()) <= watch.ends_on
-        and (watch.ended_at is None or at < watch.ended_at)
+    """Whether `watch` was in force at `at`: moments only (its start, the start of the day after
+    its last day, its early end), never a date read in today's time zone."""
+    return watch.started_at <= at < watch.ends_at and (
+        watch.ended_at is None or at < watch.ended_at
     )
 
 
 def _covering(at):
-    """The watches in force at `at`."""
-    day = timezone.localdate(at, laboratory_zone())
-    return RecurrenceWatch.objects.filter(started_at__lte=at, ends_on__gte=day).filter(
+    """The watches in force at `at` (in_force)."""
+    return RecurrenceWatch.objects.filter(started_at__lte=at, ends_at__gt=at).filter(
         Q(ended_at__isnull=True) | Q(ended_at__gt=at)
     )
 
@@ -210,13 +209,16 @@ def start_watch(*, capa, closing, started_at, actor):
     days, pairs = watch_days(), watch_pairs(capa)
     if not days or not pairs:
         return None
-    first = timezone.localdate(started_at, laboratory_zone())
+    zone = laboratory_zone()
+    last = timezone.localdate(started_at, zone) + timedelta(days=days)
     watch = RecurrenceWatch.objects.create(
         capa=capa,
         closing=closing,
         period_days=days,
         started_at=started_at,
-        ends_on=first + timedelta(days=days),
+        ends_on=last,
+        # The moment the last day ends, fixed now in the laboratory's zone.
+        ends_at=timezone.make_aware(datetime.combine(last + timedelta(days=1), time.min), zone),
         pairs=pairs,
     )
     record_event(
@@ -236,7 +238,9 @@ def start_watch(*, capa, closing, started_at, actor):
 
 def end_watch(*, capa, actor, at):
     """End `capa`'s watch still in force at `at` (capa_services.reopen, under the watches' lock
-    and the CAPA's). Returns the watch ended, or None."""
+    and the CAPA's, before the CAPA leaves Closed: the database ends a watch itself, naming nobody,
+    when a CAPA leaves Closed with its watch still running, migration 0010). Returns the watch
+    ended, or None."""
     watch = (
         RecurrenceWatch.objects.select_for_update()
         .filter(capa=capa, ended_at__isnull=True)
@@ -394,17 +398,20 @@ def clean_days(value):
 
 
 def _owner_to_tell(capa, actor):
-    """`capa`'s owner as it stands, when an active staff account with an address who wants
-    notices, other than `actor` and the scheduled jobs' account; None otherwise."""
+    """`capa`'s owner as it stands, read again here (marking holds the watches' lock, which a
+    change of the CAPA's owner holds exclusively, so it stands until the mark commits), when an
+    active staff account with an address who wants notices, other than `actor` and the scheduled
+    jobs' account; None otherwise."""
     from accounts.models import User
     from accounts.roles import ROLES, has_role
     from desk.notifications import wants_notices
     from jobs.actor import system_account_id
 
-    if capa.owner_id is None or capa.owner_id in {actor.pk, system_account_id()}:
+    owner_id = Capa.objects.filter(pk=capa.pk).values_list("owner_id", flat=True).first()
+    if owner_id is None or owner_id in {actor.pk, system_account_id()}:
         return None
     person = (
-        User.objects.filter(pk=capa.owner_id, is_active=True, client_id__isnull=True)
+        User.objects.filter(pk=owner_id, is_active=True, client_id__isnull=True)
         .exclude(email="")
         .first()
     )

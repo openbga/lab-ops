@@ -2025,7 +2025,11 @@ def capa_settings(request):
         },
     )
     if request.method == "POST" and form.is_valid():
-        data = form.cleaned_data
+        data = dict(form.cleaned_data)
+        if "recurrence_watch_days" not in request.POST:
+            # A form drawn without the field (the release before, during an upgrade) keeps the
+            # period as it stands; an empty field sent by this form clears it.
+            del data["recurrence_watch_days"]
         try:
             capa_services.save_settings(actor=user, **data)
         except ValidationError as exc:

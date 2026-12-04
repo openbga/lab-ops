@@ -1610,11 +1610,15 @@ the laboratory's period, empty (no watch) or 1 to 730 (`models.WATCH_LIMITS`,
 `recurrence.watch_facts` with the closing and then calls `start_watch`, which writes a
 `RecurrenceWatch` for the `CapaClosing` (one per closing) when the period is set and a linked
 nonconformance has an area: the period, `started_at` (the sign-off's `signed_at`), `ends_on`
-(the closing's laboratory day plus the period, in `TIME_ZONE` whatever zone a caller activated)
-and `pairs`, the (area as written, `compared` key, source) of the nonconformances linked then,
-earliest link first, each pair once. `capa_services.reopen` calls `end_watch`, which records
-`ended_at` and `ended_by` on the watch still in force. A watch is in force at a moment from
-`started_at`, through `ends_on`, and before `ended_at`.
+(the closing's laboratory day plus the period, in `TIME_ZONE` whatever zone a caller activated),
+`ends_at` (the start of the day after `ends_on` in that zone, fixed at closing) and `pairs`, the (area as written, `compared` key, source) of the nonconformances linked then,
+earliest link first, each pair once. `capa_services.reopen` calls `end_watch` before the CAPA leaves Closed,
+which records `ended_at` and `ended_by` on the watch still in force; the trigger
+`nonconformance_capa_reopen_ends_watch` ends a watch still running, with `ended_by` empty, when a
+CAPA leaves Closed any other way (a release before 0010 still serving during an upgrade). A watch is
+in force at a moment from `started_at` and before `ends_at` and `ended_at`: moments only, so a
+later change of `TIME_ZONE` changes no match. The CAPA page shows the last day watched
+(`RecurrenceWatch.ended_on`: `ends_on`, or the day of the last moment before an early end).
 
 `services._create` (raising a record, also from a complaint) and `services.update_details` (a
 change of area or source) call `mark`: for each watch in force when the record was raised whose
@@ -1632,12 +1636,13 @@ the module is off. A watch's start and end are `capa.recurrence_watch_started` a
 `capa.recurrence_watch_ended` events.
 
 The watches' lock (`recurrence.WATCH_LOCK`, a transaction-level advisory lock) orders a closing
-against a record raised at the same moment. Closing and reopening a CAPA and saving the CAPA lists
-hold it exclusively, raising a nonconformance shared, each right after the module's switch and
-before any row it locks. So a record is raised wholly before a closing's watch begins (and is not
-marked) or after it commits (and is marked), and wholly before or after a reopening ends a watch; a
-closing signs the period as saved. A correction takes no lock: whether a watch was in force when the
-record was raised no longer changes.
+against a record raised at the same moment. Closing and reopening a CAPA, changing its owner and
+saving the CAPA lists hold it exclusively, raising or correcting a nonconformance shared, each right
+after the module's switch and before any row it locks. So a record is raised wholly before a
+closing's watch begins (and is not marked) or after it commits (and is marked), and wholly before or
+after a reopening ends a watch; a closing signs the period as saved; and the CAPA's owner a mark's
+notice goes to stands until the mark commits. The CAPA lists page sends the period only from a form
+that has the field: a form drawn by the release before keeps it.
 
 A mark records an outbox notice under the topic `nonconformance.recurrence` (event
 `possible_recurrence`, the CAPA's number as its reference) to the CAPA's owner when an active staff
@@ -1651,9 +1656,9 @@ Scheduled jobs page names the CAPA of such a notice, as `Possible recurrence of 
 the same terms as a trend's.
 
 The triggers `nonconformance_recurrence_watch_history` (a watch is never deleted, belongs to its
-closing's CAPA, what it watches never changes and its end is recorded once) and
-`nonconformance_possible_recurrence_history` (a mark is never deleted, what was marked never
-changes and its decision is recorded once) keep this history. Migration 0010 rewrites no row and
+closing's CAPA, what it watches, its id included, never changes and its end is recorded once) and
+`nonconformance_possible_recurrence_history` (a mark is never deleted, what was marked, its id
+included, never changes and its decision is recorded once) keep this history. Migration 0010 rewrites no row and
 leaves the period empty; reversing it is refused while a watch exists or a period is set, checked
 with the three tables locked. The demonstration seed (`seed_capas`, `seed_recurrence`) sets a period
 of 180 days and, when no watch exists yet, works a labelling CAPA in specimen reception through to a

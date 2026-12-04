@@ -117,6 +117,18 @@ def recurrence_list(request):
 # ------------------------------------------------------------------------------ the decision
 
 
+def _next_steps(capa, nc):
+    """What the decision form says follows a recurrence, for the CAPA as this reading shows it."""
+    if capa.is_closed:
+        then = f"a supervisor can reopen {capa.number} to change its plan"
+    else:
+        then = f"{capa.number} is open again: its owner or a supervisor can change its plan"
+    return (
+        f"The decision is recorded once, on both records. If it is a recurrence, {then}, or a "
+        f"CAPA can be started from {nc.number}."
+    )
+
+
 @login_required
 @_drawn_in_reading
 def recurrence_decision(request, pk):
@@ -155,11 +167,7 @@ def recurrence_decision(request, pk):
         submit_label="Record decision",
         apply=apply,
         success="Decision recorded.",
-        notes=(
-            "The decision is recorded once, on both records. If it is a recurrence, a supervisor "
-            f"can reopen {capa.number} to change its plan, or a CAPA can be started from "
-            f"{row.nonconformance.number}.",
-        ),
+        notes=(_next_steps(capa, row.nonconformance),),
         template=TEMPLATE,
         extra=drawn,
         unavailable="" if row.is_waiting else recurrence.DECIDED,

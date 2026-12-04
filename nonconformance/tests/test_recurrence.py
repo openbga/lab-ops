@@ -1057,7 +1057,9 @@ def test_the_database_keeps_what_a_watch_watches(w, lead):
 def test_a_watch_end_is_recorded_once_then_frozen(w, lead, lead2):
     when = timezone.now()
     base = RecurrenceWatch.objects.filter(pk=w.watch.pk)
-    refused(lambda: base.update(ended_at=when), "recurrence_watch_ended_complete")
+    # Someone named without an end is refused; an end with nobody named is the database's own
+    # (migration 0010's trigger, for a CAPA that leaves Closed otherwise than by the services).
+    refused(lambda: base.update(ended_by=lead), "recurrence_watch_ended_complete")
     base.update(ended_at=when, ended_by=lead)
     refused(lambda: base.update(ended_at=when + timedelta(hours=1)), "recorded once")
     refused(lambda: base.update(ended_by=lead2), "recorded once")
@@ -1088,6 +1090,7 @@ def test_a_watch_is_inserted_only_for_the_capa_of_its_closing(ctx):  # noqa: F81
         "period_days": 5,
         "started_at": started,
         "ends_on": timezone.localdate() + timedelta(days=5),
+        "ends_at": started + timedelta(days=6),
         "pairs": [{"area": AREA, "key": "receiving", "source": "internal"}],
     }
     refused(lambda: RecurrenceWatch.objects.create(capa=other, **values), "belongs to the CAPA")

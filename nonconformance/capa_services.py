@@ -621,7 +621,12 @@ def update_details(*, actor, capa, expected_revision, title, problem, origin, re
 
 @acting_change
 def set_owner(*, actor, capa, expected_revision, owner, reason=""):
-    """Choose or change the owner (a supervisor)."""
+    """Choose or change the owner (a supervisor). The watches' lock is held first, so a record
+    being marked as a possible recurrence of this CAPA tells the owner who stands until it
+    commits (recurrence._owner_to_tell)."""
+    require_staff(actor)
+    lock_enabled(MODULE)
+    recurrence.hold_watches(exclusive=True)
     capa, actor = _lock(actor, capa, expected_revision)
     if capa.status == CapaStatus.CLOSED:
         raise ValidationError(CLOSED)
@@ -1001,12 +1006,14 @@ def reopen(*, actor, capa, expected_revision, reason):
         raise ValidationError(refusal)
     reason = _reason(reason)
     before = snapshot(capa)
+    # Ended, and who ended it named, before the CAPA leaves Closed (migration 0010's trigger ends a
+    # watch still running then, naming nobody).
+    recurrence.end_watch(capa=capa, actor=actor, at=timezone.now())
     capa.status = CapaStatus.IMPLEMENTING if capa.approved_revision else CapaStatus.INVESTIGATING
     capa.closed_at, capa.closed_by, capa.closure_note = None, None, ""
     _clear_effectiveness(capa)
     _save(capa)
     _audit(actor, "capa.reopened", capa, before, reason)
-    recurrence.end_watch(capa=capa, actor=actor, at=timezone.now())
     return capa
 
 

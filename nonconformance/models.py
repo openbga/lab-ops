@@ -9,6 +9,7 @@ nonconformance.selectors. docs/product.md "Nonconformance and corrective action"
 """
 
 import unicodedata
+from datetime import timedelta
 
 from django.conf import settings
 from django.db import models
@@ -1569,9 +1570,13 @@ class TrendCount(models.Model):
 
 class RecurrenceWatch(models.Model):
     """The watch one signed closing of a CAPA started: the period, the moment it began (the
-    closing's), the last laboratory day watched, and the (area, source) pairs it watches for, as
-    the closing signed them; ended early when the CAPA was reopened. Never deleted; only its end is
-    recorded, once (migration 0010)."""
+    closing's), the last laboratory day watched and the moment after it (`ends_at`, the start of
+    the next laboratory day, fixed at closing: matching compares moments only, so a later change of
+    the time zone changes nothing), and the (area, source) pairs it watches for, as the closing
+    signed them; ended early when the CAPA was reopened. Never deleted; only its end is recorded,
+    once (migration 0010). A reopening by the services records who ended it; the database ends a
+    watch itself, with nobody named, when a CAPA leaves Closed otherwise (a release before 0010
+    still serving during an upgrade)."""
 
     capa = models.ForeignKey(Capa, on_delete=models.PROTECT, related_name="recurrence_watches")
     closing = models.OneToOneField(
@@ -1580,6 +1585,7 @@ class RecurrenceWatch(models.Model):
     period_days = models.PositiveSmallIntegerField()
     started_at = models.DateTimeField()
     ends_on = models.DateField("last day watched")
+    ends_at = models.DateTimeField()
     # [{"area": as written on the record, "key": compared(area), "source": Source value}], in the
     # order the closing signed them.
     pairs = models.JSONField(default=list)
@@ -1599,9 +1605,11 @@ class RecurrenceWatch(models.Model):
                 name="recurrence_watch_period",
             ),
             models.CheckConstraint(
-                condition=Q(ended_at__isnull=True, ended_by__isnull=True)
-                | Q(ended_at__isnull=False, ended_by__isnull=False),
+                condition=Q(ended_by__isnull=True) | Q(ended_at__isnull=False),
                 name="recurrence_watch_ended_complete",
+            ),
+            models.CheckConstraint(
+                condition=Q(ends_at__gt=F("started_at")), name="recurrence_watch_ends_after"
             ),
         ]
 
@@ -1609,10 +1617,13 @@ class RecurrenceWatch(models.Model):
         return f"Recurrence watch {self.pk}"
 
     def ended_on(self, zone):
-        """The last laboratory day watched: `ends_on`, or the day it ended when reopened before."""
+        """The last laboratory day watched: `ends_on`, or, when reopened before, the day of the last
+        moment it covered (it covers moments before `ended_at`, so a reopening at midnight ends it
+        on the day before)."""
         if self.ended_at is None:
             return self.ends_on
-        return min(self.ends_on, timezone.localdate(self.ended_at, zone))
+        last = self.ended_at - timedelta(microseconds=1)
+        return min(self.ends_on, timezone.localdate(last, zone))
 
 
 class RecurrenceDecision(models.TextChoices):

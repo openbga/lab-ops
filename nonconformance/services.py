@@ -334,9 +334,10 @@ def _create(actor, *, owner, source_request=None, containment="", **details):
 
 
 def _hold_watches():
-    """Raising a record holds the recurrence watches' lock, shared, right after the module's
-    switch and before any record or person it locks: a CAPA's closing holds it exclusively and then
-    holds the people it names, so taking it after locking an owner could wait for each other."""
+    """Raising or correcting a record holds the recurrence watches' lock, shared, right after the
+    module's switch and before any record or person it locks: a CAPA's closing holds it
+    exclusively and then holds the people it names, so taking it after locking an owner could wait
+    for each other."""
     from . import recurrence
 
     recurrence.hold_watches(exclusive=False)
@@ -420,6 +421,9 @@ def update_details(
     recurrence watch in force when the record was raised marks it (nonconformance.recurrence)."""
     from . import recurrence
 
+    require_staff(actor)
+    lock_enabled(MODULE)
+    _hold_watches()  # before the record's lock: a correction may mark it (_create)
     nc, actor = _work(actor, nc, expected_revision)
     details = _details(title, description, source, severity, area)
     reason = _reason(reason)  # a correction records why (AGENTS.md)

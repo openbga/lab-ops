@@ -183,7 +183,7 @@ CLOSING_SHAPES = {
                 "title": TEXT,
                 "status": TEXT,
                 "area": Since(TEXT),
-                "source": Since(TEXT),
+                "source": Since(NONBLANK),
             }
         ],
         "recurrence_watch": RECURRENCE_WATCH,
@@ -269,6 +269,7 @@ def _complete(record, key):
     closing could seem to sign a check made after it. Times are shown as recorded."""
     from .models import (
         CLOSABLE_RESULTS,
+        WATCH_LIMITS,
         ActionStatus,
         CapaActionState,
         CapaDecision,
@@ -318,6 +319,10 @@ def _complete(record, key):
         ("area" in item, "source" in item) != (watched, watched)
         for item in record["nonconformances"]
     ):
+        return False
+    # The period as the laboratory may set it (0: none set). Raising WATCH_LIMITS later keeps
+    # every closing signed before valid.
+    if watched and record["recurrence_watch"]["days"] > WATCH_LIMITS[1]:
         return False
     planned = record.get("planned_check", {"what": "", "from": ""})
     if bool(planned["what"].strip()) != bool(planned["from"]):

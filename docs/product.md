@@ -418,7 +418,7 @@ the CAPA that has an area, each pair once. A CAPA with no linked nonconformance 
 starts no watch, so a CAPA opened for a trend should have the records the trend counted linked
 before it closes for its watch to cover them. The watch begins at the moment of the signature and
 lasts to the end of the laboratory day the period's number of days after the closing's day, in the
-laboratory's time zone. A watch keeps the period and the pairs it began with when the setting or
+laboratory's time zone as it was at closing (a later change of the zone moves no watch). A watch keeps the period and the pairs it began with when the setting or
 the CAPA's links change later. Reopening the CAPA ends its watch at that moment; closing it again
 starts a new one from the setting as it then stands.
 
