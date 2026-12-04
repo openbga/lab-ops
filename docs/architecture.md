@@ -21,7 +21,7 @@ served locally. [Browser dependency versions and licenses](../static/vendor/READ
 | `attachments` | Upload inspection, file metadata, bytes, withdrawal and authorized downloads, and the download answer every file download in the application uses |
 | `dataimport` | CSV previews and transactional updates for the client directory |
 | `jobs` | The notification outbox, the scheduled jobs command, its settings and the account the jobs act as |
-| `nonconformance` | The optional nonconformance and corrective action module: records, actions, linked tickets, linked records in other systems, links between records, files and monthly counts; CAPAs with their linked nonconformances, plans, action verifications, action evidence, requests for more time and approved plan revisions, the laboratory's CAPA lists, and each nonconformance's CAPA decision |
+| `nonconformance` | The optional nonconformance and corrective action module: records, actions, linked tickets, linked records in other systems, links between records, files and monthly counts; CAPAs with their linked nonconformances, plans, action verifications, action evidence, requests for more time and approved plan revisions, the laboratory's CAPA lists, and each nonconformance's CAPA decision; trend rules, the trends they reach with the records each counted, and each trend's CAPA decision |
 | `documents` | The optional controlled documents module: documents, their versions and files, approval with a sign-off, effective and retirement dates, and the download of a version's file |
 | `audit_review` | The audit review workspace over the change history, access records and sign-in history, its counts by person, its exports and the record of its own use, and the signed review records with their notes and the review interval; the Access review section (`access_review` URLs at `/access-review/`): the access report, the unused accounts with their period, the signed access reviews, and the uses of emergency access with their reviews |
 
@@ -1175,8 +1175,9 @@ A sign-in or an assignment of the same person does not wait for it. The job's ac
 up without the settings row's lock once it exists; a first breach run that meets the settings
 being saved leaves its work to the next run, while the automatic close waits for the save, as
 each of its closes does, because it decides from the period in force. Each breach run has its own identifier, which a
-waiting notice must still match when it is sent. Later items add their
-periodic work and their notice topics to the registry.
+waiting notice must still match when it is sent. The trend count (`count_trends`, described with
+the trends above) runs before `send_notices`, so the notices of a trend it reaches are sent in the
+same run. Later items add their periodic work and their notice topics to the registry.
 
 ## Ticket forms
 
@@ -1514,6 +1515,87 @@ while one exists, and `reset_demo`'s `TRUNCATE` is not seen by row triggers. A r
 0006 has no closing row, and its page says that no signature is kept for that closing. The
 demonstration seed's closed nonconformance is closed through `services.close`, so it carries a
 signed closing by `demo_supervisor`.
+
+Trend rules and trends (nonconformance migration 0009) live in
+[nonconformance/trends.py](../nonconformance/trends.py), with their pages in
+`nonconformance.trend_views` under `/quality/trends/`. A `TrendRule` holds its name, the sources it
+counts (an empty list: every source), its grouping (`all`, `area`, `source`, `area_source`), its
+period (1 to 365 days) and threshold (2 to 999), who wrote it, and its retirement with a reason;
+`changed_at`, the moment the services last wrote, changed or retired it. The services compare a
+new or changed name with those of the rules in use (`models.compared`: NFKC, spaces collapsed,
+`casefold`) under a transaction-level advisory lock (`trends.NAMES_LOCK`), so two saves of one name
+take turns and the second is refused; the database itself does not compare names. A `Trend`
+(numbered `TRD-` and six digits from its id) copies the rule's revision, name, sources, grouping,
+period and threshold when it is reached, with the group (`group_key`, text, compares;
+`group_source`, and `group_area` as written on the oldest record counted), the first laboratory day
+counted (`counted_from`), `reached_at`, the count and the account that reached it, and later its
+decision: `capa_opened` or `capa_linked` with the CAPA, or `no_capa` with a non-blank note
+(`trend_decision_complete`). The trend's page says the rule changed since when the rule's revision
+is no longer the one copied, even if a change was undone. A partial unique constraint allows one
+trend waiting for its decision per rule and group (`trend_one_waiting`). Each record counted is a
+`TrendCount` row that repeats the rule, unique per rule and nonconformance
+(`trend_counted_once_per_rule`), so the database counts a record once per rule.
+
+`count_rule` reads the nonconformances raised from midnight in the laboratory's zone (`TIME_ZONE`,
+whatever zone a caller activated) at the start of `period_start(today, period_days)` (today being
+the last day of the period) up to the moment of counting, of the rule's sources, any status, not
+yet counted by the rule, groups them (`area_key`, the same comparison as rule names; a blank area is
+left out of an area grouping), skips a group with a trend waiting, and records a trend for each
+group at or above the threshold with its `TrendCount` rows, a `trend.reached` event (ids and codes
+only) and its notices. A count sees the rule's groups as they stood at its clock: a
+group whose trend is still waiting, or was decided after that moment, reaches no trend in it, so the
+next trend of a group is counted, and dated, after the decision on the one before it. `create_rule` and `change_rule`
+count the rule in their own transaction; the scheduled job `count_trends`, which runs before
+`send_notices` in [the registry](../jobs/registry.py), counts each rule not retired in a transaction
+of its own as the jobs' account, holding the module's switch and locking the rule without waiting,
+so a rule someone is saving is left for the next run, as is a rule written or changed after the
+run read its clock (its own save counted it then); a rule retired meanwhile is not counted; and it
+does nothing while the module is off. A new rule is counted at the moment it was written
+(`created_at`, read after the names' lock), so its first trend never comes before it.
+
+Limits of this design, each pinned by a strict xfail in the adopted review tests: a run reads each
+record's source and area as they stand when it counts the rule, a moment after its clock, so a
+correction committed in between is counted in a trend dated at the run's clock; the times come from
+the server's clock, which is assumed not to move backwards (one stepped back can order a revision, a
+retirement or a trend before the one it follows); a rule written outside the services has no
+`changed_at` and a run counts it as it stands; and the names' lock decides only for services running
+at PostgreSQL's default READ COMMITTED isolation, as the application does (a writer at REPEATABLE
+READ, or one writing rules outside the services at the same moment, can leave two rules in use with
+one name).
+Every change holds the acting account, then the module's switch, then locks the rule, or for a
+decision the trend; linking a CAPA locks the CAPA first and then the trend, as every change touching
+a CAPA and another record does, advances the CAPA's revision and records `capa.trend_linked` on it
+(the CAPA's history shows Trend linked). Opening a CAPA for a trend creates it with the origin
+Trend through `capa_services`, without linking the nonconformances counted. Each change compares
+the revision the form posted and decides from the account read again under those locks: a
+supervisor (`desk.permissions.is_supervisor`) writes rules and records decisions, and every staff
+role reads both. Rule changes are `trend_rule.created`, `trend_rule.changed` and
+`trend_rule.retired` events, with the reason; decisions are `trend.decided`.
+
+A trend reached records an outbox notice under the topic `nonconformance.trend`
+(`jobs.registry.NOTICE_TOPICS`) for each active staff supervisor or admin with an address who wants
+notices, except the account that reached it and the jobs' account, with the trend's number as its
+reference and the event `trend_reached`. At each attempt `prepare_trend_notice` holds the module's
+switch, the trend `FOR SHARE` and, without waiting, the recipient's account and roles, and drops the
+notice when the module is off, the trend is decided or gone, or the recipient is no longer an active
+staff supervisor with an address who wants notices; otherwise it sends the number, a fixed sentence,
+the laboratory's name and a sign-in link to the trend's page. The Scheduled jobs page names the
+trend of such a notice, as `Trend reached`, while the module is on and the reader may read trends
+(`jobs.selectors.notices_needing_attention`). The release before this one, still serving during an
+upgrade, does not know the topic: its send job counts a failed attempt on such a notice and leaves
+it to be retried, which this release then sends.
+
+The triggers `nonconformance_trend_rule_history` (a rule is never deleted, its sources, grouping and
+author never change, a retired rule never changes), `nonconformance_trend_history` (a trend is never
+deleted, what it counted never changes, its decision is written once) and
+`nonconformance_trend_count_history` (no update or deletion; an inserted row repeats its trend's
+rule, and a trend takes no more rows than its count, read with the trend locked) and the deferred
+constraint trigger `nonconformance_trend_complete` (a trend commits with exactly its count of rows,
+so none is added after the transaction that recorded it) keep this history.
+Reversing the migration is refused while a rule exists, checked with the three tables locked so a
+rule being saved is waited for. The demonstration seed (`seed_trends`) writes three rules
+as `demo_supervisor` once every example record exists, which counts them as they are saved, and
+records No CAPA on the trend of the first.
 
 The directory import validates CSV rows and presents their proposed changes. On confirmation it
 checks the preview against current records and applies the file atomically with audit history.

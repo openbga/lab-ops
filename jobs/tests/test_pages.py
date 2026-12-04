@@ -264,8 +264,9 @@ def notice(ticket, recipient, **extra):
 
 def test_event_labels_cover_every_notice_event():
     from accounts.security_notices import PRECEDENCE
+    from nonconformance.trends import EVENT as TREND_EVENT
 
-    assert set(views.EVENT_LABELS) == set(PHRASES) | set(PRECEDENCE)
+    assert set(views.EVENT_LABELS) == set(PHRASES) | set(PRECEDENCE) | {TREND_EVENT}
 
 
 def test_nothing_needs_attention_is_an_empty_state(signed_in):
@@ -349,3 +350,56 @@ def test_a_notice_about_sign_in_factors_names_no_ticket_and_no_account(signed_in
     assert "Account notice" in text and "Authenticator added" in text
     assert "Not available to you" not in text
     assert "Casey Agent" not in text and agent.username not in text
+
+
+def test_a_failed_trend_notice_names_the_trend_while_the_module_is_on(
+    signed_in, admin, agent, make_user
+):
+    """A notice of a trend reached (nonconformance.trends) names the trend and who it was for, its
+    event in words; with the module off the page names neither. The last run's counts of the
+    trend job are in words too."""
+    from core.models import LabModule
+    from nonconformance import services as nc_services
+    from nonconformance import trends
+
+    module = LabModule.objects.create(key="nonconformance", is_enabled=True, revision=1)
+    lead = make_user("trend-lead", "supervisor", first_name="Robin", last_name="Lead")
+    for title in ("First", "Second"):
+        nc_services.raise_nonconformance(
+            actor=agent,
+            title=title,
+            description="Synthetic.",
+            source="internal",
+            severity="minor",
+            area="Accessioning",
+        )
+    _rule, reached = trends.create_rule(
+        actor=admin, name="Two", sources=[], grouping="area", period_days=7, threshold=2
+    )
+    trend = reached[0]
+    Notice.objects.filter(topic=trends.TOPIC).delete()
+    Notice.objects.create(
+        recipient=lead,
+        topic=trends.TOPIC,
+        object_id=trend.pk,
+        reference=trend.number,
+        events=[trends.EVENT],
+        next_attempt_at=timezone.now(),
+        status=NoticeStatus.FAILED,
+        attempts=8,
+        last_error="OSError",
+    )
+    content = signed_in.get(reverse(OVERVIEW)).content.decode()
+    url = reverse("nonconformance:trend-detail", args=[trend.pk])
+    assert f'href="{url}">{trend.number}</a>' in content
+    text = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", content))
+    assert "Robin Lead" in text and "Trend reached" in text
+    assert "Accessioning" not in text  # the trend's group is not shown here
+    module.is_enabled = False
+    module.save()
+    content = signed_in.get(reverse(OVERVIEW)).content.decode()
+    assert trend.number not in content and "Robin Lead" not in content
+    assert "Not available to you" in content
+    assert views.counts_text({"rules": 3, "trends": 1}) == (
+        "3 trend rules counted, 1 trend reached"
+    )

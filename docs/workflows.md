@@ -339,15 +339,38 @@ The nonconformances it answers close on their own pages. A supervisor can reopen
 **Reopen CAPA** and a reason; its signed closing stays on the CAPA, and closing it again signs a new
 one.
 
+### 17. Watch for trends
+
+Where the nonconformance module is on, a supervisor opens **Trends** under Quality, selects **Trend
+rules** and then **New rule** for each pattern the laboratory watches for. They give the rule a
+**Name**, such as Labelling errors, tick the **Sources counted** (none for every source), choose the
+**Grouping** (**By area**, **By source**, **By area and source** or **All together**), and enter the
+**Period in days** and the **Threshold**, for example 3 or more in 30 days by area. **Save rule**
+counts the rule at once; after that the scheduled jobs count it at each run. The sources and the
+grouping are fixed once saved: to count something else, write a new rule and **Retire** the old one
+with a reason. **Change** adjusts the name, period or threshold, with a reason, and counts the rule
+again.
+
+When a group's nonconformances not yet counted by the rule reach the threshold within the period,
+the rule reaches a trend, such as TRD-000012, and the other supervisors get an email notice with its
+number only. **Trends** opens on the trends waiting for a decision. The supervisor opens one, reads
+**What was reached** and the **Nonconformances counted**, and decides whether a CAPA is needed:
+**Start a CAPA**, with the title and problem statement offered from the trend, then **Link a
+nonconformance** on the new CAPA for each record it answers; or **Link a CAPA or record no CAPA**,
+choosing **Link an open CAPA** with its **CAPA number**, or **No CAPA is needed** with **Why no CAPA
+is needed**. The decision is recorded once. Until it is, that rule and group reach no other trend;
+the records already counted are never counted again by the same rule. Other staff read the rules
+and the trends but do not record decisions.
+
 ## Client journeys
 
-### 17. Sign in and see open tickets
+### 18. Sign in and see open tickets
 
 The portal home offers services and lists open tickets, including those waiting for you. Choose
 **Tickets** for the fuller list. Access depends on the organization and sites assigned to your
 account. A restricted ticket appears only to the client account that raised it.
 
-### 18. Raise a ticket
+### 19. Raise a ticket
 
 Select a service, such as **Request a pickup**, or use **New ticket** for another topic. Choose
 a site when asked. Fill the required details, include an order or sample number in **Your
@@ -355,7 +378,7 @@ reference** if relevant and send. Keep the ticket number for follow-up. If a for
 available, **Request again** on a previous ticket starts another with eligible answers copied.
 Check them and enter any dates, times, confirmations or patient details again.
 
-### 19. Follow a ticket and reply
+### 20. Follow a ticket and reply
 
 Open a ticket to see its status, the conversation and any form details, files or references
 shared with you. Send a reply to answer the laboratory. Replying to a resolved ticket or one
@@ -371,7 +394,8 @@ profile copy with `setup_lab --sync-timezone`.
 When email is configured, a notice identifies the ticket and directs the recipient to sign in.
 Read the message and download files inside the application. Staff can change their own email
 notice preference. The assignee and the team's leads also get a notice when a ticket passes a
-service target. The demonstration sends no email.
+service target. Supervisors get a notice, naming only the trend's number, when a trend rule reaches
+a trend (journey 17). The demonstration sends no email.
 
 ## Laboratory information
 

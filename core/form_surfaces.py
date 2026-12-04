@@ -120,6 +120,11 @@ FORM_SURFACES = {
     "nonconformance:capa-effectiveness": "lg",
     "nonconformance:capa-close": "lg",
     "nonconformance:capa-reopen": "lg",
+    "nonconformance:trend-rule-create": "lg",
+    "nonconformance:trend-rule-edit": "lg",
+    "nonconformance:trend-rule-retire": "lg",
+    "nonconformance:trend-capa": "lg",
+    "nonconformance:trend-decision": "lg",
     # Audit review records
     "audit_review:review-create": "lg",
     "audit_review:review-note": "lg",

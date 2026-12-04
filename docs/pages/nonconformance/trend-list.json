@@ -1,0 +1,151 @@
+{
+  "id": "nonconformance-trend-list",
+  "routes": [
+    "nonconformance:trend-list"
+  ],
+  "title": "Trends",
+  "purpose": "Find the trends the laboratory's trend rules have reached, see which wait for a supervisor's CAPA decision, and open one.",
+  "summary": "Each trend a trend rule has reached: enough nonconformances in one group within the rule's period. The list opens on the trends waiting for a supervisor's CAPA decision.",
+  "tasks": [
+    {
+      "title": "See what waits for a decision",
+      "steps": [
+        "Open the [[Trends]] tab. It lists the trends waiting for a decision, newest first.",
+        "Select a trend's number to read what it counted and, as a supervisor, record its CAPA decision."
+      ]
+    },
+    {
+      "title": "Find a trend",
+      "steps": [
+        "Type a number such as TRD-000012, words from the rule's name or an area in [[Search]] and select [[Apply]].",
+        "To include decided trends, set [[Show]] to [[All]] or [[Decided]] first."
+      ]
+    },
+    {
+      "title": "See the trends of one rule",
+      "steps": [
+        "Open [[More filters]], choose the rule in [[Rule]] and select [[Apply]]."
+      ]
+    },
+    {
+      "title": "Read or write the rules",
+      "steps": [
+        "Select [[Trend rules]]. Supervisors write, change and retire rules there."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "A trend is reached when a rule counts its threshold or more nonconformances in one group within its period. Each record is counted by each rule once.",
+    "While a trend of a rule and group waits for its decision, that group reaches no other trend of the rule.",
+    "Every staff role reads the trends. Only a supervisor records the CAPA decision.",
+    "Rules are counted by the scheduled job and each time a rule is saved. Without a scheduler, nothing new is counted between saves.",
+    "The list opens on trends waiting for a decision. Choose All or Decided in Show to see the others."
+  ],
+  "sections": [
+    {
+      "title": "Access",
+      "paragraphs": [
+        "This page exists only while the optional nonconformance module is on; otherwise it answers Not found and every rule and trend is kept unchanged. Every staff role can open it. Accounts without a staff role and client portal accounts are refused.",
+        "It is the Trends tab, reached from Nonconformances under Quality in the sidebar. The tabs are Nonconformances, Corrective actions, CAPAs, CAPA actions, Trends (this list) and Summary.",
+        "When no trend rule is in use, a notice above the list says No rules in use: nothing new is counted, and a supervisor writes the rules under Trend rules."
+      ]
+    },
+    {
+      "title": "Search and actions",
+      "items": [
+        {
+          "label": "Trend rules",
+          "description": "Every staff role. Opens the laboratory's trend rules (see Trend rules). Supervisors write, change and retire rules there; everyone else reads them."
+        },
+        {
+          "label": "Search",
+          "description": "Placeholder: Number, rule or area. Finds the trends whose number, rule name as it stood when the trend was reached, or group's area contains what you type, ignoring case. It does not search the nonconformances counted. The search goes into the page address, so it can be bookmarked."
+        },
+        {
+          "label": "Show",
+          "description": "Waiting for a decision (the default): trends whose CAPA decision is not recorded yet. Decided: trends with a decision. All: every trend."
+        },
+        {
+          "label": "Decision",
+          "description": "More filters: Any decision, or CAPA opened, Linked to a CAPA or No CAPA. It narrows the Show choice, so Show Waiting for a decision with a decision chosen lists nothing."
+        },
+        {
+          "label": "Rule",
+          "description": "More filters: Any rule, or one rule, retired rules included, a rule in use by its current name and a retired one with the days it was written and retired, numbered when two still read alike. It lists the trends that rule reached, whatever the rule was called then. Waiting on the Trend rules page opens this list with the rule chosen."
+        },
+        {
+          "label": "Apply, Clear all and filter chips",
+          "description": "Apply combines the search and filters across every trend and returns to page 1. Clear all removes the search and the filters; the sort and rows per page stay as you last chose them. Removing a chip clears one criterion."
+        },
+        {
+          "label": "Filter and sort (phones)",
+          "description": "On a phone the search, filters, Apply, Clear all, Columns and the sort choices are behind one Filter and sort button, which shows how many filters are active."
+        }
+      ]
+    },
+    {
+      "title": "Columns",
+      "paragraphs": [
+        "The list is sorted by Reached, newest first, unless you sort another column. Sorting covers every matching trend, not just the visible page."
+      ],
+      "items": [
+        {
+          "label": "Number",
+          "description": "TRD- and six digits, for example TRD-000012. It opens the trend and always stays visible. The number means nothing beyond its order."
+        },
+        {
+          "label": "Rule",
+          "description": "The rule's name as it stood when the trend was reached. A rule renamed since keeps this name on its earlier trends."
+        },
+        {
+          "label": "Group",
+          "description": "The group the trend counted: an area, a source, an area and a source, or All counted together, depending on the rule's grouping. An area is shown as written on the oldest record counted, without spaces at either end."
+        },
+        {
+          "label": "Records",
+          "description": "How many nonconformances the trend counted and the rule's period, for example 4 in 14 days."
+        },
+        {
+          "label": "Reached",
+          "description": "The date and time the trend was reached: when the scheduled job counted the rule, or when a supervisor saved it."
+        },
+        {
+          "label": "Decision",
+          "description": "Waiting for a decision, CAPA opened, Linked to a CAPA or No CAPA. When a CAPA was opened or linked, its number shows below."
+        }
+      ]
+    },
+    {
+      "title": "Table controls",
+      "items": [
+        {
+          "label": "Columns",
+          "description": "Show, hide or reorder columns. Number always stays. The preference is saved for your account and changes no data."
+        },
+        {
+          "label": "Rows per page and pagination",
+          "description": "25 rows by default; choose 25, 50 or 100. First, Previous, Next and Last keep the filters and sort; the footer gives the range and the total."
+        },
+        {
+          "label": "Empty states",
+          "description": "No trends reached yet when no rule has reached a trend at all, whatever the search and filters. Once any trend exists, a view that shows none, the default view included, says No trends match; Show All includes trends already decided. An invalid filter shows an error and no rows, and says the list shows no trends until it is corrected."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "config/urls.py",
+    "nonconformance/urls.py",
+    "nonconformance/trend_views.py",
+    "nonconformance/trend_forms.py",
+    "nonconformance/trends.py",
+    "nonconformance/models.py",
+    "nonconformance/templatetags/nonconformance.py",
+    "nonconformance/templates/nonconformance/trend_list.html",
+    "nonconformance/tests/test_trends.py",
+    "core/modules.py",
+    "core/lists.py",
+    "core/templatetags/navigation.py",
+    "templates/includes/grid_toolbar.html"
+  ]
+}

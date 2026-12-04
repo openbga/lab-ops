@@ -7,11 +7,13 @@ from django.urls import path as django_path
 
 from core.modules import module_view
 
-from . import capa_views, summary_views, views
+from . import capa_views, summary_views, trend_views, views
 
 app_name = "nonconformance"
 RECORD = "nonconformances/<int:pk>/"
 CAPA = "capas/<int:pk>/"
+TREND = "trends/<int:pk>/"
+RULE = "trends/rules/<int:pk>/"
 
 
 def path(route, view, name):
@@ -140,4 +142,13 @@ urlpatterns = [
     path(CAPA + "effectiveness/", capa_views.capa_effectiveness, name="capa-effectiveness"),
     path(CAPA + "close/", capa_views.capa_close, name="capa-close"),
     path(CAPA + "reopen/", capa_views.capa_reopen, name="capa-reopen"),
+    # Trends: the rules supervisors write and the trends they reach
+    path("trends/", trend_views.trend_list, name="trend-list"),
+    path("trends/rules/", trend_views.trend_rules, name="trend-rules"),
+    path("trends/rules/new/", trend_views.trend_rule_create, name="trend-rule-create"),
+    path(RULE + "edit/", trend_views.trend_rule_edit, name="trend-rule-edit"),
+    path(RULE + "retire/", trend_views.trend_rule_retire, name="trend-rule-retire"),
+    path(TREND, trend_views.trend_detail, name="trend-detail"),
+    path(TREND + "capa/new/", trend_views.trend_capa, name="trend-capa"),
+    path(TREND + "decision/", trend_views.trend_decision, name="trend-decision"),
 ]

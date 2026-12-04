@@ -368,6 +368,45 @@ the history with the values before and after and the reason where one is given. 
 application sends no notice about CAPAs. As on a nonconformance, refer to
 orders, samples and tickets by their numbers and do not enter patient names or identifiers.
 
+#### Trends
+
+A trend rule counts nonconformances to show a problem that keeps coming back. A supervisor writes
+it: a name, the sources it counts (none chosen counts every source), how the records are grouped
+(all together, by area, by source, or by area and source), a period of 1 to 365 days and a
+threshold of 2 to 999. Two rules in use cannot share a name, whatever its letter case, spacing or the form its characters are written in. The period is
+counted in laboratory days with today included: a period of 14 days counts the nonconformances
+raised from the start of the day 13 days before today, in the laboratory's time zone, up to the
+moment of counting. Every status counts, since a closed record still happened. Areas are compared
+with runs of spaces made one, letter case ignored and characters in their usual form, and a record with no area is not counted by a
+rule that groups by area. A group whose records not yet counted by the rule number at least the
+threshold becomes a trend, with a permanent number such as `TRD-000123`. The trend keeps the rule as
+it stood (name, sources, grouping, period and threshold), the group, the first day counted, when it
+was reached and the records it counted. Each record is counted by each rule at most once, so a
+rule's next trend needs records it has not counted, and while a trend of a rule and group waits for
+its decision that group reaches no other trend of the rule. Another rule can count the same record.
+
+What a rule counts, its sources and grouping, is fixed when it is written. A supervisor changes its
+name, period or threshold with a reason, and retires it with a reason. A retired rule counts no more
+and does not change; its trends stay, and one waiting for its decision still waits. A rule is never
+deleted, and a trend never changes what it counted. The scheduled jobs count every rule in use at
+each run, and writing or changing a rule counts it at once. The demonstration has no scheduler, so
+its rules are counted only when they are saved: its seed writes three rules, one whose trend a
+supervisor decided needed no CAPA, one whose trend waits for its decision and one not reached.
+
+Each trend waits for a supervisor's CAPA decision, recorded once: a CAPA opened for it (opened for
+Trend), a CAPA that is not closed linked by its number, or no CAPA with the reason. Neither links the
+nonconformances the trend counted. The problem statement offered for a new CAPA lists their numbers,
+and the CAPA's owner or a supervisor links those it answers. The CAPA's page lists the trends it
+answers, and its history records each one linked. Every staff role reads the rules, the trends and
+the records each trend counted; only supervisors write, change and retire rules and record
+decisions. When a trend is reached, every active supervisor with an email address who has not
+turned off their email notices is sent a notice, except whoever saved the rule that reached it. The
+notice carries the trend's number, a fixed sentence, the laboratory's name and a sign-in link, and
+nothing else; it is not sent once the decision is recorded. The period, the threshold, the
+groupings and counting each record once per rule are this product's choices, not requirements of a
+source the roadmap cites; what to watch for, over which period and from which count is the
+laboratory's decision. The application suggests no rule.
+
 #### Signed closings
 
 Closing a nonconformance or a CAPA is a signature. The closing page shows exactly what the
@@ -462,7 +501,7 @@ laboratory profile, for reference (Security settings and contacts, below).
 | --- | --- |
 | Any staff role | Read and work authorized tickets. Log contact, assign tickets, manage non-person links, fill form details and save personal views. |
 | Client services or account manager | Maintain client organizations, sites, contacts and portal access. Import organization data. |
-| Supervisor | Read restricted tickets across teams, review eligible complaints, withdraw replies or files, read a ticket's audit history and who opened it, share saved views and manage team membership. Choose the owner of a nonconformance, close one they do not own with a signature, reopen one and withdraw its files. Open a CAPA and choose its owner, approve its plan with a signature, verify done actions that are not their own and that they did not mark done, grant or refuse more time asked for by someone else, close one they do not own with a signature, reopen one, and keep the CAPA lists. Manage controlled documents: add them, upload versions, send them for approval, set the day each takes effect, withdraw versions and retire documents. |
+| Supervisor | Read restricted tickets across teams, review eligible complaints, withdraw replies or files, read a ticket's audit history and who opened it, share saved views and manage team membership. Choose the owner of a nonconformance, close one they do not own with a signature, reopen one and withdraw its files. Open a CAPA and choose its owner, approve its plan with a signature, verify done actions that are not their own and that they did not mark done, grant or refuse more time asked for by someone else, close one they do not own with a signature, reopen one, and keep the CAPA lists. Write, change and retire trend rules and record each trend's CAPA decision. Manage controlled documents: add them, upload versions, send them for approval, set the day each takes effect, withdraw versions and retire documents. |
 | Administrator role | All operational roles plus laboratory settings, security and privacy contacts, the laboratory director, the Security settings page, optional modules, teams, taxonomy, forms, catalogs, external systems, business calendars, targets and scheduled jobs. |
 | Superuser | Manage identities and explicit grants through the admin console, including an optional last day for a capability given directly to an account. The staff workspace still requires a role. |
 | Can view patient information | An explicit grant to a staff account or group. It permits protected person-link actions and protected form-field actions on authorized records. |
@@ -488,7 +527,8 @@ reply or a change to Waiting on client or Resolved. Assignment and client replie
 assignee, and a passed service target notifies the people responsible (see Service clocks).
 Notices use the ticket number, a fixed event description, the laboratory's name and a sign-in
 link. Conversation text and attachments stay in the application. Staff may disable their own
-notices. The demonstration disables email.
+notices. Supervisors are also told when a trend rule reaches a trend, with the trend's number only
+(Trends, above). The demonstration disables email.
 
 The account holder also gets an email notice about a change to how their account signs in: when a
 superuser marks their password as compromised, or removes their authenticator app or recovery
@@ -524,8 +564,10 @@ when a change is saved, its notices are recorded as not sent and are never sent 
 
 One command, `manage.py run_scheduled_jobs`, run by the deployment's scheduler every few minutes,
 retries notices, sends service target notices, closes resolved tickets after the laboratory's
-period and removes typing kept across a sign-out once its 24 hours have passed. Without a scheduler, notices are still sent right after each change, but nothing is
-retried, no target notice is sent and nothing closes automatically. The Scheduled jobs page shows
+period, counts the trend rules of the nonconformance module and removes typing kept across a
+sign-out once its 24 hours have passed. Without a scheduler, notices are still sent right after each change, but nothing is
+retried, no target notice is sent, nothing closes automatically and a trend rule is counted only
+when a supervisor saves it. The Scheduled jobs page shows
 administrators when each job last ran, warns when no run happened in the last 30 minutes, and
 lists notices that failed or wait to be retried; a notice about a person's sign-in factors is
 listed as an Account notice, without saying whose account it is. Changes the jobs make are recorded under a

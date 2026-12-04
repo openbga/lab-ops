@@ -37,6 +37,13 @@ JOBS = (
         "service_levels.jobs.notice_breaches",
     ),
     Job(
+        "count_trends",
+        "Count trends",
+        "Counts each trend rule of the nonconformance module and records the trends reached. "
+        "Does nothing while the module is off.",
+        "nonconformance.trends.count_trends",
+    ),
+    Job(
         "send_notices",
         "Send email notices",
         "Sends email notices that are waiting and retries those that could not be sent.",
@@ -58,6 +65,7 @@ NOTICE_TOPICS = {
     "desk.breach": "desk.notifications.prepare_breach_notice",
     "accounts.security": "accounts.security_notices.prepare_security_notice",
     "desk.emergency": "desk.emergency.prepare_emergency_notice",
+    "nonconformance.trend": "nonconformance.trends.prepare_trend_notice",
 }
 
 

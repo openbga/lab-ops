@@ -1,11 +1,14 @@
 """Reads for the Scheduled jobs page (administrators): each job's last run, the settings, and the
 email notices that need attention. Notices about a ticket name it only to a reader who may open
-that ticket (desk.selectors.staff_requests)."""
+that ticket (desk.selectors.staff_requests), and notices of a trend reached only while the
+nonconformance module is on, to a reader who may read trends."""
 
 from dataclasses import dataclass
 from datetime import timedelta
 
+from django.core.exceptions import PermissionDenied
 from django.db.models import Count, Q
+from django.http import Http404
 from django.utils import timezone
 
 from .models import JobOutcome, JobSettings, JobState, Notice, NoticeStatus
@@ -74,9 +77,13 @@ def notice_counts(now=None):
 def notices_needing_attention(viewer):
     """Failed notices and those waiting to be retried, newest first, at most ATTENTION_LIMIT.
     Each gets `.ticket_id` (the ticket's id when `viewer` may open it, else None), so the page
-    names a ticket, and who the notice was for, only to someone who may read the ticket."""
+    names a ticket, and who the notice was for, only to someone who may read the ticket; and
+    `.trend_id` (a trend reached, nonconformance.trends, while its module is on and `viewer` may
+    read trends, else None)."""
+    from core.modules import is_enabled
     from desk.models import EmergencyAccess
     from desk.selectors import staff_requests
+    from nonconformance import trends
 
     notices = list(
         Notice.objects.filter(
@@ -96,7 +103,18 @@ def notices_needing_attention(viewer):
 
     ticket_ids = {ticket_of(n) for n in notices} - {None}
     readable = set(staff_requests(viewer).filter(pk__in=ticket_ids).values_list("pk", flat=True))
+    trend_ids = {n.object_id for n in notices if n.topic == trends.TOPIC}
+    readable_trends = set()
+    if trend_ids and is_enabled(trends.MODULE):
+        try:
+            readable_trends = set(
+                trends.staff_trends(viewer).filter(pk__in=trend_ids).values_list("pk", flat=True)
+            )
+        except PermissionDenied, Http404:
+            readable_trends = set()
     for notice in notices:
         ticket_id = ticket_of(notice)
         notice.ticket_id = ticket_id if ticket_id in readable else None
+        trend_id = notice.object_id if notice.topic == trends.TOPIC else None
+        notice.trend_id = trend_id if trend_id in readable_trends else None
     return notices

@@ -1,0 +1,98 @@
+{
+  "id": "nonconformance-trend-capa",
+  "routes": [
+    "nonconformance:trend-capa"
+  ],
+  "title": "Start a CAPA",
+  "purpose": "Start a CAPA for a trend waiting for its decision; the trend records it as its CAPA decision.",
+  "summary": "Start a CAPA for this trend. The CAPA is opened for a trend, and the trend records it as its decision. Only a supervisor does this.",
+  "tasks": [
+    {
+      "title": "Start a CAPA for the trend",
+      "steps": [
+        "On the trend select [[Start a CAPA]].",
+        "Check the [[Title]] and [[Problem statement]] the form offers and change them as needed.",
+        "Choose the [[Owner]] if you know it, and select [[Start a CAPA]]."
+      ]
+    },
+    {
+      "title": "Link the nonconformances the CAPA answers",
+      "steps": [
+        "On the new CAPA's page select [[Link a nonconformance]] for each record it answers. The problem statement lists the numbers counted."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "The decision is recorded once. After opening the CAPA, the trend cannot be decided again.",
+    "Opening the CAPA links no nonconformance. Link the ones it answers on its page.",
+    "Refer to an order, sample or ticket number. Do not enter patient names or identifiers: every staff role reads every CAPA.",
+    "To answer the trend with a CAPA already open, use Link a CAPA or record no CAPA instead."
+  ],
+  "sections": [
+    {
+      "title": "Access",
+      "paragraphs": [
+        "Opens from Start a CAPA on a trend waiting for its decision, as a dialog or a full page. Only a supervisor (the admin role included) may open it; anyone else is refused (A supervisor records a trend's CAPA decision.). On a trend already decided it is not offered, and opening it returns to the trend with The CAPA decision on this trend is already recorded. While the optional nonconformance module is off it answers Not found."
+      ]
+    },
+    {
+      "title": "Fields and actions",
+      "paragraphs": [
+        "The form names the trend, for example Trend TRD-000002 Four or more nonconformances in two weeks: 4 counted together, and says: Refer to an order, sample or ticket number. Do not enter patient names or identifiers. The CAPA is opened for a trend and TRD-000002 records it."
+      ],
+      "items": [
+        {
+          "label": "Title",
+          "description": "Required, up to 160 characters. Offered as the rule's name and the group, for example Repeated problems in one area: Accessioning."
+        },
+        {
+          "label": "Problem statement",
+          "description": "Required, up to 4,000 characters. Offered as what was reached and the numbers of the records counted, never their text, for example: Trend TRD-000002: 4 nonconformances from 2026-11-21 to 2026-12-04, at or above the threshold of 4 in 14 days set by the trend rule \"Four or more nonconformances in two weeks\". Counted: NC-000001, NC-000002, NC-000003, NC-000004. A trend of more than 50 records lists the first 50 and how many more are listed on the trend. Change it to state the problem as your procedure asks."
+        },
+        {
+          "label": "Owner",
+          "description": "Optional. The person who works the CAPA with the supervisors; No owner yet leaves it to be chosen later on the CAPA. It must be an active staff account with a staff role."
+        },
+        {
+          "label": "Start a CAPA",
+          "description": "Opens the CAPA in status Open, opened for Trend, with you as the person who opened it, records the trend's decision as CAPA opened, and goes to the CAPA with CAPA opened for this trend. The CAPA's history records Opened and Trend linked with the trend's number, and its Trends panel lists the trend."
+        },
+        {
+          "label": "Cancel",
+          "description": "Returns to the trend without changing anything."
+        }
+      ]
+    },
+    {
+      "title": "Rules",
+      "items": [
+        {
+          "label": "The CAPA decision on this trend is already recorded.",
+          "description": "Another supervisor recorded the decision after the form opened. Nothing is opened."
+        },
+        {
+          "label": "Stale form",
+          "description": "This trend changed after you opened it. Reload it and review the latest details. Your input is kept on the form."
+        },
+        {
+          "label": "Signed out by a time limit",
+          "description": "When a time limit signs you out, what you typed here is kept for 24 hours, for you in that browser only, and comes back on this page when you sign in again there (a form open in a dialog opens again on its own page). It keeps the version of the trend you typed against: if the trend changed since, saving is refused with your typing on the form."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "nonconformance/urls.py",
+    "nonconformance/trend_views.py",
+    "nonconformance/trend_forms.py",
+    "nonconformance/trends.py",
+    "nonconformance/capa_services.py",
+    "nonconformance/capa_views.py",
+    "nonconformance/models.py",
+    "nonconformance/views.py",
+    "nonconformance/templates/nonconformance/trend_form.html",
+    "nonconformance/tests/test_trends.py",
+    "accounts/kept.py",
+    "templates/includes/kept_notice.html"
+  ]
+}

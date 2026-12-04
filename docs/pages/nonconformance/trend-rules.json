@@ -1,0 +1,151 @@
+{
+  "id": "nonconformance-trend-rules",
+  "routes": [
+    "nonconformance:trend-rules"
+  ],
+  "title": "Trend rules",
+  "purpose": "Read the laboratory's trend rules, which count nonconformances in groups over a period and reach a trend at a threshold, and write, change or retire them.",
+  "summary": "The patterns of nonconformances the laboratory watches for. Each rule counts records over its period and reaches a trend at its threshold. Every staff role reads them; only a supervisor writes, changes or retires one.",
+  "tasks": [
+    {
+      "title": "Write a rule (supervisors)",
+      "steps": [
+        "Select [[New rule]], name it, choose the sources it counts and how they are grouped, the period and the threshold, and select [[Save rule]].",
+        "The rule is counted when you save it. A trend it reaches opens in the Trends list."
+      ]
+    },
+    {
+      "title": "Change a rule's name, period or threshold (supervisors)",
+      "steps": [
+        "Select [[Change]] on the rule's row, change the details, give the [[Reason]] and select [[Save changes]]."
+      ]
+    },
+    {
+      "title": "Retire a rule that is no longer needed (supervisors)",
+      "steps": [
+        "Select [[Retire]] on the rule's row, give the [[Reason]] and select [[Retire rule]]."
+      ]
+    },
+    {
+      "title": "See a rule's trends waiting for a decision",
+      "steps": [
+        "Select the count under [[Waiting]], such as 2 waiting. The Trends list opens on that rule's trends."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "What a rule counts, its sources and grouping, is fixed once it is saved. To count something else, write a new rule and retire the old one.",
+    "Each nonconformance is counted by each rule once, so a rule's next trend needs records it has not counted before.",
+    "Every status counts: a closed nonconformance still happened. A record with no area is not counted by a rule that groups by area.",
+    "The scheduled job counts every rule in use, and a rule is also counted when it is saved. The period includes today.",
+    "A rule is never deleted. A retired rule counts no more, and the trends it reached stay."
+  ],
+  "sections": [
+    {
+      "title": "Access",
+      "paragraphs": [
+        "Every staff role opens this page from Trend rules on the Trends list while the optional nonconformance module is on; otherwise it answers Not found. Supervisors (the supervisor role; the admin role counts as a supervisor) see New rule and, on each rule in use, Change and Retire. Other staff see the rules without these controls and the line Supervisors write the trend rules.; the server refuses their requests too.",
+        "The text above the tables says: Each rule counts nonconformances over its period, today included, and reaches a trend when one group holds its threshold or more that it has not counted before. The scheduled job counts the rules, and a rule is counted when it is saved."
+      ]
+    },
+    {
+      "title": "In use",
+      "paragraphs": [
+        "Every rule not retired, by name, with their count in the heading. With none: No rules in use, followed for a supervisor by an example (Write a rule for each pattern your laboratory watches for, such as three labelling errors in one area within 30 days.) and New rule, and for other staff by A supervisor writes the laboratory's trend rules."
+      ],
+      "items": [
+        {
+          "label": "New rule",
+          "description": "Supervisors only. Opens the form to write a rule (see New trend rule)."
+        },
+        {
+          "label": "Rule",
+          "description": "The rule's name, with the date it was written and by whom below it."
+        },
+        {
+          "label": "Counts",
+          "description": "Which nonconformances the rule counts: Every nonconformance, or Nonconformances from: and the sources chosen. Below it, the grouping (By area, each area on its own; By source; By area and source; or All together), the threshold and the period, for example All together: 4 or more in 14 days. A group that holds this many records the rule has not counted before, raised within the period, reaches a trend."
+        },
+        {
+          "label": "Waiting",
+          "description": "How many of the rule's trends wait for a CAPA decision, such as 2 waiting, which opens the Trends list filtered by this rule; None when no trend of the rule waits."
+        },
+        {
+          "label": "Change",
+          "description": "Supervisors only, on a rule in use. Opens the form to change its name, period or threshold with a reason (see Change trend rule)."
+        },
+        {
+          "label": "Retire",
+          "description": "Supervisors only, on a rule in use. Opens the form to retire it with a reason (see Retire trend rule)."
+        }
+      ]
+    },
+    {
+      "title": "Retired",
+      "paragraphs": [
+        "Shown once a rule has been retired, with their count in the heading. A retired rule cannot be changed or used again."
+      ],
+      "items": [
+        {
+          "label": "Rule",
+          "description": "The rule's name as it stood when it was retired."
+        },
+        {
+          "label": "Counts",
+          "description": "What it counted, its grouping, threshold and period, in one line, for example Every nonconformance, by area: 3 or more in 30 days."
+        },
+        {
+          "label": "Retired",
+          "description": "The date it was retired, by whom, and the reason given."
+        }
+      ]
+    },
+    {
+      "title": "How a rule counts",
+      "items": [
+        {
+          "label": "Records counted",
+          "description": "Nonconformances raised from the start of the first laboratory day of the period up to the moment of counting, today being the period's last day, in the laboratory's time zone: a period of 14 days counts today and the 13 days before it. Every status counts. Only the sources the rule names count; with none chosen, every source counts."
+        },
+        {
+          "label": "Groups",
+          "description": "All together counts every record in one group. By area counts each area on its own, comparing areas with runs of spaces made one, letter case ignored and characters written in their usual form (a ligature such as ﬁ as fi), so Accessioning and accessioning are one area; a record with no area is not counted. By source counts each source on its own. By area and source counts each pair."
+        },
+        {
+          "label": "Counted once",
+          "description": "Each nonconformance is counted by each rule at most once: the trend it was counted in keeps it, and the rule's next trend needs records it has not counted before. Another rule can count the same record."
+        },
+        {
+          "label": "One waiting trend per group",
+          "description": "While a trend of a rule and group waits for its CAPA decision, that group reaches no other trend of the rule. Once the decision is recorded, the records the rule has not counted can reach the next one."
+        },
+        {
+          "label": "When rules are counted",
+          "description": "The scheduled job Count trends counts every rule in use at each run, before email notices are sent. Writing or changing a rule counts it at once. A rule someone is changing at that moment is left for the next run. While the module is off nothing is counted."
+        },
+        {
+          "label": "Notices",
+          "description": "When a trend is reached, each active supervisor with an email address who has not turned off their email notices is told, except whoever saved the rule that reached it. The notice names the trend's number and links to its page; it carries no other detail. It is not sent once the decision is recorded."
+        },
+        {
+          "label": "The rules are yours",
+          "description": "The application does not suggest what to watch for, a period or a threshold. Those are the laboratory's decisions."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "nonconformance/urls.py",
+    "nonconformance/trend_views.py",
+    "nonconformance/trend_forms.py",
+    "nonconformance/trends.py",
+    "nonconformance/models.py",
+    "nonconformance/migrations/0009_trends.py",
+    "nonconformance/templates/nonconformance/trend_rules.html",
+    "nonconformance/templates/nonconformance/email/trend_body.txt",
+    "nonconformance/tests/test_trends.py",
+    "jobs/registry.py",
+    "desk/permissions.py",
+    "core/modules.py"
+  ]
+}

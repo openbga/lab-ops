@@ -1,0 +1,109 @@
+{
+  "id": "nonconformance-trend-rule-edit",
+  "routes": [
+    "nonconformance:trend-rule-edit"
+  ],
+  "title": "Change trend rule",
+  "purpose": "Change a trend rule's name, period or threshold, with the reason; what it counts stays as written.",
+  "summary": "Change a rule's name, period or threshold, with the reason. What it counts stays as written, and saving counts it again. Only a supervisor changes a rule.",
+  "tasks": [
+    {
+      "title": "Change the period or threshold",
+      "steps": [
+        "On Trend rules select [[Change]] on the rule's row.",
+        "Change the [[Period in days]] or the [[Threshold]], or the [[Name]].",
+        "Give the [[Reason]] and select [[Save changes]]."
+      ]
+    },
+    {
+      "title": "Count different sources or another grouping",
+      "steps": [
+        "Select [[Cancel]] and write a new rule with [[New rule]] on Trend rules, then retire this one with [[Retire]]."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Sources and grouping cannot change. To count something else, write a new rule.",
+    "Saving counts the rule again with its new values, so a lower threshold or a longer period can reach a trend at once.",
+    "Trends the rule already reached keep the rule as it stood then.",
+    "Records the rule already counted are not counted again."
+  ],
+  "sections": [
+    {
+      "title": "Access",
+      "paragraphs": [
+        "Opens from Change on a rule in use on the Trend rules page, as a dialog or a full page. Only a supervisor (the admin role included) may open it; anyone else is refused (A supervisor writes, changes and retires trend rules.). On a retired rule it is not offered, and opening it returns to Trend rules with This trend rule is retired. While the optional nonconformance module is off it answers Not found."
+      ]
+    },
+    {
+      "title": "Fields and actions",
+      "paragraphs": [
+        "The form names the rule and what it counts, for example Rule Repeated problems in one area: Every nonconformance, by area, 3 or more in 30 days. It then says: What the rule counts stays as written. Trends it has reached keep the rule as it stood then. The rule is counted again when you save."
+      ],
+      "items": [
+        {
+          "label": "Name",
+          "description": "Required, up to 120 characters; runs of spaces become one. No other rule in use may have it, whatever the letter case, spacing or the form a character is written in, so Straße and STRASSE are the same name (Another rule in use has this name. Choose another name.); a retired rule's name may be used. Trends reached from now on carry the new name; earlier trends keep the name they were reached under."
+        },
+        {
+          "label": "Period in days",
+          "description": "Required, a whole number from 1 to 365: the laboratory days counted, today included."
+        },
+        {
+          "label": "Threshold",
+          "description": "Required, a whole number from 2 to 999: how many records not counted by this rule before, in one group within the period, reach a trend."
+        },
+        {
+          "label": "Reason",
+          "description": "Required, up to 2,000 characters. Why the rule changes. Kept with the change, with the name, period and threshold before and after, in the change history."
+        },
+        {
+          "label": "Save changes",
+          "description": "Saves the change and counts the rule at once. When nothing is reached it returns to Trend rules with Trend rule changed. When groups reach the threshold, each becomes a trend waiting for a CAPA decision, the page goes to the Trends list and also says It reached TRD-000012, which waits for a CAPA decision. (or how many trends it reached)."
+        },
+        {
+          "label": "Cancel",
+          "description": "Returns to Trend rules without changing anything."
+        }
+      ]
+    },
+    {
+      "title": "Rules",
+      "items": [
+        {
+          "label": "Change at least one detail before saving.",
+          "description": "The name, period and threshold are the same as saved."
+        },
+        {
+          "label": "This trend rule is retired.",
+          "description": "The rule was retired after the form opened. A retired rule does not change."
+        },
+        {
+          "label": "Stale form",
+          "description": "This trend rule changed after you opened it. Reload it and review the latest details. Your input is kept on the form."
+        },
+        {
+          "label": "Fixed parts",
+          "description": "Its sources, grouping, author and the time it was written never change; the database refuses it."
+        },
+        {
+          "label": "Signed out by a time limit",
+          "description": "When a time limit signs you out, what you typed here is kept for 24 hours, for you in that browser only, and comes back on this page when you sign in again there (a form open in a dialog opens again on its own page). It keeps the version of the rule you typed against: if the rule changed since, saving is refused with your typing on the form."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "nonconformance/urls.py",
+    "nonconformance/trend_views.py",
+    "nonconformance/trend_forms.py",
+    "nonconformance/trends.py",
+    "nonconformance/models.py",
+    "nonconformance/views.py",
+    "nonconformance/migrations/0009_trends.py",
+    "nonconformance/templates/nonconformance/trend_form.html",
+    "nonconformance/tests/test_trends.py",
+    "accounts/kept.py",
+    "templates/includes/kept_notice.html"
+  ]
+}

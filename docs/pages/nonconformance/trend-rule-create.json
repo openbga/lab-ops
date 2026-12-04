@@ -1,0 +1,104 @@
+{
+  "id": "nonconformance-trend-rule-create",
+  "routes": [
+    "nonconformance:trend-rule-create"
+  ],
+  "title": "New trend rule",
+  "purpose": "Write a trend rule: which nonconformances it counts, how they are grouped, over how many days and from which threshold a trend is reached.",
+  "summary": "Write a rule for a pattern of nonconformances your laboratory watches for. Saving it counts it at once. Only a supervisor writes rules.",
+  "tasks": [
+    {
+      "title": "Write a rule",
+      "steps": [
+        "Give the rule a [[Name]] in your laboratory's words, such as Labelling errors.",
+        "Tick the [[Sources counted]], or none to count every source, and choose the [[Grouping]].",
+        "Enter the [[Period in days]] and the [[Threshold]], and select [[Save rule]]."
+      ]
+    },
+    {
+      "title": "Watch one area for repeats",
+      "steps": [
+        "Choose [[By area]] in [[Grouping]], for example with a period of 30 days and a threshold of 3."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "The sources and the grouping are fixed once the rule is saved. Only the name, period and threshold can change later, with a reason.",
+    "Saving counts the rule at once. If records already reach the threshold, a trend is reached and you go to the Trends list.",
+    "By area leaves out records with no area, and treats areas that differ only in spaces, letter case or the form a character is written in as one.",
+    "Every status counts, closed records included. The period includes today."
+  ],
+  "sections": [
+    {
+      "title": "Access",
+      "paragraphs": [
+        "Only a supervisor (the admin role included) opens this form, from New rule on the Trend rules page, as a dialog or a full page. Anyone else is refused, both when opening the form and when saving it (A supervisor writes, changes and retires trend rules.): a supervisor whose role is removed after the form opened cannot save it. While the optional nonconformance module is off it answers Not found."
+      ]
+    },
+    {
+      "title": "Fields and actions",
+      "paragraphs": [
+        "The form says: The rule counts nonconformances raised in its period, today included, whatever their status. Saving it counts it at once. The fields sit under The rule."
+      ],
+      "items": [
+        {
+          "label": "Name",
+          "description": "Required, up to 120 characters; runs of spaces become one. What the rule watches for, in your laboratory's words, for example Labelling errors. Two rules in use cannot share a name, whatever the letter case, spacing or the form a character is written in, so Straße and STRASSE are the same name (Another rule in use has this name. Choose another name.); a retired rule's name can be used again. It names the rule's trends and can be changed later with a reason."
+        },
+        {
+          "label": "Sources counted",
+          "description": "Optional: Complaint, Found internally, Audit finding, Proficiency testing, Equipment, External assessment, Preventive action or improvement, Other. Leave every box empty to count nonconformances from every source. Fixed once the rule is saved."
+        },
+        {
+          "label": "Grouping",
+          "description": "Required. By area: each area counted on its own, records with no area left out. By source: each source on its own. By area and source: each pair on its own. All together: every record counted in one group. Fixed once the rule is saved."
+        },
+        {
+          "label": "Period in days",
+          "description": "Required, a whole number from 1 to 365. The rule counts records raised on this many laboratory days, today included: 14 counts today and the 13 days before it, from the start of the first day."
+        },
+        {
+          "label": "Threshold",
+          "description": "Required, a whole number from 2 to 999. A trend is reached when this many nonconformances or more, not counted by this rule before, fall in one group within the period."
+        },
+        {
+          "label": "Save rule",
+          "description": "Writes the rule with you as its author and counts it at once. When no group reaches the threshold, it returns to Trend rules with Trend rule saved. When groups do, each becomes a trend waiting for a CAPA decision, the page goes to the Trends list and the message adds It reached TRD-000012, which waits for a CAPA decision. (or how many trends it reached). The other supervisors get an email notice, unless they turned their notices off."
+        },
+        {
+          "label": "Cancel",
+          "description": "Returns to Trend rules without writing anything."
+        }
+      ]
+    },
+    {
+      "title": "Rules",
+      "items": [
+        {
+          "label": "Limits",
+          "description": "A name, a grouping, a period and a threshold are required; a period outside 1 to 365 days or a threshold outside 2 to 999 is refused with the field marked, and nothing is written."
+        },
+        {
+          "label": "What the rule keeps",
+          "description": "The rule is never deleted. Its sources, grouping, author and the time it was written never change; the database refuses it. The change history records it as written."
+        },
+        {
+          "label": "Signed out by a time limit",
+          "description": "When a time limit signs you out, what you typed here is kept for 24 hours, for you in that browser only, and comes back on this page when you sign in again there (a form open in a dialog opens again on its own page)."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "nonconformance/urls.py",
+    "nonconformance/trend_views.py",
+    "nonconformance/trend_forms.py",
+    "nonconformance/trends.py",
+    "nonconformance/models.py",
+    "nonconformance/migrations/0009_trends.py",
+    "nonconformance/templates/nonconformance/trend_rule_form.html",
+    "nonconformance/tests/test_trends.py",
+    "accounts/kept.py",
+    "templates/includes/kept_notice.html"
+  ]
+}

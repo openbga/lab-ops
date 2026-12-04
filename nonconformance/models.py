@@ -8,6 +8,8 @@ nonconformance.services, each audited with the values before and after; reads th
 nonconformance.selectors. docs/product.md "Nonconformance and corrective action".
 """
 
+import unicodedata
+
 from django.conf import settings
 from django.db import models
 from django.db.models import F, Q
@@ -1288,3 +1290,249 @@ class CapaSettings(models.Model):
 
     def __str__(self):
         return "CAPA settings"
+
+
+# ------------------------------------------------------------------------------ trends
+#
+# A trend rule counts nonconformances: those of the sources it names (every source when it names
+# none), raised in the last `period_days` laboratory days (today included), counted together or
+# by area, source or both. A group whose count reaches the threshold is a trend reached (Trend,
+# `TRD-000123`): it keeps the rule as it stood, the group, the first day counted and the records
+# counted (TrendCount), and waits for a supervisor's CAPA decision. Each nonconformance is counted
+# by each rule at most once, so the next trend of a rule needs new records. What a rule counts
+# (its sources and grouping) is fixed when it is written; its name, period and threshold change
+# with a reason, and it is retired with a reason, never deleted. nonconformance.trends.
+
+TREND_PREFIX = "TRD-"
+
+
+def compared(text):
+    """Text as two areas, or two rule names, are compared: Unicode compatibility form (NFKC),
+    spaces collapsed and case folded, so "Cold  room" and "COLD ROOM", or "Straße" and "STRASSE",
+    are the same."""
+    return " ".join(unicodedata.normalize("NFKC", text or "").split()).casefold()
+
+
+class TrendGrouping(models.TextChoices):
+    AREA = "area", "By area"
+    SOURCE = "source", "By source"
+    AREA_SOURCE = "area_source", "By area and source"
+    ALL = "all", "All together"
+
+
+# Groupings that need an area: a record with no area is not counted by them.
+AREA_GROUPINGS = (TrendGrouping.AREA, TrendGrouping.AREA_SOURCE)
+SOURCE_GROUPINGS = (TrendGrouping.SOURCE, TrendGrouping.AREA_SOURCE)
+PERIOD_LIMITS = (1, 365)
+THRESHOLD_LIMITS = (2, 999)
+
+
+class TrendRule(models.Model):
+    name = models.CharField(max_length=120)
+    # Source values (Source); empty: every source.
+    sources = models.JSONField(default=list, blank=True)
+    grouping = models.CharField(max_length=20, choices=TrendGrouping.choices)
+    period_days = models.PositiveSmallIntegerField("period in days")
+    threshold = models.PositiveSmallIntegerField()
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+"
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+    # When the services last wrote, changed or retired it: a scheduled count that began before
+    # leaves it to the next run (nonconformance.trends.count_trends). Empty for a row written
+    # otherwise.
+    changed_at = models.DateTimeField(null=True, blank=True)
+    retired_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        null=True,
+        blank=True,
+        on_delete=models.PROTECT,
+        related_name="+",
+    )
+    retired_at = models.DateTimeField(null=True, blank=True)
+    retire_reason = models.TextField(blank=True, max_length=2000)
+    revision = models.PositiveIntegerField(default=1)
+
+    class Meta:
+        ordering = ["name", "pk"]
+        default_permissions = ()
+        verbose_name = "trend rule"
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(period_days__gte=PERIOD_LIMITS[0], period_days__lte=PERIOD_LIMITS[1]),
+                name="trend_rule_period",
+            ),
+            models.CheckConstraint(
+                condition=Q(threshold__gte=THRESHOLD_LIMITS[0], threshold__lte=THRESHOLD_LIMITS[1]),
+                name="trend_rule_threshold",
+            ),
+            models.CheckConstraint(
+                condition=Q(grouping__in=TrendGrouping.values), name="trend_rule_grouping"
+            ),
+            models.CheckConstraint(condition=Q(name__regex=NOT_BLANK), name="trend_rule_name"),
+            models.CheckConstraint(
+                condition=Q(retired_at__isnull=True, retired_by__isnull=True, retire_reason="")
+                | Q(
+                    retired_at__isnull=False,
+                    retired_by__isnull=False,
+                    retire_reason__regex=NOT_BLANK,
+                ),
+                name="trend_rule_retired_complete",
+            ),
+        ]
+
+    def __str__(self):
+        return self.name
+
+    @property
+    def is_retired(self):
+        return self.retired_at is not None
+
+    @property
+    def source_labels(self):
+        labels = dict(Source.choices)
+        return [labels.get(value, value) for value in self.sources]
+
+
+class TrendDecision(models.TextChoices):
+    CAPA_OPENED = "capa_opened", "CAPA opened"
+    CAPA_LINKED = "capa_linked", "Linked to a CAPA"
+    NO_CAPA = "no_capa", "No CAPA"
+
+
+class Trend(models.Model):
+    """A trend rule reached: the rule as it stood (its revision, name, sources, grouping, period,
+    threshold), the group (its source and area as first written; `group_key` compares them), the
+    first laboratory day counted, when it was reached and how many records it counted, and the CAPA
+    decision a supervisor records once: a CAPA opened for it, an open CAPA linked, or no CAPA with
+    the reason."""
+
+    number = models.CharField(
+        max_length=20,
+        blank=True,
+        editable=False,
+        help_text="TRD- and six digits from the record's sequence; means nothing else.",
+    )
+    rule = models.ForeignKey(TrendRule, on_delete=models.PROTECT, related_name="trends")
+    # The rule's revision when the trend was reached: a later change shows, even one undone.
+    rule_revision = models.PositiveIntegerField()
+    rule_name = models.CharField(max_length=120)
+    sources = models.JSONField(default=list, blank=True)
+    grouping = models.CharField(max_length=20, choices=TrendGrouping.choices)
+    period_days = models.PositiveSmallIntegerField()
+    threshold = models.PositiveSmallIntegerField()
+    group_key = models.TextField(blank=True)
+    group_source = models.CharField(max_length=30, choices=Source.choices, blank=True)
+    group_area = models.CharField(max_length=80, blank=True)
+    counted_from = models.DateField("first day counted")
+    reached_at = models.DateTimeField()
+    count = models.PositiveIntegerField()
+    raised_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+"
+    )
+    decision = models.CharField(max_length=20, choices=TrendDecision.choices, blank=True)
+    capa = models.ForeignKey(
+        Capa, null=True, blank=True, on_delete=models.PROTECT, related_name="trends"
+    )
+    decision_note = models.TextField(blank=True, max_length=2000)
+    decided_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        null=True,
+        blank=True,
+        on_delete=models.PROTECT,
+        related_name="+",
+    )
+    decided_at = models.DateTimeField(null=True, blank=True)
+    revision = models.PositiveIntegerField(default=1)
+
+    class Meta:
+        ordering = ["-reached_at", "-pk"]
+        default_permissions = ()
+        verbose_name = "trend reached"
+        verbose_name_plural = "trends reached"
+        indexes = [models.Index(fields=["decision", "reached_at"], name="trend_decision_idx")]
+        constraints = [
+            # One trend of a rule and group waits for its decision at a time.
+            models.UniqueConstraint(
+                fields=["rule", "group_key"],
+                condition=Q(decision=""),
+                name="trend_one_waiting",
+            ),
+            models.CheckConstraint(condition=Q(count__gte=1), name="trend_count"),
+            models.CheckConstraint(
+                condition=Q(decision="", capa__isnull=True, decision_note="")
+                & Q(decided_by__isnull=True, decided_at__isnull=True)
+                | Q(
+                    decision__in=(TrendDecision.CAPA_OPENED, TrendDecision.CAPA_LINKED),
+                    capa__isnull=False,
+                    decided_by__isnull=False,
+                    decided_at__isnull=False,
+                )
+                | Q(
+                    decision=TrendDecision.NO_CAPA,
+                    capa__isnull=True,
+                    decision_note__regex=NOT_BLANK,
+                    decided_by__isnull=False,
+                    decided_at__isnull=False,
+                ),
+                name="trend_decision_complete",
+            ),
+        ]
+
+    def __str__(self):
+        return self.number or f"Trend {self.pk}"
+
+    def save(self, *args, **kwargs):
+        # A new trend keeps the revision of its rule as read now, unless the caller gave it.
+        if self._state.adding and self.rule_revision is None:
+            self.rule_revision = self.rule.revision
+        super().save(*args, **kwargs)
+
+    @property
+    def is_waiting(self):
+        return not self.decision
+
+    @property
+    def rule_changed(self):
+        """Whether its rule changed or was retired after it was reached (the rule read with it)."""
+        return self.rule.revision != self.rule_revision
+
+    @property
+    def group_label(self):
+        """The group as people read it: "Accessioning", "Complaint", "Accessioning, Complaint",
+        or "All counted together"."""
+        parts = []
+        if self.grouping in AREA_GROUPINGS:
+            parts.append(self.group_area)
+        if self.grouping in SOURCE_GROUPINGS:
+            parts.append(self.get_group_source_display())
+        return ", ".join(parts) or "All counted together"
+
+    @property
+    def source_labels(self):
+        labels = dict(Source.choices)
+        return [labels.get(value, value) for value in self.sources]
+
+
+class TrendCount(models.Model):
+    """A nonconformance a trend counted. `rule` repeats the trend's, so the database keeps each
+    record counted by each rule once. Never changed or deleted."""
+
+    trend = models.ForeignKey(Trend, on_delete=models.PROTECT, related_name="counted")
+    rule = models.ForeignKey(TrendRule, on_delete=models.PROTECT, related_name="+")
+    nonconformance = models.ForeignKey(
+        Nonconformance, on_delete=models.PROTECT, related_name="trend_counts"
+    )
+
+    class Meta:
+        ordering = ["pk"]
+        default_permissions = ()
+        verbose_name = "record counted in a trend"
+        constraints = [
+            models.UniqueConstraint(
+                fields=["rule", "nonconformance"], name="trend_counted_once_per_rule"
+            ),
+        ]
+
+    def __str__(self):
+        return f"{self.nonconformance_id} in trend {self.trend_id}"

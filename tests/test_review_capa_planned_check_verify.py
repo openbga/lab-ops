@@ -638,6 +638,8 @@ def test_reversal_waits_for_an_old_style_check_only_the_trigger_keeps(ctx):
     old.effectiveness_checked_at = timezone.now()
     old.save()
     assert list(ctx.capa.checks.values_list("number", "planned")) == [(1, "")]
+    # Later migrations (trends, 0009) are reversed first, so only 0008's reversal is raced below.
+    MigrationExecutor(connection).migrate([("nonconformance", "0008_capa_planned_check")])
     ready = Queue()
 
     def reverse_migration():

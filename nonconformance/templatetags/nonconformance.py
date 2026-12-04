@@ -118,3 +118,22 @@ def signed_moment(value):
     except ValueError:
         return None
     return parsed if parsed.tzinfo is not None else None
+
+
+TREND_DECISION_TONES = {
+    "": "warning",
+    "capa_opened": "success",
+    "capa_linked": "success",
+    "no_capa": "neutral",
+}
+
+
+@register.filter
+def trend_decision_tone(decision):
+    return TREND_DECISION_TONES.get(decision or "", "neutral")
+
+
+@register.filter
+def trend_decision_label(trend):
+    """A trend's decision as the lists show it: "Waiting for a decision" until one is recorded."""
+    return trend.get_decision_display() if trend.decision else "Waiting for a decision"

@@ -688,7 +688,19 @@ def capa_surfaces():
     def url(name, *args):
         return reverse(f"nonconformance:{name}", args=list(args))
 
+    # The seed's trend rules: one waiting trend and a rule in use.
+    from nonconformance.models import Trend, TrendRule
+
+    waiting_trend = Trend.objects.filter(decision="").order_by("pk").first()
+    rule = TrendRule.objects.filter(retired_at__isnull=True).order_by("pk").first()
+    assert waiting_trend is not None and rule is not None
+
     return {
+        "nonconformance:trend-rule-create": url("trend-rule-create"),
+        "nonconformance:trend-rule-edit": url("trend-rule-edit", rule.pk),
+        "nonconformance:trend-rule-retire": url("trend-rule-retire", rule.pk),
+        "nonconformance:trend-capa": url("trend-capa", waiting_trend.pk),
+        "nonconformance:trend-decision": url("trend-decision", waiting_trend.pk),
         "nonconformance:capa-create": url("capa-create"),
         "nonconformance:capa-from-nc": url("capa-from-nc", unowned.pk),
         "nonconformance:capa-decision": url("capa-decision", unowned.pk),

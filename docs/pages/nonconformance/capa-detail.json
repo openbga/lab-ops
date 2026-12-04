@@ -4,7 +4,7 @@
     "nonconformance:capa-detail"
   ],
   "title": "CAPA",
-  "purpose": "Read one corrective and preventive action record (CAPA) with its investigation, linked nonconformances, plan of actions with their evidence, requests for more time, approved revisions, planned and recorded effectiveness checks, closing and history, and work it through to closing.",
+  "purpose": "Read one corrective and preventive action record (CAPA) with its investigation, linked nonconformances and trends, plan of actions with their evidence, requests for more time, approved revisions, planned and recorded effectiveness checks, closing and history, and work it through to closing.",
   "summary": "One CAPA: the problem, the investigation, the nonconformances it answers, its plan of actions with each approved revision, the effectiveness check and closing. The owner or a supervisor works it here.",
   "tasks": [
     {
@@ -108,7 +108,7 @@
         },
         {
           "label": "On this page",
-          "description": "Links to the sections: Details, Investigation, Nonconformances with their count, Plan with the count of its actions not removed, Evidence with the count of files and linked records, More time with the count of requests, Approved revisions with their count, Effectiveness check with the count of checks recorded, Closing and History."
+          "description": "Links to the sections: Details, Investigation, Nonconformances with their count, Trends with their count when the CAPA answers a trend, Plan with the count of its actions not removed, Evidence with the count of files and linked records, More time with the count of requests, Approved revisions with their count, Effectiveness check with the count of checks recorded, Closing and History."
         }
       ]
     },
@@ -117,7 +117,7 @@
       "items": [
         {
           "label": "Opened for",
-          "description": "Nonconformance, Complaint, Trend, Preventive: a problem that has not happened, or Other: why the CAPA was opened. It links nothing; the nonconformances it answers are listed under Nonconformances."
+          "description": "Nonconformance, Complaint, Trend, Preventive: a problem that has not happened, or Other: why the CAPA was opened. It links nothing; the nonconformances it answers are listed under Nonconformances. A CAPA opened from a trend's page is opened for Trend and lists that trend under Trends."
         },
         {
           "label": "Opened",
@@ -191,6 +191,26 @@
         {
           "label": "Remove",
           "description": "The owner or a supervisor, open CAPA only. Opens the form to remove the link with a reason (see Remove linked nonconformance). For an open nonconformance, saving also needs its own owner or a supervisor."
+        }
+      ]
+    },
+    {
+      "title": "Trends",
+      "paragraphs": [
+        "Shown only when the CAPA answers a trend: the trends a supervisor opened this CAPA for or linked it to, from the trend's page, oldest reached first, with their count in the heading. A trend is linked once, as its CAPA decision, and the link is never removed. Linking a trend does not link the nonconformances it counted; they are listed on the trend's page."
+      ],
+      "items": [
+        {
+          "label": "Trend",
+          "description": "The trend's number (TRD- and six digits), which opens it, and the name of the rule that reached it, as it stood then."
+        },
+        {
+          "label": "Counted",
+          "description": "How many nonconformances the trend counted and its group, for example 4 in Accessioning, or 4 counted together for a rule that counts every record in one group."
+        },
+        {
+          "label": "Decided",
+          "description": "CAPA opened, when this CAPA was opened for the trend, or Linked to a CAPA, with the date and who recorded the decision."
         }
       ]
     },
@@ -433,12 +453,12 @@
     {
       "title": "History",
       "paragraphs": [
-        "Every change to the CAPA and its actions, oldest first, each with who made it and when. A reason shows when one was given. Changes to the status, an action's status, what it was opened for, an action's kind, the effectiveness result, the risk, the method, a due date, the day the check can be done from (Check from), the CAPA's owner (Owner) or an action's person (Person) show the value before and after. Text typed into the CAPA is not repeated here. Linked nonconformance entries add the nonconformance's number, Plan approved and signed adds the revision's number, Effectiveness check recorded adds the check's number and result (Check 2: Not effective), Closed adds the signed closing's number (Signed closing 1), action entries, evidence entries included, add the action's kind and due date (never a file's name, a description or a record's label or identifier), and entries about more time add the due date when it was asked and the date asked for (Due 2026-12-08, asked for 2026-12-22) and, once it is decided or lapses, its state before and after, labelled More time; a granted request also shows the due date before and after."
+        "Every change to the CAPA and its actions, oldest first, each with who made it and when. A reason shows when one was given. Changes to the status, an action's status, what it was opened for, an action's kind, the effectiveness result, the risk, the method, a due date, the day the check can be done from (Check from), the CAPA's owner (Owner) or an action's person (Person) show the value before and after. Text typed into the CAPA is not repeated here. Linked nonconformance entries add the nonconformance's number, Trend linked adds the trend's number, Plan approved and signed adds the revision's number, Effectiveness check recorded adds the check's number and result (Check 2: Not effective), Closed adds the signed closing's number (Signed closing 1), action entries, evidence entries included, add the action's kind and due date (never a file's name, a description or a record's label or identifier), and entries about more time add the due date when it was asked and the date asked for (Due 2026-12-08, asked for 2026-12-22) and, once it is decided or lapses, its state before and after, labelled More time; a granted request also shows the due date before and after."
       ],
       "items": [
         {
           "label": "Event titles",
-          "description": "Opened, Details edited, Owner changed, Investigation recorded, Status changed, Plan sent for approval, Plan returned for changes, Plan approved and signed, Effectiveness check planned, Effectiveness check recorded, Closed, Reopened, Nonconformance linked, Linked nonconformance removed, Action added to the plan, Action changed, Action removed from the plan, Action opened by the approval, Action marked done, Action verified, Action not verified: returned to its person, More time asked for, More time granted, More time refused, Request for more time lapsed, Evidence file added, Evidence file withdrawn, Record linked as evidence and Evidence record removed."
+          "description": "Opened, Details edited, Owner changed, Investigation recorded, Status changed, Plan sent for approval, Plan returned for changes, Plan approved and signed, Effectiveness check planned, Effectiveness check recorded, Closed, Reopened, Nonconformance linked, Linked nonconformance removed, Trend linked, Action added to the plan, Action changed, Action removed from the plan, Action opened by the approval, Action marked done, Action verified, Action not verified: returned to its person, More time asked for, More time granted, More time refused, Request for more time lapsed, Evidence file added, Evidence file withdrawn, Record linked as evidence and Evidence record removed."
         }
       ]
     },
@@ -494,6 +514,7 @@
     "nonconformance/views.py",
     "nonconformance/templatetags/nonconformance.py",
     "nonconformance/templates/nonconformance/capa_detail.html",
+    "nonconformance/trends.py",
     "nonconformance/migrations/0004_capa.py",
     "nonconformance/migrations/0005_capa_verification.py",
     "nonconformance/tests/test_capa_pages.py",
