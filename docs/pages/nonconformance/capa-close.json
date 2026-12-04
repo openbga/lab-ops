@@ -72,7 +72,7 @@
         },
         {
           "label": "Recurrence watch",
-          "description": "The watch this closing starts, signed with it: For 180 days after the day it closes, a new nonconformance with one of these areas and sources is marked as a possible recurrence, then each area and source, from the linked nonconformances that have an area, each pair once. Or None: the laboratory has set no recurrence watch, or None: no linked nonconformance has an area to watch for. Link the records the CAPA answers before closing if the watch should cover them; for a CAPA opened for a trend, the records the trend counted are not covered unless they are linked."
+          "description": "The watch this closing starts, signed with it: For 180 days after the day it closes, a new nonconformance with one of these areas and sources is marked as a possible recurrence, then each area and source, from the linked nonconformances that have an area, each pair once. Or None: the laboratory has set no recurrence watch. Or, when a period is set but no linked nonconformance has an area: None: the laboratory's period was 180 days, but no linked nonconformance has an area to watch for (the period is signed all the same). Link the records the CAPA answers before closing if the watch should cover them; for a CAPA opened for a trend, the records the trend counted are not covered unless they are linked."
         }
       ]
     },

@@ -219,6 +219,7 @@ def start_watch(*, capa, closing, started_at, actor):
         ends_on=last,
         # The moment the last day ends, fixed now in the laboratory's zone.
         ends_at=timezone.make_aware(datetime.combine(last + timedelta(days=1), time.min), zone),
+        zone=str(zone),
         pairs=pairs,
     )
     record_event(

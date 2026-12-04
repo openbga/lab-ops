@@ -18,6 +18,7 @@ from django.urls import reverse
 from core.lists import list_response
 
 from . import recurrence
+from .models import PLAN_EDITABLE_STATUSES
 from .recurrence_forms import (
     SHOW_DECIDED,
     SHOW_MINE,
@@ -118,15 +119,19 @@ def recurrence_list(request):
 
 
 def _next_steps(capa, nc):
-    """What the decision form says follows a recurrence, for the CAPA as this reading shows it."""
+    """What the decision form says can follow a recurrence, for both records as this reading
+    shows them: only what their states allow (capa_services.plan_refusal, can_open_from)."""
     if capa.is_closed:
         then = f"a supervisor can reopen {capa.number} to change its plan"
-    else:
+    elif capa.status in PLAN_EDITABLE_STATUSES:
         then = f"{capa.number} is open again: its owner or a supervisor can change its plan"
-    return (
-        f"The decision is recorded once, on both records. If it is a recurrence, {then}, or a "
-        f"CAPA can be started from {nc.number}."
-    )
+    else:
+        then = (
+            f"{capa.number} is open again, in {capa.get_status_display()}: its plan changes once "
+            "it is back in Implementing"
+        )
+    start = "" if nc.is_closed else f", or a CAPA can be started from {nc.number}"
+    return f"The decision is recorded once, on both records. If it is a recurrence, {then}{start}."
 
 
 @login_required

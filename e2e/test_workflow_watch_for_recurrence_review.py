@@ -15,6 +15,8 @@ from accounts.models import User
 from jobs.models import Notice, NoticeStatus
 from nonconformance import recurrence
 from nonconformance.tests.test_capa_services import check, reopen, status
+from nonconformance.tests.test_recurrence import correct
+from nonconformance.tests.test_recurrence import reopen as reopen_watched
 
 pytestmark = pytest.mark.django_db(transaction=True)
 
@@ -121,3 +123,26 @@ def test_close_again_and_review_the_failed_notice_on_both_layouts(page, demo, vi
     sideways(page, "scheduled jobs with recurrence notice", problems)
     assert not problems, problems
     assert not page.console_errors
+
+
+# Adopted in round 2 (the reviewer's e2e/test_review_recurrence_round2.py, appended here so the
+# file keeps its place in the sorted list CI splits by): a corrected record's original mark after
+# its CAPA has reopened.
+def test_decider_sees_original_classification_and_current_capa_status(page, demo, view):
+    mark = the_mark()
+    world = SimpleNamespace(capa=mark.watch.capa, lead=User.objects.get(username="demo_admin"))
+    new_area = "Synthetic corrected shipping area"
+    correct(world, mark.nonconformance, area=new_area)
+    reopen_watched(world)
+    sign_in(page, "demo_admin", demo.password)
+    page.goto(reverse("nonconformance:recurrence-decision", args=[mark.pk]))
+    form = form_of(page, "Record decision")
+    expect(form).to_contain_text("when its area was")
+    expect(form).to_contain_text(mark.area)
+    expect(form).to_contain_text(mark.get_source_display())
+    expect(form).not_to_contain_text(new_area)
+    expect(form).to_contain_text(f"{world.capa.number} is open again")
+    expect(page.locator("html")).to_have_attribute("data-bs-theme", view.theme)
+    problems = []
+    sideways(page, "decision after correction and reopening", problems)
+    assert not problems and not page.console_errors

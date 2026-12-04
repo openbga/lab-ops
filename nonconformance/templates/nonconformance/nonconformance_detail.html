@@ -265,7 +265,7 @@ with the reason beside it. The server checks every change again.
 
   {% if marks %}
   {% panel title="Possible recurrence" heading_id="recurrence-heading" count=marks|length table=True flush=True class="mb-3" %}
-    {% panel_section %}<p class="vr-form-note mb-0">It was raised during the recurrence watch of a closed CAPA, with the same area and source as a nonconformance that CAPA answered. The CAPA's owner or a supervisor records whether it is a recurrence.</p>{% endpanel_section %}
+    {% panel_section %}<p class="vr-form-note mb-0">It was raised during the recurrence watch of a closed CAPA, and marked when its area and source were those of a nonconformance that CAPA answered: when it was raised, or when they were corrected later. Each row shows them as they were then. The CAPA's owner or a supervisor records whether it is a recurrence.</p>{% endpanel_section %}
     <div class="vr-table-wrap">
       <table class="table vr-table" aria-labelledby="recurrence-heading">
         <thead><tr>

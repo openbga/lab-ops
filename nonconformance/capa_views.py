@@ -540,9 +540,9 @@ def _detail_page(request, pk):
     may_decide = recurrence.can_decide(user, capa)
     for mark in marks:
         mark.can_decide = mark.is_waiting and may_decide
-    zone = recurrence.laboratory_zone()
     for watch in watches:
-        watch.last_day = watch.ended_on(zone)
+        # Its days as counted at closing, in the zone it was counted in.
+        watch.last_day = watch.ended_on()
         watch.in_force = recurrence.in_force(watch, timezone.now())
     closed = capa.is_closed
     work = not closed and capa_services.can_work(user, capa)
@@ -2015,8 +2015,16 @@ def capa_settings(request):
     keeper = is_supervisor(user)
     if request.method == "POST" and not keeper:
         raise PermissionDenied(capa_services.SETTINGS_KEEPER)
+    posted = request.POST or None
+    if posted is not None and "recurrence_watch_days" not in posted:
+        # A form drawn without the field (the release before, during an upgrade) keeps the period
+        # it did not show: the period read now, saved only at the revision that form showed (a save
+        # since is refused as stale), and drawn again with the form if it is refused.
+        posted = posted.copy()
+        days = lists.recurrence_watch_days
+        posted["recurrence_watch_days"] = "" if days is None else str(days)
     form = SettingsForm(
-        request.POST or None,
+        posted,
         initial={
             "expected_revision": lists.revision,
             "risk_levels": "\n".join(lists.risk_levels),
@@ -2025,13 +2033,8 @@ def capa_settings(request):
         },
     )
     if request.method == "POST" and form.is_valid():
-        data = dict(form.cleaned_data)
-        if "recurrence_watch_days" not in request.POST:
-            # A form drawn without the field (the release before, during an upgrade) keeps the
-            # period as it stands; an empty field sent by this form clears it.
-            del data["recurrence_watch_days"]
         try:
-            capa_services.save_settings(actor=user, **data)
+            capa_services.save_settings(actor=user, **form.cleaned_data)
         except ValidationError as exc:
             _errors(form, exc)
         except PermissionDenied as exc:

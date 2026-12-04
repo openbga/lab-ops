@@ -10,6 +10,7 @@ nonconformance.selectors. docs/product.md "Nonconformance and corrective action"
 
 import unicodedata
 from datetime import timedelta
+from zoneinfo import ZoneInfo
 
 from django.conf import settings
 from django.db import models
@@ -1586,6 +1587,9 @@ class RecurrenceWatch(models.Model):
     started_at = models.DateTimeField()
     ends_on = models.DateField("last day watched")
     ends_at = models.DateTimeField()
+    # The laboratory's time zone at closing (settings.TIME_ZONE), whose days `ends_on` counts and
+    # the pages show the watch's days in.
+    zone = models.CharField(max_length=64)
     # [{"area": as written on the record, "key": compared(area), "source": Source value}], in the
     # order the closing signed them.
     pairs = models.JSONField(default=list)
@@ -1611,19 +1615,36 @@ class RecurrenceWatch(models.Model):
             models.CheckConstraint(
                 condition=Q(ends_at__gt=F("started_at")), name="recurrence_watch_ends_after"
             ),
+            # An early end falls while it was running: from its start to before its natural end.
+            models.CheckConstraint(
+                condition=Q(ended_at__isnull=True)
+                | Q(ended_at__gte=F("started_at"), ended_at__lt=F("ends_at")),
+                name="recurrence_watch_ended_while_running",
+            ),
         ]
 
     def __str__(self):
         return f"Recurrence watch {self.pk}"
 
-    def ended_on(self, zone):
-        """The last laboratory day watched: `ends_on`, or, when reopened before, the day of the last
-        moment it covered (it covers moments before `ended_at`, so a reopening at midnight ends it
-        on the day before)."""
+    @property
+    def laboratory_zone(self):
+        """The zone its days are counted in: the laboratory's at closing."""
+        return ZoneInfo(self.zone)
+
+    @property
+    def started_on(self):
+        """The laboratory day it began (the closing's), in the zone it was counted in."""
+        return timezone.localdate(self.started_at, self.laboratory_zone)
+
+    def ended_on(self, zone=None):
+        """The last laboratory day watched, in the zone it was counted in (`zone` only for a watch
+        not saved yet): `ends_on`, or, when reopened before, the day of the last moment it covered
+        (it covers moments before `ended_at`, so a reopening at midnight ends it on the day
+        before)."""
         if self.ended_at is None:
             return self.ends_on
-        last = self.ended_at - timedelta(microseconds=1)
-        return min(self.ends_on, timezone.localdate(last, zone))
+        last = max(self.ended_at - timedelta(microseconds=1), self.started_at)
+        return min(self.ends_on, timezone.localdate(last, zone or self.laboratory_zone))
 
 
 class RecurrenceDecision(models.TextChoices):

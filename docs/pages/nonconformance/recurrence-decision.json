@@ -18,8 +18,8 @@
     {
       "title": "Act on a recurrence",
       "steps": [
-        "While the CAPA is closed, a supervisor reopens it with [[Reopen CAPA]]; once it is open, its owner or a supervisor changes its plan.",
-        "Or the new record's owner or a supervisor selects [[Start a CAPA]] on it."
+        "While the CAPA is closed, a supervisor reopens it with [[Reopen CAPA]]; once it is in Implementing, its owner or a supervisor changes its plan.",
+        "Or, while the new record is open, its owner or a supervisor selects [[Start a CAPA]] on it."
       ]
     }
   ],
@@ -41,7 +41,7 @@
       "title": "Fields and actions",
       "paragraphs": [
         "The form names the mark, for example: NC-000031 Collection time missing on reception labels, raised 2026-10-25, marked 2026-10-25 when its area was Specimen reception and its source Found internally: raised during the recurrence watch that began when CAPA-000004 Collection times on specimen labels closed on 2026-06-17, which watches for nonconformances with that area and source. The area and source are the record's when it was marked, which may be after a correction; its own page shows them as they stand now.",
-        "It adds: The decision is recorded once, on both records. If it is a recurrence, a supervisor can reopen the CAPA to change its plan, or a CAPA can be started from the nonconformance. When the CAPA has been reopened since, it says instead that the CAPA is open again and its owner or a supervisor can change its plan."
+        "It adds: The decision is recorded once, on both records. If it is a recurrence, a supervisor can reopen the CAPA to change its plan, or a CAPA can be started from the nonconformance. When the CAPA has been reopened since, it says instead that the CAPA is open again and its owner or a supervisor can change its plan, or, in Plan approval or Effectiveness check, that its plan changes once it is back in Implementing. When the nonconformance is closed, the part about starting a CAPA from it is left out."
       ],
       "items": [
         {

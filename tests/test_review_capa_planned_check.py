@@ -1265,9 +1265,10 @@ def test_seed_twice_and_reset_restore_the_two_plans_and_clear_recorded_checks(
 
     call_command("seed_demo", stdout=StringIO())
     original = plans()
-    assert [row[0] for row in original] == ["CAPA-000001", "CAPA-000002"]
+    # The third: the recurrence story's closed CAPA (nonconformance.seed.seed_recurrence).
+    assert [row[0] for row in original] == ["CAPA-000001", "CAPA-000002", "CAPA-000003"]
     assert all(row[1] and row[2] for row in original)
-    assert [row[3] for row in original] == [1, 0]
+    assert [row[3] for row in original] == [1, 0, 1]
     assert signed_plan() == {"what": original[0][1], "from": original[0][2].isoformat()}
     event_count = AuditEvent.objects.count()
     call_command("seed_demo", stdout=StringIO())
@@ -1285,7 +1286,14 @@ def test_seed_twice_and_reset_restore_the_two_plans_and_clear_recorded_checks(
         checked_at=timezone.now(),
     )
     call_command("reset_demo", interactive=False, stdout=StringIO())
-    assert not CapaCheck.objects.exists()
+    # The check recorded after seeding is gone; the seed's own (the closed story CAPA's) is back.
+    assert not CapaCheck.objects.filter(capa__number="CAPA-000001").exists()
+    assert list(CapaCheck.objects.values_list("capa__number", "note")) == [
+        (
+            "CAPA-000003",
+            "Compared 412 reception labels with their requests: no collection time differed.",
+        )
+    ]
     assert plans() == original
     assert signed_plan() == {"what": original[0][1], "from": original[0][2].isoformat()}
 

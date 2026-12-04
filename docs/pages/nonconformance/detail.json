@@ -390,7 +390,7 @@
     {
       "title": "Possible recurrence",
       "paragraphs": [
-        "Shown only when a closed CAPA's recurrence watch marked this record, after the CAPA panel, with the count in the heading. It says: It was raised during the recurrence watch of a closed CAPA, with the same area and source as a nonconformance that CAPA answered. The CAPA's owner or a supervisor records whether it is a recurrence. Every staff role reads it.",
+        "Shown only when a closed CAPA's recurrence watch marked this record, after the CAPA panel, with the count in the heading. It says: It was raised during the recurrence watch of a closed CAPA, and marked when its area and source were those of a nonconformance that CAPA answered: when it was raised, or when they were corrected later. Each row shows them as they were then. The CAPA's owner or a supervisor records whether it is a recurrence. Every staff role reads it.",
         "A record is marked when it is raised while a CAPA's watch is in force with an area and source the watch looks for, or when Edit details later corrects its area or source to one a watch in force when it was raised looks for. A record linked to that CAPA is not marked, and each watch marks it once. Marking changes nothing else on the record: its status, owner and revision stay as they are, so a form open on it is not refused because of it."
       ],
       "items": [

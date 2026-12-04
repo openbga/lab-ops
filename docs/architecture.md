@@ -1611,7 +1611,8 @@ the laboratory's period, empty (no watch) or 1 to 730 (`models.WATCH_LIMITS`,
 `RecurrenceWatch` for the `CapaClosing` (one per closing) when the period is set and a linked
 nonconformance has an area: the period, `started_at` (the sign-off's `signed_at`), `ends_on`
 (the closing's laboratory day plus the period, in `TIME_ZONE` whatever zone a caller activated),
-`ends_at` (the start of the day after `ends_on` in that zone, fixed at closing) and `pairs`, the (area as written, `compared` key, source) of the nonconformances linked then,
+`ends_at` (the start of the day after `ends_on` in that zone, fixed at closing), `zone` (that zone,
+in which the pages show the watch's days) and `pairs`, the (area as written, `compared` key, source) of the nonconformances linked then,
 earliest link first, each pair once. `capa_services.reopen` calls `end_watch` before the CAPA leaves Closed,
 which records `ended_at` and `ended_by` on the watch still in force; the trigger
 `nonconformance_capa_reopen_ends_watch` ends a watch still running, with `ended_by` empty, when a
@@ -1633,7 +1634,18 @@ decision (`recurrence` or `not_recurrence`) with a non-blank note (`recurrence_d
 who and when, and records `nonconformance.recurrence_decided` and `capa.recurrence_decided` with the
 note as the reason. Every staff role reads the watches and marks; the pages answer Not found while
 the module is off. A watch's start and end are `capa.recurrence_watch_started` and
-`capa.recurrence_watch_ended` events.
+`capa.recurrence_watch_ended` events; an end the trigger records (a reopening by a release before
+0010) names nobody and writes no event, the reopening's own `capa.reopened` event being its
+record.
+
+Limits of this design, each pinned by a strict xfail in the adopted review tests: the release before
+0010, still serving while an upgrade replaces it, takes no watches' lock, so a reopening or a change
+of owner it makes at the same moment as a raise or correction on this release is not ordered
+against it (a record raised as that reopening commits can be marked; a mark recorded as that owner
+change commits can be addressed to the former owner, whose notice is then dropped at sending); and
+the times come from the server processes' clocks, assumed not to move backwards. The window is the
+moment both releases serve: an upgrade with a single instance, or one that stops the old release
+before the new one serves, has none.
 
 The watches' lock (`recurrence.WATCH_LOCK`, a transaction-level advisory lock) orders a closing
 against a record raised at the same moment. Closing and reopening a CAPA, changing its owner and
@@ -1641,8 +1653,12 @@ saving the CAPA lists hold it exclusively, raising or correcting a nonconformanc
 after the module's switch and before any row it locks. So a record is raised wholly before a
 closing's watch begins (and is not marked) or after it commits (and is marked), and wholly before or
 after a reopening ends a watch; a closing signs the period as saved; and the CAPA's owner a mark's
-notice goes to stands until the mark commits. The CAPA lists page sends the period only from a form
-that has the field: a form drawn by the release before keeps it.
+notice goes to stands until the mark commits. A CAPA lists form without the period field (drawn by the
+release before) is given the period read when it is posted, saved only at the revision that form
+showed, so it keeps the period, also when it is drawn again after a refusal. An early end falls
+from the watch's start to before its natural end (`recurrence_watch_ended_while_running`).
+Reversing 0010 takes the watches' lock and then the CAPA table before the others, as the changes
+that write watches do.
 
 A mark records an outbox notice under the topic `nonconformance.recurrence` (event
 `possible_recurrence`, the CAPA's number as its reference) to the CAPA's owner when an active staff

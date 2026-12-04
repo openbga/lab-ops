@@ -510,7 +510,8 @@ def test_the_form_on_a_reopened_capa_says_it_is_open_again(client, w):
 
 def test_ended_on_follows_the_last_moment_covered():
     day = date(2031, 7, 10)
-    base = {"ends_on": day + timedelta(days=30)}
+    # Adopted in round 2: ended_on never goes before the watch's start, so the watch has one.
+    base = {"ends_on": day + timedelta(days=30), "started_at": local(day - timedelta(days=5), 9)}
     midnight = local(day, 0, 0, 0)
     assert RecurrenceWatch(ended_at=midnight, **base).ended_on(ZONE) == day - timedelta(days=1)
     just_after = midnight + timedelta(microseconds=1)

@@ -28,10 +28,10 @@ BEGIN
     RETURN NEW;
   END IF;
   IF (NEW.id, NEW.capa_id, NEW.closing_id, NEW.period_days, NEW.started_at, NEW.ends_on,
-      NEW.ends_at, NEW.pairs)
+      NEW.ends_at, NEW.zone, NEW.pairs)
      IS DISTINCT FROM
      (OLD.id, OLD.capa_id, OLD.closing_id, OLD.period_days, OLD.started_at, OLD.ends_on,
-      OLD.ends_at, OLD.pairs) THEN
+      OLD.ends_at, OLD.zone, OLD.pairs) THEN
     RAISE EXCEPTION 'What a recurrence watch watches cannot be changed';
   END IF;
   IF OLD.ended_at IS NOT NULL
@@ -77,8 +77,9 @@ CREATE TRIGGER nonconformance_possible_recurrence_history
 CREATE OR REPLACE FUNCTION nonconformance_capa_reopen_ends_watch() RETURNS trigger AS $$
 BEGIN
   IF OLD.status = 'closed' AND NEW.status <> 'closed' THEN
+    -- Never before the watch began, should this server's clock be behind the one that closed it.
     UPDATE nonconformance_recurrencewatch
-       SET ended_at = clock_timestamp()
+       SET ended_at = GREATEST(clock_timestamp(), started_at)
      WHERE capa_id = NEW.id AND ended_at IS NULL AND ends_at > clock_timestamp();
   END IF;
   RETURN NULL;
@@ -89,10 +90,12 @@ CREATE TRIGGER nonconformance_capa_reopen_ends_watch
   FOR EACH ROW EXECUTE FUNCTION nonconformance_capa_reopen_ends_watch();
 """
 
-# The tables are locked before the check, so a closing or a settings save meanwhile is waited for
-# and seen.
+# The watches' lock (recurrence.WATCH_LOCK) first, as every change that writes watches takes it, then
+# the tables, the CAPAs' first, as a change locks a CAPA before what its closing or reopening writes:
+# a closing, reopening or settings save meanwhile is waited for and seen, and never waits for this.
 REVERSE = """
-LOCK TABLE nonconformance_capasettings, nonconformance_recurrencewatch,
+SELECT pg_advisory_xact_lock(5503788312949843299);
+LOCK TABLE nonconformance_capa, nonconformance_capasettings, nonconformance_recurrencewatch,
   nonconformance_possiblerecurrence IN ACCESS EXCLUSIVE MODE;
 DO $$
 BEGIN
@@ -183,6 +186,7 @@ class Migration(migrations.Migration):
                 ("started_at", models.DateTimeField()),
                 ("ends_on", models.DateField(verbose_name="last day watched")),
                 ("ends_at", models.DateTimeField()),
+                ("zone", models.CharField(max_length=64)),
                 ("pairs", models.JSONField(default=list)),
                 ("ended_at", models.DateTimeField(blank=True, null=True)),
             ],
@@ -301,6 +305,20 @@ class Migration(migrations.Migration):
             constraint=models.CheckConstraint(
                 condition=models.Q(("ends_at__gt", models.F("started_at"))),
                 name="recurrence_watch_ends_after",
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="recurrencewatch",
+            constraint=models.CheckConstraint(
+                condition=models.Q(
+                    ("ended_at__isnull", True),
+                    models.Q(
+                        ("ended_at__gte", models.F("started_at")),
+                        ("ended_at__lt", models.F("ends_at")),
+                    ),
+                    _connector="OR",
+                ),
+                name="recurrence_watch_ended_while_running",
             ),
         ),
         migrations.AddIndex(
