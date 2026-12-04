@@ -355,7 +355,7 @@ When a group's nonconformances not yet counted by the rule reach the threshold w
 the rule reaches a trend, such as TRD-000012, and the other supervisors get an email notice with its
 number only. **Trends** opens on the trends waiting for a decision. The supervisor opens one, reads
 **What was reached** and the **Nonconformances counted**, and decides whether a CAPA is needed:
-**Open a CAPA**, with the title and problem statement offered from the trend, then **Link a
+**Start a CAPA**, with the title and problem statement offered from the trend, then **Link a
 nonconformance** on the new CAPA for each record it answers; or **Link a CAPA or record no CAPA**,
 choosing **Link an open CAPA** with its **CAPA number**, or **No CAPA is needed** with **Why no CAPA
 is needed**. The decision is recorded once. Until it is, that rule and group reach no other trend;

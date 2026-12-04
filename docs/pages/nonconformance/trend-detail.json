@@ -11,7 +11,7 @@
       "title": "Decide whether the trend needs a CAPA (supervisors)",
       "steps": [
         "Read What was reached and open the nonconformances counted.",
-        "To start a new CAPA, select [[Open a CAPA]].",
+        "To start a new CAPA, select [[Start a CAPA]].",
         "To link a CAPA already open, or to say why none is needed, select [[Link a CAPA or record no CAPA]]."
       ]
     },
@@ -43,8 +43,8 @@
           "description": "The number (TRD- and six digits) and the rule's name as it stood when the trend was reached, then the decision (Waiting for a decision, CAPA opened, Linked to a CAPA or No CAPA), the group, and how many records were counted in how many days."
         },
         {
-          "label": "Open a CAPA",
-          "description": "Supervisors, while the trend waits. Opens the form to open a CAPA for the trend (see Open a CAPA for a trend)."
+          "label": "Start a CAPA",
+          "description": "Supervisors, while the trend waits. Opens the form to open a CAPA for the trend (see Start a CAPA for a trend)."
         },
         {
           "label": "Link a CAPA or record no CAPA",

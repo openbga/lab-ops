@@ -18,7 +18,7 @@ is_supervisor. The decision is recorded once; every staff role reads the page.
 {% endpage_meta %}{% endblock %}
 {% block page_actions %}
 {% if can_decide %}<a class="btn btn-outline-secondary" href="{% url 'nonconformance:trend-decision' trend.pk %}">Link a CAPA or record no CAPA</a>
-<a class="btn btn-primary" href="{% url 'nonconformance:trend-capa' trend.pk %}">Open a CAPA</a>{% endif %}
+<a class="btn btn-primary" href="{% url 'nonconformance:trend-capa' trend.pk %}">Start a CAPA</a>{% endif %}
 {% endblock %}
 {% block content %}
 {% if trend.is_waiting %}{% notice tone="warning" label="Waiting for a decision" %}{% if can_decide %}Decide whether this trend needs a CAPA: open one, link an open CAPA that answers it, or record why none is needed.{% else %}A supervisor decides whether this trend needs a CAPA.{% endif %}{% endnotice %}{% endif %}

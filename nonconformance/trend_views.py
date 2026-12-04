@@ -217,7 +217,7 @@ def _decision_form(request, trend, form, *, title, submit_label, apply, success,
 @login_required
 @_drawn_in_reading
 def trend_capa(request, pk):
-    """Open a CAPA for a trend waiting for its decision (a supervisor)."""
+    """Start a CAPA for a trend waiting for its decision (a supervisor)."""
     user = request.user
     trend = _trend_or_404(user, pk)
     records = list(trends.counted_records(trend))
@@ -239,8 +239,8 @@ def trend_capa(request, pk):
         request,
         trend,
         form,
-        title="Open a CAPA",
-        submit_label="Open CAPA",
+        title="Start a CAPA",
+        submit_label="Start a CAPA",
         apply=apply,
         success="CAPA opened for this trend.",
         keep=_key(trend.pk, "capa"),
@@ -284,7 +284,7 @@ def trend_decision(request, pk):
         keep=_key(trend.pk, "decision"),
         notes=(
             "Link the open CAPA that answers this trend, or say why no CAPA is needed. To open a "
-            "new CAPA, use Open a CAPA instead. The decision is recorded once.",
+            "new CAPA, use Start a CAPA instead. The decision is recorded once.",
         ),
     )
 

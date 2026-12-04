@@ -23,7 +23,7 @@
     {
       "title": "Open a new CAPA instead",
       "steps": [
-        "Select [[Cancel]], then [[Open a CAPA]] on the trend."
+        "Select [[Cancel]], then [[Start a CAPA]] on the trend."
       ]
     }
   ],
@@ -43,7 +43,7 @@
     {
       "title": "Fields and actions",
       "paragraphs": [
-        "The form names the trend, for example Trend TRD-000002 Four or more nonconformances in two weeks: 4 counted together, and says: Link the open CAPA that answers this trend, or say why no CAPA is needed. To open a new CAPA, use Open a CAPA instead. The decision is recorded once."
+        "The form names the trend, for example Trend TRD-000002 Four or more nonconformances in two weeks: 4 counted together, and says: Link the open CAPA that answers this trend, or say why no CAPA is needed. To open a new CAPA, use Start a CAPA instead. The decision is recorded once."
       ],
       "items": [
         {

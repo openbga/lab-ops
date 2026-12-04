@@ -55,7 +55,7 @@ def test_help_forms_and_cancel_on_the_trend_and_its_rule(page, demo, view):
             "trend-detail",
             [trend.pk],
             (
-                ("trend-capa", [trend.pk], "Open CAPA"),
+                ("trend-capa", [trend.pk], "Start a CAPA"),
                 ("trend-decision", [trend.pk], "Record decision"),
             ),
         ),
@@ -254,7 +254,7 @@ def test_without_javascript_forms_keep_their_breadcrumbs_and_cancel_destinations
         ("trend-rule-create", [], path("trend-rules"), "Save rule"),
         ("trend-rule-edit", [trend.rule_id], path("trend-rules"), "Save changes"),
         ("trend-rule-retire", [trend.rule_id], path("trend-rules"), "Retire rule"),
-        ("trend-capa", [trend.pk], path("trend-detail", trend.pk), "Open CAPA"),
+        ("trend-capa", [trend.pk], path("trend-detail", trend.pk), "Start a CAPA"),
         ("trend-decision", [trend.pk], path("trend-detail", trend.pk), "Record decision"),
     ):
         page.goto(path(route, *ids))
@@ -419,7 +419,7 @@ def test_decision_workflow_shows_the_same_group_as_the_trend(page, demo, surface
     else:
         route = "trend-capa" if surface == "open-capa" else "trend-decision"
         page.goto(path(route, trend.pk))
-        button = "Open CAPA" if surface == "open-capa" else "Record decision"
+        button = "Start a CAPA" if surface == "open-capa" else "Record decision"
         fact = form_of(page, button).locator(".vr-form-note").filter(has_text=trend.rule_name).first
     expect(fact).to_be_visible()
     assert area in fact.text_content()
@@ -503,7 +503,7 @@ def test_both_decision_forms_and_capa_show_the_complete_group_caption(page, demo
     }[grouping]
     caption = f"{trend.count} {suffix}"
     sign_in(page, "demo_supervisor", demo.password)
-    for route, button in (("trend-capa", "Open CAPA"), ("trend-decision", "Record decision")):
+    for route, button in (("trend-capa", "Start a CAPA"), ("trend-decision", "Record decision")):
         page.goto(path(route, trend.pk))
         summary = form_of(page, button).locator(".vr-form-note").filter(has_text=trend.rule_name)
         assert summary.inner_text() == f"Trend {trend.number} {trend.rule_name}: {caption}"

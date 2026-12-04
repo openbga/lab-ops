@@ -113,11 +113,11 @@ def test_a_supervisor_writes_a_rule_and_opens_a_capa_for_its_trend(page: Page, d
     expect(page.get_by_text("Waiting for a decision").first).to_be_visible()
     expect(page.locator("#records-heading")).to_be_visible()
 
-    page.get_by_role("link", name="Open a CAPA", exact=True).first.click()
-    dialog = form_of(page, "Open CAPA")
+    page.get_by_role("link", name="Start a CAPA", exact=True).first.click()
+    dialog = form_of(page, "Start a CAPA")
     expect(field(dialog, "Title")).to_have_value(f"{RULE}: {AREA}")
     expect(field(dialog, "Problem statement")).to_contain_text(trend.number)
-    dialog.get_by_role("button", name="Open CAPA", exact=True).click()
+    dialog.get_by_role("button", name="Start a CAPA", exact=True).click()
     expect(page.get_by_text("CAPA opened for this trend.")).to_be_visible()
     capa = Capa.objects.get(title=f"{RULE}: {AREA}")
     expect(page).to_have_url(re.compile(rf"/capas/{capa.pk}/$"))
@@ -130,7 +130,7 @@ def test_a_supervisor_writes_a_rule_and_opens_a_capa_for_its_trend(page: Page, d
     # The trend now shows its decision and offers none.
     panel.get_by_role("link", name=trend.number).click()
     expect(page.locator("#decision-heading")).to_be_visible()
-    expect(page.get_by_role("link", name="Open a CAPA", exact=True)).to_have_count(0)
+    expect(page.get_by_role("link", name="Start a CAPA", exact=True)).to_have_count(0)
     expect(page.get_by_role("link", name="Link a CAPA or record no CAPA")).to_have_count(0)
     page.wait_for_load_state("networkidle")
     assert page.console_errors == []
@@ -160,7 +160,7 @@ def test_no_capa_needs_a_reason_and_is_recorded_once(page: Page, demo: Lab):
     expect(section).to_contain_text("No CAPA")
     expect(section).to_contain_text("Synthetic: each was corrected on its own.")
     expect(page.get_by_role("link", name="Link a CAPA or record no CAPA")).to_have_count(0)
-    expect(page.get_by_role("link", name="Open a CAPA", exact=True)).to_have_count(0)
+    expect(page.get_by_role("link", name="Start a CAPA", exact=True)).to_have_count(0)
     trend.refresh_from_db()
     assert trend.decision == TrendDecision.NO_CAPA
     page.wait_for_load_state("networkidle")
@@ -181,7 +181,7 @@ def test_a_technical_user_reads_trends_and_rules_without_write_controls(page: Pa
     expect(
         page.get_by_text("A supervisor decides whether this trend needs a CAPA.")
     ).to_be_visible()
-    for name in ("Open a CAPA", "Link a CAPA or record no CAPA"):
+    for name in ("Start a CAPA", "Link a CAPA or record no CAPA"):
         expect(page.get_by_role("link", name=name)).to_have_count(0)
     assert page.request.get(f"/quality/trends/{trend.pk}/decision/").status == 403
     assert page.request.get("/quality/trends/rules/new/").status == 403
@@ -207,7 +207,7 @@ def test_trend_pages_fit_a_phone_and_a_desktop_in_both_themes(page: Page, demo: 
             if over > 0 and not view.phone:
                 problems.append(f"{where}: a table scrolls sideways by {over}px on a desktop")
     page.goto(f"/quality/trends/{trend.pk}/")
-    for name in ("Open a CAPA", "Link a CAPA or record no CAPA"):
+    for name in ("Start a CAPA", "Link a CAPA or record no CAPA"):
         control = page.get_by_role("link", name=name, exact=True)
         control.scroll_into_view_if_needed()
         expect(control).to_be_visible()

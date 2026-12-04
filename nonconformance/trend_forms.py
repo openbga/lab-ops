@@ -170,7 +170,7 @@ class RetireRuleForm(RevisionForm):
 
 
 class OpenCapaForm(RevisionForm):
-    """Open a CAPA for a trend; the revision is the trend's."""
+    """Start a CAPA for a trend; the revision is the trend's."""
 
     kept_fetched = ("owner",)
 
@@ -199,7 +199,7 @@ class TrendDecisionForm(RevisionForm):
         required=False,
         label="CAPA number",
         max_length=40,
-        help_text="For example CAPA-000012. To open a new one, use Open a CAPA instead.",
+        help_text="For example CAPA-000012. To open a new one, use Start a CAPA instead.",
         widget=forms.TextInput(attrs=NUMBER_ATTRS),
     )
     note = _text(
