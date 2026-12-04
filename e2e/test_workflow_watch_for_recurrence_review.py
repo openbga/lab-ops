@@ -2,6 +2,7 @@
 
 import re
 from types import SimpleNamespace
+from unittest.mock import patch
 
 import pytest
 from django.urls import reverse
@@ -13,7 +14,8 @@ from test_workflow_watch_for_recurrence import form_of, sideways, the_mark
 
 from accounts.models import User
 from jobs.models import Notice, NoticeStatus
-from nonconformance import recurrence
+from nonconformance import capa_services, capa_views, recurrence
+from nonconformance.capa_forms import SettingsForm
 from nonconformance.tests.test_capa_services import check, reopen, status
 from nonconformance.tests.test_recurrence import correct
 from nonconformance.tests.test_recurrence import reopen as reopen_watched
@@ -145,4 +147,36 @@ def test_decider_sees_original_classification_and_current_capa_status(page, demo
     expect(page.locator("html")).to_have_attribute("data-bs-theme", view.theme)
     problems = []
     sideways(page, "decision after correction and reopening", problems)
+    assert not problems and not page.console_errors
+
+
+# Adopted in round 3 (the reviewer's e2e/test_review_recurrence_round3.py, appended here so the
+# file keeps its place in the sorted list CI splits by): retry a form drawn by the release before.
+class PreviousSettingsForm(SettingsForm):
+    recurrence_watch_days = None
+
+
+def test_supervisor_can_retry_an_older_form_without_losing_the_period(page, demo, view):
+    sign_in(page, "demo_supervisor", demo.password)
+    original = capa_services.current_settings()
+    assert original.recurrence_watch_days == 180
+    with patch.object(capa_views, "SettingsForm", PreviousSettingsForm):
+        page.goto(reverse("nonconformance:capa-settings"))
+        expect(page.locator('[name="recurrence_watch_days"]')).to_have_count(0)
+    risk = field(page, "Risk levels")
+    risk.fill("High\nHIGH")
+    page.get_by_role("button", name="Save lists", exact=True).first.click()
+    expect(
+        page.get_by_text("Each risk level is listed once: HIGH.", exact=False).first
+    ).to_be_visible()
+    expect(field(page, "Recurrence watch (days)")).to_have_value("180")
+    expect(risk).to_have_value("High\nHIGH")
+    problems = []
+    sideways(page, "refused older CAPA settings form", problems)
+    expect(page.locator("html")).to_have_attribute("data-bs-theme", view.theme)
+    risk.fill("Routine\nHigh")
+    page.get_by_role("button", name="Save lists", exact=True).first.click()
+    expect(page.get_by_text("CAPA lists saved.", exact=True).first).to_be_visible()
+    saved = capa_services.current_settings()
+    assert saved.recurrence_watch_days == 180 and saved.risk_levels == ["Routine", "High"]
     assert not problems and not page.console_errors

@@ -1645,7 +1645,9 @@ against it (a record raised as that reopening commits can be marked; a mark reco
 change commits can be addressed to the former owner, whose notice is then dropped at sending); and
 the times come from the server processes' clocks, assumed not to move backwards. The window is the
 moment both releases serve: an upgrade with a single instance, or one that stops the old release
-before the new one serves, has none.
+before the new one serves, has none. Reversing 0010 is a maintenance step, run with the application stopped:
+beside live traffic (a decision, a notice being sent, any CAPA change) PostgreSQL can choose it as
+a deadlock victim, and it then rolls back whole, changing nothing, and can be run again.
 
 The watches' lock (`recurrence.WATCH_LOCK`, a transaction-level advisory lock) orders a closing
 against a record raised at the same moment. Closing and reopening a CAPA, changing its owner and

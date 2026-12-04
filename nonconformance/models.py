@@ -10,7 +10,7 @@ nonconformance.selectors. docs/product.md "Nonconformance and corrective action"
 
 import unicodedata
 from datetime import timedelta
-from zoneinfo import ZoneInfo
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from django.conf import settings
 from django.db import models
@@ -1628,8 +1628,13 @@ class RecurrenceWatch(models.Model):
 
     @property
     def laboratory_zone(self):
-        """The zone its days are counted in: the laboratory's at closing."""
-        return ZoneInfo(self.zone)
+        """The zone its days are counted in: the laboratory's at closing (the closing service
+        stores it). A zone that cannot be read, written otherwise, falls back to the laboratory's
+        zone now, so the pages still draw."""
+        try:
+            return ZoneInfo(self.zone)
+        except ValueError, ZoneInfoNotFoundError:
+            return timezone.get_default_timezone()
 
     @property
     def started_on(self):

@@ -115,6 +115,7 @@ FROM_NC = "The owner of this nonconformance or a supervisor opens a CAPA from it
 APPROVER = "A supervisor approves a CAPA's plan."
 CLOSER = "A supervisor closes a CAPA."
 SETTINGS_KEEPER = "Supervisors keep the CAPA lists."
+SETTINGS_STALE = "The CAPA lists changed after you opened this page. Reload it and review them."
 PLAN_WAITING = "The plan is waiting for approval. Return it for changes first."
 PLAN_FROZEN = "Move it back to Implementing to change the plan."
 FINISHER = "Its own person, the CAPA's owner or a supervisor marks it done."
@@ -2061,9 +2062,7 @@ def save_settings(
     if not is_supervisor(actor):
         raise PermissionDenied(SETTINGS_KEEPER)
     if expected_revision is None or row.revision != expected_revision:
-        raise ValidationError(
-            "The CAPA lists changed after you opened this page. Reload it and review them."
-        )
+        raise ValidationError(SETTINGS_STALE)
     levels = _entries(risk_levels, "risk_levels", "risk level")
     methods = _entries(root_cause_methods, "root_cause_methods", "method")
     days = (

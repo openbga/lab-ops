@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load ui desk %}
+{% load ui desk tz %}
 {% comment %}
 Record whether a possible recurrence is one (nonconformance.recurrence_views.recurrence_decision):
 a short form in the shared form dialog (core.form_surfaces), a full page without script. The form's
@@ -10,7 +10,7 @@ watch marked it), watch, form, page_title, submit_label, notes, cancel_url, crum
 {% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
 {% block content %}
 {% form_page form=form cancel_url=cancel_url submit_label=submit_label kept=kept %}
-  {% if mark %}<p class="vr-form-note"><span class="vr-id">{{ nc.number }}</span> <span class="vr-break-anywhere">{{ nc.title }}</span>, raised <time datetime="{{ nc.raised_at|date:'c' }}">{{ nc.raised_at|date:"Y-m-d" }}</time>, marked <time datetime="{{ mark.marked_at|date:'c' }}">{{ mark.marked_at|date:"Y-m-d" }}</time> when its area was <span class="vr-verbatim vr-break-anywhere">{{ mark.area }}</span> and its source {{ mark.get_source_display }}: raised during the recurrence watch that began when <span class="vr-id">{{ capa.number }}</span> <span class="vr-break-anywhere">{{ capa.title }}</span> closed on <time datetime="{{ watch.started_on|date:'Y-m-d' }}">{{ watch.started_on|date:"Y-m-d" }}</time>, which watches for nonconformances with that area and source.</p>{% endif %}
+  {% if mark %}{% timezone watch.laboratory_zone %}<p class="vr-form-note"><span class="vr-id">{{ nc.number }}</span> <span class="vr-break-anywhere">{{ nc.title }}</span>, raised <time datetime="{{ nc.raised_at|date:'c' }}">{{ nc.raised_at|date:"Y-m-d" }}</time>, marked <time datetime="{{ mark.marked_at|date:'c' }}">{{ mark.marked_at|date:"Y-m-d" }}</time> when its area was <span class="vr-verbatim vr-break-anywhere">{{ mark.area }}</span> and its source {{ mark.get_source_display }}: raised during the recurrence watch that began when <span class="vr-id">{{ capa.number }}</span> <span class="vr-break-anywhere">{{ capa.title }}</span> closed on <time datetime="{{ watch.started_on|date:'Y-m-d' }}">{{ watch.started_on|date:"Y-m-d" }}</time>, which watches for nonconformances with that area and source. Dates are the laboratory's days as the watch counts them.</p>{% endtimezone %}{% endif %}
   {% for note in notes %}<p class="vr-form-note">{{ note }}</p>{% endfor %}
   <fieldset class="vr-form-section">
     {% for field in form.visible_fields %}{{ field.as_field_group }}{% endfor %}

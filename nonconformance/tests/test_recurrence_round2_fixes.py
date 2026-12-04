@@ -318,8 +318,10 @@ def test_next_steps_by_the_capas_state(client, ctx):
     assert "Effectiveness check" in text and "can change its plan" not in text
     Capa.objects.filter(pk=ctx.capa.pk).update(status="plan_approval")
     text = next_steps(client, ctx, mark)
-    assert "its plan changes once it is back in Implementing" in text
-    assert "Plan approval" in text and "reopen" not in text
+    # Adopted in round 3: a plan waiting for approval changes once returned, whatever status the
+    # return leads to (Investigating for a first plan, Implementing otherwise).
+    assert "its plan waiting for approval: returned for changes, its plan can change" in text
+    assert "back in Implementing" not in text and "reopen" not in text
 
 
 def test_next_steps_by_the_nonconformances_state(client, ctx):

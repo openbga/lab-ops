@@ -2032,7 +2032,12 @@ def capa_settings(request):
             "recurrence_watch_days": lists.recurrence_watch_days,
         },
     )
-    if request.method == "POST" and form.is_valid():
+    if request.method == "POST" and not form.is_valid():
+        # A field refused here never reaches the service's revision check: say too that the lists
+        # changed since the form was drawn, so the next save is not refused for that afterwards.
+        if whole_number(posted.get("expected_revision")) != lists.revision:
+            form.add_error(None, capa_services.SETTINGS_STALE)
+    elif request.method == "POST":
         try:
             capa_services.save_settings(actor=user, **form.cleaned_data)
         except ValidationError as exc:

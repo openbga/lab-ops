@@ -75,12 +75,14 @@ CREATE TRIGGER nonconformance_possible_recurrence_history
 -- the change: the reopening service ends it first and names who did (recurrence.end_watch); a
 -- release before this one does not know watches, and nobody is named.
 CREATE OR REPLACE FUNCTION nonconformance_capa_reopen_ends_watch() RETURNS trigger AS $$
+DECLARE
+  moment timestamptz := clock_timestamp();  -- read once: the watch running then is ended then
 BEGIN
   IF OLD.status = 'closed' AND NEW.status <> 'closed' THEN
     -- Never before the watch began, should this server's clock be behind the one that closed it.
     UPDATE nonconformance_recurrencewatch
-       SET ended_at = GREATEST(clock_timestamp(), started_at)
-     WHERE capa_id = NEW.id AND ended_at IS NULL AND ends_at > clock_timestamp();
+       SET ended_at = GREATEST(moment, started_at)
+     WHERE capa_id = NEW.id AND ended_at IS NULL AND ends_at > moment;
   END IF;
   RETURN NULL;
 END;

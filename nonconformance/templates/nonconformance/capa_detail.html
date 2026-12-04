@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load attachment_files ui nonconformance desk %}
+{% load attachment_files ui nonconformance desk tz %}
 {% comment %}
 One CAPA (docs/ui-standards.md section 6). Everything here comes from one reading
 (nonconformance.capa_views.capa_detail: the CAPA, its plan, approvals, linked nonconformances,
@@ -321,9 +321,9 @@ with the reason beside it. The server checks every change again.
 
   {% panel title="Recurrence watch" heading_id="recurrence-heading" count=marks|length table=True flush=True class="mb-3" %}
     {% panel_section %}
-    {% for watch in watches %}
+    {% for watch in watches %}{% timezone watch.laboratory_zone %}
     <p class="{% if forloop.last %}mb-0{% else %}mb-2{% endif %}"><strong>{% if watch.in_force %}Watching{% elif watch.ended_at %}Ended when it was reopened{% else %}Ended{% endif %}</strong>: from closing {{ watch.closing.number }} on <time datetime="{{ watch.started_on|date:'Y-m-d' }}">{{ watch.started_on|date:"Y-m-d" }}</time> to <time datetime="{{ watch.last_day|date:'Y-m-d' }}">{{ watch.last_day|date:"Y-m-d" }}</time> ({{ watch.period_days }} day{{ watch.period_days|pluralize }}{% if watch.ended_at %}, ended <time datetime="{{ watch.ended_at|date:'c' }}">{{ watch.ended_at|date:"Y-m-d H:i" }}</time>{% if watch.ended_by %} by {{ watch.ended_by|person }}{% endif %}{% endif %}), for new nonconformances in:</p>
-    <ul class="{% if forloop.last %}mb-0{% else %}mb-2{% endif %}">{% for pair in watch.pairs %}<li><span class="vr-verbatim vr-break-anywhere">{{ pair.area }}</span>, {{ pair.source|nc_source_label }}</li>{% endfor %}</ul>
+    <ul class="{% if forloop.last %}mb-0{% else %}mb-2{% endif %}">{% for pair in watch.pairs %}<li><span class="vr-verbatim vr-break-anywhere">{{ pair.area }}</span>, {{ pair.source|nc_source_label }}</li>{% endfor %}</ul>{% endtimezone %}
     {% empty %}
     <p class="vr-form-note mb-0">{% if is_closed %}Its closing started no recurrence watch: the laboratory had set no watch period, no linked nonconformance had an area, or it closed before watches existed.{% elif watch_days %}When it closes, new nonconformances raised in the next {{ watch_days }} day{{ watch_days|pluralize }} with the same area and source as one linked to it are marked as possible recurrences.{% else %}No watch starts when it closes: the laboratory has set no recurrence watch period. A supervisor sets it under CAPA lists.{% endif %}</p>
     {% endfor %}

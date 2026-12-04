@@ -18,7 +18,7 @@ from django.urls import reverse
 from core.lists import list_response
 
 from . import recurrence
-from .models import PLAN_EDITABLE_STATUSES
+from .models import PLAN_EDITABLE_STATUSES, CapaStatus
 from .recurrence_forms import (
     SHOW_DECIDED,
     SHOW_MINE,
@@ -125,6 +125,11 @@ def _next_steps(capa, nc):
         then = f"a supervisor can reopen {capa.number} to change its plan"
     elif capa.status in PLAN_EDITABLE_STATUSES:
         then = f"{capa.number} is open again: its owner or a supervisor can change its plan"
+    elif capa.status == CapaStatus.PLAN_APPROVAL:
+        then = (
+            f"{capa.number} is open again, its plan waiting for approval: returned for changes, "
+            "its plan can change"
+        )
     else:
         then = (
             f"{capa.number} is open again, in {capa.get_status_display()}: its plan changes once "
