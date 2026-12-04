@@ -443,3 +443,77 @@ def test_rule_filter_option_labels_remain_distinct_for_an_imported_rule(page, de
     )
     assert len(values) == 2
     assert len({label for _, label in values}) == 2, f"Native Rule choices: {values}"
+
+
+# ------------------------------------------------------------------------------ round 4
+
+
+@pytest.mark.parametrize(
+    "raw_name",
+    ["Any \t  rule", "Any\u2003\u2003rule", "Any\u00a0\u00a0rule", "Freezer\u2003\u2003intake"],
+    ids=["collapsible-ascii", "em-spaces", "nonbreaking-spaces", "standalone-name"],
+)
+def test_filter_displays_an_imported_name_as_a_native_option_would(page, demo, raw_name):
+    rule = TrendRule.objects.create(
+        name=raw_name,
+        sources=[],
+        grouping="all",
+        period_days=7,
+        threshold=2,
+        created_by=user("supervisor"),
+    )
+    sign_in(page, "demo_technical", demo.password)
+    page.goto(path("trend-list") + f"?rule={rule.pk}")
+    select = page.locator('select[name="rule"]')
+    native, placeholder, selected = select.evaluate(
+        """(select, name) => [
+            new Option(name).label,
+            Array.from(select.options).find(option => option.value === '').label,
+            select.selectedOptions[0].label
+        ]""",
+        raw_name,
+    )
+    expect(select).to_have_value(str(rule.pk))
+    expected = f"{native} (1)" if native == placeholder else native
+    assert selected == expected, (
+        f"native={ascii(native)}, filter={ascii(selected)}, expected={ascii(expected)}"
+    )
+
+
+@pytest.mark.parametrize("grouping", ["area_source", "source", "all"])
+def test_both_decision_forms_and_capa_show_the_complete_group_caption(page, demo, grouping):
+    area = "Bay & Annex   West"
+    raise_records(area=area, count=2)
+    actor = user("supervisor")
+    _, reached = trends.create_rule(
+        actor=actor,
+        name="Receiving confirmation",
+        sources=["internal"],
+        grouping=grouping,
+        period_days=7,
+        threshold=2,
+    )
+    trend = next(t for t in reached if grouping != "area_source" or t.group_area == area)
+    suffix = {
+        "area_source": f"in {area}, Found internally",
+        "source": "in Found internally",
+        "all": "counted together",
+    }[grouping]
+    caption = f"{trend.count} {suffix}"
+    sign_in(page, "demo_supervisor", demo.password)
+    for route, button in (("trend-capa", "Open CAPA"), ("trend-decision", "Record decision")):
+        page.goto(path(route, trend.pk))
+        summary = form_of(page, button).locator(".vr-form-note").filter(has_text=trend.rule_name)
+        assert summary.inner_text() == f"Trend {trend.number} {trend.rule_name}: {caption}"
+    capa = trends.open_capa(
+        actor=actor,
+        trend=trend,
+        expected_revision=trend.revision,
+        title="Receiving review",
+        problem="Investigate synthetic records.",
+    )
+    page.goto(path("capa-detail", capa.pk))
+    row = page.locator("section[aria-labelledby='trends-heading'] tbody tr").filter(
+        has=page.get_by_role("link", name=trend.number)
+    )
+    assert row.locator("td").first.inner_text() == caption

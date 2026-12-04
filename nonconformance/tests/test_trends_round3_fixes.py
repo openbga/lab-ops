@@ -82,3 +82,19 @@ def test_names_alike_once_shown_are_numbered(lead):
     assert len({labels[str(first.pk)], labels[str(second.pk)]}) == 2
     assert labels[str(first.pk)].startswith("Night checks (written")
     assert not Trend.objects.exists()
+
+
+@pytest.mark.parametrize(
+    ("name", "label"),
+    [
+        ("Freezer  intake", "Freezer  intake"),
+        ("Any rule", "Any rule"),
+        ("Any \t\n rule", f"{ANY_RULE} (1)"),
+        (" Any rule", " Any rule"),
+    ],
+)
+def test_labels_collapse_only_the_spaces_a_browser_collapses(lead, name, label):
+    """Round 4: a browser collapses ASCII whitespace in an option, not a no-break or an em
+    space."""
+    rule = make_rule(lead, name=name)
+    assert dict(rule_choices())[str(rule.pk)] == label

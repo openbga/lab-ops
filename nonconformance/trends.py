@@ -386,7 +386,8 @@ def create_rule(*, actor, name, sources, grouping, period_days, threshold):
         created_by=actor,
     )
     # Counted at the moment it was written, read after every lock it waited for, so its first
-    # trend is never dated, nor its period begun, before the rule existed.
+    # trend is never dated before the rule existed (its period, as any count's, may include the
+    # days before).
     now = rule.created_at
     rule.changed_at = now
     rule.save(update_fields=["changed_at"])

@@ -2,6 +2,7 @@
 the limits, the rule's and the trend's state) is checked again in nonconformance.trends, whose
 refusals the views show on these forms."""
 
+import re
 from collections import Counter
 
 from django import forms
@@ -55,6 +56,17 @@ class TrendFilter(SearchFilter):
         self.fields["rule"].choices = [("", ANY_RULE), *rule_choices()]
 
 
+# What a browser collapses in an option's text: ASCII whitespace only (the HTML standard's), not a
+# no-break or an em space.
+HTML_SPACES = re.compile(r"[ \t\n\f\r]+")
+
+
+def shown(text):
+    """`text` as a browser shows it in a list's option: each run of ASCII whitespace as one space,
+    none at either end."""
+    return HTML_SPACES.sub(" ", text).strip(" ")
+
+
 def rule_choices(taken=(ANY_RULE,)):
     """(id, label) of every rule: a rule in use by its name, a retired one with the days it was
     written and retired, so a name used again after a rule was retired reads differently. A label
@@ -64,8 +76,7 @@ def rule_choices(taken=(ANY_RULE,)):
     rows = list(TrendRule.objects.order_by("pk"))
     bases = {}
     for rule in rows:
-        # As a list shows it: a browser shows a run of spaces in an option as one.
-        label = " ".join(rule.name.split())
+        label = shown(rule.name)
         if rule.retired_at is not None:
             written = timezone.localdate(rule.created_at, zone)
             retired = timezone.localdate(rule.retired_at, zone)
