@@ -11,7 +11,7 @@ nonconformance.selectors. docs/product.md "Nonconformance and corrective action"
 from django.conf import settings
 from django.db import models
 from django.db.models import F, Q
-from django.db.models.functions import Now
+from django.db.models.functions import Lower, Now
 
 from attachments.limits import CEILING_BYTES
 from attachments.models import ScanStatus
@@ -1357,6 +1357,12 @@ class TrendRule(models.Model):
                 condition=Q(grouping__in=TrendGrouping.values), name="trend_rule_grouping"
             ),
             models.CheckConstraint(condition=Q(name__regex=NOT_BLANK), name="trend_rule_name"),
+            # Two rules in use never share a name, whatever its letter case.
+            models.UniqueConstraint(
+                Lower("name"),
+                condition=Q(retired_at__isnull=True),
+                name="trend_rule_name_in_use",
+            ),
             models.CheckConstraint(
                 condition=Q(retired_at__isnull=True, retired_by__isnull=True, retire_reason="")
                 | Q(

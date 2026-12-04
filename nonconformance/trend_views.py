@@ -119,11 +119,11 @@ def trend_list(request):
         default_sort="-reached_at",
         form_class=TrendFilter,
         search_fields=("number", "rule_name", "group_area"),
-        filter_fields={"decision": "decision"},
+        filter_fields={"decision": "decision", "rule": "rule_id"},
         template="nonconformance/trend_list.html",
         title=LIST_TITLE,
         inline=("show",),
-        more=("decision",),
+        more=("decision", "rule"),
         placeholder="Number, rule or area",
         refine=_refine,
         extra={

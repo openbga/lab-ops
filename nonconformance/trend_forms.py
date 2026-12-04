@@ -8,7 +8,14 @@ from core.forms import REASON_HELP, SearchFilter, StaffChoiceField, StyledForm
 
 from .capa_forms import NUMBER_ATTRS, PROBLEM_HELP
 from .forms import RevisionForm, _text
-from .models import PERIOD_LIMITS, THRESHOLD_LIMITS, Source, TrendDecision, TrendGrouping
+from .models import (
+    PERIOD_LIMITS,
+    THRESHOLD_LIMITS,
+    Source,
+    TrendDecision,
+    TrendGrouping,
+    TrendRule,
+)
 
 SHOW_WAITING, SHOW_DECIDED, SHOW_ALL = "", "decided", "any"
 
@@ -35,6 +42,14 @@ class TrendFilter(SearchFilter):
     decision = forms.ChoiceField(
         required=False, choices=[("", "Any decision"), *TrendDecision.choices]
     )
+    rule = forms.TypedChoiceField(required=False, coerce=int, empty_value=None, label="Rule")
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        # Every rule, retired ones included, by its current name (the list's view already
+        # checked the reader may read trends and rules).
+        rules = TrendRule.objects.order_by("retired_at", "name", "pk").values_list("pk", "name")
+        self.fields["rule"].choices = [("", "Any rule"), *((str(pk), name) for pk, name in rules)]
 
 
 def _period():

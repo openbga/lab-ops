@@ -36,7 +36,7 @@ from collections import Counter
 from datetime import datetime, time, timedelta
 
 from django.core.exceptions import PermissionDenied, ValidationError
-from django.db import OperationalError, transaction
+from django.db import IntegrityError, OperationalError, transaction
 from django.http import Http404
 from django.utils import timezone
 
@@ -316,6 +316,30 @@ def _grouping(value):
     return value
 
 
+NAME_IN_USE = "Another rule in use has this name. Choose another name."
+
+
+def _name_free(name, rule=None):
+    """Refuse `name` when another rule in use has it, whatever its letter case. The database's
+    unique index decides between two saves at the same moment (_saved)."""
+    others = TrendRule.objects.filter(retired_at__isnull=True, name__iexact=name)
+    if rule is not None:
+        others = others.exclude(pk=rule.pk)
+    if others.exists():
+        raise ValidationError({"name": NAME_IN_USE})
+    return name
+
+
+def _saved(rule, **kwargs):
+    try:
+        with transaction.atomic():
+            rule.save(**kwargs)
+    except IntegrityError as error:
+        if "trend_rule_name_in_use" in str(error):
+            raise ValidationError({"name": NAME_IN_USE}) from error
+        raise
+
+
 def _keeper(actor):
     """The acting account as it stands now, refused unless it is a supervisor."""
     actor = nc_services._current_actor(actor)
@@ -334,14 +358,15 @@ def create_rule(*, actor, name, sources, grouping, period_days, threshold):
     require_staff(actor)
     lock_enabled(MODULE)
     actor = _keeper(actor)
-    rule = TrendRule.objects.create(
-        name=_name(name),
+    rule = TrendRule(
+        name=_name_free(_name(name)),
         sources=_sources(sources),
         grouping=_grouping(grouping),
         period_days=_period(period_days),
         threshold=_threshold(threshold),
         created_by=actor,
     )
+    _saved(rule)
     record_event(actor=actor, action="trend_rule.created", obj=rule, after=snapshot(rule))
     return rule, count_rule(rule, now=timezone.now(), actor=actor)
 
@@ -367,7 +392,7 @@ def change_rule(*, actor, rule, expected_revision, name, period_days, threshold,
     Returns (rule, trends reached)."""
     rule, actor = _lock_rule(actor, rule, expected_revision)
     values = {
-        "name": _name(name),
+        "name": _name_free(_name(name), rule),
         "period_days": _period(period_days),
         "threshold": _threshold(threshold),
     }
@@ -378,7 +403,7 @@ def change_rule(*, actor, rule, expected_revision, name, period_days, threshold,
     for field, value in values.items():
         setattr(rule, field, value)
     rule.revision += 1
-    rule.save()
+    _saved(rule)
     record_event(
         actor=actor,
         action="trend_rule.changed",

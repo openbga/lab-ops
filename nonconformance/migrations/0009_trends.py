@@ -7,6 +7,7 @@ or removed. Reversing this migration is refused while any rule exists.
 """
 
 import django.db.models.deletion
+import django.db.models.functions.text
 from django.conf import settings
 from django.db import migrations, models
 
@@ -411,6 +412,14 @@ class Migration(migrations.Migration):
                     _connector="OR",
                 ),
                 name="trend_decision_complete",
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="trendrule",
+            constraint=models.UniqueConstraint(
+                django.db.models.functions.text.Lower("name"),
+                condition=models.Q(("retired_at__isnull", True)),
+                name="trend_rule_name_in_use",
             ),
         ),
         migrations.RunSQL(SQL, REVERSE),
