@@ -36,9 +36,9 @@ NO_PASSWORD_TO_CLOSE = (
 class TextAreaField(forms.CharField):
     """A text area's value with its line breaks as one character each, as the browser counts
     them against the field's limit: a browser sends each line break of a submitted form as CR LF,
-    which would otherwise count twice. Used for fields whose stored text has always been written
-    this way (a planned effectiveness check): text stored before with CR LF would read as changed
-    when saved again unchanged, so the module's other text areas keep what the browser sends."""
+    which would otherwise count twice. Used on the planned effectiveness check's form; the services
+    compare text saved again with what is stored with line breaks written one way
+    (services.kept_text), so a value sent either way and unchanged is not a change."""
 
     def to_python(self, value):
         value = super().to_python(value)

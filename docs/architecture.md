@@ -1398,7 +1398,9 @@ result to its `after`. The views pass `failure` and `failed`, read with the CAPA
 The migration keeps the release before working while both run during an upgrade, as the deployment
 section asks: `check_plan` has a database default, so a CAPA that release opens is saved, and the
 trigger `capa_check_kept` adds a row for a check written to a CAPA's effectiveness columns that the
-CAPA's latest row does not match (result, note, who and when), as that release records one,
+CAPA's latest row does not match (result, note, who, when and revision), as that release records
+one (two checks of one revision with the same result, note, person and time to the microsecond,
+written one after the other by it, read as one),
 numbered next, of the approved revision and with the planned check. Compatible means that release
 keeps working and loses nothing; it still works by its own rules, which know nothing of planned
 checks: while both run, it records a check on any day and after a failed one, approves a plan

@@ -1092,7 +1092,8 @@ def plan_check(*, actor, capa, expected_revision, check_plan, check_from, reason
         raise ValidationError(errors)
     reason = _reason(reason, required=bool(capa.approved_revision))
     before = snapshot(capa)
-    capa.check_plan, capa.check_from = check_plan, check_from
+    capa.check_plan = nc_services.kept_text(check_plan, capa.check_plan)
+    capa.check_from = check_from
     if snapshot(capa) == before:
         raise ValidationError("Change at least one detail before saving.")
     if capa.approved_revision:
@@ -1133,6 +1134,8 @@ def update_action(
     actor = _recheck(actor, lambda current: can_work(current, capa), WORK)
     before = snapshot(action)
     for name, value in values.items():
+        if name in ("description", "done_when"):
+            value = nc_services.kept_text(value, getattr(action, name))
         setattr(action, name, value)
     if snapshot(action) == before:
         raise ValidationError("Change at least one detail before saving.")

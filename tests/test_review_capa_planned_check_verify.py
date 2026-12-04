@@ -360,7 +360,7 @@ def test_record_and_closing_serialize_between_releases(
 
 
 def test_every_textarea_normalizes_before_applying_its_own_length_and_required_rules():
-    # Adopted after round 2: only the planned check's text normalizes line breaks. The module's
+    # Adopted after round 2: only the planned check's form normalizes line breaks. The module's
     # other text areas keep what the browser sends, since text stored before with CR LF would
     # read as changed when saved again unchanged (the round 2 findings on unchanged actions).
     observed = set()
@@ -383,7 +383,10 @@ def test_every_textarea_normalizes_before_applying_its_own_length_and_required_r
                         field.clean("\r\n")
                 else:
                     assert field.clean("\r\n") == ""
-    assert observed == {("nonconformance.capa_forms", "PlanCheckForm", "check_plan")}
+    assert observed == {
+        ("nonconformance.capa_forms", "PlanCheckForm", "check_plan"),
+        ("nonconformance.capa_forms", "PlanCheckForm", "reason"),  # round 3
+    }
 
 
 def post_same_action(client, address):

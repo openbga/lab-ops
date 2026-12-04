@@ -415,7 +415,12 @@ class PlanCheckForm(RevisionForm):
         help_text="The first day the check can be recorded: leave enough time for the actions to "
         "show their effect. A new day is today or later; a day already planned may stay.",
     )
-    reason = _reason()
+    reason = TextAreaField(
+        label="Reason",
+        max_length=4000,
+        help_text=REASON_HELP,
+        widget=forms.Textarea(attrs={"rows": 2}),
+    )
 
     def __init__(self, *args, approved=False, **kwargs):
         super().__init__(*args, **kwargs)
