@@ -226,17 +226,24 @@ def can_open_from(user, nc):
 READ = object()
 
 
-def failed_check(capa):
-    """The check that found the CAPA's current approved revision not effective, or None: its
-    latest check, when that is not effective and of the revision approved now. Until a new revision
-    is approved, the CAPA does not move to Effectiveness check again. None for a CAPA not saved
-    yet."""
+def latest_failure(capa):
+    """The CAPA's latest check when it found the plan not effective, or None: the next check is
+    planned on a later day than it, whichever revisions were approved since. None for a CAPA not
+    saved yet."""
     if capa.pk is None:
         return None
     latest = CapaCheck.objects.filter(capa=capa).order_by("-number").first()
     if latest is None or latest.result != CapaEffectiveness.NOT_EFFECTIVE:
         return None
-    return latest if latest.plan_revision == capa.approved_revision else None
+    return latest
+
+
+def failed_check(capa):
+    """The check that found the CAPA's current approved revision not effective, or None: its
+    latest check, when that is not effective and of the revision approved now. Until a new revision
+    is approved, the CAPA does not move to Effectiveness check again."""
+    latest = latest_failure(capa)
+    return latest if latest is not None and latest.plan_revision == capa.approved_revision else None
 
 
 def check_day(check):
@@ -252,15 +259,16 @@ def _not_effective(failed):
     return f"Check {failed.number} found revision {failed.plan_revision} of the plan not effective"
 
 
-def check_plan_refusal(capa, failed):
+def check_plan_refusal(capa, failure=READ):
     """Why the plan's effectiveness check is not ready for an approval, or "": planned, and after
-    a check that found the approved revision not effective, planned on a later day than that
-    check."""
+    a check that found the plan not effective (`failure`, latest_failure: by default read now),
+    planned on a later day than that check, whichever revisions were approved since."""
     if not capa.check_plan or capa.check_from is None:
         return CHECK_NOT_PLANNED
-    if failed is not None and capa.check_from <= check_day(failed):
+    failure = latest_failure(capa) if failure is READ else failure
+    if failure is not None and capa.check_from <= check_day(failure):
         return (
-            f"{_not_effective(failed)} on {check_day(failed).isoformat()}: plan the next "
+            f"{_not_effective(failure)} on {check_day(failure).isoformat()}: plan the next "
             "effectiveness check on a later day first."
         )
     return ""
@@ -277,10 +285,10 @@ def plan_refusal(capa):
     return ""
 
 
-def submit_refusal(capa, live_actions, failed=READ):
+def submit_refusal(capa, live_actions, failure=READ):
     """Why the plan cannot be sent for approval now, or "". `live_actions` is the number of its
-    actions that are not removed, and `failed` the check that found its approved revision not
-    effective (failed_check), from the same reading as `capa`."""
+    actions that are not removed, and `failure` its latest check when that found the plan not
+    effective (latest_failure; by default read now), from the same reading as `capa`."""
     if capa.status == CapaStatus.CLOSED:
         return CLOSED
     if capa.status == CapaStatus.PLAN_APPROVAL:
@@ -291,16 +299,16 @@ def submit_refusal(capa, live_actions, failed=READ):
         return "Record the root cause, or for a preventive action the potential cause, first."
     if not live_actions:
         return "Add at least one action to the plan first."
-    if refusal := check_plan_refusal(capa, _failed(capa, failed)):
+    if refusal := check_plan_refusal(capa, failure):
         return refusal
     if capa.approved_revision and not capa.plan_changed:
         return f"The plan has not changed since revision {capa.approved_revision} was approved."
     return ""
 
 
-def approve_refusal(user, capa, live_actions, failed=READ):
+def approve_refusal(user, capa, live_actions, failure=READ):
     """Why `user` may not approve the plan now, or "". `live_actions` is the number of its
-    actions that are not removed, and `failed` as for submit_refusal, from the same reading as
+    actions that are not removed, and `failure` as for submit_refusal, from the same reading as
     `capa`: the conditions of sending it for approval hold again (its investigation can still
     change while it waits, and a plan sent before checks were planned has none)."""
     if capa.status != CapaStatus.PLAN_APPROVAL:
@@ -313,7 +321,7 @@ def approve_refusal(user, capa, live_actions, failed=READ):
         return "Its plan has no actions: return it to add them."
     if not capa.check_plan or capa.check_from is None:
         return "Its effectiveness check is not planned: return the plan to plan it."
-    if check_plan_refusal(capa, _failed(capa, failed)):
+    if check_plan_refusal(capa, failure):
         return (
             "Its next effectiveness check is not after the check that found the plan not "
             "effective: return the plan to plan it on a later day."
@@ -1061,23 +1069,23 @@ def _action_event(actor, action, name, before=None, reason=""):
 def plan_check(*, actor, capa, expected_revision, check_plan, check_from, reason=""):
     """Plan the effectiveness check, or change it (the owner or a supervisor, while the plan can
     change): what will be checked and the first day it can be done, today or later when the day
-    is new, and after a check that found the approved revision not effective, later than that
-    check. A change to a plan with an approved revision needs a reason and waits for the next
-    approval, as a change to an action does."""
+    is new, and after a check that found the plan not effective (the latest check), later than
+    that check, whichever revisions were approved since. A change to a plan with an approved
+    revision needs a reason and waits for the next approval, as a change to an action does."""
     capa, actor = _plan(actor, capa, expected_revision)
     errors = {}
     try:
         check_plan = _text(check_plan, "check_plan", "What will be checked", 2000)
     except ValidationError as error:
         errors.update(error.message_dict)
-    failed = failed_check(capa)
+    failure = latest_failure(capa)
     if check_from is None:
         errors["check_from"] = "Enter the day from which the check can be done."
     elif check_from != capa.check_from and check_from < timezone.localdate():
         errors["check_from"] = "Choose today or a later day."
-    elif failed is not None and check_from <= check_day(failed):
+    elif failure is not None and check_from <= check_day(failure):
         errors["check_from"] = (
-            f"Choose a day after {check_day(failed).isoformat()}, when check {failed.number} "
+            f"Choose a day after {check_day(failure).isoformat()}, when check {failure.number} "
             "found the plan not effective."
         )
     if errors:
@@ -1655,7 +1663,7 @@ def submit_plan(*, actor, capa, expected_revision, note=""):
     """Send the plan for approval (the owner or a supervisor): it then waits, unchanged, for a
     supervisor to approve it or return it."""
     capa, actor = _work(actor, capa, expected_revision)
-    if refusal := submit_refusal(capa, live_count(capa), failed_check(capa)):
+    if refusal := submit_refusal(capa, live_count(capa), latest_failure(capa)):
         raise ValidationError(refusal)
     before = snapshot(capa)
     capa.status = CapaStatus.PLAN_APPROVAL
@@ -1770,7 +1778,7 @@ def approve_plan(
         raise PermissionDenied(APPROVER)
     if password_hash is not None and signer.password != password_hash:
         raise ValidationError({"confirm_password": PASSWORD_CHANGED})
-    if refusal := approve_refusal(signer, capa, live_count(capa), failed_check(capa)):
+    if refusal := approve_refusal(signer, capa, live_count(capa), latest_failure(capa)):
         raise ValidationError(refusal)
     revision = capa.approved_revision + 1
     # Every change to an action locks the CAPA first, so the plan read here is the one signed.

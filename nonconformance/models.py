@@ -633,7 +633,11 @@ class Capa(models.Model):
     # results or measures, and what will show the actions worked) and the first day it can be done
     # (a laboratory date). Both or neither: a plan approved before checks were planned has
     # neither. A change to them is a change to the plan.
-    check_plan = models.TextField("what will be checked", blank=True, max_length=2000)
+    # A database default too, so an instance of the release before still saving CAPAs while both
+    # run during an upgrade (or after a code rollback) writes a CAPA without a planned check.
+    check_plan = models.TextField(
+        "what will be checked", blank=True, default="", db_default="", max_length=2000
+    )
     check_from = models.DateField("check can be done from", null=True, blank=True)
 
     effectiveness = models.CharField(max_length=20, choices=CapaEffectiveness.choices, blank=True)
@@ -913,7 +917,9 @@ class CapaCheck(models.Model):
     was checked and what it showed, by whom and when. Not effective returns the CAPA to
     Implementing for a new revision of its plan; the CAPA's own effectiveness columns hold only
     the check of the current round, which a closing signs. Never changed or deleted (migration
-    0008), so every check stays on the record."""
+    0008), so every check stays on the record. A check written to those columns without its row
+    (by an instance of the release before, while both run during an upgrade) is added here by the
+    database (migration 0008's capa_check_kept trigger)."""
 
     capa = models.ForeignKey(Capa, on_delete=models.PROTECT, related_name="checks")
     number = models.PositiveIntegerField()

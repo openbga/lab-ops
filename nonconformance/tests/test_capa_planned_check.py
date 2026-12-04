@@ -76,13 +76,16 @@ def fresh_capa(c):
 
 
 def on_day(monkeypatch, day):
-    """The laboratory's date as `day` for the services (a stored time is still read as stored)."""
-    real = timezone.localdate
+    """The laboratory's date as `day` for the services, and the clock moved by as many days, so a
+    check recorded then is stored on that day (a stored time is still read as stored)."""
+    real, real_now = timezone.localdate, timezone.now
+    shift = day - real()
 
     def localdate(value=None):
         return real(value) if value is not None else day
 
     monkeypatch.setattr(timezone, "localdate", localdate)
+    monkeypatch.setattr(timezone, "now", lambda: real_now() + shift)
 
 
 def events_of(action):
@@ -357,7 +360,13 @@ def test_a_plan_found_not_effective_is_not_sent_until_the_check_is_later(ctx):
     fail_first_check(ctx)
     with pytest.raises(ValidationError, match="later day"):
         submit(ctx)
-    # A change that keeps the day (or is not later) leaves it refused.
+    # A change of the text alone would keep the day, which is not later: refused as planned, and
+    # the plan is still not sent.
+    with pytest.raises(ValidationError, match="Choose a day after"):
+        plan(ctx, what=LATER, day=cur(ctx).check_from, reason=REASON)
+    with pytest.raises(ValidationError, match="later day"):
+        submit(ctx)
+    # A later day lets it go.
     plan(ctx, what=LATER, day=tomorrow(), reason=REASON)
     assert submit(ctx).status == CapaStatus.PLAN_APPROVAL
 
@@ -507,7 +516,9 @@ def test_checks_are_numbered_one_after_another(ctx, monkeypatch):
         (1, "not_effective", 1),
         (2, "effective", 2),
     ]
-    assert rows[1].planned == LATER and rows[1].planned_from == tomorrow()
+    # second_round moved the laboratory's date (and the clock) to the planned day.
+    assert rows[1].planned == LATER and rows[1].planned_from == TODAY()
+    assert timezone.localdate(rows[1].checked_at) == rows[1].planned_from
     assert [r.number for r in capa_selectors.checks_of(cur(ctx))] == [1, 2]
 
 
@@ -546,7 +557,8 @@ def test_a_check_row_of_a_number_already_used_is_refused(ctx):
 def test_the_closing_facts_hold_the_planned_check_and_the_earlier_checks(ctx, monkeypatch):
     second_round(ctx, monkeypatch)
     facts = capa_services.closing_facts(cur(ctx))
-    assert facts["planned_check"] == {"what": LATER, "from": tomorrow().isoformat()}
+    # second_round moved the laboratory's date to the planned day.
+    assert facts["planned_check"] == {"what": LATER, "from": TODAY().isoformat()}
     [earlier] = facts["earlier_checks"]
     assert earlier["number"] == 1 and earlier["plan_revision"] == 1
     assert earlier["result"] == "Not effective" and earlier["note"] == "Errors continued."

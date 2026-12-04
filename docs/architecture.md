@@ -1381,21 +1381,29 @@ A CAPA's effectiveness checks (nonconformance migration 0008) are rows of `CapaC
 check that revision planned as it stood (`planned`, `planned_from`, both or neither), the result,
 the note, who and when. The trigger `capa_check_immutable` refuses any update or deletion.
 `capa_services.plan_check` sets `check_plan` and `check_from` for the owner or a supervisor while
-the plan can change (`plan_refusal`): a changed day today or later and, after a failed check,
-after that check's laboratory date (`check_day`); a reason once a revision is approved, when it
-also sets `plan_changed`; a `capa.check_planned` event. `failed_check` is the CAPA's latest check
-when it is not effective and of the revision approved now; `submit_refusal` and `approve_refusal`
-refuse a plan whose check is not planned or, after a failed check, not planned on a later day,
-`effectiveness_refusal` refuses moving to Effectiveness check while a failed check stands, and
-`check_refusal` refuses recording before `check_from` (the laboratory's date) and after a failed
-check of the same revision (only a check copied by the migration can leave one in Effectiveness
-check). `record_effectiveness` inserts a row each time: effective also fills the CAPA's
-effectiveness columns, which `close_refusal` reads; not effective clears them and moves the CAPA
-to `implementing`, its `capa.effectiveness_recorded` event adding the check's number and result to
-its `after`. The views pass `failed`, read with the CAPA, to each refusal. The migration copies
-each CAPA's recorded check (its effectiveness columns) as its check 1 with no planned check, since
-earlier checks are in its history only; reversing it is refused while a CAPA has a planned check or
-a check exists that is not that copy, and `reset_demo`'s `TRUNCATE` is not seen by the trigger.
+the plan can change (`plan_refusal`): a changed day today or later and, when the CAPA's latest check
+found the plan not effective (`latest_failure`, whichever revisions were approved since), after
+that check's laboratory date (`check_day`); a reason once a revision is approved, when it also sets
+`plan_changed`; a `capa.check_planned` event. `submit_refusal` and `approve_refusal` refuse a plan
+whose check is not planned or not planned after that failure (`check_plan_refusal`).
+`failed_check` is the latest failure when it is of the revision approved now:
+`effectiveness_refusal` refuses moving to Effectiveness check while it stands, and `check_refusal`
+refuses recording before `check_from` (the laboratory's date) and while it stands (only a check
+copied by the migration, or written by the release before, can leave one in Effectiveness check).
+`record_effectiveness` inserts a row each time, before it saves the CAPA: effective also fills the
+CAPA's effectiveness columns, which `close_refusal` reads; not effective clears them and moves the
+CAPA to `implementing`, its `capa.effectiveness_recorded` event adding the check's number and
+result to its `after`. The views pass `failure` and `failed`, read with the CAPA, to each refusal.
+
+The migration keeps the release before working while both run during an upgrade, as the deployment
+section asks: `check_plan` has a database default, so a CAPA that release opens is saved, and the
+trigger `capa_check_kept` adds a row for a check written to a CAPA's effectiveness columns that no
+row matches (result, note, who and when), as that release records one, numbered next, of the
+approved revision and with the planned check. The migration copies each CAPA's recorded check (its
+effectiveness columns) as its check 1 with no planned check, since earlier checks are in its
+history only. Reversing it locks both tables, then is refused while a CAPA has a planned check or a
+check exists that is not that copy (number 1, of the approved revision, no planned check, and the
+columns' result, note, person and time); `reset_demo`'s `TRUNCATE` is not seen by the triggers.
 
 An action's evidence (nonconformance migration 0007) is files (`CapaEvidenceFile`, with its bytes
 in `CapaEvidenceFileBlob`, read only by the download), records in other systems

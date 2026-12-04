@@ -587,8 +587,12 @@ def _detail_page(request, pk):
     approvals = capa_selectors.approvals(capa)
     closings = capa_selectors.closings(capa)
     checks = list(capa_selectors.checks_of(capa))
-    failed = capa_services.failed_check(capa)
-    submit_refusal = capa_services.submit_refusal(capa, len(live), failed) if work else ""
+    # The latest check when not effective, and when it is of the revision approved now: from the
+    # rows read above, in this reading.
+    latest = checks[-1] if checks else None
+    failure = latest if latest and latest.result == CapaEffectiveness.NOT_EFFECTIVE else None
+    failed = failure if failure and failure.plan_revision == capa.approved_revision else None
+    submit_refusal = capa_services.submit_refusal(capa, len(live), failure) if work else ""
     close_refusal = (
         capa_services.close_refusal(user, capa, len(unfinished), len(unverified))
         if supervisor and not closed
@@ -597,7 +601,7 @@ def _detail_page(request, pk):
     can_close = supervisor and not closed and not close_refusal
     waiting = supervisor and capa.status == CapaStatus.PLAN_APPROVAL
     approve_refusal = (
-        capa_services.approve_refusal(user, capa, len(live), failed) if waiting else ""
+        capa_services.approve_refusal(user, capa, len(live), failure) if waiting else ""
     )
     can_approve = waiting and not approve_refusal
     effectiveness_refusal = capa_services.effectiveness_refusal(
@@ -622,7 +626,7 @@ def _detail_page(request, pk):
         next_step = "status"
     elif work and not submit_refusal:
         next_step = "submit"
-    elif plan_open and submit_refusal == capa_services.check_plan_refusal(capa, failed):
+    elif plan_open and submit_refusal == capa_services.check_plan_refusal(capa, failure):
         # Everything else is ready to send: the check is what the plan waits for.
         next_step = "check"
     elif work and capa.status == CapaStatus.OPEN:
@@ -1021,11 +1025,11 @@ def capa_check_plan(request, pk):
         },
     )
     notes = [NO_PATIENT_DATA]
-    failed = capa_services.failed_check(capa)
-    if failed is not None:
-        on = capa_services.check_day(failed).isoformat()
+    failure = capa_services.latest_failure(capa)
+    if failure is not None:
+        on = capa_services.check_day(failure).isoformat()
         notes.append(
-            f"Check {failed.number} found revision {failed.plan_revision} of the plan not "
+            f"Check {failure.number} found revision {failure.plan_revision} of the plan not "
             f"effective on {on}: plan the next check on a later day."
         )
         form.fields["check_from"].help_text = (
@@ -1823,7 +1827,7 @@ def capa_submit(request, pk):
             "does not change.",
         ),
         unavailable=capa_services.submit_refusal(
-            capa, capa_services.live_count(capa), capa_services.failed_check(capa)
+            capa, capa_services.live_count(capa), capa_services.latest_failure(capa)
         ),
     )
 
@@ -1881,7 +1885,7 @@ def capa_approve(request, pk):
             raise PermissionDenied(capa_services.APPROVER)
         refused = unavailable = capa_services.STALE
     else:
-        reason = capa_services.approve_refusal(user, capa, len(_live(actions)), capa.failed)
+        reason = capa_services.approve_refusal(user, capa, len(_live(actions)), capa.failure)
         if reason and request.method != "POST":
             messages.info(request, reason)
             raise _NotDrawn(redirect(_capa_url(capa)))
@@ -1910,7 +1914,7 @@ def capa_approve(request, pk):
                     refused = next(m for m in exc.messages if m in changed)
                     capa, actions, revision, signer, digest = _approval_reading(user, pk)
                     unavailable = capa_services.approve_refusal(
-                        user, capa, len(_live(actions)), capa.failed
+                        user, capa, len(_live(actions)), capa.failure
                     )
                 else:
                     _errors(form, exc)
@@ -1956,8 +1960,8 @@ def _approval_reading(user, pk):
 
     with one_reading():
         capa = _capa_or_404(user, pk)
-        # The check that found the approved revision not effective, from the same reading.
-        capa.failed = capa_services.failed_check(capa)
+        # The latest check when it found the plan not effective, from the same reading.
+        capa.failure = capa_services.latest_failure(capa)
         actions = capa_services.plan_actions(capa)
         revision = capa.approved_revision + 1
         facts = capa_services.signed_facts(capa, actions, revision)

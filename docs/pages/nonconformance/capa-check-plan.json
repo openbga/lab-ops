@@ -62,7 +62,7 @@
         },
         {
           "label": "Can be done from",
-          "description": "Required. The first day the check can be recorded, as a laboratory date: Record effectiveness is refused before it. A new or changed day must be today or later (Choose today or a later day.); an unchanged day already past may stay when only the text changes. After a check that found the approved revision not effective, the day must be after the day that check was recorded (Choose a day after 2026-12-10, when check 2 found the plan not effective.)."
+          "description": "Required. The first day the check can be recorded, as a laboratory date: Record effectiveness is refused before it. A new or changed day must be today or later (Choose today or a later day.); an unchanged day already past may stay when only the text changes. When the CAPA's latest check found the plan not effective, the day must be after the day that check was recorded, also after a new revision was approved since (Choose a day after 2026-12-10, when check 2 found the plan not effective.). The hint under the field says: The first day the check can be recorded: leave enough time for the actions to show their effect. A new day is today or later; a day already planned may stay. After a check found the plan not effective it ends instead: A day after 2026-12-10."
         },
         {
           "label": "Reason",
@@ -70,7 +70,7 @@
         },
         {
           "label": "Save planned check",
-          "description": "Saves what will be checked and the day, returns to the CAPA and confirms Effectiveness check planned. On a plan with an approved revision it also marks the plan changed, so the CAPA does not move to Effectiveness check until the plan is sent and approved again. The history records Effectiveness check planned with Check from before and after, and the reason when given; the text itself is not repeated there."
+          "description": "Saves what will be checked and the day, returns to the CAPA and confirms Effectiveness check planned. On a plan with an approved revision it also marks the plan changed, so the CAPA does not move to Effectiveness check until the plan is sent and approved again. The history records Effectiveness check planned, with Check from before and after when the day changed, and the reason when given; the text itself is not repeated there."
         },
         {
           "label": "Cancel",

@@ -341,9 +341,15 @@ def test_0006_upgrades_existing_closed_and_reopened_records_without_inventing_si
     leaves = MigrationExecutor(connection).loader.graph.leaf_nodes()
     with connection.cursor() as cursor:
         cursor.execute("SET CONSTRAINTS ALL IMMEDIATE")
-    # Migration 0008 is reversed first and refused while a CAPA has a planned check: the CAPA
-    # stands as one whose plan was approved before checks were planned.
+    # Migration 0008 is reversed first and refused while a CAPA has a planned check or a check
+    # row other than the copy of its current check: the CAPA stands as one from before 0006, its
+    # plan approved before checks were planned and its checks never kept as rows (the rows this
+    # release's services wrote are taken out, the trigger that keeps them off meanwhile).
     Capa.objects.update(check_plan="", check_from=None)
+    with connection.cursor() as cursor:
+        cursor.execute("ALTER TABLE nonconformance_capacheck DISABLE TRIGGER capa_check_immutable")
+        cursor.execute("DELETE FROM nonconformance_capacheck")
+        cursor.execute("ALTER TABLE nonconformance_capacheck ENABLE TRIGGER capa_check_immutable")
     model, pk = type(kind.record()), kind.pk
     # The columns of the record at 0005: the model's own reads would name the planned check's
     # columns (migration 0008), which do not exist there, so the CAPA is written and read through

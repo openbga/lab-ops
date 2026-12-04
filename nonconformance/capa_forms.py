@@ -411,7 +411,7 @@ class PlanCheckForm(RevisionForm):
         label="Can be done from",
         widget=forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d"),
         help_text="The first day the check can be recorded: leave enough time for the actions to "
-        "show their effect. Today or later.",
+        "show their effect. A new day is today or later; a day already planned may stay.",
     )
     reason = _reason()
 

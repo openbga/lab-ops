@@ -22,11 +22,51 @@ ORDER BY id;
 CREATE TRIGGER capa_check_immutable
 BEFORE UPDATE OR DELETE ON nonconformance_capacheck
 FOR EACH ROW EXECUTE FUNCTION prevent_record_mutation();
+
+-- A check written to a CAPA's effectiveness columns without its row (an instance of the release
+-- before, still serving while both run during an upgrade, records a check that way) is kept as
+-- the CAPA's next check, of its approved revision and with its planned check. The services of
+-- this release write the row first, so a row matching the columns exists and nothing is added.
+-- The CAPA's row is locked by the update, so numbers are given one at a time.
+CREATE FUNCTION capa_check_keep() RETURNS trigger AS $$
+BEGIN
+  IF NEW.effectiveness <> ''
+     AND (NEW.effectiveness, NEW.effectiveness_note, NEW.effectiveness_checked_by_id,
+          NEW.effectiveness_checked_at)
+         IS DISTINCT FROM
+         (OLD.effectiveness, OLD.effectiveness_note, OLD.effectiveness_checked_by_id,
+          OLD.effectiveness_checked_at)
+     AND NOT EXISTS (
+       SELECT 1 FROM nonconformance_capacheck c
+       WHERE c.capa_id = NEW.id
+         AND (c.result, c.note, c.checked_by_id, c.checked_at)
+             IS NOT DISTINCT FROM
+             (NEW.effectiveness, NEW.effectiveness_note, NEW.effectiveness_checked_by_id,
+              NEW.effectiveness_checked_at)
+     )
+  THEN
+    INSERT INTO nonconformance_capacheck
+      (capa_id, number, plan_revision, planned, planned_from, result, note, checked_by_id,
+       checked_at)
+    SELECT NEW.id, COALESCE(MAX(number), 0) + 1, NEW.approved_revision, NEW.check_plan,
+           NEW.check_from, NEW.effectiveness, NEW.effectiveness_note,
+           NEW.effectiveness_checked_by_id, NEW.effectiveness_checked_at
+    FROM nonconformance_capacheck WHERE capa_id = NEW.id;
+  END IF;
+  RETURN NULL;
+END;
+$$ LANGUAGE plpgsql;
+CREATE TRIGGER capa_check_kept
+AFTER UPDATE ON nonconformance_capa
+FOR EACH ROW EXECUTE FUNCTION capa_check_keep();
 """
 
 # Reversing it would drop the planned checks and the checks kept only here: refused while a CAPA
-# has a planned check, or a check exists that is not the copy of its CAPA's current check.
+# has a planned check, or a check exists that is not the copy of its CAPA's current check (number
+# 1, of its approved revision, with no planned check, and the result, note, person and time of
+# its columns). The tables are locked first, so a change saved meanwhile is waited for and seen.
 REVERSE = """
+LOCK TABLE nonconformance_capa, nonconformance_capacheck IN ACCESS EXCLUSIVE MODE;
 DO $$
 BEGIN
   IF EXISTS (SELECT 1 FROM nonconformance_capa WHERE check_from IS NOT NULL OR check_plan <> '')
@@ -34,6 +74,9 @@ BEGIN
        SELECT 1 FROM nonconformance_capacheck c
        JOIN nonconformance_capa a ON a.id = c.capa_id
        WHERE c.number <> 1
+          OR c.plan_revision <> a.approved_revision
+          OR c.planned <> ''
+          OR c.planned_from IS NOT NULL
           OR (c.result, c.note, c.checked_by_id, c.checked_at)
              IS DISTINCT FROM
              (a.effectiveness, a.effectiveness_note, a.effectiveness_checked_by_id,
@@ -43,6 +86,8 @@ BEGIN
   END IF;
 END
 $$;
+DROP TRIGGER capa_check_kept ON nonconformance_capa;
+DROP FUNCTION capa_check_keep();
 DROP TRIGGER capa_check_immutable ON nonconformance_capacheck;
 """
 
@@ -92,7 +137,11 @@ class Migration(migrations.Migration):
             model_name="capa",
             name="check_plan",
             field=models.TextField(
-                blank=True, max_length=2000, verbose_name="what will be checked"
+                blank=True,
+                db_default="",
+                default="",
+                max_length=2000,
+                verbose_name="what will be checked",
             ),
         ),
         migrations.AddConstraint(
