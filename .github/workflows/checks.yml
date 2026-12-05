@@ -10,14 +10,20 @@ concurrency:
   cancel-in-progress: true
 jobs:
   application:
-    # The unit suite takes 35 to 55 minutes on a hosted runner, and runners differ in speed by up
-    # to half again (2026-11-21: 34.5 minutes at about 5,500 tests on one, 76% after 45 minutes
-    # at about 5,900 on another; 43.6 minutes on 2026-11-21 before that; 2026-11-22: 55 minutes
-    # for the whole job at about 6,900 tests; 2026-11-26: 56 minutes at about 9,600 tests on one,
-    # and 86% after 90 minutes on another, every file about two thirds slower). The limit stops a
-    # hung run without failing a suite that has grown or a slower runner.
-    timeout-minutes: 150
+    # The unit suite took 1 hour 44 minutes to past 2 hours 30 minutes in one job on 2026-12-05 at
+    # about 14,200 tests (the slow run reached 88% at its 150-minute limit), so its test files are
+    # split by name order into five jobs (tools/ci/unit_test_files.py lists the files `pytest`
+    # collects). From that day's per-file times each job runs 16 to 25 minutes of tests; the first
+    # run of the five jobs took 22 to 36 minutes each. Each job runs the static checks and has its
+    # own database. Runners differ in speed by up to about 1.6 times, so the limit is about twice
+    # the longest job.
+    name: application (${{ matrix.shard }} of 5)
+    timeout-minutes: 60
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4, 5]
     services:
       postgres:
         image: postgres:17
@@ -46,7 +52,14 @@ jobs:
       - run: uv run python manage.py migrate --noinput
       - name: Collect static assets for template-serving tests
         run: uv run python manage.py collectstatic --noinput
-      - run: uv run pytest
+      - name: Unit tests in this job's share of the test files
+        # The list is written by its own command so that a failure stops the step, and an empty
+        # share is refused: pytest given no files would run the whole suite.
+        run: |
+          uv run python tools/ci/unit_test_files.py > "$RUNNER_TEMP/unit-test-files"
+          mapfile -t files < <(awk -v s=${{ matrix.shard }} 'NR % 5 == s % 5' "$RUNNER_TEMP/unit-test-files")
+          test ${#files[@]} -gt 0
+          uv run pytest "${files[@]}"
 
   browser:
     # The journeys run at four views each and take three to four hours in one job, so they are split
@@ -55,7 +68,7 @@ jobs:
     # job. Runners differ in speed by up to about 1.6 times (the same four jobs took 37 to 59
     # minutes from one run to the next), so the limit is about twice the longest job: with four
     # jobs, a 60-minute limit cancelled job 4 twice at 97% on 2026-12-05 while the others took 45
-    # to 56 minutes. The application job takes longer, so this limit does not delay the checks.
+    # to 56 minutes.
     name: browser (${{ matrix.shard }} of 6)
     runs-on: ubuntu-latest
     timeout-minutes: 90
