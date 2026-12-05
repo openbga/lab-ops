@@ -6,7 +6,7 @@ decision form's text and `ended_on`. All data is synthetic."""
 # ruff: noqa: F811
 import re
 import threading
-from datetime import date, datetime, timedelta
+from datetime import UTC, date, datetime, time, timedelta
 from html import unescape
 from queue import Queue
 from time import monotonic, sleep
@@ -479,16 +479,38 @@ def decision_page(client, user, mark):
     return main(client.get(reverse(DECISION, args=[mark.pk])))
 
 
+def evening():
+    """01:05 UTC tomorrow: still the laboratory's evening of the day before, within the watch."""
+    tomorrow = timezone.now().astimezone(UTC).date() + timedelta(days=1)
+    return datetime.combine(tomorrow, time(1, 5), tzinfo=UTC)
+
+
+def shown_day(page, words):
+    """The date of the <time> element right after `words` on the decision form."""
+    found = re.findall(rf'{words} <time datetime="[^"]+">(\d{{4}}-\d{{2}}-\d{{2}})</time>', page)
+    assert len(found) == 1, (words, found)
+    return found[0]
+
+
 def test_the_form_says_what_the_record_was_when_it_was_marked(client, w):
-    nc = raise_nc(w.tech, area="Receiving")
+    # Raised and marked in the laboratory's evening, when its day and the UTC day differ: each date
+    # is read from its own element, so a date shown on the UTC day cannot pass on another's.
+    moment = evening()
+    with at(moment):
+        nc = raise_nc(w.tech, area="Receiving")
     [mark] = marks_of(nc)
-    correct(w, nc, area="Somewhere else entirely")
-    correct(w, fresh(nc), source="audit")
+    with at(moment + timedelta(minutes=5)):
+        correct(w, nc, area="Somewhere else entirely")
+        correct(w, fresh(nc), source="audit")
     page = decision_page(client, w.agent, mark)
     assert "when its area was" in page and "Receiving" in page and "Found internally" in page
     assert "Somewhere else entirely" not in page and "Audit finding" not in page
-    # The form shows the laboratory's day, not the stored UTC one (they differ late in the evening).
-    assert mark.marked_at.astimezone(ZONE).strftime("%Y-%m-%d") in page
+    zone = mark.watch.laboratory_zone
+    lab_day = mark.marked_at.astimezone(zone).date()
+    assert lab_day != mark.marked_at.astimezone(UTC).date()
+    assert shown_day(page, "marked") == lab_day.isoformat()
+    assert shown_day(page, ", raised") == nc.raised_at.astimezone(zone).date().isoformat()
+    assert shown_day(page, "closed on") == w.watch.started_on.isoformat()
 
 
 def test_the_form_on_a_closed_capa_offers_reopening(client, w):
