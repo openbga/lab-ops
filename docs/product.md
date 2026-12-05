@@ -225,7 +225,7 @@ Each download of one of its files is recorded with the account, the time, the fi
 ID, never what the file holds, and the database refuses to change or delete these records.
 Supervisors read them, newest first, on the record's Who downloaded its files page. They are not
 access records: the Audit review workspace does not list them. Opening the record is not recorded.
-A summary page counts records by month raised, source and area. As on every list, the words
+The quality summary counts records by month raised, source and area (Quality summary, below). As on every list, the words
 typed in a list's search box go into the page's address, so a search can be bookmarked; the
 application's request log records the page only, without its search.
 
@@ -449,6 +449,29 @@ product's choices, not requirements of a source the roadmap cites; how long to w
 counts as a recurrence, is the laboratory's decision. The demonstration sets a period of 180 days
 and shows one CAPA closed about 170 days ago whose watch marked a new record 40 days ago, waiting
 for its owner's decision.
+
+#### Quality summary
+
+The Summary tab of the quality lists counts, for a management review, what the module recorded in
+the last twelve calendar months, the current month included, in the laboratory's time zone. Every
+staff role reads it. For nonconformances: the records raised each month by source, and by area.
+For CAPAs: each month, the CAPAs opened, the signed closings, the median and longest number of
+calendar days from the day a CAPA was opened to each closing, and the effectiveness checks recorded
+as effective and as not effective; over the twelve months, the CAPAs opened and the closings by
+what they were opened for, and by the area of each nonconformance linked to them now (a CAPA with
+nonconformances of two areas counts under both; one with none, or none with an area, as no area
+recorded). Each signed closing counts, so a CAPA closed, reopened and closed again counts twice; a
+CAPA closed before closings were signed counts once, on its closing date, while it stays closed.
+The actions of approved plans are counted by the month of their due date as they stand today, with
+the due date in force after any extension: done on or before it, done after it, open and overdue,
+or not yet due, and how many were given more time; an action waiting for its plan's approval, or
+removed, is not counted. Requests for more time are counted by the month asked, as granted,
+refused, lapsed or waiting. Every table is counted from one reading of the records when the page
+opens. The page shows counts only, with no target, rate or judgement, and links a source's or an
+origin's twelve-month count to the list it filters. Which figures a review needs, and what they
+should be, is the laboratory's decision; the choice of these figures is this product's, as the
+roadmap's sources ask for trends and the effectiveness of CAPA as inputs to management review
+without setting them.
 
 #### Signed closings
 

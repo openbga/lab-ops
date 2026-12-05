@@ -28,16 +28,32 @@ def period(today=None, months=MONTHS):
     return starts[0], starts
 
 
+def window(today=None, months=MONTHS):
+    """(first day, month starts oldest first, since, until) of the last `months` months: `since`
+    and `until` are the moments, in the laboratory's time zone, where the first month begins and
+    where the month after this one begins. Every table of the summary page counts these months
+    from the same `today`."""
+    first, starts = period(today, months)
+    zone = timezone.get_current_timezone()
+    since = timezone.make_aware(datetime.combine(first, time.min), zone)
+    until = timezone.make_aware(datetime.combine(_month_start(starts[-1], -1), time.min), zone)
+    return first, starts, since, until
+
+
+def month_of(moment):
+    """The first day of the laboratory month `moment` (an aware datetime, or a date) falls in."""
+    if isinstance(moment, datetime):
+        moment = timezone.localtime(moment, timezone.get_current_timezone()).date()
+    return moment.replace(day=1)
+
+
 def counts(records, today=None, months=MONTHS):
     """{"months": [{"month", "by_source": [n per Source], "total"}] newest first,
     "sources": [(value, label)], "source_totals": [n per Source], "total",
     "areas": [{"area", "count"}] most first, "first": first day}."""
-    first, starts = period(today, months)
+    first, starts, since, until = window(today, months)
     zone = timezone.get_current_timezone()
-    since = timezone.make_aware(datetime.combine(first, time.min), zone)
-    # The period ends where the month after this one begins, from the same `today`, so both tables
-    # count the same months; one statement for both, so they count the same records.
-    until = timezone.make_aware(datetime.combine(_month_start(starts[-1], -1), time.min), zone)
+    # One statement for both tables, so they count the same records over the same months.
     rows = (
         records.filter(raised_at__gte=since, raised_at__lt=until)
         .annotate(month=TruncMonth("raised_at", tzinfo=zone), key=Lower(Trim("area")))

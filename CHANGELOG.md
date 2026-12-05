@@ -94,6 +94,16 @@ Changes to OpenBGA Lab Ops, grouped by month and impact.
 
 ### Medium impact
 
+- **Added:** Count CAPAs for management review (2026-12-05, Nonconformances)
+
+  The quality summary now counts CAPAs opened and closed, days to close, effectiveness checks, actions due and requests for more time, by month.
+
+  <details><summary>Technical notes</summary>
+
+  No migration, setting or scheduled job. The page at `quality/summary/` is now titled Quality summary, and its two nonconformance tables are headed Nonconformances by month and source and Nonconformances by area. Every table on it is counted in one REPEATABLE READ transaction when the page opens. Existing data is counted as it stands: a CAPA closed before closings were signed counts once, at its closing date, while it stays closed.
+
+  </details>
+
 - **Added:** Plan a CAPA's effectiveness check with its plan (2026-12-04, Nonconformances)
 
   A CAPA's plan now says what will be checked and from which day, approved with the plan. Not effective returns the CAPA to Implementing for a new revision, and every check is kept.

@@ -107,7 +107,7 @@ def test_business_hours_menu_offers_not_judged(page, demo, view):
 def test_quality_summary_keeps_month_totals_aligned(page, demo, view):
     sign_in(page, "demo_supervisor", demo.password)
     page.goto("/quality/summary/")
-    table = page.get_by_role("table", name=re.compile("^By month and source"))
+    table = page.get_by_role("table", name=re.compile("^Nonconformances by month and source"))
     expect(table.locator("tbody tr")).to_have_count(12)
     assert_totals(page, table, view, "Twelve months")
 
