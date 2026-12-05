@@ -6,7 +6,7 @@ from unittest.mock import patch
 from zoneinfo import ZoneInfo
 
 import pytest
-from django.test import override_settings
+from django.test import Client, override_settings
 from django.urls import reverse
 from django.utils import timezone
 from helpers import field, sign_in
@@ -21,6 +21,7 @@ from nonconformance.capa_forms import SettingsForm
 from nonconformance.tests.test_capa_services import check, reopen, status
 from nonconformance.tests.test_recurrence import correct
 from nonconformance.tests.test_recurrence import reopen as reopen_watched
+from nonconformance.tests.test_review_kept_typing_nonconformance import PostedControls
 
 pytestmark = pytest.mark.django_db(transaction=True)
 
@@ -285,3 +286,43 @@ def test_staff_can_find_the_marked_dates_calendar_on_each_page(page, demo, view)
         expect(reference.get_by_text(zone)).to_be_visible()
         page.get_by_role("button", name="Close documentation", exact=True).click()
     assert not page.console_errors
+
+
+# Review round 7: an incomplete decision after a colleague decided keeps the note.
+def test_incomplete_dialog_shows_the_other_reviewers_decision_and_keeps_the_note(page, demo, view):
+    mark = the_mark()
+    sign_in(page, "demo_technical", demo.password)
+    page.goto(reverse("nonconformance:capa-detail", args=[mark.watch.capa_id]))
+    expect(page.locator("html")).to_have_attribute("data-bs-theme", view.theme)
+    panel = page.locator('section[aria-labelledby="recurrence-heading"]')
+    panel.get_by_role("link", name="Record decision", exact=False).click()
+    form = form_of(page, "Record decision")
+    draft = "The owner was comparing the two collection sheets."
+    field(form, "Note").fill(draft)
+
+    colleague = Client(enforce_csrf_checks=True)
+    colleague.force_login(User.objects.get(username="demo_supervisor"))
+    url = reverse("nonconformance:recurrence-decision", args=[mark.pk])
+    fields = PostedControls(colleague.get(url)).values
+    saved_note = "Both records describe the same collection step."
+    assert (
+        colleague.post(url, {**fields, "decision": "recurrence", "note": saved_note}).status_code
+        == 302
+    )
+
+    form.get_by_role("button", name="Record decision", exact=True).click()
+    notice = form.get_by_role("alert").get_by_text(recurrence.DECIDED, exact=True)
+    expect(notice).to_be_visible()
+    expect(field(form, "Note")).to_have_value(draft)
+    problems = []
+    sideways(page, "decision completed by a second reviewer", problems)
+    form.get_by_role("link", name="Cancel", exact=True).click()
+    discard = page.get_by_role("dialog", name="Discard unsaved changes?")
+    discard.get_by_role("button", name="Discard changes", exact=True).click()
+    expect(form).to_be_hidden()
+    page.reload()
+    expect(panel).to_contain_text(saved_note)
+    expect(panel.get_by_role("link", name="Record decision", exact=False)).to_have_count(0)
+    mark.refresh_from_db()
+    assert mark.decision_note == saved_note
+    assert not problems and not page.console_errors
