@@ -1,16 +1,24 @@
 {% extends "base.html" %}
 {% load ui navigation %}
 {% comment %}
-Nonconformances raised in each of the last twelve months, by source, and by area over the same
-months (nonconformance.summary.counts). Counts only. Context: counts (first, months newest first
-with month, by_source and total; sources (value, label); source_totals; total; areas with area
-and count, most first) source_totals ((value, label, count) per source) and list_url (the Nonconformances list, whose show=any&source= filter
-the source totals open). The Summary tab of the Quality section.
+The quality summary, for management review: nonconformances raised in each of the last twelve
+months, by source, and by area over the same months (nonconformance.summary.counts); CAPAs opened
+and closed, days to close and effectiveness checks by month, by what they were opened for and by
+area, their actions by the month they fall due and requests for more time by the month asked, over
+the same months (nonconformance.capa_summary.counts). Counts only. Context: toc ((anchor, label)
+of each section), counts (first, months newest first with month, by_source and total; sources
+(value, label); source_totals; total; areas with area and count, most first), source_totals
+((value, label, count) per source), list_url (the Nonconformances list, whose show=any&source=
+filter the source totals open), capas (capa_summary.counts: counted, opened_or_closed, months and
+totals, sources,
+areas, actions and extensions with months and totals) and capa_list_url (the CAPAs list, whose
+show=any&origin= filter the opened counts by origin open). The Summary tab of the Quality section.
 {% endcomment %}
-{% block page_intro %}<p class="vr-page-intro">Nonconformances raised since {{ counts.first|date:"F Y" }}, counted by the month they were raised.</p>{% endblock %}
+{% block page_intro %}<p class="vr-page-intro">Nonconformances and CAPAs since {{ counts.first|date:"F Y" }}, counted by month.</p>{% endblock %}
 {% block content %}
 {% section_tabs "quality" %}
-{% panel title="By month and source" heading_id="months-heading" count=counts.total table=True class="mb-3" %}
+{% page_toc items=toc %}
+{% panel title="Nonconformances by month and source" heading_id="months-heading" count=counts.total table=True class="mb-3" %}
   {% list_results items=counts.total empty_title="No nonconformances in the last twelve months" empty_body="Records raised in a month are counted here." %}
   <div class="vr-table-wrap"><table class="table vr-table" aria-labelledby="months-heading">
     <thead><tr><th scope="col">Month</th>{% for value, label in counts.sources %}<th scope="col" class="text-end">{{ label }}</th>{% endfor %}<th scope="col" class="text-end">Total</th></tr></thead>
@@ -27,7 +35,7 @@ the source totals open). The Summary tab of the Quality section.
   </table></div>
   {% endlist_results %}
 {% endpanel %}
-{% panel title="By area" heading_id="areas-heading" count=counts.areas|length table=True class="mb-3" %}
+{% panel title="Nonconformances by area" heading_id="areas-heading" count=counts.areas|length table=True class="mb-3" %}
   {% list_results items=counts.areas empty_title="No nonconformances in the last twelve months" %}
   <div class="vr-table-wrap"><table class="table vr-table" aria-labelledby="areas-heading">
     <thead><tr><th scope="col">Area or section</th><th scope="col" class="text-end">Raised</th></tr></thead>
@@ -36,6 +44,103 @@ the source totals open). The Summary tab of the Quality section.
       <tr><th scope="row">{% if row.area %}{{ row.area }}{% else %}<span class="vr-muted">No area recorded</span>{% endif %}</th><td class="text-end">{{ row.count }}</td></tr>
       {% endfor %}
     </tbody>
+  </table></div>
+  {% endlist_results %}
+{% endpanel %}
+{% panel title="CAPAs by month" heading_id="capa-months-heading" table=True class="mb-3" %}
+  {% list_results items=capas.counted empty_title="No CAPAs opened, closed or checked in the last twelve months" empty_body="CAPAs opened, signed closings and effectiveness checks are counted here by month." %}
+  <div class="vr-table-wrap"><table class="table vr-table" aria-labelledby="capa-months-heading">
+    <thead><tr><th scope="col">Month</th><th scope="col" class="text-end">Opened</th><th scope="col" class="text-end">Closed</th><th scope="col" class="text-end">Median days to close</th><th scope="col" class="text-end">Longest days to close</th><th scope="col" class="text-end">Checked effective</th><th scope="col" class="text-end">Checked not effective</th></tr></thead>
+    <tbody>
+      {% for row in capas.months %}
+      <tr>
+        <th scope="row"><time datetime="{{ row.month|date:'Y-m' }}">{{ row.month|date:"F Y" }}</time></th>
+        <td class="text-end">{{ row.opened }}</td>
+        <td class="text-end">{{ row.closed }}</td>
+        <td class="text-end">{% if row.median_days is None %}<span class="vr-muted">—</span>{% else %}{{ row.median_days }}{% endif %}</td>
+        <td class="text-end">{% if row.longest_days is None %}<span class="vr-muted">—</span>{% else %}{{ row.longest_days }}{% endif %}</td>
+        <td class="text-end">{{ row.effective }}</td>
+        <td class="text-end">{{ row.not_effective }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+    {% with totals=capas.totals %}
+    <tfoot><tr><th scope="row">Twelve months</th><td class="text-end"><strong>{{ totals.opened }}</strong></td><td class="text-end"><strong>{{ totals.closed }}</strong></td><td class="text-end"><strong>{% if totals.median_days is None %}—{% else %}{{ totals.median_days }}{% endif %}</strong></td><td class="text-end"><strong>{% if totals.longest_days is None %}—{% else %}{{ totals.longest_days }}{% endif %}</strong></td><td class="text-end"><strong>{{ totals.effective }}</strong></td><td class="text-end"><strong>{{ totals.not_effective }}</strong></td></tr></tfoot>
+    {% endwith %}
+  </table></div>
+  {% endlist_results %}
+{% endpanel %}
+{% panel title="CAPAs by what they were opened for" heading_id="capa-sources-heading" table=True class="mb-3" %}
+  {% list_results items=capas.opened_or_closed empty_title="No CAPAs opened or closed in the last twelve months" %}
+  <div class="vr-table-wrap"><table class="table vr-table" aria-labelledby="capa-sources-heading">
+    <thead><tr><th scope="col">Opened for</th><th scope="col" class="text-end">Opened</th><th scope="col" class="text-end">Closed</th></tr></thead>
+    <tbody>
+      {% for row in capas.sources %}
+      <tr>
+        <th scope="row">{{ row.label }}</th>
+        <td class="text-end">{% if row.opened %}<a href="{{ capa_list_url }}?show=any&amp;origin={{ row.value }}" aria-label="{{ row.opened }} opened for {{ row.label }}: open the list">{{ row.opened }}</a>{% else %}0{% endif %}</td>
+        <td class="text-end">{{ row.closed }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+    <tfoot><tr><th scope="row">Twelve months</th><td class="text-end"><strong>{{ capas.totals.opened }}</strong></td><td class="text-end"><strong>{{ capas.totals.closed }}</strong></td></tr></tfoot>
+  </table></div>
+  {% endlist_results %}
+{% endpanel %}
+{% panel title="CAPAs by area" heading_id="capa-areas-heading" count=capas.areas|length table=True class="mb-3" %}
+  {% list_results items=capas.areas empty_title="No CAPAs opened or closed in the last twelve months" %}
+  <div class="vr-table-wrap"><table class="table vr-table" aria-labelledby="capa-areas-heading">
+    <thead><tr><th scope="col">Area or section</th><th scope="col" class="text-end">Opened</th><th scope="col" class="text-end">Closed</th></tr></thead>
+    <tbody>
+      {% for row in capas.areas %}
+      <tr><th scope="row">{% if row.area %}{{ row.area }}{% else %}<span class="vr-muted">No area recorded</span>{% endif %}</th><td class="text-end">{{ row.opened }}</td><td class="text-end">{{ row.closed }}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table></div>
+  {% endlist_results %}
+{% endpanel %}
+{% panel title="CAPA actions by month due" heading_id="capa-actions-heading" count=capas.actions.totals.due table=True class="mb-3" %}
+  {% list_results items=capas.actions.totals.due empty_title="No CAPA actions due in the last twelve months" empty_body="Actions of approved plans are counted here by the month they fall due." %}
+  <div class="vr-table-wrap"><table class="table vr-table" aria-labelledby="capa-actions-heading">
+    <thead><tr><th scope="col">Month due</th><th scope="col" class="text-end">Due</th><th scope="col" class="text-end">Done on time</th><th scope="col" class="text-end">Done late</th><th scope="col" class="text-end">Overdue</th><th scope="col" class="text-end">Not yet due</th><th scope="col" class="text-end">More time granted</th></tr></thead>
+    <tbody>
+      {% for row in capas.actions.months %}
+      <tr>
+        <th scope="row"><time datetime="{{ row.month|date:'Y-m' }}">{{ row.month|date:"F Y" }}</time></th>
+        <td class="text-end"><strong>{{ row.due }}</strong></td>
+        <td class="text-end">{{ row.on_time }}</td>
+        <td class="text-end">{{ row.late }}</td>
+        <td class="text-end">{{ row.overdue }}</td>
+        <td class="text-end">{{ row.not_yet_due }}</td>
+        <td class="text-end">{{ row.extended }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+    {% with totals=capas.actions.totals %}
+    <tfoot><tr><th scope="row">Twelve months</th><td class="text-end"><strong>{{ totals.due }}</strong></td><td class="text-end"><strong>{{ totals.on_time }}</strong></td><td class="text-end"><strong>{{ totals.late }}</strong></td><td class="text-end"><strong>{{ totals.overdue }}</strong></td><td class="text-end"><strong>{{ totals.not_yet_due }}</strong></td><td class="text-end"><strong>{{ totals.extended }}</strong></td></tr></tfoot>
+    {% endwith %}
+  </table></div>
+  {% endlist_results %}
+{% endpanel %}
+{% panel title="Requests for more time by month asked" heading_id="capa-extensions-heading" count=capas.extensions.totals.asked table=True class="mb-3" %}
+  {% list_results items=capas.extensions.totals.asked empty_title="No requests for more time in the last twelve months" empty_body="Requests for more time on CAPA actions are counted here by the month they were asked." %}
+  <div class="vr-table-wrap"><table class="table vr-table" aria-labelledby="capa-extensions-heading">
+    <thead><tr><th scope="col">Month asked</th><th scope="col" class="text-end">Asked</th><th scope="col" class="text-end">Granted</th><th scope="col" class="text-end">Refused</th><th scope="col" class="text-end">Lapsed</th><th scope="col" class="text-end">Waiting</th></tr></thead>
+    <tbody>
+      {% for row in capas.extensions.months %}
+      <tr>
+        <th scope="row"><time datetime="{{ row.month|date:'Y-m' }}">{{ row.month|date:"F Y" }}</time></th>
+        <td class="text-end"><strong>{{ row.asked }}</strong></td>
+        <td class="text-end">{{ row.granted }}</td>
+        <td class="text-end">{{ row.refused }}</td>
+        <td class="text-end">{{ row.lapsed }}</td>
+        <td class="text-end">{{ row.waiting }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+    {% with totals=capas.extensions.totals %}
+    <tfoot><tr><th scope="row">Twelve months</th><td class="text-end"><strong>{{ totals.asked }}</strong></td><td class="text-end"><strong>{{ totals.granted }}</strong></td><td class="text-end"><strong>{{ totals.refused }}</strong></td><td class="text-end"><strong>{{ totals.lapsed }}</strong></td><td class="text-end"><strong>{{ totals.waiting }}</strong></td></tr></tfoot>
+    {% endwith %}
   </table></div>
   {% endlist_results %}
 {% endpanel %}

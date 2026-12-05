@@ -3,63 +3,132 @@
   "routes": [
     "nonconformance:summary"
   ],
-  "title": "Nonconformance summary",
-  "purpose": "Count the nonconformances raised in each of the last twelve months by source, and over the same months by area.",
-  "summary": "How many nonconformances were raised each month and where they came from, for the last twelve months, with the same records counted by area.",
+  "title": "Quality summary",
+  "purpose": "Count nonconformances and CAPAs over the last twelve months for a management review: raised, opened and closed, time to close, effectiveness checks, actions due and requests for more time.",
+  "summary": "Month-by-month counts of nonconformances and CAPAs for the last twelve months: where they came from, how long CAPAs took to close, how checks came out, and whether CAPA actions were done on time.",
   "tasks": [
+    {
+      "title": "Prepare the figures for a management review",
+      "steps": [
+        "Use [[On this page]] to go to a table. Each monthly table lists the last twelve months, the current month first.",
+        "Read [[CAPAs by month]] for CAPAs opened and closed, the days they took to close and the effectiveness checks recorded.",
+        "Read [[CAPA actions by month due]] and [[Requests for more time by month asked]] to see whether actions kept to their dates."
+      ]
+    },
     {
       "title": "See where problems came from this year",
       "steps": [
-        "Read the [[By month and source]] table. Each row is a month, newest first, and each column a source.",
+        "Read the [[Nonconformances by month and source]] table. Each row is a month and each column a source.",
         "The [[Twelve months]] row adds up each source. Select a total to open those records in the Nonconformances list."
       ]
     },
     {
-      "title": "See which areas raise the most records",
+      "title": "See which areas need the most corrective work",
       "steps": [
-        "Read the [[By area]] table. Areas are listed with the most records first."
+        "Read [[Nonconformances by area]] and [[CAPAs by area]]. Areas are listed with the most records first."
+      ]
+    },
+    {
+      "title": "Open the CAPAs behind a count",
+      "steps": [
+        "In [[CAPAs by what they were opened for]], select a number under [[Opened]]. The CAPAs list opens with that reason chosen and Show set to All."
       ]
     }
   ],
   "good_to_know": [
-    "A record counts in the month it was raised, in the laboratory's time zone, whatever its status now. Closed records still count.",
-    "Areas are typed on each record. Spellings that differ only in capitals or spaces count together.",
-    "The page shows counts only. It sets no target and makes no judgement about them.",
-    "A total opens the list with Show set to All, so it may include records raised before these twelve months."
+    "Months are calendar months in the laboratory's time zone. Each count is by the date of what it counts: raised, opened, closing signed, check recorded, action due or request asked.",
+    "Each signed closing counts. A CAPA closed, reopened and closed again counts twice, and its days to close run from the day it was opened.",
+    "Actions are counted as they stand today, by the due date in force after any extension. A count for a past month can change when a late action is done.",
+    "A CAPA counts under each area of the nonconformances linked to it, so the rows of CAPAs by area can add up to more than the CAPAs opened.",
+    "The page shows counts only. It sets no target and makes no judgement about them."
   ],
   "sections": [
     {
       "title": "Access",
       "paragraphs": [
-        "This page exists only while the optional nonconformance module is on; otherwise it answers Not found. Every staff role can open it. It is the Summary tab next to Nonconformances, Corrective actions, CAPAs, CAPA actions, Trends and Recurrences, under Quality in the sidebar. It counts nonconformances only, not CAPAs."
+        "This page exists only while the optional nonconformance module is on; otherwise it answers Not found. Every staff role can open it; client portal accounts and accounts without a staff role are refused. It is the Summary tab next to Nonconformances, Corrective actions, CAPAs, CAPA actions, Trends and Recurrences, under Quality in the sidebar.",
+        "Every table is counted from one reading of the records, at the moment the page opens, over the same twelve months: the current calendar month and the eleven before it, in the laboratory's time zone. Reload the page to count again."
       ]
     },
     {
-      "title": "Tables",
+      "title": "Nonconformance tables",
       "items": [
         {
-          "label": "By month and source",
-          "description": "One row for each of the last twelve calendar months, the current month first, and one column for each source: Complaint, Found internally, Audit finding, Proficiency testing, Equipment, External assessment, Preventive action or improvement and Other. Total adds up the row. A month without records shows zeros."
+          "label": "Nonconformances by month and source",
+          "description": "One row for each of the last twelve calendar months, the current month first, and one column for each source: Complaint, Found internally, Audit finding, Proficiency testing, Equipment, External assessment, Preventive action or improvement and Other. Total adds up the row. A record counts in the month it was raised, whatever its status now. A month without records shows zeros."
         },
         {
           "label": "Twelve months",
-          "description": "The last row adds up each source over the twelve months. A total above zero opens the Nonconformances list showing all records from that source."
+          "description": "The last row of a table adds up its columns over the twelve months. In Nonconformances by month and source, a total above zero opens the Nonconformances list showing all records from that source, so it may include records raised before these twelve months."
         },
         {
-          "label": "By area",
-          "description": "The records raised in the same twelve months, counted by their area or section, most first. Records without an area are counted as No area recorded."
+          "label": "Nonconformances by area",
+          "description": "The records raised in the same twelve months, counted by their area or section, most first. Areas that differ only in capitals or surrounding spaces count together. Records without an area are counted as No area recorded."
+        }
+      ]
+    },
+    {
+      "title": "CAPA tables",
+      "items": [
+        {
+          "label": "CAPAs by month",
+          "description": "For each month: Opened, the CAPAs opened that month; Closed, the signed closings made that month; Median days to close and Longest days to close, over those closings, counting calendar days from the day the CAPA was opened to the day it was closed (0 when both fall on one day; the median is halfway between the two middle closings when their number is even); Checked effective and Checked not effective, the effectiveness checks recorded that month with that result. A month with no closing shows a dash for the days. The Twelve months row gives the totals, and the median and longest over every closing of the twelve months."
         },
         {
-          "label": "Empty state",
-          "description": "No nonconformances in the last twelve months when none was raised in that period."
+          "label": "Closed",
+          "description": "Each signed closing counts in the month it was signed, also when the CAPA was reopened afterwards: a CAPA closed, reopened and closed again counts twice. A CAPA closed before closings were signed counts once, on its closing date, while it stays closed."
+        },
+        {
+          "label": "CAPAs by what they were opened for",
+          "description": "One row for each choice of Opened for (Nonconformance, Complaint, Trend, Preventive: a problem that has not happened, and Other), with the CAPAs opened and the closings over the twelve months. A number above zero under Opened opens the CAPAs list with that reason chosen and Show set to All, so it may include CAPAs opened before these twelve months."
+        },
+        {
+          "label": "CAPAs by area",
+          "description": "The CAPAs opened and the closings over the twelve months, counted under the area or section of each nonconformance linked to the CAPA now, most opened first. Areas that differ only in capitals or surrounding spaces count together. A CAPA linked to nonconformances of two areas counts under both. A CAPA with no linked nonconformance, or none with an area, counts as No area recorded. A link that was removed counts for nothing."
+        },
+        {
+          "label": "CAPA actions by month due",
+          "description": "The actions of approved plans, by the month of their due date, as they stand today: Due, every such action; Done on time, marked done on or before the due date; Done late, marked done after it; Overdue, still open with the due date passed; Not yet due, still open and due today or later; More time granted, the actions among them that were given more time at least once. The due date is the one in force, after any extension granted. An action waiting for the approval of its plan, or removed from the plan, is not counted. Actions due after the current month are not shown."
+        },
+        {
+          "label": "Requests for more time by month asked",
+          "description": "Requests for more time on CAPA actions, by the month they were asked: Asked, then how each stands: Granted, Refused, Lapsed (the action stopped being open before anyone decided) and Waiting (no decision yet)."
+        }
+      ]
+    },
+    {
+      "title": "Empty states",
+      "items": [
+        {
+          "label": "No nonconformances in the last twelve months",
+          "description": "Shown in both nonconformance tables when no record was raised in the period."
+        },
+        {
+          "label": "No CAPAs opened, closed or checked in the last twelve months",
+          "description": "Shown in CAPAs by month when no CAPA was opened, closed or checked in the period."
+        },
+        {
+          "label": "No CAPAs opened or closed in the last twelve months",
+          "description": "Shown in CAPAs by what they were opened for and CAPAs by area when no CAPA was opened or closed in the period, also when an effectiveness check was recorded on a CAPA opened before it."
+        },
+        {
+          "label": "No CAPA actions due in the last twelve months",
+          "description": "Shown when no action of an approved plan falls due in the period."
+        },
+        {
+          "label": "No requests for more time in the last twelve months",
+          "description": "Shown when nobody asked for more time on a CAPA action in the period."
         }
       ]
     }
   ],
   "sources": [
     "nonconformance/summary.py",
+    "nonconformance/capa_summary.py",
     "nonconformance/summary_views.py",
     "nonconformance/templates/nonconformance/summary.html",
-    "nonconformance/selectors.py"
+    "nonconformance/selectors.py",
+    "nonconformance/capa_selectors.py",
+    "nonconformance/tests/test_capa_summary.py"
   ]
 }
