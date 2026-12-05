@@ -50,14 +50,15 @@ jobs:
 
   browser:
     # The journeys run at four views each and take three to four hours in one job, so they are split
-    # by file into six jobs of about 25 to 40 minutes each, depending on the runner. Each job has
-    # its own database, so the split changes nothing about isolation: one worker and one disposable
-    # test database per job. The limit leaves room for a slow runner (with four jobs, a 60-minute
-    # limit cancelled one at 97% on 2026-12-05, after 37 to 56 minutes for the others; the same
-    # files had taken 37 to 48 minutes per job on another run the day before).
+    # by file into six jobs, of 29 to 46 minutes each on 2026-12-05. Each job has its own database,
+    # so the split changes nothing about isolation: one worker and one disposable test database per
+    # job. Runners differ in speed by up to half again (the same four jobs took 37 to 59 minutes
+    # from one run to the next), so the limit is about twice the longest job: with four jobs, a
+    # 60-minute limit cancelled job 4 twice at 97% on 2026-12-05 while the others took 45 to 56
+    # minutes. The application job takes longer, so this limit does not delay the checks.
     name: browser (${{ matrix.shard }} of 6)
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 90
     strategy:
       fail-fast: false
       matrix:

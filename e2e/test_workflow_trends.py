@@ -4,7 +4,7 @@ it from the form dialog and finds the trend on the CAPA's page; "No CAPA is need
 and is recorded once; a technical user reads the Trends, a trend and the rules with no write
 controls; and the three pages fit a phone and a desktop in both themes."""
 
-# Named to sort after every other journey file: CI splits the files into jobs by their
+# Named to sort late: CI splits the files into jobs by their
 # position in name order (see test_workflow_capa_effectiveness_check.py).
 
 import re
