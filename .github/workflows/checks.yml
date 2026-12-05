@@ -13,9 +13,10 @@ jobs:
     # The unit suite took 1 hour 44 minutes to past 2 hours 30 minutes in one job on 2026-12-05 at
     # about 14,200 tests (the slow run reached 88% at its 150-minute limit), so its test files are
     # split by name order into five jobs (tools/ci/unit_test_files.py lists the files `pytest`
-    # collects). From that day's per-file times each job runs 17 to 24 minutes of tests. Each job
-    # runs the static checks and has its own database. Runners differ in speed by up to about 1.6
-    # times, so the limit is about twice the longest job.
+    # collects). From that day's per-file times each job runs 16 to 25 minutes of tests; the first
+    # run of the five jobs took 22 to 36 minutes each. Each job runs the static checks and has its
+    # own database. Runners differ in speed by up to about 1.6 times, so the limit is about twice
+    # the longest job.
     name: application (${{ matrix.shard }} of 5)
     timeout-minutes: 60
     runs-on: ubuntu-latest
@@ -52,8 +53,12 @@ jobs:
       - name: Collect static assets for template-serving tests
         run: uv run python manage.py collectstatic --noinput
       - name: Unit tests in this job's share of the test files
+        # The list is written by its own command so that a failure stops the step, and an empty
+        # share is refused: pytest given no files would run the whole suite.
         run: |
-          mapfile -t files < <(uv run python tools/ci/unit_test_files.py | awk -v s=${{ matrix.shard }} 'NR % 5 == s % 5')
+          uv run python tools/ci/unit_test_files.py > "$RUNNER_TEMP/unit-test-files"
+          mapfile -t files < <(awk -v s=${{ matrix.shard }} 'NR % 5 == s % 5' "$RUNNER_TEMP/unit-test-files")
+          test ${#files[@]} -gt 0
           uv run pytest "${files[@]}"
 
   browser:
@@ -63,7 +68,7 @@ jobs:
     # job. Runners differ in speed by up to about 1.6 times (the same four jobs took 37 to 59
     # minutes from one run to the next), so the limit is about twice the longest job: with four
     # jobs, a 60-minute limit cancelled job 4 twice at 97% on 2026-12-05 while the others took 45
-    # to 56 minutes. The application job takes longer, so this limit does not delay the checks.
+    # to 56 minutes.
     name: browser (${{ matrix.shard }} of 6)
     runs-on: ubuntu-latest
     timeout-minutes: 90
