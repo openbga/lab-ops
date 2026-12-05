@@ -5,7 +5,7 @@ Counts only: no score, rate or target. The caller passes records it has authoriz
 
 from datetime import date, datetime, time
 
-from django.db.models import Count, Min
+from django.db.models import Count
 from django.db.models.functions import Lower, Trim, TruncMonth
 from django.utils import timezone
 
@@ -56,9 +56,13 @@ def counts(records, today=None, months=MONTHS):
     # One statement for both tables, so they count the same records over the same months.
     rows = (
         records.filter(raised_at__gte=since, raised_at__lt=until)
-        .annotate(month=TruncMonth("raised_at", tzinfo=zone), key=Lower(Trim("area")))
-        .values("month", "source", "key")
-        .annotate(n=Count("pk"), label=Min(Trim("area")))
+        .annotate(
+            month=TruncMonth("raised_at", tzinfo=zone),
+            key=Lower(Trim("area")),
+            label=Trim("area"),
+        )
+        .values("month", "source", "key", "label")
+        .annotate(n=Count("pk"))
     )
     table, areas = {}, {}
     for row in rows:

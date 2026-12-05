@@ -465,3 +465,80 @@ def test_the_page_shows_the_counts_and_links_an_origin_to_the_list(client, modul
     Capa.objects.filter(pk=capa(agent, now).pk).update(title="Another synthetic CAPA")
     listed = main_of(client.get(url, {"show": "any", "origin": "trend"}))
     assert record.title in listed and "Another synthetic CAPA" not in listed
+
+
+def panels(text):
+    """{heading id: the panel's markup up to the next panel} of the CAPA panels."""
+    ids = [
+        "capa-months-heading",
+        "capa-sources-heading",
+        "capa-areas-heading",
+        "capa-actions-heading",
+        "capa-extensions-heading",
+    ]
+    starts = [text.index(f'id="{anchor}"') for anchor in ids] + [len(text)]
+    return {
+        anchor: text[start:end]
+        for anchor, start, end in zip(ids, starts[:-1], starts[1:], strict=True)
+    }
+
+
+EMPTY = {
+    "capa-months-heading": "No CAPAs opened, closed or checked in the last twelve months",
+    "capa-sources-heading": "No CAPAs opened or closed in the last twelve months",
+    "capa-areas-heading": "No CAPAs opened or closed in the last twelve months",
+    "capa-actions-heading": "No CAPA actions due in the last twelve months",
+    "capa-extensions-heading": "No requests for more time in the last twelve months",
+}
+
+
+def shown(text):
+    """The CAPA panels that draw a table rather than their empty state."""
+    found = {}
+    for anchor, markup in panels(text).items():
+        has_table = "<table" in markup
+        assert has_table != (EMPTY[anchor] in markup), anchor  # one state, never both
+        found[anchor] = has_table
+    return {anchor for anchor, has_table in found.items() if has_table}
+
+
+def old_capa(agent):
+    """A CAPA opened about thirteen months ago, before the twelve months counted."""
+    return capa(agent, timezone.now() - timedelta(days=400))
+
+
+def test_each_capa_panel_shows_its_empty_state_when_it_has_nothing(client, module_on, agent):
+    assert shown(main_of(page(client, agent))) == set()
+
+
+def test_actions_and_requests_alone_fill_only_their_tables(client, module_on, agent, tech, lead):
+    record = old_capa(agent)
+    act = action(record, timezone.localdate(), owner=tech)
+    extension(act, tech)
+    text = main_of(page(client, agent))
+    assert shown(text) == {"capa-actions-heading", "capa-extensions-heading"}
+
+
+def test_a_closing_of_a_capa_opened_before_fills_the_month_source_and_area_tables(
+    client, module_on, agent, lead
+):
+    signed_closing(old_capa(agent), lead, timezone.now())
+    assert shown(main_of(page(client, agent))) == {
+        "capa-months-heading",
+        "capa-sources-heading",
+        "capa-areas-heading",
+    }
+
+
+def test_both_area_tables_name_an_area_with_the_same_spelling(client, module_on, agent, lead):
+    now = timezone.now()
+    lower, upper = nc(agent, "specimen reception"), nc(agent, "Specimen reception")
+    record = capa(agent, now)
+    for linked in (lower, upper):
+        CapaLink.objects.create(capa=record, nonconformance=linked, added_by=lead)
+    text = main_of(page(client, agent))
+    nc_areas = text[text.index('id="areas-heading"') : text.index('id="capa-months-heading"')]
+    capa_areas = panels(text)["capa-areas-heading"]
+    assert '<th scope="row">Specimen reception</th>' in nc_areas
+    assert '<th scope="row">Specimen reception</th>' in capa_areas
+    assert "specimen reception</th>" not in nc_areas + capa_areas

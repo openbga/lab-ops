@@ -149,6 +149,7 @@ def _totals(rows, fields):
 def counts(capas, today=None, months=MONTHS):
     """The CAPA tables of the summary page, each month list newest first:
     {"first": first day, "counted": whether anything was opened, closed or checked,
+     "opened_or_closed": whether anything was opened or closed,
      "months": [{"month", "opened", "closed", "median_days", "longest_days", "effective",
                  "not_effective"}], "totals": the same over the twelve months,
      "sources": [{"value", "label", "opened", "closed"}] in CapaOrigin order,
@@ -226,8 +227,10 @@ def counts(capas, today=None, months=MONTHS):
     extension_months = [{"month": start, **extensions[start]} for start in reversed(starts)]
     return {
         "first": first,
-        # Whether the month, source and area tables have anything to show.
+        # Whether the month table has anything to show, and the source and area tables (which
+        # count CAPAs opened and closings only).
         "counted": bool(opened or closings or totals["effective"] or totals["not_effective"]),
+        "opened_or_closed": bool(opened or closings),
         "months": months_out,
         "totals": totals,
         "sources": [

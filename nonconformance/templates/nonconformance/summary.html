@@ -9,7 +9,8 @@ the same months (nonconformance.capa_summary.counts). Counts only. Context: toc 
 of each section), counts (first, months newest first with month, by_source and total; sources
 (value, label); source_totals; total; areas with area and count, most first), source_totals
 ((value, label, count) per source), list_url (the Nonconformances list, whose show=any&source=
-filter the source totals open), capas (capa_summary.counts: counted, months and totals, sources,
+filter the source totals open), capas (capa_summary.counts: counted, opened_or_closed, months and
+totals, sources,
 areas, actions and extensions with months and totals) and capa_list_url (the CAPAs list, whose
 show=any&origin= filter the opened counts by origin open). The Summary tab of the Quality section.
 {% endcomment %}
@@ -70,7 +71,7 @@ show=any&origin= filter the opened counts by origin open). The Summary tab of th
   {% endlist_results %}
 {% endpanel %}
 {% panel title="CAPAs by what they were opened for" heading_id="capa-sources-heading" table=True class="mb-3" %}
-  {% list_results items=capas.counted empty_title="No CAPAs opened or closed in the last twelve months" %}
+  {% list_results items=capas.opened_or_closed empty_title="No CAPAs opened or closed in the last twelve months" %}
   <div class="vr-table-wrap"><table class="table vr-table" aria-labelledby="capa-sources-heading">
     <thead><tr><th scope="col">Opened for</th><th scope="col" class="text-end">Opened</th><th scope="col" class="text-end">Closed</th></tr></thead>
     <tbody>

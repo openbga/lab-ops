@@ -86,7 +86,7 @@ class TestSummary:
         client.force_login(tech)
         response = client.get(reverse("nonconformance:summary"))
         assert response.status_code == 200
-        assert "By month and source" in response.content.decode()
+        assert ">Nonconformances by month and source</h2>" in response.content.decode()
 
     @pytest.mark.parametrize("who", ["no_role", "portal"])
     def test_accounts_without_a_staff_role_are_refused(self, client, module_on, request, who):

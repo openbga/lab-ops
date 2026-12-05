@@ -36,7 +36,7 @@
     }
   ],
   "good_to_know": [
-    "Months are the laboratory's calendar months in its time zone. A record counts in the month of the step counted, whatever its status now.",
+    "Months are calendar months in the laboratory's time zone. Each table counts by one date: raised, opened, closed, checked, due or asked, as its first column or heading says.",
     "Each signed closing counts. A CAPA closed, reopened and closed again counts twice, and its days to close run from the day it was opened.",
     "Actions are counted as they stand today, by the due date in force after any extension. A count for a past month can change when a late action is done.",
     "A CAPA counts under each area of the nonconformances linked to it, so the rows of CAPAs by area can add up to more than the CAPAs opened.",
@@ -105,7 +105,11 @@
         },
         {
           "label": "No CAPAs opened, closed or checked in the last twelve months",
-          "description": "Shown in CAPAs by month when no CAPA was opened, closed or checked in the period. CAPAs by what they were opened for and CAPAs by area then say No CAPAs opened or closed in the last twelve months."
+          "description": "Shown in CAPAs by month when no CAPA was opened, closed or checked in the period."
+        },
+        {
+          "label": "No CAPAs opened or closed in the last twelve months",
+          "description": "Shown in CAPAs by what they were opened for and CAPAs by area when no CAPA was opened or closed in the period, also when an effectiveness check was recorded on a CAPA opened before it."
         },
         {
           "label": "No CAPA actions due in the last twelve months",
