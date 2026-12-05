@@ -6,7 +6,7 @@ Recurrence watch panel and finds the decision on the CAPA's and the nonconforman
 member who is neither owner nor supervisor has no Record decision button and is refused at the
 address; and long unbroken area text fits a phone."""
 
-# Named to sort after every other journey file: CI splits the files into four jobs by their
+# Named to sort late: CI splits the files into jobs by their
 # position in name order (see test_workflow_capa_effectiveness_check.py).
 
 import re

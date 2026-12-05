@@ -49,18 +49,20 @@ jobs:
       - run: uv run pytest
 
   browser:
-    # The journeys run at four views each and take over an hour in one job, so they are split by
-    # file into four jobs of about 20 to 30 minutes each, depending on the runner. Each job has its
-    # own database, so the split changes nothing about isolation: one worker and one disposable test
-    # database per job. The limit leaves room for a slow runner (a 40-minute limit cancelled a job,
-    # twice, whose journeys had passed in 27 minutes on another run).
-    name: browser (${{ matrix.shard }} of 4)
+    # The journeys run at four views each and take three to four hours in one job, so they are split
+    # by file into six jobs, of 29 to 46 minutes each on 2026-12-05. Each job has its own database,
+    # so the split changes nothing about isolation: one worker and one disposable test database per
+    # job. Runners differ in speed by up to about 1.6 times (the same four jobs took 37 to 59
+    # minutes from one run to the next), so the limit is about twice the longest job: with four
+    # jobs, a 60-minute limit cancelled job 4 twice at 97% on 2026-12-05 while the others took 45
+    # to 56 minutes. The application job takes longer, so this limit does not delay the checks.
+    name: browser (${{ matrix.shard }} of 6)
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 90
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4]
+        shard: [1, 2, 3, 4, 5, 6]
     services:
       postgres:
         image: postgres:17
@@ -89,7 +91,7 @@ jobs:
         run: uv run --group e2e python manage.py collectstatic --noinput
       - name: Isolated browser journeys (one worker, disposable test database)
         run: |
-          mapfile -t files < <(printf '%s\n' e2e/test_*.py | awk -v s=${{ matrix.shard }} 'NR % 4 == s % 4')
+          mapfile -t files < <(printf '%s\n' e2e/test_*.py | awk -v s=${{ matrix.shard }} 'NR % 6 == s % 6')
           uv run --group e2e pytest -c e2e/pytest.ini "${files[@]}"
 
   container-smoke:
