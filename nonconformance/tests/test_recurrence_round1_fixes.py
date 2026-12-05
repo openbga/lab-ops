@@ -487,7 +487,8 @@ def test_the_form_says_what_the_record_was_when_it_was_marked(client, w):
     page = decision_page(client, w.agent, mark)
     assert "when its area was" in page and "Receiving" in page and "Found internally" in page
     assert "Somewhere else entirely" not in page and "Audit finding" not in page
-    assert mark.marked_at.strftime("%Y-%m-%d") in page
+    # The form shows the laboratory's day, not the stored UTC one (they differ late in the evening).
+    assert mark.marked_at.astimezone(ZONE).strftime("%Y-%m-%d") in page
 
 
 def test_the_form_on_a_closed_capa_offers_reopening(client, w):
