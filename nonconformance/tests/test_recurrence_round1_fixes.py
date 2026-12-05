@@ -480,7 +480,7 @@ def decision_page(client, user, mark):
 
 
 def evening():
-    """01:05 UTC tomorrow: still the laboratory's evening of the day before, within the watch."""
+    """01:05 UTC tomorrow: still the laboratory's evening of the day before."""
     tomorrow = timezone.now().astimezone(UTC).date() + timedelta(days=1)
     return datetime.combine(tomorrow, time(1, 5), tzinfo=UTC)
 
@@ -492,11 +492,12 @@ def shown_day(page, words):
     return found[0]
 
 
-def test_the_form_says_what_the_record_was_when_it_was_marked(client, w):
-    # Raised and marked in the laboratory's evening, when its day and the UTC day differ: each date
-    # is read from its own element, so a date shown on the UTC day cannot pass on another's.
+def test_the_form_says_what_the_record_was_when_it_was_marked(client, ctx):
+    # Closed, raised and marked in the laboratory's evening, when its day and the UTC day differ:
+    # each date is read from its own element, so a date shown on the UTC day cannot pass.
     moment = evening()
-    with at(moment):
+    w = watched(ctx, when=moment)
+    with at(moment + timedelta(minutes=1)):
         nc = raise_nc(w.tech, area="Receiving")
     [mark] = marks_of(nc)
     with at(moment + timedelta(minutes=5)):
@@ -510,6 +511,7 @@ def test_the_form_says_what_the_record_was_when_it_was_marked(client, w):
     assert lab_day != mark.marked_at.astimezone(UTC).date()
     assert shown_day(page, "marked") == lab_day.isoformat()
     assert shown_day(page, ", raised") == nc.raised_at.astimezone(zone).date().isoformat()
+    assert w.watch.started_on != w.watch.started_at.astimezone(UTC).date()
     assert shown_day(page, "closed on") == w.watch.started_on.isoformat()
 
 
