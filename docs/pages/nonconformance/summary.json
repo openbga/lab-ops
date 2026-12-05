@@ -36,7 +36,7 @@
     }
   ],
   "good_to_know": [
-    "Months are calendar months in the laboratory's time zone. Each table counts by one date: raised, opened, closed, checked, due or asked, as its first column or heading says.",
+    "Months are calendar months in the laboratory's time zone. Each count is by the date of what it counts: raised, opened, closing signed, check recorded, action due or request asked.",
     "Each signed closing counts. A CAPA closed, reopened and closed again counts twice, and its days to close run from the day it was opened.",
     "Actions are counted as they stand today, by the due date in force after any extension. A count for a past month can change when a late action is done.",
     "A CAPA counts under each area of the nonconformances linked to it, so the rows of CAPAs by area can add up to more than the CAPAs opened.",

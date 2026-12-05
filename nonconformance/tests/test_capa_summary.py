@@ -531,6 +531,9 @@ def test_a_closing_of_a_capa_opened_before_fills_the_month_source_and_area_table
 
 
 def test_both_area_tables_name_an_area_with_the_same_spelling(client, module_on, agent, lead):
+    # Both tables choose the label in Python over every spelling. On a database with C collation,
+    # as in the tests, PostgreSQL's MIN would choose the same one: this pins the label shown, not
+    # the place it is chosen.
     now = timezone.now()
     lower, upper = nc(agent, "specimen reception"), nc(agent, "Specimen reception")
     record = capa(agent, now)
