@@ -77,13 +77,14 @@ def notice_counts(now=None):
 def notices_needing_attention(viewer):
     """Failed notices and those waiting to be retried, newest first, at most ATTENTION_LIMIT.
     Each gets `.ticket_id` (the ticket's id when `viewer` may open it, else None), so the page
-    names a ticket, and who the notice was for, only to someone who may read the ticket; and
+    names a ticket, and who the notice was for, only to someone who may read the ticket;
     `.trend_id` (a trend reached, nonconformance.trends, while its module is on and `viewer` may
-    read trends, else None)."""
+    read trends, else None); and `.capa_id` (the CAPA of a possible recurrence,
+    nonconformance.recurrence, on the same terms)."""
     from core.modules import is_enabled
     from desk.models import EmergencyAccess
     from desk.selectors import staff_requests
-    from nonconformance import trends
+    from nonconformance import recurrence, trends
 
     notices = list(
         Notice.objects.filter(
@@ -112,9 +113,21 @@ def notices_needing_attention(viewer):
             )
         except PermissionDenied, Http404:
             readable_trends = set()
+    mark_ids = {n.object_id for n in notices if n.topic == recurrence.TOPIC}
+    capas = {}
+    if mark_ids and is_enabled(recurrence.MODULE):
+        try:
+            capas = dict(
+                recurrence.staff_marks(viewer)
+                .filter(pk__in=mark_ids)
+                .values_list("pk", "watch__capa_id")
+            )
+        except PermissionDenied, Http404:
+            capas = {}
     for notice in notices:
         ticket_id = ticket_of(notice)
         notice.ticket_id = ticket_id if ticket_id in readable else None
         trend_id = notice.object_id if notice.topic == trends.TOPIC else None
         notice.trend_id = trend_id if trend_id in readable_trends else None
+        notice.capa_id = capas.get(notice.object_id) if notice.topic == recurrence.TOPIC else None
     return notices

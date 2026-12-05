@@ -1,0 +1,105 @@
+{
+  "id": "nonconformance-recurrence-decision",
+  "routes": [
+    "nonconformance:recurrence-decision"
+  ],
+  "title": "Record whether it is a recurrence",
+  "purpose": "Record once, with a note, whether a nonconformance marked by a closed CAPA's recurrence watch is a recurrence of the problem that CAPA answered.",
+  "summary": "Decide whether this new nonconformance is a recurrence of the problem a closed CAPA answered, and say why. The decision is recorded once. Only the CAPA's owner or a supervisor does this.",
+  "tasks": [
+    {
+      "title": "Record the decision",
+      "steps": [
+        "Read which record was marked and which CAPA's watch marked it, at the top of the form.",
+        "Under [[Is it a recurrence?]] choose [[A recurrence]] or [[Not a recurrence]].",
+        "Write in [[Note]] what you compared and why you decided, then select [[Record decision]]."
+      ]
+    },
+    {
+      "title": "Act on a recurrence",
+      "steps": [
+        "While the CAPA is closed, a supervisor reopens it with [[Reopen CAPA]].",
+        "Once it is open again (Investigating if its plan was never approved, otherwise Implementing), its owner or a supervisor changes its plan.",
+        "Or, while the new record is open, its owner or a supervisor selects [[Start a CAPA]] on it."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "The decision is recorded once and does not change. Check it and the note before you save.",
+    "Recording A recurrence changes nothing else: the CAPA keeps its status (closed or reopened) and no CAPA is started for you.",
+    "The decision and its note show on both records and in both histories.",
+    "If someone else decided first, or the mark changed after you opened the form, your save is refused and your input kept."
+  ],
+  "sections": [
+    {
+      "title": "Access",
+      "paragraphs": [
+        "Opens from Record decision on a row waiting for a decision, in the Recurrence watch panel of the CAPA's page or the Possible recurrence panel of the nonconformance's page, as a dialog or a full page. Only the CAPA's owner now or a supervisor (the admin role included) may open it; the button is not shown to anyone else, and opening the address is refused: The CAPA's owner or a supervisor records whether this is a recurrence. Who owns the nonconformance does not matter.",
+        "On a mark already decided the button is not shown, and opening the form returns to the CAPA's page with Whether this is a recurrence is already recorded. While the optional nonconformance module is off it answers Not found."
+      ]
+    },
+    {
+      "title": "Fields and actions",
+      "paragraphs": [
+        "The form names the mark, for example: NC-000031 Collection time missing on reception labels, raised 2026-10-25, marked 2026-10-25 when its area was Specimen reception and its source Found internally: raised during the recurrence watch that began when CAPA-000004 Collection times on specimen labels closed on 2026-06-17, which watches for nonconformances with that area and source. The area and source are the record's when it was marked, which may be after a correction; its own page shows them as they stand now.",
+        "It adds: The decision is recorded once, on both records. If it is a recurrence, a supervisor can reopen the CAPA to change its plan, or a CAPA can be started from the nonconformance. When the CAPA has been reopened since, it says instead that the CAPA is open again and its owner or a supervisor can change its plan, or, in Plan approval, that its plan can change once it is returned for changes, or, in Effectiveness check, that its plan changes once it is back in Implementing. The dates in the form are the laboratory's days as the watch counts them. When the nonconformance is closed, the part about starting a CAPA from it is left out."
+      ],
+      "items": [
+        {
+          "label": "Is it a recurrence?",
+          "description": "Required: A recurrence, or Not a recurrence."
+        },
+        {
+          "label": "Note",
+          "description": "Required, up to 2,000 characters. What you compared and why you decided, for example: the same labelling step failed again, so the corrective action did not hold; or: same area, but a different cause. Shown beside the decision on both records and kept as the reason of the decision in both histories."
+        },
+        {
+          "label": "Record decision",
+          "description": "Records the decision with you and the time, returns to the CAPA's page and confirms Decision recorded. The CAPA's history records Recurrence decision recorded with the nonconformance's number and the decision; the nonconformance's history records it with the CAPA's number."
+        },
+        {
+          "label": "Cancel",
+          "description": "Closes the form without changing anything; on a page of its own, returns to the CAPA's Recurrence watch panel."
+        }
+      ]
+    },
+    {
+      "title": "Rules",
+      "items": [
+        {
+          "label": "Whether this is a recurrence is already recorded.",
+          "description": "Someone else recorded the decision after the form opened. Nothing is changed."
+        },
+        {
+          "label": "The CAPA's owner or a supervisor records whether this is a recurrence.",
+          "description": "The refusal when you are neither the CAPA's owner now nor a supervisor, also when the CAPA got another owner or you lost the supervisor role after the form opened. Nothing is changed."
+        },
+        {
+          "label": "Stale form",
+          "description": "This possible recurrence changed after you opened it. Reload it and review the latest details. Your input is kept on the form."
+        },
+        {
+          "label": "Signed out by a time limit",
+          "description": "When a time limit signs you out, what you typed here is kept for 24 hours, for you in that browser only, and comes back on this page when you sign in again there (a form open in a dialog opens again on its own page). It keeps the version of the mark you typed against: if the mark changed since, saving is refused with your typing on the form."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "nonconformance/urls.py",
+    "nonconformance/recurrence_views.py",
+    "nonconformance/recurrence_forms.py",
+    "nonconformance/recurrence.py",
+    "nonconformance/models.py",
+    "nonconformance/views.py",
+    "nonconformance/capa_views.py",
+    "nonconformance/templates/nonconformance/recurrence_form.html",
+    "nonconformance/templates/nonconformance/capa_detail.html",
+    "nonconformance/templates/nonconformance/nonconformance_detail.html",
+    "core/form_surfaces.py",
+    "accounts/kept.py",
+    "templates/includes/kept_notice.html",
+    "nonconformance/tests/test_recurrence.py",
+    "nonconformance/tests/test_recurrence_pages.py"
+  ]
+}

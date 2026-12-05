@@ -1,0 +1,1 @@
+{% autoescape off %}{{ nc_number }}: possible recurrence of {{ number }} at {{ lab_name }}{% endautoescape %}

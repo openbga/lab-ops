@@ -66,6 +66,7 @@ NOTICE_TOPICS = {
     "accounts.security": "accounts.security_notices.prepare_security_notice",
     "desk.emergency": "desk.emergency.prepare_emergency_notice",
     "nonconformance.trend": "nonconformance.trends.prepare_trend_notice",
+    "nonconformance.recurrence": "nonconformance.recurrence.prepare_recurrence_notice",
 }
 
 

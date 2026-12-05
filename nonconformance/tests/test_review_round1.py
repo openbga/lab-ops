@@ -220,9 +220,12 @@ def routes(owned, action, linked, complaint, stored_file, linked_record=None, re
     ):
         targets[name] = ((owned.pk,), WORKERS)
     # The CAPA routes have their own table (test_capa_pages.test_direct_capa_pages), the trend
-    # routes theirs (test_trends.test_the_routes_by_audience).
+    # routes theirs (test_trends.test_the_routes_by_audience), the recurrence routes theirs
+    # (test_recurrence_pages).
     assert set(targets) == {
-        route.name for route in urlpatterns if not route.name.startswith(("capa-", "trend-"))
+        route.name
+        for route in urlpatterns
+        if not route.name.startswith(("capa-", "trend-", "recurrence-"))
     }
     return targets
 
@@ -895,7 +898,7 @@ def test_repeat_demo_seed_preserves_quality_records_and_history(monkeypatch):
     call_command("seed_demo", verbosity=0)
     assert demo.is_sealed(Lab.objects.get())
     assert modules.is_enabled("nonconformance")
-    assert Nonconformance.objects.count() == 4
+    assert Nonconformance.objects.count() == 6  # two more: the recurrence story
     assert CorrectiveAction.objects.count() == 4
     assert TicketLink.objects.count() == 2
     tracked = [LabModule, Nonconformance, CorrectiveAction, TicketLink, AuditEvent]

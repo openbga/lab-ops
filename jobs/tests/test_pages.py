@@ -264,9 +264,12 @@ def notice(ticket, recipient, **extra):
 
 def test_event_labels_cover_every_notice_event():
     from accounts.security_notices import PRECEDENCE
+    from nonconformance.recurrence import EVENT as RECURRENCE_EVENT
     from nonconformance.trends import EVENT as TREND_EVENT
 
-    assert set(views.EVENT_LABELS) == set(PHRASES) | set(PRECEDENCE) | {TREND_EVENT}
+    assert set(views.EVENT_LABELS) == (
+        set(PHRASES) | set(PRECEDENCE) | {TREND_EVENT, RECURRENCE_EVENT}
+    )
 
 
 def test_nothing_needs_attention_is_an_empty_state(signed_in):

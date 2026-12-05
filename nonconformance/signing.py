@@ -130,6 +130,12 @@ EARLIER_CHECKS = Since(
     ]
 )
 
+# The recurrence watch a CAPA's closing starts (recurrence.watch_facts): the laboratory's period in
+# days (0: none set), with the area and source of each linked nonconformance, whose pairs it watches
+# for (recurrence.signed_pairs), which closings signed from 2026-12-05 on hold together. No watch
+# starts when the period is 0 or no linked nonconformance has an area.
+RECURRENCE_WATCH = Since({"days": NUMBER})
+
 # What a closing writes (capa_services.closing_facts, services.closing_facts, with the note), by
 # the key naming the record: every value its pages show, each of its kind, and never null where
 # closing needs it (an owner, the check, the decision on results and on a CAPA, who did what). A
@@ -170,7 +176,17 @@ CLOSING_SHAPES = {
         "effectiveness": CHECK,
         "planned_check": PLANNED_CHECK,
         "earlier_checks": EARLIER_CHECKS,
-        "nonconformances": [{"id": NUMBER, "number": TEXT, "title": TEXT, "status": TEXT}],
+        "nonconformances": [
+            {
+                "id": NUMBER,
+                "number": TEXT,
+                "title": TEXT,
+                "status": TEXT,
+                "area": Since(TEXT),
+                "source": Since(NONBLANK),
+            }
+        ],
+        "recurrence_watch": RECURRENCE_WATCH,
         "closing": CLOSING,
     },
     "nonconformance": {
@@ -253,6 +269,7 @@ def _complete(record, key):
     closing could seem to sign a check made after it. Times are shown as recorded."""
     from .models import (
         CLOSABLE_RESULTS,
+        WATCH_LIMITS,
         ActionStatus,
         CapaActionState,
         CapaDecision,
@@ -294,6 +311,18 @@ def _complete(record, key):
     evidenced = {"evidence" in item for item in record["actions"]}
     # A closing signed with the planned check holds the checks before it too, and the reverse.
     if ("planned_check" in record) != ("earlier_checks" in record):
+        return False
+    # A closing signed with the recurrence watch holds every linked nonconformance's area and
+    # source, and the reverse.
+    watched = "recurrence_watch" in record
+    if any(
+        ("area" in item, "source" in item) != (watched, watched)
+        for item in record["nonconformances"]
+    ):
+        return False
+    # The period as the laboratory may set it (0: none set). Raising WATCH_LIMITS later keeps
+    # every closing signed before valid.
+    if watched and record["recurrence_watch"]["days"] > WATCH_LIMITS[1]:
         return False
     planned = record.get("planned_check", {"what": "", "from": ""})
     if bool(planned["what"].strip()) != bool(planned["from"]):

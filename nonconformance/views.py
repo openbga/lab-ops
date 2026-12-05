@@ -50,7 +50,7 @@ from desk.permissions import is_supervisor
 from desk.selectors import staff_requests
 from links.identifiers import url_on_system_host
 
-from . import capa_selectors, selectors, services, signing
+from . import capa_selectors, recurrence, selectors, services, signing
 from .forms import (
     NO_PATIENT_DATA,
     NO_PATIENT_FILES,
@@ -96,6 +96,7 @@ from .models import (
     NonconformanceCapaDecision,
     NonconformanceClosing,
     RecordFile,
+    RecurrenceDecision,
     Severity,
     Source,
     Status,
@@ -632,6 +633,8 @@ HISTORY_TITLES = {
     "nonconformance.capa_unlinked": "Removed from a CAPA",
     "nonconformance.capa_decision_recorded": "CAPA decision recorded",
     "nonconformance.capa_decision_cleared": "CAPA decision cleared",
+    "nonconformance.possible_recurrence": "Marked as a possible recurrence",
+    "nonconformance.recurrence_decided": "Recurrence decision recorded",
     "corrective_action.added": "Action added",
     "corrective_action.updated": "Action edited",
     "corrective_action.done": "Action marked done",
@@ -663,6 +666,8 @@ FILE_EVENTS = ("nonconformance.file_added", "nonconformance.file_withdrawn")
 RECORD_EVENTS = ("nonconformance.record_linked", "nonconformance.record_unlinked")
 RELATION_EVENTS = ("nonconformance.relation_added", "nonconformance.relation_removed")
 CAPA_EVENTS = ("nonconformance.capa_linked", "nonconformance.capa_unlinked")
+RECURRENCE_EVENTS = ("nonconformance.possible_recurrence", "nonconformance.recurrence_decided")
+RECURRENCE_LABELS = dict(RecurrenceDecision.choices)
 ROLE_LABELS = dict(LinkRole.choices)
 
 
@@ -787,6 +792,10 @@ def _history(user, nc, actions):
             detail = _relation_detail(nc, after or before, numbers)
         if event.action in CAPA_EVENTS:
             detail = capa_numbers.get((after or before).get("capa_id"), "")
+        if event.action in RECURRENCE_EVENTS:
+            detail = f"Of {after.get('capa_number', '')}"
+            decision = RECURRENCE_LABELS.get(after.get("decision"), "")
+            detail = f"{detail}: {decision}" if decision else detail
         if event.action == "nonconformance.closed" and type(after.get("closing")) is int:
             detail = f"Signed closing {after['closing']}"
         if event.object_type == "nonconformance.correctiveaction":
@@ -849,6 +858,10 @@ def _detail_page(request, pk):
         else None
     )
     capa_links = list(capa_selectors.capas_of(nc))
+    # The closed CAPAs whose recurrence watch marked it (nonconformance.recurrence).
+    marks = list(recurrence.marks_of_nc(nc))
+    for mark in marks:
+        mark.can_decide = mark.is_waiting and recurrence.can_decide(user, mark.watch.capa)
     closings = signing.closings(
         NonconformanceClosing.objects.filter(nonconformance=nc),
         services.SIGNED_RECORD,
@@ -884,6 +897,7 @@ def _detail_page(request, pk):
         ("related-heading", f"Related nonconformances ({len(relations)})"),
         ("files-heading", f"Files ({len(files)})"),
         ("capa-heading", f"CAPA ({len(capa_links)})"),
+        *([("recurrence-heading", f"Possible recurrence ({len(marks)})")] if marks else []),
         ("effectiveness-heading", "Effectiveness check"),
         ("closing-heading", "Closing"),
         ("history-heading", "History"),
@@ -925,6 +939,7 @@ def _detail_page(request, pk):
             ),
             "opened_from": opened_from,
             "capa_links": capa_links,
+            "marks": marks,
             "closings": closings,
             "capa_decision": decision if capa_decision else None,
             "can_work": work,
@@ -973,7 +988,7 @@ def nonconformance_create(request):
                 raise
             form.add_error(None, str(exc))
         else:
-            messages.success(request, f"Nonconformance {nc.number} raised.")
+            messages.success(request, f"Nonconformance {nc.number} raised.{_marked(nc)}")
             return redirect(_record_url(nc))
     # What a session limit kept of the form, given back on a page opened with GET (accounts.kept).
     contents = kept.prepare(request, form, _key("new"))
@@ -991,6 +1006,17 @@ def nonconformance_create(request):
     )
     add_never_cache_headers(response)
     return response
+
+
+def _marked(nc):
+    """What a page says after raising `nc` when a recurrence watch marked it: the CAPAs' numbers."""
+    numbers = list(recurrence.marks_of_nc(nc).values_list("watch__capa__number", flat=True))
+    if not numbers:
+        return ""
+    return (
+        f" It may be a recurrence of {', '.join(numbers)}: the CAPA's owner or a supervisor "
+        "records whether it is one."
+    )
 
 
 @login_required
@@ -1056,7 +1082,7 @@ def from_ticket(request, pk):
         except Http404:  # the ticket left the reader's reach meanwhile
             raise Http404("No such complaint.") from None
         else:
-            messages.success(request, f"Nonconformance {nc.number} opened.")
+            messages.success(request, f"Nonconformance {nc.number} opened.{_marked(nc)}")
             return redirect(_record_url(nc))
     elif posted and _posted_earlier(request, ticket.revision):
         # Invalid and drawn from an earlier reading of the ticket: completing the fields alone

@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load attachment_files ui nonconformance desk %}
+{% load attachment_files ui nonconformance desk tz %}
 {% comment %}
 One CAPA (docs/ui-standards.md section 6). Everything here comes from one reading
 (nonconformance.capa_views.capa_detail: the CAPA, its plan, approvals, linked nonconformances,
@@ -16,7 +16,7 @@ panel lists: those with evidence, and every open, done or verified action), evid
 linked now: no external system takes links; "" otherwise), extensions (every
 request for more time, newest first, each with can_decide), live_count
 (actions not removed), open_count (actions open now), overdue_label ("" when none or closed), today, links (current linked
-nonconformances), links_empty (that panel's empty text for this reader), trends (the trends it was opened for or linked to, oldest first; the panel shows only when there are any), approvals (approved revisions, newest first, each with sign_off, signed and
+nonconformances), links_empty (that panel's empty text for this reader), trends (the trends it was opened for or linked to, oldest first; the panel shows only when there are any), watches (the recurrence watches its closings started, newest first, each with last_day and in_force), marks (the nonconformances they marked as possible recurrences, oldest first, each with can_decide: the owner or a supervisor while it waits), watch_days (the laboratory's watch period now, 0 for none), approvals (approved revisions, newest first, each with sign_off, signed and
 intact: capa_selectors.approvals), checks (the effectiveness checks recorded, newest first),
 failed (the check that found the approved revision not effective, or None) and failed_on (its
 laboratory date), check_waits (the planned check's day has not come), plan_state (how the plan stands, in words), plan_open (the
@@ -317,6 +317,39 @@ with the reason beside it. The server checks every change again.
       </details>{% endif %}
     </section>
     {% endfor %}
+  {% endpanel %}
+
+  {% panel title="Recurrence watch" heading_id="recurrence-heading" count=marks|length table=True flush=True class="mb-3" %}
+    {% panel_section %}
+    {% for watch in watches %}{% timezone watch.laboratory_zone %}
+    <p class="{% if forloop.last %}mb-0{% else %}mb-2{% endif %}"><strong>{% if watch.in_force %}Watching{% elif watch.ended_at %}Ended when it was reopened{% else %}Ended{% endif %}</strong>: from closing {{ watch.closing.number }} on <time datetime="{{ watch.started_on|date:'Y-m-d' }}">{{ watch.started_on|date:"Y-m-d" }}</time> to <time datetime="{{ watch.last_day|date:'Y-m-d' }}">{{ watch.last_day|date:"Y-m-d" }}</time> ({{ watch.period_days }} day{{ watch.period_days|pluralize }}{% if watch.ended_at %}, ended <time datetime="{{ watch.ended_at|date:'c' }}">{{ watch.ended_at|date:"Y-m-d H:i" }}</time>{% if watch.ended_by %} by {{ watch.ended_by|person }}{% endif %}{% endif %}), for new nonconformances in:</p>
+    <ul class="{% if forloop.last %}mb-0{% else %}mb-2{% endif %}">{% for pair in watch.pairs %}<li><span class="vr-verbatim vr-break-anywhere">{{ pair.area }}</span>, {{ pair.source|nc_source_label }}</li>{% endfor %}</ul>{% endtimezone %}
+    {% empty %}
+    <p class="vr-form-note mb-0">{% if is_closed %}Its closing started no recurrence watch: the laboratory had set no watch period, no linked nonconformance had an area, or it closed before watches existed.{% elif watch_days %}When it closes, new nonconformances raised in the next {{ watch_days }} day{{ watch_days|pluralize }} with the same area and source as one linked to it are marked as possible recurrences.{% else %}No watch starts when it closes: the laboratory has set no recurrence watch period. A supervisor sets it under CAPA lists.{% endif %}</p>
+    {% endfor %}
+    {% endpanel_section %}
+    {% list_results items=marks empty_title="No possible recurrences" empty_body="Nonconformances raised during a watch with an area and source it watches for are listed here." %}
+    <div class="vr-table-wrap">
+      <table class="table vr-table" aria-labelledby="recurrence-heading">
+        <thead><tr>
+          <th scope="col">Nonconformance</th>
+          <th scope="col" data-vr-col-priority="low">Area and source</th>
+          <th scope="col">Decision</th>
+          <th scope="col" class="text-end"><span class="visually-hidden">Actions</span></th>
+        </tr></thead>
+        <tbody>
+          {% for mark in marks %}{% timezone mark.watch.laboratory_zone %}
+          <tr>
+            <th scope="row" class="vr-wrap"><a class="vr-row-link vr-id" href="{% url 'nonconformance:detail' mark.nonconformance_id %}">{{ mark.nonconformance.number }}</a><br><span class="small vr-break-anywhere">{{ mark.nonconformance.title }}</span><br><span class="small vr-muted">Raised <time datetime="{{ mark.nonconformance.raised_at|date:'c' }}">{{ mark.nonconformance.raised_at|date:"Y-m-d" }}</time></span></th>
+            <td class="vr-wrap"><span class="vr-verbatim vr-break-anywhere">{{ mark.area }}</span>, {{ mark.get_source_display }}</td>
+            <td class="vr-wrap">{% status label=mark|recurrence_decision_label tone=mark.decision|recurrence_decision_tone plain=True %}{% if not mark.is_waiting %}<br><span class="small"><time datetime="{{ mark.decided_at|date:'c' }}">{{ mark.decided_at|date:"Y-m-d" }}</time> by {{ mark.decided_by|person }}: <span class="vr-break-anywhere">{{ mark.decision_note }}</span></span>{% endif %}</td>
+            <td class="text-end vr-nowrap">{% if mark.can_decide %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'nonconformance:recurrence-decision' mark.pk %}">Record decision<span class="visually-hidden"> on {{ mark.nonconformance.number }}</span></a>{% endif %}</td>
+          </tr>
+          {% endtimezone %}{% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% endlist_results %}
   {% endpanel %}
 {% endrecord_layout %}
 {% history_panel events=history heading_id="history-heading" empty_title="No recorded changes" %}{% for event in history %}

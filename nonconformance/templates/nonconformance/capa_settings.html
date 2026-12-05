@@ -2,9 +2,10 @@
 {% load ui desk %}
 {% comment %}
 CAPA lists (nonconformance.capa_views.capa_settings): the laboratory's own risk levels, lowest
-first, and root-cause methods, offered on a CAPA's investigation form. Every staff role reads them
-here; supervisors change them. The product ships neither list. A CAPA keeps the level and method
-it recorded, whatever the lists say later. Context: page_title, form (capa_forms.SettingsForm),
+first, and root-cause methods, offered on a CAPA's investigation form, and the days a closed CAPA
+is watched for a recurrence (nonconformance.recurrence; empty: no watch). Every staff role reads
+them here; supervisors change them. The product ships none of them. A CAPA keeps the level and
+method it recorded, and a watch the period it began with, whatever the settings say later. Context: page_title, form (capa_forms.SettingsForm),
 kept, lists (models.CapaSettings, unsaved and empty until first saved), can_keep (the reader is a
 supervisor), submit_label, cancel_url, crumbs.
 {% endcomment %}
@@ -18,6 +19,11 @@ supervisor), submit_label, cancel_url, crumbs.
     {{ form.risk_levels.as_field_group }}
     {{ form.root_cause_methods.as_field_group }}
   </fieldset>
+  <fieldset class="vr-form-section">
+    <legend class="h6">Recurrence watch</legend>
+    {{ form.recurrence_watch_days.as_field_group }}
+    <p class="vr-form-note">A watch starts with each closing and keeps the period it began with. Watches already running keep their period when you change it.</p>
+  </fieldset>
   {% for field in form.hidden_fields %}{{ field }}{% endfor %}
 {% endform_page %}
 {% else %}
@@ -26,6 +32,9 @@ supervisor), submit_label, cancel_url, crumbs.
 {% endpanel %}
 {% panel title="Root-cause methods" heading_id="methods-heading" class="mb-3" %}
   {% if lists.root_cause_methods %}<ul class="mb-0">{% for method in lists.root_cause_methods %}<li>{{ method }}</li>{% endfor %}</ul>{% else %}<p class="vr-form-note mb-0">None listed yet. A supervisor lists the methods the laboratory uses.</p>{% endif %}
+{% endpanel %}
+{% panel title="Recurrence watch" heading_id="watch-heading" class="mb-3" %}
+  <p class="mb-0">{% if lists.recurrence_watch_days %}For {{ lists.recurrence_watch_days }} day{{ lists.recurrence_watch_days|pluralize }} after a CAPA closes, a new nonconformance with the same area and source as one linked to it is marked as a possible recurrence.{% else %}None set: a CAPA closed now starts no watch. A supervisor sets the period.{% endif %}</p>
 {% endpanel %}
 <p class="vr-muted small">Supervisors keep these lists.</p>
 {% endif %}

@@ -993,7 +993,12 @@ def test_demonstration_capas_survive_a_second_seed_and_reset_restores_their_hist
         pairs = CapaLink.objects.filter(removed_at__isnull=True).values_list(
             "capa__number", "nonconformance__number"
         )
-        assert set(pairs) == {("CAPA-000001", "NC-000002"), ("CAPA-000002", "NC-000001")}
+        # The third: the recurrence story's closed CAPA and its record (seed_recurrence).
+        assert set(pairs) == {
+            ("CAPA-000001", "NC-000002"),
+            ("CAPA-000002", "NC-000001"),
+            ("CAPA-000003", "NC-000005"),
+        }
         courier = Capa.objects.get(number="CAPA-000001")
         [approval] = capa_selectors.approvals(courier)
         assert approval.intact and approval.sign_off.signer_username == "demo_supervisor"

@@ -9,11 +9,14 @@ nonconformance.selectors. docs/product.md "Nonconformance and corrective action"
 """
 
 import unicodedata
+from datetime import timedelta
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from django.conf import settings
 from django.db import models
 from django.db.models import F, Q
 from django.db.models.functions import Now
+from django.utils import timezone
 
 from attachments.limits import CEILING_BYTES
 from attachments.models import ScanStatus
@@ -1270,13 +1273,21 @@ class NonconformanceClosing(models.Model):
         return f"Closing {self.number} of {self.nonconformance_id}"
 
 
+# The days a recurrence watch may last (CapaSettings.recurrence_watch_days).
+WATCH_LIMITS = (1, 730)
+
+
 class CapaSettings(models.Model):
     """The laboratory's own lists for CAPAs, kept by supervisors: its risk levels, lowest first,
-    and its root-cause methods. The product ships neither (roadmap open decision 4). One row
-    (pk 1), created when first saved."""
+    and its root-cause methods; and the days a closed CAPA is watched for a recurrence (empty: no
+    watch). The product ships none of them (roadmap open decision 4). One row (pk 1), created when
+    first saved."""
 
     risk_levels = models.JSONField(default=list, blank=True)
     root_cause_methods = models.JSONField(default=list, blank=True)
+    recurrence_watch_days = models.PositiveSmallIntegerField(
+        "recurrence watch in days", null=True, blank=True
+    )
     revision = models.PositiveIntegerField(default=1)
     updated_by = models.ForeignKey(
         settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.PROTECT, related_name="+"
@@ -1286,7 +1297,17 @@ class CapaSettings(models.Model):
     class Meta:
         verbose_name = "CAPA settings"
         verbose_name_plural = "CAPA settings"
-        constraints = [models.CheckConstraint(condition=Q(pk=1), name="capa_settings_single")]
+        constraints = [
+            models.CheckConstraint(condition=Q(pk=1), name="capa_settings_single"),
+            models.CheckConstraint(
+                condition=Q(recurrence_watch_days__isnull=True)
+                | Q(
+                    recurrence_watch_days__gte=WATCH_LIMITS[0],
+                    recurrence_watch_days__lte=WATCH_LIMITS[1],
+                ),
+                name="capa_settings_watch_days",
+            ),
+        ]
 
     def __str__(self):
         return "CAPA settings"
@@ -1536,3 +1557,163 @@ class TrendCount(models.Model):
 
     def __str__(self):
         return f"{self.nonconformance_id} in trend {self.trend_id}"
+
+
+# ------------------------------------------------------------------------------ recurrence
+#
+# A CAPA's closing starts a recurrence watch when the laboratory has set a period
+# (CapaSettings.recurrence_watch_days) and a nonconformance linked to the CAPA has an area: for that
+# many laboratory days after the closing, a nonconformance raised with the same area and source as
+# one of them is marked as a possible recurrence (PossibleRecurrence) on both records, and the
+# CAPA's owner or a supervisor records once whether it is one. The watch keeps the period and the
+# pairs as the closing signed them; reopening the CAPA ends it. nonconformance.recurrence.
+
+
+class RecurrenceWatch(models.Model):
+    """The watch one signed closing of a CAPA started: the period, the moment it began (the
+    closing's), the last laboratory day watched and the moment after it (`ends_at`, the start of
+    the next laboratory day, fixed at closing: matching compares moments only, so a later change of
+    the time zone changes nothing), and the (area, source) pairs it watches for, as the closing
+    signed them; ended early when the CAPA was reopened. Never deleted; only its end is recorded,
+    once (migration 0010). A reopening by the services records who ended it; the database ends a
+    watch itself, with nobody named, when a CAPA leaves Closed otherwise (a release before 0010
+    still serving during an upgrade)."""
+
+    capa = models.ForeignKey(Capa, on_delete=models.PROTECT, related_name="recurrence_watches")
+    closing = models.OneToOneField(
+        CapaClosing, on_delete=models.PROTECT, related_name="recurrence_watch"
+    )
+    period_days = models.PositiveSmallIntegerField()
+    started_at = models.DateTimeField()
+    ends_on = models.DateField("last day watched")
+    ends_at = models.DateTimeField()
+    # The laboratory's time zone at closing (settings.TIME_ZONE), whose days `ends_on` counts and
+    # the pages show the watch's days in.
+    zone = models.CharField(max_length=64)
+    # [{"area": as written on the record, "key": compared(area), "source": Source value}], in the
+    # order the closing signed them.
+    pairs = models.JSONField(default=list)
+    ended_at = models.DateTimeField(null=True, blank=True)
+    ended_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )
+
+    class Meta:
+        ordering = ["started_at", "pk"]
+        default_permissions = ()
+        verbose_name = "recurrence watch"
+        verbose_name_plural = "recurrence watches"
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(period_days__gte=WATCH_LIMITS[0], period_days__lte=WATCH_LIMITS[1]),
+                name="recurrence_watch_period",
+            ),
+            models.CheckConstraint(
+                condition=Q(ended_by__isnull=True) | Q(ended_at__isnull=False),
+                name="recurrence_watch_ended_complete",
+            ),
+            models.CheckConstraint(
+                condition=Q(ends_at__gt=F("started_at")), name="recurrence_watch_ends_after"
+            ),
+            # An early end falls while it was running: from its start to before its natural end.
+            models.CheckConstraint(
+                condition=Q(ended_at__isnull=True)
+                | Q(ended_at__gte=F("started_at"), ended_at__lt=F("ends_at")),
+                name="recurrence_watch_ended_while_running",
+            ),
+        ]
+
+    def __str__(self):
+        return f"Recurrence watch {self.pk}"
+
+    @property
+    def laboratory_zone(self):
+        """The zone its days are counted in: the laboratory's at closing (the closing service
+        stores it). A zone that cannot be read, written otherwise, falls back to the laboratory's
+        zone now, so the pages still draw."""
+        try:
+            return ZoneInfo(self.zone)
+        except ValueError, ZoneInfoNotFoundError:
+            return timezone.get_default_timezone()
+
+    @property
+    def started_on(self):
+        """The laboratory day it began (the closing's), in the zone it was counted in."""
+        return timezone.localdate(self.started_at, self.laboratory_zone)
+
+    def ended_on(self, zone=None):
+        """The last laboratory day watched, in the zone it was counted in (`zone` only for a watch
+        not saved yet): `ends_on`, or, when reopened before, the day of the last moment it covered
+        (it covers moments before `ended_at`, so a reopening at midnight ends it on the day
+        before)."""
+        zone = zone or self.laboratory_zone
+        # The natural last day: `ends_on` as counted at closing, read from the moment it ends in
+        # the zone shown (the same day while the stored zone can be read).
+        natural = (
+            timezone.localdate(self.ends_at - timedelta(microseconds=1), zone)
+            if self.ends_at is not None
+            else self.ends_on
+        )
+        if self.ended_at is None:
+            return natural
+        last = max(self.ended_at - timedelta(microseconds=1), self.started_at)
+        return min(natural, timezone.localdate(last, zone))
+
+
+class RecurrenceDecision(models.TextChoices):
+    RECURRENCE = "recurrence", "A recurrence"
+    NOT_RECURRENCE = "not_recurrence", "Not a recurrence"
+
+
+class PossibleRecurrence(models.Model):
+    """A nonconformance raised during a CAPA's recurrence watch with an area and source it
+    watches for: the area and source the record had when it was marked, who marked it (whoever's
+    save raised or reclassified the record) and when, and the decision recorded once by the
+    CAPA's owner or a supervisor, with a note. Never deleted (migration 0010)."""
+
+    watch = models.ForeignKey(RecurrenceWatch, on_delete=models.PROTECT, related_name="marks")
+    nonconformance = models.ForeignKey(
+        Nonconformance, on_delete=models.PROTECT, related_name="possible_recurrences"
+    )
+    area = models.CharField(max_length=80)
+    source = models.CharField(max_length=30, choices=Source.choices)
+    marked_at = models.DateTimeField()
+    marked_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+"
+    )
+    decision = models.CharField(max_length=20, choices=RecurrenceDecision.choices, blank=True)
+    decision_note = models.TextField(blank=True, max_length=2000)
+    decided_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )
+    decided_at = models.DateTimeField(null=True, blank=True)
+    revision = models.PositiveIntegerField(default=1)
+
+    class Meta:
+        ordering = ["marked_at", "pk"]
+        default_permissions = ()
+        verbose_name = "possible recurrence"
+        indexes = [models.Index(fields=["decision", "marked_at"], name="recurrence_decision_idx")]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["watch", "nonconformance"], name="recurrence_marked_once"
+            ),
+            models.CheckConstraint(
+                condition=Q(decision="", decision_note="")
+                & Q(decided_by__isnull=True, decided_at__isnull=True)
+                | Q(
+                    decision__in=RecurrenceDecision.values,
+                    decision_note__regex=NOT_BLANK,
+                    decided_by__isnull=False,
+                    decided_at__isnull=False,
+                ),
+                name="recurrence_decision_complete",
+            ),
+        ]
+
+    def __str__(self):
+        return f"Possible recurrence {self.pk}"
+
+    @property
+    def is_waiting(self):
+        return not self.decision

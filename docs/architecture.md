@@ -21,7 +21,7 @@ served locally. [Browser dependency versions and licenses](../static/vendor/READ
 | `attachments` | Upload inspection, file metadata, bytes, withdrawal and authorized downloads, and the download answer every file download in the application uses |
 | `dataimport` | CSV previews and transactional updates for the client directory |
 | `jobs` | The notification outbox, the scheduled jobs command, its settings and the account the jobs act as |
-| `nonconformance` | The optional nonconformance and corrective action module: records, actions, linked tickets, linked records in other systems, links between records, files and monthly counts; CAPAs with their linked nonconformances, plans, action verifications, action evidence, requests for more time and approved plan revisions, the laboratory's CAPA lists, and each nonconformance's CAPA decision; trend rules, the trends they reach with the records each counted, and each trend's CAPA decision |
+| `nonconformance` | The optional nonconformance and corrective action module: records, actions, linked tickets, linked records in other systems, links between records, files and monthly counts; CAPAs with their linked nonconformances, plans, action verifications, action evidence, requests for more time and approved plan revisions, the laboratory's CAPA lists, and each nonconformance's CAPA decision; trend rules, the trends they reach with the records each counted, and each trend's CAPA decision; the recurrence watch each CAPA closing starts, the nonconformances it marks as possible recurrences and the decision on each |
 | `documents` | The optional controlled documents module: documents, their versions and files, approval with a sign-off, effective and retirement dates, and the download of a version's file |
 | `audit_review` | The audit review workspace over the change history, access records and sign-in history, its counts by person, its exports and the record of its own use, and the signed review records with their notes and the review interval; the Access review section (`access_review` URLs at `/access-review/`): the access report, the unused accounts with their period, the signed access reviews, and the uses of emergency access with their reviews |
 
@@ -1177,7 +1177,8 @@ being saved leaves its work to the next run, while the automatic close waits for
 each of its closes does, because it decides from the period in force. Each breach run has its own identifier, which a
 waiting notice must still match when it is sent. The trend count (`count_trends`, described with
 the trends above) runs before `send_notices`, so the notices of a trend it reaches are sent in the
-same run. Later items add their periodic work and their notice topics to the registry.
+same run. Possible recurrences (`nonconformance.recurrence`, below) add a notice topic and no
+periodic work. Later items add their periodic work and their notice topics to the registry.
 
 ## Ticket forms
 
@@ -1500,8 +1501,11 @@ record's identifier scheme (two records can share a number under different schem
 same way: on every evidence record, and on every linked record of a nonconformance closing signed
 since 0007 (`Since`; all or none). A CAPA closing's `planned_check` and `earlier_checks` are `Since`
 0008 too, and `_complete` requires both or neither, what and from both set or both blank, and each
-earlier check's result one of the result labels. A file's checksum is 64 lowercase hexadecimal
-digits. The order of its times is not checked: each was read from
+earlier check's result one of the result labels. A CAPA closing's `recurrence_watch`
+(`signing.RECURRENCE_WATCH`, the period in days, 0 when none was set) and the `area` and `source`
+of each linked nonconformance are `Since` 0010, and `_complete` requires both or neither: the pairs
+the watch watches for are those items with an area (`recurrence.signed_pairs`). A file's checksum
+is 64 lowercase hexadecimal digits. The order of its times is not checked: each was read from
 the clock of the server process that recorded it, clocks can disagree by a moment, and a genuine
 closing must never be hidden. Content this reader cannot read shows as not matching; the page
 still draws. The checksum is not keyed, so whoever can rewrite a sign-off can write a well-formed
@@ -1596,6 +1600,88 @@ Reversing the migration is refused while a rule exists, checked with the three t
 rule being saved is waited for. The demonstration seed (`seed_trends`) writes three rules
 as `demo_supervisor` once every example record exists, which counts them as they are saved, and
 records No CAPA on the trend of the first.
+
+Recurrence watches (nonconformance migration 0010) live in
+[nonconformance/recurrence.py](../nonconformance/recurrence.py), whose module docstring is their
+specification, with their pages in `nonconformance.recurrence_views` under `/quality/recurrences/`
+and panels on the CAPA's and the nonconformance's pages. `CapaSettings.recurrence_watch_days` is
+the laboratory's period, empty (no watch) or 1 to 730 (`models.WATCH_LIMITS`,
+`capa_settings_watch_days`); the product ships no value. `capa_services.close` signs
+`recurrence.watch_facts` with the closing and then calls `start_watch`, which writes a
+`RecurrenceWatch` for the `CapaClosing` (one per closing) when the period is set and a linked
+nonconformance has an area: the period, `started_at` (the sign-off's `signed_at`), `ends_on`
+(the closing's laboratory day plus the period, in `TIME_ZONE` whatever zone a caller activated),
+`ends_at` (the start of the day after `ends_on` in that zone, fixed at closing), `zone` (that zone,
+in which the pages show the watch's days) and `pairs`, the (area as written, `compared` key, source) of the nonconformances linked then,
+earliest link first, each pair once. `capa_services.reopen` calls `end_watch` before the CAPA leaves Closed,
+which records `ended_at` and `ended_by` on the watch still in force; the trigger
+`nonconformance_capa_reopen_ends_watch` ends a watch still running, with `ended_by` empty, when a
+CAPA leaves Closed any other way (a release before 0010 still serving during an upgrade). A watch is
+in force at a moment from `started_at` and before `ends_at` and `ended_at`: moments only, so a
+later change of `TIME_ZONE` changes no match. The CAPA page shows the last day watched
+(`RecurrenceWatch.ended_on`: `ends_on`, or the day of the last moment before an early end).
+
+`services._create` (raising a record, also from a complaint) and `services.update_details` (a
+change of area or source) call `mark`: for each watch in force when the record was raised whose
+pairs contain its `compared` area and source, except a watch of a CAPA the record is linked to now
+and one that marked it before, it writes a `PossibleRecurrence` (unique per watch and record,
+`recurrence_marked_once`) with the area and source as they stood and who marked it, a
+`nonconformance.possible_recurrence` event on the record and `capa.possible_recurrence` on the
+CAPA (ids and numbers only), and the owner's notice. Marking advances neither record's revision.
+`decide` locks the CAPA, then the mark, compares the mark's revision, and decides from the account
+read again under those locks: the CAPA's owner or a supervisor (`can_decide`). It writes the
+decision (`recurrence` or `not_recurrence`) with a non-blank note (`recurrence_decision_complete`),
+who and when, and records `nonconformance.recurrence_decided` and `capa.recurrence_decided` with the
+note as the reason. Every staff role reads the watches and marks; the pages answer Not found while
+the module is off. A watch's start and end are `capa.recurrence_watch_started` and
+`capa.recurrence_watch_ended` events; an end the trigger records (a reopening by a release before
+0010) names nobody and writes no event, the reopening's own `capa.reopened` event being its
+record.
+
+Limits of this design, each pinned by a strict xfail in the adopted review tests: the release before
+0010, still serving while an upgrade replaces it, takes no watches' lock, so a reopening or a change
+of owner it makes at the same moment as a raise or correction on this release is not ordered
+against it (a record raised as that reopening commits can be marked; a mark recorded as that owner
+change commits can be addressed to the former owner, whose notice is then dropped at sending); and
+the times come from the server processes' clocks, assumed not to move backwards. The window is the
+moment both releases serve: an upgrade with a single instance, or one that stops the old release
+before the new one serves, has none. Reversing 0010 is a maintenance step, run with the application stopped:
+beside live traffic (a decision, a notice being sent, any CAPA change) PostgreSQL can choose it as
+a deadlock victim, and it then rolls back whole, changing nothing, and can be run again.
+
+The watches' lock (`recurrence.WATCH_LOCK`, a transaction-level advisory lock) orders a closing
+against a record raised at the same moment. Closing and reopening a CAPA, changing its owner and
+saving the CAPA lists hold it exclusively, raising or correcting a nonconformance shared, each right
+after the module's switch and before any row it locks. So a record is raised wholly before a
+closing's watch begins (and is not marked) or after it commits (and is marked), and wholly before or
+after a reopening ends a watch; a closing signs the period as saved; and the CAPA's owner a mark's
+notice goes to stands until the mark commits. A CAPA lists form without the period field (drawn by the
+release before) is given the period read when it is posted, saved only at the revision that form
+showed, so it keeps the period, also when it is drawn again after a refusal. An early end falls
+from the watch's start to before its natural end (`recurrence_watch_ended_while_running`).
+Reversing 0010 takes the watches' lock and then the CAPA table before the others, as the changes
+that write watches do.
+
+A mark records an outbox notice under the topic `nonconformance.recurrence` (event
+`possible_recurrence`, the CAPA's number as its reference) to the CAPA's owner when an active staff
+account with an address who wants notices, other than the account that raised or corrected the
+record and the jobs' account. At each attempt `prepare_recurrence_notice` holds the module's switch,
+the mark `FOR SHARE` and, without waiting, the CAPA, the recipient's account and roles, and drops
+the notice when the module is off, the mark is decided, or the recipient is no longer the CAPA's
+owner and an active staff account with an address who wants notices; otherwise it sends the two
+numbers, a fixed sentence, the laboratory's name and a sign-in link to the CAPA's page. The
+Scheduled jobs page names the CAPA of such a notice, as `Possible recurrence of a closed CAPA`, on
+the same terms as a trend's.
+
+The triggers `nonconformance_recurrence_watch_history` (a watch is never deleted, belongs to its
+closing's CAPA, what it watches, its id included, never changes and its end is recorded once) and
+`nonconformance_possible_recurrence_history` (a mark is never deleted, what was marked, its id
+included, never changes and its decision is recorded once) keep this history. Migration 0010 rewrites no row and
+leaves the period empty; reversing it is refused while a watch exists or a period is set, checked
+with the three tables locked. The demonstration seed (`seed_capas`, `seed_recurrence`) sets a period
+of 180 days and, when no watch exists yet, works a labelling CAPA in specimen reception through to a
+closing about 170 days ago, whose watch marks a record raised 40 days ago in the same area and
+source, left waiting for its owner's decision.
 
 The directory import validates CSV rows and presents their proposed changes. On confirmation it
 checks the preview against current records and applies the file atomically with audit history.

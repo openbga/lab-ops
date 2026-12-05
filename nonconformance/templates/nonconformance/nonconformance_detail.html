@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load attachment_files ui nonconformance desk %}
+{% load attachment_files ui nonconformance desk tz %}
 {% comment %}
 One nonconformance (docs/ui-standards.md section 6). Everything here comes from one reading
 (nonconformance.views.nonconformance_detail: the record, its related rows, its history and the
@@ -14,7 +14,9 @@ direction: related | recurrence_of | recurred_in), records_empty and relations_e
 panels' empty text for this reader), no_systems (why Link a record is unavailable to a reader who
 works the record: no external system takes new links; "" otherwise), files (every file, withdrawn ones included: a withdrawn file
 links to its download for a supervisor only), files_empty (the Files panel's empty text for this
-reader), capa_links (its current links to CAPAs), capa_decision (its recorded CAPA decision, or
+reader), capa_links (its current links to CAPAs), marks (the closed CAPAs' recurrence watches
+that marked it as a possible recurrence, oldest first, each with can_decide; the panel shows only
+when there are any), capa_decision (its recorded CAPA decision, or
 None), opened_from (the complaint ticket it was opened from, only
 when the reader may open it), can_work, is_supervisor, is_closed, in_verification, close_refusal
 (why this supervisor may not close it now; "" when they may or are no supervisor), next_step
@@ -260,6 +262,32 @@ with the reason beside it. The server checks every change again.
     </div>
     {% endlist_results %}
   {% endpanel %}
+
+  {% if marks %}
+  {% panel title="Possible recurrence" heading_id="recurrence-heading" count=marks|length table=True flush=True class="mb-3" %}
+    {% panel_section %}<p class="vr-form-note mb-0">It was raised during the recurrence watch of a closed CAPA, and marked when its area and source were those of a nonconformance that CAPA answered: when it was raised, or when they were corrected later. Each row shows them as they were then, with its dates in the laboratory's time zone as it was when that row's CAPA closed. The CAPA's owner or a supervisor records whether it is a recurrence.</p>{% endpanel_section %}
+    <div class="vr-table-wrap">
+      <table class="table vr-table" aria-labelledby="recurrence-heading">
+        <thead><tr>
+          <th scope="col">CAPA</th>
+          <th scope="col" data-vr-col-priority="low">Area and source</th>
+          <th scope="col">Decision</th>
+          <th scope="col" class="text-end"><span class="visually-hidden">Actions</span></th>
+        </tr></thead>
+        <tbody>
+          {% for mark in marks %}{% timezone mark.watch.laboratory_zone %}
+          <tr>
+            <th scope="row" class="vr-wrap"><a class="vr-row-link vr-id" href="{% url 'nonconformance:capa-detail' mark.watch.capa_id %}#recurrence-heading">{{ mark.watch.capa.number }}</a><br><span class="small vr-break-anywhere">{{ mark.watch.capa.title }}</span></th>
+            <td class="vr-wrap"><span class="vr-verbatim vr-break-anywhere">{{ mark.area }}</span>, {{ mark.get_source_display }}<br><span class="small vr-muted">Marked <time datetime="{{ mark.marked_at|date:'c' }}">{{ mark.marked_at|date:"Y-m-d" }}</time></span></td>
+            <td class="vr-wrap">{% status label=mark|recurrence_decision_label tone=mark.decision|recurrence_decision_tone plain=True %}{% if not mark.is_waiting %}<br><span class="small"><time datetime="{{ mark.decided_at|date:'c' }}">{{ mark.decided_at|date:"Y-m-d" }}</time> by {{ mark.decided_by|person }}: <span class="vr-break-anywhere">{{ mark.decision_note }}</span></span>{% endif %}</td>
+            <td class="text-end vr-nowrap">{% if mark.can_decide %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'nonconformance:recurrence-decision' mark.pk %}">Record decision<span class="visually-hidden"> on {{ mark.watch.capa.number }}</span></a>{% endif %}</td>
+          </tr>
+          {% endtimezone %}{% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% endpanel %}
+  {% endif %}
 
   {% panel title="Effectiveness check" heading_id="effectiveness-heading" class="mb-3" %}
     {% fill actions %}{% if can_work %}{% if in_verification %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'nonconformance:effectiveness' nc.pk %}">Record effectiveness</a>{% else %}<button class="btn btn-sm btn-outline-secondary" type="button" disabled aria-describedby="effectiveness-unavailable">Record effectiveness</button>{% endif %}{% endif %}{% endfill %}

@@ -1292,7 +1292,9 @@ def test_the_seed_verifies_one_action_grants_one_extension_and_leaves_one_waitin
     # The courier CAPA is the first the seed opens: CAPA-000001 on a new database (the test
     # database's sequence has run on, so find it by its extensions).
     capa = CapaActionExtension.objects.first().action.capa
-    assert capa.number == f"CAPA-{capa.pk:06d}" and Capa.objects.count() == 2
+    assert (
+        capa.number == f"CAPA-{capa.pk:06d}" and Capa.objects.count() == 3
+    )  # the seed's recurrence story adds a third
     assert capa.pk == Capa.objects.order_by("pk").first().pk
     actions = {a.description: a for a in capa.actions.order_by("pk")}
     states = [a.state for a in actions.values()]
@@ -1305,7 +1307,8 @@ def test_the_seed_verifies_one_action_grants_one_extension_and_leaves_one_waitin
     assert granted.action.due_on == granted.new_due_on
     waiting = next(e for e in extensions if e.state == "asked")
     assert waiting.action.state == "open"
-    assert events("capa_action.verified") == 1
+    # the recurrence story's CAPA verified its one action too (the rest are the courier's)
+    assert events("capa_action.verified") == 2
     assert events("capa_action.extension_asked") == 2
     assert events("capa_action.extension_granted") == 1
 

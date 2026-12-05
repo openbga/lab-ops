@@ -31,7 +31,7 @@
     {
       "title": "Access",
       "paragraphs": [
-        "This page exists only while the optional nonconformance module is on; otherwise it answers Not found. Every staff role can open it. It is the Summary tab next to Nonconformances, Corrective actions, CAPAs, CAPA actions and Trends, under Quality in the sidebar. It counts nonconformances only, not CAPAs."
+        "This page exists only while the optional nonconformance module is on; otherwise it answers Not found. Every staff role can open it. It is the Summary tab next to Nonconformances, Corrective actions, CAPAs, CAPA actions, Trends and Recurrences, under Quality in the sidebar. It counts nonconformances only, not CAPAs."
       ]
     },
     {

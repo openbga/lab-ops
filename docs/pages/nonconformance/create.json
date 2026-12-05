@@ -83,6 +83,10 @@
       "title": "Rules",
       "items": [
         {
+          "label": "Possible recurrence",
+          "description": "A record raised while a closed CAPA's recurrence watch is in force, with an area and source that watch looks for, is marked as a possible recurrence of that CAPA. Its page then shows a Possible recurrence panel, and the CAPA's owner is emailed a notice naming the two numbers, unless you are that owner. A record with no area is never marked."
+        },
+        {
           "label": "Signed out by a time limit",
           "description": "When a time limit signs you out, what you typed here is kept for 24 hours, for you in that browser only, and comes back on this page when you sign in again there (the dialog opens again on its own page). The owner chosen comes back only while their account is still an active staff account, and only for a supervisor."
         }
@@ -100,6 +104,7 @@
     "core/form_surfaces.py",
     "core/modules.py",
     "accounts/kept.py",
-    "templates/includes/kept_notice.html"
+    "templates/includes/kept_notice.html",
+    "nonconformance/recurrence.py"
   ]
 }

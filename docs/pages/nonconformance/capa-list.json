@@ -49,7 +49,7 @@
       "paragraphs": [
         "This page exists only while the optional nonconformance module is on. Every staff role can open it. Accounts without a staff role and client portal accounts cannot open it.",
         "While the module is off, this address answers Not found and every CAPA is kept unchanged until the module is turned on again.",
-        "It is the CAPAs tab, reached from Nonconformances under Quality in the sidebar. The tabs are Nonconformances, Corrective actions, CAPAs (this list), CAPA actions (the actions of every CAPA's plan), Trends and Summary."
+        "It is the CAPAs tab, reached from Nonconformances under Quality in the sidebar. The tabs are Nonconformances, Corrective actions, CAPAs (this list), CAPA actions (the actions of every CAPA's plan), Trends, Recurrences and Summary."
       ]
     },
     {

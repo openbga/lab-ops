@@ -46,7 +46,7 @@
       "title": "Access",
       "paragraphs": [
         "This page exists only while the optional nonconformance module is on; otherwise it answers Not found and every rule and trend is kept unchanged. Every staff role can open it. Accounts without a staff role and client portal accounts are refused.",
-        "It is the Trends tab, reached from Nonconformances under Quality in the sidebar. The tabs are Nonconformances, Corrective actions, CAPAs, CAPA actions, Trends (this list) and Summary.",
+        "It is the Trends tab, reached from Nonconformances under Quality in the sidebar. The tabs are Nonconformances, Corrective actions, CAPAs, CAPA actions, Trends (this list), Recurrences and Summary.",
         "When no trend rule is in use, a notice above the list says No rules in use: nothing new is counted, and a supervisor writes the rules under Trend rules."
       ]
     },

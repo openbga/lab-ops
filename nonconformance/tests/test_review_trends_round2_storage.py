@@ -10,7 +10,7 @@ from django.db.migrations.executor import MigrationExecutor
 from django.utils import timezone
 
 from nonconformance import trends
-from nonconformance.models import Trend, TrendCount, TrendRule, compared
+from nonconformance.models import Nonconformance, Trend, TrendCount, TrendRule, compared
 from nonconformance.tests.test_trends import make_rule, many
 
 pytestmark = [pytest.mark.django_db(transaction=True), pytest.mark.usefixtures("module_on")]
@@ -130,8 +130,22 @@ def test_released_schema_upgrades_existing_areas_before_first_rule_is_written(le
     try:
         MigrationExecutor(connection).migrate(previous)
         assert TrendRule._meta.db_table not in connection.introspection.table_names()
-        (first,) = many(tech, 1, area="Ｒeceiving   East", at=timezone.now())
-        (second,) = many(tech, 1, area="receiving east", at=timezone.now())
+        # Written straight to the table: the older schema has no recurrence watch tables, which
+        # the services now read.
+        first, second = (
+            Nonconformance.objects.create(
+                title="Synthetic record title",
+                description="Synthetic description.",
+                source="internal",
+                severity="minor",
+                area=area,
+                raised_by=tech,
+            )
+            for area in ("Ｒeceiving   East", "receiving east")
+        )
+        for record in (first, second):
+            record.number = f"NC-{record.pk:06d}"
+            record.save(update_fields=["number"])
     finally:
         MigrationExecutor(connection).migrate(latest)
     rule, (trend,) = trends.create_rule(

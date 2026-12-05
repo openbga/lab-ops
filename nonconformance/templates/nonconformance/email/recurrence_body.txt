@@ -1,0 +1,11 @@
+{% autoescape off %}Possible recurrence of {{ number }}{% if nc_number %}: {{ nc_number }}{% endif %}
+
+{{ event_phrase }}
+
+Sign in to read it:
+{{ sign_in_url }}
+
+{{ lab_name }}
+
+This notice leaves out the records' details on purpose. They are shown only after you sign in.
+{% endautoescape %}
