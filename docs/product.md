@@ -581,9 +581,9 @@ name another manager with a reason.
 | Status | What happens |
 | --- | --- |
 | Planned | Audit staff write the plan and the checklist. Each auditor makes their statement. The lead auditor starts the audit. |
-| In progress | The auditors who have made their statement answer the checklist and record findings. The plan can still change, with a reason. |
-| Reported | The lead auditor has signed the report. The plan, the auditors, the checklist and the findings no longer change. Findings are followed up and closed, and the manager named acknowledges the report. |
-| Closed | The report is acknowledged and every finding is closed. Nothing changes any more. |
+| In progress | The auditors who have made their statement answer the checklist, list what they examined, add files and record findings. The plan can still change, with a reason. |
+| Reported | The lead auditor has signed the report. The plan, the auditors, the checklist, what was examined, the files and the findings no longer change, except that a supervisor can withdraw a file. Findings are followed up and closed, and the manager named acknowledges the report. |
+| Closed | The report is acknowledged and every finding is closed. Nothing changes any more, except that a supervisor can withdraw a file. |
 
 Each auditor states on the audit that they do not audit their own work in it. An auditor who
 belongs to the team responsible when they state it gives the reason they audit it all the same, and
@@ -611,16 +611,39 @@ the class it was recorded with, and whether that class needed corrective action,
 change. While the audit is in progress an auditor changes a finding or withdraws it with a reason;
 a withdrawn finding is kept and listed in the report as withdrawn before the report.
 
+While the audit is in progress, the auditors who have made their statement list what they
+examined, each with an optional note on what they looked at: a ticket they may open, by its number;
+a nonconformance or a CAPA, by its number, while the nonconformance module is on; a controlled
+document, by its own number, while the controlled documents module is on, recorded with the
+version in effect that day or as having none; or a record in one of the laboratory's other systems
+(system, record type, scheme, identifier, label and address, as a nonconformance's linked records
+are), never a patient, research participant or donor. A record is listed once on an audit; an
+auditor removes one with a reason, and it stays listed as removed. A ticket shows only to readers
+who may open it: on the audit's page, in its history and on the signing pages it is left out for
+anyone else. While the nonconformance or controlled documents module is off, the records of that
+module already listed show by number without a link and cannot be removed. A record in another
+system lists, on its own page, the internal audits that examined it. The auditors also add files of
+what they examined, such as a photo of a logbook page, with one description for the files chosen;
+each is inspected and given a checksum, as a nonconformance's files are, and is never changed or
+deleted. A supervisor withdraws a file with a reason at any time, even after the report or once the
+audit is closed; a withdrawn file stays listed and only supervisors can still download it. Every
+staff role reads what was examined and the files and downloads the files; each download is
+recorded, and supervisors read who downloaded which file.
+
 The lead auditor signs the report, once every auditor has made their statement and every question
 is answered, by writing a summary and conclusions and entering their password again. The sign-off
 keeps the meaning Approved and covers the plan, the auditors with their statements, the checklist
-with its answers, the findings and those withdrawn, and the summary. The manager named on the audit
+with its answers, what was examined (each record by its number, a document with its version, a
+record in another system by its system, type, scheme, identifier and label, with the notes; the
+tickets the signer may open), the files (name, description, size and SHA-256 checksum, withdrawn
+ones marked), the findings and those withdrawn, and the summary. The manager named on the audit
 acknowledges it with a sign-off meaning Acknowledged, which covers the report as it stands and the
 report's signature. Both pages show exactly what the signature covers, and signing is refused when
 the audit, or anything the page shows, changed after the page was opened, as for signed closings
-(above). The database refuses to change the plan, the auditors, the checklist or the findings of a
-reported audit, the report's summary and signature, or the acknowledgement, and to delete an audit,
-an auditor, a question, a finding or a finding's link.
+(above). The database refuses to change the plan, the auditors, the checklist, what was examined or
+the findings of a reported audit, to add a record examined or a file to it, to change the report's
+summary and signature or the acknowledgement, and to delete an audit, an auditor, a question, a
+finding, a finding's link, a record examined or a file.
 
 From the audit's start until it closes, audit staff and the manager named on it link the
 nonconformance or the CAPA that answers a finding by its number, raise a nonconformance from the
@@ -640,8 +663,8 @@ The Internal audits list opens on the audits not closed and shows each one's ope
 whether a response is overdue; Mine lists those on which the reader is an auditor or the manager.
 Audit findings lists the findings of every audit, the open ones by response date, with filters for
 overdue responses and the reader's audits. The audit's history lists each change with who made it,
-when and the reason. The module sends no email notices. The internal audit programme, and what was
-examined as links to other records and files, are planned on the [roadmap](roadmap.md).
+when and the reason. The module sends no email notices. The internal audit programme is planned on
+the [roadmap](roadmap.md).
 
 ## Roles and capabilities
 
@@ -649,7 +672,7 @@ examined as links to other records and files, are planned on the [roadmap](roadm
 | --- | --- |
 | Any staff role | Read and work authorized tickets. Log contact, assign tickets, manage non-person links, fill form details and save personal views. |
 | Client services or account manager | Maintain client organizations, sites, contacts and portal access. Import organization data. |
-| Supervisor | Read restricted tickets across teams, review eligible complaints, withdraw replies or files, read a ticket's audit history and who opened it, share saved views and manage team membership. Choose the owner of a nonconformance, close one they do not own with a signature, reopen one and withdraw its files. Open a CAPA and choose its owner, approve its plan with a signature, verify done actions that are not their own and that they did not mark done, grant or refuse more time asked for by someone else, close one they do not own with a signature, reopen one, and keep the CAPA lists, the recurrence watch period included. Write, change and retire trend rules and record each trend's CAPA decision. Record whether a possible recurrence of any CAPA is one (its owner can too). Manage controlled documents: add them, upload versions, send them for approval, set the day each takes effect, withdraw versions and retire documents. Plan internal audits, be named as an auditor, keep the list of finding classes, start a CAPA from a finding, and close the findings of audits they do not manage. |
+| Supervisor | Read restricted tickets across teams, review eligible complaints, withdraw replies or files, read a ticket's audit history and who opened it, share saved views and manage team membership. Choose the owner of a nonconformance, close one they do not own with a signature, reopen one and withdraw its files. Open a CAPA and choose its owner, approve its plan with a signature, verify done actions that are not their own and that they did not mark done, grant or refuse more time asked for by someone else, close one they do not own with a signature, reopen one, and keep the CAPA lists, the recurrence watch period included. Write, change and retire trend rules and record each trend's CAPA decision. Record whether a possible recurrence of any CAPA is one (its owner can too). Manage controlled documents: add them, upload versions, send them for approval, set the day each takes effect, withdraw versions and retire documents. Plan internal audits, be named as an auditor, keep the list of finding classes, start a CAPA from a finding, close the findings of audits they do not manage, withdraw an audit's files and see who downloaded them. |
 | Administrator role | All operational roles plus laboratory settings, security and privacy contacts, the laboratory director, the Security settings page, optional modules, teams, taxonomy, forms, catalogs, external systems, business calendars, targets and scheduled jobs. |
 | Superuser | Manage identities and explicit grants through the admin console, including an optional last day for a capability given directly to an account. The staff workspace still requires a role. |
 | Can view patient information | An explicit grant to a staff account or group. It permits protected person-link actions and protected form-field actions on authorized records. |

@@ -1,0 +1,143 @@
+{
+  "id": "internal-audits-examined-record",
+  "routes": [
+    "internal_audits:examined-record"
+  ],
+  "title": "Add a record in another system",
+  "purpose": "As an auditor, list an order, sample, report or other record in one of the laboratory's other systems as examined in an audit in progress, with a note.",
+  "summary": "List an order, sample, report or other record in one of the laboratory's other systems that you examined in this audit, with a note. Patients, participants and donors are never listed.",
+  "tasks": [
+    {
+      "title": "List a record you examined",
+      "steps": [
+        "In the Examined panel select [[Add a record in another system]].",
+        "Choose the [[System]] and [[Record type]], and type the [[Identifier]] as that system writes it, such as ACC-000301.",
+        "Say what you looked at in [[Note (optional)]] and select [[Add record]]."
+      ]
+    },
+    {
+      "title": "Correct a record listed by mistake",
+      "steps": [
+        "Select [[Remove]] beside it in the Examined panel, give a reason, then list the right one here."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Patients, research participants and donors are never listed. List the order, sample or report, and do not type a person's name in the label: labels are not checked for names.",
+    "A record already linked from a ticket or a nonconformance is the same link. It keeps its label and address.",
+    "The identifier is kept as you type it. It is not checked against the other system.",
+    "The record's own page lists this audit under Internal audits."
+  ],
+  "sections": [
+    {
+      "title": "Access",
+      "paragraphs": [
+        "This page exists only while the optional internal audits module is on. While it is off, this address answers Not found and every audit is kept unchanged until an administrator switches the module on again. Accounts without a staff role and client portal accounts cannot open it.",
+        "Only an auditor named on the audit now, who is a supervisor or holds Can conduct internal audits and has made their statement, uses this form, while the audit is In progress. It opens from the audit's page as a dialog, or as a full page without script. Anyone else is refused: An auditor named on this audit records it. When the audit's state does not allow this change, the form is not offered: opening it returns to the audit with the reason. Everything is checked again when you save. While no external system is active, opening it returns to the audit with No external system takes new links. An administrator sets them up under External systems."
+      ]
+    },
+    {
+      "title": "Fields and actions",
+      "paragraphs": [
+        "The form says: Records of a patient, research participant or donor cannot be listed: refer to the order, sample or report instead."
+      ],
+      "items": [
+        {
+          "label": "System",
+          "description": "Required. One of the active external systems, starting from Choose a system."
+        },
+        {
+          "label": "Record type",
+          "description": "Required: Order, Accession, Requisition, Sample, Custody form, Report, Invoice, Shipment, Project, Lot or batch, Study or Other. Patient, Research participant and Donor are never offered, and a save that sends one is refused."
+        },
+        {
+          "label": "Identifier",
+          "description": "Required, up to 200 characters, as the source system writes it. Surrounding spaces are removed, and control or invisible characters are refused."
+        },
+        {
+          "label": "Identifier scheme",
+          "description": "Optional, up to 40 characters, when the system has several kinds of number. The same identifier under another scheme is a different record."
+        },
+        {
+          "label": "Label",
+          "description": "Optional, up to 120 characters. What staff see; left empty, the identifier. A link that already exists keeps its label. Never type a person's name in it."
+        },
+        {
+          "label": "Address",
+          "description": "Optional https link to the record, up to 500 characters, only for a system with a base address and on that system's own host. A link that already exists keeps its address. The application never opens or reads it."
+        },
+        {
+          "label": "Note (optional)",
+          "description": "Up to 1,000 characters: what was looked at, such as The chain of custody and the report date. Part of the signed report, and shown on the audit's page. Do not enter patient names or identifiers."
+        },
+        {
+          "label": "Add record",
+          "description": "Lists the record under Examined with its label, its type and system, its scheme and identifier, confirms Record added to what was examined. and returns to the audit. The history records Added to what was examined with the record type, never the identifier or label. A link new to the application is created first, and its own page records that."
+        },
+        {
+          "label": "Cancel",
+          "description": "Returns to the audit without saving anything."
+        }
+      ]
+    },
+    {
+      "title": "Rules",
+      "items": [
+        {
+          "label": "What was examined is recorded once the audit has started.",
+          "description": "The audit is Planned: the lead auditor starts it first. Saving a form kept from before says the same."
+        },
+        {
+          "label": "The report is signed: the audit, its auditors and its checklist no longer change.",
+          "description": "The audit is Reported: what was examined and the files as reported no longer change. This audit is closed. is shown for a closed audit. The database refuses these changes too."
+        },
+        {
+          "label": "Make your statement that you do not audit your own work in this audit before you record it.",
+          "description": "You are named as an auditor but have not made your statement yet. Make statement is on the audit's page under Auditors."
+        },
+        {
+          "label": "Patients, participants and donors",
+          "description": "An audit never lists a person-level record. The form does not offer those types, the application refuses them, and the database refuses them too."
+        },
+        {
+          "label": "One link per record in another system",
+          "description": "A link is one record per system, record type, identifier scheme and identifier, shared with the tickets, nonconformances and CAPA actions that carry it. Correct its label or address on the link's own page, which changes them everywhere."
+        },
+        {
+          "label": "This is listed as examined in this audit already.",
+          "description": "The record is listed under Examined now."
+        },
+        {
+          "label": "Its record type is kept",
+          "description": "A link an internal audit examined, now or once, keeps its record type; the database refuses to change it."
+        },
+        {
+          "label": "This audit changed after you opened it. Reload it and review the latest details.",
+          "description": "Shown on the form, with your input kept, when the audit or anything its page shows (an auditor, a question, a finding, a record examined, a file) changed after the form opened. Nothing is saved. Reload the audit, check what changed and try again."
+        },
+        {
+          "label": "Signed out by a time limit",
+          "description": "When a time limit signs you out, what you typed here is kept for 24 hours, for you in that browser only, and comes back on this page when you sign in again there (a form open in a dialog opens again on its own page). It keeps the version of the audit you typed against: if the audit changed since, saving is refused with your typing on the form."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "internal_audits/urls.py",
+    "internal_audits/views.py",
+    "internal_audits/forms.py",
+    "internal_audits/services.py",
+    "internal_audits/models.py",
+    "internal_audits/selectors.py",
+    "internal_audits/templates/internal_audits/action_form.html",
+    "internal_audits/templates/internal_audits/audit_detail.html",
+    "internal_audits/templates/internal_audits/includes/examined_record.html",
+    "internal_audits/migrations/0002_examined.py",
+    "nonconformance/forms.py",
+    "nonconformance/views.py",
+    "accounts/kept.py",
+    "core/form_surfaces.py",
+    "links/models.py",
+    "links/services.py"
+  ]
+}

@@ -4,14 +4,14 @@
     "internal_audits:report"
   ],
   "title": "Sign report",
-  "purpose": "As the lead auditor, sign the audit's report with a summary and conclusions, which moves the audit to Reported and fixes its plan, checklist and findings.",
+  "purpose": "As the lead auditor, sign the audit's report with a summary and conclusions, which moves the audit to Reported and fixes its plan, checklist, what was examined and findings.",
   "summary": "Read what you sign, write the summary and conclusions, and sign the report with your password. Only the lead auditor can, once every auditor has stated and every question is answered.",
   "tasks": [
     {
       "title": "Sign the report",
       "steps": [
         "On the audit select [[Sign report]].",
-        "Read [[What you sign]]: the plan, the auditors, the checklist and the findings.",
+        "Read [[What you sign]]: the plan, the auditors, the checklist, what was examined, the files and the findings.",
         "Write the [[Summary and conclusions]], enter [[Your password]] and select [[Sign report]]."
       ]
     },
@@ -24,7 +24,7 @@
   ],
   "good_to_know": [
     "Every auditor named must have made their statement, and every question must be answered, before the report is signed.",
-    "Once signed, the audit, its auditors, checklist and findings no longer change. A signature cannot be changed or taken back.",
+    "Once signed, the audit, its auditors, checklist, what was examined and findings no longer change. A signature cannot be changed or taken back.",
     "After signing, findings are followed up and closed, and the manager named acknowledges the report.",
     "A wrong password counts toward the failed sign-in limit."
   ],
@@ -57,6 +57,14 @@
         {
           "label": "Checklist",
           "description": "Every question not removed, by number, with its requirement or clause, its answer and note; No questions. when there are none."
+        },
+        {
+          "label": "What was examined",
+          "description": "Each record listed now, oldest first: its kind and number (a controlled document with the version in effect when it was examined), a record in another system with its label, type and system, scheme when it has one, and identifier, the note, and who added it and when; Nothing listed. when there are none. Records removed are left out. A ticket you may not open is left out of what you sign, without a trace."
+        },
+        {
+          "label": "Files",
+          "description": "Every file of the audit, oldest first: its name, (withdrawn) after a withdrawn one, its description, its size in bytes and its SHA-256 checksum. Not shown when the audit has no files."
         },
         {
           "label": "Findings",
@@ -117,7 +125,7 @@
         },
         {
           "label": "This audit changed after you opened it. Reload it and review the latest details.",
-          "description": "The audit, its auditors, checklist, findings or a finding's records changed after the page was drawn. The signing is refused before your password is checked, so no attempt is counted."
+          "description": "The audit, its auditors, checklist, what was examined, files, findings or a finding's records changed after the page was drawn. The signing is refused before your password is checked, so no attempt is counted."
         },
         {
           "label": "What you would sign changed after this page was opened, such as the name of an action's person or your own. Read it again before you sign.",
@@ -137,7 +145,7 @@
         },
         {
           "label": "Fixed once signed",
-          "description": "The database refuses to change the plan, the auditors, the checklist or the findings as reported, the summary and the signature. Only a finding's closing, the records linked to a finding and, before the acknowledgement, the manager named still change."
+          "description": "The database refuses to change the plan, the auditors, the checklist, what was examined, the files or the findings as reported, the summary and the signature, and to add a record examined or a file. Only a finding's closing, the records linked to a finding, a supervisor's withdrawal of a file and, before the acknowledgement, the manager named still change."
         }
       ]
     }
@@ -159,6 +167,9 @@
     "nonconformance/signing.py",
     "core/signoffs.py",
     "audit_review/review_forms.py",
-    "accounts/confirmation.py"
+    "accounts/confirmation.py",
+    "internal_audits/templates/internal_audits/includes/examined_record.html",
+    "internal_audits/migrations/0002_examined.py",
+    "desk/selectors.py"
   ]
 }

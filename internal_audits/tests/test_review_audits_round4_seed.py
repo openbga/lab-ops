@@ -105,8 +105,9 @@ def test_plan_and_response_dates_follow_laboratory_midnight_in_the_seed(
 ):
     configure_classes("Minor nonconformity\nObservation\nOpportunity for improvement", "Advisory")
     laboratory = ZoneInfo("America/New_York")
-    # At the reception example's historical clock, its two findings straddle local midnight.
-    instant = datetime(2026, 12, 5, 1, 32, tzinfo=UTC)
+    # At the reception example's historical clock, its two findings straddle local midnight (the
+    # two records it lists as examined take 20 minutes of that clock before the findings).
+    instant = datetime(2026, 12, 5, 1, 12, tzinfo=UTC)
     with timezone.override("Pacific/Auckland"), happened_at(instant):
         run_seed()
     as_of = instant.astimezone(laboratory).date()

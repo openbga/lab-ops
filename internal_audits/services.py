@@ -272,10 +272,14 @@ def _plan_lock(actor, audit, expected_revision):
     return locked, actor
 
 
-def _recording(actor, audit, expected_revision):
+def _recording(actor, audit, expected_revision, refusal=None):
     """(audit, actor) for an auditor's record (an answer, a finding) while the audit is in
-    progress: a live auditor on it, holding audit staff's grant, who has made their statement."""
+    progress: a live auditor on it, holding audit staff's grant, who has made their statement.
+    `refusal(audit)`, when given, says why the audit's state refuses the record ("" when it
+    does not)."""
     locked, actor = _lock(actor, audit, expected_revision)
+    if refusal is not None and (message := refusal(locked)):
+        raise ValidationError(message)
     if locked.status != AuditStatus.IN_PROGRESS:
         raise ValidationError(PLAN_FROZEN if locked.is_reported else NOT_IN_PROGRESS)
     row = auditor_row(actor, locked)
@@ -1278,13 +1282,13 @@ def link_payload(link):
     }
 
 
-def _lock_nc_module():
+def _lock_nc_module(message=NC_OFF):
     """Hold the nonconformance module's switch, shared, until the change commits: refused, as a
-    message on the audit's form, while it is off."""
+    message on the audit's form (`message`), while it is off."""
     try:
         lock_enabled(NC_MODULE)
     except ModuleOff:
-        raise ValidationError(NC_OFF) from None
+        raise ValidationError(message) from None
 
 
 def _add_link(actor, audit, finding, *, nc=None, capa=None, opened=False):
@@ -1507,9 +1511,13 @@ def save_settings(*, actor, expected_revision, action_classes, other_classes):
 # ------------------------------------------------------------------------------ what was examined
 
 DOCUMENTS_MODULE = "documents"
+NC_OFF_EXAMINED = (
+    "The nonconformance module is not in use: an administrator switches it on before a "
+    "nonconformance or CAPA can be listed as examined or removed from the list."
+)
 DOCUMENTS_OFF = (
     "The controlled documents module is not in use: an administrator switches it on before a "
-    "document can be listed as examined."
+    "document can be listed as examined or removed from the list."
 )
 EXAMINED_GONE = "This record is no longer listed as examined."
 FILE_WITHDRAWER = "A supervisor withdraws an audit's file."
@@ -1529,6 +1537,12 @@ def examined_refusal(audit):
     if audit.status == AuditStatus.PLANNED:
         return "What was examined is recorded once the audit has started."
     return CLOSED if audit.is_closed else PLAN_FROZEN
+
+
+def _examining(actor, audit, expected_revision):
+    """(audit, actor) for adding to or removing from what was examined: _recording's rule, with
+    examined_refusal's message for an audit that is not in progress."""
+    return _recording(actor, audit, expected_revision, refusal=examined_refusal)
 
 
 def live_examined(audit):
@@ -1604,7 +1618,7 @@ def _quality_record(raw):
     parsed = parse_number(raw)
     if parsed is None:
         raise ValidationError({"number": "Enter a number such as NC-000123 or CAPA-000123."})
-    _lock_nc_module()
+    _lock_nc_module(NC_OFF_EXAMINED)
     kind, stored = parsed
     model = Capa if kind == "capa" else Nonconformance
     record = model.objects.filter(number=stored).first()
@@ -1665,7 +1679,7 @@ def add_examined(*, actor, audit, expected_revision, kind, number, note=""):
     a ticket they may open now (`kind` "ticket"), a nonconformance or CAPA ("quality"; needs that
     module), or a controlled document ("document"; needs that module), whose version in effect
     today is recorded with it. `note` says what was looked at."""
-    audit, actor = _recording(actor, audit, expected_revision)
+    audit, actor = _examining(actor, audit, expected_revision)
     if kind not in BY_NUMBER:
         raise ValidationError({"kind": "Choose what was examined."})
     note = _examined_note(note)
@@ -1727,7 +1741,7 @@ def link_examined_record(
     audit is in progress, reusing the link with the same system, record type, scheme and
     identifier, as a ticket's and a quality record's links do. Person-level records (patient,
     participant, donor) are refused, also by the database."""
-    audit, actor = _recording(actor, audit, expected_revision)
+    audit, actor = _examining(actor, audit, expected_revision)
     note = _examined_note(note)
     link, _created = quality_reference(
         actor,
@@ -1754,13 +1768,13 @@ def remove_examined(*, actor, audit, expected_revision, examined, reason):
     it now; a nonconformance, CAPA or document while its module is on."""
     from desk.selectors import staff_requests
 
-    audit, actor = _recording(actor, audit, expected_revision)
+    audit, actor = _examining(actor, audit, expected_revision)
     pk = getattr(examined, "pk", examined)
     kind = ExaminedRecord.objects.filter(pk=pk, audit=audit).values_list("kind", flat=True).first()
     if kind is None:
         raise Http404("No such record examined.")
     if kind in (ExaminedKind.NONCONFORMANCE, ExaminedKind.CAPA):
-        _lock_nc_module()
+        _lock_nc_module(NC_OFF_EXAMINED)
     elif kind == ExaminedKind.DOCUMENT:
         _lock_documents_module()
     row = (
@@ -1799,7 +1813,7 @@ def add_files(*, actor, audit, expected_revision, description, files):
     """An auditor adds one or more files to what was examined, with one description, in one
     change, while the audit is in progress. `files` are attachments.inspection.Inspected; their
     bytes are inspected again here under the limits in force, and the result is what is stored."""
-    audit, actor = _recording(actor, audit, expected_revision)
+    audit, actor = _examining(actor, audit, expected_revision)
     description = _text(description, "description", "A description", FILE_DESCRIPTION_LIMIT)
     files = check_batch(files)
     if not files:

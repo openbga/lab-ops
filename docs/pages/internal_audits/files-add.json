@@ -1,0 +1,123 @@
+{
+  "id": "internal-audits-files-add",
+  "routes": [
+    "internal_audits:files-add"
+  ],
+  "title": "Add files",
+  "purpose": "As an auditor, add photos, scans, printouts or exports of what was examined to an audit in progress, with one description.",
+  "summary": "Keep files of what you examined, such as a photo of a logbook page or a completed form, with a short description. Auditors add them while the audit is in progress.",
+  "tasks": [
+    {
+      "title": "Add files of what you examined",
+      "steps": [
+        "In the Files panel select [[Add files]].",
+        "Choose one or more files in [[Files]]. On a phone you can take a photo or pick one from your library.",
+        "Say what the files show in [[Description]], such as Balance log for March, pages 4 to 6, and select [[Add files]]."
+      ]
+    },
+    {
+      "title": "Replace a file added by mistake",
+      "steps": [
+        "Add the right file here.",
+        "Ask a supervisor to select [[Withdraw]] beside the wrong one in the Files panel and give a reason."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Do not add a file that names a patient or shows their identifiers: every staff role can download it. Cover them first, or refer to the order, sample or ticket number.",
+    "A file is kept as added: it cannot be changed or deleted. Only a supervisor can withdraw it, with a reason.",
+    "Files you choose together share one description. Add them separately if each needs its own.",
+    "The signed report lists each file with its name, description, size and SHA-256 checksum."
+  ],
+  "sections": [
+    {
+      "title": "Access",
+      "paragraphs": [
+        "This page exists only while the optional internal audits module is on. While it is off, this address answers Not found and every audit is kept unchanged until an administrator switches the module on again. Accounts without a staff role and client portal accounts cannot open it.",
+        "Only an auditor named on the audit now, who is a supervisor or holds Can conduct internal audits and has made their statement, uses this form, while the audit is In progress. It opens from the audit's page as a dialog, or as a full page without script. Anyone else is refused: An auditor named on this audit records it. When the audit's state does not allow this change, the form is not offered: opening it returns to the audit with the reason. Everything is checked again when you save."
+      ]
+    },
+    {
+      "title": "Fields and actions",
+      "paragraphs": [
+        "The form says: Every staff role can download the files you add. Do not add a file that names a patient or shows their identifiers: cover them first, or refer to the order, sample or ticket number instead. A file is kept as added: it cannot be changed or deleted. A supervisor can withdraw it with a reason."
+      ],
+      "items": [
+        {
+          "label": "Files",
+          "description": "Required: at least one file. The types and limits are those of a nonconformance's files: PDF, PNG, JPEG, GIF, WebP, TIFF, text, CSV, Word (.docx) or Excel (.xlsx), up to 5 files and 10 MB together, and 10 MB for each file, unless the deployment sets other limits; the field's box states those in force. Each file is checked by its content for the type its extension names and refused, with its name in the message, when it is empty, too large, of a type not accepted or not a valid file of that type. Files are not scanned for viruses."
+        },
+        {
+          "label": "Description",
+          "description": "Required, up to 200 characters. What the files show, such as Balance log for March, pages 4 to 6. It applies to each file chosen and is shown beside each one in the Files panel."
+        },
+        {
+          "label": "Add files",
+          "description": "Checks each file again, stores it with its size, its type as decided from its content, its SHA-256 checksum and Not scanned, confirms Files added to what was examined. and returns to the audit. The history records File added with the file's name, once for each file."
+        },
+        {
+          "label": "Cancel",
+          "description": "Returns to the audit without saving anything."
+        }
+      ]
+    },
+    {
+      "title": "Rules",
+      "items": [
+        {
+          "label": "What was examined is recorded once the audit has started.",
+          "description": "The audit is Planned: the lead auditor starts it first. Saving a form kept from before says the same."
+        },
+        {
+          "label": "The report is signed: the audit, its auditors and its checklist no longer change.",
+          "description": "The audit is Reported: what was examined and the files as reported no longer change. This audit is closed. is shown for a closed audit. The database refuses these changes too."
+        },
+        {
+          "label": "Make your statement that you do not audit your own work in this audit before you record it.",
+          "description": "You are named as an auditor but have not made your statement yet. Make statement is on the audit's page under Auditors."
+        },
+        {
+          "label": "Kept as added",
+          "description": "A file and its description cannot be changed or deleted; the database refuses it. A supervisor can withdraw it with a reason at any time, even after the report or once the audit is closed. It then stays listed as Withdrawn, and only supervisors can still download it."
+        },
+        {
+          "label": "Downloads",
+          "description": "Every staff role downloads the audit's files from the Files panel, under a name made from the audit's number and the file's number, such as AUD-000012-file-7.pdf, never the file's own name. Each download is recorded, and supervisors see who downloaded which file on Who downloaded its files."
+        },
+        {
+          "label": "Choosing the files again",
+          "description": "When the save is refused, the form comes back with your description and lists the files you had chosen: the browser does not keep them. Choose each one again, or check Leave out any listed files I do not choose again to save without the ones you do not choose."
+        },
+        {
+          "label": "This audit changed after you opened it. Reload it and review the latest details.",
+          "description": "Shown on the form, with your input kept, when the audit or anything its page shows (an auditor, a question, a finding, a record examined, a file) changed after the form opened. Nothing is saved. Reload the audit, check what changed and try again."
+        },
+        {
+          "label": "Signed out by a time limit",
+          "description": "When a time limit signs you out, what you typed here is kept for 24 hours, for you in that browser only, and comes back on this page when you sign in again there (a form open in a dialog opens again on its own page). It keeps the version of the audit you typed against: if the audit changed since, saving is refused with your typing on the form. The files you had chosen are not kept: choose them again."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "internal_audits/urls.py",
+    "internal_audits/views.py",
+    "internal_audits/forms.py",
+    "internal_audits/services.py",
+    "internal_audits/models.py",
+    "internal_audits/selectors.py",
+    "internal_audits/templates/internal_audits/action_form.html",
+    "internal_audits/templates/internal_audits/audit_detail.html",
+    "internal_audits/templates/internal_audits/includes/examined_record.html",
+    "internal_audits/migrations/0002_examined.py",
+    "nonconformance/forms.py",
+    "nonconformance/views.py",
+    "accounts/kept.py",
+    "core/form_surfaces.py",
+    "attachments/forms.py",
+    "attachments/inspection.py",
+    "attachments/limits.py",
+    "attachments/services.py",
+    "templates/django/forms/widgets/attachment_files.html"
+  ]
+}

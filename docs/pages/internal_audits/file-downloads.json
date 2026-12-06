@@ -1,0 +1,97 @@
+{
+  "id": "internal-audits-file-downloads",
+  "routes": [
+    "internal_audits:file-downloads"
+  ],
+  "title": "Who downloaded its files",
+  "purpose": "See each download of an internal audit's files: when, by whom, which file and the request ID. Supervisors only.",
+  "summary": "Each time someone downloaded one of this audit's files, newest first: when, who, which file and the request ID. Only supervisors see this page; it never shows what a file holds.",
+  "tasks": [
+    {
+      "title": "See who downloaded a file",
+      "steps": [
+        "On the audit, under the Files panel, select [[Who downloaded its files]].",
+        "Read [[When]], [[Person]] and [[File]] for each row, newest first. Use the pager below the table for older rows."
+      ]
+    },
+    {
+      "title": "Match a row with the server's logs",
+      "steps": [
+        "Give the [[Request ID]] of the row to whoever runs the deployment. The same ID is in the access log line of that request."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Every download of the audit's files is listed, by any staff role, withdrawn files included. Opening the audit itself is not recorded.",
+    "Rows are never changed or deleted. They are kept apart from the audit's history.",
+    "A row records who downloaded which file and when, never what the file holds.",
+    "Later pages leave out downloads recorded after you opened the first page. Open the page again from the audit to see them."
+  ],
+  "sections": [
+    {
+      "title": "Access",
+      "paragraphs": [
+        "This page exists only while the optional internal audits module is on. While it is off, this address answers Not found and every audit is kept unchanged until an administrator switches the module on again. Accounts without a staff role and client portal accounts cannot open it.",
+        "Only supervisors (the admin role included) open this page, from Who downloaded its files under the audit's Files panel, shown once the audit has at least one file. Other staff are refused: Who downloaded an audit's files is for supervisors."
+      ]
+    },
+    {
+      "title": "What is recorded",
+      "paragraphs": [
+        "Each download of one of the audit's files, by any staff role, writes a row with the account, the time, the file and the request ID, never the file's content. A supervisor's download of a withdrawn file is recorded too. A download refused, or one whose row cannot be written, records nothing; in the last case the file is not sent either.",
+        "The database refuses to change or delete these rows, and the application keeps them with no retention period."
+      ]
+    },
+    {
+      "title": "Columns",
+      "items": [
+        {
+          "label": "When",
+          "description": "The date and time to the second, in the laboratory's time zone, by the database's clock when the row was written."
+        },
+        {
+          "label": "Person",
+          "description": "The account's name and username as they stand now, or Account no longer there."
+        },
+        {
+          "label": "File",
+          "description": "The file's name as the audit's Files panel lists it, and Withdrawn under it once the file is withdrawn."
+        },
+        {
+          "label": "Request ID",
+          "description": "The identifier the server gave the download's request, also sent to the browser in the X-Request-ID header and written in the server's access log. Not recorded for a row written without one."
+        }
+      ]
+    },
+    {
+      "title": "Paging and navigation",
+      "items": [
+        {
+          "label": "Downloads",
+          "description": "The panel's heading, with the number of downloads listed. With none: No downloads yet. Nobody has downloaded a file of this audit."
+        },
+        {
+          "label": "Pager",
+          "description": "25 rows a page, newest first; the page size cannot be changed. Every page is drawn as of when the first page was opened, so downloads recorded since never move a row to the next page."
+        },
+        {
+          "label": "Back to the audit",
+          "description": "The link above the table, with the audit's number, returns to the audit's Files panel."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "internal_audits/urls.py",
+    "internal_audits/views.py",
+    "internal_audits/forms.py",
+    "internal_audits/services.py",
+    "internal_audits/models.py",
+    "internal_audits/selectors.py",
+    "internal_audits/templates/internal_audits/file_downloads.html",
+    "internal_audits/templates/internal_audits/audit_detail.html",
+    "internal_audits/migrations/0002_examined.py",
+    "core/access.py",
+    "templates/includes/pagination.html"
+  ]
+}

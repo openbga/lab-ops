@@ -108,6 +108,18 @@ Changes to OpenBGA Lab Ops, grouped by month and impact.
 
 ### Medium impact
 
+- **Added:** Record what an internal audit examined, with files (2026-12-06, Internal audits)
+
+  Auditors list the tickets, quality records, documents and records in other systems they examined, and add files; the signed report lists them.
+
+  <details><summary>Technical notes</summary>
+
+  Migration internal_audits `0002_examined` adds the tables for records examined, audit files, their contents and their downloads, with database triggers that refuse deleting a record examined or a file, changing one except to remove a record once or withdraw a file once, adding or removing either once the report is signed, listing a person-level record, changing or deleting a file's contents or a download row, and changing the record type of a link an audit examined. Reversing `0002_examined` is refused while a record examined or a file exists.
+
+  Files take the same types and size limits as a nonconformance's files. The demonstration seed lists examples of what was examined, with one file, at the next reset.
+
+  </details>
+
 - **Added:** Count CAPAs for management review (2026-12-05, Nonconformances)
 
   The quality summary now counts CAPAs opened and closed, days to close, effectiveness checks, actions due and requests for more time, by month.

@@ -1,0 +1,145 @@
+{
+  "id": "internal-audits-examined-add",
+  "routes": [
+    "internal_audits:examined-add"
+  ],
+  "title": "Add what was examined",
+  "purpose": "As an auditor, list a ticket, a nonconformance or CAPA, or a controlled document examined in an audit in progress, by its number, with a note.",
+  "summary": "List a ticket, a nonconformance or CAPA, or a controlled document you examined in this audit, by its number, with a note on what you looked at. The signed report lists it.",
+  "tasks": [
+    {
+      "title": "List a ticket you examined",
+      "steps": [
+        "In the Examined panel select [[Add what was examined]].",
+        "Choose [[Ticket]] and type its number in [[Number]], such as REQ-000123.",
+        "Say what you looked at in [[Note (optional)]] and select [[Add]]."
+      ]
+    },
+    {
+      "title": "List a procedure you examined",
+      "steps": [
+        "Choose [[Controlled document]] and type the document's own number, such as SOP-CHEM-012, then select [[Add]]. The version in effect today is recorded with it."
+      ]
+    },
+    {
+      "title": "List a nonconformance or CAPA",
+      "steps": [
+        "Choose [[Nonconformance or CAPA]], type a number such as NC-000123 or CAPA-000045 and select [[Add]]."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Only a ticket you can open can be listed. Readers who cannot open it do not see it on the audit, in its history or in the report they sign.",
+    "A document with no version in effect today is listed with No version in effect when examined.",
+    "Each record is listed once on an audit. A record removed from the list can be listed again.",
+    "Once the report is signed, nothing is added or removed."
+  ],
+  "sections": [
+    {
+      "title": "Access",
+      "paragraphs": [
+        "This page exists only while the optional internal audits module is on. While it is off, this address answers Not found and every audit is kept unchanged until an administrator switches the module on again. Accounts without a staff role and client portal accounts cannot open it.",
+        "Only an auditor named on the audit now, who is a supervisor or holds Can conduct internal audits and has made their statement, uses this form, while the audit is In progress. It opens from the audit's page as a dialog, or as a full page without script. Anyone else is refused: An auditor named on this audit records it. When the audit's state does not allow this change, the form is not offered: opening it returns to the audit with the reason. Everything is checked again when you save."
+      ]
+    },
+    {
+      "title": "Fields and actions",
+      "paragraphs": [
+        "The form says: Only a ticket you can open can be listed. Each reader sees the tickets they can open. Records in other systems, such as an order or a sample in the laboratory's LIS, are listed with Add a record in another system instead."
+      ],
+      "items": [
+        {
+          "label": "What was examined",
+          "description": "Required. Ticket is always offered. Nonconformance or CAPA is offered while the nonconformance module is on, Controlled document while the controlled documents module is on. With both off, Ticket is the only choice and is chosen for you."
+        },
+        {
+          "label": "Number",
+          "description": "Required, up to 60 characters. A ticket's number, such as REQ-000123 (the prefix, letter case and leading zeros may be left out: req-123 and 123 find the same ticket); a nonconformance's or CAPA's, such as NC-000123 or CAPA-000045, in any letter case; or the document's own number, such as SOP-CHEM-012, in any letter case."
+        },
+        {
+          "label": "Note (optional)",
+          "description": "Up to 1,000 characters: what was looked at, such as The chain of custody and the report date. Part of the signed report, and shown on the audit's page. Do not enter patient names or identifiers."
+        },
+        {
+          "label": "Add",
+          "description": "Lists the record under Examined with your name and the time, confirms Added to what was examined. and returns to the audit. For a controlled document it records the version in effect on the laboratory's today, or none. The history records Added to what was examined with the kind and number."
+        },
+        {
+          "label": "Cancel",
+          "description": "Returns to the audit without saving anything."
+        }
+      ]
+    },
+    {
+      "title": "Rules",
+      "items": [
+        {
+          "label": "What was examined is recorded once the audit has started.",
+          "description": "The audit is Planned: the lead auditor starts it first. Saving a form kept from before says the same."
+        },
+        {
+          "label": "The report is signed: the audit, its auditors and its checklist no longer change.",
+          "description": "The audit is Reported: what was examined and the files as reported no longer change. This audit is closed. is shown for a closed audit. The database refuses these changes too."
+        },
+        {
+          "label": "Make your statement that you do not audit your own work in this audit before you record it.",
+          "description": "You are named as an auditor but have not made your statement yet. Make statement is on the audit's page under Auditors."
+        },
+        {
+          "label": "No ticket you can open has that number.",
+          "description": "The number names no ticket, or one you may not open, such as a ticket in a restricted category of another team. Both get the same answer."
+        },
+        {
+          "label": "Enter a number such as NC-000123 or CAPA-000123.",
+          "description": "Nonconformance or CAPA was chosen and the number does not start with NC- or CAPA-. No nonconformance with that number. or No CAPA with that number. when none has it."
+        },
+        {
+          "label": "No controlled document has that number.",
+          "description": "Controlled document was chosen and no document has that number."
+        },
+        {
+          "label": "This is listed as examined in this audit already.",
+          "description": "The record is listed under Examined now. Remove it first to list it again with another note."
+        },
+        {
+          "label": "Module switched off",
+          "description": "When the nonconformance or controlled documents module is switched off after the form opened, saving is refused with a message that the module is not in use. Records already listed stay listed, shown by number without a link."
+        },
+        {
+          "label": "A ticket's visibility",
+          "description": "A ticket listed here shows on the audit's page, in its history and in the report and acknowledgement pages only to readers who may open it now; for others it is left out without a trace. The ticket is held while it is added, so a move to another team or category waits for the change to finish."
+        },
+        {
+          "label": "Document version",
+          "description": "The version in effect on the laboratory's date when you add it, held while it is added so it cannot change under you. It stays as recorded when a new version takes effect later."
+        },
+        {
+          "label": "This audit changed after you opened it. Reload it and review the latest details.",
+          "description": "Shown on the form, with your input kept, when the audit or anything its page shows (an auditor, a question, a finding, a record examined, a file) changed after the form opened. Nothing is saved. Reload the audit, check what changed and try again."
+        },
+        {
+          "label": "Signed out by a time limit",
+          "description": "When a time limit signs you out, what you typed here is kept for 24 hours, for you in that browser only, and comes back on this page when you sign in again there (a form open in a dialog opens again on its own page). It keeps the version of the audit you typed against: if the audit changed since, saving is refused with your typing on the form."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "internal_audits/urls.py",
+    "internal_audits/views.py",
+    "internal_audits/forms.py",
+    "internal_audits/services.py",
+    "internal_audits/models.py",
+    "internal_audits/selectors.py",
+    "internal_audits/templates/internal_audits/action_form.html",
+    "internal_audits/templates/internal_audits/audit_detail.html",
+    "internal_audits/templates/internal_audits/includes/examined_record.html",
+    "internal_audits/migrations/0002_examined.py",
+    "nonconformance/forms.py",
+    "nonconformance/views.py",
+    "accounts/kept.py",
+    "core/form_surfaces.py",
+    "desk/selectors.py",
+    "documents/selectors.py"
+  ]
+}

@@ -1760,7 +1760,7 @@ def _module_unavailable(request, row):
     """Why a record examined cannot be removed while its module is off ("" otherwise)."""
     if row.kind in (ExaminedKind.NONCONFORMANCE, ExaminedKind.CAPA):
         if not modules.enabled_for(request, NC_MODULE):
-            return services.NC_OFF
+            return services.NC_OFF_EXAMINED
     if row.kind == ExaminedKind.DOCUMENT and not modules.enabled_for(
         request, services.DOCUMENTS_MODULE
     ):

@@ -166,3 +166,153 @@ def go(fn, actor, audit, **kwargs):
         expected_revision=Audit.objects.get(pk=audit.pk).revision,
         **kwargs,
     )
+
+
+# --- what was examined: running audit, tickets, documents, records in other systems -------------
+
+
+@pytest.fixture
+def docs_on(db):
+    return LabModule.objects.create(key="documents", is_enabled=True, revision=1)
+
+
+@pytest.fixture
+def running(make_audit, aud, sup):
+    """In progress: lead `sup`, other auditor `aud`, both have made their statement."""
+    audit = make_audit(auditors=[aud])
+    go(services.state_independence, sup, audit)
+    go(services.state_independence, aud, audit)
+    return go(services.start, sup, audit)
+
+
+@pytest.fixture
+def quality_team(db):
+    return Team.objects.create(slug="quality", name="Quality")
+
+
+@pytest.fixture
+def make_ticket(sup, quality_team, db):
+    """A synthetic ticket raised by `sup`: in an ordinary category, or (restricted=True) in a
+    restricted one that belongs to the Quality team."""
+    from desk import services as desk_services
+    from taxonomy.models import RequestCategory
+
+    group = RequestCategory.objects.create(key="service", name="Service")
+
+    def make(restricted=False, subject="Synthetic subject ALPHA"):
+        key = "privacy" if restricted else "question"
+        category = RequestCategory.objects.filter(
+            key=key
+        ).first() or RequestCategory.objects.create(
+            key=key,
+            name=key.title(),
+            parent=group,
+            is_restricted=restricted,
+            default_team=quality_team if restricted else None,
+        )
+        return desk_services.create_request(
+            actor=sup,
+            category=category,
+            subject=subject,
+            first_entry_kind="note",
+            first_entry_body="Synthetic entry.",
+            channel="internal",
+        )
+
+    return make
+
+
+@pytest.fixture
+def make_document(make_user, team, docs_on):
+    """A controlled document SOP-TEST-001; with effective=True one version in effect today."""
+    from attachments.inspection import inspect_bytes
+    from documents import services as doc_services
+    from documents.sample import text_pdf
+
+    boss = make_user("docs_boss", "supervisor")
+    approver = make_user("docs_approver", "technical")
+    approver.user_permissions.add(
+        Permission.objects.get(content_type__app_label="accounts", codename="approve_procedures")
+    )
+    pdf = inspect_bytes("sop.pdf", text_pdf(["SOP-TEST-001", "Synthetic test document."]))
+
+    def make(number="SOP-TEST-001", effective=True):
+        from documents.models import Document
+
+        document = doc_services.create_document(
+            actor=boss,
+            number=number,
+            title="Synthetic procedure",
+            doc_type="procedure",
+            owner_team=team,
+        )
+        if not effective:
+            return document
+        version = doc_services.add_version(
+            actor=boss,
+            document=document,
+            label="3",
+            change_summary="Synthetic.",
+            upload=pdf,
+            expected_revision=document.revision,
+        )
+        for step, who, extra in (
+            (doc_services.submit_version, boss, {}),
+            (doc_services.approve_version, approver, {}),
+            (doc_services.schedule_version, boss, {"effective_from": today()}),
+        ):
+            current = Document.objects.get(pk=document.pk)
+            step(
+                actor=who,
+                document=current,
+                version_id=version.pk,
+                expected_revision=current.revision,
+                **extra,
+            )
+        return Document.objects.get(pk=document.pk)
+
+    return make
+
+
+@pytest.fixture
+def lis(db):
+    from links.models import ExternalSystem
+
+    return ExternalSystem.objects.get_or_create(
+        key="lis", defaults={"name": "Laboratory information system", "kind": "lis"}
+    )[0]
+
+
+@pytest.fixture
+def planned_audit(make_audit, aud):
+    return make_audit(auditors=[aud])
+
+
+@pytest.fixture
+def reported_audit(running, aud, sup, make_ticket):
+    """Signed: one ticket and one file listed before the report."""
+    from attachments.inspection import inspect_bytes
+
+    go(
+        services.add_examined,
+        aud,
+        running,
+        kind="ticket",
+        number=make_ticket().number,
+        note="Looked at it.",
+    )
+    go(
+        services.add_files,
+        aud,
+        running,
+        description="Balance log",
+        files=[inspect_bytes("balance-log.txt", b"08:00 ok\n")],
+    )
+    return go(services.sign_report, sup, running, summary="Receiving is in order.")
+
+
+@pytest.fixture
+def closed_audit(reported_audit, manager):
+    audit = go(services.acknowledge, manager, reported_audit)
+    assert audit.status == "closed"
+    return audit

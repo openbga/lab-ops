@@ -403,10 +403,20 @@ each question and chooses **Conforming**, **Finding**, **Observation** or **Not 
 **Note**. For each finding, select **Record finding**, describe **What was found**, choose the
 **Class**, give the **Requirement** and the **Evidence**, and set **Response due** when the class
 needs corrective action. A finding recorded in error is withdrawn with **Withdraw** and a reason.
+To record what you examined, select **Add what was examined**, choose **Ticket**, **Nonconformance
+or CAPA** or **Controlled document**, type its **Number** and, in **Note (optional)**, what you
+looked at, then select **Add**; a controlled document is recorded with the version in effect that
+day. For an order, sample or report in another system, select **Add a record in another system**,
+choose the **System** and **Record type**, type the **Identifier** and select **Add record**. Never
+list a patient, research participant or donor. A record listed by mistake is removed with **Remove**
+and a reason. To keep copies of what you examined, select **Add files**, choose the **Files**, say
+what they show in **Description** and select **Add files**; a file that should not have been added,
+such as one that names a patient, is withdrawn by a supervisor with **Withdraw** and a reason.
 When every auditor has made their statement and every question is answered, the lead auditor
 selects **Sign report**, reads **What you sign**, writes the **Summary and conclusions**, enters
-**Your password** and selects **Sign report**. The audit, its checklist and its findings then no
-longer change. The application sends no notice, so tell the manager.
+**Your password** and selects **Sign report**. The audit, its checklist, what was examined, its
+files and its findings then no longer change, and the report lists what was examined and the files
+with their checksums. The application sends no notice, so tell the manager.
 
 The manager named on the audit selects **Acknowledge report**, reads it and signs with their
 password. Under each finding, audit staff or the manager select **Raise a nonconformance** or **Link

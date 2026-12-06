@@ -22,6 +22,7 @@ NON_PAGE_ROUTES = {
     "documents:version-file": "Binary file download of a controlled document's version",
     "nonconformance:file-download": "Binary file download from a nonconformance's Files panel",
     "nonconformance:capa-evidence-download": "Binary file download from a CAPA's Evidence panel",
+    "internal_audits:file-download": "Binary file download from an internal audit's Files panel",
     "audit_review:changes-export": "CSV download of the audit review's Changes list",
     "audit_review:access-export": "CSV download of the audit review's Access records list",
     "audit_review:sign-ins-export": "CSV download of the audit review's Sign-ins list",

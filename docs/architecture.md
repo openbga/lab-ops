@@ -23,7 +23,7 @@ served locally. [Browser dependency versions and licenses](../static/vendor/READ
 | `jobs` | The notification outbox, the scheduled jobs command, its settings and the account the jobs act as |
 | `nonconformance` | The optional nonconformance and corrective action module: records, actions, linked tickets, linked records in other systems, links between records, files and monthly counts; CAPAs with their linked nonconformances, plans, action verifications, action evidence, requests for more time and approved plan revisions, the laboratory's CAPA lists, and each nonconformance's CAPA decision; trend rules, the trends they reach with the records each counted, and each trend's CAPA decision; the recurrence watch each CAPA closing starts, the nonconformances it marks as possible recurrences and the decision on each |
 | `documents` | The optional controlled documents module: documents, their versions and files, approval with a sign-off, effective and retirement dates, and the download of a version's file |
-| `internal_audits` | The optional internal audits module: audits with their auditors and statements, checklists, findings and the nonconformances or CAPAs linked to each finding, the report signed by the lead auditor and its acknowledgement by the manager, and the laboratory's finding classes |
+| `internal_audits` | The optional internal audits module: audits with their auditors and statements, checklists, what was examined and its files, findings and the nonconformances or CAPAs linked to each finding, the report signed by the lead auditor and its acknowledgement by the manager, and the laboratory's finding classes |
 | `audit_review` | The audit review workspace over the change history, access records and sign-in history, its counts by person, its exports and the record of its own use, and the signed review records with their notes and the review interval; the Access review section (`access_review` URLs at `/access-review/`): the access report, the unused accounts with their period, the signed access reviews, and the uses of emergency access with their reviews |
 
 Views and forms handle HTTP input, display and validation. Domain services use the Django ORM,
@@ -1000,10 +1000,32 @@ while an audit exists. accounts migration 0015 adds the capability Can conduct i
 (`accounts.roles.AUDIT_CAPABILITY`), granted to nobody, and nonconformance migration 0011 adds the
 CAPA origin Audit finding.
 
+internal_audits migration 0002 adds what was examined. `ExaminedRecord` names exactly one target by
+its `kind` (a check constraint): a ticket, a nonconformance, a CAPA, a controlled document with the
+`documents.Version` in effect on the laboratory's date when it was added (or none), or a
+`links.ExternalRecordLink`, with a note; a partial unique constraint lists each target once per
+audit among the rows not removed, and removal keeps who, when and the reason on the row. `AuditFile`
+holds a file's description, name, type, size and SHA-256 (inspected with `attachments.inspection`,
+as a nonconformance's files are) and its withdrawal; its bytes are in `AuditFileBlob`, read only by
+the download, and `AuditFileDownload` records each download (account, time, file, request ID) with
+the answer it is about (`core.access.keep`). Its triggers refuse deleting a record examined or a
+file; changing a record examined except to remove it once, and a file except for a withdrawal once,
+which is allowed whatever the audit's state; adding or removing a record examined, or adding a file,
+once the audit is reported (`internal_audits_reported`); a person-level link examined (the link held
+FOR SHARE while the row is inserted); a version that is not of the document examined; changing or
+deleting a file's bytes or a download row; and changing the record type or person-level flag of a
+link an audit examined, now or once. Reversing the migration is refused while a record examined or
+a file exists.
+
 Every change goes through `internal_audits.services` in one transaction, with its locks in the
 order the module's docstring states: the acting account, the module's switch, the audit, then what
-the change touches (an auditor, a question, a finding, a link), the people it names, and last the
-nonconformance module's switch and its records. The audit's `revision` advances with every change to
+the change touches (an auditor, a question, a finding, a link, a record examined, a file), the
+people it names, a ticket examined, and last the nonconformance or controlled documents module's
+switch and its records, or an external system and its link (`links.services`). A ticket is listed
+only when the auditor may open it (`desk.selectors.staff_requests`), and it is held FOR SHARE while
+it is added, so a move to another team or category waits for the change; a document is held FOR
+SHARE while the version in effect is read. A supervisor's withdrawal of a file takes the audit's
+lock in any state. The audit's `revision` advances with every change to
 it, its auditors, questions, findings and links, so it is the stale-edit check of every form on
 the audit's page. Raising a nonconformance or starting a CAPA from a finding calls
 `nonconformance.services` and `capa_services`, which decide who may open one. Each change records
@@ -1012,15 +1034,25 @@ the acknowledgement sign through `core.signoffs`, as CAPA closings do: the view 
 password, the page carries a digest of what it shows (`nonconformance.signing.facts_digest`), and
 the service holds the people the facts name and the signer, reads the facts again
 (`services.report_facts`, `acknowledgement_facts`) and refuses a signing whose facts or password
-hash differ from what was shown and checked.
+hash differ from what was shown and checked. The facts include what was examined and the files
+(`services.examined_facts`): records by number, never a title or subject that can change, a
+document with its version's label, and a record in another system with its system, type, scheme,
+identifier and label, whose links and systems the signing holds FOR SHARE
+(`nonconformance.signing.hold_links`); the tickets in them are those the signer may open, as read
+at signing, and the acknowledgement's those the manager may open.
 
 Reads start from `internal_audits.selectors`: the module on (404 otherwise) and a laboratory role
 (403 otherwise); every staff role reads every audit and finding. `answering_links` gives the
-nonconformance and CAPA pages the findings a record answers, while this module is on. Views draw a
+nonconformance and CAPA pages the findings a record answers, while this module is on.
+`examined_rows` leaves out a ticket the reader may not open now, and the audit's history leaves out
+the events about it; `readable_file` refuses a withdrawn file to anyone but a supervisor;
+`examining` gives a link's own page the audits that examined it. Views draw a
 page and its forms in one reading and use the nonconformance module's form helpers. The
 demonstration seed (`internal_audits.seed`) switches the module on once, writes the example finding
 classes and four synthetic audits in different states through the services, one finding linking a
-seeded nonconformance and one a seeded CAPA, and gives nobody the capability. [Internal audits](../internal_audits/services.py)
+seeded nonconformance and one a seeded CAPA, lists a seeded complaint ticket, seeded documents and an
+accession of the example LIS as examined and adds a synthetic temperature record as a file, and gives nobody the
+capability. [Internal audits](../internal_audits/services.py)
 
 A finding's class is posted as the form offered it, with the rule it was offered with
 (`services.class_choice`). The service refuses a newly chosen class that the list has since moved

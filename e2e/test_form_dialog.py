@@ -906,7 +906,14 @@ def internal_audit_surfaces():
 
     from accounts.models import User
     from internal_audits import services
-    from internal_audits.models import Answer, Audit, AuditStatus, FindingLink
+    from internal_audits.models import (
+        Answer,
+        Audit,
+        AuditFile,
+        AuditStatus,
+        ExaminedRecord,
+        FindingLink,
+    )
 
     lead = User.objects.get(username="demo_supervisor")
     planned = Audit.objects.get(status=AuditStatus.PLANNED)
@@ -925,6 +932,10 @@ def internal_audit_surfaces():
     finding = services.live_findings(progress).order_by("number").first()
     closing = services.live_findings(reported).order_by("number").first()
     link = FindingLink.objects.filter(finding=closing, removed_at__isnull=True).first()
+    # The seeded audit in progress lists a record as examined and holds a file: the forms that
+    # remove the one and withdraw the other open on them.
+    examined = ExaminedRecord.objects.filter(audit=progress, removed_at__isnull=True).first()
+    audit_file = AuditFile.objects.filter(audit=progress, withdrawn_at__isnull=True).first()
 
     def route(name, audit, *args):
         return reverse(f"internal_audits:{name}", args=[audit.pk, *args])
@@ -949,6 +960,11 @@ def internal_audit_surfaces():
         "internal_audits:finding-nc": route("finding-nc", progress, finding.pk),
         "internal_audits:finding-capa": route("finding-capa", progress, finding.pk),
         "internal_audits:finding-close": route("finding-close", reported, closing.pk),
+        "internal_audits:examined-add": route("examined-add", progress),
+        "internal_audits:examined-record": route("examined-record", progress),
+        "internal_audits:examined-remove": route("examined-remove", progress, examined.pk),
+        "internal_audits:files-add": route("files-add", progress),
+        "internal_audits:file-withdraw": route("file-withdraw", progress, audit_file.pk),
         "internal_audits:report": route("report", progress),
         "internal_audits:acknowledge": route("acknowledge", reported),
     }

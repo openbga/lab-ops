@@ -9,6 +9,7 @@ from django.utils import timezone
 
 from accounts.models import CapabilityEnd
 from accounts.roles import AUDIT_CAPABILITY
+from attachments.inspection import inspect_bytes
 from core import modules
 from core.models import AuditEvent
 from internal_audits import services
@@ -22,12 +23,42 @@ from nonconformance.models import Capa, Nonconformance
 
 pytestmark = pytest.mark.django_db
 
-READ = {"list", "finding-list", "detail", "classes", "nc-detail", "capa-detail"}
+READ = {
+    "list",
+    "finding-list",
+    "detail",
+    "classes",
+    "nc-detail",
+    "capa-detail",
+    "file-download",
+}
 PLAN = {"create", "plan", "manager", "questions-add", "question-edit", "question-remove"}
 FOLLOW = {"finding-link", "finding-unlink", "finding-nc"}
-RECORD = {"statement", "question-answer", "finding-add", "finding-edit", "finding-withdraw"}
+RECORD = {
+    "statement",
+    "question-answer",
+    "finding-add",
+    "finding-edit",
+    "finding-withdraw",
+    "examined-add",
+    "examined-record",
+    "examined-remove",
+    "files-add",
+}
+# Read by GET only: any other method is refused (405) once signed in, before the role is checked.
+GET_ONLY = {"file-download", "file-downloads"}
 AUDITOR = READ | PLAN | FOLLOW | RECORD | {"finding-close"}
-SUPERVISOR = READ | PLAN | FOLLOW | {"finding-capa", "finding-close"}
+SUPERVISOR = (
+    READ
+    | PLAN
+    | FOLLOW
+    | {
+        "finding-capa",
+        "finding-close",
+        "file-downloads",
+        "file-withdraw",
+    }
+)
 AUDIENCES = {
     "anonymous": set(),
     "inactive": set(),
@@ -73,7 +104,7 @@ def inactive(make_user):
 
 
 @pytest.fixture
-def addresses(make_audit, aud, aud2, sup):
+def addresses(make_audit, aud, aud2, sup, lis):
     """Each route points to an audit in a state where its authorized operator can open it."""
     services.save_settings(
         actor=sup, expected_revision=0, action_classes="", other_classes="Observation"
@@ -108,7 +139,15 @@ def addresses(make_audit, aud, aud2, sup):
     reported = start()
     reported_finding = record(reported, aud)
     go(services.sign_report, aud2, reported, summary="Review of rota complete.")
-    routes = all_routes(running, answered, finding, link)
+    examined = go(services.add_examined, aud, running, kind="quality", number=nc.number, note="")
+    (audit_file,) = go(
+        services.add_files,
+        aud,
+        running,
+        description="Balance log",
+        files=[inspect_bytes("balance-log.txt", b"08:00 ok\n")],
+    )
+    routes = all_routes(running, answered, finding, link, examined, audit_file)
     routes.update(
         {
             "start": url("start", planned.pk),
@@ -139,6 +178,8 @@ def test_route_access_and_cache_policy(client, addresses, request, audience):
             if audience in {"anonymous", "inactive"}:
                 assert response.status_code == 302, context
                 assert "login" in response["Location"], context
+            elif name in GET_ONLY and method != "get":
+                assert response.status_code == 405, context
             else:
                 allowed = name in AUDIENCES[audience]
                 if name == "classes" and method == "post":
@@ -232,7 +273,7 @@ def test_absent_audit_addresses_answer_not_found(client, modules_on, sup, name, 
     address = url(name, *([1] * arg_count))
     for method in ("get", "head", "post"):
         response = getattr(client, method)(address)
-        assert response.status_code == 404
+        assert response.status_code == (405 if name in GET_ONLY and method != "get" else 404)
         assert "no-store" in response.headers.get("Cache-Control", "")
 
 
@@ -248,7 +289,8 @@ def test_absent_child_of_existing_audit_answers_not_found(client, addresses, sup
         address = reverse(f"internal_audits:{route.name}", kwargs=kwargs)
         for method in ("get", "head", "post"):
             response = getattr(client, method)(address)
-            assert response.status_code == 404, (method, route.name)
+            expected = 405 if route.name in GET_ONLY and method != "get" else 404
+            assert response.status_code == expected, (method, route.name)
             assert "no-store" in response.headers.get("Cache-Control", "")
 
 
