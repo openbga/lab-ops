@@ -1022,13 +1022,17 @@ leaves them out; what the two sections hold is computed by the services, not che
 Reversing the migration is refused while a record examined or a file exists; it locks the audits
 table, then the links table, then both tables before it checks, in the order every change takes
 them, so an addition or a signing under way commits first and is seen, none starts after the check,
-and the reversal holds nothing such a change still needs. A document's version is the one in effect
-on the laboratory's date of the moment the row records as its time (one reading of the clock). A
-record examined is removed as its number or identifier names it: its ticket's subject, its title or
-its label, changed elsewhere after the Remove form was drawn, does not make the form stale. A form
-whose record left the reader's reach (gone) is drawn again with the audit alone: no notes, and
-titles that name no record. The Examined table's links are touch targets in the phone layout, as
-every table's links are; at wider layouts a coarse pointer gets the text's own height.
+and the reversal holds nothing such a change still needs. Reversing it is a maintenance step, run
+with the application stopped: beside live traffic, a page that reads records in other systems and
+then audits (a nonconformance's page) can meet it in the other order, and PostgreSQL then ends one
+of the two as a deadlock victim; nothing is lost, and the reversal can be run again. A document's
+version is the one in effect on the laboratory's date of the moment the row records as its time (one
+reading of the clock). A record examined is removed as its number or identifier names it: its
+ticket's subject, its title or its label, changed elsewhere after the Remove form was drawn, does
+not make the form stale. A form whose record left the reader's reach (gone) is drawn again with the
+audit alone: no notes, and titles that name no record. The Examined table's links are touch targets
+in the phone layout, as every table's links are; at wider layouts a coarse pointer gets the text's
+own height.
 
 Every change goes through `internal_audits.services` in one transaction, with its locks in the
 order the module's docstring states: the acting account, the module's switch, the audit, then what
@@ -1065,7 +1069,8 @@ one reading and use the nonconformance module's form helpers. The demonstration 
 synthetic audits in different states through the services, one finding linking a seeded
 nonconformance and one a seeded CAPA, lists documents and a story ticket seeded in the same run
 (by identity, from `core.seeding.SeedContext.created`, never by a number a laboratory may have
-used) and an accession of the example LIS as examined and adds a synthetic temperature record as a
+used) and an accession of the example LIS whose link it creates itself (`only_new`, decided under
+the system's lock; left out otherwise) as examined and adds a synthetic temperature record as a
 file, and gives nobody the capability. [Internal audits](../internal_audits/services.py)
 
 A finding's class is posted as the form offered it, with the rule it was offered with

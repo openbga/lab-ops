@@ -21,6 +21,7 @@ Runs after the nonconformance seed, whose records two findings link. Synthetic d
 
 from datetime import timedelta
 
+from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.utils import timezone
 
@@ -31,7 +32,7 @@ from core.models import LabModule
 from desk.models import ServiceRequest
 from desk.story import AGENT, LEAD, MANAGER, TECH
 from documents.sample import text_pdf
-from links.models import ExternalRecordLink, ExternalSystem
+from links.models import ExternalSystem
 from nonconformance.models import Capa, CapaStatus, Nonconformance
 from nonconformance.seed import happened_at
 from teams.models import Team
@@ -251,7 +252,7 @@ def _closed_audit(users, now, team, manager, documents):
     )
     _step(clock, services.state_independence, days=3, actor=lead, audit=audit)
     _step(clock, services.start, minutes=5, actor=lead, audit=audit)
-    _examine_record(
+    accession = _examine_record(
         clock,
         lead,
         audit,
@@ -294,7 +295,10 @@ def _closed_audit(users, now, team, manager, documents):
         finding_class="Minor nonconformity",
         requirement="SOP-REC-004 section 5: the label carries the collection time from the "
         "requisition.",
-        evidence="Accessions ACC-TEST-000301 and ACC-TEST-000307 of the ten sampled.",
+        # The accession by its number only where this seed listed it as examined.
+        evidence="Accessions ACC-TEST-000301 and ACC-TEST-000307 of the ten sampled."
+        if accession is not None
+        else "Two of the ten accessions sampled.",
         respond_by=_day(clock.moment) + timedelta(days=30),
         question=questions[1],
     )
@@ -366,28 +370,30 @@ def _examine(clock, lead, audit, kind, number, note, days=0):
 
 
 def _examine_record(clock, lead, audit, record_type, identifier, label, note):
-    """List a record of the example LIS as examined, when the seed's systems are there and no link
-    with its key exists yet: the seed lists only a record it creates, never one a laboratory
-    entered (a link is found by its system, type, scheme and identifier and kept as it is)."""
+    """List a record of the example LIS as examined, when the seed's systems are there and the
+    seed creates its link: never one a laboratory entered (a link is found by its system, type,
+    scheme and identifier and kept as it is), decided under the system's lock (only_new). An
+    example the service refuses, such as one whose system was retired meanwhile, is left out and
+    the seed goes on (None)."""
     system = ExternalSystem.objects.filter(key="lis", is_active=True).first()
     if system is None:
         return None
-    if ExternalRecordLink.objects.filter(
-        system=system, record_type=record_type, identifier_scheme="", identifier=identifier
-    ).exists():
+    try:
+        return _step(
+            clock,
+            services.link_examined_record,
+            minutes=10,
+            actor=lead,
+            audit=audit,
+            system=system,
+            record_type=record_type,
+            identifier=identifier,
+            display_label=label,
+            note=note,
+            only_new=True,
+        )
+    except ValidationError:
         return None
-    return _step(
-        clock,
-        services.link_examined_record,
-        minutes=10,
-        actor=lead,
-        audit=audit,
-        system=system,
-        record_type=record_type,
-        identifier=identifier,
-        display_label=label,
-        note=note,
-    )
 
 
 def _document_number(documents, number):

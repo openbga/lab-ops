@@ -1741,11 +1741,13 @@ def link_examined_record(
     display_label="",
     url="",
     note="",
+    only_new=False,
 ):
     """An auditor lists a record in one of the laboratory's other systems as examined, while the
     audit is in progress, reusing the link with the same system, record type, scheme and
     identifier, as a ticket's and a quality record's links do. Person-level records (patient,
-    participant, donor) are refused, also by the database."""
+    participant, donor) are refused, also by the database. `only_new` (the demonstration seed):
+    refused unless this change creates the link, decided under the system's lock."""
     audit, actor = _examining(actor, audit, expected_revision)
     note = _examined_note(note)
     link, _created = quality_reference(
@@ -1757,6 +1759,8 @@ def link_examined_record(
         display_label=display_label,
         url=url,
     )
+    if only_new and not _created:
+        raise ValidationError({"identifier": "A link with this key exists already."})
     actor = _recheck(actor, lambda current: _may_examine(current, audit), AUDITOR)
     if live_examined(audit).filter(link=link).exists():
         raise ValidationError(_listed("link"))
