@@ -103,9 +103,11 @@ def approve_refusal(programme, live_count=None):
 # ------------------------------------------------------------------------------ helpers
 
 
-def _lock(actor, programme, expected_revision):
+def _lock(actor, programme, expected_revision, item=None):
     """(programme, actor): the programme locked for a change and the acting account read after the
-    lock, once the module, the account and the revision are checked."""
+    lock, once the module, the account and the revision are checked. A change to `item` that was
+    removed meanwhile says so, before the revision: a removed item never changes again, and its
+    removal locked the programme, so the reading under this lock is the last."""
     require_staff(actor)
     lock_enabled(MODULE)
     locked = (
@@ -114,13 +116,19 @@ def _lock(actor, programme, expected_revision):
     if locked is None:
         raise Http404("No such programme.")
     actor = _current_actor(actor)
+    if item is not None and (
+        ProgrammeItem.objects.filter(
+            pk=getattr(item, "pk", item), programme=locked, removed_at__isnull=False
+        ).exists()
+    ):
+        raise ValidationError(ITEM_GONE)
     if expected_revision is None or locked.revision != expected_revision:
         raise ValidationError(STALE)
     return locked, actor
 
 
-def _keeping(actor, programme, expected_revision):
-    locked, actor = _lock(actor, programme, expected_revision)
+def _keeping(actor, programme, expected_revision, item=None):
+    locked, actor = _lock(actor, programme, expected_revision, item=item)
     if not can_keep(actor):
         raise PermissionDenied(KEEPER)
     return locked, actor
@@ -331,7 +339,7 @@ def update_item(
 ):
     """Change an item that is not removed (audit staff), with a reason for the change once an
     approval has included it."""
-    programme, actor = _keeping(actor, programme, expected_revision)
+    programme, actor = _keeping(actor, programme, expected_revision, item=item)
     item = _locked_item(programme, item)
     values = _item_values(area, processes, requirements, audits_due, factors, reason)
     values = {
@@ -368,7 +376,7 @@ def update_item(
 def remove_item(*, actor, programme, expected_revision, item, reason):
     """Remove an item from the programme (audit staff), with a reason. The row is kept, and the
     audits planned from it keep it on their plan."""
-    programme, actor = _keeping(actor, programme, expected_revision)
+    programme, actor = _keeping(actor, programme, expected_revision, item=item)
     item = _locked_item(programme, item)
     reason = _reason(reason)
     item.removed_at, item.removed_by, item.removal_reason = timezone.now(), actor, reason

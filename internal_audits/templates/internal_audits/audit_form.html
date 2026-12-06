@@ -6,7 +6,8 @@ audit_create, audit_plan): a full page. Context: form (forms.AuditCreateForm or 
 page_title, submit_label, cancel_url, crumbs, kept (the plan's form: what a session limit kept of
 it), notes, audit (when editing), no_auditors (nobody may be named as an auditor yet), has_items
 (the plan offers programme items: approved, not removed, of a programme whose period has not
-ended, or named on the plan already).
+ended, or named on the plan already; the field is drawn also when none is offered but a refused
+save names it, so its message shows).
 {% endcomment %}
 {% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
 {% block content %}
@@ -29,7 +30,7 @@ ended, or named on the plan already).
   </fieldset>
   <fieldset class="vr-form-section">
     <legend class="h6">Audit programme</legend>
-    {% if has_items %}{{ form.items.as_field_group }}{% else %}<p class="vr-form-note">No audit programme has approved items for a period that has not ended. An audit can be planned without one.</p>{% endif %}
+    {% if has_items or form.items.errors %}{{ form.items.as_field_group }}{% else %}<p class="vr-form-note">No audit programme has approved items for a period that has not ended. An audit can be planned without one.</p>{% endif %}
   </fieldset>
   <fieldset class="vr-form-section">
     <legend class="h6">People</legend>

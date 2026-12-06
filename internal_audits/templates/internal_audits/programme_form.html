@@ -9,7 +9,7 @@ crumbs, kept (what a session limit kept of the form), notes, programme (when edi
 {% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
 {% block content %}
 {% form_page form=form cancel_url=cancel_url submit_label=submit_label kept=kept %}
-  {% if programme %}<p class="vr-form-note">Programme <span class="vr-id">{{ programme.number }}</span> {{ programme.title }}</p>{% endif %}
+  {% if programme %}<p class="vr-form-note">Programme <span class="vr-id">{{ programme.number }}</span> <span class="vr-break-anywhere">{{ programme.title }}</span></p>{% endif %}
   {% for note in notes %}<p class="vr-form-note">{{ note }}</p>{% endfor %}
   <fieldset class="vr-form-section">
     <legend class="h6">Programme</legend>

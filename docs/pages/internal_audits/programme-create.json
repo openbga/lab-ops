@@ -68,7 +68,7 @@
       "items": [
         {
           "label": "Supervisors and holders of Can conduct internal audits keep the audit programme.",
-          "description": "Shown on the form when you lost the supervisor role or the grant after it opened. Nothing is written."
+          "description": "The answer when you lost the supervisor role or the grant after the form opened: saving shows a Forbidden page and nothing is written. Your typing is not kept, so copy it before saving if that may have happened."
         },
         {
           "label": "Not kept across a time limit",

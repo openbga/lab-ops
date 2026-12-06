@@ -498,7 +498,7 @@ def update_plan(
     manager,
     lead,
     auditors=(),
-    items=(),
+    items=None,
     reason="",
 ):
     """Change the plan of a Planned or In progress audit (audit staff), with a reason once it has
@@ -506,7 +506,8 @@ def update_plan(
     without a statement. A new team responsible removes and names again every auditor who has
     made their statement, so each states again against the new team. A programme item no longer
     named is taken off the plan, its row kept; an item the plan names already stays on it after a
-    removal from the programme, and a new one must be approved and not removed."""
+    removal from the programme, and a new one must be approved and not removed. `items` None
+    (a form that does not offer them) leaves the plan's items as they are."""
     audit, actor = _plan_lock(actor, audit, expected_revision)
     details = _details(title, areas, processes, requirements, criteria, planned_from, planned_to)
     details = {
@@ -516,7 +517,7 @@ def update_plan(
     reason = _reason(reason, required=audit.status == AuditStatus.IN_PROGRESS)
     team, manager, lead, others = _people(team, manager, lead, auditors)
     covered = {row.item_id: row for row in live_coverage(audit).select_for_update()}
-    item_ids = _programme_items(items, current=covered)
+    item_ids = sorted(covered) if items is None else _programme_items(items, current=covered)
     actor = _recheck(actor, can_conduct, PLANNER)
     before = plan_payload(audit)
     team_changed = team.pk != audit.team_id

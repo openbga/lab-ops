@@ -29,7 +29,7 @@ staff), has_any (any programme exists), today.
         {% for programme in page_obj %}
         <tr>
           <th scope="row"><a class="vr-row-link vr-id" href="{% url 'internal_audits:programme-detail' programme.pk %}">{{ programme.number }}</a></th>
-          <td class="vr-wrap">{{ programme.title }}</td>
+          <td class="vr-wrap"><span class="vr-break-anywhere">{{ programme.title }}</span></td>
           <td class="vr-nowrap"><div><time datetime="{{ programme.period_from|date:'Y-m-d' }}">{{ programme.period_from|date:"Y-m-d" }}</time> to <time datetime="{{ programme.period_to|date:'Y-m-d' }}">{{ programme.period_to|date:"Y-m-d" }}</time>{% if programme.period_to < today %}<br><span class="vr-muted small">Ended</span>{% endif %}</div></td>
           <td><div>{% if programme.status == "draft" %}{% status label="Draft" tone="neutral" plain=True %}{% elif programme.status == "approved" %}{% status label="Approved" tone="success" plain=True %}<br><span class="vr-muted small">Revision {{ programme.approved_revision }}</span>{% else %}{% status label="Changed since approval" tone="warning" plain=True %}<br><span class="vr-muted small">Revision {{ programme.approved_revision }} approved</span>{% endif %}</div></td>
           <td>{{ programme.live_item_count }}</td>

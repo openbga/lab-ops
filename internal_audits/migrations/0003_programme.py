@@ -5,52 +5,97 @@ from django.conf import settings
 from django.db import migrations, models
 
 # A programme is history, as audits are (migrations 0001, 0002): a programme, its items, its
-# approved revisions and what each audit is planned from are never deleted. A programme keeps its
-# number, author and creation time, and its approved revision only goes up. An item keeps its
-# programme, number, author and the revision that first approved it, and once removed it no longer
-# changes. An approved revision never changes. An audit is planned only from a live, approved item
+# approved revisions and what each audit is planned from are never deleted, and none changes its
+# id. A programme starts with no approved revision, keeps its number, author and creation time,
+# and its approved revision only moves to the next approval written. An item starts neither
+# approved nor removed, keeps its programme, number, author and the revision that first approved
+# it (an approval written for its programme), and once removed it no longer changes. An approval
+# is the programme's next revision, signed for that programme with the meaning Approved, and never
+# changes. An audit is planned only from a live, approved item
 # (held FOR SHARE until the change commits, so a removal waits for it), and what a reported audit
 # is planned from no longer changes; a row is never changed except that it may be taken off the
 # plan once. reset_demo empties these tables with TRUNCATE, which row triggers do not see.
 SQL = """
 CREATE FUNCTION internal_audits_programme_guard() RETURNS trigger AS $$
 BEGIN
+  IF TG_OP = 'INSERT' THEN
+    IF NEW.approved_revision <> 0 THEN
+      RAISE EXCEPTION 'A new audit programme has no approved revision';
+    END IF;
+    RETURN NEW;
+  END IF;
   IF TG_OP = 'DELETE' THEN
     RAISE EXCEPTION 'Audit programmes cannot be deleted';
   END IF;
-  IF (OLD.number <> '' AND NEW.number IS DISTINCT FROM OLD.number)
+  IF NEW.id IS DISTINCT FROM OLD.id
+     OR (OLD.number <> '' AND NEW.number IS DISTINCT FROM OLD.number)
      OR NEW.created_by_id IS DISTINCT FROM OLD.created_by_id
-     OR NEW.created_at IS DISTINCT FROM OLD.created_at
-     OR NEW.approved_revision < OLD.approved_revision THEN
-    RAISE EXCEPTION 'An audit programme''s number, author and approved revisions cannot be changed';
+     OR NEW.created_at IS DISTINCT FROM OLD.created_at THEN
+    RAISE EXCEPTION 'An audit programme''s id, number and author cannot be changed';
+  END IF;
+  -- The approved revision only moves to the next one, and only with that approval written.
+  IF NEW.approved_revision IS DISTINCT FROM OLD.approved_revision
+     AND (NEW.approved_revision <> OLD.approved_revision + 1
+          OR NOT EXISTS (SELECT 1 FROM internal_audits_programmeapproval
+                         WHERE programme_id = NEW.id AND number = NEW.approved_revision)) THEN
+    RAISE EXCEPTION 'An audit programme''s approved revision moves to the next approval written';
   END IF;
   RETURN NEW;
 END;
 $$ LANGUAGE plpgsql;
 CREATE TRIGGER internal_audit_programme_guard
-BEFORE UPDATE OR DELETE ON internal_audits_programme
+BEFORE INSERT OR UPDATE OR DELETE ON internal_audits_programme
 FOR EACH ROW EXECUTE FUNCTION internal_audits_programme_guard();
 
 CREATE FUNCTION internal_audits_programme_item_guard() RETURNS trigger AS $$
 BEGIN
+  IF TG_OP = 'INSERT' THEN
+    IF NEW.approved_in IS NOT NULL OR NEW.removed_at IS NOT NULL THEN
+      RAISE EXCEPTION 'A new programme item is neither approved nor removed';
+    END IF;
+    RETURN NEW;
+  END IF;
   IF TG_OP = 'DELETE' THEN
     RAISE EXCEPTION 'Programme items cannot be deleted';
   END IF;
   IF OLD.removed_at IS NOT NULL
+     OR NEW.id IS DISTINCT FROM OLD.id
      OR NEW.programme_id IS DISTINCT FROM OLD.programme_id
      OR NEW.number IS DISTINCT FROM OLD.number
      OR NEW.added_by_id IS DISTINCT FROM OLD.added_by_id
      OR NEW.added_at IS DISTINCT FROM OLD.added_at
      OR (OLD.approved_in IS NOT NULL AND NEW.approved_in IS DISTINCT FROM OLD.approved_in) THEN
-    RAISE EXCEPTION 'A programme item keeps its programme, number and first approval; a removed item no longer changes';
+    RAISE EXCEPTION 'A programme item keeps its id, programme, number and first approval; a removed item no longer changes';
+  END IF;
+  IF OLD.approved_in IS NULL AND NEW.approved_in IS NOT NULL AND NOT EXISTS (
+       SELECT 1 FROM internal_audits_programmeapproval
+       WHERE programme_id = NEW.programme_id AND number = NEW.approved_in) THEN
+    RAISE EXCEPTION 'A programme item is approved in an approval written for its programme';
   END IF;
   RETURN NEW;
 END;
 $$ LANGUAGE plpgsql;
 CREATE TRIGGER internal_audit_programme_item_guard
-BEFORE UPDATE OR DELETE ON internal_audits_programmeitem
+BEFORE INSERT OR UPDATE OR DELETE ON internal_audits_programmeitem
 FOR EACH ROW EXECUTE FUNCTION internal_audits_programme_item_guard();
 
+-- An approval is the programme's next revision, signed by a sign-off of this programme with the
+-- meaning Approved; it never changes.
+CREATE FUNCTION internal_audits_programme_approval_guard() RETURNS trigger AS $$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM internal_audits_programme
+                 WHERE id = NEW.programme_id AND approved_revision + 1 = NEW.number)
+     OR NOT EXISTS (SELECT 1 FROM core_signoff
+                    WHERE id = NEW.sign_off_id AND record_type = 'internal_audits.programme'
+                      AND record_id = NEW.programme_id AND meaning = 'approved') THEN
+    RAISE EXCEPTION 'An approval is the programme''s next revision, signed for it as approved';
+  END IF;
+  RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+CREATE TRIGGER internal_audit_programme_approval_insert
+BEFORE INSERT ON internal_audits_programmeapproval
+FOR EACH ROW EXECUTE FUNCTION internal_audits_programme_approval_guard();
 CREATE TRIGGER internal_audit_programme_approval_immutable
 BEFORE UPDATE OR DELETE ON internal_audits_programmeapproval
 FOR EACH ROW EXECUTE FUNCTION prevent_record_mutation();
@@ -58,6 +103,9 @@ FOR EACH ROW EXECUTE FUNCTION prevent_record_mutation();
 CREATE FUNCTION internal_audits_coverage_guard() RETURNS trigger AS $$
 BEGIN
   IF TG_OP = 'INSERT' THEN
+    IF NEW.removed_at IS NOT NULL THEN
+      RAISE EXCEPTION 'A new programme item on a plan is not taken off';
+    END IF;
     IF internal_audits_reported(NEW.audit_id) THEN
       RAISE EXCEPTION 'What a reported internal audit is planned from no longer changes';
     END IF;
@@ -107,6 +155,8 @@ $$;
 DROP TRIGGER internal_audit_coverage_guard ON internal_audits_auditcoverage;
 DROP FUNCTION internal_audits_coverage_guard();
 DROP TRIGGER internal_audit_programme_approval_immutable ON internal_audits_programmeapproval;
+DROP TRIGGER internal_audit_programme_approval_insert ON internal_audits_programmeapproval;
+DROP FUNCTION internal_audits_programme_approval_guard();
 DROP TRIGGER internal_audit_programme_item_guard ON internal_audits_programmeitem;
 DROP FUNCTION internal_audits_programme_item_guard();
 DROP TRIGGER internal_audit_programme_guard ON internal_audits_programme;

@@ -10,7 +10,7 @@
     {
       "title": "Remove an item",
       "steps": [
-        "In the programme's Coverage panel select [[Remove]] beside the item.",
+        "In the programme's Coverage panel open [[Actions]] beside the item and select Remove item.",
         "Write the [[Reason]] and select [[Remove item]]."
       ]
     },
@@ -31,7 +31,7 @@
       "title": "Access",
       "paragraphs": [
         "This page exists only while the optional internal audits module is on. While it is off, this address answers Not found and every audit and programme is kept unchanged until an administrator switches the module on again. Accounts without a staff role and client portal accounts cannot open it.",
-        "Only audit staff (supervisors, the admin role included, and holders of Can conduct internal audits) open this form, from Remove beside an item in the programme's Coverage panel, as a dialog or a full page. Anyone else is refused: Supervisors and holders of Can conduct internal audits keep the audit programme. For an item already removed the form is not offered: opening it returns to the programme with This item was removed from the programme."
+        "Only audit staff (supervisors, the admin role included, and holders of Can conduct internal audits) open this form, from Remove item in the Actions menu beside an item in the programme's Coverage panel, as a dialog or a full page. Anyone else is refused: Supervisors and holders of Can conduct internal audits keep the audit programme. For an item already removed the form is not offered: opening it returns to the programme with This item was removed from the programme."
       ]
     },
     {
@@ -67,7 +67,7 @@
         },
         {
           "label": "This item was removed from the programme.",
-          "description": "Someone removed the item before you."
+          "description": "Someone removed the item before you, before or after the form opened; your reason is kept."
         },
         {
           "label": "This programme changed after you opened it. Reload it and review the latest details.",

@@ -544,6 +544,7 @@ def test_create_audit_page_names_the_item(client, pages, aud, sup, team, manager
         "lead": sup.pk,
         "auditors": [],
         "items": [pages["first"].pk],
+        "items_offered": "True",
     }
     response = client.post(url("create"), data)
     assert response.status_code == 302, text(response)[:1500]

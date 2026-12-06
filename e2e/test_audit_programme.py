@@ -214,9 +214,10 @@ def test_audit_staff_write_a_programme_and_a_supervisor_approves_it(
     expect(page.get_by_role("link", name="Approve programme")).to_have_count(0)
     first = item_row(page, 1)
     expect(first).not_to_contain_text("Waiting for approval")
-    expect(first.locator("li")).to_have_count(2)  # two equal parts of the period
-    expect(first.locator("li").first).to_contain_text(re.compile(r"\d{4}-\d{2}-\d{2} to"))
-    expect(item_row(page, 2).locator("li")).to_have_count(1)
+    parts = first.locator("ul.list-unstyled > li")
+    expect(parts).to_have_count(2)  # two equal parts of the period
+    expect(parts.first).to_contain_text(re.compile(r"\d{4}-\d{2}-\d{2} to"))
+    expect(item_row(page, 2).locator("ul.list-unstyled > li")).to_have_count(1)
     revisions = page.locator("table[aria-labelledby=revisions-heading] tbody tr")
     expect(revisions).to_have_count(1)
     assert current(programme).approved_revision == 1
@@ -290,7 +291,9 @@ def test_editing_and_removing_items_of_an_approved_programme_ask_for_a_reason(
     expect(page.get_by_text("Approved", exact=True).first).to_be_visible()
 
     # Editing an approved item needs a reason for the change.
-    item_row(page, 1).get_by_role("link", name=re.compile("^Edit")).click()
+    row = item_row(page, 1)
+    row.get_by_role("button", name="Actions", exact=True).click()
+    row.locator(".dropdown-menu.show").get_by_role("link", name="Edit item 1").click()
     dialog = dialog_of(page)
     field(dialog, "Reason for the frequency").fill("Synthetic: the volume doubled.")
     submit = dialog.get_by_role("button", name="Save item", exact=True)
@@ -306,7 +309,9 @@ def test_editing_and_removing_items_of_an_approved_programme_ask_for_a_reason(
     assert current(programme).status == "changed"
 
     # Removing an item needs a reason and lists it under Removed items.
-    item_row(page, 2).get_by_role("link", name=re.compile("^Remove")).click()
+    row = item_row(page, 2)
+    row.get_by_role("button", name="Actions", exact=True).click()
+    row.locator(".dropdown-menu.show").get_by_role("link", name="Remove item 2").click()
     dialog = dialog_of(page)
     expect(dialog).to_contain_text(AREA_TWO)
     submit = dialog.get_by_role("button", name="Remove item", exact=True)
@@ -336,6 +341,7 @@ def test_a_staff_member_without_the_audit_grant_reads_the_programme(page: Page, 
         expect(page.get_by_role("link", name=re.compile(f"^{name}"))).to_have_count(0)
     expect(page.get_by_role("button", name="Approve programme")).to_have_count(0)
     expect(item_row(page, 1).get_by_role("link")).to_have_count(0)
+    expect(item_row(page, 1).get_by_role("button", name="Actions")).to_have_count(0)
     for suffix in ("edit/", "items/new/", "approve/"):
         response = page.goto(f"/audits/programmes/{programme.pk}/{suffix}")
         assert response.status == 403, suffix

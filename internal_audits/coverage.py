@@ -69,12 +69,13 @@ def windows(first, last, count):
     months = _whole_months(first, last)
     if months and months % count == 0:
         step = months // count
-        return [
-            (_add_months(first, i * step), _add_months(first, (i + 1) * step) - timedelta(days=1))
-            for i in range(count)
-        ]
-    bounds = [first + timedelta(days=(i * days) // count) for i in range(count + 1)]
-    return [(bounds[i], bounds[i + 1] - timedelta(days=1)) for i in range(count)]
+        starts = [_add_months(first, i * step) for i in range(count)]
+    else:
+        starts = [first + timedelta(days=(i * days) // count) for i in range(count)]
+    # Each part ends the day before the next starts, and the last on the period's last day (never
+    # a day past it, which the calendar may not have).
+    ends = [start - timedelta(days=1) for start in starts[1:]] + [last]
+    return list(zip(starts, ends, strict=True))
 
 
 def counted_day(audit):

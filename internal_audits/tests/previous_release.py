@@ -245,3 +245,24 @@ def acknowledge(
     _event(signer, "internal_audit.acknowledged", audit, after=sign_off_payload(sign_off))
     _close_if_done(signer, audit)
     return audit
+
+
+# Copied verbatim from internal_audits/services.py at 11ae4cc (before the audit programme): what an
+# audit event of a worker of that release records of the plan. The signing tests that build an
+# audit on the 0001 schema patch it in, as that schema has no programme items.
+def plan_payload(audit):
+    """What an audit event records of the plan: its details by value and its people by id."""
+    rows = list(live_auditors(audit).order_by("pk"))
+    return {
+        "title": audit.title,
+        "areas": audit.areas,
+        "processes": audit.processes,
+        "requirements": audit.requirements,
+        "criteria": audit.criteria,
+        "planned_from": day(audit.planned_from),
+        "planned_to": day(audit.planned_to),
+        "team_id": audit.team_id,
+        "manager_id": audit.manager_id,
+        "lead_id": next((row.user_id for row in rows if row.is_lead), None),
+        "auditor_ids": sorted(row.user_id for row in rows),
+    }

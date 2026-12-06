@@ -164,6 +164,11 @@ class PlanFields(StyledForm, forms.Form):
         "of programmes whose period has not ended, and any the plan names already.",
     )
 
+    # Posted by every plan form that has the Programme items field, so a form of the release before
+    # it (still served while this one is deployed) leaves the items as they are instead of taking
+    # them off: a form without it says nothing about them.
+    items_offered = forms.BooleanField(required=False, initial=True, widget=forms.HiddenInput)
+
     def __init__(self, *args, eligible, items, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields["team"].queryset = Team.objects.filter(is_active=True).order_by("name")

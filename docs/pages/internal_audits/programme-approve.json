@@ -33,7 +33,7 @@
       "title": "Access",
       "paragraphs": [
         "This page exists only while the optional internal audits module is on. While it is off, this address answers Not found and every audit and programme is kept unchanged until an administrator switches the module on again. Accounts without a staff role and client portal accounts cannot open it.",
-        "Only supervisors (the admin role included) see Approve programme at the top of the programme and open this form, as a dialog or a full page. Holders of Can conduct internal audits who are not supervisors do not see it, and anyone else is refused: A supervisor approves the audit programme. When the programme cannot be approved now, the button is shown disabled with Not ready to approve and the reason, and opening this address returns to the programme with that reason."
+        "Only supervisors (the admin role included) see Approve programme at the top of the programme and open this form, as a dialog or a full page. Holders of Can conduct internal audits who are not supervisors do not see it, and anyone else is refused: A supervisor approves the audit programme. The button is offered while the programme is a Draft or Changed since approval, and not shown once it is Approved and unchanged. While it has no item, the button is shown disabled with Not ready to approve and the reason. When the programme cannot be approved now, opening this address returns to the programme with the reason."
       ]
     },
     {
@@ -59,7 +59,7 @@
     {
       "title": "Fields and actions",
       "paragraphs": [
-        "The form says: By entering your password you sign the programme, as it is shown above, as approved by you, with your name. The record keeps your name, username and roles as they are now, the time and a checksum of what you signed. Audits can then be planned from every item shown. A signature cannot be changed or taken back."
+        "The form says: By entering your password you sign the programme, as it is shown above, as approved by you, with your name. The record keeps your name, username and roles as they are now, the time and a checksum of what you signed. Audits can then be planned from the items listed under Items, while the programme's period has not ended. A signature cannot be changed or taken back."
       ],
       "items": [
         {

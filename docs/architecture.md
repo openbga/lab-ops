@@ -1088,10 +1088,14 @@ numbered in the programme, its text, `audits_due` (1 to 12), the factors chosen,
 `approved_in` (the revision that first approved it, null until then) and removal with who, when
 and the reason; `ProgrammeApproval` holds each approved revision's number and its sign-off by id;
 and `AuditCoverage` names an item an audit's plan is planned from, taken off the plan with who and
-when on the row. Its triggers refuse deleting any of these rows; changing a programme's number,
-author or creation time, or lowering its approved revision; changing an item's programme, number,
-author or first approval, or anything of a removed item; changing an approval; and changing a
-coverage row except to take it off once. A coverage row is inserted only for an item that is not
+when on the row. Its triggers refuse deleting any of these rows or changing their ids; a new
+programme with an approved revision, or a new item approved or removed; changing a programme's
+number, author or creation time, or moving its approved revision anywhere but to the next approval
+written for it; changing an item's programme, number, author or first approval, setting that
+first approval to a revision with no approval written, or changing anything of a removed item; an
+approval that is not the programme's next revision or whose sign-off is not of this programme with
+the meaning Approved; changing an approval; and changing a coverage row except to take it off
+once. A coverage row is inserted only for an item that is not
 removed and that an approval has included (the item held FOR SHARE), and is neither inserted nor
 taken off once the audit is reported (`internal_audits_reported`). Reversing the migration is
 refused while a programme exists; it locks the audits table, then the programme tables, in the
@@ -1102,14 +1106,19 @@ its docstring states: the acting account, the module's switch, the programme, th
 (an approval), then its items; a change to an item locks the programme first, so the programme's
 `revision` is the stale-edit check of every form on its page. Each change records an
 `audit_programme.*` audit event on the programme with the values before and after, and the
-programme's history shows only coded values from them (statuses, item numbers, revisions). An
+programme's history shows coded values from them (statuses, item numbers, revisions) and the
+reason typed, never the stored text of the programme or its items. An
 approval signs `approval_facts` through `core.signoffs` (record type `internal_audits.programme`)
-as the report does, with the digest of what the page showed, and sets `approved_in` on the items it
-includes first. A revision's page draws what was signed from the sign-off, and one whose sign-off
-is not intact, not Approved or not of this programme and revision is not shown as signed. An
+as the report does, with the digest of what the page showed (the signer read again for each
+drawing of the page), and sets `approved_in` on the items it includes first. A revision's page draws
+what was signed from the sign-off, and one whose sign-off is not intact, not Approved, not of this
+programme and revision, or missing a value an approval writes is not shown as signed. A change to an
+item that was removed meanwhile is refused with that reason before the stale-edit check. An
 audit's plan (`services.create_audit`, `update_plan`) holds the items it names FOR SHARE after the
 people, so a removal or an approval of one waits for the plan, and accepts a new item only when it
-is live and approved; `plan_payload` records `programme_item_ids`. The coverage on the programme's
+is live and approved; `plan_payload` records `programme_item_ids`. A plan form posts
+`items_offered` with the field, and a form without it (the release before, still serving during a
+deployment) leaves the plan's items as they are. The coverage on the programme's
 page (`internal_audits.coverage`) is computed on each read from the items, the audits planned from
 them and their findings' counts; nothing of it is stored. The demonstration seed writes the
 example programme through the services, approved twice, with the four example audits planned from

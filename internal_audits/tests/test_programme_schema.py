@@ -80,7 +80,9 @@ def test_approved_revision_is_never_lowered(world, sup):
         )
     )
     assert fresh(programme_).approved_revision == 2
-    Programme.objects.filter(pk=programme_.pk).update(approved_revision=3)  # raised: allowed
+    # Raised only to the next approval written (review round 1): none for revision 3 yet.
+    refused_orm(lambda: Programme.objects.filter(pk=programme_.pk).update(approved_revision=3))
+    assert fresh(programme_).approved_revision == 2
 
 
 def test_a_first_approval_stays_and_item_identity_is_fixed(world):
@@ -91,8 +93,9 @@ def test_a_first_approval_stays_and_item_identity_is_fixed(world):
     other = Programme.objects.get(pk=programme_.pk)
     refused_orm(lambda: ProgrammeItem.objects.filter(pk=item.pk).update(programme_id=other.pk + 1))
     assert (fresh(item).approved_in, fresh(item).number) == (1, 1)
-    ProgrammeItem.objects.filter(pk=waiting.pk).update(approved_in=2)  # set once: allowed
-    refused_orm(lambda: ProgrammeItem.objects.filter(pk=waiting.pk).update(approved_in=3))
+    # Set only to an approval written for its programme (review round 1): none for revision 2.
+    refused_orm(lambda: ProgrammeItem.objects.filter(pk=waiting.pk).update(approved_in=2))
+    assert fresh(waiting).approved_in is None
 
 
 def test_a_removed_item_is_frozen(world, aud):

@@ -71,11 +71,14 @@ class ProgrammeEditForm(ProgrammeFields, RevisionForm):
         self.fields["reason"].label = "Reason" if approved else "Reason (optional)"
 
 
+# No default: the laboratory chooses each item's frequency (an empty first choice, so a form saved
+# without choosing one is refused).
 AUDITS_DUE_CHOICES = [
+    ("", "Choose how many"),
     (1, "1: once in the period"),
     *((count, f"{count}: one in each of {count} equal parts") for count in range(2, 13)),
 ]
-assert len(AUDITS_DUE_CHOICES) == AUDITS_DUE_LIMIT
+assert len(AUDITS_DUE_CHOICES) == AUDITS_DUE_LIMIT + 1
 
 
 class ItemForm(RevisionForm):
@@ -100,6 +103,7 @@ class ItemForm(RevisionForm):
     audits_due = forms.TypedChoiceField(
         label="Audits in the period",
         coerce=int,
+        empty_value=None,
         choices=AUDITS_DUE_CHOICES,
         help_text="The period is split into this many equal parts, one audit due in each.",
     )

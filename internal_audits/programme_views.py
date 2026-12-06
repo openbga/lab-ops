@@ -25,6 +25,7 @@ from django.utils.cache import add_never_cache_headers
 from core import signoffs
 from core.lists import list_response
 from core.models import AuditEvent, SignOff, SignOffMeaning
+from nonconformance import signing
 from nonconformance.views import (
     Closing,
     _closing_response,
@@ -47,6 +48,40 @@ from .programme_forms import (
 from .views import LIST_TITLE
 
 PROGRAMMES_TITLE = "Audit programmes"
+# What approving a programme signs (programme_services.approval_facts), each value of its kind.
+REVISION_SHAPE = {
+    "programme": {
+        "id": signing.NUMBER,
+        "number": signing.NONBLANK,
+        "title": signing.NONBLANK,
+        "period_from": signing.DAY,
+        "period_to": signing.DAY,
+        "approach": signing.NONBLANK,
+    },
+    "revision": signing.NUMBER,
+    "items": [
+        {
+            "id": signing.NUMBER,
+            "number": signing.NUMBER,
+            "area": signing.NONBLANK,
+            "processes": signing.TEXT,
+            "requirements": signing.TEXT,
+            "audits_due": signing.NUMBER,
+            "factors": [signing.NONBLANK],
+            "reason": signing.NONBLANK,
+            "first_approved_in": signing.NUMBER,
+        }
+    ],
+    "removed": [
+        {
+            "id": signing.NUMBER,
+            "number": signing.NUMBER,
+            "area": signing.NONBLANK,
+            "reason": signing.NONBLANK,
+            "removed_at": signing.MOMENT,
+        }
+    ],
+}
 TEMPLATE = "internal_audits/programme_action_form.html"
 STATUS_LABELS = dict(ProgrammeStatus.choices)
 FACTOR_LABELS = dict(Factor.choices)
@@ -280,7 +315,9 @@ def _signed(approval, sign_off, programme):
         return None
     if type(signed_id) is not int or signed_id != programme.pk:
         return None
-    if not isinstance(record.get("items"), list) or not isinstance(record.get("removed"), list):
+    # Every value an approval writes, each of its kind, with at least one item (an approval needs
+    # one): anything less is not shown as what was approved.
+    if not signing._shaped(record, REVISION_SHAPE) or not record["items"]:
         return None
     return record
 
@@ -324,7 +361,11 @@ def programme_detail(request, pk):
             "live_rows": live,
             "removed_rows": [row for row in rows if row.item.removed_at is not None],
             "overdue": sum(row.overdue for row in live),
-            "open_findings": sum(row.open_findings for row in live),
+            # Each audit once, though it may be planned from more than one item.
+            "open_findings": sum(
+                audit.open_finding_count
+                for audit in {audit.pk: audit for row in live for audit in row.audits}.values()
+            ),
             "can_keep": can_keep,
             "can_approve": can_approve,
             "approve_refusal": approve_refusal,
@@ -545,11 +586,17 @@ def item_remove(request, pk, item_pk):
 
 
 def _approval_reading(user, pk):
+    """One reading of the approval page. The signer is the account as read now, not as the request
+    began: a page drawn again after a refusal shows, and checks, the name the signing would
+    hold."""
+    from accounts.models import User
+
     programme = _programme_or_404(user, pk)
+    signer = User.objects.filter(pk=user.pk).first() or user
     return Closing(
         record=programme,
         facts=programme_services.approval_facts(programme),
-        signer=user,
+        signer=signer,
         unavailable=programme_services.approve_refusal(programme),
         allowed=programme_services.can_approve(user),
         url=_url(programme),

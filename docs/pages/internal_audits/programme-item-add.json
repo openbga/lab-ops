@@ -56,7 +56,7 @@
         },
         {
           "label": "Audits in the period",
-          "description": "Required, from 1: once in the period to 12: one in each of 12 equal parts. The period is split into this many equal parts, one audit due in each: whole months when the period starts on the first day of a month, ends on the last day of one and its months divide equally, otherwise equal runs of days."
+          "description": "Required, with no default: Choose how many, then from 1: once in the period to 12: one in each of 12 equal parts. Saving without choosing is refused. The period is split into this many equal parts, one audit due in each: whole months when the period starts on the first day of a month, ends on the last day of one and its months divide equally, otherwise equal runs of days."
         },
         {
           "label": "What the frequency takes into account",

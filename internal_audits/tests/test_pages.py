@@ -142,6 +142,48 @@ def all_routes(audit, question, finding, link, examined, audit_file):
     return {name: url(name, *args) for name, args in names.items()}
 
 
+def programme_routes(keeper, approver):
+    """The audit programme's routes, each at a programme where its authorized operator can open
+    it: an approved programme with a second item added since (Changed since approval, so it can be
+    approved again), its first item and its first revision."""
+    from datetime import date
+
+    from internal_audits import programme_services
+    from internal_audits.models import Programme
+
+    programme = programme_services.create_programme(
+        actor=keeper,
+        title="Synthetic programme",
+        period_from=date(2026, 1, 1),
+        period_to=date(2028, 12, 31),
+        approach="Example methods, responsibilities and reporting.",
+    )
+
+    def revision():
+        return Programme.objects.get(pk=programme.pk).revision
+
+    values = dict(processes="", requirements="", audits_due=2, factors=[], reason="Example.")
+    item = programme_services.add_item(
+        actor=keeper, programme=programme, expected_revision=revision(), area="Bench", **values
+    )
+    programme_services.approve(actor=approver, programme=programme, expected_revision=revision())
+    programme_services.add_item(
+        actor=keeper, programme=programme, expected_revision=revision(), area="Office", **values
+    )
+    names = {
+        "programme-list": (),
+        "programme-create": (),
+        "programme-detail": (programme.pk,),
+        "programme-edit": (programme.pk,),
+        "programme-item-add": (programme.pk,),
+        "programme-item-edit": (programme.pk, item.pk),
+        "programme-item-remove": (programme.pk, item.pk),
+        "programme-approve": (programme.pk,),
+        "programme-revision": (programme.pk, 1),
+    }
+    return {name: url(name, *args) for name, args in names.items()}
+
+
 @pytest.fixture
 def routes(with_finding, sup, manager):
     nc = nc_services.raise_nonconformance(
@@ -164,7 +206,10 @@ def routes(with_finding, sup, manager):
         description="Balance log",
         files=[inspect_bytes("balance-log.txt", b"08:00 ok\n")],
     )
-    return all_routes(with_finding, question, finding, link, examined, audit_file)
+    return {
+        **all_routes(with_finding, question, finding, link, examined, audit_file),
+        **programme_routes(sup, sup),
+    }
 
 
 def login(client, user):

@@ -661,17 +661,20 @@ def _plan_initial(audit):
         "lead": next((row.user_id for row in rows if row.is_lead), None),
         "auditors": [row.user_id for row in rows if not row.is_lead],
         "items": sorted(services.live_coverage(audit).values_list("item_id", flat=True)),
+        "items_offered": True,
     }
 
 
 def _item_initial(request, items):
     """What "Plan an audit" from a programme item fills in (?item=<id>): the item chosen and its
-    area, processes and requirements, when the plan may name it; nothing otherwise."""
+    area, processes and requirements, when the plan may name it; otherwise only that the form
+    offers the programme items."""
     pk = whole_number(request.GET.get("item")) if request.method == "GET" else None
     item = items.filter(pk=pk).first() if pk else None
     if item is None:
-        return {}
+        return {"items_offered": True}
     return {
+        "items_offered": True,
         "items": [item.pk],
         "areas": item.area,
         "processes": item.processes,
@@ -710,7 +713,7 @@ def audit_create(request):
                 manager=data["manager"],
                 lead=data["lead"],
                 auditors=list(data["auditors"]),
-                items=list(data["items"]),
+                items=list(data["items"]) if data.get("items_offered") else [],
             )
         except ValidationError as exc:
             _errors(form, exc)
@@ -771,7 +774,7 @@ def audit_plan(request, pk):
             manager=data["manager"],
             lead=data["lead"],
             auditors=list(data["auditors"]),
-            items=list(data["items"]),
+            items=list(data["items"]) if data.get("items_offered") else None,
             reason=data.get("reason", ""),
         )
 

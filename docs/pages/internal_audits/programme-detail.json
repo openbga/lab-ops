@@ -24,7 +24,7 @@
       "title": "Keep the programme (audit staff)",
       "steps": [
         "Change the details with [[Edit programme]].",
-        "Add an area or process with [[Add an item]]; change or remove one with [[Edit]] or [[Remove]] beside it."
+        "Add an area or process with [[Add an item]]; change or remove one from [[Actions]] beside it (Edit item n, Remove item n)."
       ]
     },
     {
@@ -46,7 +46,7 @@
       "title": "Access",
       "paragraphs": [
         "This page exists only while the optional internal audits module is on. While it is off, this address answers Not found and every audit and programme is kept unchanged until an administrator switches the module on again. Accounts without a staff role and client portal accounts cannot open it.",
-        "Every staff role reads every programme. Audit staff, supervisors (the admin role included) and holders of Can conduct internal audits, see Edit programme, Add an item, and Plan an audit, Edit and Remove beside each item. Only supervisors see Approve programme. Controls a reader can never use are not shown, and the server checks every change again."
+        "Every staff role reads every programme. Audit staff, supervisors (the admin role included) and holders of Can conduct internal audits, see Edit programme, Add an item, and beside each item Plan an audit and an Actions menu with Edit item and Remove item. Only supervisors see Approve programme. Controls a reader can never use are not shown, and the server checks every change again."
       ]
     },
     {
@@ -113,8 +113,8 @@
           "description": "Audit staff only, beside an item an approval has included, while the programme's period has not ended. Opens Plan an audit with the item chosen under Programme items and its area, processes and requirements and documents filled in."
         },
         {
-          "label": "Edit, Remove",
-          "description": "Audit staff only, beside each item. Edit changes the item, with a reason once it has been approved (see Edit item). Remove takes it off the programme with a reason (see Remove item)."
+          "label": "Actions",
+          "description": "Audit staff only, a menu beside each item. Edit item n changes the item, with a reason once it has been approved (see Edit item). Remove item n takes it off the programme with a reason (see Remove item)."
         },
         {
           "label": "Removed items",

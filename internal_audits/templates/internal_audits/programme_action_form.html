@@ -13,7 +13,7 @@ with the reason, unless what a session limit kept of it was typed against an ear
 {% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
 {% block content %}
 {% form_page form=form cancel_url=cancel_url submit_label=submit_label destructive=destructive kept=kept %}
-  <p class="vr-form-note">Programme <span class="vr-id">{{ programme.number }}</span> {{ programme.title }}</p>
+  <p class="vr-form-note">Programme <span class="vr-id">{{ programme.number }}</span> <span class="vr-break-anywhere">{{ programme.title }}</span></p>
   {% for note in notes %}<p class="vr-form-note vr-break-anywhere">{{ note|linebreaksbr }}</p>{% endfor %}
   {% if item and destructive %}<dl class="vr-facts">
     {% fact label="Item" %}{{ item.number }}: <span class="vr-break-anywhere">{{ item.area }}</span>{% endfact %}

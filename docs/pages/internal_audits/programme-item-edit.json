@@ -10,7 +10,7 @@
     {
       "title": "Change an item",
       "steps": [
-        "In the programme's Coverage panel select [[Edit]] beside the item.",
+        "In the programme's Coverage panel open [[Actions]] beside the item and select Edit item.",
         "Change what is needed, such as [[Audits in the period]] or the [[Reason for the frequency]].",
         "If the item has been approved, write the [[Reason for the change]]. Then select [[Save item]]."
       ]
@@ -32,7 +32,7 @@
       "title": "Access",
       "paragraphs": [
         "This page exists only while the optional internal audits module is on. While it is off, this address answers Not found and every audit and programme is kept unchanged until an administrator switches the module on again. Accounts without a staff role and client portal accounts cannot open it.",
-        "Only audit staff (supervisors, the admin role included, and holders of Can conduct internal audits) open this form, from Edit beside an item in the programme's Coverage panel, as a dialog or a full page. Anyone else is refused: Supervisors and holders of Can conduct internal audits keep the audit programme. For a removed item the form is not offered: opening it returns to the programme with This item was removed from the programme."
+        "Only audit staff (supervisors, the admin role included, and holders of Can conduct internal audits) open this form, from Edit item in the Actions menu beside an item in the programme's Coverage panel, as a dialog or a full page. Anyone else is refused: Supervisors and holders of Can conduct internal audits keep the audit programme. For a removed item the form is not offered: opening it returns to the programme with This item was removed from the programme."
       ]
     },
     {
@@ -88,7 +88,7 @@
         },
         {
           "label": "This item was removed from the programme.",
-          "description": "The item was removed, before or after the form opened. A removed item no longer changes; the database refuses it."
+          "description": "Someone removed the item, before or after the form opened; your typing is kept. A removed item no longer changes; the database refuses it."
         },
         {
           "label": "Still approved for planning",
