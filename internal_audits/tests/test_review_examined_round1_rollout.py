@@ -1,8 +1,5 @@
 """Actual 1ee9c7e signing services sharing a schema with 2450610 during deployment."""
 
-import importlib.util
-import subprocess
-
 import pytest
 from django.core.exceptions import ValidationError
 from django.db import DatabaseError, connection, transaction
@@ -20,16 +17,13 @@ pytestmark = pytest.mark.django_db
 
 
 @pytest.fixture(scope="module")
-def previous_services(tmp_path_factory):
-    """Load the old signing implementation with the shared model fields and dependencies."""
-    path = tmp_path_factory.mktemp("previous_audit_services") / "services.py"
-    path.write_bytes(
-        subprocess.check_output(["git", "show", "1ee9c7e:internal_audits/services.py"])
-    )
-    spec = importlib.util.spec_from_file_location("internal_audits.previous_services", path)
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return module
+def previous_services():
+    """The old signing implementation with the shared model fields and dependencies.
+    Adopted (round 1), adapted: CI checks out one commit, so the 1ee9c7e functions are copied in
+    internal_audits/tests/previous_release.py rather than read from Git."""
+    from internal_audits.tests import previous_release
+
+    return previous_release
 
 
 def sign_as_previous_worker(previous, phase, audit, signer):
