@@ -295,8 +295,9 @@ def _closed_audit(users, now, team, manager, documents):
         finding_class="Minor nonconformity",
         requirement="SOP-REC-004 section 5: the label carries the collection time from the "
         "requisition.",
-        # The accession by its number only where this seed listed it as examined.
-        evidence="Accessions ACC-TEST-000301 and ACC-TEST-000307 of the ten sampled."
+        # An accession by its number only where this seed listed it as examined, never one it did
+        # not create.
+        evidence="Two of the ten accessions sampled, ACC-TEST-000307 among them."
         if accession is not None
         else "Two of the ten accessions sampled.",
         respond_by=_day(clock.moment) + timedelta(days=30),
