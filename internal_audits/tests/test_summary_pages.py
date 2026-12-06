@@ -231,8 +231,9 @@ def test_findings_by_class_and_area(client, quarterly, make_audit, sup):
     assert "Minor nonconformity" in by_class and "Observation" in by_class
     assert numbers(by_class) == [2, 1, 1, 1, 0, 1, 3, 1, 2]
     by_area = card(page, "areas-heading")
-    assert by_area.index("Receiving") < by_area.index("Planned from no programme")
-    assert numbers(by_area) == [2, 1, 1, 1, 0, 1]
+    assert "Receiving" in by_area and "Planned from no programme" not in by_area
+    assert numbers(by_area) == [2, 1, 1]
+    assert "1 finding of audits planned from no programme item (0 closed, 1 open) is not" in by_area
 
 
 def test_responses_past_their_date_and_the_link(client, modules_on, make_audit, sup):

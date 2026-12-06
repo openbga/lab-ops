@@ -9,7 +9,9 @@ findings past their response date by class and by how long ago it passed
 (internal_audits.summary.counts). Counts only. Context: counts (first, today, programmes with
 programme, anchor, items (item, due, by_state), totals (due, by_state) and waiting; months
 newest first and month_totals with started, reported, from_programme and not_from_programme;
-months_counted; classes and areas with key, label, findings, closed and open; finding_totals;
+months_counted; classes and areas with key, label, findings, closed and open; unplanned
+(findings, closed and open of audits planned from no programme item); finding_totals;
+areas_empty_title and areas_empty_body;
 past with key, label, total and by_band; past_totals), states ((value, label) of each part state,
 in the order of by_state), bands ((key, label) of each band, in the order of by_band), toc,
 list_title, findings_title and overdue_url (the findings list showing responses overdue). Several
@@ -85,17 +87,17 @@ tables, each its own card (docs/ui-standards.md section 5, rule 8); no primary a
   {% endlist_results %}
 {% endpanel %}
 {% panel title="Findings by area" heading_id="areas-heading" count=counts.areas|length table=True class="mb-3" %}
-  {% list_results items=counts.areas empty_title="No findings in the reports of the last twelve months" %}
+  {% list_results items=counts.areas empty_title=areas_empty_title empty_body=areas_empty_body %}
   <div class="vr-table-wrap"><table class="table vr-table" aria-labelledby="areas-heading">
     <thead><tr><th scope="col">Area</th><th scope="col" class="text-end">Findings</th><th scope="col" class="text-end">Closed</th><th scope="col" class="text-end">Open</th></tr></thead>
     <tbody>
       {% for row in counts.areas %}
-      <tr><th scope="row" class="vr-wrap">{% if row.key %}<span class="vr-break-anywhere">{{ row.label }}</span>{% else %}<span class="vr-muted">Planned from no programme</span>{% endif %}</th><td class="text-end"><strong>{{ row.findings }}</strong></td><td class="text-end">{{ row.closed }}</td><td class="text-end">{{ row.open }}</td></tr>
+      <tr><th scope="row" class="vr-wrap"><span class="vr-break-anywhere">{{ row.label }}</span></th><td class="text-end"><strong>{{ row.findings }}</strong></td><td class="text-end">{{ row.closed }}</td><td class="text-end">{{ row.open }}</td></tr>
       {% endfor %}
     </tbody>
   </table></div>
   {% endlist_results %}
-  {% fill footer %}{% if counts.areas %}<p class="vr-muted small mb-0">The areas of the programme items each audit was planned from. A finding counts once in each of its audit's areas, so the areas can add up to more than the findings.</p>{% endif %}{% endfill %}
+  {% fill footer %}{% if counts.finding_totals.findings %}<p class="vr-muted small mb-0">{% if counts.areas %}The areas of the programme items each audit was planned from. A finding counts once in each of its audit's areas, so the areas can add up to more than the findings.{% endif %}{% if counts.unplanned.findings %} {{ counts.unplanned.findings }} finding{{ counts.unplanned.findings|pluralize }} of audits planned from no programme item ({{ counts.unplanned.closed }} closed, {{ counts.unplanned.open }} open) {{ counts.unplanned.findings|pluralize:"is,are" }} not counted here.{% endif %}</p>{% endif %}{% endfill %}
 {% endpanel %}
 {% panel title="Responses past their date" heading_id="past-heading" count=counts.past_totals.total table=True class="mb-3" %}
   {% fill actions %}{% if counts.past_totals.total %}<a class="btn btn-sm btn-outline-secondary" href="{{ overdue_url }}">Open the findings</a>{% endif %}{% endfill %}

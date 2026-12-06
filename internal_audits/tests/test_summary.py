@@ -452,14 +452,15 @@ def test_two_items_with_the_same_area_count_a_finding_once(make_audit, programme
     assert areas[0]["label"] == "Receiving"  # the least trimmed label
 
 
-def test_an_audit_planned_from_none_counts_under_the_empty_key_last(make_audit, quarterly, sup):
+def test_an_audit_planned_from_none_counts_apart_not_as_an_area(make_audit, quarterly, sup):
     first, _second = quarterly
     for _ in range(3):
         find(reported_audit(make_audit, []), sup)
     find(reported_audit(make_audit, [first]), sup)
-    areas = count()["areas"]
-    assert [row["key"] for row in areas] == ["receiving", ""]
-    assert areas[-1]["findings"] == 3 and areas[-1]["label"] == ""
+    counted = count()
+    assert [row["key"] for row in counted["areas"]] == ["receiving"]
+    assert counted["unplanned"] == {"findings": 3, "closed": 0, "open": 3}
+    assert counted["finding_totals"]["findings"] == 4
 
 
 def test_a_removed_coverage_row_counts_as_planned_from_none(make_audit, quarterly, sup):
@@ -467,7 +468,9 @@ def test_a_removed_coverage_row_counts_as_planned_from_none(make_audit, quarterl
     audit = reported_audit(make_audit, [first])
     find(audit, sup)
     drop_coverage(audit)
-    assert [row["key"] for row in count()["areas"]] == [""]
+    counted = count()
+    assert counted["areas"] == []
+    assert counted["unplanned"]["findings"] == 1
 
 
 def test_areas_sort_by_most_findings_then_name(make_audit, programme, aud, sup):

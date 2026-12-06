@@ -5,11 +5,12 @@ their date (internal_audits.summary). Every staff role reads it while the module
 it changes nothing."""
 
 from django.contrib.auth.decorators import login_required
+from django.db import transaction
 from django.shortcuts import render
 from django.urls import reverse
 from django.views.decorators.http import require_safe
 
-from nonconformance.views import _drawn_in_reading
+from core.concurrency import one_reading, reading_account
 
 from . import selectors, services, summary
 from .forms import SHOW_OVERDUE
@@ -38,22 +39,37 @@ def _toc(counts):
     return [*programmes, *SECTIONS]
 
 
+def _areas_empty(counts):
+    """The empty state of Findings by area: no findings at all, or none of an audit planned from a
+    programme item."""
+    if counts["finding_totals"]["findings"]:
+        return {
+            "areas_empty_title": "No findings of audits planned from a programme",
+            "areas_empty_body": "Findings count under the areas of the programme items their audit "
+            "was planned from.",
+        }
+    return {
+        "areas_empty_title": "No findings in the reports of the last twelve months",
+        "areas_empty_body": "",
+    }
+
+
 @login_required
 @require_safe
-@_drawn_in_reading
+@transaction.non_atomic_requests  # one_reading opens its own transaction (ATOMIC_REQUESTS)
 def summary_page(request):
-    # Drawn in one reading with the reader's account (_drawn_in_reading): every table counts the
-    # same records at one moment, on one laboratory day.
-    user = request.user
-    audits = selectors.staff_audits(user)
-    findings = selectors.staff_findings(user)
-    programmes = selectors.staff_programmes(user)
-    counts = summary.counts(
-        audits=audits,
-        findings=findings,
-        programmes=programmes,
-        today=services.laboratory_today(),
-    )
+    # The laboratory's day is read before the records, as on the quality summary, so the day the
+    # page counts is never later than its reading of the records. Every table and the reader's
+    # account then come from one reading (core.concurrency.one_reading).
+    today = services.laboratory_today()
+    with one_reading():
+        user = reading_account(request)
+        counts = summary.counts(
+            audits=selectors.staff_audits(user),
+            findings=selectors.staff_findings(user),
+            programmes=selectors.staff_programmes(user),
+            today=today,
+        )
     for entry in counts["programmes"]:
         entry["anchor"] = programme_anchor(entry["programme"])
     findings_url = reverse("internal_audits:finding-list")
@@ -68,6 +84,7 @@ def summary_page(request):
             "states": [(state, summary.coverage.STATE_LABELS[state]) for state in summary.STATES],
             "bands": [(key, label) for key, label, *_rest in summary.PAST_BANDS],
             "findings_title": FINDINGS_TITLE,
+            **_areas_empty(counts),
             "overdue_url": f"{findings_url}?show={SHOW_OVERDUE}",
         },
     )

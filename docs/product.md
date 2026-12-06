@@ -693,7 +693,8 @@ audit's page shows the items under Planned from the programme.
 
 The programme's page shows its coverage, worked out each time from the audits as they stand. Each
 approved item's period is split into as many equal parts as its audits (whole months where the
-period's months divide equally, otherwise equal runs of days), and an audit counts in the part
+period's months divide equally, otherwise runs of days that differ by at most one, and one part
+for each day when the period has fewer days than audits), and an audit counts in the part
 holding the day it started or, before it starts, its first planned day. Each part is Audited (an
 audit counted in it is reported), In progress, Overdue (its last day passed with no audit started),
 Planned, Due (today falls in it and nothing is planned) or Not yet due. The page also lists the
@@ -712,11 +713,13 @@ whole period; items waiting for approval and removed items are not counted. Each
 started and the reports signed, and of those reports the audits planned from a programme's item and
 those planned from none. The findings of the reports signed in those months, withdrawn ones left
 out, by the class they were recorded with and by the area of each programme item their audit is
-planned from, as the item reads now (a finding counts under each of its audit's areas; one of an
-audit planned from none counts apart), each with how many are closed and open today. The open
+planned from, as the item reads now (a finding counts under each of its audit's areas; the findings
+of audits planned from none are given apart, under the table), each with how many are closed and
+open today. The open
 findings of every audit whose response date has passed, by class and by how many days ago: 1 to
-30, 31 to 90, or more than 90. Classes and areas that differ only in capitals or surrounding spaces
-count together. Every table is counted from one reading of the records when the page opens, and the
+30, 31 to 90, or more than 90. Classes and areas are compared as trend rules compare areas. The
+laboratory's date is read when the page starts to be drawn, every table is counted from one reading
+of the records after it, and the
 page shows no finding's text, evidence or requirement. The page shows counts only, with no score,
 rate, target or judgement, and links the responses past their date to the findings list showing
 them. Which figures a review needs is the laboratory's decision; the choice of these figures is

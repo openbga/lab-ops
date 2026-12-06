@@ -42,7 +42,7 @@
       "title": "Access",
       "paragraphs": [
         "This page exists only while the optional internal audits module is on. While it is off, this address answers Not found and every audit and programme is kept unchanged until an administrator switches the module on again. Every staff role can open it; client portal accounts and accounts without a staff role are refused. It is reached from Audit summary on the Internal audits list, and the sidebar marks it under Internal audits.",
-        "The page only reads. Opening it changes nothing and records no history event. Every table is counted from one reading of the records, at the moment the page opens, on the laboratory's date of that moment. The twelve months are the current calendar month and the eleven before it, in the laboratory's time zone. Reload the page to count again.",
+        "The page only reads: opening it changes no audit, finding or programme and records no history event. The laboratory's date is read when the page starts to be drawn, and every table is then counted from one reading of the records. The twelve months are the current calendar month and the eleven before it, in the laboratory's time zone. Reload the page to count again.",
         "The page shows counts, finding classes, item areas and each programme's number, title, period and status. It never shows what was found, the evidence, the requirement or the text of an audit."
       ]
     },
@@ -88,7 +88,7 @@
         },
         {
           "label": "Audits in the period",
-          "description": "How many audits of the item fall due in the programme's whole period. Each is one part of the period, as on the programme's page: whole months when the period's months divide equally, otherwise equal runs of days. This is what the programme plans, not how many audits were done."
+          "description": "How many parts the item's audits fall due in over the programme's whole period, one audit in each, as on the programme's page: the item's audits in the period, or one part for each day when the period has fewer days. Parts are whole months when the period's months divide equally, otherwise runs of days that differ by at most one day. These are the parts the programme plans, not audits done."
         },
         {
           "label": "Audited, In progress, Overdue, Planned, Due and Not yet due",
@@ -154,7 +154,7 @@
         },
         {
           "label": "Class",
-          "description": "The class each finding was recorded with, not the laboratory's current list: a class later renamed or removed from the list still counts as recorded. Classes that differ only in capitals or surrounding spaces count together, under one of their spellings. Rows are listed with the most findings first."
+          "description": "The class each finding was recorded with, not the laboratory's current list: a class later renamed or removed from the list still counts as recorded. Classes count together when they differ only in letter case, in spaces or in the form their characters are written in, as trend rules compare areas, under one of their spellings. Rows are listed with the most findings first."
         },
         {
           "label": "Findings, Closed and Open",
@@ -175,11 +175,11 @@
       "items": [
         {
           "label": "Area",
-          "description": "The same findings, counted under the area of each programme item their audit's plan names now, as the item's area reads now, also when the item was removed from its programme later. Areas that differ only in capitals or surrounding spaces count together, under one of their spellings. Rows are listed with the most findings first."
+          "description": "The same findings, counted under the area of each programme item their audit's plan names now, as the item's area reads now, also when the item was removed from its programme later. Areas are compared as classes are, and listed under one of their spellings. Rows are listed with the most findings first."
         },
         {
-          "label": "Planned from no programme",
-          "description": "The last row, for the findings of audits whose plan names no programme item."
+          "label": "Findings of audits planned from no programme item",
+          "description": "Not an area and not a row: the note under the table says how many of the findings, closed and open, belong to audits whose plan names no programme item. When every finding does, the table shows No findings of audits planned from a programme."
         },
         {
           "label": "Findings, Closed and Open",

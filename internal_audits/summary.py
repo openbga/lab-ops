@@ -13,13 +13,14 @@ months the quality summary counts (nonconformance.summary.period), in the labora
   signed, so the split is the one the report signed.
 - Findings: the findings of the reports signed in those months (withdrawn ones never reach a
   report), by class and by the areas of the programme items their audit is planned from, each
-  area once per finding ("" for an audit planned from none): how many, how many are closed and how
-  many are open today.
+  area once per finding: how many, how many are closed and how many are open today. The findings
+  of audits planned from no item are counted apart, not as an area.
 - Responses past their date: every open finding, of any audit and whenever its report was signed,
   whose response date is before today, by class and by how many days have passed since.
 
 A finding counts under its class as recorded, and an area as its item reads now; classes and
-areas compare with letter case and surrounding spaces ignored, as summary.counts compares areas.
+areas compare as trend rules compare areas (nonconformance.models.compared: compatibility form,
+spaces collapsed, case folded), each shown with the least of its spellings, spaces collapsed.
 Counts only: no score, rate or target. The caller passes what it has authorized
 (selectors.staff_audits, staff_findings, staff_programmes)."""
 
@@ -27,9 +28,9 @@ from collections import Counter
 from datetime import datetime, time
 
 from django.db.models import Exists, OuterRef
-from django.db.models.functions import Lower, Trim
 from django.utils import timezone
 
+from nonconformance.models import compared
 from nonconformance.summary import MONTHS, _month_start, period
 
 from . import coverage
@@ -73,10 +74,16 @@ def month_of(moment):
     return timezone.localdate(moment, _zone()).replace(day=1)
 
 
-def _keyed(rows):
-    """{key: label} keeping, for each key, the least label (rows of (key, label))."""
+def _label(text):
+    """A class or area as shown: spaces collapsed."""
+    return " ".join((text or "").split())
+
+
+def _keyed(texts):
+    """{key: label} of `texts`, each key (compared) with the least of its labels."""
     found = {}
-    for key, label in rows:
+    for text in texts:
+        key, label = compared(text), _label(text)
         known = found.get(key)
         found[key] = label if known is None else min(known, label)
     return found
@@ -145,57 +152,55 @@ def _months(audits, starts, since, until):
 
 def _areas(audit_ids):
     """{audit id: {area key: label}} of the areas of the programme items each audit is planned
-    from now (key "" for an audit planned from none, label "")."""
-    rows = (
-        AuditCoverage.objects.filter(audit_id__in=audit_ids, removed_at__isnull=True)
-        .annotate(key=Lower(Trim("item__area")), label=Trim("item__area"))
-        .values_list("audit_id", "key", "label")
-    )
+    from now ({} for an audit planned from none)."""
+    rows = AuditCoverage.objects.filter(
+        audit_id__in=audit_ids, removed_at__isnull=True
+    ).values_list("audit_id", "item__area")
     found = {pk: [] for pk in audit_ids}
-    for audit_id, key, label in rows:
-        found[audit_id].append((key, label))
-    return {pk: _keyed(pairs) or {"": ""} for pk, pairs in found.items()}
+    for audit_id, area in rows:
+        found[audit_id].append(area)
+    return {pk: _keyed(areas) for pk, areas in found.items()}
 
 
 def _table(entries):
     """Rows of {"key", "label", *FINDING_FIELDS} from {key: row}, most findings first, then by
-    key; the row of "" (no area) last."""
-    return sorted(
-        entries.values(), key=lambda row: (row["key"] == "", -row["findings"], row["key"])
-    )
+    key."""
+    return sorted(entries.values(), key=lambda row: (-row["findings"], row["key"]))
 
 
 def _findings(findings, audits, since, until):
-    """(by class, by area, totals) of the findings of the reports signed in [since, until)."""
+    """(by class, by area, of audits planned from no item, totals) of the findings of the reports
+    signed in [since, until)."""
     rows = list(
         findings.filter(
             audit__in=audits,
             audit__reported_at__gte=since,
             audit__reported_at__lt=until,
             withdrawn_at__isnull=True,
-        )
-        .annotate(key=Lower(Trim("finding_class")), label=Trim("finding_class"))
-        .values_list("audit_id", "key", "label", "closed_at")
+        ).values_list("audit_id", "finding_class", "closed_at")
     )
     areas_of = _areas({row[0] for row in rows})
     classes, areas = {}, {}
     zero = dict.fromkeys(FINDING_FIELDS, 0)
-    totals = dict(zero)
+    totals, unplanned = dict(zero), dict(zero)
 
     def count(entry, closed_at):
         entry["findings"] += 1
         entry["closed" if closed_at is not None else "open"] += 1
 
-    for audit_id, key, label, closed_at in rows:
+    for audit_id, finding_class, closed_at in rows:
+        key, label = compared(finding_class), _label(finding_class)
         entry = classes.setdefault(key, {"key": key, "label": label, **zero})
         entry["label"] = min(entry["label"], label)
         count(entry, closed_at)
         count(totals, closed_at)
+        if not areas_of[audit_id]:
+            count(unplanned, closed_at)
         for area_key, area_label in areas_of[audit_id].items():
             entry = areas.setdefault(area_key, {"key": area_key, "label": area_label, **zero})
             entry["label"] = min(entry["label"], area_label)
             count(entry, closed_at)
-    return _table(classes), _table(areas), totals
+    return _table(classes), _table(areas), unplanned, totals
 
 
 def band_of(days):
@@ -212,15 +217,14 @@ def _past(findings, audits, today):
     response date is before today."""
     from .selectors import overdue_findings
 
-    rows = (
-        overdue_findings(findings.filter(audit__in=audits), today)
-        .annotate(key=Lower(Trim("finding_class")), label=Trim("finding_class"))
-        .values_list("key", "label", "respond_by")
+    rows = overdue_findings(findings.filter(audit__in=audits), today).values_list(
+        "finding_class", "respond_by"
     )
     bands = [key for key, *_rest in PAST_BANDS]
     empty = {"total": 0, **dict.fromkeys(bands, 0)}
     classes, totals = {}, dict(empty)
-    for key, label, respond_by in rows:
+    for finding_class, respond_by in rows:
+        key, label = compared(finding_class), _label(finding_class)
         band = band_of((today - respond_by).days)
         entry = classes.setdefault(key, {"key": key, "label": label, **empty})
         entry["label"] = min(entry["label"], label)
@@ -239,12 +243,13 @@ def counts(*, audits, findings, programmes, today, months=MONTHS):
      "programmes": [{"programme", "items", "totals", "waiting"}] (see _programmes),
      "months": [{"month", *MONTH_FIELDS}] newest first, "month_totals": the same over the months,
      "months_counted": whether any audit started or any report was signed in them,
-     "classes": [{"key", "label", *FINDING_FIELDS}], "areas": the same by area ("" key: planned
-     from no programme item), "finding_totals": {*FINDING_FIELDS},
+     "classes": [{"key", "label", *FINDING_FIELDS}], "areas": the same by area, "unplanned":
+     {*FINDING_FIELDS} of the findings of audits planned from no programme item, "finding_totals":
+     {*FINDING_FIELDS},
      "past": [{"key", "label", "total", *band keys, "by_band"}] by class, "past_totals"}."""
     first, starts, since, until = window(today, months)
     month_rows = _months(audits, starts, since, until)
-    classes, areas, finding_totals = _findings(findings, audits, since, until)
+    classes, areas, unplanned, finding_totals = _findings(findings, audits, since, until)
     past, past_totals = _past(findings, audits, today)
     month_totals = {name: sum(row[name] for row in month_rows) for name in MONTH_FIELDS}
     return {
@@ -256,6 +261,7 @@ def counts(*, audits, findings, programmes, today, months=MONTHS):
         "months_counted": bool(month_totals["started"] or month_totals["reported"]),
         "classes": classes,
         "areas": areas,
+        "unplanned": unplanned,
         "finding_totals": finding_totals,
         "past": past,
         "past_totals": past_totals,
