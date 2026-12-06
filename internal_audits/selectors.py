@@ -102,3 +102,157 @@ def eligible_auditors():
         .distinct()
         .order_by("first_name", "last_name", "username")
     )
+
+
+# ------------------------------------------------------------------------------ what was examined
+
+WITHDRAWN_FILE = "This file was withdrawn; only a supervisor can download it."
+DOWNLOADS_PAGE_SIZE = 25
+
+
+def examined_rows(user, audit, include_removed=True):
+    """What was examined in `audit`, oldest first (with removed rows unless `include_removed` is
+    false), each with its target. A ticket only where `user` may open it now: one in a restricted
+    category the reader cannot open is left out without a trace. The caller has read the audit
+    through staff_audits."""
+    from desk.selectors import staff_requests
+
+    from .models import ExaminedRecord
+
+    rows = ExaminedRecord.objects.filter(audit=audit)
+    if not include_removed:
+        rows = rows.filter(removed_at__isnull=True)
+    readable = staff_requests(user).values("pk")
+    return (
+        rows.filter(Q(request__isnull=True) | Q(request__in=readable))
+        .select_related(
+            "request",
+            "nonconformance",
+            "capa",
+            "document",
+            "version",
+            "link",
+            "link__system",
+            "added_by",
+            "removed_by",
+        )
+        .order_by("added_at", "pk")
+    )
+
+
+def readable_tickets(user, ids):
+    """The ids among `ids` of tickets `user` may open now."""
+    from desk.selectors import staff_requests
+
+    ids = [pk for pk in ids if pk]
+    if not ids:
+        return set()
+    return set(staff_requests(user).filter(pk__in=ids).values_list("pk", flat=True))
+
+
+def audit_files(audit):
+    """The audit's files, withdrawn ones included, oldest first. The bytes are in another table
+    (AuditFileBlob): nothing here loads them. The caller has read the audit through
+    staff_audits."""
+    from .models import AuditFile
+
+    return (
+        AuditFile.objects.filter(audit=audit)
+        .select_related("added_by", "withdrawn_by")
+        .order_by("added_at", "pk")
+    )
+
+
+def readable_file(user, audit_id, file_id):
+    """The file `user` may download, or AuditFile.DoesNotExist (the view's 404): a file of audit
+    `audit_id`, read by a staff account while the module is on. A withdrawn file only for a
+    supervisor (PermissionDenied for other staff, who can see that it exists). The role and the
+    switch are checked before any lookup, so an account without a role learns nothing about which
+    files exist."""
+    from django.core.exceptions import PermissionDenied
+
+    from desk.permissions import is_supervisor
+
+    from .models import AuditFile
+
+    audits = staff_audits(user)
+    audit_file = (
+        AuditFile.objects.select_related("audit")
+        .filter(pk=file_id, audit_id=audit_id, audit__in=audits)
+        .first()
+    )
+    if audit_file is None:
+        raise AuditFile.DoesNotExist
+    if audit_file.withdrawn_at is not None and not is_supervisor(user):
+        raise PermissionDenied(WITHDRAWN_FILE)
+    return audit_file
+
+
+def file_bytes(audit_file):
+    """The bytes of one file the caller has already authorized."""
+    from django.core.exceptions import ObjectDoesNotExist
+
+    from .models import AuditFile, AuditFileBlob
+
+    try:
+        return AuditFileBlob.objects.values_list("data", flat=True).get(file=audit_file)
+    except ObjectDoesNotExist as error:
+        raise AuditFile.DoesNotExist from error
+
+
+def newest_download(audit):
+    """The id of the audit's newest file download, or 0: what a first page is drawn as of."""
+    from .models import AuditFileDownload
+
+    return (
+        AuditFileDownload.objects.filter(audit=audit)
+        .order_by("-id")
+        .values_list("id", flat=True)
+        .first()
+    ) or 0
+
+
+def downloads_page(audit, number, upto):
+    """Page `number` (as typed: Django's get_page settles anything else) of the downloads of the
+    audit's files with an id up to `upto`, newest first, each with its file and the account as it
+    stands now (None for an account no longer there). As for a nonconformance's files, the pages
+    of one reading are all drawn as of the first."""
+    from django.core.paginator import Paginator
+
+    from .models import AuditFileDownload
+
+    records = (
+        AuditFileDownload.objects.filter(audit=audit, id__lte=upto)
+        .select_related("file")
+        .order_by("-id")
+    )
+    page = Paginator(records, DOWNLOADS_PAGE_SIZE).get_page(number)
+    rows = list(page.object_list)
+    accounts = get_user_model().objects.in_bulk({row.account_id for row in rows})
+    for row in rows:
+        row.person = accounts.get(row.account_id)
+    page.object_list = rows
+    return page
+
+
+def examining(link):
+    """The audits that list `link` as examined now or did, oldest first, with their rows: for the
+    link's own page, whose reader the caller has checked (module_on_for)."""
+    from .models import ExaminedRecord
+
+    return (
+        ExaminedRecord.objects.filter(link=link)
+        .select_related("audit", "added_by", "removed_by")
+        .order_by("added_at", "pk")
+    )
+
+
+def module_on_for(user, request=None):
+    """Whether pages outside the module (a record's link page) show its records to `user`; with
+    `request`, in that request's one reading of the switch (core.modules.states_for)."""
+    from accounts.roles import has_role
+    from core.modules import enabled_for, is_enabled
+
+    return has_role(user, *ROLES) and (
+        enabled_for(request, MODULE) if request is not None else is_enabled(MODULE)
+    )

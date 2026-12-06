@@ -20,6 +20,12 @@ auditor has made their statement and every question is answered: the audit, its 
 findings no longer change. The manager named on the audit acknowledges the report (meaning
 Acknowledged); until then audit staff can name another manager, with a reason.
 
+What was examined. While the audit is in progress, the auditors who have made their statement
+list what they examined: a ticket they may open (by its number), a nonconformance or CAPA, a
+controlled document (with its version in effect that day) or a record in another system (never
+person-level), each with a note, and remove one with a reason; they add files of it. A supervisor
+withdraws a file with a reason at any time. The report signs what is listed then.
+
 Findings. From In progress on, audit staff and the manager named on the audit link the
 nonconformance or the CAPA that answers a finding, or open one from it (nonconformance.services
 and capa_services decide who may open one), and remove a link with a reason. After the report, an
@@ -29,8 +35,10 @@ only with a nonconformance or a CAPA linked. The audit closes once its report is
 every finding is closed.
 
 Locks are taken in this order: the acting account, this module's switch, the audit, then what the
-change touches (an auditor, a question, a finding, a link), the people it names, and last the
-nonconformance module's switch and its records, which no change there takes in the other order.
+change touches (an auditor, a question, a finding, a link, a record examined, a file), the people
+it names, a ticket examined (FOR SHARE), and last the nonconformance or controlled documents
+module's switch and its records, or an external system and its link (links.services), which no
+change there takes in the other order.
 """
 
 from django.core.exceptions import PermissionDenied, ValidationError
@@ -41,11 +49,13 @@ from django.utils import timezone
 
 from accounts.acting import acting_change
 from accounts.roles import AUDIT_CAPABILITY, has_capability, require_staff
+from attachments.services import check_batch
 from core import signoffs
 from core.audit import record_event
 from core.models import SignOffMeaning
 from core.modules import ModuleOff, lock_enabled
 from desk.permissions import is_supervisor
+from links.services import quality_reference
 from nonconformance import capa_services
 from nonconformance import services as nc_services
 from nonconformance.models import (
@@ -62,6 +72,7 @@ from nonconformance.signing import (
     day,
     facts_digest,
     held_signer,
+    hold_links,
     hold_people,
     moment,
     person,
@@ -69,15 +80,20 @@ from nonconformance.signing import (
 from teams.models import Team, TeamMembership
 
 from .models import (
+    EXAMINED_TARGETS,
     NOTED_ANSWERS,
     NUMBER_PREFIX,
     PLAN_STATUSES,
     Answer,
     Audit,
     AuditAuditor,
+    AuditFile,
+    AuditFileBlob,
     AuditSettings,
     AuditStatus,
     ChecklistQuestion,
+    ExaminedKind,
+    ExaminedRecord,
     Finding,
     FindingLink,
     finding_code,
@@ -973,11 +989,12 @@ def withdraw_finding(*, actor, audit, expected_revision, finding, reason):
 # ------------------------------------------------------------------------------ the report
 
 
-def report_facts(audit):
+def report_facts(audit, reader=None):
     """What the lead auditor's report signs, as the signing page shows it: the audit's plan as it
-    stands, its auditors and their statements, its checklist with the answers, and its findings
-    (those withdrawn listed with the reason). People by id and name, dates as YYYY-MM-DD and times
-    in UTC."""
+    stands, its auditors and their statements, its checklist with the answers, its findings (those
+    withdrawn listed with the reason), and what was examined with the audit's files
+    (examined_facts: a ticket only where `reader`, the signer, may open it). People by id and
+    name, dates as YYYY-MM-DD and times in UTC."""
     auditors = live_auditors(audit).select_related("user").order_by("-is_lead", "added_at", "pk")
     questions = live_questions(audit).select_related("answered_by").order_by("number")
     findings = (
@@ -1056,6 +1073,7 @@ def report_facts(audit):
             for finding in findings
             if finding.withdrawn_at is not None
         ],
+        **examined_facts(audit, reader),
     }
 
 
@@ -1115,11 +1133,12 @@ def sign_report(
     # Every change to an auditor, a question or a finding locks the audit first, so what is read
     # here is what is signed. The people it names and the signer are held, and both read again
     # under that hold, so a name signed is the person's name until this commits.
-    hold_people(report_facts(audit), signer)
+    hold_people(report_facts(audit, signer), signer)
     _hold_team(audit)
+    hold_links(examined_link_ids(audit))
     signer = held_signer(signer)
     _signer(signer, password_hash)
-    facts = report_facts(audit)
+    facts = report_facts(audit, signer)
     if shown_digest is not None and facts_digest(facts, signer) != shown_digest:
         raise ValidationError(SIGNED_CHANGED)
     sign_off = signoffs.sign(
@@ -1144,12 +1163,13 @@ def sign_report(
     return audit
 
 
-def acknowledgement_facts(audit, report_sign_off):
+def acknowledgement_facts(audit, report_sign_off, reader=None):
     """What the manager's acknowledgement signs: the report as it stands (report_facts, unchanged
-    since it was signed except for names people have changed since), its summary, and the report's
-    sign-off by id, signer, time and checksum."""
+    since it was signed except for names people have changed since and a withdrawal of a file
+    since, a ticket only where `reader` may open it), its summary, and the report's sign-off by
+    id, signer, time and checksum."""
     return {
-        **report_facts(audit),
+        **report_facts(audit, reader),
         "report": {
             "summary": audit.summary,
             "sign_off_id": report_sign_off.pk,
@@ -1191,11 +1211,12 @@ def acknowledge(
         raise PermissionDenied(ACKNOWLEDGER)
     _signer(signer, password_hash)
     report = report_sign_off(audit)
-    hold_people(acknowledgement_facts(audit, report), signer)
+    hold_people(acknowledgement_facts(audit, report, signer), signer)
     _hold_team(audit)
+    hold_links(examined_link_ids(audit))
     signer = held_signer(signer)
     _signer(signer, password_hash)
-    facts = acknowledgement_facts(audit, report)
+    facts = acknowledgement_facts(audit, report, signer)
     if shown_digest is not None and facts_digest(facts, signer) != shown_digest:
         raise ValidationError(SIGNED_CHANGED)
     sign_off = signoffs.sign(
@@ -1481,3 +1502,418 @@ def save_settings(*, actor, expected_revision, action_classes, other_classes):
         after={"action_classes": action, "other_classes": other},
     )
     return row
+
+
+# ------------------------------------------------------------------------------ what was examined
+
+DOCUMENTS_MODULE = "documents"
+DOCUMENTS_OFF = (
+    "The controlled documents module is not in use: an administrator switches it on before a "
+    "document can be listed as examined."
+)
+EXAMINED_GONE = "This record is no longer listed as examined."
+FILE_WITHDRAWER = "A supervisor withdraws an audit's file."
+NO_TICKET = "No ticket you can open has that number."
+EXAMINED_NOTE_LIMIT = 1000
+FILE_DESCRIPTION_LIMIT = 200
+# What may be examined by its number (add_examined): a ticket, a nonconformance or CAPA, a
+# controlled document. A record in another system is linked by link_examined_record.
+BY_NUMBER = ("ticket", "quality", "document")
+
+
+def examined_refusal(audit):
+    """Why what was examined cannot be added or removed now ("" while the audit is in progress):
+    the auditors record it during the audit, and the report signs it."""
+    if audit.status == AuditStatus.IN_PROGRESS:
+        return ""
+    if audit.status == AuditStatus.PLANNED:
+        return "What was examined is recorded once the audit has started."
+    return CLOSED if audit.is_closed else PLAN_FROZEN
+
+
+def live_examined(audit):
+    return ExaminedRecord.objects.filter(audit=audit, removed_at__isnull=True)
+
+
+def _lock_documents_module():
+    """Hold the controlled documents module's switch, shared, until the change commits: refused,
+    as a message on the audit's form, while it is off."""
+    try:
+        lock_enabled(DOCUMENTS_MODULE)
+    except ModuleOff:
+        raise ValidationError(DOCUMENTS_OFF) from None
+
+
+def ticket_number(raw):
+    """The ticket number typed (REQ-000123, req-123 or 123) in its stored form, or None."""
+    from core.ids import whole_number
+    from desk.models import NUMBER_PREFIX as TICKET_PREFIX
+
+    digits = (raw or "").strip().upper().replace(" ", "").removeprefix(TICKET_PREFIX)
+    number = whole_number(digits.lstrip("0"))
+    return f"{TICKET_PREFIX}{number:06d}" if number else None
+
+
+def _held_ticket(actor, raw):
+    """The ticket numbered `raw` that `actor` may open now, held FOR SHARE until the change
+    commits, so a move to another team or category waits for it; any other number, and a ticket
+    that left the actor's reach while the hold was awaited, gets the same answer (NO_TICKET)."""
+    from desk.models import ServiceRequest
+    from desk.selectors import staff_requests
+
+    number = ticket_number(raw)
+    scope = staff_requests(actor)
+    found = scope.filter(number=number).values_list("pk", flat=True).first() if number else None
+    if found is None:
+        raise ValidationError({"number": NO_TICKET})
+    with connection.cursor() as cursor:
+        cursor.execute(
+            f"SELECT id FROM {ServiceRequest._meta.db_table} WHERE id = %s FOR SHARE", [found]
+        )
+    ticket = scope.filter(pk=found).first()
+    if ticket is None:
+        raise ValidationError({"number": NO_TICKET})
+    return ticket
+
+
+def _held_document(raw):
+    """(document, version in effect today or None): the controlled document numbered `raw` (in any
+    letter case, as its number is unique), held FOR SHARE until the change commits, so which of
+    its versions is in effect cannot change under this reading. Needs the documents module on."""
+    from documents.models import Document
+    from documents.selectors import in_effect
+
+    number = " ".join((raw or "").split())
+    if not number:
+        raise ValidationError({"number": "Enter the document's number."})
+    _lock_documents_module()
+    found = Document.objects.filter(number__iexact=number).values_list("pk", flat=True).first()
+    if found is None:
+        raise ValidationError({"number": "No controlled document has that number."})
+    with connection.cursor() as cursor:
+        cursor.execute(f"SELECT id FROM {Document._meta.db_table} WHERE id = %s FOR SHARE", [found])
+    document = Document.objects.get(pk=found)
+    version = (
+        in_effect(_today()).filter(document=document).order_by("-effective_from", "-pk").first()
+    )
+    return document, version
+
+
+def _quality_record(raw):
+    """("nonconformance" | "capa", record) for the number typed; needs the nonconformance module."""
+    parsed = parse_number(raw)
+    if parsed is None:
+        raise ValidationError({"number": "Enter a number such as NC-000123 or CAPA-000123."})
+    _lock_nc_module()
+    kind, stored = parsed
+    model = Capa if kind == "capa" else Nonconformance
+    record = model.objects.filter(number=stored).first()
+    if record is None:
+        raise ValidationError(
+            {"number": f"No {'CAPA' if kind == 'capa' else 'nonconformance'} with that number."}
+        )
+    return kind, record
+
+
+def examined_code(row):
+    """How the change history and the report name a record examined: the ticket's, quality
+    record's or document's number, or the record's type in another system (its identifier is
+    shown from the link itself)."""
+    if row.kind == ExaminedKind.TICKET:
+        return row.request.number
+    if row.kind == ExaminedKind.NONCONFORMANCE:
+        return row.nonconformance.number
+    if row.kind == ExaminedKind.CAPA:
+        return row.capa.number
+    if row.kind == ExaminedKind.DOCUMENT:
+        return row.document.number
+    return row.link.get_record_type_display()
+
+
+def examined_payload(row):
+    """What the change history keeps of a record examined: its id, kind and target by id (a
+    record in another system by its link and record type), never the note, an identifier or a
+    label."""
+    payload = {"examined_id": row.pk, "kind": row.kind}
+    if row.kind == ExaminedKind.TICKET:
+        payload["request_id"] = row.request_id
+    elif row.kind == ExaminedKind.NONCONFORMANCE:
+        payload.update(nonconformance_id=row.nonconformance_id, number=row.nonconformance.number)
+    elif row.kind == ExaminedKind.CAPA:
+        payload.update(capa_id=row.capa_id, number=row.capa.number)
+    elif row.kind == ExaminedKind.DOCUMENT:
+        payload.update(
+            document_id=row.document_id, version_id=row.version_id, number=row.document.number
+        )
+    else:
+        payload.update(link=str(row.link_id), record_type=row.link.record_type)
+    return payload
+
+
+def _listed(column):
+    field = "number" if column != "link" else "identifier"
+    return {field: "This is listed as examined in this audit already."}
+
+
+def _examined_note(note):
+    return _text(note, "note", "The note", EXAMINED_NOTE_LIMIT, required=False)
+
+
+@acting_change
+def add_examined(*, actor, audit, expected_revision, kind, number, note=""):
+    """An auditor lists something examined in the audit, by its number, while it is in progress:
+    a ticket they may open now (`kind` "ticket"), a nonconformance or CAPA ("quality"; needs that
+    module), or a controlled document ("document"; needs that module), whose version in effect
+    today is recorded with it. `note` says what was looked at."""
+    audit, actor = _recording(actor, audit, expected_revision)
+    if kind not in BY_NUMBER:
+        raise ValidationError({"kind": "Choose what was examined."})
+    note = _examined_note(note)
+    version = None
+    if kind == "ticket":
+        target = {"request": _held_ticket(actor, number)}
+    elif kind == "quality":
+        record_kind, record = _quality_record(number)
+        target = {"capa" if record_kind == "capa" else "nonconformance": record}
+    else:
+        document, version = _held_document(number)
+        target = {"document": document}
+    actor = _recheck(actor, lambda current: _may_examine(current, audit), AUDITOR)
+    ((column, value),) = target.items()
+    if live_examined(audit).filter(**{column: value}).exists():
+        raise ValidationError(_listed(column))
+    row = ExaminedRecord(
+        audit=audit,
+        kind=next(k for k, name in EXAMINED_TARGETS.items() if name == column),
+        note=note,
+        added_by=actor,
+        version=version,
+        **target,
+    )
+    return _store_examined(actor, audit, row, column)
+
+
+def _store_examined(actor, audit, row, column):
+    try:
+        with transaction.atomic():
+            row.save()
+    except IntegrityError as error:
+        raise ValidationError(_listed(column)) from error
+    _save(audit)
+    _event(actor, "internal_audit.examined_added", audit, after=examined_payload(row))
+    return row
+
+
+def _may_examine(user, audit):
+    row = auditor_row(user, audit)
+    return row is not None and row.stated_at is not None and can_conduct(user)
+
+
+@acting_change
+def link_examined_record(
+    *,
+    actor,
+    audit,
+    expected_revision,
+    system,
+    record_type,
+    identifier,
+    identifier_scheme="",
+    display_label="",
+    url="",
+    note="",
+):
+    """An auditor lists a record in one of the laboratory's other systems as examined, while the
+    audit is in progress, reusing the link with the same system, record type, scheme and
+    identifier, as a ticket's and a quality record's links do. Person-level records (patient,
+    participant, donor) are refused, also by the database."""
+    audit, actor = _recording(actor, audit, expected_revision)
+    note = _examined_note(note)
+    link, _created = quality_reference(
+        actor,
+        system=system,
+        record_type=record_type,
+        identifier=identifier,
+        identifier_scheme=identifier_scheme,
+        display_label=display_label,
+        url=url,
+    )
+    actor = _recheck(actor, lambda current: _may_examine(current, audit), AUDITOR)
+    if live_examined(audit).filter(link=link).exists():
+        raise ValidationError(_listed("link"))
+    row = ExaminedRecord(
+        audit=audit, kind=ExaminedKind.RECORD, link=link, note=note, added_by=actor
+    )
+    return _store_examined(actor, audit, row, "link")
+
+
+@acting_change
+def remove_examined(*, actor, audit, expected_revision, examined, reason):
+    """An auditor removes a record from what was examined, with a reason, while the audit is in
+    progress; the row is kept with who removed it and why. A ticket only by someone who may open
+    it now; a nonconformance, CAPA or document while its module is on."""
+    from desk.selectors import staff_requests
+
+    audit, actor = _recording(actor, audit, expected_revision)
+    pk = getattr(examined, "pk", examined)
+    kind = ExaminedRecord.objects.filter(pk=pk, audit=audit).values_list("kind", flat=True).first()
+    if kind is None:
+        raise Http404("No such record examined.")
+    if kind in (ExaminedKind.NONCONFORMANCE, ExaminedKind.CAPA):
+        _lock_nc_module()
+    elif kind == ExaminedKind.DOCUMENT:
+        _lock_documents_module()
+    row = (
+        ExaminedRecord.objects.select_for_update(of=("self",))
+        .filter(pk=pk, audit=audit)
+        .select_related("request", "nonconformance", "capa", "document", "link")
+        .first()
+    )
+    if kind == ExaminedKind.TICKET and not staff_requests(actor).filter(pk=row.request_id).exists():
+        raise Http404("No such record examined.")
+    if row.removed_at is not None:
+        raise ValidationError(EXAMINED_GONE)
+    reason = _reason(reason)
+    row.removed_at, row.removed_by, row.removal_reason = timezone.now(), actor, reason
+    row.save(update_fields=["removed_at", "removed_by", "removal_reason"])
+    _save(audit)
+    _event(
+        actor, "internal_audit.examined_removed", audit, before=examined_payload(row), reason=reason
+    )
+    return row
+
+
+def file_payload(audit_file):
+    """What the change history keeps of a file: its id, size, type and checksum, never its name,
+    its description or its content."""
+    return {
+        "file_id": audit_file.pk,
+        "size": audit_file.size,
+        "content_type": audit_file.content_type,
+        "sha256": audit_file.sha256,
+    }
+
+
+@acting_change
+def add_files(*, actor, audit, expected_revision, description, files):
+    """An auditor adds one or more files to what was examined, with one description, in one
+    change, while the audit is in progress. `files` are attachments.inspection.Inspected; their
+    bytes are inspected again here under the limits in force, and the result is what is stored."""
+    audit, actor = _recording(actor, audit, expected_revision)
+    description = _text(description, "description", "A description", FILE_DESCRIPTION_LIMIT)
+    files = check_batch(files)
+    if not files:
+        raise ValidationError({"files": "Choose at least one file."})
+    stored = []
+    for item in files:
+        audit_file = AuditFile.objects.create(
+            audit=audit,
+            description=description,
+            original_name=item.name,
+            extension=item.extension,
+            content_type=item.content_type,
+            size=item.size,
+            sha256=item.sha256,
+            added_by=actor,
+        )
+        AuditFileBlob.objects.create(file=audit_file, data=item.data)
+        _event(actor, "internal_audit.file_added", audit, after=file_payload(audit_file))
+        stored.append(audit_file)
+    _save(audit)
+    return stored
+
+
+@acting_change
+def withdraw_file(*, actor, audit, expected_revision, audit_file, reason):
+    """A supervisor withdraws one of an audit's files, with a reason, whatever the audit's state
+    (a file that should not have been added, such as one that names a patient). It stays listed,
+    labelled, with the reason; only a supervisor can still download it."""
+    audit, actor = _lock(actor, audit, expected_revision)
+    if not is_supervisor(actor):
+        raise PermissionDenied(FILE_WITHDRAWER)
+    locked = (
+        AuditFile.objects.select_for_update()
+        .filter(pk=getattr(audit_file, "pk", audit_file), audit=audit)
+        .first()
+    )
+    if locked is None:
+        raise Http404("No such file.")
+    if locked.withdrawn_at is not None:
+        raise ValidationError("This file was already withdrawn.")
+    locked.withdrawn_at, locked.withdrawn_by = timezone.now(), actor
+    locked.withdrawal_reason = _reason(reason)
+    locked.save(update_fields=["withdrawn_at", "withdrawn_by", "withdrawal_reason"])
+    _save(audit)
+    _event(
+        actor,
+        "internal_audit.file_withdrawn",
+        audit,
+        before={**file_payload(locked), "withdrawn": False},
+        after={**file_payload(locked), "withdrawn": True},
+        reason=locked.withdrawal_reason,
+    )
+    return locked
+
+
+def examined_facts(audit, reader):
+    """What a report signs of what was examined: each record listed now, oldest first (a ticket
+    only where `reader` may open it now; none without a reader), and every file of the audit,
+    withdrawn ones marked. Numbers, never a title or subject that can change; a record in another
+    system with its system, type, scheme, identifier and label (held by the signing)."""
+    from desk.selectors import staff_requests
+
+    rows = list(
+        live_examined(audit)
+        .select_related(
+            "request", "nonconformance", "capa", "document", "version", "link", "link__system"
+        )
+        .select_related("added_by")
+        .order_by("added_at", "pk")
+    )
+    tickets = [row.request_id for row in rows if row.kind == ExaminedKind.TICKET]
+    readable = (
+        set(staff_requests(reader).filter(pk__in=tickets).values_list("pk", flat=True))
+        if tickets and reader is not None
+        else set()
+    )
+    labels = dict(ExaminedKind.choices)
+    examined = []
+    for row in rows:
+        if row.kind == ExaminedKind.TICKET and row.request_id not in readable:
+            continue
+        item = {
+            "kind": labels[row.kind],
+            "number": "" if row.kind == ExaminedKind.RECORD else examined_code(row),
+            "version": row.version.label if row.version_id else "",
+            "record": None,
+            "note": row.note,
+            "by": person(row.added_by),
+            "at": moment(row.added_at),
+        }
+        if row.kind == ExaminedKind.RECORD:
+            item["record"] = {
+                "system": row.link.system.name,
+                "record_type": row.link.get_record_type_display(),
+                "scheme": row.link.identifier_scheme,
+                "identifier": row.link.identifier,
+                "label": row.link.display_label,
+            }
+        examined.append(item)
+    files = [
+        {
+            "id": row.pk,
+            "description": row.description,
+            "name": row.original_name,
+            "size": row.size,
+            "sha256": row.sha256,
+            "withdrawn": row.withdrawn_at is not None,
+        }
+        for row in AuditFile.objects.filter(audit=audit).order_by("added_at", "pk")
+    ]
+    return {"examined": examined, "files": files}
+
+
+def examined_link_ids(audit):
+    """The records in other systems listed as examined now (links.ExternalRecordLink ids), which a
+    signing holds with their systems (nonconformance.signing.hold_links)."""
+    return list(live_examined(audit).filter(link__isnull=False).values_list("link_id", flat=True))

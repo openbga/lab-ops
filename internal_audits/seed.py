@@ -3,15 +3,18 @@ laboratory's finding classes, and four audits in different states, worked throug
 services at moments in the past (nonconformance.seed.happened_at). The supervisor is the lead
 auditor of each, as supervisors may be; no account is given Can conduct internal audits.
 
-- Closed, about four months ago: specimen reception, with a checklist, a minor nonconformity
+- Closed, about four months ago: specimen reception, with a checklist, an accession in the
+  example LIS and the specimen rejection log listed as examined, a minor nonconformity
   answered by the seeded labelling nonconformance (linked, not opened, so the quality records
   keep the counts nonconformance.seed describes) and an observation, the report signed and
   acknowledged by the client services member who manages the area, and both findings closed.
 - Reported three weeks ago: complaint handling, audited by the supervisor although they lead the
-  client services team (their statement says why), with a minor nonconformity answered by the
+  client services team (their statement says why), with a complaint ticket listed as examined, a
+  minor nonconformity answered by the
   seeded courier CAPA, its response due in the future, and an opportunity for improvement; the
   report waits for the account manager to acknowledge it.
-- In progress since two days ago: equipment records in the technical area, the checklist half
+- In progress since two days ago: equipment records in the technical area, the glucose procedure
+  listed as examined with a refrigerator's temperature record as a file, the checklist half
   answered and one finding recorded.
 - Planned for next month: document control, with its checklist written.
 
@@ -23,9 +26,14 @@ from django.db import transaction
 from django.utils import timezone
 
 from accounts.models import User
+from attachments.inspection import inspect_bytes
 from core import modules
 from core.models import LabModule
+from desk.models import ServiceRequest
 from desk.story import AGENT, LEAD, MANAGER, TECH
+from documents.models import Document
+from documents.sample import text_pdf
+from links.models import ExternalSystem
 from nonconformance.models import Capa, CapaStatus, Nonconformance
 from nonconformance.seed import happened_at
 from teams.models import Team
@@ -241,6 +249,23 @@ def _closed_audit(users, now, team, manager):
     )
     _step(clock, services.state_independence, days=3, actor=lead, audit=audit)
     _step(clock, services.start, minutes=5, actor=lead, audit=audit)
+    _examine_record(
+        clock,
+        lead,
+        audit,
+        "accession",
+        "ACC-TEST-000301",
+        "Sampled accession, label checked",
+        "Label compared with the requisition's collection time.",
+    )
+    _examine(
+        clock,
+        lead,
+        audit,
+        "document",
+        _document_number("FRM-SR-004"),
+        "The rejections of the sampled day, compared with the tickets that told the clients.",
+    )
     _answer(clock, lead, audit, questions[0], Answer.CONFORMING, "Ten requisitions checked.")
     _answer(
         clock,
@@ -319,6 +344,62 @@ def _closed_audit(users, now, team, manager):
     )
 
 
+def _examine(clock, lead, audit, kind, number, note):
+    """List a seeded record as examined by its number, when it is there and its module is on (a
+    laboratory that switched one off keeps its choice)."""
+    module = {"quality": "nonconformance", "document": "documents"}.get(kind)
+    if not number or (module and not modules.is_enabled(module)):
+        return None
+    return _step(
+        clock,
+        services.add_examined,
+        minutes=10,
+        actor=lead,
+        audit=audit,
+        kind=kind,
+        number=number,
+        note=note,
+    )
+
+
+def _examine_record(clock, lead, audit, record_type, identifier, label, note):
+    """List a record of the example LIS as examined, when the seed's systems are there."""
+    system = ExternalSystem.objects.filter(key="lis", is_active=True).first()
+    if system is None:
+        return None
+    return _step(
+        clock,
+        services.link_examined_record,
+        minutes=10,
+        actor=lead,
+        audit=audit,
+        system=system,
+        record_type=record_type,
+        identifier=identifier,
+        display_label=label,
+        note=note,
+    )
+
+
+def _document_number(number):
+    return Document.objects.filter(number=number).values_list("number", flat=True).first()
+
+
+def _equipment_log():
+    """A one-page synthetic temperature log of one refrigerator for a sampled month."""
+    return text_pdf(
+        [
+            "Refrigerator R2 - daily temperature record (synthetic example)",
+            "Acceptable range: 2.0 to 8.0 C. One reading each working day.",
+            "",
+            "Day 1   4.2 C   Day 2   4.5 C   Day 3   4.1 C",
+            "Day 6   4.4 C   Day 7   (no entry)   Day 8   4.3 C",
+            "Day 9   4.6 C   Day 10  4.2 C   Day 13  (no entry)",
+            "Day 14  4.0 C   Day 15  4.4 C   Day 16  4.5 C",
+        ]
+    )
+
+
 def _linked(finding):
     return services.live_links(finding).exists() or not finding.needs_action
 
@@ -360,6 +441,20 @@ def _reported_audit(users, now, team, manager):
         "complaints I reviewed myself.",
     )
     _step(clock, services.start, minutes=5, actor=lead, audit=audit)
+    complaint = (
+        ServiceRequest.objects.filter(is_complaint=True, category__is_restricted=False)
+        .order_by("pk")
+        .values_list("number", flat=True)
+        .first()
+    )
+    _examine(
+        clock,
+        lead,
+        audit,
+        "ticket",
+        complaint,
+        "One of the eight complaints sampled: the decision, its review and the reply.",
+    )
     _answer(clock, lead, audit, questions[0], Answer.CONFORMING, "Eight complaints sampled.")
     _answer(
         clock,
@@ -446,6 +541,23 @@ def _audit_in_progress(users, now, team, manager):
     )
     _step(clock, services.state_independence, days=6, actor=lead, audit=audit)
     _step(clock, services.start, minutes=5, actor=lead, audit=audit)
+    _examine(
+        clock,
+        lead,
+        audit,
+        "document",
+        _document_number("SOP-CHEM-012"),
+        "The calibration checks the procedure asks for, compared with the analyser's record.",
+    )
+    _step(
+        clock,
+        services.add_files,
+        minutes=15,
+        actor=lead,
+        audit=audit,
+        description="Temperature record of refrigerator R2 for the sampled month",
+        files=[inspect_bytes("refrigerator-r2-temperature-record.pdf", _equipment_log())],
+    )
     _answer(clock, lead, audit, questions[0], Answer.CONFORMING, "Records for all four analysers.")
     _answer(
         clock,

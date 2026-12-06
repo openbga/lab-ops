@@ -7,6 +7,8 @@ while that module is on for the reader, and its history. Context: link, attachme
 target_url), quality (nonconformance.ExternalLink rows, current and removed, with their record),
 capa_evidence (nonconformance.CapaEvidenceLink rows, current and removed, with their action and
 CAPA: the CAPA actions that carry it as evidence, while the module is on for the reader),
+audits_examined (internal_audits.ExaminedRecord rows, current and removed, with their audit: the
+internal audits that list it as examined, while that module is on for the reader),
 history (AuditEvent of the link and its attachments, oldest first). A person-level link opens only with view_patient_information (404 otherwise); its title
 is the record type, and its key is shown only through Reveal on a request.
 {% endcomment %}
@@ -79,6 +81,23 @@ is the record type, and its key is shown only through Reveal on a request.
         <td class="vr-wrap"><span class="vr-break-anywhere">{{ row.action.description|linebreaksbr }}</span></td>
         <td class="vr-nowrap"><time datetime="{{ row.added_at|date:'c' }}">{{ row.added_at|date:"Y-m-d H:i" }}</time></td>
         <td class="vr-wrap">{% if row.removed_at %}{% status label="Removed" tone="neutral" plain=True %} <span class="vr-muted small vr-break-anywhere">{{ row.removal_reason }}</span>{% else %}{% status label="Current" tone="success" plain=True %}{% endif %}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table></div>
+{% endpanel %}
+{% endif %}
+{% if audits_examined %}
+{% panel title="Internal audits" count=audits_examined|length table=True class="mb-3" %}
+  <div class="vr-table-wrap"><table class="table vr-table">
+    <thead><tr><th scope="col">Audit</th><th scope="col">Note</th><th scope="col">Added</th><th scope="col">Status</th></tr></thead>
+    <tbody>
+      {% for row in audits_examined %}
+      <tr>
+        <th scope="row" class="vr-wrap"><a class="vr-row-link vr-id" href="{% url 'internal_audits:detail' row.audit_id %}">{{ row.audit.number }}</a><br><span class="small vr-break-anywhere">{{ row.audit.title }}</span></th>
+        <td class="vr-wrap">{% if row.note %}<span class="vr-break-anywhere">{{ row.note|linebreaksbr }}</span>{% else %}<span class="vr-muted">No note</span>{% endif %}</td>
+        <td class="vr-nowrap"><time datetime="{{ row.added_at|date:'c' }}">{{ row.added_at|date:"Y-m-d H:i" }}</time></td>
+        <td class="vr-wrap">{% if row.removed_at %}{% status label="Removed" tone="neutral" plain=True %} <span class="vr-muted small vr-break-anywhere">{{ row.removal_reason }}</span>{% else %}{% status label="Examined" tone="success" plain=True %}{% endif %}</td>
       </tr>
       {% endfor %}
     </tbody>

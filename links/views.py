@@ -528,12 +528,21 @@ def link_detail(request, pk):
         if quality_records.module_on_for(request.user, request):
             quality = list(quality_records.carrying(link))
             capa_evidence = list(capa_selectors.carrying(link))
+    # The internal audits that list it as examined, while that module is on for the reader (every
+    # staff role reads every audit; a person-level link is never examined).
+    audits_examined = []
+    if not link.is_person:
+        from internal_audits import selectors as audit_records
+
+        if audit_records.module_on_for(request.user, request):
+            audits_examined = list(audit_records.examining(link))
     response = render(
         request,
         "links/link_detail.html",
         {
             "quality": quality,
             "capa_evidence": capa_evidence,
+            "audits_examined": audits_examined,
             # Never the label or key of a person-level link in the title.
             "page_title": (
                 f"{link.get_record_type_display()} link" if link.is_person else link.display_label

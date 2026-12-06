@@ -23,12 +23,20 @@ from django.http import Http404
 from django.shortcuts import redirect, render
 from django.urls import reverse
 from django.utils.cache import add_never_cache_headers
+from django.views.decorators.cache import never_cache
+from django.views.decorators.http import require_GET
 
-from core import modules, signoffs
+from attachments.downloads import file_response
+from core import access, modules, signoffs
+from core.concurrency import one_reading, reading_account
+from core.ids import whole_number
 from core.lists import list_response
 from core.models import AuditEvent, SignOff
 from desk.forms import person_name
+from desk.models import ServiceRequest
 from desk.permissions import is_supervisor
+from links.models import RecordType
+from nonconformance.forms import NO_PATIENT_FILES
 from nonconformance.models import CapaStatus, Status
 from nonconformance.views import (
     Closing,
@@ -51,10 +59,13 @@ from .forms import (
     SHOW_OVERDUE,
     AnswerForm,
     AuditCreateForm,
+    AuditFilesForm,
     AuditFilter,
     ClassesForm,
     CloseFindingForm,
     ConfirmForm,
+    ExaminedForm,
+    ExaminedRecordForm,
     FindingFilter,
     FindingForm,
     LinkForm,
@@ -67,14 +78,18 @@ from .forms import (
     ReasonForm,
     SignForm,
     StatementForm,
+    WithdrawAuditFileForm,
 )
 from .models import (
     NOTED_ANSWERS,
     PLAN_STATUSES,
     Answer,
     AuditAuditor,
+    AuditFile,
+    AuditFileDownload,
     AuditStatus,
     ChecklistQuestion,
+    ExaminedKind,
     Finding,
     FindingLink,
     finding_code,
@@ -316,19 +331,46 @@ ACTION_TITLES = {
     "internal_audit.finding_unlinked": "Record removed from a finding",
     "internal_audit.finding_closed": "Finding closed",
     "internal_audit.closed": "Audit closed",
+    "internal_audit.examined_added": "Added to what was examined",
+    "internal_audit.examined_removed": "Removed from what was examined",
+    "internal_audit.file_added": "File added",
+    "internal_audit.file_withdrawn": "File withdrawn",
 }
+EXAMINED_EVENTS = ("internal_audit.examined_added", "internal_audit.examined_removed")
+FILE_EVENTS = ("internal_audit.file_added", "internal_audit.file_withdrawn")
+KIND_LABELS = dict(ExaminedKind.choices)
+RECORD_TYPE_LABELS = dict(RecordType.choices)
 STATUS_LABELS = dict(AuditStatus.choices)
 ANSWER_LABELS = dict(Answer.choices)
 
 
-def _history(audit, findings):
+def _history(audit, findings, user):
     """The audit's events, oldest first, as history items: coded values (statuses, answers,
-    finding codes, question numbers, record numbers and people) only, never the stored text."""
+    finding codes, question numbers, record numbers and people) only, never the stored text. An
+    event about a ticket examined is left out for a reader who may not open that ticket now; a
+    file is named as the Files panel names it (a file never changes after it is added)."""
     events = list(
         AuditEvent.objects.filter(object_type="internal_audits.audit", object_id=str(audit.pk))
         .select_related("actor")
         .order_by("occurred_at", "pk")
     )
+    tickets = {
+        (event.after or event.before or {}).get("request_id")
+        for event in events
+        if event.action in EXAMINED_EVENTS
+    }
+    readable = selectors.readable_tickets(user, [pk for pk in tickets if type(pk) is int])
+    events = [
+        event
+        for event in events
+        if event.action not in EXAMINED_EVENTS
+        or (event.after or event.before or {}).get("kind") != ExaminedKind.TICKET
+        or (event.after or event.before or {}).get("request_id") in readable
+    ]
+    ticket_numbers = dict(
+        ServiceRequest.objects.filter(pk__in=readable).values_list("pk", "number")
+    )
+    file_names = dict(AuditFile.objects.filter(audit=audit).values_list("pk", "original_name"))
     numbers = {finding.pk: finding_code(audit.number, finding.number) for finding in findings}
     question_numbers = dict(
         ChecklistQuestion.objects.filter(audit=audit).values_list("pk", "number")
@@ -379,6 +421,19 @@ def _history(audit, findings):
             answer = ANSWER_LABELS.get(after.get("answer"), "")
             if number:
                 detail = f"Question {number}: {answer}" if answer else f"Question {number}"
+        elif event.action in EXAMINED_EVENTS:
+            kind = values.get("kind")
+            label = KIND_LABELS.get(kind, "")
+            code = (
+                ticket_numbers.get(values.get("request_id"))
+                if kind == ExaminedKind.TICKET
+                else values.get("number")
+            )
+            if kind == ExaminedKind.RECORD:
+                code = RECORD_TYPE_LABELS.get(values.get("record_type"), "")
+            detail = f"{label} {code}" if isinstance(code, str) and code else label
+        elif event.action in FILE_EVENTS:
+            detail = file_names.get(values.get("file_id"), "")
         elif event.action.startswith("internal_audit.finding_"):
             detail = numbers.get(values.get("finding_id"), "")
             record = values.get("number")
@@ -472,6 +527,11 @@ def audit_detail(request, pk):
             link.is_capa = link.capa_id is not None
             link.closed = record.status in (Status.CLOSED, CapaStatus.CLOSED)
     live_findings = [finding for finding in findings if finding.withdrawn_at is None]
+    examined = list(selectors.examined_rows(user, audit))
+    for row in examined:
+        row.code = services.examined_code(row)
+    files = list(selectors.audit_files(audit))
+    docs_on = modules.enabled_for(request, services.DOCUMENTS_MODULE)
     unstated = sum(1 for row in live if row.stated_at is None)
     unanswered = sum(1 for question in questions if not question.answer)
     sign_refusal = services.report_refusal(audit, unstated=unstated, unanswered=unanswered)
@@ -497,6 +557,8 @@ def audit_detail(request, pk):
         ("details-heading", "Details"),
         ("auditors-heading", "Auditors"),
         ("checklist-heading", "Checklist"),
+        ("examined-heading", "Examined"),
+        ("files-heading", "Files"),
         ("findings-heading", "Findings"),
         ("report-heading", "Report"),
         ("history-heading", "History"),
@@ -539,7 +601,17 @@ def audit_detail(request, pk):
             "next_step": next_step,
             "noted_answers": sorted(NOTED_ANSWERS),
             "today": today,
-            "history": _history(audit, findings),
+            "history": _history(audit, findings, user),
+            "examined": examined,
+            "live_examined": [row for row in examined if row.removed_at is None],
+            "files": files,
+            "docs_on": docs_on,
+            "examined_empty": (
+                "Nothing was listed as examined before the report was signed."
+                if audit.is_reported
+                else "The auditors list the tickets, quality records, documents and records in "
+                "other systems they examine while the audit is in progress, each with a note."
+            ),
             "toc": toc,
         },
     )
@@ -1415,7 +1487,7 @@ def finding_close(request, pk, finding_pk):
 
 def _report_reading(user, pk):
     audit = _audit_or_404(user, pk)
-    facts = services.report_facts(audit)
+    facts = services.report_facts(audit, user)
     allowed = services.is_lead(user, audit) and services.can_conduct(user)
     return Closing(
         record=audit,
@@ -1467,7 +1539,7 @@ def audit_report(request, pk):
 def _acknowledgement_reading(user, pk):
     audit = _audit_or_404(user, pk)
     report = services.report_sign_off(audit)
-    facts = services.acknowledgement_facts(audit, report) if report is not None else {}
+    facts = services.acknowledgement_facts(audit, report, user) if report is not None else {}
     return Closing(
         record=audit,
         facts=facts,
@@ -1570,3 +1642,316 @@ def classes_page(request):
     )
     add_never_cache_headers(response)
     return response
+
+
+# ------------------------------------------------------------------------------ what was examined
+
+EXAMINED_TITLE = "What was examined"
+NO_PATIENT_FILES_NOTE = NO_PATIENT_FILES
+KEPT_AS_ADDED = (
+    "A file is kept as added: it cannot be changed or deleted. A supervisor can withdraw it with "
+    "a reason."
+)
+NO_PERSON_RECORD = (
+    "Records of a patient, research participant or donor cannot be listed: refer to the order, "
+    "sample or report instead."
+)
+DOWNLOADS_REFUSAL = "Who downloaded an audit's files is for supervisors."
+
+
+def _examined_kinds(request):
+    """The kinds offered by number: a ticket always, a nonconformance or CAPA and a controlled
+    document while their modules are on, in the request's one reading of the switches."""
+    kinds = ["ticket"]
+    if modules.enabled_for(request, NC_MODULE):
+        kinds.append("quality")
+    if modules.enabled_for(request, services.DOCUMENTS_MODULE):
+        kinds.append("document")
+    return kinds
+
+
+def _examining_unavailable(audit, user):
+    """Why the reader cannot add to or remove from what was examined now ("" when they can, for a
+    reader the view allows): the audit's state first, then their own statement."""
+    return services.examined_refusal(audit) or _recording_unavailable(audit, user)
+
+
+@login_required
+@_drawn_in_reading
+def examined_add(request, pk):
+    user = request.user
+    audit = _audit_or_404(user, pk)
+    kinds = _examined_kinds(request)
+    form = ExaminedForm(request.POST or None, kinds=kinds, initial=_revision(audit))
+
+    def apply(data):
+        services.add_examined(
+            actor=user,
+            audit=audit,
+            expected_revision=data["expected_revision"],
+            kind=data["kind"],
+            number=data["number"],
+            note=data["note"],
+        )
+
+    return _form(
+        request,
+        audit,
+        form,
+        title="Add what was examined",
+        submit_label="Add",
+        apply=apply,
+        success="Added to what was examined.",
+        notes=[
+            "Only a ticket you can open can be listed. Each reader sees the tickets they can open."
+        ],
+        anchor="examined-heading",
+        unavailable=_examining_unavailable(audit, user),
+        allowed=_may_record(user, audit),
+        refusal=services.AUDITOR,
+        keep=_key(audit.pk, "examined"),
+    )
+
+
+@login_required
+@_drawn_in_reading
+def examined_record(request, pk):
+    from nonconformance.views import _no_systems
+
+    user = request.user
+    audit = _audit_or_404(user, pk)
+    form = ExaminedRecordForm(request.POST or None, initial=_revision(audit))
+
+    def apply(data):
+        services.link_examined_record(
+            actor=user, audit=audit, expected_revision=data.pop("expected_revision"), **data
+        )
+
+    return _form(
+        request,
+        audit,
+        form,
+        title="Add a record in another system",
+        submit_label="Add record",
+        apply=apply,
+        success="Record added to what was examined.",
+        notes=[NO_PERSON_RECORD],
+        anchor="examined-heading",
+        unavailable=_examining_unavailable(audit, user) or _no_systems(),
+        allowed=_may_record(user, audit),
+        refusal=services.AUDITOR,
+        keep=_key(audit.pk, "examined-record"),
+    )
+
+
+def _audit_and_examined(user, pk, item_pk):
+    """The audit and one of its records examined, a removed one included (a form opened before
+    its removal is drawn again, when posted, with that message and the typing kept). A ticket only
+    where the reader may open it now: 404 otherwise, as if it were not there."""
+    audit = _audit_or_404(user, pk)
+    row = selectors.examined_rows(user, audit).filter(pk=item_pk).first()
+    if row is None:
+        raise Http404("No such record examined.")
+    row.code = services.examined_code(row)
+    return audit, row
+
+
+def _module_unavailable(request, row):
+    """Why a record examined cannot be removed while its module is off ("" otherwise)."""
+    if row.kind in (ExaminedKind.NONCONFORMANCE, ExaminedKind.CAPA):
+        if not modules.enabled_for(request, NC_MODULE):
+            return services.NC_OFF
+    if row.kind == ExaminedKind.DOCUMENT and not modules.enabled_for(
+        request, services.DOCUMENTS_MODULE
+    ):
+        return services.DOCUMENTS_OFF
+    return ""
+
+
+@login_required
+@_drawn_in_reading
+def examined_remove(request, pk, item_pk):
+    user = request.user
+    audit, row = _audit_and_examined(user, pk, item_pk)
+    form = ReasonForm(request.POST or None, initial=_revision(audit))
+    unavailable = (
+        services.EXAMINED_GONE
+        if row.removed_at
+        else _examining_unavailable(audit, user) or _module_unavailable(request, row)
+    )
+
+    def apply(data):
+        if row.removed_at:  # removed since the form was drawn: say so, keep the reason
+            raise ValidationError(services.EXAMINED_GONE)
+        services.remove_examined(
+            actor=user,
+            audit=audit,
+            expected_revision=data["expected_revision"],
+            examined=row,
+            reason=data["reason"],
+        )
+
+    _name_removed(request, form, row.removed_at, services.EXAMINED_GONE)
+    return _form(
+        request,
+        audit,
+        form,
+        title=f"Remove {row.code} from what was examined",
+        submit_label="Remove",
+        destructive=True,
+        apply=apply,
+        success="Removed from what was examined.",
+        notes=["It stays in the audit's history, with your reason."],
+        extra={"examined": row},
+        anchor="examined-heading",
+        unavailable=unavailable,
+        allowed=_may_record(user, audit),
+        refusal=services.AUDITOR,
+        gone=services.EXAMINED_GONE,
+        keep=_key(audit.pk, "examined", row.pk, "remove"),
+    )
+
+
+@login_required
+@_drawn_in_reading
+def files_add(request, pk):
+    user = request.user
+    audit = _audit_or_404(user, pk)
+    form = AuditFilesForm(request.POST or None, request.FILES or None, initial=_revision(audit))
+
+    def apply(data):
+        services.add_files(
+            actor=user,
+            audit=audit,
+            expected_revision=data["expected_revision"],
+            description=data["description"],
+            files=data["files"],
+        )
+
+    return _form(
+        request,
+        audit,
+        form,
+        title="Add files",
+        submit_label="Add files",
+        apply=apply,
+        success="Files added to what was examined.",
+        notes=[NO_PATIENT_FILES_NOTE, KEPT_AS_ADDED],
+        extra={"multipart": True},
+        anchor="files-heading",
+        unavailable=_examining_unavailable(audit, user),
+        allowed=_may_record(user, audit),
+        refusal=services.AUDITOR,
+        keep=_key(audit.pk, "files"),
+    )
+
+
+def _audit_and_file(user, pk, file_pk):
+    audit = _audit_or_404(user, pk)
+    audit_file = (
+        AuditFile.objects.select_related("added_by", "withdrawn_by")
+        .filter(pk=file_pk, audit=audit)
+        .first()
+    )
+    if audit_file is None:
+        raise Http404("No such file.")
+    return audit, audit_file
+
+
+@login_required
+@_drawn_in_reading
+def file_withdraw(request, pk, file_pk):
+    user = request.user
+    audit, audit_file = _audit_and_file(user, pk, file_pk)
+    form = WithdrawAuditFileForm(request.POST or None, initial=_revision(audit))
+
+    def apply(data):
+        services.withdraw_file(
+            actor=user,
+            audit=audit,
+            expected_revision=data["expected_revision"],
+            audit_file=audit_file,
+            reason=data["reason"],
+        )
+
+    return _form(
+        request,
+        audit,
+        form,
+        title="Withdraw file",
+        submit_label="Withdraw file",
+        destructive=True,
+        apply=apply,
+        success="File withdrawn.",
+        extra={"audit_file": audit_file},
+        anchor="files-heading",
+        unavailable=("This file was already withdrawn." if audit_file.withdrawn_at else ""),
+        allowed=is_supervisor(user),
+        refusal=services.FILE_WITHDRAWER,
+        keep=_key(audit.pk, "file", audit_file.pk, "withdraw"),
+    )
+
+
+@never_cache
+@login_required
+@require_GET
+def file_download(request, pk, file_pk):
+    """Download one of an audit's files (attachments.downloads). The account, its role and the
+    file, withdrawn or not, are read in one reading, so the decision and the bytes sent agree.
+    Each download is recorded (AuditFileDownload), never with the file's name or content."""
+    try:
+        with one_reading():
+            account = reading_account(request)
+            audit_file = selectors.readable_file(account, pk, file_pk)
+            data = selectors.file_bytes(audit_file)
+    except AuditFile.DoesNotExist as error:
+        raise Http404("No such file.") from error
+    # Recorded with the answer (core.access.keep): not written when the answer fails, and the file
+    # is not sent when the record cannot be written.
+    access.keep(
+        request,
+        AuditFileDownload(
+            account_id=account.pk,
+            audit_id=audit_file.audit_id,
+            file_id=audit_file.pk,
+            request_ref=getattr(request, "request_id", "") or "",
+        ),
+    )
+    return file_response(
+        data,
+        content_type=audit_file.content_type,
+        size=audit_file.size,
+        filename=audit_file.download_name,
+    )
+
+
+@never_cache
+@login_required
+@require_GET
+def file_downloads(request, pk):
+    """Who downloaded the audit's files (supervisors): each download, newest first, a fixed 25 per
+    page. The role, the audit and the downloads come from one reading."""
+    with one_reading():
+        account = reading_account(request)
+        audit = _audit_or_404(account, pk)
+        if not is_supervisor(account):
+            raise PermissionDenied(DOWNLOADS_REFUSAL)
+        # Every page of one reading is drawn as of the first: the pager's links carry `upto`, never
+        # beyond the newest download now (0: as of before the first).
+        newest = selectors.newest_download(audit)
+        upto = whole_number(request.GET.get("upto"))
+        upto = newest if upto is None else min(upto, newest)
+        query = request.GET.copy()
+        query["upto"] = str(upto)
+        request.GET = query
+        return render(
+            request,
+            "internal_audits/file_downloads.html",
+            {
+                "page_title": f"Who downloaded the files of {audit.number}",
+                "audit": audit,
+                "page_obj": selectors.downloads_page(audit, request.GET.get("page"), upto),
+                "record_url": _audit_url(audit, "files-heading"),
+                "crumbs": _crumbs(audit, "Who downloaded its files"),
+            },
+        )
