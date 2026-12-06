@@ -100,7 +100,7 @@ tables, each its own card (docs/ui-standards.md section 5, rule 8); no primary a
   {% fill footer %}{% if counts.finding_totals.findings %}<p class="vr-muted small mb-0">{% if counts.areas %}The areas of the programme items each audit was planned from. A finding counts once in each of its audit's areas, so the areas can add up to more than the findings.{% endif %}{% if counts.unplanned.findings %} {{ counts.unplanned.findings }} finding{{ counts.unplanned.findings|pluralize }} of audits planned from no programme item ({{ counts.unplanned.closed }} closed, {{ counts.unplanned.open }} open) {{ counts.unplanned.findings|pluralize:"is,are" }} not counted here.{% endif %}</p>{% endif %}{% endfill %}
 {% endpanel %}
 {% panel title="Responses past their date" heading_id="past-heading" count=counts.past_totals.total table=True class="mb-3" %}
-  {% fill actions %}{% if counts.past_totals.total %}<a class="btn btn-sm btn-outline-secondary" href="{{ overdue_url }}">Open the findings</a>{% endif %}{% endfill %}
+  {% fill actions %}{% if counts.past_totals.total %}<a class="btn btn-sm btn-outline-secondary" href="{{ overdue_url }}">Overdue findings</a>{% endif %}{% endfill %}
   {% list_results items=counts.past_totals.total empty_title="No responses past their date" empty_body="Open findings of any audit whose response date has passed are counted here." %}
   <div class="vr-table-wrap"><table class="table vr-table" aria-labelledby="past-heading">
     <thead><tr><th scope="col">Class</th>{% for key, label in bands %}<th scope="col" class="text-end">{{ label }}</th>{% endfor %}<th scope="col" class="text-end">Total</th></tr></thead>

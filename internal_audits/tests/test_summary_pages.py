@@ -172,7 +172,7 @@ def test_an_empty_laboratory_shows_the_empty_states(client, modules_on, sup):
         "No responses past their date",
     ):
         assert words in page
-    assert "Open the findings" not in page
+    assert "Overdue findings" not in page
 
 
 def test_a_programme_with_no_item_falling_due_shows_its_empty_state(client, programme, aud, sup):
@@ -238,13 +238,13 @@ def test_findings_by_class_and_area(client, quarterly, make_audit, sup):
 
 def test_responses_past_their_date_and_the_link(client, modules_on, make_audit, sup):
     client.force_login(sup)
-    assert "Open the findings" not in main(client.get(URL))
+    assert "Overdue findings" not in main(client.get(URL))
     late(make_audit, sup, 31, finding_class="Minor nonconformity")
     page = main(client.get(URL))
     html = card(page, "past-heading")
     assert numbers(html) == [0, 1, 0, 1, 0, 1, 0, 1]
     expected = reverse("internal_audits:finding-list") + "?show=overdue"
-    assert f'href="{expected}"' in html and "Open the findings" in html
+    assert f'href="{expected}"' in html and "Overdue findings" in html
 
 
 # ------------------------------------------------------------------------------ navigation

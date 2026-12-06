@@ -125,7 +125,7 @@ def test_staff_open_the_audit_summary_from_the_audit_list(page: Page, demo: Lab)
     # Nothing is past its response date in the demonstration: the empty state, no button.
     past = card(page, "Responses past their date")
     expect(past.get_by_text("No responses past their date")).to_be_visible()
-    expect(past.get_by_role("link", name="Open the findings")).to_have_count(0)
+    expect(past.get_by_role("link", name="Overdue findings")).to_have_count(0)
 
     no_sideways_scroll(page, "summary desktop")
     assert page.console_errors == []
@@ -195,7 +195,7 @@ def test_a_response_past_its_date_is_counted_and_leads_to_the_findings(page: Pag
     assert numbers(past.locator("tfoot tr")) == [1, 0, 0, 1]
     page.wait_for_load_state("networkidle")
 
-    past.get_by_role("link", name="Open the findings").click()
+    past.get_by_role("link", name="Overdue findings").click()
     expect(page).to_have_url(re.compile(r"/audits/findings/\?show=overdue$"))
     expect(page.get_by_role("heading", level=1)).to_have_text("Audit findings")
     rows = page.locator("table.vr-table tbody tr")

@@ -26,7 +26,7 @@
       "title": "Follow up responses past their date",
       "steps": [
         "Read [[Responses past their date]] to see how long ago the response dates passed, by class.",
-        "Select [[Open the findings]]. Audit findings opens with Show set to Response overdue."
+        "Select [[Overdue findings]]. Audit findings opens with Show set to Response overdue."
       ]
     }
   ],
@@ -207,7 +207,7 @@
           "description": "The findings of the class past their date. The Every class row adds up each column, and the count beside the table's title is its total."
         },
         {
-          "label": "Open the findings",
+          "label": "Overdue findings",
           "description": "Shown only when a response is past its date. Opens Audit findings with Show set to Response overdue."
         },
         {

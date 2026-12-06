@@ -448,7 +448,7 @@ acknowledged and every finding is closed.
 For a management review, any staff member selects **Audit summary** on the Internal audits list. It
 counts, over the last twelve months, each programme's items by the state of their parts, the audits
 started and the reports signed by month, the findings of those reports by class and by area, and
-the open findings past their response date, which **Open the findings** lists on Audit findings.
+the open findings past their response date, which **Overdue findings** lists on Audit findings.
 
 ## Client journeys
 

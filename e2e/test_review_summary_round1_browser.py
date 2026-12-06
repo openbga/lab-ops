@@ -169,7 +169,7 @@ def test_list_actions_help_sidebar_and_overdue_destination(page, demo, account, 
     expect(panel).to_contain_text("Show set to Response overdue")
     panel.get_by_role("button", name="Close documentation").click()
 
-    page.get_by_role("link", name="Open the findings").click()
+    page.get_by_role("link", name="Overdue findings").click()
     expect(page).to_have_url(re.compile(r"/findings/\?show=overdue$"))
     expect(page.locator("select[name=show]")).to_have_value("overdue")
     expect(page.get_by_role("table", name="Audit findings").locator("tbody tr")).to_have_count(1)
