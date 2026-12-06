@@ -7,7 +7,7 @@ from django.urls import path as django_path
 
 from core.modules import module_view
 
-from . import programme_views, views
+from . import programme_views, summary_views, views
 
 app_name = "internal_audits"
 AUDIT = "<int:pk>/"
@@ -19,9 +19,10 @@ ITEM = PROGRAMME + "items/<int:item_pk>/"
 
 
 def path(route, view, name):
-    """A module address: 404 for everyone while the module is off (also when it is switched off
-    between resolving the address and running the view), and never stored by the browser or a
-    proxy, refusals included (record text and typed input)."""
+    """A module address: 404 for everyone while the module is off in the request's one reading of
+    the switches (core.modules.ModuleAddressMiddleware reads them once per request, and
+    module_view checks that reading), answered exactly as an unknown address; while it is on,
+    never stored by the browser or a proxy, refusals included (record text and typed input)."""
     return django_path(route, module_view("internal_audits")(view), name=name)
 
 
@@ -30,6 +31,7 @@ urlpatterns = [
     path("new/", views.audit_create, name="create"),
     path("findings/", views.finding_list, name="finding-list"),
     path("classes/", views.classes_page, name="classes"),
+    path("summary/", summary_views.summary_page, name="summary"),
     path(AUDIT, views.audit_detail, name="detail"),
     path(AUDIT + "plan/", views.audit_plan, name="plan"),
     path(AUDIT + "manager/", views.audit_manager, name="manager"),

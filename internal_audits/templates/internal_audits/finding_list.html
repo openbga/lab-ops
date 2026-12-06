@@ -8,6 +8,7 @@ now), filter_form (forms.FindingFilter: show), q, sort, per_page, active_filters
 context, has_any (any finding exists), today.
 {% endcomment %}
 {% block breadcrumbs %}{% url 'internal_audits:list' as list_url %}{% breadcrumbs section="Internal audits" section_url=list_url current=page_title %}{% endblock %}
+{% block page_actions %}<a class="btn btn-outline-secondary" href="{% url 'internal_audits:classes' %}">Finding classes</a>{% endblock %}
 {% block content %}
 {% panel title=page_title table=True hidden_title=True %}
   {% grid_toolbar label="Filter audit findings" grid="internal_audits.findings" invalid=filter_form.errors chips=active_filters sort=sort %}

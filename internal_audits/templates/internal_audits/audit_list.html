@@ -8,7 +8,7 @@ selectors.with_finding_counts and with lead_rows, the live lead auditor), filter
 (forms.AuditFilter: show, status), q, sort, per_page, active_filters and the toolbar context,
 can_plan (the reader is audit staff), has_any (any audit exists), today.
 {% endcomment %}
-{% block page_actions %}<a class="btn btn-outline-secondary" href="{% url 'internal_audits:programme-list' %}">Audit programmes</a><a class="btn btn-outline-secondary" href="{% url 'internal_audits:finding-list' %}">Audit findings</a><a class="btn btn-outline-secondary" href="{% url 'internal_audits:classes' %}">Finding classes</a>{% if can_plan %}<a class="btn btn-primary" href="{% url 'internal_audits:create' %}">{% icon name="plus-lg" %}Plan an audit</a>{% endif %}{% endblock %}
+{% block page_actions %}<a class="btn btn-outline-secondary" href="{% url 'internal_audits:programme-list' %}">Audit programmes</a><a class="btn btn-outline-secondary" href="{% url 'internal_audits:finding-list' %}">Audit findings</a><a class="btn btn-outline-secondary" href="{% url 'internal_audits:summary' %}">Audit summary</a>{% if can_plan %}<a class="btn btn-primary" href="{% url 'internal_audits:create' %}">{% icon name="plus-lg" %}Plan an audit</a>{% endif %}{% endblock %}
 {% block content %}
 {% if can_plan %}{% url 'internal_audits:create' as create_url %}{% endif %}
 {% panel title=page_title table=True hidden_title=True %}

@@ -388,8 +388,9 @@ but do not record decisions.
 ### 19. Plan, conduct and follow up an internal audit
 
 Where the internal audits module is on, a supervisor first opens **Internal audits** under Quality,
-selects **Finding classes** and lists the laboratory's classes, one per line, in **Classes that need
-corrective action** and **Classes that need none**, then selects **Save classes**.
+selects **Audit findings**, then **Finding classes**, and lists the laboratory's classes, one per
+line, in **Classes that need corrective action** and **Classes that need none**, then selects
+**Save classes**.
 
 To plan the period's audits, a supervisor or a holder of **Can conduct internal audits** selects
 **Audit programmes**, then **Write a programme**, enters the **Title**, **Period from**, **Period
@@ -443,6 +444,11 @@ out and how it was checked**. A finding whose class needs corrective action clos
 record linked, which need not be closed first. **Audit findings** with **Show** set to **Response
 overdue** lists the findings past their response date. The audit closes when its report is
 acknowledged and every finding is closed.
+
+For a management review, any staff member selects **Audit summary** on the Internal audits list. It
+counts, over the last twelve months, each programme's items by the state of their parts, the audits
+started and the reports signed by month, the findings of those reports by class and by area, and
+the open findings past their response date, which **Overdue findings** lists on Audit findings.
 
 ## Client journeys
 

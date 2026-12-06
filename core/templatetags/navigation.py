@@ -226,6 +226,7 @@ STAFF_NAV = (
             "internal_audits:create",
             "internal_audits:finding-list",
             "internal_audits:classes",
+            "internal_audits:summary",
             "internal_audits:detail",
             "internal_audits:plan",
             "internal_audits:manager",

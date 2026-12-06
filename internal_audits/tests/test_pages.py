@@ -112,6 +112,7 @@ def all_routes(audit, question, finding, link, examined, audit_file):
         "create": (),
         "finding-list": (),
         "classes": (),
+        "summary": (),
         "detail": (audit.pk,),
         "plan": (audit.pk,),
         "manager": (audit.pk,),

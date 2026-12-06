@@ -5444,7 +5444,7 @@ details.card:not([open]) > summary.card-header {
     text-transform: uppercase;
   }
 
-  table.vr-table:not(.vr-table-scroll) > thead > tr > th:not(:has(.vr-sort)) {
+  table.vr-table:not(.vr-table-scroll) > thead:has(.vr-sort) > tr > th:not(:has(.vr-sort)) {
     display: none;
   }
 

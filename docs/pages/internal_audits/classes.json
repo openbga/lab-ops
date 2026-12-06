@@ -32,7 +32,7 @@
       "title": "Access",
       "paragraphs": [
         "This page exists only while the optional internal audits module is on. While it is off, this address answers Not found and every audit is kept unchanged until an administrator switches the module on again. Accounts without a staff role and client portal accounts cannot open it.",
-        "Every staff role can open it, from Finding classes on the Internal audits list. Supervisors (the admin role included) see the form; other staff see the two lists read-only, with Supervisors keep these lists. A save by anyone else is refused: Supervisors keep the list of finding classes."
+        "Every staff role can open it, from Finding classes on the Audit findings list. Supervisors (the admin role included) see the form; other staff see the two lists read-only, with Supervisors keep these lists. A save by anyone else is refused: Supervisors keep the list of finding classes."
       ]
     },
     {
@@ -100,6 +100,7 @@
     "internal_audits/services.py",
     "internal_audits/models.py",
     "internal_audits/templates/internal_audits/classes.html",
+    "internal_audits/templates/internal_audits/finding_list.html",
     "internal_audits/seed.py"
   ]
 }
