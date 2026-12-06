@@ -59,9 +59,8 @@ def _areas_empty(counts):
 @transaction.non_atomic_requests  # one_reading opens its own transaction (ATOMIC_REQUESTS)
 def summary_page(request):
     # The laboratory's day is read before the records, so the day the page counts is never later
-    # than its reading of them. The reader's account (its name and roles, and so the account menu
-    # and the sidebar's links) and every table then come from one reading
-    # (core.concurrency.one_reading): the page is rendered inside it.
+    # than its reading of them. The view reads the account and the tables and renders the page
+    # inside one_reading() (core.concurrency).
     today = services.laboratory_today()
     with one_reading():
         user = reading_account(request)
