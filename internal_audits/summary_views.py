@@ -38,8 +38,8 @@ def _toc(counts):
     return [*programmes, *SECTIONS]
 
 
-@require_safe
 @login_required
+@require_safe
 @_drawn_in_reading
 def summary_page(request):
     # Drawn in one reading with the reader's account (_drawn_in_reading): every table counts the

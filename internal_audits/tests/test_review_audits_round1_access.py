@@ -34,6 +34,7 @@ READ = {
     "programme-list",
     "programme-detail",
     "programme-revision",
+    "summary",
 }
 PLAN = {
     "create",
@@ -63,6 +64,8 @@ RECORD = {
 }
 # Read by GET only: any other method is refused (405) once signed in, before the role is checked.
 GET_ONLY = {"file-download", "file-downloads"}
+# Read by GET and HEAD only: a POST is refused (405) once signed in, before the role is checked.
+SAFE_ONLY = {"summary"}
 AUDITOR = READ | PLAN | FOLLOW | RECORD | {"finding-close"}
 SUPERVISOR = (
     READ
@@ -196,7 +199,7 @@ def test_route_access_and_cache_policy(client, addresses, request, audience):
             if audience in {"anonymous", "inactive"}:
                 assert response.status_code == 302, context
                 assert "login" in response["Location"], context
-            elif name in GET_ONLY and method != "get":
+            elif (name in GET_ONLY and method != "get") or (name in SAFE_ONLY and method == "post"):
                 assert response.status_code == 405, context
             else:
                 allowed = name in AUDIENCES[audience]
