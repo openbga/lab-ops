@@ -120,6 +120,16 @@ Changes to OpenBGA Lab Ops, grouped by month and impact.
 
 ### Medium impact
 
+- **Added:** Count internal audits on an Audit summary (2026-12-06, Internal audits)
+
+  The Audit summary counts audits against each programme, audits started and reports signed by month, findings by class and area, and responses past their date.
+
+  <details><summary>Technical notes</summary>
+
+  No migration, setting or scheduled job. The page is at `audits/summary/` and reads only. On the Internal audits list, Finding classes moved to the Audit findings list to make room for Audit summary.
+
+  </details>
+
 - **Added:** Record what an internal audit examined, with files (2026-12-06, Internal audits)
 
   Auditors list the tickets, quality records, documents and records in other systems they examined, and add files; the signed report lists them.

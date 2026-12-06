@@ -698,8 +698,29 @@ holding the day it started or, before it starts, its first planned day. Each par
 audit counted in it is reported), In progress, Overdue (its last day passed with no audit started),
 Planned, Due (today falls in it and nothing is planned) or Not yet due. The page also lists the
 audits counted outside the period, the open findings of every audit planned from each item, and
-whether a response is overdue. A summary of audits done against the plan for management review is
-planned on the [roadmap](roadmap.md).
+whether a response is overdue.
+
+#### Audit summary
+
+The Audit summary, opened from the Internal audits list, counts for a management review what the
+module recorded, over the last twelve calendar months, the current month included, in the
+laboratory's time zone. Every staff role reads it. For each audit programme whose period has
+started and overlaps those months, whatever its status: each item an approval has included and that
+is not removed, with its audits in the period and how many of those parts are audited, in progress,
+overdue, planned, due or not yet due, as the programme's page works them out, over the programme's
+whole period; items waiting for approval and removed items are not counted. Each month: the audits
+started and the reports signed, and of those reports the audits planned from a programme's item and
+those planned from none. The findings of the reports signed in those months, withdrawn ones left
+out, by the class they were recorded with and by the area of each programme item their audit is
+planned from, as the item reads now (a finding counts under each of its audit's areas; one of an
+audit planned from none counts apart), each with how many are closed and open today. The open
+findings of every audit whose response date has passed, by class and by how many days ago: 1 to
+30, 31 to 90, or more than 90. Classes and areas that differ only in capitals or surrounding spaces
+count together. Every table is counted from one reading of the records when the page opens, and the
+page shows no finding's text, evidence or requirement. The page shows counts only, with no score,
+rate, target or judgement, and links the responses past their date to the findings list showing
+them. Which figures a review needs is the laboratory's decision; the choice of these figures is
+this product's.
 
 ## Roles and capabilities
 

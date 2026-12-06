@@ -1,0 +1,235 @@
+{
+  "id": "internal-audits-summary",
+  "routes": [
+    "internal_audits:summary"
+  ],
+  "title": "Audit summary",
+  "purpose": "Count internal audits over the last twelve months for a management review: audits against each programme, audits started and reported, findings by class and area, and responses past their date.",
+  "summary": "Counts of internal audits for a management review: what each audit programme has covered, audits started and reports signed in the last twelve months, their findings by class and area, and responses past their date.",
+  "tasks": [
+    {
+      "title": "Prepare the audit figures for a management review",
+      "steps": [
+        "Use [[On this page]] to go to a table. The monthly table lists the last twelve months, the current month first.",
+        "Read the programme's table for each item's audits in the period: how many are audited, in progress, overdue, planned, due or not yet due.",
+        "Read [[Findings by class]] and [[Findings by area]] for the findings of the reports signed in the twelve months, closed and open."
+      ]
+    },
+    {
+      "title": "Check whether audits keep to the programme",
+      "steps": [
+        "In the [[Programme]] row, compare [[Audits in the period]] with [[Audited]] and [[Overdue]].",
+        "Select the programme's number to open its page and see which parts of the period each item's audits fall in."
+      ]
+    },
+    {
+      "title": "Follow up responses past their date",
+      "steps": [
+        "Read [[Responses past their date]] to see how long ago the response dates passed, by class.",
+        "Select [[Open the findings]]. Audit findings opens with Show set to Response overdue."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Months are calendar months in the laboratory's time zone. Audits count in the month they started and in the month their report was signed.",
+    "A programme's table counts the parts of its whole period, also those before or after these twelve months.",
+    "A finding counts once in each area its audit was planned from, so the areas can add up to more than the findings.",
+    "Responses past their date counts open findings of every audit, also findings of audits still in progress or reported before these twelve months.",
+    "The page shows counts only. It sets no target and makes no judgement about them."
+  ],
+  "sections": [
+    {
+      "title": "Access",
+      "paragraphs": [
+        "This page exists only while the optional internal audits module is on. While it is off, this address answers Not found and every audit and programme is kept unchanged until an administrator switches the module on again. Every staff role can open it; client portal accounts and accounts without a staff role are refused. It is reached from Audit summary on the Internal audits list, and the sidebar marks it under Internal audits.",
+        "The page only reads. Opening it changes nothing and records no history event. Every table is counted from one reading of the records, at the moment the page opens, on the laboratory's date of that moment. The twelve months are the current calendar month and the eleven before it, in the laboratory's time zone. Reload the page to count again.",
+        "The page shows counts, finding classes, item areas and each programme's number, title, period and status. It never shows what was found, the evidence, the requirement or the text of an audit."
+      ]
+    },
+    {
+      "title": "Page and actions",
+      "items": [
+        {
+          "label": "Internal audits since",
+          "description": "The line under the title names the month the twelve months start with, such as Internal audits since January 2026."
+        },
+        {
+          "label": "On this page",
+          "description": "Links to each table: one for each programme counted (Audits against PRG-000123), or Audits against the programme when none is, then Audits by month, Findings by class, Findings by area and Responses past their date."
+        },
+        {
+          "label": "Audit programmes",
+          "description": "Opens the list of audit programmes."
+        },
+        {
+          "label": "Audit findings",
+          "description": "Opens the list of findings of every audit."
+        },
+        {
+          "label": "Internal audits",
+          "description": "The breadcrumb returns to the Internal audits list."
+        }
+      ]
+    },
+    {
+      "title": "Audits against the programme",
+      "items": [
+        {
+          "label": "Programmes counted",
+          "description": "One table for each audit programme whose period has started by today and did not end before the first of the twelve months, whatever its status, the latest period first. A programme whose period starts after today is not shown."
+        },
+        {
+          "label": "Programme line",
+          "description": "The programme's number, which opens its page, its title, its period from the first to the last day, and its status: Draft, Approved or Changed since approval."
+        },
+        {
+          "label": "Item",
+          "description": "One row for each item that falls due: an approval has included it and it is not removed. The item's number in the programme and its area as it reads now, in item number order."
+        },
+        {
+          "label": "Audits in the period",
+          "description": "How many audits of the item fall due in the programme's whole period. Each is one part of the period, as on the programme's page: whole months when the period's months divide equally, otherwise equal runs of days. This is what the programme plans, not how many audits were done."
+        },
+        {
+          "label": "Audited, In progress, Overdue, Planned, Due and Not yet due",
+          "description": "The item's parts in each state, worked out today as the programme's Coverage panel does. Audited: an audit counted in the part has a signed report. In progress: one counted in it has started and none is reported. Overdue: the part's last day has passed and no audit counted in it has started. Planned: an audit planned in it has not started and its last day has not passed. Due: today falls in the part and nothing is planned in it. Not yet due: the part has not begun. An audit counts in the part holding the day it started, or before it starts its first planned day. Each row's states add up to Audits in the period."
+        },
+        {
+          "label": "Programme",
+          "description": "The last row adds up the items' columns. The count beside the table's title is the same total of Audits in the period."
+        },
+        {
+          "label": "Note under the table",
+          "description": "Says that the counts are parts of the programme's whole period, as its page shows them today; how many items are waiting for approval and are not counted (items not removed that no approval has included yet, shown only when there are some); and that removed items are not counted."
+        },
+        {
+          "label": "No item falls due yet",
+          "description": "Shown in a programme's table when no approval has included any of its items that are not removed, such as a Draft programme. An item falls due once a supervisor approves the programme with it."
+        },
+        {
+          "label": "No programme in the last twelve months",
+          "description": "Shown in one table, Audits against the programme, when no programme's period overlaps the twelve months up to today."
+        }
+      ]
+    },
+    {
+      "title": "Audits by month",
+      "items": [
+        {
+          "label": "Month",
+          "description": "One row for each of the twelve months, the current month first. A month with nothing shows zeros."
+        },
+        {
+          "label": "Started",
+          "description": "Audits started in the month, by the moment the lead auditor started them, whatever their status now."
+        },
+        {
+          "label": "Reports signed",
+          "description": "Audits whose report was signed in the month."
+        },
+        {
+          "label": "Planned from a programme",
+          "description": "Of the reports signed in the month, the audits whose plan names at least one programme item now, from any programme. A reported audit's plan no longer changes, so this is the plan the report signed."
+        },
+        {
+          "label": "Planned from none",
+          "description": "Of the reports signed in the month, the audits whose plan names no programme item. The two columns add up to Reports signed."
+        },
+        {
+          "label": "Twelve months",
+          "description": "The last row adds up each column over the twelve months."
+        },
+        {
+          "label": "No audits started or reported in the last twelve months",
+          "description": "Shown instead of the table when no audit was started and no report was signed in the twelve months."
+        }
+      ]
+    },
+    {
+      "title": "Findings by class",
+      "items": [
+        {
+          "label": "Findings counted",
+          "description": "The findings of every audit whose report was signed in the twelve months, withdrawn findings left out. A finding counts by the month its audit's report was signed, not the month it was recorded or closed."
+        },
+        {
+          "label": "Class",
+          "description": "The class each finding was recorded with, not the laboratory's current list: a class later renamed or removed from the list still counts as recorded. Classes that differ only in capitals or surrounding spaces count together, under one of their spellings. Rows are listed with the most findings first."
+        },
+        {
+          "label": "Findings, Closed and Open",
+          "description": "How many findings of the class, and of them how many are closed and how many are still open as they stand now. A finding counts as closed whenever it was closed, so Closed and Open change as findings close."
+        },
+        {
+          "label": "Twelve months",
+          "description": "The last row adds up each column over every class. The count beside the table's title is the number of findings."
+        },
+        {
+          "label": "No findings in the reports of the last twelve months",
+          "description": "Shown in Findings by class and Findings by area when no report was signed in the twelve months, or the reports signed have no finding."
+        }
+      ]
+    },
+    {
+      "title": "Findings by area",
+      "items": [
+        {
+          "label": "Area",
+          "description": "The same findings, counted under the area of each programme item their audit's plan names now, as the item's area reads now, also when the item was removed from its programme later. Areas that differ only in capitals or surrounding spaces count together, under one of their spellings. Rows are listed with the most findings first."
+        },
+        {
+          "label": "Planned from no programme",
+          "description": "The last row, for the findings of audits whose plan names no programme item."
+        },
+        {
+          "label": "Findings, Closed and Open",
+          "description": "As in Findings by class, for the area. A finding counts once in each area its audit was planned from, so the rows can add up to more than the findings; the table has no total row. The count beside the table's title is the number of areas listed."
+        }
+      ]
+    },
+    {
+      "title": "Responses past their date",
+      "items": [
+        {
+          "label": "Findings counted",
+          "description": "Every finding neither withdrawn nor closed, of any audit and whenever its report was signed (audits still in progress included), whose response date is before today's date in the laboratory. A finding without a response date is never counted here. These are the findings Audit findings lists with Show set to Response overdue."
+        },
+        {
+          "label": "Class",
+          "description": "The class recorded on each finding, compared as in Findings by class. Rows are listed with the most findings first."
+        },
+        {
+          "label": "1 to 30 days, 31 to 90 days and More than 90 days",
+          "description": "How many calendar days have passed since the response date: a finding due yesterday has 1 day past."
+        },
+        {
+          "label": "Total",
+          "description": "The findings of the class past their date. The Every class row adds up each column, and the count beside the table's title is its total."
+        },
+        {
+          "label": "Open the findings",
+          "description": "Shown only when a response is past its date. Opens Audit findings with Show set to Response overdue."
+        },
+        {
+          "label": "No responses past their date",
+          "description": "Shown when no open finding has a response date before today."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "internal_audits/summary.py",
+    "internal_audits/summary_views.py",
+    "internal_audits/templates/internal_audits/summary.html",
+    "internal_audits/coverage.py",
+    "internal_audits/selectors.py",
+    "internal_audits/forms.py",
+    "internal_audits/models.py",
+    "internal_audits/urls.py",
+    "nonconformance/summary.py",
+    "nonconformance/views.py",
+    "core/modules.py",
+    "core/templatetags/navigation.py",
+    "templates/includes/page_toc.html"
+  ]
+}

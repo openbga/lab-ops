@@ -30,14 +30,15 @@
   "good_to_know": [
     "Every staff role reads every finding. The finding is worked on its audit's page, not here.",
     "A finding is overdue when it is open and its response date is before today. A finding may have no response date when its class needs no corrective action.",
-    "Records linked counts the nonconformances and CAPAs linked to the finding now. A finding can be closed while they are still open."
+    "Records linked counts the nonconformances and CAPAs linked to the finding now. A finding can be closed while they are still open.",
+    "Classes come from the laboratory's own list. Select [[Finding classes]] to read them."
   ],
   "sections": [
     {
       "title": "Access",
       "paragraphs": [
         "This page exists only while the optional internal audits module is on. While it is off, this address answers Not found and every audit is kept unchanged until an administrator switches the module on again. Accounts without a staff role and client portal accounts cannot open it.",
-        "Every staff role can open it, from Audit findings on the Internal audits list."
+        "Every staff role can open it, from Audit findings on the Internal audits list and on the Audit summary. Open the findings on the Audit summary opens it with Show set to Response overdue."
       ]
     },
     {
@@ -46,6 +47,10 @@
         "The list is sorted by Response due, earliest first, unless you sort another column. Sorting covers every matching finding."
       ],
       "items": [
+        {
+          "label": "Finding classes",
+          "description": "Every staff role. Opens the laboratory's list of finding classes, those that need corrective action and those that need none. Supervisors change it there; everyone else reads it."
+        },
         {
           "label": "Search",
           "description": "Placeholder: Audit number, title, finding or class. Finds the findings whose audit number or audit title, what was found, or class contain what you type, ignoring case. It does not search the requirement or the evidence."
@@ -110,6 +115,7 @@
     "internal_audits/models.py",
     "internal_audits/selectors.py",
     "internal_audits/templates/internal_audits/finding_list.html",
+    "internal_audits/templates/internal_audits/summary.html",
     "core/lists.py",
     "templates/includes/grid_toolbar.html"
   ]
