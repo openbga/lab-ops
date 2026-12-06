@@ -1023,8 +1023,8 @@ classes and four synthetic audits in different states through the services, one 
 seeded nonconformance and one a seeded CAPA, and gives nobody the capability. [Internal audits](../internal_audits/services.py)
 
 A finding's class is posted as the form offered it, with the rule it was offered with
-(`services.class_choice`), and the service refuses a class the list has since moved to the other
-rule. Limit of this design, pinned by a strict xfail in the adopted review tests: a form refused
+(`services.class_choice`). The service refuses a newly chosen class that the list has since moved
+to the other rule; keeping the finding's own class keeps the rule it was recorded with. Limit of this design, pinned by a strict xfail in the adopted review tests: a form refused
 as stale (the audit changed after it was drawn) says so, and the moved-class message it adds is
 worked out from the finding as it stands when the form is posted, not as it stood when it was
 drawn, so a form whose finding was meanwhile given the same class by someone else does not also
