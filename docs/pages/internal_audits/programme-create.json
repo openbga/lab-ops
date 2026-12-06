@@ -1,0 +1,89 @@
+{
+  "id": "internal-audits-programme-create",
+  "routes": [
+    "internal_audits:programme-create"
+  ],
+  "title": "Write an audit programme",
+  "purpose": "Write a new internal audit programme: its title, its period, and how audits are carried out, who is responsible and how results are reported.",
+  "summary": "Write a new audit programme with its title, period and approach. You add the areas and processes it covers on its page. Only supervisors and holders of Can conduct internal audits can write one.",
+  "tasks": [
+    {
+      "title": "Write a programme",
+      "steps": [
+        "Enter the [[Title]], [[Period from]] and [[Period to]].",
+        "Describe in [[Methods, responsibilities and reporting]] how audits are carried out, who plans and conducts them, and how results are reported.",
+        "Select [[Write programme]], then add each area or process on the programme's page with [[Add an item]]."
+      ]
+    },
+    {
+      "title": "Get the programme approved",
+      "steps": [
+        "Once it has at least one item, a supervisor opens it and selects [[Approve programme]]."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "A new programme is a Draft. No audit is planned from it until a supervisor approves it.",
+    "The period is the laboratory's own cycle, up to three years. The product sets no default frequency.",
+    "The programme gets a number such as PRG-000001. It is never deleted."
+  ],
+  "sections": [
+    {
+      "title": "Access",
+      "paragraphs": [
+        "This page exists only while the optional internal audits module is on. While it is off, this address answers Not found and every audit and programme is kept unchanged until an administrator switches the module on again. Accounts without a staff role and client portal accounts cannot open it.",
+        "Only audit staff open this form, from Write a programme on the Audit programmes list, as a dialog or a full page. Anyone else is refused when opening it and when saving it: Supervisors and holders of Can conduct internal audits keep the audit programme. Audit staff are supervisors (the admin role included) and holders of Can conduct internal audits."
+      ]
+    },
+    {
+      "title": "Fields and actions",
+      "paragraphs": [
+        "The fields sit under Programme. Leading and trailing spaces are removed from text."
+      ],
+      "items": [
+        {
+          "label": "Title",
+          "description": "Required, up to 160 characters, such as Internal audit programme 2027, or the site it covers."
+        },
+        {
+          "label": "Period from, Period to",
+          "description": "Required dates, both included. Period to cannot be before Period from (Choose the first day or a later one.), and the period covers at most three years, 1,096 days (A programme covers at most three years.). Past days are accepted. The period is split into equal parts for each item's audits; see the programme's Coverage."
+        },
+        {
+          "label": "Methods, responsibilities and reporting",
+          "description": "Required, up to 4,000 characters. How audits are carried out, who plans and conducts them, and how and to whom results are reported. Part of what an approval signs."
+        },
+        {
+          "label": "Write programme",
+          "description": "Creates the programme as a Draft, numbered PRG- and six digits, with you as its author, confirms Programme written. Add the areas and processes it covers. and opens it. Its history records Programme written."
+        },
+        {
+          "label": "Cancel",
+          "description": "Returns to the Audit programmes list without writing anything."
+        }
+      ]
+    },
+    {
+      "title": "Rules",
+      "items": [
+        {
+          "label": "Supervisors and holders of Can conduct internal audits keep the audit programme.",
+          "description": "The answer when you lost the supervisor role or the grant after the form opened: saving shows a Forbidden page and nothing is written. Your typing is not kept, so copy it before saving if that may have happened."
+        },
+        {
+          "label": "Not kept across a time limit",
+          "description": "What you type on this form is not kept when a time limit signs you out."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "internal_audits/urls.py",
+    "internal_audits/programme_views.py",
+    "internal_audits/programme_forms.py",
+    "internal_audits/programme_services.py",
+    "internal_audits/models.py",
+    "internal_audits/templates/internal_audits/programme_form.html",
+    "core/form_surfaces.py"
+  ]
+}

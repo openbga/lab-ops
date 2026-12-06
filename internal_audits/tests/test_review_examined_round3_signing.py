@@ -1,6 +1,8 @@
 """Current and historical signature receipts and their audit lifecycle transitions."""
 
+from contextlib import nullcontext
 from itertools import chain
+from unittest import mock
 
 import pytest
 from django.core import serializers
@@ -61,7 +63,10 @@ def test_inserting_a_saved_audit_checks_its_original_receipts(
     try:
         if generation == "previous":
             downgrade()
-        with transaction.atomic():
+        # On the 0001 schema the audit is planned as that release's worker records it: its plan
+        # has no programme items (migration 0003), so the event leaves them out.
+        previous_plan = mock.patch.object(services, "plan_payload", previous_services.plan_payload)
+        with transaction.atomic(), previous_plan if generation == "previous" else nullcontext():
             audit = make_audit()
             go(services.state_independence, sup, audit)
             go(services.start, sup, audit)

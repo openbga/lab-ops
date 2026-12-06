@@ -1,0 +1,126 @@
+{% extends "base.html" %}
+{% load ui internal_audits desk %}
+{% comment %}
+One audit programme (docs/ui-standards.md section 6) and what it covers. Everything here comes from
+one reading (internal_audits.programme_views.programme_detail: the programme, its items, the audits
+planned from them with their findings' counts, its approvals, history and the reader's account);
+each form opened from this page takes the programme's revision when it opens. Context: programme,
+rows (internal_audits.coverage.ItemCoverage for every item, removed ones last: item, audits,
+windows (each with first, last, state, label and audits), outside (audits counted outside the
+period), open_findings, overdue_findings, falls_due, overdue, and factor_names: the labels of
+what its frequency takes into account), live_rows, removed_rows, overdue
+(parts overdue over live items), open_findings, can_keep (audit staff: change it and plan audits
+from it), can_approve (a supervisor; the approval is offered while the programme is a Draft or
+Changed since approval), approve_refusal (why it cannot be approved now),
+approvals (ProgrammeApproval, newest first, with sign_off and holds), today,
+history (coded values only), toc. Controls a reader can never use are not rendered; the server
+checks every change again.
+{% endcomment %}
+{% block title %}{{ programme.number }} · Audit programmes · OpenBGA Lab Ops{% endblock %}
+{% block breadcrumbs %}{% url 'internal_audits:list' as list_url %}{% url 'internal_audits:programme-list' as programmes_url %}{% breadcrumbs section="Internal audits" section_url=list_url record="Audit programmes" record_url=programmes_url current=programme.number %}{% endblock %}
+{% block page_heading %}<span class="vr-id">{{ programme.number }}</span> <span class="vr-break-anywhere">{{ programme.title }}</span>{% endblock %}
+{% block page_meta %}{% page_meta %}
+  <li>{% status label=programme.get_status_display tone=programme.status|programme_status_tone %}</li>
+  <li><time datetime="{{ programme.period_from|date:'Y-m-d' }}">{{ programme.period_from|date:"Y-m-d" }}</time> to <time datetime="{{ programme.period_to|date:'Y-m-d' }}">{{ programme.period_to|date:"Y-m-d" }}</time></li>
+  {% if programme.approved_revision %}<li>Revision {{ programme.approved_revision }} approved</li>{% endif %}
+{% endpage_meta %}{% endblock %}
+{% block page_actions %}
+{% if can_keep %}<a class="btn btn-outline-secondary" href="{% url 'internal_audits:programme-edit' programme.pk %}">Edit programme</a><a class="btn btn-outline-secondary" href="{% url 'internal_audits:programme-item-add' programme.pk %}">Add an item</a>{% endif %}
+{% if can_approve and programme.status != "approved" %}{% if approve_refusal %}<button class="btn btn-primary" type="button" disabled aria-describedby="approve-unavailable">Approve programme</button>{% else %}<a class="btn btn-primary" href="{% url 'internal_audits:programme-approve' programme.pk %}">Approve programme</a>{% endif %}{% endif %}
+{% endblock %}
+{% block content %}
+{% page_toc items=toc %}
+{% if programme.status == "draft" %}{% notice tone="info" label="Draft" %}Audits are planned from this programme's items once a supervisor approves it.{% endnotice %}
+{% elif programme.status == "changed" %}{% notice tone="warning" label="Changed since approval" %}The programme changed after revision {{ programme.approved_revision }} was approved. Audits are planned from the items approved so far; an item added since waits for a supervisor to approve the programme again.{% endnotice %}{% endif %}
+{% if can_approve and approve_refusal and programme.status != "approved" %}<p class="vr-form-note" id="approve-unavailable">Not ready to approve: {{ approve_refusal }}</p>{% endif %}
+{% record_layout %}
+  {% fill lead %}
+  {% panel title="Details" heading_id="details-heading" %}
+    <dl class="vr-facts">
+      {% fact label="Period" %}<time datetime="{{ programme.period_from|date:'Y-m-d' }}">{{ programme.period_from|date:"Y-m-d" }}</time> to <time datetime="{{ programme.period_to|date:'Y-m-d' }}">{{ programme.period_to|date:"Y-m-d" }}</time>{% endfact %}
+      {% fact label="Status" value=programme.get_status_display %}
+      {% fact label="Methods, responsibilities and reporting" wide=True %}<span class="vr-break-anywhere">{{ programme.approach|linebreaksbr }}</span>{% endfact %}
+      {% fact label="Written" %}<time datetime="{{ programme.created_at|date:'c' }}">{{ programme.created_at|date:"Y-m-d H:i" }}</time> by {{ programme.created_by|person }}{% endfact %}
+    </dl>
+  {% endpanel %}
+  {% endfill %}
+
+  {% panel title="Coverage" heading_id="coverage-heading" count=live_rows|length table=True flush=True class="mb-3" %}
+    {% fill actions %}{% if can_keep %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'internal_audits:programme-item-add' programme.pk %}">Add an item</a>{% endif %}{% endfill %}
+    {% if live_rows %}<p class="vr-muted small px-3 pt-2 mb-0">{% if overdue %}{% status label="Overdue" tone="danger" plain=True %} {{ overdue }} part{{ overdue|pluralize }} of the period passed with no audit started. {% endif %}{% if open_findings %}{{ open_findings }} finding{{ open_findings|pluralize }} still open in audits planned from its items.{% elif not overdue %}Nothing overdue and no open findings.{% endif %}</p>{% endif %}
+    {% list_results items=live_rows empty_title="No items yet" empty_body="Audit staff add the areas, processes and requirements the programme covers, each with how many audits fall due in the period and why." %}
+    <div class="vr-table-wrap">
+      <table class="table vr-table" aria-labelledby="coverage-heading">
+        <thead><tr>
+          <th scope="col">Item</th>
+          <th scope="col">Frequency</th>
+          <th scope="col">Audits due and planned</th>
+          <th scope="col">Open findings</th>
+          <th scope="col" class="text-end"><span class="visually-hidden">Actions</span></th>
+        </tr></thead>
+        <tbody>
+          {% for row in live_rows %}
+          <tr id="item-{{ row.item.number }}">
+            <th scope="row" class="vr-wrap"><div>{{ row.item.number }}. <span class="vr-break-anywhere">{{ row.item.area }}</span>{% if row.item.processes %}<br><span class="vr-muted small vr-break-anywhere">{{ row.item.processes|linebreaksbr }}</span>{% endif %}{% if row.item.requirements %}<br><span class="vr-muted small vr-break-anywhere">{{ row.item.requirements|linebreaksbr }}</span>{% endif %}</div></th>
+            <td class="vr-wrap"><div>{{ row.item.audits_due }} in the period{% if row.factor_names %}<br><span class="small">{{ row.factor_names|join:", " }}</span>{% endif %}<br><span class="vr-muted small vr-break-anywhere">{{ row.item.reason|linebreaksbr }}</span></div></td>
+            <td class="vr-wrap"><div>{% if row.falls_due %}<ul class="list-unstyled mb-0">{% for window in row.windows %}<li><span class="small"><time datetime="{{ window.first|date:'Y-m-d' }}">{{ window.first|date:"Y-m-d" }}</time> to <time datetime="{{ window.last|date:'Y-m-d' }}">{{ window.last|date:"Y-m-d" }}</time></span> {% status label=window.label tone=window.state|coverage_tone plain=True %}{% for audit in window.audits %} <a class="vr-id" href="{% url 'internal_audits:detail' audit.pk %}">{{ audit.number }}</a>{% endfor %}</li>{% endfor %}</ul>{% else %}{% status label="Waiting for approval" tone="neutral" plain=True %}<br><span class="vr-muted small">Audits are planned from it once a supervisor approves the programme with it.</span>{% endif %}{% if row.outside %}<p class="vr-muted small mb-0">Outside the period:{% for audit in row.outside %} <a class="vr-id" href="{% url 'internal_audits:detail' audit.pk %}">{{ audit.number }}</a>{% endfor %}</p>{% endif %}</div></td>
+            <td><div>{% if row.open_findings %}{{ row.open_findings }}{% if row.overdue_findings %}<br>{% status label="Response overdue" tone="danger" plain=True %}{% endif %}{% else %}<span class="vr-muted">None</span>{% endif %}</div></td>
+            <td class="text-end"><div class="d-flex flex-wrap gap-2 justify-content-end">{% if can_keep %}{% if row.falls_due and programme.period_to >= today %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'internal_audits:create' %}?item={{ row.item.pk }}">Plan an audit<span class="visually-hidden"> from item {{ row.item.number }}</span></a>{% endif %}{% more_actions label="Actions" small=True %}<li><a class="dropdown-item" href="{% url 'internal_audits:programme-item-edit' programme.pk row.item.pk %}">Edit item {{ row.item.number }}</a></li><li><a class="dropdown-item" href="{% url 'internal_audits:programme-item-remove' programme.pk row.item.pk %}">Remove item {{ row.item.number }}</a></li>{% endmore_actions %}<noscript><a class="btn btn-sm btn-outline-secondary" href="{% url 'internal_audits:programme-item-edit' programme.pk row.item.pk %}">Edit item {{ row.item.number }}</a> <a class="btn btn-sm btn-outline-danger" href="{% url 'internal_audits:programme-item-remove' programme.pk row.item.pk %}">Remove item {{ row.item.number }}</a></noscript>{% endif %}</div></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% endlist_results %}
+    {% fill footer %}<p class="vr-muted small mb-0">Each item's period is split into as many equal parts as its audits in the period, one audit due in each. An audit counts in the part holding the day it started, or before it starts, its first planned day. Open findings are those of every audit planned from the item.</p>{% endfill %}
+  {% endpanel %}
+
+  {% if removed_rows %}{% panel title="Removed items" heading_id="removed-heading" count=removed_rows|length table=True flush=True class="mb-3" %}
+    <div class="vr-table-wrap">
+      <table class="table vr-table" aria-labelledby="removed-heading">
+        <thead><tr>
+          <th scope="col">Item</th>
+          <th scope="col">Removed</th>
+          <th scope="col">Audits planned from it</th>
+        </tr></thead>
+        <tbody>
+          {% for row in removed_rows %}
+          <tr id="item-{{ row.item.number }}" class="vr-muted">
+            <th scope="row" class="vr-wrap">{{ row.item.number }}. <span class="vr-break-anywhere">{{ row.item.area }}</span></th>
+            <td class="vr-wrap"><div><time datetime="{{ row.item.removed_at|date:'c' }}">{{ row.item.removed_at|date:"Y-m-d" }}</time> by {{ row.item.removed_by|person }}: <span class="vr-break-anywhere">{{ row.item.removal_reason }}</span></div></td>
+            <td class="vr-wrap"><div>{% for audit in row.audits %}<a class="vr-id" href="{% url 'internal_audits:detail' audit.pk %}">{{ audit.number }}</a>{% if not forloop.last %} {% endif %}{% empty %}None{% endfor %}</div></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% endpanel %}{% endif %}
+
+  {% panel title="Approved revisions" heading_id="revisions-heading" count=approvals|length table=True flush=True class="mb-3" %}
+    {% list_results items=approvals empty_title="Not approved yet" empty_body="A supervisor approves the programme with a signature once it has at least one item. Each approval is kept as a revision." %}
+    <div class="vr-table-wrap">
+      <table class="table vr-table" aria-labelledby="revisions-heading">
+        <thead><tr>
+          <th scope="col">Revision</th>
+          <th scope="col">Signed by</th>
+          <th scope="col">Signed</th>
+        </tr></thead>
+        <tbody>
+          {% for approval in approvals %}
+          <tr>
+            <th scope="row"><a href="{% url 'internal_audits:programme-revision' programme.pk approval.number %}">Revision {{ approval.number }}</a></th>
+            <td class="vr-wrap">{% if approval.sign_off %}<span class="vr-break-anywhere">{{ approval.sign_off.signer_name }}</span>{% endif %}</td>
+            <td class="vr-nowrap"><div>{% if approval.sign_off %}<time datetime="{{ approval.sign_off.signed_at|date:'c' }}">{{ approval.sign_off.signed_at|date:"Y-m-d H:i" }}</time>{% endif %}{% if not approval.holds %}<br>{% status label="Does not match what was signed" tone="danger" plain=True %}{% endif %}</div></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% endlist_results %}
+  {% endpanel %}
+{% endrecord_layout %}
+{% history_panel events=history heading_id="history-heading" empty_title="No recorded changes" %}{% for event in history %}
+  {% history_item title=event.title at=event.at actor=event.actor reason=event.reason changes=event.changes detail=event.detail %}
+{% endfor %}{% endhistory_panel %}
+{% endblock %}
+{% block record_foot %}{% record_foot identifier=programme.number %}{% endblock %}

@@ -32,6 +32,12 @@
       "steps": [
         "Select [[Audit findings]] to list the findings of every audit, the open ones first."
       ]
+    },
+    {
+      "title": "See the audit programme",
+      "steps": [
+        "Select [[Audit programmes]] to see the areas and processes to audit in each period, how often, and what has been covered."
+      ]
     }
   ],
   "good_to_know": [
@@ -54,6 +60,10 @@
         "The list is sorted by Planned, newest first, unless you sort another column. Sorting covers every matching audit, not just the visible page."
       ],
       "items": [
+        {
+          "label": "Audit programmes",
+          "description": "Every staff role. Opens the list of audit programmes (see Audit programmes): the areas and processes to audit in a period, how often, and what each part of the period has covered."
+        },
         {
           "label": "Audit findings",
           "description": "Every staff role. Opens the list of findings of every audit (see Audit findings)."
@@ -144,6 +154,7 @@
     "core/modules.py",
     "core/lists.py",
     "core/templatetags/navigation.py",
-    "templates/includes/grid_toolbar.html"
+    "templates/includes/grid_toolbar.html",
+    "internal_audits/programme_views.py"
   ]
 }

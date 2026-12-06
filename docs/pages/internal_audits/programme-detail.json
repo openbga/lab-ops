@@ -1,0 +1,172 @@
+{
+  "id": "internal-audits-programme-detail",
+  "routes": [
+    "internal_audits:programme-detail"
+  ],
+  "title": "Audit programme",
+  "purpose": "Read an audit programme and keep it: its details, its items with their frequency and reasons, what each part of the period has covered, its approved revisions and its history.",
+  "summary": "One audit programme: the areas and processes it covers, how often, and what each part of the period has covered so far. The buttons offered depend on whether you keep or approve programmes.",
+  "tasks": [
+    {
+      "title": "See what is covered and what is overdue",
+      "steps": [
+        "Read the Coverage panel. Each item lists the parts of the period its audits fall due in, each marked Audited, In progress, Overdue, Planned, Due or Not yet due.",
+        "Select an audit's number to open it."
+      ]
+    },
+    {
+      "title": "Plan an audit from an item (audit staff)",
+      "steps": [
+        "Select [[Plan an audit]] beside the item. The plan opens with the item chosen and its area, processes and requirements filled in."
+      ]
+    },
+    {
+      "title": "Keep the programme (audit staff)",
+      "steps": [
+        "Change the details with [[Edit programme]].",
+        "Add an area or process with [[Add an item]]; change or remove one from [[Actions]] beside it (Edit item n, Remove item n)."
+      ]
+    },
+    {
+      "title": "Approve the programme (supervisors)",
+      "steps": [
+        "Select [[Approve programme]], read what you sign and sign with your password."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Audits are planned only from items an approval has included. A newer item shows Waiting for approval.",
+    "A part of the period is Overdue once its last day has passed with no audit counted in it started, even if one was planned there.",
+    "An audit counts in the part holding the day it started, or before it starts, its first planned day.",
+    "Coverage is worked out each time the page opens, from the audits as they stand. Nothing about it is stored.",
+    "Nothing is deleted. Removed items stay listed, with the reason and the audits planned from them."
+  ],
+  "sections": [
+    {
+      "title": "Access",
+      "paragraphs": [
+        "This page exists only while the optional internal audits module is on. While it is off, this address answers Not found and every audit and programme is kept unchanged until an administrator switches the module on again. Accounts without a staff role and client portal accounts cannot open it.",
+        "Every staff role reads every programme. Audit staff, supervisors (the admin role included) and holders of Can conduct internal audits, see Edit programme, Add an item, and beside each item Plan an audit and an Actions menu with Edit item and Remove item. Only supervisors see Approve programme. Controls a reader can never use are not shown, and the server checks every change again."
+      ]
+    },
+    {
+      "title": "Fields and actions",
+      "items": [
+        {
+          "label": "Heading and status",
+          "description": "The programme's number and title, its status (Draft, Approved or Changed since approval), its period, and Revision n approved once it has been approved."
+        },
+        {
+          "label": "Draft notice",
+          "description": "Audits are planned from this programme's items once a supervisor approves it."
+        },
+        {
+          "label": "Changed since approval notice",
+          "description": "The programme changed after the last approved revision. Audits are planned from the items approved so far; an item added since waits for a supervisor to approve the programme again."
+        },
+        {
+          "label": "Edit programme",
+          "description": "Audit staff only. Changes the title, period or methods, responsibilities and reporting, with a reason once it has been approved (see Edit programme)."
+        },
+        {
+          "label": "Add an item",
+          "description": "Audit staff only, at the top and in the Coverage panel. Adds an area, process or requirement with its frequency and reason (see Add an item)."
+        },
+        {
+          "label": "Approve programme",
+          "description": "Supervisors only, while the programme is a Draft or Changed since approval; not shown once it is Approved and unchanged. Opens the approval with your signature (see Approve programme). Disabled, with Not ready to approve and the reason below the notices, while the programme has no item."
+        },
+        {
+          "label": "Details",
+          "description": "Period, Status, Methods, responsibilities and reporting, and Written (when and by whom the programme was written)."
+        },
+        {
+          "label": "Coverage",
+          "description": "Every item not removed, by number, with how many there are. Above the table: how many parts of the period are overdue across the items, and how many findings are still open in the audits planned from them, or Nothing overdue and no open findings."
+        },
+        {
+          "label": "Item",
+          "description": "The item's number and area, with its processes and requirements and documents below when given."
+        },
+        {
+          "label": "Frequency",
+          "description": "How many audits fall due in the period, what the frequency takes into account, and the reason for the frequency."
+        },
+        {
+          "label": "Audits due and planned",
+          "description": "For an item an approval has included: each part of the period, with its first and last day, its state and the audits counted in it. An item no approval has included yet shows Waiting for approval. Outside the period lists the audits planned from the item whose counted day is before or after the period."
+        },
+        {
+          "label": "Audited, In progress, Overdue, Planned, Due, Not yet due",
+          "description": "Audited: an audit counted in the part has a signed report (Reported or Closed). In progress: one has started and none is reported. Overdue: the part's last day has passed and no audit counted in it has started. Planned: an audit counted in it has not started and its last day has not passed. Due: today falls in the part and nothing is planned in it. Not yet due: the part has not started and nothing is planned in it. Today is the laboratory's date."
+        },
+        {
+          "label": "Parts of the period",
+          "description": "The period is split into as many equal parts as the item's audits in the period: whole months when the period starts on the first day of a month, ends on the last day of one and its months divide equally (12 months and 4 audits give quarters), otherwise equal runs of days. A period shorter than that many days has one part per day."
+        },
+        {
+          "label": "Open findings",
+          "description": "The findings neither closed nor withdrawn of every audit planned from the item, whatever part it counts in; None when there are none. Response overdue appears when one is past its response date."
+        },
+        {
+          "label": "Plan an audit",
+          "description": "Audit staff only, beside an item an approval has included, while the programme's period has not ended. Opens Plan an audit with the item chosen under Programme items and its area, processes and requirements and documents filled in."
+        },
+        {
+          "label": "Actions",
+          "description": "Audit staff only, a menu beside each item. Edit item n changes the item, with a reason once it has been approved (see Edit item). Remove item n takes it off the programme with a reason (see Remove item). Without script the menu does not open, and Edit item n and Remove item n are shown as links beside it instead."
+        },
+        {
+          "label": "Removed items",
+          "description": "Shown when an item has been removed: its number and area, when and by whom it was removed and why, and the audits still planned from it, or None."
+        },
+        {
+          "label": "Approved revisions",
+          "description": "Every approval, newest first: Revision n (opens what it signed), Signed by and Signed. Does not match what was signed marks a revision whose stored signature is not what approving the programme wrote. Not approved yet when there is none."
+        },
+        {
+          "label": "History",
+          "description": "Every change, oldest first, with who made it, when and the reason where one was given: Programme written, Details changed, Item added, Item changed, Item removed and Programme approved, with the item's number or the revision and the status before and after when it changed. It does not repeat the programme's or items' text."
+        }
+      ]
+    },
+    {
+      "title": "Rules",
+      "items": [
+        {
+          "label": "Draft, Approved, Changed since approval",
+          "description": "A programme is a Draft until a supervisor first approves it. It is then Approved. Any change after an approval (its details, or an item added, changed or removed) makes it Changed since approval until a supervisor approves it again."
+        },
+        {
+          "label": "Which items fall due",
+          "description": "Only items an approval has included and that are not removed have parts of the period. An item keeps its approval after a change, so it stays available for planning while the programme is Changed since approval."
+        },
+        {
+          "label": "Which audits count",
+          "description": "An audit counts for the items its plan names now. It counts in the part holding the day it started, in the laboratory's time zone, or before it starts, its first planned day. Changing an audit's planned dates before it starts can move it to another part."
+        },
+        {
+          "label": "Nothing stored",
+          "description": "Coverage is worked out from the programme and its audits each time the page is drawn; no part's state is recorded."
+        },
+        {
+          "label": "Nothing is deleted",
+          "description": "Programmes, items and approved revisions are never deleted, and a removed item no longer changes; the database refuses it."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "internal_audits/urls.py",
+    "internal_audits/programme_views.py",
+    "internal_audits/programme_services.py",
+    "internal_audits/coverage.py",
+    "internal_audits/selectors.py",
+    "internal_audits/models.py",
+    "internal_audits/views.py",
+    "internal_audits/templates/internal_audits/programme_detail.html",
+    "internal_audits/templatetags/internal_audits.py",
+    "internal_audits/migrations/0003_programme.py",
+    "core/signoffs.py"
+  ]
+}

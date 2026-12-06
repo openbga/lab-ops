@@ -1,6 +1,7 @@
 """Parent-child address consistency and the installed PostgreSQL update-guard coverage."""
 
 import re
+from datetime import date
 
 import pytest
 from django.db import connection
@@ -17,12 +18,26 @@ def test_nested_addresses_require_the_same_audit_and_finding(client, addresses, 
     # The supervisor can read and plan both audits. A child has only one canonical parent.
     client.force_login(sup)
     other = make_audit()
+    # Programme routes take another programme as their parent (review round 2: audit and
+    # programme ids come from separate sequences, so an audit's id may name this programme).
+    from internal_audits import programme_services
+
+    other_programme = programme_services.create_programme(
+        actor=sup,
+        title="Another synthetic programme",
+        period_from=date(2026, 1, 1),
+        period_to=date(2026, 12, 31),
+        approach="Example.",
+    )
     nested = {
         name: resolve(address).kwargs
         for name, address in addresses.items()
         if len(resolve(address).kwargs) > 1 and name not in {"nc-detail", "capa-detail"}
     }
-    cases = [(name, {**fields, "pk": other.pk}) for name, fields in nested.items()]
+    cases = [
+        (name, {**fields, "pk": (other_programme if name.startswith("programme-") else other).pk})
+        for name, fields in nested.items()
+    ]
     unlink = nested["finding-unlink"]
     another_finding = resolve(addresses["finding-close"]).kwargs
     cases.append(("finding-unlink", {**unlink, **another_finding}))

@@ -1,0 +1,83 @@
+{
+  "id": "internal-audits-programme-revision",
+  "routes": [
+    "internal_audits:programme-revision"
+  ],
+  "title": "Approved revision",
+  "purpose": "Read one approved revision of an audit programme as its signature holds it: who signed it, when, the checksum, and the programme and items it approved.",
+  "summary": "One approved revision of the programme, drawn from its signature: who approved it, when, and exactly what was approved.",
+  "tasks": [
+    {
+      "title": "See what a revision approved",
+      "steps": [
+        "On the programme, under Approved revisions, select a revision such as [[Revision 1]].",
+        "Read Approval for who signed and when, and What was approved for the programme and its items."
+      ]
+    },
+    {
+      "title": "Compare with the programme now",
+      "steps": [
+        "Go back to the programme and read its Details and Coverage. Changes made since show in its History."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "This page shows what was signed, not the programme as it stands now.",
+    "(new in this revision) marks the items this approval included for the first time.",
+    "If the stored signature is not what approving the programme wrote, the page says Does not match what was signed and shows none of it."
+  ],
+  "sections": [
+    {
+      "title": "Access",
+      "paragraphs": [
+        "This page exists only while the optional internal audits module is on. While it is off, this address answers Not found and every audit and programme is kept unchanged until an administrator switches the module on again. Accounts without a staff role and client portal accounts cannot open it.",
+        "Every staff role opens it from a revision's link in the Approved revisions panel of the programme. A revision number the programme does not have answers Not found."
+      ]
+    },
+    {
+      "title": "Fields and actions",
+      "items": [
+        {
+          "label": "Signed by",
+          "description": "The signer's name, username and roles as they stood when they signed."
+        },
+        {
+          "label": "Signed",
+          "description": "When it was signed, and the meaning, Approved."
+        },
+        {
+          "label": "Checksum (SHA-256)",
+          "description": "The checksum of what was signed, kept with the signature."
+        },
+        {
+          "label": "What was approved",
+          "description": "The programme's number, title, revision, period and methods, responsibilities and reporting as signed; each item with its area, audits in the period, processes, requirements and documents, what the frequency takes into account and the reason, (new in this revision) on those first approved in it; and under Removed, the items removed by then with their reasons and when."
+        }
+      ]
+    },
+    {
+      "title": "Rules",
+      "items": [
+        {
+          "label": "Does not match what was signed",
+          "description": "Shown instead of the facts when the signature stored for this revision is not intact, does not have the meaning Approved, or does not name this programme and this revision number. The Approved revisions panel marks the revision the same way."
+        },
+        {
+          "label": "Never changed",
+          "description": "An approved revision and its signature are never changed or deleted; the database refuses it."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "internal_audits/urls.py",
+    "internal_audits/programme_views.py",
+    "internal_audits/programme_services.py",
+    "internal_audits/models.py",
+    "internal_audits/templates/internal_audits/programme_revision.html",
+    "internal_audits/templates/internal_audits/includes/programme_facts.html",
+    "internal_audits/templates/internal_audits/programme_detail.html",
+    "internal_audits/migrations/0003_programme.py",
+    "core/signoffs.py"
+  ]
+}

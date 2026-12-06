@@ -1,0 +1,17 @@
+{% load ui %}
+{% comment %}
+What an approval of the audit programme signs (internal_audits.programme_services.approval_facts),
+drawn from the facts themselves, on the approval page and on each approved revision's page: the
+programme's details, the revision, each item with its frequency and reason, and the items removed
+with their reasons. Context: facts.
+{% endcomment %}
+<dl class="vr-facts">
+  {% fact label="Programme" %}<span class="vr-id">{{ facts.programme.number }}</span> <span class="vr-break-anywhere">{{ facts.programme.title }}</span>{% endfact %}
+  {% fact label="Revision" value=facts.revision %}
+  {% fact label="Period" %}{{ facts.programme.period_from }} to {{ facts.programme.period_to }}{% endfact %}
+  {% fact label="Methods, responsibilities and reporting" wide=True %}<span class="vr-break-anywhere">{{ facts.programme.approach|linebreaksbr }}</span>{% endfact %}
+</dl>
+<h3 class="h6 mt-3">Items</h3>
+{% if facts.items %}<ol class="vr-report-list">{% for item in facts.items %}<li value="{{ item.number }}"><strong class="vr-break-anywhere">{{ item.area }}</strong>: {{ item.audits_due }} audit{{ item.audits_due|pluralize }} in the period{% if not item.first_approved_in %} <span class="vr-muted small">(new in this revision)</span>{% endif %}{% if item.processes %}<br><span class="small">Processes: <span class="vr-break-anywhere">{{ item.processes|linebreaksbr }}</span></span>{% endif %}{% if item.requirements %}<br><span class="small">Requirements and documents: <span class="vr-break-anywhere">{{ item.requirements|linebreaksbr }}</span></span>{% endif %}{% if item.factors %}<br><span class="small">Takes into account: {{ item.factors|join:", " }}</span>{% endif %}<br><span class="small">Reason: <span class="vr-break-anywhere">{{ item.reason|linebreaksbr }}</span></span></li>{% endfor %}</ol>{% else %}<p class="vr-form-note">No items.</p>{% endif %}
+{% if facts.removed %}<h3 class="h6 mt-3">Removed</h3>
+<ul class="vr-report-list">{% for item in facts.removed %}<li>Item {{ item.number }}, <span class="vr-break-anywhere">{{ item.area }}</span>: <span class="vr-break-anywhere">{{ item.reason }}</span> <span class="vr-muted small">(removed {{ item.removed_at }})</span></li>{% endfor %}</ul>{% endif %}

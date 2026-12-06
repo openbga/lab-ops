@@ -1,0 +1,127 @@
+{
+  "id": "internal-audits-programme-list",
+  "routes": [
+    "internal_audits:programme-list"
+  ],
+  "title": "Audit programmes",
+  "purpose": "Find the laboratory's internal audit programmes, see each one's period, status and items, and write a new programme.",
+  "summary": "The laboratory's audit programmes: the areas and processes to audit in a period, and how often. The list opens on programmes whose period has not ended.",
+  "tasks": [
+    {
+      "title": "Open a programme",
+      "steps": [
+        "Select a programme's number to see its items and what each part of the period has covered."
+      ]
+    },
+    {
+      "title": "Write a programme",
+      "steps": [
+        "Select [[Write a programme]], give the title, the period and the methods, responsibilities and reporting, and select [[Write programme]]. Only audit staff see the button.",
+        "On the programme's page, add the areas and processes it covers with [[Add an item]]."
+      ]
+    },
+    {
+      "title": "Find an earlier programme",
+      "steps": [
+        "Set [[Show]] to [[All]] and select [[Apply]]. Programmes whose period has ended show Ended under the period."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Every staff role reads every programme. Supervisors and holders of Can conduct internal audits write and change them; only a supervisor approves one.",
+    "Changed since approval means something changed after the last approval. Audits are still planned from the items approved so far.",
+    "Items counts the items not removed from the programme, approved or not.",
+    "Programmes are never deleted. A removed item stays on its programme as removed."
+  ],
+  "sections": [
+    {
+      "title": "Access",
+      "paragraphs": [
+        "This page exists only while the optional internal audits module is on. While it is off, this address answers Not found and every audit and programme is kept unchanged until an administrator switches the module on again. Accounts without a staff role and client portal accounts cannot open it.",
+        "Every staff role opens it from Audit programmes on the Internal audits list. Audit staff are supervisors (the admin role included) and holders of Can conduct internal audits, an explicit grant given in the admin console; nobody holds it until it is given."
+      ]
+    },
+    {
+      "title": "Fields and actions",
+      "paragraphs": [
+        "The list is sorted by Period, latest start first, unless you sort another column. Sorting covers every matching programme, not just the visible page."
+      ],
+      "items": [
+        {
+          "label": "Write a programme",
+          "description": "Audit staff only. Opens the form to write a programme (see Write an audit programme). Hidden from other staff, and the server refuses them too."
+        },
+        {
+          "label": "Search",
+          "description": "Placeholder: Number or title. Finds the programmes whose number or title contains what you type, ignoring case. It does not search the items."
+        },
+        {
+          "label": "Show",
+          "description": "Current and future (the default): programmes whose last day is today or later, in the laboratory's time zone. All: every programme."
+        },
+        {
+          "label": "Status",
+          "description": "Any status, or one of Draft, Approved or Changed since approval. It narrows the Show choice."
+        },
+        {
+          "label": "Apply, Clear all and filter chips",
+          "description": "Apply combines the search and filters and returns to page 1. Clear all removes them and returns to Current and future. Removing a chip clears one criterion."
+        },
+        {
+          "label": "Number",
+          "description": "PRG- and six digits, given when the programme is written. It opens the programme and always stays visible."
+        },
+        {
+          "label": "Title",
+          "description": "The programme's title."
+        },
+        {
+          "label": "Period",
+          "description": "The first and last day of the period. Ended appears below once the last day is before today."
+        },
+        {
+          "label": "Status",
+          "description": "Draft until a supervisor first approves it. Approved, with the revision number below, when it stands as approved. Changed since approval, with the last approved revision below, when anything changed after that approval."
+        },
+        {
+          "label": "Items",
+          "description": "How many items the programme has, not counting removed ones. Items added since the last approval are counted too."
+        },
+        {
+          "label": "Columns, rows per page and pagination",
+          "description": "Columns shows, hides or reorders columns; Number always stays, and the layout is saved for your account. Choose how many rows a page shows; the page links keep the filters and sort."
+        }
+      ]
+    },
+    {
+      "title": "Rules",
+      "items": [
+        {
+          "label": "No audit programmes yet",
+          "description": "Shown when no programme exists, with Write a programme for audit staff."
+        },
+        {
+          "label": "No programmes match",
+          "description": "The search and filters hide every programme. Show All to include programmes whose period has ended. An invalid filter shows an error and no rows."
+        },
+        {
+          "label": "Nothing is deleted",
+          "description": "Programmes, their items and their approved revisions are never deleted; the database refuses it."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "internal_audits/urls.py",
+    "internal_audits/programme_views.py",
+    "internal_audits/programme_forms.py",
+    "internal_audits/programme_services.py",
+    "internal_audits/selectors.py",
+    "internal_audits/models.py",
+    "internal_audits/coverage.py",
+    "internal_audits/templates/internal_audits/programme_list.html",
+    "internal_audits/templates/internal_audits/audit_list.html",
+    "internal_audits/migrations/0003_programme.py",
+    "core/lists.py"
+  ]
+}

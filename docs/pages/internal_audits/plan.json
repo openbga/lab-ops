@@ -4,7 +4,7 @@
     "internal_audits:plan"
   ],
   "title": "Edit plan",
-  "purpose": "Change an audit's scope, criteria, dates, team responsible, manager or auditors while it is Planned or In progress.",
+  "purpose": "Change an audit's scope, criteria, dates, audit programme items, team responsible, manager or auditors while it is Planned or In progress.",
   "summary": "Change the plan of an audit that is Planned or In progress: scope, dates, team, manager and auditors. Once it has started, give the reason for the change.",
   "tasks": [
     {
@@ -20,11 +20,18 @@
       "steps": [
         "Tick or untick the person under [[Other auditors]], or choose another [[Lead auditor]], and select [[Save plan]]."
       ]
+    },
+    {
+      "title": "Change the programme items it is planned from",
+      "steps": [
+        "Tick or untick items under [[Programme items]] and select [[Save plan]]."
+      ]
     }
   ],
   "good_to_know": [
     "Choosing another team responsible asks every auditor who has made their statement to make it again.",
     "A removed auditor stays listed on the audit as removed. Named again, they make their statement again.",
+    "An item already on the plan stays offered after it is removed from the programme. Once you untick it, it is not offered again.",
     "After the report is signed the plan no longer changes. Name another manager there with [[Name another manager]]."
   ],
   "sections": [
@@ -64,6 +71,10 @@
         {
           "label": "Planned from, Planned to",
           "description": "Required dates. Planned to cannot be before Planned from (Choose the first day or a later one.). Past days are accepted. They are the plan's dates; the audit starts when the lead auditor starts it."
+        },
+        {
+          "label": "Programme items",
+          "description": "Optional, under Audit programme. The items of the audit programme this audit is planned from, ticked as the plan stands. Offered: items an approval has included and that are not removed, of programmes whose period ends today or later, and every item the plan names already, whatever has happened to it since; a removed one is marked (removed from the programme). Unticking an item takes it off the plan; the history keeps it. When none is offered the form says No audit programme has approved items for a period that has not ended. An audit can be planned without one."
         },
         {
           "label": "Team responsible",
@@ -107,6 +118,10 @@
           "description": "Every auditor who has made their statement is removed and named again without it, so each states again against the new team. Until every auditor has made their statement the report cannot be signed, and an auditor without one cannot answer questions or record findings."
         },
         {
+          "label": "Programme items on the plan",
+          "description": "An item the plan names already stays on it when it is removed from the programme or its programme's period ends. A newly ticked item must be approved and not removed. Once the report is signed, what the audit is planned from no longer changes; the database refuses it."
+        },
+        {
           "label": "Change at least one detail before saving.",
           "description": "Nothing differs from the plan as it stands."
         },
@@ -125,6 +140,10 @@
         {
           "label": "Choose an active staff member as the manager.",
           "description": "The manager's account is no longer active or has no staff role."
+        },
+        {
+          "label": "Choose items of the audit programme that an approval has included and that are not removed.",
+          "description": "An item ticked was removed from the programme after the form opened, or is not approved. Each new item is checked again, as it stands, when you save."
         },
         {
           "label": "Ana Example is not a supervisor and does not hold Can conduct internal audits.",
@@ -154,6 +173,7 @@
     "core/form_surfaces.py",
     "internal_audits/selectors.py",
     "internal_audits/templates/internal_audits/audit_form.html",
-    "internal_audits/migrations/0001_initial.py"
+    "internal_audits/migrations/0001_initial.py",
+    "internal_audits/migrations/0003_programme.py"
   ]
 }

@@ -15,7 +15,7 @@ from core.models import AuditEvent
 from internal_audits import services
 from internal_audits.models import Audit, FindingLink
 from internal_audits.tests.conftest import go, grant_audit
-from internal_audits.tests.test_pages import all_routes, record, url
+from internal_audits.tests.test_pages import all_routes, programme_routes, record, url
 from internal_audits.urls import urlpatterns
 from nonconformance import capa_services
 from nonconformance import services as nc_services
@@ -31,8 +31,24 @@ READ = {
     "nc-detail",
     "capa-detail",
     "file-download",
+    "programme-list",
+    "programme-detail",
+    "programme-revision",
 }
-PLAN = {"create", "plan", "manager", "questions-add", "question-edit", "question-remove"}
+PLAN = {
+    "create",
+    "plan",
+    "manager",
+    "questions-add",
+    "question-edit",
+    "question-remove",
+    # The audit programme: audit staff keep it (supervisors approve it, below).
+    "programme-create",
+    "programme-edit",
+    "programme-item-add",
+    "programme-item-edit",
+    "programme-item-remove",
+}
 FOLLOW = {"finding-link", "finding-unlink", "finding-nc"}
 RECORD = {
     "statement",
@@ -57,6 +73,7 @@ SUPERVISOR = (
         "finding-close",
         "file-downloads",
         "file-withdraw",
+        "programme-approve",
     }
 )
 AUDIENCES = {
@@ -159,6 +176,7 @@ def addresses(make_audit, aud, aud2, sup, lis):
             "finding-close": url("finding-close", reported.pk, reported_finding.pk),
         }
     )
+    routes.update(programme_routes(aud, sup))
     assert set(routes) == {route.name for route in urlpatterns}
     routes["nc-detail"] = reverse("nonconformance:detail", args=[nc.pk])
     routes["capa-detail"] = reverse("nonconformance:capa-detail", args=[capa.pk])

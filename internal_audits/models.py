@@ -697,3 +697,222 @@ class AuditFileDownload(models.Model):
 
     def __str__(self):
         return f"Download {self.pk} of audit file {self.file_id}"
+
+
+# ------------------------------------------------------------------------------ the programme
+#
+# The audit programme (docs/product.md "Audit programme"): for a period the laboratory sets, the
+# areas, processes and requirements to cover (ProgrammeItem), each with how many audits fall due in
+# the period and the reason for that frequency; approved with a supervisor's sign-off (meaning
+# Approved), each approved revision kept (ProgrammeApproval, with the sign-off that holds what it
+# signed); audits planned from its approved items (AuditCoverage, part of an audit's plan). Changes
+# go through internal_audits.programme_services, each audited; reads through
+# internal_audits.selectors.
+
+PROGRAMME_PREFIX = "PRG-"
+# A programme's period: at most three years (TNI 2016 V1M2 §4.14.1 normally completes the cycle in
+# one year; the laboratory sets its own).
+PERIOD_DAYS_LIMIT = 1096
+AUDITS_DUE_LIMIT = 12
+
+
+class ProgrammeStatus(models.TextChoices):
+    DRAFT = "draft", "Draft"
+    APPROVED = "approved", "Approved"
+    CHANGED = "changed", "Changed since approval"
+
+
+class Factor(models.TextChoices):
+    """What an item's frequency takes into account (ISO/IEC 17025:2017 §8.8.2 a; ISO 15189:2022
+    §8.8.3): the laboratory ticks those that apply and gives its reason in words."""
+
+    IMPORTANCE = "importance", "Importance and risk"
+    CHANGES = "changes", "Changes affecting it"
+    PREVIOUS_RESULTS = "previous_results", "Results of previous audits"
+    NONCONFORMANCES = "nonconformances", "Nonconformances and incidents"
+    COMPLAINTS = "complaints", "Complaints"
+    EXTERNAL = "external", "External assessments"
+
+
+class Programme(models.Model):
+    """An audit programme for a period (`PRG-000123`): its title, the period, and how audits are
+    carried out, who is responsible and how they are reported (approach). Draft until a supervisor
+    first approves it; Approved as approved; Changed since approval once anything in it changes
+    after an approval, until it is approved again. approved_revision is the number of the last
+    approved revision (0 before the first)."""
+
+    number = models.CharField(
+        max_length=20,
+        blank=True,
+        editable=False,
+        help_text="PRG- and six digits from the record's sequence; means nothing else.",
+    )
+    title = models.CharField(max_length=160)
+    period_from = models.DateField("period from")
+    period_to = models.DateField("period to")
+    approach = models.TextField("methods, responsibilities and reporting", max_length=4000)
+    status = models.CharField(
+        max_length=20, choices=ProgrammeStatus.choices, default=ProgrammeStatus.DRAFT
+    )
+    approved_revision = models.PositiveIntegerField(default=0)
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+"
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+    revision = models.PositiveIntegerField(default=1)
+
+    class Meta:
+        ordering = ["-period_from", "-pk"]
+        verbose_name = "audit programme"
+        constraints = [
+            models.UniqueConstraint(
+                fields=["number"], condition=~Q(number=""), name="audit_programme_number_unique"
+            ),
+            models.CheckConstraint(
+                condition=Q(period_to__gte=F("period_from")),
+                name="audit_programme_period_in_order",
+                violation_error_message="The period cannot end before it starts.",
+            ),
+            models.CheckConstraint(
+                condition=Q(status=ProgrammeStatus.DRAFT, approved_revision=0)
+                | Q(
+                    status__in=[ProgrammeStatus.APPROVED, ProgrammeStatus.CHANGED],
+                    approved_revision__gte=1,
+                ),
+                name="audit_programme_status_approved",
+            ),
+            models.CheckConstraint(
+                condition=Q(title__regex=NOT_BLANK) & Q(approach__regex=NOT_BLANK),
+                name="audit_programme_text_given",
+            ),
+        ]
+
+    def __str__(self):
+        return self.number or f"Audit programme {self.pk}"
+
+
+class ProgrammeItem(models.Model):
+    """An area, process or requirement the programme covers (numbered in the programme): how many
+    audits of it fall due in the period (the period split into that many equal parts, one audit in
+    each), what that frequency takes into account and why. approved_in is the revision that first
+    approved it (None until then): audits are planned only from approved items. Removing one keeps
+    the row with who removed it, when and why, and the audits planned from it keep it."""
+
+    programme = models.ForeignKey(Programme, on_delete=models.PROTECT, related_name="items")
+    number = models.PositiveIntegerField()
+    area = models.CharField("area", max_length=80)
+    processes = models.TextField("processes", blank=True, max_length=1000)
+    requirements = models.TextField("requirements and documents", blank=True, max_length=2000)
+    audits_due = models.PositiveSmallIntegerField("audits in the period")
+    factors = models.JSONField(default=list, blank=True)
+    reason = models.TextField("reason for the frequency", max_length=1000)
+    added_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+"
+    )
+    added_at = models.DateTimeField(auto_now_add=True)
+    approved_in = models.PositiveIntegerField(null=True, blank=True)
+    removed_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )
+    removed_at = models.DateTimeField(null=True, blank=True)
+    removal_reason = models.TextField(blank=True, max_length=2000)
+
+    class Meta:
+        ordering = ["number"]
+        verbose_name = "programme item"
+        constraints = [
+            models.UniqueConstraint(
+                fields=["programme", "number"], name="audit_programme_item_number"
+            ),
+            models.CheckConstraint(
+                condition=Q(audits_due__gte=1, audits_due__lte=AUDITS_DUE_LIMIT),
+                name="audit_programme_item_audits_due",
+                violation_error_message="Choose from 1 to 12 audits in the period.",
+            ),
+            models.CheckConstraint(
+                condition=Q(area__regex=NOT_BLANK) & Q(reason__regex=NOT_BLANK),
+                name="audit_programme_item_text_given",
+            ),
+            models.CheckConstraint(
+                condition=Q(removed_at__isnull=True, removed_by__isnull=True, removal_reason="")
+                | Q(removed_at__isnull=False, removed_by__isnull=False)
+                & Q(removal_reason__regex=NOT_BLANK),
+                name="audit_programme_item_removal_complete",
+            ),
+            models.CheckConstraint(
+                condition=Q(approved_in__isnull=True) | Q(approved_in__gte=1),
+                name="audit_programme_item_approved_in",
+            ),
+        ]
+
+    def __str__(self):
+        return f"Programme item {self.pk}"
+
+    @property
+    def is_live(self):
+        return self.removed_at is None
+
+
+class ProgrammeApproval(models.Model):
+    """One approved revision of a programme: its number (1, 2, ...) and the sign-off that approved
+    it (core.models.SignOff, by id: what was signed, by whom, when and its checksum are there).
+    Never changed or deleted (migration 0003)."""
+
+    programme = models.ForeignKey(Programme, on_delete=models.PROTECT, related_name="approvals")
+    number = models.PositiveIntegerField()
+    sign_off_id = models.BigIntegerField(unique=True)
+
+    class Meta:
+        ordering = ["number"]
+        default_permissions = ()
+        verbose_name = "approved programme revision"
+        constraints = [
+            models.UniqueConstraint(
+                fields=["programme", "number"], name="audit_programme_approval_once"
+            ),
+            models.CheckConstraint(
+                condition=Q(number__gte=1), name="audit_programme_approval_number"
+            ),
+        ]
+
+    def __str__(self):
+        return f"Revision {self.number} of {self.programme_id}"
+
+
+class AuditCoverage(models.Model):
+    """An approved programme item an audit is planned from, part of the audit's plan: chosen while
+    the audit is Planned or In progress and fixed once its report is signed. Taking it off the plan
+    keeps the row with who did it and when."""
+
+    audit = models.ForeignKey(Audit, on_delete=models.PROTECT, related_name="coverage")
+    item = models.ForeignKey(ProgrammeItem, on_delete=models.PROTECT, related_name="coverage")
+    added_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+"
+    )
+    added_at = models.DateTimeField(auto_now_add=True)
+    removed_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )
+    removed_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["added_at", "pk"]
+        verbose_name = "programme item covered"
+        constraints = [
+            models.UniqueConstraint(
+                fields=["audit", "item"],
+                condition=Q(removed_at__isnull=True),
+                name="audit_coverage_once",
+                violation_error_message="This audit is already planned from this item.",
+            ),
+            models.CheckConstraint(
+                condition=Q(removed_at__isnull=True, removed_by__isnull=True)
+                | Q(removed_at__isnull=False, removed_by__isnull=False),
+                name="audit_coverage_removal_complete",
+            ),
+        ]
+        indexes = [models.Index(fields=["item", "removed_at"], name="audit_coverage_item")]
+
+    def __str__(self):
+        return f"Coverage {self.pk}"

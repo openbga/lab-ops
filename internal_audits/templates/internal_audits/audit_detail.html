@@ -9,6 +9,7 @@ included, live ones first; live rows carry in_team_now: a member of the team res
 now), live_auditors, lead, my_row (the reader's live auditor row, or None), questions (live, with
 answers), unanswered, findings (all, each with code, live_links and removed_links, overdue,
 follow_up_refusal and close_refusal; each live link with record, is_capa and closed),
+programme_items (the programme items it is planned from now, each with its programme),
 examined (every record examined, removed ones included, with code; a ticket only where the reader
 may open it), live_examined, files (every file, withdrawn ones included), docs_on (the controlled
 documents module is on), examined_empty (the Examined panel's empty text),
@@ -51,6 +52,7 @@ Controls a reader can never use are not rendered; the server checks every change
       {% fact label="Processes audited" wide=True empty="Not given" %}{% if audit.processes %}<span class="vr-break-anywhere">{{ audit.processes|linebreaksbr }}</span>{% endif %}{% endfact %}
       {% fact label="Requirements and documents audited" wide=True empty="Not given" %}{% if audit.requirements %}<span class="vr-break-anywhere">{{ audit.requirements|linebreaksbr }}</span>{% endif %}{% endfact %}
       {% fact label="Audit criteria" wide=True %}<span class="vr-break-anywhere">{{ audit.criteria|linebreaksbr }}</span>{% endfact %}
+      {% fact label="Planned from the programme" wide=True empty="No programme item" %}{% if programme_items %}<ul class="list-unstyled mb-0">{% for item in programme_items %}<li><a href="{% url 'internal_audits:programme-detail' item.programme_id %}#item-{{ item.number }}"><span class="vr-id">{{ item.programme.number }}</span> item {{ item.number }}</a>: <span class="vr-break-anywhere">{{ item.area }}</span>{% if item.removed_at %} <span class="vr-muted small">(removed from the programme)</span>{% endif %}</li>{% endfor %}</ul>{% endif %}{% endfact %}
       {% fact label="Team responsible" value=audit.team.name %}
       {% fact label="Manager" value=audit.manager|person %}
       {% fact label="Planned" %}<time datetime="{{ audit.created_at|date:'c' }}">{{ audit.created_at|date:"Y-m-d H:i" }}</time> by {{ audit.created_by|person }}{% endfact %}

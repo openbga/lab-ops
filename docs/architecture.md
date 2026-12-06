@@ -23,7 +23,7 @@ served locally. [Browser dependency versions and licenses](../static/vendor/READ
 | `jobs` | The notification outbox, the scheduled jobs command, its settings and the account the jobs act as |
 | `nonconformance` | The optional nonconformance and corrective action module: records, actions, linked tickets, linked records in other systems, links between records, files and monthly counts; CAPAs with their linked nonconformances, plans, action verifications, action evidence, requests for more time and approved plan revisions, the laboratory's CAPA lists, and each nonconformance's CAPA decision; trend rules, the trends they reach with the records each counted, and each trend's CAPA decision; the recurrence watch each CAPA closing starts, the nonconformances it marks as possible recurrences and the decision on each |
 | `documents` | The optional controlled documents module: documents, their versions and files, approval with a sign-off, effective and retirement dates, and the download of a version's file |
-| `internal_audits` | The optional internal audits module: audits with their auditors and statements, checklists, what was examined and its files, findings and the nonconformances or CAPAs linked to each finding, the report signed by the lead auditor and its acknowledgement by the manager, and the laboratory's finding classes |
+| `internal_audits` | The optional internal audits module: audits with their auditors and statements, checklists, what was examined and its files, findings and the nonconformances or CAPAs linked to each finding, the report signed by the lead auditor and its acknowledgement by the manager, the laboratory's finding classes, and the audit programme with its items, approved revisions and coverage |
 | `audit_review` | The audit review workspace over the change history, access records and sign-in history, its counts by person, its exports and the record of its own use, and the signed review records with their notes and the review interval; the Access review section (`access_review` URLs at `/access-review/`): the access report, the unused accounts with their period, the signed access reviews, and the uses of emergency access with their reviews |
 
 Views and forms handle HTTP input, display and validation. Domain services use the Django ORM,
@@ -914,8 +914,8 @@ compares those columns with the content and the content with the checksum. The t
 `sign_off_immutable` (core migration 0012, core's `prevent_record_mutation`) refuses `UPDATE` and
 `DELETE`; reversing the migration is refused while a sign-off or a laboratory director is recorded,
 and `reset_demo`'s `TRUNCATE` is not seen by row triggers. Controlled documents, the approval of a
-CAPA's plan, the closing of a CAPA or a nonconformance and an internal audit's report sign with the
-meaning Approved, and an internal audit's acknowledgement with the meaning Acknowledged. The same migration adds the director as a third `LabContact` kind;
+CAPA's plan, the closing of a CAPA or a nonconformance, an internal audit's report and an audit
+programme's approval (`internal_audits.programme`) sign with the meaning Approved, and an internal audit's acknowledgement with the meaning Acknowledged. The same migration adds the director as a third `LabContact` kind;
 `core.lab_profile.contacts()`, which Security settings and the profile's contacts panel list, leaves
 it out, and `director()` reads it.
 
@@ -1079,6 +1079,57 @@ The signed summaries refer to the example quality records even when the seed cre
 (the nonconformance module off). Run for the first time on a database where people had entered
 records, the examples can name or link those records; only what it lists as examined is taken by
 identity. [Internal audits](../internal_audits/services.py)
+
+internal_audits migration 0003 adds the audit programme. `Programme` holds the number (`PRG-` and
+six digits), title, period (at most 1,096 days, checked by the service), approach, a stored status
+(`draft`, `approved`, `changed`) with `approved_revision` (0 before the first approval, a check
+constraint keeping the two consistent) and its own `revision`; `ProgrammeItem` holds an item
+numbered in the programme, its text, `audits_due` (1 to 12), the factors chosen, the reason,
+`approved_in` (the revision that first approved it, null until then) and removal with who, when
+and the reason; `ProgrammeApproval` holds each approved revision's number and its sign-off by id;
+and `AuditCoverage` names an item an audit's plan is planned from, taken off the plan with who and
+when on the row. Its triggers refuse deleting any of these rows or changing their ids; a new
+programme with an approved revision, or a new item approved or removed; changing a programme's
+number, author or creation time, or moving its approved revision anywhere but to the next approval
+written for it; changing an item's programme, number, author or first approval, setting that
+first approval to an approval of its programme whose signed facts do not list it, or changing
+anything of a removed item; an approval that is not the programme's next revision or whose sign-off
+is not of this programme and this revision with the meaning Approved, or that commits without the
+programme advanced to it and every item it signed as new approved in it (a deferred check);
+changing an approval; and changing a coverage row except to take it off
+once. These checks hold what the services write together; a writer with direct database access
+who writes a consistent sign-off of their own (its checksum is not keyed) is outside what they can
+tell apart. A coverage row is inserted only for an item that is not
+removed and that an approval has included (the item held FOR SHARE), and is neither inserted nor
+taken off once the audit is reported (`internal_audits_reported`). Reversing the migration is
+refused while a programme exists; it locks the audits table, then the programme tables, in the
+order every change takes them.
+
+Changes to a programme go through `internal_audits.programme_services`, with its locks in the order
+its docstring states: the acting account, the module's switch, the programme, the signer's account
+(an approval), then its items; a change to an item locks the programme first, so the programme's
+`revision` is the stale-edit check of every form on its page. Each change records an
+`audit_programme.*` audit event on the programme with the values before and after, and the
+programme's history shows coded values from them (statuses, item numbers, revisions) and the
+reason typed, never the stored text of the programme or its items. An
+approval signs `approval_facts` through `core.signoffs` (record type `internal_audits.programme`)
+as the report does, with the digest of what the page showed (the signer read again for each
+drawing of the page), and sets `approved_in` on the items it includes first. A revision's page draws
+what was signed from the sign-off, and one whose sign-off is not intact, not Approved, not of this
+programme and revision, or missing a value an approval writes is not shown as signed. A change to an
+item that was removed meanwhile is refused with that reason before the stale-edit check, and an
+item's forms read it with its programme in one statement, so a form posted from before a removal
+says so also when a field is invalid. An
+audit's plan (`services.create_audit`, `update_plan`) holds the items it names FOR SHARE after the
+people, so a removal or an approval of one waits for the plan, and accepts a new item only when it
+is live and approved; `plan_payload` records `programme_item_ids`. A plan form posts
+`items_offered` with the field; a form without it (the release before, still serving during a
+deployment) is read as naming the plan's items as they stand, so saving it leaves them as they are
+and a form drawn again after a refusal shows them ticked. The coverage on the programme's
+page (`internal_audits.coverage`) is computed on each read from the items, the audits planned from
+them and their findings' counts; nothing of it is stored. The demonstration seed writes the
+example programme through the services, approved twice, with the four example audits planned from
+its items, only when no programme exists.
 
 A finding's class is posted as the form offered it, with the rule it was offered with
 (`services.class_choice`). The service refuses a newly chosen class that the list has since moved

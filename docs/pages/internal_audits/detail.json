@@ -89,7 +89,11 @@
         },
         {
           "label": "Details",
-          "description": "Areas audited, Processes audited and Requirements and documents audited (Not given when empty), Audit criteria, Team responsible, Manager, Planned (when and by whom the audit was planned) and Started (Not started until the lead auditor starts it)."
+          "description": "Areas audited, Processes audited and Requirements and documents audited (Not given when empty), Audit criteria, Planned from the programme, Team responsible, Manager, Planned (when and by whom the audit was planned) and Started (Not started until the lead auditor starts it)."
+        },
+        {
+          "label": "Planned from the programme",
+          "description": "In Details: each item of the audit programme the plan names now, as the programme's number, the item's number and its area, linking to the item on the programme's page, with (removed from the programme) after an item removed since. No programme item when the plan names none. Audit staff change it with Edit plan until the report is signed."
         },
         {
           "label": "Auditors",
@@ -194,6 +198,7 @@
     "teams/models.py",
     "internal_audits/templates/internal_audits/includes/examined_record.html",
     "internal_audits/migrations/0002_examined.py",
-    "desk/selectors.py"
+    "desk/selectors.py",
+    "internal_audits/migrations/0003_programme.py"
   ]
 }

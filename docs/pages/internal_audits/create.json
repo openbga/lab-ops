@@ -4,7 +4,7 @@
     "internal_audits:create"
   ],
   "title": "Plan an audit",
-  "purpose": "Plan an internal audit: its scope, criteria, dates, the team responsible and its manager, the lead auditor and the other auditors.",
+  "purpose": "Plan an internal audit: its scope, criteria, dates, the audit programme items it is planned from, the team responsible and its manager, the lead auditor and the other auditors.",
   "summary": "Plan an internal audit with its scope, criteria, dates and people. Only supervisors and holders of Can conduct internal audits can plan one.",
   "tasks": [
     {
@@ -14,6 +14,13 @@
         "Choose [[Planned from]] and [[Planned to]].",
         "Choose the [[Team responsible]], the [[Manager]], the [[Lead auditor]] and any [[Other auditors]], then select [[Plan audit]].",
         "On the audit's page, add the checklist with [[Add questions]]."
+      ]
+    },
+    {
+      "title": "Plan an audit from the audit programme",
+      "steps": [
+        "On the programme, select [[Plan an audit]] beside the item. The form opens with the item ticked under [[Programme items]] and its area, processes and requirements filled in.",
+        "Complete the title, criteria, dates and people and select [[Plan audit]]."
       ]
     },
     {
@@ -40,7 +47,7 @@
     {
       "title": "Fields and actions",
       "paragraphs": [
-        "The fields sit under Scope, Dates and People. Leading and trailing spaces are removed from text. A No auditors notice says when nobody can be named as an auditor yet."
+        "The fields sit under Scope, Dates, Audit programme and People. Leading and trailing spaces are removed from text. A No auditors notice says when nobody can be named as an auditor yet."
       ],
       "items": [
         {
@@ -68,6 +75,10 @@
           "description": "Required dates. Planned to cannot be before Planned from (Choose the first day or a later one.). Past days are accepted. They are the plan's dates; the audit starts when the lead auditor starts it."
         },
         {
+          "label": "Programme items",
+          "description": "Optional, under Audit programme. Tick the items of the audit programme this audit is planned from, shown as the programme's number, the item's number and its area, such as PRG-000001 item 3: Technical area. Offered: items an approval has included and that are not removed, of programmes whose period ends today or later. When there are none the form says No audit programme has approved items for a period that has not ended. An audit can be planned without one. The audit then counts toward those items in the programme's Coverage."
+        },
+        {
           "label": "Team responsible",
           "description": "Required: one of the active teams. The team responsible for what is audited. An auditor who belongs to it gives a reason with their statement."
         },
@@ -90,6 +101,10 @@
         {
           "label": "Cancel",
           "description": "Returns to the Internal audits list without planning anything."
+        },
+        {
+          "label": "Opened from a programme item",
+          "description": "Plan an audit beside an item on the programme's page opens this form with that item ticked under Programme items and Areas audited, Processes audited and Requirements and documents audited filled in from the item's area, processes and requirements and documents. You can change any of them. When the item is not offered (its programme's period has ended, or it was removed), nothing is filled in."
         }
       ]
     },
@@ -113,6 +128,10 @@
           "description": "The lead auditor is required."
         },
         {
+          "label": "Choose items of the audit programme that an approval has included and that are not removed.",
+          "description": "An item ticked was removed from the programme after the form opened, or is not approved. Each new item is checked again, as it stands, when you save."
+        },
+        {
           "label": "Not kept across a time limit",
           "description": "What you type on this form is not kept when a time limit signs you out."
         }
@@ -128,6 +147,8 @@
     "internal_audits/selectors.py",
     "internal_audits/templates/internal_audits/audit_form.html",
     "accounts/roles.py",
-    "core/form_surfaces.py"
+    "core/form_surfaces.py",
+    "internal_audits/programme_views.py",
+    "internal_audits/templates/internal_audits/programme_detail.html"
   ]
 }

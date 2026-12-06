@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% load ui %}
+{% comment %}
+Approve an audit programme (a supervisor, meaning Approved): internal_audits.programme_views
+programme_approve, a form in the shared form dialog, a full page without script. It shows exactly
+what the signature covers (includes/programme_facts.html). A change to the programme after the page
+was drawn, or to anything it shows, refuses the signing before the password is checked, and the
+page is drawn again as the programme stands. Signing asks for the password every time. Context:
+page_title, form (forms.SignForm), programme, facts, signer (the signed-in account), unavailable
+(why it cannot be approved now: no signing is offered), refused (why a signing was not accepted
+before its password was checked), kept, submit_label, cancel_url, crumbs.
+{% endcomment %}
+{% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
+{% block content %}
+{% form_page form=form cancel_url=cancel_url submit_label=submit_label no_submit=unavailable kept=kept %}
+  {% if refused %}{% notice tone="warning" label="Not approved" %}{{ refused }}{% if not unavailable %} The page now shows the programme as it stands: read it again before you sign.{% endif %}{% endnotice %}
+  {% elif unavailable %}{% notice tone="warning" label="Cannot approve now" %}{{ unavailable }}{% endnotice %}{% endif %}
+  {% if facts %}<fieldset class="vr-form-section">
+    <legend>What you sign</legend>
+    {% include "internal_audits/includes/programme_facts.html" with facts=facts %}
+  </fieldset>{% endif %}
+  <fieldset class="vr-form-section">
+    <legend>Approval</legend>
+    {% if not unavailable %}<p class="vr-form-note">By entering your password you sign the programme <span class="vr-break-anywhere">{{ programme.number }}</span>, as it is shown above, as <strong>approved</strong> by you, <span class="vr-break-anywhere">{{ signer.get_full_name|default:signer.username }}</span>. The record keeps your name, username and roles as they are now, the time and a checksum of what you signed. Audits can then be planned from the items listed under Items, while the programme's period has not ended. A signature cannot be changed or taken back.</p>
+    {{ form.password.as_field_group }}{% endif %}
+  </fieldset>
+  {% for field in form.hidden_fields %}{{ field }}{% endfor %}
+{% endform_page %}
+{% endblock %}

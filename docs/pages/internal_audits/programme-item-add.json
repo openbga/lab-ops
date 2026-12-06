@@ -1,0 +1,114 @@
+{
+  "id": "internal-audits-programme-item-add",
+  "routes": [
+    "internal_audits:programme-item-add"
+  ],
+  "title": "Add an item",
+  "purpose": "Add an area, process or requirement to an audit programme, with how many audits of it fall due in the period, what that frequency takes into account and why.",
+  "summary": "Add an area or process the programme covers, with how many audits of it fall due in the period and why. Audits are planned from it once a supervisor approves the programme with it.",
+  "tasks": [
+    {
+      "title": "Add an area or process",
+      "steps": [
+        "On the programme select [[Add an item]].",
+        "Enter the [[Area]], and the [[Processes]] and [[Requirements and documents]] if you know them.",
+        "Choose [[Audits in the period]], tick what applies under [[What the frequency takes into account]] and write the [[Reason for the frequency]].",
+        "Select [[Add item]]."
+      ]
+    },
+    {
+      "title": "Make the item available for planning",
+      "steps": [
+        "A supervisor selects [[Approve programme]] on the programme. Until then the item shows Waiting for approval."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Audits in the period splits the programme's period into that many equal parts, one audit due in each. Quarterly in a year is 4.",
+    "Adding an item to an approved programme marks it Changed since approval. Its other items stay available for planning.",
+    "The item is numbered after the programme's last item, removed ones included. Numbers are never reused."
+  ],
+  "sections": [
+    {
+      "title": "Access",
+      "paragraphs": [
+        "This page exists only while the optional internal audits module is on. While it is off, this address answers Not found and every audit and programme is kept unchanged until an administrator switches the module on again. Accounts without a staff role and client portal accounts cannot open it.",
+        "Only audit staff (supervisors, the admin role included, and holders of Can conduct internal audits) open this form, from Add an item at the top of the programme or in its Coverage panel, as a dialog or a full page. Anyone else is refused: Supervisors and holders of Can conduct internal audits keep the audit programme."
+      ]
+    },
+    {
+      "title": "Fields and actions",
+      "paragraphs": [
+        "The fields sit under What is covered and Frequency, with the programme's number and title above them. The form says Audits are planned from an item once a supervisor approves the programme with it., and, once the programme has been approved, that this change marks it Changed since approval until a supervisor approves it again. Leading and trailing spaces are removed from text."
+      ],
+      "items": [
+        {
+          "label": "Area",
+          "description": "Required, up to 80 characters. The section, site or activity, in the laboratory's own terms. It is the item's name on the programme, on an audit's plan and on the audit's page."
+        },
+        {
+          "label": "Processes",
+          "description": "Optional, up to 1,000 characters, such as specimen reception, reporting, or complaint handling."
+        },
+        {
+          "label": "Requirements and documents",
+          "description": "Optional, up to 2,000 characters. The clauses of a standard, rules, and the laboratory's procedures by number. It is text: it does not link the documents."
+        },
+        {
+          "label": "Audits in the period",
+          "description": "Required, with no default: Choose how many, then from 1: once in the period to 12: one in each of 12 equal parts. Saving without choosing is refused. The period is split into this many equal parts, one audit due in each: whole months when the period starts on the first day of a month, ends on the last day of one and its months divide equally, otherwise equal runs of days."
+        },
+        {
+          "label": "What the frequency takes into account",
+          "description": "Optional, any of Importance and risk, Changes affecting it, Results of previous audits, Nonconformances and incidents, Complaints and External assessments. Shown with the item and signed with it."
+        },
+        {
+          "label": "Reason for the frequency",
+          "description": "Required, up to 1,000 characters. Why this area is audited this often: its importance, changes, earlier results, nonconformances or complaints."
+        },
+        {
+          "label": "Add item",
+          "description": "Adds the item, confirms Item added. and returns to the programme. An Approved programme becomes Changed since approval. The history records Item added with the item's number and the status before and after when it changed."
+        },
+        {
+          "label": "Cancel",
+          "description": "Returns to the programme without adding anything."
+        }
+      ]
+    },
+    {
+      "title": "Rules",
+      "items": [
+        {
+          "label": "Waiting for approval",
+          "description": "A new item is not part of any approved revision. It shows Waiting for approval in the Coverage panel and is not offered on an audit's plan until a supervisor approves the programme with it."
+        },
+        {
+          "label": "A programme holds at most 100 items.",
+          "description": "The programme already has 100 items that are not removed."
+        },
+        {
+          "label": "This programme changed after you opened it. Reload it and review the latest details.",
+          "description": "Shown on the form, with your input kept, when the programme or one of its items changed, or it was approved, after the form opened. Nothing is saved."
+        },
+        {
+          "label": "Signed out by a time limit",
+          "description": "When a time limit signs you out, what you typed here is kept for 24 hours, for you in that browser only, and comes back on this page when you sign in again there. It keeps the version of the programme you typed against: if the programme changed since, saving is refused with your typing on the form."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "internal_audits/urls.py",
+    "internal_audits/programme_views.py",
+    "internal_audits/programme_forms.py",
+    "internal_audits/programme_services.py",
+    "internal_audits/models.py",
+    "internal_audits/coverage.py",
+    "internal_audits/templates/internal_audits/programme_action_form.html",
+    "internal_audits/templates/internal_audits/programme_detail.html",
+    "nonconformance/views.py",
+    "accounts/kept.py",
+    "core/form_surfaces.py"
+  ]
+}

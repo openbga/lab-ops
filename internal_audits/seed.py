@@ -17,6 +17,13 @@ auditor of each, as supervisors may be; no account is given Can conduct internal
   record as a file, the checklist half answered and one finding recorded.
 - Planned for next month: document control, with its checklist written.
 
+Before them, the example laboratory's audit programme for twelve whole months (from the first day
+of the month eight months ago), written by the supervisor and approved by the administrator: four
+items, each audit above planned from one of them, so its coverage shows a part audited, one in
+progress, two overdue, one planned and others due; a fifth item (reporting of results) added two
+months ago and approved as revision 2. Only when no programme exists yet: a laboratory that wrote
+its own keeps it, and the audits are then planned without one.
+
 Runs after the nonconformance seed, whose records two findings link. Synthetic data only."""
 
 from datetime import timedelta
@@ -37,8 +44,8 @@ from nonconformance.models import Capa, CapaStatus, Nonconformance
 from nonconformance.seed import happened_at
 from teams.models import Team
 
-from . import services
-from .models import Answer, Audit, AuditSettings
+from . import programme_services, services
+from .models import Answer, Audit, AuditSettings, Programme
 
 MODULE = "internal_audits"
 ACTION_CLASSES = "Major nonconformity\nMinor nonconformity"
@@ -94,7 +101,19 @@ def _team(slug):
 
 
 def _plan(
-    clock, lead, *, title, areas, processes, requirements, criteria, days, length, team, manager
+    clock,
+    lead,
+    *,
+    title,
+    areas,
+    processes,
+    requirements,
+    criteria,
+    days,
+    length,
+    team,
+    manager,
+    item=None,
 ):
     start = _day(clock.moment) + timedelta(days=days)
     return _step(
@@ -111,6 +130,7 @@ def _plan(
         team=team,
         manager=manager,
         lead=lead,
+        items=[item] if item is not None else [],
     )
 
 
@@ -191,6 +211,114 @@ def _link(clock, actor, audit, finding, number):
     )
 
 
+PROGRAMME_ITEMS = {
+    "reception": dict(
+        area="Specimen reception",
+        processes="Receipt, accessioning and labelling of specimens",
+        requirements="SOP-REC-001, SOP-REC-004; ISO 15189 clause 7.2",
+        audits_due=2,
+        factors=["importance", "nonconformances"],
+        reason="Every specimen passes through it, and labelling errors were the most frequent "
+        "nonconformance last year.",
+    ),
+    "complaints": dict(
+        area="Client services",
+        processes="Complaint handling",
+        requirements="SOP-CS-002; ISO 15189 clause 7.7",
+        audits_due=1,
+        factors=["complaints", "previous_results"],
+        reason="Complaints are few, and last year's audit found the process working.",
+    ),
+    "equipment": dict(
+        area="Technical area",
+        processes="Equipment records, maintenance and temperature monitoring",
+        requirements="SOP-TECH-010; ISO 15189 clause 6.4",
+        audits_due=4,
+        factors=["importance", "changes"],
+        reason="A new analyser and new refrigerators were installed this year.",
+    ),
+    "documents": dict(
+        area="Quality office",
+        processes="Document control and records",
+        requirements="SOP-QA-001; ISO 15189 clause 8.3",
+        audits_due=1,
+        factors=["previous_results"],
+        reason="Stable process; last year's audit found no nonconformity.",
+    ),
+}
+LATER_ITEM = dict(
+    area="Reporting",
+    processes="Release and correction of reports",
+    requirements="SOP-REP-003; ISO 15189 clause 7.4",
+    audits_due=1,
+    factors=["complaints", "nonconformances"],
+    reason="Two complaints about corrected reports this year.",
+)
+
+
+def _period(now):
+    """Twelve whole months from the first day of the month eight months before `now`."""
+    today = _day(now)
+    total = today.year * 12 + today.month - 1 - 8
+    first = today.replace(year=total // 12, month=total % 12 + 1, day=1)
+    total += 12
+    after = first.replace(year=total // 12, month=total % 12 + 1)
+    return first, after - timedelta(days=1)
+
+
+def _programme_step(clock, function, *, minutes=0, days=0, **kwargs):
+    with transaction.atomic(), clock.at(minutes=minutes, days=days):
+        programme = kwargs.get("programme")
+        if programme is not None:
+            kwargs["programme"] = Programme.objects.get(pk=programme.pk)
+            kwargs["expected_revision"] = kwargs["programme"].revision
+        return function(**kwargs)
+
+
+def _programme(users, now):
+    """The example programme (see the module's docstring), only when none exists: its items by
+    key, for the audits planned from them. {} when a programme exists already."""
+    if Programme.objects.exists():
+        return {}
+    lead = users[LEAD]
+    approver = users.get("demo_admin") or lead
+    period_from, period_to = _period(now)
+    clock = _Clock(now - timedelta(days=140), now)
+    programme = _programme_step(
+        clock,
+        programme_services.create_programme,
+        actor=lead,
+        title="Internal audit programme",
+        period_from=period_from,
+        period_to=period_to,
+        approach="Each audit is planned from an item below, by a lead auditor who does not work "
+        "in the area. Horizontal audits check one process across the laboratory; a vertical audit "
+        "follows one specimen from receipt to report. The quality manager plans the audits and "
+        "reports their results to the laboratory director at each management review.",
+    )
+    items = {}
+    for key, values in PROGRAMME_ITEMS.items():
+        items[key] = _programme_step(
+            clock,
+            programme_services.add_item,
+            minutes=10,
+            actor=lead,
+            programme=programme,
+            **values,
+        )
+    _programme_step(clock, programme_services.approve, days=1, actor=approver, programme=programme)
+    later = _Clock(now - timedelta(days=60), now)
+    _programme_step(
+        later,
+        programme_services.add_item,
+        actor=lead,
+        programme=programme,
+        **LATER_ITEM,
+    )
+    _programme_step(later, programme_services.approve, days=1, actor=approver, programme=programme)
+    return items
+
+
 def seed_records(ctx):
     if Audit.objects.exists() or not modules.is_enabled(MODULE):
         return
@@ -211,17 +339,18 @@ def seed_records(ctx):
     # laboratory entered under the same number before the audits were seeded.
     documents = ctx.created.get("documents", {})
     tickets = ctx.created.get("requests", {})
+    items = _programme(users, now)
     if (team := _team("accessioning")) and (manager := users.get(AGENT)):
-        _closed_audit(users, now, team, manager, documents)
+        _closed_audit(users, now, team, manager, documents, items.get("reception"))
     if (team := _team("client-services")) and (manager := users.get(MANAGER)):
-        _reported_audit(users, now, team, manager)
+        _reported_audit(users, now, team, manager, items.get("complaints"))
     if (team := _team("technical")) and (manager := users.get(TECH)):
-        _audit_in_progress(users, now, team, manager, documents, tickets)
+        _audit_in_progress(users, now, team, manager, documents, tickets, items.get("equipment"))
     if (team := _team("quality")) and (manager := users.get("demo_admin")):
-        _planned_audit(users, now, team, manager)
+        _planned_audit(users, now, team, manager, items.get("documents"))
 
 
-def _closed_audit(users, now, team, manager, documents):
+def _closed_audit(users, now, team, manager, documents, item=None):
     lead = users[LEAD]
     clock = _Clock(now - timedelta(days=125), now)
     audit = _plan(
@@ -237,6 +366,7 @@ def _closed_audit(users, now, team, manager, documents):
         length=0,
         team=team,
         manager=manager,
+        item=item,
     )
     questions = _questions(
         clock,
@@ -434,7 +564,7 @@ def _linked(finding):
     return services.live_links(finding).exists() or not finding.needs_action
 
 
-def _reported_audit(users, now, team, manager):
+def _reported_audit(users, now, team, manager, item=None):
     lead = users[LEAD]
     clock = _Clock(now - timedelta(days=28), now)
     audit = _plan(
@@ -449,6 +579,7 @@ def _reported_audit(users, now, team, manager):
         length=1,
         team=team,
         manager=manager,
+        item=item,
     )
     questions = _questions(
         clock,
@@ -527,7 +658,7 @@ def _reported_audit(users, now, team, manager):
     _link(clock, lead, audit, late, courier.number if courier else "")
 
 
-def _audit_in_progress(users, now, team, manager, documents, tickets):
+def _audit_in_progress(users, now, team, manager, documents, tickets, item=None):
     lead = users[LEAD]
     clock = _Clock(now - timedelta(days=9), now)
     audit = _plan(
@@ -542,6 +673,7 @@ def _audit_in_progress(users, now, team, manager, documents, tickets):
         length=2,
         team=team,
         manager=manager,
+        item=item,
     )
     questions = _questions(
         clock,
@@ -607,7 +739,7 @@ def _audit_in_progress(users, now, team, manager, documents, tickets):
     )
 
 
-def _planned_audit(users, now, team, manager):
+def _planned_audit(users, now, team, manager, item=None):
     lead = users[LEAD]
     clock = _Clock(now - timedelta(days=2), now)
     audit = _plan(
@@ -622,6 +754,7 @@ def _planned_audit(users, now, team, manager):
         length=1,
         team=team,
         manager=manager,
+        item=item,
     )
     _questions(
         clock,
