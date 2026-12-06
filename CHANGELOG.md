@@ -180,6 +180,12 @@ Changes to OpenBGA Lab Ops, grouped by month and impact.
 
 ### Low impact
 
+- **Fixed:** A form whose record is no longer there stays on its own page (2026-12-06)
+
+  When a CAPA's or an internal audit's form was saved just as what it concerned left your reach, the
+  form was shown again without the CAPA or audit it belongs to, and Cancel led to a nonconformance's
+  address. It now names its CAPA or audit and Cancel returns there.
+
 - **Added:** Show words in bold in an announcement (2026-12-02, Announcements)
 
   Type double asterisks around words in an announcement's message, such as `**closed today**`, to show them in bold.
