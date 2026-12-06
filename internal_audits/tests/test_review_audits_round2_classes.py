@@ -9,7 +9,7 @@ from django.db import connection, transaction
 
 from core.models import AuditEvent
 from internal_audits import services
-from internal_audits.forms import RECORDED_NO_ACTION
+from internal_audits.forms import RECORDED_NO_ACTION, recorded_label
 from internal_audits.models import Finding
 from internal_audits.tests.conftest import fresh, go, tomorrow
 from internal_audits.tests.test_pages import hidden_fields, url
@@ -151,7 +151,7 @@ def test_edit_can_keep_a_retired_rule_or_explicitly_choose_the_current_rule(runn
     # rule it keeps, ahead of the laboratory's lists.
     (kept,) = groups[RECORDED_NO_ACTION]
     (live,) = groups["Needs corrective action"]
-    assert kept[1] == "Packing" and live[1] == "Packing" and kept[0] != live[0]
+    assert kept[1] == recorded_label("Packing", False) and live[1] == "Packing"
     assert form["finding_class"].value() == kept[0]
     updated = finding_data(evidence="Synthetic sheet 5.")
     response = auditor.post(

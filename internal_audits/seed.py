@@ -51,6 +51,11 @@ def seed_setup(ctx):
     )
 
 
+def _day(moment):
+    """The laboratory's date at `moment` (settings.TIME_ZONE), whatever zone is active."""
+    return timezone.localdate(moment, timezone.get_default_timezone())
+
+
 def _fresh(audit):
     return Audit.objects.get(pk=audit.pk)
 
@@ -84,7 +89,7 @@ def _team(slug):
 def _plan(
     clock, lead, *, title, areas, processes, requirements, criteria, days, length, team, manager
 ):
-    start = timezone.localdate(clock.moment) + timedelta(days=days)
+    start = _day(clock.moment) + timedelta(days=days)
     return _step(
         clock,
         services.create_audit,
@@ -127,34 +132,40 @@ def _answer(clock, lead, audit, question, answer, note=""):
     )
 
 
-def _class(name):
-    """The class `name` when the laboratory's list holds it; else the first class on the list that
-    needs corrective action, or not, as `name` does in the seed's own lists; None when there is
-    none. A laboratory that wrote its own classes before the first audit was seeded keeps them."""
-    classes = services.classes_of(services.current_settings())
-    if name in {entry for entry, _ in classes}:
-        return name
+def _class(name, classes):
+    """(class, needs action): `name` when the laboratory's list `classes` holds it; else the first
+    class on the list that needs corrective action, or not, as `name` does in the seed's own lists;
+    None when there is none. A laboratory that wrote its own classes before the first audit was
+    seeded keeps them."""
+    for entry, action in classes:
+        if entry == name:
+            return entry, action
     needs_action = name in ACTION_CLASSES.split("\n")
-    return next((entry for entry, action in classes if action == needs_action), None)
+    return next(((e, a) for e, a in classes if a == needs_action), None)
+
+
+def _record_example(*, actor, audit, expected_revision, finding_class, **values):
+    """Record an example finding with a class chosen from the laboratory's list as it is held
+    now (FOR SHARE, until this step commits): a class saved meanwhile waits for it."""
+    chosen = _class(finding_class, services.classes_of(services.current_settings(share=True)))
+    if chosen is None:
+        return None
+    name, needs_action = chosen
+    if needs_action and values.get("respond_by") is None:
+        # A class the laboratory's own list says needs corrective action needs a response date.
+        values["respond_by"] = services.laboratory_today() + timedelta(days=30)
+    return services.record_finding(
+        actor=actor,
+        audit=audit,
+        expected_revision=expected_revision,
+        finding_class=name,
+        class_rule=needs_action,
+        **values,
+    )
 
 
 def _finding(clock, lead, audit, **values):
-    finding_class = _class(values.pop("finding_class"))
-    if finding_class is None:
-        return None
-    needs_action = dict(services.classes_of(services.current_settings()))[finding_class]
-    if needs_action and values.get("respond_by") is None:
-        # A class the laboratory's own list says needs corrective action needs a response date.
-        values["respond_by"] = timezone.localdate(clock.moment) + timedelta(days=30)
-    return _step(
-        clock,
-        services.record_finding,
-        minutes=15,
-        actor=lead,
-        audit=audit,
-        finding_class=finding_class,
-        **values,
-    )
+    return _step(clock, _record_example, minutes=15, actor=lead, audit=audit, **values)
 
 
 def _link(clock, actor, audit, finding, number):
@@ -257,7 +268,7 @@ def _closed_audit(users, now, team, manager):
         requirement="SOP-REC-004 section 5: the label carries the collection time from the "
         "requisition.",
         evidence="Accessions ACC-TEST-000301 and ACC-TEST-000307 of the ten sampled.",
-        respond_by=timezone.localdate(clock.moment) + timedelta(days=30),
+        respond_by=_day(clock.moment) + timedelta(days=30),
         question=questions[1],
     )
     log = _finding(
@@ -374,7 +385,7 @@ def _reported_audit(users, now, team, manager):
         finding_class="Minor nonconformity",
         requirement="SOP-CS-005 section 3: clients are told before the promised time passes.",
         evidence="Tickets of the sampled month for the clinic; courier records of the same days.",
-        respond_by=timezone.localdate(now) + timedelta(days=20),
+        respond_by=_day(now) + timedelta(days=20),
         question=questions[1],
     )
     _finding(
@@ -452,7 +463,7 @@ def _audit_in_progress(users, now, team, manager):
         finding_class="Minor nonconformity",
         requirement="SOP-EQ-003 section 4: temperatures recorded each working day.",
         evidence="Temperature log of refrigerator R2 for the sampled month.",
-        respond_by=timezone.localdate(now) + timedelta(days=30),
+        respond_by=_day(now) + timedelta(days=30),
         question=questions[1],
     )
 

@@ -9,7 +9,7 @@ from playwright.sync_api import expect
 
 from accounts.models import User
 from internal_audits import services
-from internal_audits.forms import RECORDED_ACTION
+from internal_audits.forms import RECORDED_ACTION, recorded_label
 from internal_audits.models import Answer, Audit, AuditStatus, FindingLink
 
 pytestmark = pytest.mark.django_db(transaction=True)
@@ -142,7 +142,9 @@ def test_finding_editor_labels_the_class_with_the_rule_that_will_apply(page, dem
     # the rule it keeps (forms.RECORDED_ACTION).
     expect(select).to_have_value(services.class_choice(finding.finding_class, True))
     field(dialog, "Class").click()
-    options = dialog.get_by_role("option", name=finding.finding_class, exact=True)
+    options = dialog.get_by_role(
+        "option", name=recorded_label(finding.finding_class, True), exact=True
+    )
     expect(options.first).to_be_visible()
     group = options.first.evaluate(
         "el => el.closest('.optgroup')?.querySelector('.optgroup-header')?.innerText"

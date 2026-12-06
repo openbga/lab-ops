@@ -75,7 +75,7 @@
         },
         {
           "label": "Its links",
-          "description": "No record can be linked to a withdrawn finding. The records linked to it stay listed under it, and audit staff and the manager named can still remove them, with a reason, while the audit is not closed. It does not count in Open findings or the audit's closing."
+          "description": "No record can be linked to a withdrawn finding. The records linked to it stay listed under it, and audit staff and the manager named can still remove them, with a reason, while the audit is not closed and the nonconformance module is on. It does not count in Open findings or the audit's closing."
         },
         {
           "label": "This audit changed after you opened it. Reload it and review the latest details.",

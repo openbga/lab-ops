@@ -790,6 +790,37 @@ QUESTION_REMOVED = "This question was removed."
 LINK_GONE = "This record is no longer linked to this finding."
 
 
+def _name_removed(request, form, removed_at, message):
+    """A form posted after what it concerns was removed names that, whatever else it lacks: the
+    message is added to the form before it is checked, so a draft missing a field says it too,
+    and the typing is kept (the save is refused before the service)."""
+    if request.method == "POST" and removed_at is not None:
+        form.add_error(None, message)
+
+
+def _explain_class(request, form, finding=None):
+    """A finding form posted with a class the list has moved or dropped since it was drawn says
+    so on the Class field even when another field is missing (otherwise the service says it)."""
+    if request.method != "POST":
+        return
+    name, rule = services.parse_choice(request.POST.get("finding_class", ""))
+    if rule is None:
+        return
+    if finding is not None and (name, rule) == (finding.finding_class, finding.needs_action):
+        return
+    listed = dict(services.classes_of(services.current_settings()))
+    if listed.get(name) == rule:
+        return
+    if form.is_valid():
+        return  # the service refuses it with the same message
+    message = (
+        services.CLASS_MOVED[listed[name]]
+        if name in listed
+        else "Choose a class from the laboratory's list."
+    )
+    form.add_error("finding_class", message)
+
+
 def _audit_and_question(user, pk, question_pk):
     """The audit and one of its questions, a removed one included: a form opened before the
     question was removed is drawn again, when posted, with that message and the typing kept (a
@@ -864,6 +895,7 @@ def question_edit(request, pk, question_pk):
             reference=data["reference"],
         )
 
+    _name_removed(request, form, question.removed_at, QUESTION_REMOVED)
     return _form(
         request,
         audit,
@@ -902,6 +934,7 @@ def question_remove(request, pk, question_pk):
             actor=user, audit=audit, expected_revision=data["expected_revision"], question=question
         )
 
+    _name_removed(request, form, question.removed_at, QUESTION_REMOVED)
     return _form(
         request,
         audit,
@@ -942,6 +975,7 @@ def question_answer(request, pk, question_pk):
             note=data["note"],
         )
 
+    _name_removed(request, form, question.removed_at, QUESTION_REMOVED)
     return _form(
         request,
         audit,
@@ -1036,6 +1070,7 @@ def finding_add(request, pk):
             **_finding_values(data),
         )
 
+    _explain_class(request, form)
     return _form(
         request,
         audit,
@@ -1072,6 +1107,7 @@ def finding_edit(request, pk, finding_pk):
             **_finding_values(data),
         )
 
+    _explain_class(request, form, finding=finding)
     return _form(
         request,
         audit,
@@ -1210,6 +1246,7 @@ def finding_unlink(request, pk, finding_pk, link_pk):
             reason=data["reason"],
         )
 
+    _name_removed(request, form, link.removed_at, LINK_GONE)
     return _form(
         request,
         audit,

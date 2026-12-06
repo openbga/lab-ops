@@ -253,6 +253,14 @@ RECORDED_ACTION = "As recorded on this finding: needs corrective action"
 RECORDED_NO_ACTION = "As recorded on this finding: needs no corrective action"
 
 
+def recorded_label(name, needs_action):
+    """The label of a finding's own class offered as recorded: the name with the rule it keeps,
+    so the option is told apart from the same name on the list by its own text (an enhanced
+    picker and a screen reader do not always announce the group)."""
+    rule = "needs corrective action" if needs_action else "needs no corrective action"
+    return f"{name} (as recorded: {rule})"
+
+
 class ClassChoiceField(forms.ChoiceField):
     """The class chosen, as services.class_choice writes it. A value offered when the form was
     drawn may name a class the list has moved or dropped since: it is passed on, and the service
@@ -303,7 +311,7 @@ class FindingForm(RevisionForm):
         if current is not None and current not in classes:
             name, action = current
             heading = RECORDED_ACTION if action else RECORDED_NO_ACTION
-            choices.append((heading, [(class_choice(name, action), name)]))
+            choices.append((heading, [(class_choice(name, action), recorded_label(name, action))]))
         if groups[True]:
             choices.append(("Needs corrective action", groups[True]))
         if groups[False]:

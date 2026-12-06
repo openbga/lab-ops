@@ -43,8 +43,8 @@
       ],
       "items": [
         {
-          "label": "Audit, Planned, Team responsible, Manager",
-          "description": "The audit's number and title, its planned dates, the team responsible and the manager named, as they stand."
+          "label": "Audit, Planned, Started, Team responsible, Manager",
+          "description": "The audit's number and title, its planned dates, when it was started, the team responsible and the manager named, as they stand."
         },
         {
           "label": "Areas audited, Processes audited, Requirements and documents audited, Audit criteria",
