@@ -1133,7 +1133,8 @@ its items, only when no programme exists.
 
 The audit summary (`internal_audits.summary`, drawn by `summary_views.summary_page` in one reading,
 GET and HEAD only) counts over the last twelve laboratory months, this one included, in
-`settings.TIME_ZONE` (`nonconformance.summary.period`): each programme overlapping them with its items' parts by state
+`settings.TIME_ZONE` (`nonconformance.summary.period`): each programme whose period has started by today and has not
+ended before the first of those months, with its items' parts by state
 from `coverage.programme_coverage`, audits started and reported by month with the split by a live
 `AuditCoverage` row, the findings of the reports signed by class and by item area, and open
 findings past their response date by class and band. It reads the laboratory's date before its
