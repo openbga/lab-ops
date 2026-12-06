@@ -13,7 +13,7 @@ staff), has_any (any programme exists), today.
 {% if can_keep %}{% url 'internal_audits:programme-create' as create_url %}{% endif %}
 {% panel title=page_title table=True hidden_title=True %}
   {% grid_toolbar label="Filter audit programmes" grid="internal_audits.programmes" invalid=filter_form.errors chips=active_filters sort=sort %}
-  {% list_results items=page_obj noun="programmes" filtered=has_any invalid=filter_form.errors clear_url=request.path error_body="Correct the highlighted filter above. No programmes are hidden by an invalid filter." no_results_title="No programmes match" no_results_body="Nothing in this view matches. Show All to include programmes whose period has ended." empty_title="No audit programmes yet" empty_body="Supervisors and holders of Can conduct internal audits write the programme: the areas and processes to audit in a period, and how often." action_url=create_url action_label="Write a programme" %}
+  {% list_results items=page_obj noun="programmes" filtered=has_any invalid=filter_form.errors clear_url=request.path error_body="Correct the highlighted filter above. Nothing is listed until every filter is valid." no_results_title="No programmes match" no_results_body="Nothing in this view matches. Show All to include programmes whose period has ended." empty_title="No audit programmes yet" empty_body="Supervisors and holders of Can conduct internal audits write the programme: the areas and processes to audit in a period, and how often." action_url=create_url action_label="Write a programme" %}
   <div class="vr-table-wrap">
     <table class="table table-hover vr-table" data-vr-grid="internal_audits.programmes" data-vr-grid-version="1" aria-label="{{ page_title }}">
       <thead>

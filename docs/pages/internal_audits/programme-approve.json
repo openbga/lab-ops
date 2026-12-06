@@ -4,7 +4,7 @@
     "internal_audits:programme-approve"
   ],
   "title": "Approve programme",
-  "purpose": "As a supervisor, approve an audit programme as it stands with your signature, which makes a new approved revision and lets audits be planned from every item it shows.",
+  "purpose": "As a supervisor, approve an audit programme as it stands with your signature, which makes a new approved revision and lets audits be planned from the items it lists under Items.",
   "summary": "Read what you sign and approve the programme with your password. Only a supervisor can, once the programme has an item and has changed since its last approval.",
   "tasks": [
     {
@@ -68,7 +68,7 @@
         },
         {
           "label": "Approve programme",
-          "description": "Reads the programme and your account again and, when what it would sign is what the page showed, signs: a sign-off with the meaning Approved, your name, username and roles, the time, what you sign and a SHA-256 checksum of it. The programme becomes Approved at the new revision, and every item shown that no earlier approval included is approved in it. It confirms Programme approved. and returns to the programme. The history records Programme approved with the revision and the status before and after."
+          "description": "Reads the programme and your account again and, when what it would sign is what the page showed, signs: a sign-off with the meaning Approved, your name, username and roles, the time, what you sign and a SHA-256 checksum of it. The programme becomes Approved at the new revision, and every item listed under Items that no earlier approval included is approved in it; items listed under Removed are not. It confirms Programme approved. and returns to the programme. The history records Programme approved with the revision and the status before and after."
         },
         {
           "label": "Cancel",

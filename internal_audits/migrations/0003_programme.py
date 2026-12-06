@@ -9,9 +9,9 @@ from django.db import migrations, models
 # id. A programme starts with no approved revision, keeps its number, author and creation time,
 # and its approved revision only moves to the next approval written. An item starts neither
 # approved nor removed, keeps its programme, number, author and the revision that first approved
-# it (an approval written for its programme), and once removed it no longer changes. An approval
-# is the programme's next revision, signed for that programme with the meaning Approved, and never
-# changes. An audit is planned only from a live, approved item
+# it (an approval of its programme whose signed facts list it), and once removed it no longer
+# changes. An approval is the programme's next revision, signed for that programme with the
+# meaning Approved, commits only with the programme approved in it, and never changes. An audit is planned only from a live, approved item
 # (held FOR SHARE until the change commits, so a removal waits for it), and what a reported audit
 # is planned from no longer changes; a row is never changed except that it may be taken off the
 # plan once. reset_demo empties these tables with TRUNCATE, which row triggers do not see.
@@ -67,10 +67,14 @@ BEGIN
      OR (OLD.approved_in IS NOT NULL AND NEW.approved_in IS DISTINCT FROM OLD.approved_in) THEN
     RAISE EXCEPTION 'A programme item keeps its id, programme, number and first approval; a removed item no longer changes';
   END IF;
+  -- First approved only in an approval written for its programme whose signed facts list it.
   IF OLD.approved_in IS NULL AND NEW.approved_in IS NOT NULL AND NOT EXISTS (
-       SELECT 1 FROM internal_audits_programmeapproval
-       WHERE programme_id = NEW.programme_id AND number = NEW.approved_in) THEN
-    RAISE EXCEPTION 'A programme item is approved in an approval written for its programme';
+       SELECT 1 FROM internal_audits_programmeapproval a
+       JOIN core_signoff s ON s.id = a.sign_off_id
+       WHERE a.programme_id = NEW.programme_id AND a.number = NEW.approved_in
+         AND (s.content::jsonb -> 'record' -> 'items')
+             @> jsonb_build_array(jsonb_build_object('id', NEW.id))) THEN
+    RAISE EXCEPTION 'A programme item is approved in an approval of its programme that signed it';
   END IF;
   RETURN NEW;
 END;
@@ -99,6 +103,22 @@ FOR EACH ROW EXECUTE FUNCTION internal_audits_programme_approval_guard();
 CREATE TRIGGER internal_audit_programme_approval_immutable
 BEFORE UPDATE OR DELETE ON internal_audits_programmeapproval
 FOR EACH ROW EXECUTE FUNCTION prevent_record_mutation();
+
+-- An approval commits only with its programme approved in it (checked at commit, after the
+-- service has advanced the programme in the same transaction).
+CREATE FUNCTION internal_audits_programme_approval_applied() RETURNS trigger AS $$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM internal_audits_programme
+                 WHERE id = NEW.programme_id AND approved_revision >= NEW.number) THEN
+    RAISE EXCEPTION 'An approval commits with its programme approved in it';
+  END IF;
+  RETURN NULL;
+END;
+$$ LANGUAGE plpgsql;
+CREATE CONSTRAINT TRIGGER internal_audit_programme_approval_applied
+AFTER INSERT ON internal_audits_programmeapproval
+DEFERRABLE INITIALLY DEFERRED
+FOR EACH ROW EXECUTE FUNCTION internal_audits_programme_approval_applied();
 
 CREATE FUNCTION internal_audits_coverage_guard() RETURNS trigger AS $$
 BEGIN
@@ -155,6 +175,8 @@ $$;
 DROP TRIGGER internal_audit_coverage_guard ON internal_audits_auditcoverage;
 DROP FUNCTION internal_audits_coverage_guard();
 DROP TRIGGER internal_audit_programme_approval_immutable ON internal_audits_programmeapproval;
+DROP TRIGGER internal_audit_programme_approval_applied ON internal_audits_programmeapproval;
+DROP FUNCTION internal_audits_programme_approval_applied();
 DROP TRIGGER internal_audit_programme_approval_insert ON internal_audits_programmeapproval;
 DROP FUNCTION internal_audits_programme_approval_guard();
 DROP TRIGGER internal_audit_programme_item_guard ON internal_audits_programmeitem;

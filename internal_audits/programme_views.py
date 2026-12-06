@@ -137,6 +137,7 @@ def _form(request, programme, form, *, title, extra=None, anchor="", **kwargs):
         return {**base(), **values}
 
     kwargs.setdefault("template", TEMPLATE)
+    kwargs.setdefault("stale", programme_services.STALE)
     # Saving returns to the programme's address itself (memory: the form dialog reloads the page
     # it was opened from only when the address differs by more than a fragment).
     return _form_response(
@@ -145,7 +146,6 @@ def _form(request, programme, form, *, title, extra=None, anchor="", **kwargs):
         form,
         title=title,
         url=_url(programme),
-        stale=programme_services.STALE,
         extra=drawn,
         base=base,
         **kwargs,
@@ -487,6 +487,12 @@ def item_add(request, pk):
     )
 
 
+def _stale(item):
+    """What a form of `item` drawn from an earlier reading says: that the item was removed, when it
+    was (as the service says first), otherwise that the programme changed."""
+    return programme_services.ITEM_GONE if item.removed_at else programme_services.STALE
+
+
 def _programme_and_item(user, pk, item_pk):
     programme = _programme_or_404(user, pk)
     item = ProgrammeItem.objects.filter(programme=programme, pk=item_pk).first()
@@ -537,6 +543,7 @@ def item_edit(request, pk, item_pk):
         extra={"item": item},
         anchor=f"item-{item.number}",
         unavailable=programme_services.ITEM_GONE if item.removed_at else "",
+        stale=_stale(item),
         allowed=programme_services.can_keep(user),
         refusal=programme_services.KEEPER,
         keep=_key(programme.pk, "item", item.pk, "edit"),
@@ -576,6 +583,7 @@ def item_remove(request, pk, item_pk):
         extra={"item": item},
         anchor="coverage-heading",
         unavailable=programme_services.ITEM_GONE if item.removed_at else "",
+        stale=_stale(item),
         allowed=programme_services.can_keep(user),
         refusal=programme_services.KEEPER,
         keep=_key(programme.pk, "item", item.pk, "remove"),

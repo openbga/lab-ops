@@ -1092,9 +1092,10 @@ when on the row. Its triggers refuse deleting any of these rows or changing thei
 programme with an approved revision, or a new item approved or removed; changing a programme's
 number, author or creation time, or moving its approved revision anywhere but to the next approval
 written for it; changing an item's programme, number, author or first approval, setting that
-first approval to a revision with no approval written, or changing anything of a removed item; an
-approval that is not the programme's next revision or whose sign-off is not of this programme with
-the meaning Approved; changing an approval; and changing a coverage row except to take it off
+first approval to an approval of its programme whose signed facts do not list it, or changing
+anything of a removed item; an approval that is not the programme's next revision or whose sign-off
+is not of this programme with the meaning Approved, or that commits without the programme advanced
+to it (a deferred check); changing an approval; and changing a coverage row except to take it off
 once. A coverage row is inserted only for an item that is not
 removed and that an approval has included (the item held FOR SHARE), and is neither inserted nor
 taken off once the audit is reported (`internal_audits_reported`). Reversing the migration is
@@ -1117,8 +1118,9 @@ item that was removed meanwhile is refused with that reason before the stale-edi
 audit's plan (`services.create_audit`, `update_plan`) holds the items it names FOR SHARE after the
 people, so a removal or an approval of one waits for the plan, and accepts a new item only when it
 is live and approved; `plan_payload` records `programme_item_ids`. A plan form posts
-`items_offered` with the field, and a form without it (the release before, still serving during a
-deployment) leaves the plan's items as they are. The coverage on the programme's
+`items_offered` with the field; a form without it (the release before, still serving during a
+deployment) is read as naming the plan's items as they stand, so saving it leaves them as they are
+and a form drawn again after a refusal shows them ticked. The coverage on the programme's
 page (`internal_audits.coverage`) is computed on each read from the items, the audits planned from
 them and their findings' counts; nothing of it is stored. The demonstration seed writes the
 example programme through the services, approved twice, with the four example audits planned from

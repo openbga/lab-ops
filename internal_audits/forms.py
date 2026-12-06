@@ -166,7 +166,7 @@ class PlanFields(StyledForm, forms.Form):
 
     # Posted by every plan form that has the Programme items field, so a form of the release before
     # it (still served while this one is deployed) leaves the items as they are instead of taking
-    # them off: a form without it says nothing about them.
+    # them off: a form without it says nothing about them (views._plan_data).
     items_offered = forms.BooleanField(required=False, initial=True, widget=forms.HiddenInput)
 
     def __init__(self, *args, eligible, items, **kwargs):

@@ -16,7 +16,7 @@ from core.models import SignOff, SignOffMeaning
 from desk.tests.test_kept_typing import browser_for
 from internal_audits import programme_services as ps
 from internal_audits.forms import SignForm
-from internal_audits.models import ProgrammeApproval
+from internal_audits.models import Programme, ProgrammeApproval
 from internal_audits.tests.conftest import PASSWORD, fresh
 from internal_audits.tests.test_pages import hidden_fields, main, url
 from internal_audits.tests.test_programme_services import (
@@ -209,6 +209,8 @@ def test_revision_reader_requires_the_programme_details_it_labels_as_approved(pr
         facts=incomplete,
     )
     ProgrammeApproval.objects.create(programme=programme, number=1, sign_off_id=signature.pk)
+    # Adapted after review round 2: an approval commits only with its programme advanced to it.
+    Programme.objects.filter(pk=programme.pk).update(approved_revision=1, status="approved")
     page = browser(sup).get(url("programme-revision", programme.pk, 1))
     assert page.status_code == 200
     assert page.context["facts"] is None, (

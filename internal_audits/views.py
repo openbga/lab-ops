@@ -665,6 +665,22 @@ def _plan_initial(audit):
     }
 
 
+def _plan_data(request, current):
+    """The plan as posted (None for a page opened with GET). A form without the Programme items
+    field's marker (the release before, still served while this one is deployed) said nothing
+    about them: it is read as naming the items the plan names now (none for a new audit), so
+    saving it leaves them as they are, and a form drawn again after a refusal shows them ticked
+    with the marker set, so a choice made there is saved."""
+    if request.method != "POST":
+        return None
+    if "items_offered" in request.POST:
+        return request.POST
+    data = request.POST.copy()
+    data.setlist("items", [str(pk) for pk in current])
+    data["items_offered"] = "True"
+    return data
+
+
 def _item_initial(request, items):
     """What "Plan an audit" from a programme item fills in (?item=<id>): the item chosen and its
     area, processes and requirements, when the plan may name it; otherwise only that the form
@@ -692,7 +708,7 @@ def audit_create(request):
     eligible = selectors.eligible_auditors()
     items = selectors.plannable_items(services.laboratory_today())
     form = AuditCreateForm(
-        request.POST or None,
+        _plan_data(request, current=()),
         eligible=eligible,
         items=items,
         initial=_item_initial(request, items),
@@ -751,7 +767,7 @@ def audit_plan(request, pk):
     initial = {**_revision(audit), **_plan_initial(audit)}
     items = selectors.plannable_items(services.laboratory_today(), current=initial["items"])
     form = PlanForm(
-        request.POST or None,
+        _plan_data(request, current=initial["items"]),
         eligible=eligible,
         items=items,
         started=started,
