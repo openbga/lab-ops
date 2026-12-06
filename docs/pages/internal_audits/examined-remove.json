@@ -38,7 +38,7 @@
     {
       "title": "Fields and actions",
       "paragraphs": [
-        "The form is titled with the record, such as Remove REQ-000123 from what was examined (a record in another system by its type, such as Remove Accession from what was examined), shows it with its note and when and by whom it was added, and says It stays in the audit's history, with your reason."
+        "The form shows the record with its note and when and by whom it was added, and says It stays in the audit's history, with your reason. Its title names no record: a form whose record you can no longer open is shown again without it."
       ],
       "items": [
         {
@@ -84,7 +84,7 @@
         },
         {
           "label": "This audit changed after you opened it. Reload it and review the latest details.",
-          "description": "Shown on the form, with your input kept, when the audit or anything its page shows (an auditor, a question, a finding, a record examined, a file) changed after the form opened. Nothing is saved. Reload the audit, check what changed and try again."
+          "description": "Shown on the form, with your input kept, when the audit changed after the form opened (an auditor, a question, a finding, a record examined, a file). Nothing is saved. Reload the audit, check what changed and try again. A ticket's subject, a quality record's or document's title, or a record's label or system name changed elsewhere does not change the audit: the record removed is the one listed, as its number or identifier names it."
         },
         {
           "label": "Signed out by a time limit",

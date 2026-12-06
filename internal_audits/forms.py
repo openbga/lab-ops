@@ -535,4 +535,8 @@ class AuditFilesForm(FilesForm):
 
 
 class WithdrawAuditFileForm(WithdrawFileForm):
-    pass
+    # A line break counts once, as on the audit's other text areas.
+    reason = _reason(
+        help_text="Kept with the file, which stays listed as Withdrawn. Only a supervisor can "
+        "still download it."
+    )

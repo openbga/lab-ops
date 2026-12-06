@@ -120,7 +120,7 @@ Controls a reader can never use are not rendered; the server checks every change
         <tbody>
           {% for row in examined %}
           <tr{% if row.removed_at %} class="vr-muted"{% endif %}>
-            <th scope="row" class="vr-wrap"><div>{% include "internal_audits/includes/examined_record.html" with row=row linked=True %}</div></th>
+            <th scope="row" class="vr-wrap">{% include "internal_audits/includes/examined_record.html" with row=row linked=True %}</th>
             <td class="vr-wrap">{{ row.get_kind_display }}{% if row.removed_at %}<br>{% status label="Removed" tone="neutral" plain=True %}{% endif %}</td>
             <td class="vr-wrap"><div>{% if row.note %}<span class="vr-break-anywhere">{{ row.note|linebreaksbr }}</span>{% else %}<span class="vr-muted">No note</span>{% endif %}{% if row.removed_at %}<br><span class="small">Removed <time datetime="{{ row.removed_at|date:'c' }}">{{ row.removed_at|date:"Y-m-d" }}</time> by {{ row.removed_by|person }}: <span class="vr-break-anywhere">{{ row.removal_reason }}</span></span>{% endif %}</div></td>
             <td class="vr-nowrap"><time datetime="{{ row.added_at|date:'c' }}">{{ row.added_at|date:"Y-m-d" }}</time> by {{ row.added_by|person }}</td>

@@ -320,3 +320,8 @@ def seed_records(ctx):
             reason="The laboratory refers urine cultures to its reference laboratory.",
             expected_revision=culture.revision,
         )
+    # For a later seed to use by identity (core.seeding.SeedContext.created), not by a number a
+    # laboratory may have used for a document of its own.
+    ctx.created["documents"] = {
+        document.number: document for document in (glucose, privacy, rejection, manual, culture)
+    }

@@ -9,13 +9,12 @@ auditor of each, as supervisors may be; no account is given Can conduct internal
   keep the counts nonconformance.seed describes) and an observation, the report signed and
   acknowledged by the client services member who manages the area, and both findings closed.
 - Reported three weeks ago: complaint handling, audited by the supervisor although they lead the
-  client services team (their statement says why), with a complaint ticket listed as examined, a
-  minor nonconformity answered by the
+  client services team (their statement says why), with a minor nonconformity answered by the
   seeded courier CAPA, its response due in the future, and an opportunity for improvement; the
   report waits for the account manager to acknowledge it.
 - In progress since two days ago: equipment records in the technical area, the glucose procedure
-  listed as examined with a refrigerator's temperature record as a file, the checklist half
-  answered and one finding recorded.
+  and, last, the story's recollection ticket listed as examined with a refrigerator's temperature
+  record as a file, the checklist half answered and one finding recorded.
 - Planned for next month: document control, with its checklist written.
 
 Runs after the nonconformance seed, whose records two findings link. Synthetic data only."""
@@ -31,7 +30,6 @@ from core import modules
 from core.models import LabModule
 from desk.models import ServiceRequest
 from desk.story import AGENT, LEAD, MANAGER, TECH
-from documents.models import Document
 from documents.sample import text_pdf
 from links.models import ExternalSystem
 from nonconformance.models import Capa, CapaStatus, Nonconformance
@@ -208,17 +206,21 @@ def seed_records(ctx):
                 action_classes=ACTION_CLASSES,
                 other_classes=OTHER_CLASSES,
             )
+    # The story's tickets and the documents seeded in this run, by identity: never a record a
+    # laboratory entered under the same number before the audits were seeded.
+    documents = ctx.created.get("documents", {})
+    tickets = ctx.created.get("requests", {})
     if (team := _team("accessioning")) and (manager := users.get(AGENT)):
-        _closed_audit(users, now, team, manager)
+        _closed_audit(users, now, team, manager, documents)
     if (team := _team("client-services")) and (manager := users.get(MANAGER)):
         _reported_audit(users, now, team, manager)
     if (team := _team("technical")) and (manager := users.get(TECH)):
-        _audit_in_progress(users, now, team, manager)
+        _audit_in_progress(users, now, team, manager, documents, tickets)
     if (team := _team("quality")) and (manager := users.get("demo_admin")):
         _planned_audit(users, now, team, manager)
 
 
-def _closed_audit(users, now, team, manager):
+def _closed_audit(users, now, team, manager, documents):
     lead = users[LEAD]
     clock = _Clock(now - timedelta(days=125), now)
     audit = _plan(
@@ -263,7 +265,7 @@ def _closed_audit(users, now, team, manager):
         lead,
         audit,
         "document",
-        _document_number("FRM-SR-004"),
+        _document_number(documents, "FRM-SR-004"),
         "The rejections of the sampled day, compared with the tickets that told the clients.",
     )
     _answer(clock, lead, audit, questions[0], Answer.CONFORMING, "Ten requisitions checked.")
@@ -344,7 +346,7 @@ def _closed_audit(users, now, team, manager):
     )
 
 
-def _examine(clock, lead, audit, kind, number, note):
+def _examine(clock, lead, audit, kind, number, note, days=0):
     """List a seeded record as examined by its number, when it is there and its module is on (a
     laboratory that switched one off keeps its choice)."""
     module = {"quality": "nonconformance", "document": "documents"}.get(kind)
@@ -353,7 +355,8 @@ def _examine(clock, lead, audit, kind, number, note):
     return _step(
         clock,
         services.add_examined,
-        minutes=10,
+        minutes=0 if days else 10,
+        days=days,
         actor=lead,
         audit=audit,
         kind=kind,
@@ -381,8 +384,22 @@ def _examine_record(clock, lead, audit, record_type, identifier, label, note):
     )
 
 
-def _document_number(number):
-    return Document.objects.filter(number=number).values_list("number", flat=True).first()
+def _document_number(documents, number):
+    """The number of the document this run seeded under `number`, or None."""
+    document = documents.get(number)
+    return document.number if document is not None else None
+
+
+def _story_ticket(tickets, key, moment):
+    """The number of the story's ticket `key`, when it is in an ordinary category (every staff
+    role can open it) and was raised by `moment`; None otherwise."""
+    ticket = tickets.get(key)
+    if ticket is None:
+        return None
+    ticket = ServiceRequest.objects.select_related("category").filter(pk=ticket.pk).first()
+    if ticket is None or ticket.category.is_restricted or ticket.created_at > moment:
+        return None
+    return ticket.number
 
 
 def _equipment_log():
@@ -441,20 +458,6 @@ def _reported_audit(users, now, team, manager):
         "complaints I reviewed myself.",
     )
     _step(clock, services.start, minutes=5, actor=lead, audit=audit)
-    complaint = (
-        ServiceRequest.objects.filter(is_complaint=True, category__is_restricted=False)
-        .order_by("pk")
-        .values_list("number", flat=True)
-        .first()
-    )
-    _examine(
-        clock,
-        lead,
-        audit,
-        "ticket",
-        complaint,
-        "One of the eight complaints sampled: the decision, its review and the reply.",
-    )
     _answer(clock, lead, audit, questions[0], Answer.CONFORMING, "Eight complaints sampled.")
     _answer(
         clock,
@@ -511,7 +514,7 @@ def _reported_audit(users, now, team, manager):
     _link(clock, lead, audit, late, courier.number if courier else "")
 
 
-def _audit_in_progress(users, now, team, manager):
+def _audit_in_progress(users, now, team, manager, documents, tickets):
     lead = users[LEAD]
     clock = _Clock(now - timedelta(days=9), now)
     audit = _plan(
@@ -546,7 +549,7 @@ def _audit_in_progress(users, now, team, manager):
         lead,
         audit,
         "document",
-        _document_number("SOP-CHEM-012"),
+        _document_number(documents, "SOP-CHEM-012"),
         "The calibration checks the procedure asks for, compared with the analyser's record.",
     )
     _step(
@@ -577,6 +580,17 @@ def _audit_in_progress(users, now, team, manager):
         evidence="Temperature log of refrigerator R2 for the sampled month.",
         respond_by=_day(now) + timedelta(days=30),
         question=questions[1],
+    )
+    # Listed last, by now: the story's recollection ticket was raised during the audit.
+    _examine(
+        clock,
+        lead,
+        audit,
+        "ticket",
+        _story_ticket(tickets, "recollection", now - timedelta(minutes=1)),
+        "A specimen of the sampled month that needed recollection: its storage was checked "
+        "against the refrigerator's record of that day.",
+        days=30,
     )
 
 

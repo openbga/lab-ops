@@ -29,6 +29,7 @@ from django.conf import settings
 from django.db import models
 from django.db.models import F, Q
 from django.db.models.functions import Now
+from django.utils import timezone
 
 from attachments.limits import CEILING_BYTES
 from attachments.models import ScanStatus
@@ -502,6 +503,12 @@ def _only(kind):
     return condition
 
 
+def examined_now():
+    """When a record examined is added, read when called (the clock a seed sets included): the
+    service reads it once and gives the row the moment it chose the document's version from."""
+    return timezone.now()
+
+
 class ExaminedRecord(models.Model):
     """Something an auditor examined in the audit: a ticket, a nonconformance, a CAPA, a controlled
     document (with the version in effect that day, when there was one) or a record in one of the
@@ -551,7 +558,7 @@ class ExaminedRecord(models.Model):
     added_by = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+"
     )
-    added_at = models.DateTimeField(auto_now_add=True)
+    added_at = models.DateTimeField(default=examined_now, editable=False)
     removed_by = models.ForeignKey(
         settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.PROTECT, related_name="+"
     )

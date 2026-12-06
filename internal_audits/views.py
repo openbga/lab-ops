@@ -1673,6 +1673,20 @@ def _examined_kinds(request):
     return kinds
 
 
+def _explain_kind(request, form, kinds):
+    """An Add form posted with a kind whose module was switched off since it was drawn says so,
+    rather than that the choice is not valid: the message is added before the form is checked, so
+    nothing is saved and the typing is kept (the service refuses it with the same message)."""
+    if request.method != "POST":
+        return
+    kind = request.POST.get("kind", "")
+    if kind in kinds or kind not in ("quality", "document"):
+        return
+    form.add_error(
+        "kind", services.NC_OFF_EXAMINED if kind == "quality" else services.DOCUMENTS_OFF
+    )
+
+
 def _examining_unavailable(audit, user):
     """Why the reader cannot add to or remove from what was examined now ("" when they can, for a
     reader the view allows): the audit's state first, then their own statement."""
@@ -1686,6 +1700,7 @@ def examined_add(request, pk):
     audit = _audit_or_404(user, pk)
     kinds = _examined_kinds(request)
     form = ExaminedForm(request.POST or None, kinds=kinds, initial=_revision(audit))
+    _explain_kind(request, form, kinds)
 
     def apply(data):
         services.add_examined(
@@ -1799,7 +1814,9 @@ def examined_remove(request, pk, item_pk):
         request,
         audit,
         form,
-        title=f"Remove {row.code} from what was examined",
+        # A title that names nothing of the record: a form whose record left the reader's reach
+        # is drawn again without it (gone).
+        title="Remove from what was examined",
         submit_label="Remove",
         destructive=True,
         apply=apply,

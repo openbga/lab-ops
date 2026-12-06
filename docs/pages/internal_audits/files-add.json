@@ -45,7 +45,7 @@
       "items": [
         {
           "label": "Files",
-          "description": "Required: at least one file. The types and limits are those of a nonconformance's files: PDF, PNG, JPEG, GIF, WebP, TIFF, text, CSV, Word (.docx) or Excel (.xlsx), up to 5 files and 10 MB together, and 10 MB for each file, unless the deployment sets other limits; the field's box states those in force. Each file is checked by its content for the type its extension names and refused, with its name in the message, when it is empty, too large, of a type not accepted or not a valid file of that type. Files are not scanned for viruses."
+          "description": "Required: at least one file. The types and limits are those of a nonconformance's files: PDF, PNG, JPEG, GIF, WebP, TIFF, text, CSV, Word (.docx) or Excel (.xlsx), up to 5 files and 10 MB together, and 10 MB for each file, unless the deployment sets other limits; the field's box states how many files and how much together the deployment accepts. Each file is checked by its content for the type its extension names and refused, with its name in the message, when it is empty, too large, of a type not accepted or not a valid file of that type. Files are not scanned for viruses."
         },
         {
           "label": "Description",

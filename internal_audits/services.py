@@ -1590,10 +1590,11 @@ def _held_ticket(actor, raw):
     return ticket
 
 
-def _held_document(raw):
-    """(document, version in effect today or None): the controlled document numbered `raw` (in any
-    letter case, as its number is unique), held FOR SHARE until the change commits, so which of
-    its versions is in effect cannot change under this reading. Needs the documents module on."""
+def _held_document(raw, day):
+    """(document, version in effect on `day` or None): the controlled document numbered `raw` (in
+    any letter case, as its number is unique), held FOR SHARE until the change commits, so which
+    of its versions is in effect cannot change under this reading. Needs the documents module
+    on."""
     from documents.models import Document
     from documents.selectors import in_effect
 
@@ -1607,9 +1608,7 @@ def _held_document(raw):
     with connection.cursor() as cursor:
         cursor.execute(f"SELECT id FROM {Document._meta.db_table} WHERE id = %s FOR SHARE", [found])
     document = Document.objects.get(pk=found)
-    version = (
-        in_effect(_today()).filter(document=document).order_by("-effective_from", "-pk").first()
-    )
+    version = in_effect(day).filter(document=document).order_by("-effective_from", "-pk").first()
     return document, version
 
 
@@ -1683,6 +1682,9 @@ def add_examined(*, actor, audit, expected_revision, kind, number, note=""):
     if kind not in BY_NUMBER:
         raise ValidationError({"kind": "Choose what was examined."})
     note = _examined_note(note)
+    # One reading of the clock: the row's time, and the laboratory's day whose version in effect
+    # is recorded with a document.
+    now = timezone.now()
     version = None
     if kind == "ticket":
         target = {"request": _held_ticket(actor, number)}
@@ -1690,7 +1692,9 @@ def add_examined(*, actor, audit, expected_revision, kind, number, note=""):
         record_kind, record = _quality_record(number)
         target = {"capa" if record_kind == "capa" else "nonconformance": record}
     else:
-        document, version = _held_document(number)
+        document, version = _held_document(
+            number, timezone.localdate(now, timezone.get_default_timezone())
+        )
         target = {"document": document}
     actor = _recheck(actor, lambda current: _may_examine(current, audit), AUDITOR)
     ((column, value),) = target.items()
@@ -1701,6 +1705,7 @@ def add_examined(*, actor, audit, expected_revision, kind, number, note=""):
         kind=next(k for k, name in EXAMINED_TARGETS.items() if name == column),
         note=note,
         added_by=actor,
+        added_at=now,
         version=version,
         **target,
     )

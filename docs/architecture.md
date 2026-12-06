@@ -1014,8 +1014,15 @@ which is allowed whatever the audit's state; adding or removing a record examine
 once the audit is reported (`internal_audits_reported`); a person-level link examined (the link held
 FOR SHARE while the row is inserted); a version that is not of the document examined; changing or
 deleting a file's bytes or a download row; and changing the record type or person-level flag of a
-link an audit examined, now or once. Reversing the migration is refused while a record examined or
-a file exists.
+link an audit examined, now or once. A further trigger on the audit refuses a report or an
+acknowledgement signed from that migration on whose signed facts lack what was examined and the
+files, so a worker of the previous release, still serving during a deployment, cannot sign one
+that leaves them out. Reversing the migration is refused while a record examined or a file exists;
+it locks the links table and then both tables before it checks, so an addition under way commits
+first and is seen, and none starts after the check. A document's version is the one in effect on
+the laboratory's date of the moment the row records as its time (one reading of the clock). A
+record examined is removed as its number or identifier names it: its ticket's subject, its title
+or its label, changed elsewhere after the Remove form was drawn, does not make the form stale.
 
 Every change goes through `internal_audits.services` in one transaction, with its locks in the
 order the module's docstring states: the acting account, the module's switch, the audit, then what
@@ -1046,13 +1053,14 @@ Reads start from `internal_audits.selectors`: the module on (404 otherwise) and 
 nonconformance and CAPA pages the findings a record answers, while this module is on.
 `examined_rows` leaves out a ticket the reader may not open now, and the audit's history leaves out
 the events about it; `readable_file` refuses a withdrawn file to anyone but a supervisor;
-`examining` gives a link's own page the audits that examined it. Views draw a
-page and its forms in one reading and use the nonconformance module's form helpers. The
-demonstration seed (`internal_audits.seed`) switches the module on once, writes the example finding
-classes and four synthetic audits in different states through the services, one finding linking a
-seeded nonconformance and one a seeded CAPA, lists a seeded complaint ticket, seeded documents and an
-accession of the example LIS as examined and adds a synthetic temperature record as a file, and gives nobody the
-capability. [Internal audits](../internal_audits/services.py)
+`examining` gives a link's own page the audits that examined it. Views draw a page and its forms in
+one reading and use the nonconformance module's form helpers. The demonstration seed
+(`internal_audits.seed`) switches the module on once, writes the example finding classes and four
+synthetic audits in different states through the services, one finding linking a seeded
+nonconformance and one a seeded CAPA, lists documents and a story ticket seeded in the same run
+(by identity, from `core.seeding.SeedContext.created`, never by a number a laboratory may have
+used) and an accession of the example LIS as examined and adds a synthetic temperature record as a
+file, and gives nobody the capability. [Internal audits](../internal_audits/services.py)
 
 A finding's class is posted as the form offered it, with the rule it was offered with
 (`services.class_choice`). The service refuses a newly chosen class that the list has since moved

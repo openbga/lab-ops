@@ -5,6 +5,8 @@ import django.db.models.functions.datetime
 from django.conf import settings
 from django.db import migrations, models
 
+import internal_audits.models
+
 # What an audit examined is history, as the audit's other records are (migration 0001): a record
 # examined and a file are never deleted; a record examined is never changed except that it may be
 # removed once, before the report; a file is never changed except that a supervisor may withdraw it
@@ -114,10 +116,39 @@ $$ LANGUAGE plpgsql;
 CREATE TRIGGER internal_audit_examined_link_type
 BEFORE UPDATE ON links_externalrecordlink
 FOR EACH ROW EXECUTE FUNCTION internal_audits_examined_link_guard();
+
+-- A report or an acknowledgement signed from here on signs what was examined and the files: a
+-- worker of the previous release, still serving while this one is deployed, cannot sign one that
+-- leaves them out. Signatures written before this migration are not touched.
+CREATE FUNCTION internal_audits_signs_examined(sign_off_id bigint) RETURNS boolean AS $$
+  SELECT coalesce(
+    (SELECT (content::jsonb -> 'record') ?& ARRAY['examined', 'files']
+     FROM core_signoff WHERE id = sign_off_id),
+    false);
+$$ LANGUAGE sql STABLE;
+
+CREATE FUNCTION internal_audits_signing_guard() RETURNS trigger AS $$
+BEGIN
+  IF (NEW.report_sign_off_id IS NOT NULL AND OLD.report_sign_off_id IS NULL
+        AND NOT internal_audits_signs_examined(NEW.report_sign_off_id))
+     OR (NEW.acknowledgement_sign_off_id IS NOT NULL AND OLD.acknowledgement_sign_off_id IS NULL
+        AND NOT internal_audits_signs_examined(NEW.acknowledgement_sign_off_id)) THEN
+    RAISE EXCEPTION 'A report or acknowledgement signs what was examined and the audit''s files';
+  END IF;
+  RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+CREATE TRIGGER internal_audit_signs_examined
+BEFORE UPDATE ON internal_audits_audit
+FOR EACH ROW EXECUTE FUNCTION internal_audits_signing_guard();
 """
 
-# Reversing it would drop the tables and what was examined: refused while any exists.
+# Reversing it would drop the tables and what was examined: refused while any exists. The tables
+# are locked first (the links table before them, as an addition that creates a link takes it
+# first), so an addition under way commits before the check reads them, and none starts after it.
 REVERSE = """
+LOCK TABLE links_externalrecordlink IN SHARE ROW EXCLUSIVE MODE;
+LOCK TABLE internal_audits_examinedrecord, internal_audits_auditfile IN ACCESS EXCLUSIVE MODE;
 DO $$
 BEGIN
   IF EXISTS (SELECT 1 FROM internal_audits_examinedrecord)
@@ -126,6 +157,9 @@ BEGIN
   END IF;
 END
 $$;
+DROP TRIGGER internal_audit_signs_examined ON internal_audits_audit;
+DROP FUNCTION internal_audits_signing_guard();
+DROP FUNCTION internal_audits_signs_examined(bigint);
 DROP TRIGGER internal_audit_examined_link_type ON links_externalrecordlink;
 DROP FUNCTION internal_audits_examined_link_guard();
 DROP TRIGGER internal_audit_file_download_immutable ON internal_audits_auditfiledownload;
@@ -295,7 +329,12 @@ class Migration(migrations.Migration):
                         blank=True, max_length=1000, verbose_name="what was looked at"
                     ),
                 ),
-                ("added_at", models.DateTimeField(auto_now_add=True)),
+                (
+                    "added_at",
+                    models.DateTimeField(
+                        default=internal_audits.models.examined_now, editable=False
+                    ),
+                ),
                 ("removed_at", models.DateTimeField(blank=True, null=True)),
                 ("removal_reason", models.TextField(blank=True, max_length=2000)),
                 (
