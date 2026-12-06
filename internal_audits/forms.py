@@ -161,7 +161,7 @@ class PlanFields(StyledForm, forms.Form):
         required=False,
         widget=forms.CheckboxSelectMultiple,
         help_text="The items of the audit programme this audit is planned from: approved items "
-        "of programmes whose period has not ended.",
+        "of programmes whose period has not ended, and any the plan names already.",
     )
 
     def __init__(self, *args, eligible, items, **kwargs):

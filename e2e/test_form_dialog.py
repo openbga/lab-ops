@@ -905,7 +905,7 @@ def internal_audit_surfaces():
     from django.urls import reverse
 
     from accounts.models import User
-    from internal_audits import services
+    from internal_audits import programme_services, services
     from internal_audits.models import (
         Answer,
         Audit,
@@ -913,9 +913,25 @@ def internal_audit_surfaces():
         AuditStatus,
         ExaminedRecord,
         FindingLink,
+        Programme,
     )
 
     lead = User.objects.get(username="demo_supervisor")
+    programme = Programme.objects.order_by("pk").first()
+    programme_item = programme.items.filter(removed_at__isnull=True).order_by("number").first()
+    # The seeded programme is approved, which leaves nothing to sign: a new item moves it to
+    # Changed since approval, and the approval form then opens.
+    programme_services.add_item(
+        actor=lead,
+        programme=programme,
+        expected_revision=programme.revision,
+        area="Synthetic surface check",
+        processes="",
+        requirements="",
+        audits_due=1,
+        factors=[],
+        reason="Synthetic: opens the approval form.",
+    )
     planned = Audit.objects.get(status=AuditStatus.PLANNED)
     progress = Audit.objects.get(status=AuditStatus.IN_PROGRESS)
     reported = Audit.objects.get(status=AuditStatus.REPORTED)
@@ -967,6 +983,22 @@ def internal_audit_surfaces():
         "internal_audits:file-withdraw": route("file-withdraw", progress, audit_file.pk),
         "internal_audits:report": route("report", progress),
         "internal_audits:acknowledge": route("acknowledge", reported),
+        "internal_audits:programme-create": reverse("internal_audits:programme-create"),
+        "internal_audits:programme-edit": reverse(
+            "internal_audits:programme-edit", args=[programme.pk]
+        ),
+        "internal_audits:programme-item-add": reverse(
+            "internal_audits:programme-item-add", args=[programme.pk]
+        ),
+        "internal_audits:programme-item-edit": reverse(
+            "internal_audits:programme-item-edit", args=[programme.pk, programme_item.pk]
+        ),
+        "internal_audits:programme-item-remove": reverse(
+            "internal_audits:programme-item-remove", args=[programme.pk, programme_item.pk]
+        ),
+        "internal_audits:programme-approve": reverse(
+            "internal_audits:programme-approve", args=[programme.pk]
+        ),
     }
 
 

@@ -663,8 +663,43 @@ The Internal audits list opens on the audits not closed and shows each one's ope
 whether a response is overdue; Mine lists those on which the reader is an auditor or the manager.
 Audit findings lists the findings of every audit, the open ones by response date, with filters for
 overdue responses and the reader's audits. The audit's history lists each change with who made it,
-when and the reason. The module sends no email notices. The internal audit programme is planned on
-the [roadmap](roadmap.md).
+when and the reason. The module sends no email notices.
+
+#### Audit programme
+
+An audit programme (`PRG-000123`) sets out what the laboratory audits in a period it chooses, of up
+to three years: a title, the first and last day, and how audits are carried out, who is responsible
+and how results are reported. Its items are the areas, processes and requirements it covers, each
+numbered in the programme, with how many audits of it fall due in the period (1 to 12), what that
+frequency takes into account (importance and risk, changes affecting it, results of previous
+audits, nonconformances and incidents, complaints, external assessments) and the reason for it. The
+product sets no default frequency. Every staff role reads every programme. Audit staff write it and
+change it; an item is removed with a reason, kept as removed, and never deleted.
+
+A supervisor, the admin role included, approves the programme with a sign-off (meaning Approved,
+the password entered again) that covers its details and every item, those new in this revision
+marked, and the items removed with their reasons. Each approval is a numbered revision, kept with
+what it signed and readable on its own page. A programme is a Draft until its first approval, and
+Approved after one; any change to its details or items after an approval makes it Changed since
+approval until a supervisor approves it again, and a change to the details or to an approved item
+then needs a reason. Approval is refused while the programme has no item or nothing has changed
+since the last approval.
+
+An audit's plan names the items it is planned from: items an approval has included, not removed,
+of programmes whose period has not ended. An item the plan already names stays on it if it is
+removed later, and what a reported audit is planned from no longer changes. Plan an audit beside
+an item opens the plan with that item and its area, processes and requirements filled in, and the
+audit's page shows the items under Planned from the programme.
+
+The programme's page shows its coverage, worked out each time from the audits as they stand. Each
+approved item's period is split into as many equal parts as its audits (whole months where the
+period's months divide equally, otherwise equal runs of days), and an audit counts in the part
+holding the day it started or, before it starts, its first planned day. Each part is Audited (an
+audit counted in it is reported), In progress, Overdue (its last day passed with no audit started),
+Planned, Due (today falls in it and nothing is planned) or Not yet due. The page also lists the
+audits counted outside the period, the open findings of every audit planned from each item, and
+whether a response is overdue. A summary of audits done against the plan for management review is
+planned on the [roadmap](roadmap.md).
 
 ## Roles and capabilities
 
@@ -672,14 +707,14 @@ the [roadmap](roadmap.md).
 | --- | --- |
 | Any staff role | Read and work authorized tickets. Log contact, assign tickets, manage non-person links, fill form details and save personal views. |
 | Client services or account manager | Maintain client organizations, sites, contacts and portal access. Import organization data. |
-| Supervisor | Read restricted tickets across teams, review eligible complaints, withdraw replies or files, read a ticket's audit history and who opened it, share saved views and manage team membership. Choose the owner of a nonconformance, close one they do not own with a signature, reopen one and withdraw its files. Open a CAPA and choose its owner, approve its plan with a signature, verify done actions that are not their own and that they did not mark done, grant or refuse more time asked for by someone else, close one they do not own with a signature, reopen one, and keep the CAPA lists, the recurrence watch period included. Write, change and retire trend rules and record each trend's CAPA decision. Record whether a possible recurrence of any CAPA is one (its owner can too). Manage controlled documents: add them, upload versions, send them for approval, set the day each takes effect, withdraw versions and retire documents. Plan internal audits, be named as an auditor, keep the list of finding classes, start a CAPA from a finding, close the findings of audits they do not manage, withdraw an audit's files and see who downloaded them. |
+| Supervisor | Read restricted tickets across teams, review eligible complaints, withdraw replies or files, read a ticket's audit history and who opened it, share saved views and manage team membership. Choose the owner of a nonconformance, close one they do not own with a signature, reopen one and withdraw its files. Open a CAPA and choose its owner, approve its plan with a signature, verify done actions that are not their own and that they did not mark done, grant or refuse more time asked for by someone else, close one they do not own with a signature, reopen one, and keep the CAPA lists, the recurrence watch period included. Write, change and retire trend rules and record each trend's CAPA decision. Record whether a possible recurrence of any CAPA is one (its owner can too). Manage controlled documents: add them, upload versions, send them for approval, set the day each takes effect, withdraw versions and retire documents. Plan internal audits, be named as an auditor, write and approve the audit programme, keep the list of finding classes, start a CAPA from a finding, close the findings of audits they do not manage, withdraw an audit's files and see who downloaded them. |
 | Administrator role | All operational roles plus laboratory settings, security and privacy contacts, the laboratory director, the Security settings page, optional modules, teams, taxonomy, forms, catalogs, external systems, business calendars, targets and scheduled jobs. |
 | Superuser | Manage identities and explicit grants through the admin console, including an optional last day for a capability given directly to an account. The staff workspace still requires a role. |
 | Can view patient information | An explicit grant to a staff account or group. It permits protected person-link actions and protected form-field actions on authorized records. |
 | Can use emergency access | An explicit grant to a staff account or group, effective with a laboratory role. Nobody holds it until a superuser gives it. After giving a reason, its holder can, for 60 minutes, open one restricted ticket they cannot otherwise open, to read it without changing it, and, without Can view patient information, reveal the patient-marked answers and person-level key of one ticket they may open (Emergency access, below). |
 | Can review access and audit records | An explicit grant to a staff account or group, effective with a laboratory role. It opens the Audit review workspace: every change event, access record and account's sign-in history, filtered and exported, and counts of them by person over a period, with each use recorded. Its holders also record and sign reviews of these records, add notes to them and set how often reviews are due. They also open Access review: every account with what it holds and who gave it, and the accounts unused for a period they set; and they record and sign access reviews there, deciding to keep or remove each grant the accounts hold, and review each use of emergency access. |
 | Can approve procedures, Can approve policies, Can approve forms, Can approve external documents | Explicit grants to a staff account or group, one for each type of controlled document, effective with a laboratory role. Nobody holds them until a superuser gives them. Their holders approve a version of a document of that type that is in review, signing with their password, or withdraw it instead, and read every version of those documents and their history. |
-| Can conduct internal audits | An explicit grant to a staff account or group, effective with a laboratory role. Nobody holds it until a superuser gives it. Where the internal audits module is on, its holders plan internal audits and change their plan and checklist as supervisors do, may be named as auditors, and as auditors named on an audit record it and close its findings unless they are its manager. |
+| Can conduct internal audits | An explicit grant to a staff account or group, effective with a laboratory role. Nobody holds it until a superuser gives it. Where the internal audits module is on, its holders plan internal audits and change their plan and checklist, and write and change the audit programme, as supervisors do, may be named as auditors, and as auditors named on an audit record it and close its findings unless they are its manager. |
 | Client account | Raise, read and reply to tickets within its portal scope. |
 
 ## Client portal rules

@@ -37,8 +37,9 @@ reviews (journey 13), and **Emergency access** lists each use of emergency acces
 (journey 14). Where the controlled documents module is on, the grants **Can approve procedures**,
 **Can approve policies**, **Can approve forms** and **Can approve external documents** name who
 approves versions of each type of document (journey 15). Where the internal audits module is on,
-the grant **Can conduct internal audits** lets staff who are not supervisors plan audits and be
-named as auditors (journey 19).
+the grant **Can conduct internal audits** lets staff who are not supervisors write the audit
+programme, plan audits and be named as auditors (journey 19); only supervisors approve the
+programme.
 [Full access table](product.md#roles-and-capabilities)
 
 ## Staff journeys
@@ -390,9 +391,24 @@ Where the internal audits module is on, a supervisor first opens **Internal audi
 selects **Finding classes** and lists the laboratory's classes, one per line, in **Classes that need
 corrective action** and **Classes that need none**, then selects **Save classes**.
 
-A supervisor or a holder of **Can conduct internal audits** selects **Plan an audit**, enters the
+To plan the period's audits, a supervisor or a holder of **Can conduct internal audits** selects
+**Audit programmes**, then **Write a programme**, enters the **Title**, **Period from**, **Period
+to** and **Methods, responsibilities and reporting**, and selects **Write programme**. On the
+programme, **Add an item** adds each area or process: the **Area**, any **Processes** and
+**Requirements and documents**, **Audits in the period** (4 in a year of whole months gives one due
+each quarter), what applies under **What the frequency takes into account** and the **Reason for
+the frequency**, then **Add item**. A supervisor then selects **Approve programme**, reads **What you
+sign**, enters **Your password** and selects **Approve programme**. Audits are planned only from
+items an approval has included; a change made afterwards, such as an item added or removed with a
+reason, marks the programme **Changed since approval** until a supervisor approves it again. The
+**Coverage** panel shows each item's parts of the period as **Audited**, **In progress**,
+**Overdue**, **Planned**, **Due** or **Not yet due**, with the open findings of its audits.
+
+A supervisor or a holder of **Can conduct internal audits** selects **Plan an audit**, either on the
+Internal audits list or beside an item in the programme's **Coverage** panel, which ticks the item
+under **Programme items** and fills in its area, processes and requirements. Enter the
 **Title**, **Areas audited** and **Audit criteria**, the processes and documents audited, **Planned
-from** and **Planned to**, and chooses the **Team responsible**, the **Manager**, the **Lead
+from** and **Planned to**, and choose the **Team responsible**, the **Manager**, the **Lead
 auditor** and any **Other auditors**; the manager cannot be one of the auditors. Select **Plan
 audit**. On the audit's page, **Add questions** writes the checklist, one question per line, with
 the clause they come from. Each auditor selects **Make statement**; one who belongs to the team

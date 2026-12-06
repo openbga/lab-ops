@@ -10,7 +10,8 @@ windows (each with first, last, state, label and audits), outside (audits counte
 period), open_findings, overdue_findings, falls_due, overdue, and factor_names: the labels of
 what its frequency takes into account), live_rows, removed_rows, overdue
 (parts overdue over live items), open_findings, can_keep (audit staff: change it and plan audits
-from it), can_approve (a supervisor), approve_refusal (why it cannot be approved now),
+from it), can_approve (a supervisor; the approval is offered while the programme is a Draft or
+Changed since approval), approve_refusal (why it cannot be approved now),
 approvals (ProgrammeApproval, newest first, with sign_off and holds), today,
 history (coded values only), toc. Controls a reader can never use are not rendered; the server
 checks every change again.
@@ -25,13 +26,13 @@ checks every change again.
 {% endpage_meta %}{% endblock %}
 {% block page_actions %}
 {% if can_keep %}<a class="btn btn-outline-secondary" href="{% url 'internal_audits:programme-edit' programme.pk %}">Edit programme</a><a class="btn btn-outline-secondary" href="{% url 'internal_audits:programme-item-add' programme.pk %}">Add an item</a>{% endif %}
-{% if can_approve %}{% if approve_refusal %}<button class="btn btn-primary" type="button" disabled aria-describedby="approve-unavailable">Approve programme</button>{% else %}<a class="btn btn-primary" href="{% url 'internal_audits:programme-approve' programme.pk %}">Approve programme</a>{% endif %}{% endif %}
+{% if can_approve and programme.status != "approved" %}{% if approve_refusal %}<button class="btn btn-primary" type="button" disabled aria-describedby="approve-unavailable">Approve programme</button>{% else %}<a class="btn btn-primary" href="{% url 'internal_audits:programme-approve' programme.pk %}">Approve programme</a>{% endif %}{% endif %}
 {% endblock %}
 {% block content %}
 {% page_toc items=toc %}
 {% if programme.status == "draft" %}{% notice tone="info" label="Draft" %}Audits are planned from this programme's items once a supervisor approves it.{% endnotice %}
 {% elif programme.status == "changed" %}{% notice tone="warning" label="Changed since approval" %}The programme changed after revision {{ programme.approved_revision }} was approved. Audits are planned from the items approved so far; an item added since waits for a supervisor to approve the programme again.{% endnotice %}{% endif %}
-{% if can_approve and approve_refusal %}<p class="vr-form-note" id="approve-unavailable">Not ready to approve: {{ approve_refusal }}</p>{% endif %}
+{% if can_approve and approve_refusal and programme.status != "approved" %}<p class="vr-form-note" id="approve-unavailable">Not ready to approve: {{ approve_refusal }}</p>{% endif %}
 {% record_layout %}
   {% fill lead %}
   {% panel title="Details" heading_id="details-heading" %}
@@ -46,7 +47,7 @@ checks every change again.
 
   {% panel title="Coverage" heading_id="coverage-heading" count=live_rows|length table=True flush=True class="mb-3" %}
     {% fill actions %}{% if can_keep %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'internal_audits:programme-item-add' programme.pk %}">Add an item</a>{% endif %}{% endfill %}
-    {% if live_rows %}<p class="vr-muted small px-3 pt-2 mb-0">{% if overdue %}{% status label="Overdue" tone="danger" plain=True %} {{ overdue }} part{{ overdue|pluralize }} of the period passed with no audit started. {% endif %}{% if open_findings %}{{ open_findings }} finding{{ open_findings|pluralize }} still open in audits planned from it.{% elif not overdue %}Nothing overdue and no open findings.{% endif %}</p>{% endif %}
+    {% if live_rows %}<p class="vr-muted small px-3 pt-2 mb-0">{% if overdue %}{% status label="Overdue" tone="danger" plain=True %} {{ overdue }} part{{ overdue|pluralize }} of the period passed with no audit started. {% endif %}{% if open_findings %}{{ open_findings }} finding{{ open_findings|pluralize }} still open in audits planned from its items.{% elif not overdue %}Nothing overdue and no open findings.{% endif %}</p>{% endif %}
     {% list_results items=live_rows empty_title="No items yet" empty_body="Audit staff add the areas, processes and requirements the programme covers, each with how many audits fall due in the period and why." %}
     <div class="vr-table-wrap">
       <table class="table vr-table" aria-labelledby="coverage-heading">
@@ -64,7 +65,7 @@ checks every change again.
             <td class="vr-wrap"><div>{{ row.item.audits_due }} in the period{% if row.factor_names %}<br><span class="small">{{ row.factor_names|join:", " }}</span>{% endif %}<br><span class="vr-muted small vr-break-anywhere">{{ row.item.reason|linebreaksbr }}</span></div></td>
             <td class="vr-wrap"><div>{% if row.falls_due %}<ul class="list-unstyled mb-0">{% for window in row.windows %}<li><span class="small"><time datetime="{{ window.first|date:'Y-m-d' }}">{{ window.first|date:"Y-m-d" }}</time> to <time datetime="{{ window.last|date:'Y-m-d' }}">{{ window.last|date:"Y-m-d" }}</time></span> {% status label=window.label tone=window.state|coverage_tone plain=True %}{% for audit in window.audits %} <a class="vr-id" href="{% url 'internal_audits:detail' audit.pk %}">{{ audit.number }}</a>{% endfor %}</li>{% endfor %}</ul>{% else %}{% status label="Waiting for approval" tone="neutral" plain=True %}<br><span class="vr-muted small">Audits are planned from it once a supervisor approves the programme with it.</span>{% endif %}{% if row.outside %}<p class="vr-muted small mb-0">Outside the period:{% for audit in row.outside %} <a class="vr-id" href="{% url 'internal_audits:detail' audit.pk %}">{{ audit.number }}</a>{% endfor %}</p>{% endif %}</div></td>
             <td><div>{% if row.open_findings %}{{ row.open_findings }}{% if row.overdue_findings %}<br>{% status label="Response overdue" tone="danger" plain=True %}{% endif %}{% else %}<span class="vr-muted">None</span>{% endif %}</div></td>
-            <td class="text-end"><div class="d-flex flex-wrap gap-2 justify-content-end">{% if can_keep %}{% if row.falls_due %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'internal_audits:create' %}?item={{ row.item.pk }}">Plan an audit<span class="visually-hidden"> from item {{ row.item.number }}</span></a>{% endif %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'internal_audits:programme-item-edit' programme.pk row.item.pk %}">Edit<span class="visually-hidden"> item {{ row.item.number }}</span></a><a class="btn btn-sm btn-outline-danger" href="{% url 'internal_audits:programme-item-remove' programme.pk row.item.pk %}">Remove<span class="visually-hidden"> item {{ row.item.number }}</span></a>{% endif %}</div></td>
+            <td class="text-end"><div class="d-flex flex-wrap gap-2 justify-content-end">{% if can_keep %}{% if row.falls_due and programme.period_to >= today %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'internal_audits:create' %}?item={{ row.item.pk }}">Plan an audit<span class="visually-hidden"> from item {{ row.item.number }}</span></a>{% endif %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'internal_audits:programme-item-edit' programme.pk row.item.pk %}">Edit<span class="visually-hidden"> item {{ row.item.number }}</span></a><a class="btn btn-sm btn-outline-danger" href="{% url 'internal_audits:programme-item-remove' programme.pk row.item.pk %}">Remove<span class="visually-hidden"> item {{ row.item.number }}</span></a>{% endif %}</div></td>
           </tr>
           {% endfor %}
         </tbody>

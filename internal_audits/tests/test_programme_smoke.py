@@ -4,6 +4,7 @@ every page. Synthetic data only."""
 from datetime import date, timedelta
 
 import pytest
+from django.core.exceptions import ValidationError
 from django.urls import reverse
 
 from internal_audits import coverage, programme_services, services
@@ -42,7 +43,7 @@ def test_programme_flow(client, modules_on, sup, aud, tech, plan_args):
         reason="High volume and two complaints last year.",
     )
     # Not approved: an audit cannot be planned from it.
-    with pytest.raises(Exception):
+    with pytest.raises(ValidationError):
         services.create_audit(actor=sup, **{**plan_args, "lead": sup, "items": [item]})
     client.force_login(sup)
     url = reverse("internal_audits:programme-approve", args=[programme.pk])
@@ -92,8 +93,14 @@ def test_programme_flow(client, modules_on, sup, aud, tech, plan_args):
     )
     assert fresh(programme).status == ProgrammeStatus.CHANGED
     client.force_login(tech)
-    assert client.get(reverse("internal_audits:programme-detail", args=[programme.pk])).status_code == 200
-    assert client.get(reverse("internal_audits:programme-edit", args=[programme.pk])).status_code == 403
+    assert (
+        client.get(reverse("internal_audits:programme-detail", args=[programme.pk])).status_code
+        == 200
+    )
+    assert (
+        client.get(reverse("internal_audits:programme-edit", args=[programme.pk])).status_code
+        == 403
+    )
     assert Programme.objects.count() == 1
 
 

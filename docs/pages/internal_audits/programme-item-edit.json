@@ -1,0 +1,122 @@
+{
+  "id": "internal-audits-programme-item-edit",
+  "routes": [
+    "internal_audits:programme-item-edit"
+  ],
+  "title": "Edit item",
+  "purpose": "Change an item of an audit programme: what it covers, how many audits of it fall due in the period, what that takes into account and why, with a reason once an approval has included it.",
+  "summary": "Change an item's area, processes, requirements or frequency. Once an approval has included the item, give the reason for the change.",
+  "tasks": [
+    {
+      "title": "Change an item",
+      "steps": [
+        "In the programme's Coverage panel select [[Edit]] beside the item.",
+        "Change what is needed, such as [[Audits in the period]] or the [[Reason for the frequency]].",
+        "If the item has been approved, write the [[Reason for the change]]. Then select [[Save item]]."
+      ]
+    },
+    {
+      "title": "Audit an area more or less often",
+      "steps": [
+        "Choose another number in [[Audits in the period]], say why in [[Reason for the frequency]] and [[Reason for the change]], and select [[Save item]]."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Changing an item of an approved programme marks it Changed since approval. The approved revisions keep the item as it was signed.",
+    "Audits already planned from the item stay planned from it. Changing Audits in the period moves the parts they are counted in.",
+    "A removed item cannot be edited."
+  ],
+  "sections": [
+    {
+      "title": "Access",
+      "paragraphs": [
+        "This page exists only while the optional internal audits module is on. While it is off, this address answers Not found and every audit and programme is kept unchanged until an administrator switches the module on again. Accounts without a staff role and client portal accounts cannot open it.",
+        "Only audit staff (supervisors, the admin role included, and holders of Can conduct internal audits) open this form, from Edit beside an item in the programme's Coverage panel, as a dialog or a full page. Anyone else is refused: Supervisors and holders of Can conduct internal audits keep the audit programme. For a removed item the form is not offered: opening it returns to the programme with This item was removed from the programme."
+      ]
+    },
+    {
+      "title": "Fields and actions",
+      "paragraphs": [
+        "The form, titled with the item's number, shows the item as it stands, with the same fields as Add an item, and the programme's number and title above them. Once the programme has been approved, it says this change marks it Changed since approval until a supervisor approves it again."
+      ],
+      "items": [
+        {
+          "label": "Area",
+          "description": "Required, up to 80 characters."
+        },
+        {
+          "label": "Processes",
+          "description": "Optional, up to 1,000 characters."
+        },
+        {
+          "label": "Requirements and documents",
+          "description": "Optional, up to 2,000 characters."
+        },
+        {
+          "label": "Audits in the period",
+          "description": "Required, from 1 to 12. The period is split into this many equal parts, one audit due in each."
+        },
+        {
+          "label": "What the frequency takes into account",
+          "description": "Optional, any of Importance and risk, Changes affecting it, Results of previous audits, Nonconformances and incidents, Complaints and External assessments."
+        },
+        {
+          "label": "Reason for the frequency",
+          "description": "Required, up to 1,000 characters. Why this area is audited this often."
+        },
+        {
+          "label": "Reason for the change",
+          "description": "Required once an approval has included the item, labelled Reason for the change (optional) for an item still waiting for approval. Up to 4,000 characters, kept with the change in the programme's history."
+        },
+        {
+          "label": "Save item",
+          "description": "Saves the item, confirms Item saved. and returns to the programme. An Approved programme becomes Changed since approval. The history records Item changed with the item's number, the status before and after when it changed, and the reason."
+        },
+        {
+          "label": "Cancel",
+          "description": "Returns to the programme without saving anything."
+        }
+      ]
+    },
+    {
+      "title": "Rules",
+      "items": [
+        {
+          "label": "Change at least one detail before saving.",
+          "description": "Nothing differs from the item as it stands."
+        },
+        {
+          "label": "This item was removed from the programme.",
+          "description": "The item was removed, before or after the form opened. A removed item no longer changes; the database refuses it."
+        },
+        {
+          "label": "Still approved for planning",
+          "description": "An item an approval has included stays offered on audits' plans after a change, until it is removed. The next approval signs it as it then stands."
+        },
+        {
+          "label": "This programme changed after you opened it. Reload it and review the latest details.",
+          "description": "Shown on the form, with your input kept, when the programme or one of its items changed, or it was approved, after the form opened. Nothing is saved."
+        },
+        {
+          "label": "Signed out by a time limit",
+          "description": "When a time limit signs you out, what you typed here is kept for 24 hours, for you in that browser only, and comes back on this page when you sign in again there. It keeps the version of the programme you typed against: if the programme changed since, saving is refused with your typing on the form."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "internal_audits/urls.py",
+    "internal_audits/programme_views.py",
+    "internal_audits/programme_forms.py",
+    "internal_audits/programme_services.py",
+    "internal_audits/models.py",
+    "internal_audits/selectors.py",
+    "internal_audits/templates/internal_audits/programme_action_form.html",
+    "internal_audits/templates/internal_audits/programme_detail.html",
+    "internal_audits/migrations/0003_programme.py",
+    "nonconformance/views.py",
+    "accounts/kept.py",
+    "core/form_surfaces.py"
+  ]
+}

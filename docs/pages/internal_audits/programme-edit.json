@@ -1,0 +1,109 @@
+{
+  "id": "internal-audits-programme-edit",
+  "routes": [
+    "internal_audits:programme-edit"
+  ],
+  "title": "Edit programme",
+  "purpose": "Change an audit programme's title, period or methods, responsibilities and reporting, with a reason once it has been approved.",
+  "summary": "Change the programme's title, period or approach. Once it has been approved, give the reason; the programme is then Changed since approval until a supervisor approves it again.",
+  "tasks": [
+    {
+      "title": "Change the programme's details",
+      "steps": [
+        "On the programme select [[Edit programme]].",
+        "Change the [[Title]], the period or [[Methods, responsibilities and reporting]].",
+        "Once the programme has been approved, write the [[Reason]]. Then select [[Save programme]]."
+      ]
+    },
+    {
+      "title": "Extend or shorten the period",
+      "steps": [
+        "Change [[Period from]] or [[Period to]] and select [[Save programme]]. Each item's parts of the period are worked out again from the new dates."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Saving a change to an approved programme marks it Changed since approval. Audits are still planned from the items approved so far.",
+    "The approved revisions keep the details as they were signed. The history keeps your reason.",
+    "Changing the period moves the parts each item's audits fall due in, so an audit can end up counted outside the period."
+  ],
+  "sections": [
+    {
+      "title": "Access",
+      "paragraphs": [
+        "This page exists only while the optional internal audits module is on. While it is off, this address answers Not found and every audit and programme is kept unchanged until an administrator switches the module on again. Accounts without a staff role and client portal accounts cannot open it.",
+        "Only audit staff (supervisors, the admin role included, and holders of Can conduct internal audits) open this form, from Edit programme at the top of the programme, as a dialog or a full page. Anyone else is refused: Supervisors and holders of Can conduct internal audits keep the audit programme. Everything is checked again when you save."
+      ]
+    },
+    {
+      "title": "Fields and actions",
+      "paragraphs": [
+        "The form shows the details as they stand, with the programme's number and title above it. Once the programme has been approved it says The programme has been approved: give the reason for the change. It is marked Changed since approval until a supervisor approves it again."
+      ],
+      "items": [
+        {
+          "label": "Title",
+          "description": "Required, up to 160 characters."
+        },
+        {
+          "label": "Period from, Period to",
+          "description": "Required dates, both included, covering at most three years. Period to cannot be before Period from."
+        },
+        {
+          "label": "Methods, responsibilities and reporting",
+          "description": "Required, up to 4,000 characters. How audits are carried out, who plans and conducts them, and how and to whom results are reported."
+        },
+        {
+          "label": "Reason",
+          "description": "Required once the programme has been approved at least once, labelled Reason (optional) before that. Up to 4,000 characters, kept with the change in the programme's history."
+        },
+        {
+          "label": "Save programme",
+          "description": "Saves the details, confirms Programme saved. and returns to the programme. An Approved programme becomes Changed since approval. The history records Details changed, with the status before and after when it changed, and the reason."
+        },
+        {
+          "label": "Cancel",
+          "description": "Returns to the programme without saving anything."
+        }
+      ]
+    },
+    {
+      "title": "Rules",
+      "items": [
+        {
+          "label": "Change at least one detail before saving.",
+          "description": "Nothing differs from the details as they stand. A text saved again with only its line breaks written differently is not a change."
+        },
+        {
+          "label": "Choose the first day or a later one.",
+          "description": "Period to is before Period from."
+        },
+        {
+          "label": "A programme covers at most three years.",
+          "description": "The period, both days included, is longer than 1,096 days."
+        },
+        {
+          "label": "This programme changed after you opened it. Reload it and review the latest details.",
+          "description": "Shown on the form, with your input kept, when the programme or one of its items changed, or it was approved, after the form opened. Nothing is saved. Reload the programme, check what changed and try again."
+        },
+        {
+          "label": "Signed out by a time limit",
+          "description": "When a time limit signs you out, what you typed here is kept for 24 hours, for you in that browser only, and comes back on this page when you sign in again there (a form open in a dialog opens again on its own page). It keeps the version of the programme you typed against: if the programme changed since, saving is refused with your typing on the form."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "internal_audits/urls.py",
+    "internal_audits/programme_views.py",
+    "internal_audits/programme_forms.py",
+    "internal_audits/programme_services.py",
+    "internal_audits/models.py",
+    "internal_audits/coverage.py",
+    "internal_audits/templates/internal_audits/programme_form.html",
+    "nonconformance/views.py",
+    "nonconformance/services.py",
+    "accounts/kept.py",
+    "core/form_surfaces.py"
+  ]
+}

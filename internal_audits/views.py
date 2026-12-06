@@ -92,6 +92,7 @@ from .models import (
     ExaminedKind,
     Finding,
     FindingLink,
+    ProgrammeItem,
     finding_code,
 )
 
@@ -349,7 +350,8 @@ ANSWER_LABELS = dict(Answer.choices)
 
 def _history(audit, findings, user):
     """The audit's events, oldest first, as history items: coded values (statuses, answers,
-    finding codes, question numbers, record numbers and people) only, never the stored text. An
+    finding codes, question numbers, record numbers, programme items and people) only, never the
+    stored text. An
     event about a ticket examined is left out for a reader who may not open that ticket now; a
     file is named as the Files panel names it (a file never changes after it is added)."""
     events = list(
@@ -387,6 +389,21 @@ def _history(audit, findings, user):
                 if type(data.get(key)) is int:
                     person_ids.add(data[key])
     people = {user.pk: person_name(user) for user in User.objects.filter(pk__in=person_ids)}
+    item_ids = set()
+    for event in events:
+        for data in (event.before or {}, event.after or {}):
+            ids = data.get("programme_item_ids")
+            if isinstance(ids, list):
+                item_ids.update(pk for pk in ids if type(pk) is int)
+    item_codes = {
+        item.pk: f"{item.programme.number} item {item.number}"
+        for item in ProgrammeItem.objects.filter(pk__in=item_ids).select_related("programme")
+    }
+
+    def item_list(ids):
+        codes = [item_codes[pk] for pk in ids if type(pk) is int and pk in item_codes]
+        return ", ".join(codes) or "None"
+
     items = []
     for event in events:
         before, after = event.before or {}, event.after or {}
@@ -405,6 +422,9 @@ def _history(audit, findings, user):
                 changes.append(
                     (label, people.get(before[key], "Nobody"), people.get(after[key], "Nobody"))
                 )
+        old_items, new_items = before.get("programme_item_ids"), after.get("programme_item_ids")
+        if isinstance(new_items, list) and isinstance(old_items, list) and old_items != new_items:
+            changes.append(("Programme items", item_list(old_items), item_list(new_items)))
         if event.action == "internal_audit.auditor_stated":
             detail = people.get(values.get("user_id"), "")
             if values.get("in_team") is True:
