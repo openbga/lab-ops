@@ -1,0 +1,104 @@
+{
+  "id": "internal-audits-finding-withdraw",
+  "routes": [
+    "internal_audits:finding-withdraw"
+  ],
+  "title": "Withdraw finding",
+  "purpose": "As an auditor, withdraw a finding recorded in error, with a reason, before the report is signed.",
+  "summary": "Withdraw a finding, with a reason, while the audit is in progress. It is kept, and the report lists it under Withdrawn before the report, not among its findings.",
+  "tasks": [
+    {
+      "title": "Withdraw a finding",
+      "steps": [
+        "In the Findings panel select [[Withdraw]] under the finding.",
+        "Write the [[Reason]] and select [[Withdraw finding]]."
+      ]
+    },
+    {
+      "title": "Correct a finding instead",
+      "steps": [
+        "Select [[Edit]] under the finding, change it and select [[Save finding]]."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "A withdrawn finding stays on the audit with who withdrew it, when and why. It cannot be restored.",
+    "The signed report lists it under Withdrawn before the report, with the reason.",
+    "Once the report is signed, findings are no longer withdrawn. They are closed instead."
+  ],
+  "sections": [
+    {
+      "title": "Access",
+      "paragraphs": [
+        "This page exists only while the optional internal audits module is on. While it is off, this address answers Not found and every audit is kept unchanged until an administrator switches the module on again. Accounts without a staff role and client portal accounts cannot open it.",
+        "Only an auditor named on the audit now, who is a supervisor or holds Can conduct internal audits and has made their statement, uses this form, while the audit is In progress. It opens from the audit's page as a dialog, or as a full page without script. Anyone else is refused: An auditor named on this audit records it. When the audit's state does not allow this change, the form is not offered: opening it returns to the audit with the reason. Everything is checked again when you save."
+      ]
+    },
+    {
+      "title": "Fields and actions",
+      "paragraphs": [
+        "The form is titled with the finding's code, shows the finding's class, what was found and its response date, and says It is kept, with the reason: the report lists it under Withdrawn before the report, and not among the findings."
+      ],
+      "items": [
+        {
+          "label": "Reason",
+          "description": "Required, up to 4,000 characters. Kept with the change in the audit's history."
+        },
+        {
+          "label": "Withdraw finding",
+          "description": "Withdraws the finding, confirms Finding withdrawn. and returns to the audit. The history records Finding withdrawn with its code and the reason."
+        },
+        {
+          "label": "Cancel",
+          "description": "Returns to the audit without saving anything."
+        }
+      ]
+    },
+    {
+      "title": "Rules",
+      "items": [
+        {
+          "label": "This is recorded while the audit is in progress.",
+          "description": "The audit is Planned: the lead auditor starts it first."
+        },
+        {
+          "label": "The report is signed: the audit, its auditors and its checklist no longer change.",
+          "description": "The audit is Reported or Closed."
+        },
+        {
+          "label": "Make your statement that you do not audit your own work in this audit before you record it.",
+          "description": "You are named as an auditor but have not made your statement yet. Make statement is on the audit's page under Auditors."
+        },
+        {
+          "label": "This finding was withdrawn or closed.",
+          "description": "It was withdrawn already."
+        },
+        {
+          "label": "Its links",
+          "description": "No record can be linked to a withdrawn finding. The records linked to it stay listed under it, and audit staff and the manager named can still remove them, with a reason, while the audit is not closed and the nonconformance module is on. It does not count in Open findings or the audit's closing."
+        },
+        {
+          "label": "This audit changed after you opened it. Reload it and review the latest details.",
+          "description": "Shown on the form, with your input kept, when the audit, its auditors, its checklist, one of its findings or a finding's records changed after the form opened. Nothing is saved. Reload the audit, check what changed and try again."
+        },
+        {
+          "label": "Signed out by a time limit",
+          "description": "When a time limit signs you out, what you typed here is kept for 24 hours, for you in that browser only, and comes back on this page when you sign in again there (a form open in a dialog opens again on its own page). It keeps the version of the audit you typed against: if the audit changed since, saving is refused with your typing on the form."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "internal_audits/urls.py",
+    "internal_audits/views.py",
+    "internal_audits/forms.py",
+    "internal_audits/services.py",
+    "internal_audits/models.py",
+    "internal_audits/templates/internal_audits/action_form.html",
+    "internal_audits/templates/internal_audits/audit_detail.html",
+    "nonconformance/views.py",
+    "accounts/kept.py",
+    "core/form_surfaces.py",
+    "internal_audits/templates/internal_audits/includes/report_facts.html"
+  ]
+}

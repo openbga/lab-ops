@@ -534,6 +534,10 @@ def _detail_page(request, pk):
     today = timezone.localdate()
     # The trends this CAPA was opened for or linked to (nonconformance.trends).
     trends = list(capa.trends.select_related("decided_by").order_by("reached_at", "pk"))
+    # The audit findings it answers, while the internal audits module is on.
+    from internal_audits.selectors import answering_links
+
+    audit_findings = answering_links(request, capa=capa)
     # Its recurrence watches and the records they marked (nonconformance.recurrence).
     watches = list(recurrence.watches_of(capa).select_related("closing", "ended_by"))
     marks = list(recurrence.marks_of_capa(capa))
@@ -664,6 +668,11 @@ def _detail_page(request, pk):
         ("investigation-heading", "Investigation"),
         ("nonconformances-heading", f"Nonconformances ({len(links)})"),
         *([("trends-heading", f"Trends ({len(trends)})")] if trends else []),
+        *(
+            [("audit-findings-heading", f"Audit findings ({len(audit_findings)})")]
+            if audit_findings
+            else []
+        ),
         ("plan-heading", f"Plan ({len(live)})"),
         ("evidence-heading", f"Evidence ({evidence_count})"),
         ("extensions-heading", f"More time ({len(extensions)})"),
@@ -695,6 +704,7 @@ def _detail_page(request, pk):
             "today": today,
             "links": links,
             "trends": trends,
+            "audit_findings": audit_findings,
             "watches": watches,
             "marks": marks,
             "watch_days": recurrence.watch_days(),

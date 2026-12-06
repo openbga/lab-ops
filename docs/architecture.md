@@ -23,6 +23,7 @@ served locally. [Browser dependency versions and licenses](../static/vendor/READ
 | `jobs` | The notification outbox, the scheduled jobs command, its settings and the account the jobs act as |
 | `nonconformance` | The optional nonconformance and corrective action module: records, actions, linked tickets, linked records in other systems, links between records, files and monthly counts; CAPAs with their linked nonconformances, plans, action verifications, action evidence, requests for more time and approved plan revisions, the laboratory's CAPA lists, and each nonconformance's CAPA decision; trend rules, the trends they reach with the records each counted, and each trend's CAPA decision; the recurrence watch each CAPA closing starts, the nonconformances it marks as possible recurrences and the decision on each |
 | `documents` | The optional controlled documents module: documents, their versions and files, approval with a sign-off, effective and retirement dates, and the download of a version's file |
+| `internal_audits` | The optional internal audits module: audits with their auditors and statements, checklists, findings and the nonconformances or CAPAs linked to each finding, the report signed by the lead auditor and its acknowledgement by the manager, and the laboratory's finding classes |
 | `audit_review` | The audit review workspace over the change history, access records and sign-in history, its counts by person, its exports and the record of its own use, and the signed review records with their notes and the review interval; the Access review section (`access_review` URLs at `/access-review/`): the access report, the unused accounts with their period, the signed access reviews, and the uses of emergency access with their reviews |
 
 Views and forms handle HTTP input, display and validation. Domain services use the Django ORM,
@@ -913,7 +914,8 @@ compares those columns with the content and the content with the checksum. The t
 `sign_off_immutable` (core migration 0012, core's `prevent_record_mutation`) refuses `UPDATE` and
 `DELETE`; reversing the migration is refused while a sign-off or a laboratory director is recorded,
 and `reset_demo`'s `TRUNCATE` is not seen by row triggers. Controlled documents, the approval of a
-CAPA's plan and the closing of a CAPA or a nonconformance sign so far, all with the meaning Approved. The same migration adds the director as a third `LabContact` kind;
+CAPA's plan, the closing of a CAPA or a nonconformance and an internal audit's report sign with the
+meaning Approved, and an internal audit's acknowledgement with the meaning Acknowledged. The same migration adds the director as a third `LabContact` kind;
 `core.lab_profile.contacts()`, which Security settings and the profile's contacts panel list, leaves
 it out, and `director()` reads it.
 
@@ -973,6 +975,61 @@ on that day's date, and says the document changed when its revision is no longer
 was sent with. Under `ATOMIC_REQUESTS`, which this project does not use, the list and a redrawn form
 read inside the request's transaction at READ COMMITTED, so their parts can come from different
 moments; every save is still decided under the document's lock against the revision it posts. [Controlled documents](../documents/services.py) and [sign-offs](../core/signoffs.py)
+
+## Internal audits
+
+The `internal_audits` app is the optional module `internal_audits`, mounted at `/audits/`. Its
+tables: `Audit` (number `AUD-` and six digits, scope, criteria, planned dates, team responsible,
+manager, status, the steps taken with who and when, the report's summary, the report's and the
+acknowledgement's sign-offs by id, and a `revision`); `AuditAuditor` (each person named, the lead
+flagged, their statement with whether they belonged to the team responsible and the reason, and
+removal kept on the row); `ChecklistQuestion` (numbered in the audit, its answer and note, removal
+kept); `Finding` (numbered in the audit, its class as chosen with whether that class needed
+corrective action, the response date, withdrawal and closing each with who, when and why);
+`FindingLink` (exactly one nonconformance or CAPA, whether it was opened from the finding, removal
+with a reason); and `AuditSettings` (one row: the two lists of finding classes and their own
+revision). Check constraints keep each status with exactly the steps it has taken and each
+recorded step complete. Triggers from internal_audits migration 0001 refuse deleting an audit, an
+auditor, a question, a finding, a link or the settings row; changing an
+audit's number or creator, a step once recorded or a status going back; changing the plan, the
+auditors, the questions or the findings as reported once the report is signed, or adding an
+auditor, a question or a finding to it (each check holds the audit's row FOR SHARE), and the
+manager once the report is acknowledged; and changing a statement, a removal, a withdrawal, a
+closing or a link once set, a link only being removable once. Reversing the migration is refused
+while an audit exists. accounts migration 0015 adds the capability Can conduct internal audits
+(`accounts.roles.AUDIT_CAPABILITY`), granted to nobody, and nonconformance migration 0011 adds the
+CAPA origin Audit finding.
+
+Every change goes through `internal_audits.services` in one transaction, with its locks in the
+order the module's docstring states: the acting account, the module's switch, the audit, then what
+the change touches (an auditor, a question, a finding, a link), the people it names, and last the
+nonconformance module's switch and its records. The audit's `revision` advances with every change to
+it, its auditors, questions, findings and links, so it is the stale-edit check of every form on
+the audit's page. Raising a nonconformance or starting a CAPA from a finding calls
+`nonconformance.services` and `capa_services`, which decide who may open one. Each change records
+an `internal_audit.*` audit event on the audit with the values before and after. The report and
+the acknowledgement sign through `core.signoffs`, as CAPA closings do: the view checks the
+password, the page carries a digest of what it shows (`nonconformance.signing.facts_digest`), and
+the service holds the people the facts name and the signer, reads the facts again
+(`services.report_facts`, `acknowledgement_facts`) and refuses a signing whose facts or password
+hash differ from what was shown and checked.
+
+Reads start from `internal_audits.selectors`: the module on (404 otherwise) and a laboratory role
+(403 otherwise); every staff role reads every audit and finding. `answering_links` gives the
+nonconformance and CAPA pages the findings a record answers, while this module is on. Views draw a
+page and its forms in one reading and use the nonconformance module's form helpers. The
+demonstration seed (`internal_audits.seed`) switches the module on once, writes the example finding
+classes and four synthetic audits in different states through the services, one finding linking a
+seeded nonconformance and one a seeded CAPA, and gives nobody the capability. [Internal audits](../internal_audits/services.py)
+
+A finding's class is posted as the form offered it, with the rule it was offered with
+(`services.class_choice`). The service refuses a newly chosen class that the list has since moved
+to the other rule; keeping the finding's own class keeps the rule it was recorded with. Limit of this design, pinned by a strict xfail in the adopted review tests: a form refused
+as stale (the audit changed after it was drawn) says so, and the moved-class message it adds is
+worked out from the finding as it stands when the form is posted, not as it stood when it was
+drawn, so a form whose finding was meanwhile given the same class by someone else does not also
+say that the class moved. Nothing is saved, the typing is kept, and the form drawn again from the
+latest reading offers the classes as they stand.
 
 ## Services and hooks
 

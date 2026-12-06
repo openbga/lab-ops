@@ -1,0 +1,110 @@
+{
+  "id": "internal-audits-finding-capa",
+  "routes": [
+    "internal_audits:finding-capa"
+  ],
+  "title": "Start a CAPA for a finding",
+  "purpose": "Start a CAPA from an audit finding, opened for Audit finding and linked to the finding.",
+  "summary": "Start a CAPA for a finding. It is opened for Audit finding and linked to the finding. Only a supervisor can start one.",
+  "tasks": [
+    {
+      "title": "Start a CAPA",
+      "steps": [
+        "Under the finding select [[Start a CAPA]].",
+        "Check the [[Title]] and the [[Problem statement]], filled in from the finding, and choose the [[Owner]] if you know it.",
+        "Select [[Start CAPA]]. The new CAPA opens."
+      ]
+    },
+    {
+      "title": "Link an existing CAPA instead",
+      "steps": [
+        "Select [[Link a record]] under the finding and type its number, such as CAPA-000045."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Refer to an order, sample or ticket number. Do not enter patient names or identifiers.",
+    "The CAPA is worked on its own page, with its plan, verification and effectiveness check.",
+    "The finding can be closed before the CAPA is: the auditor judges, and the CAPA's own effectiveness check continues."
+  ],
+  "sections": [
+    {
+      "title": "Access",
+      "paragraphs": [
+        "This page exists only while the optional internal audits module is on. While it is off, this address answers Not found and every audit is kept unchanged until an administrator switches the module on again. Accounts without a staff role and client portal accounts cannot open it.",
+        "Only a supervisor (the admin role included) uses this form, from the audit's start until it closes, on a finding neither withdrawn nor closed. It opens from the audit's page as a dialog, or as a full page without script. Anyone else is refused: A supervisor opens a CAPA. When the audit's state does not allow this change, the form is not offered: opening it returns to the audit with the reason. Everything is checked again when you save."
+      ]
+    },
+    {
+      "title": "Fields and actions",
+      "paragraphs": [
+        "The form is titled with the finding's code, such as Start a CAPA for AUD-000012-F2, shows the finding and says It is opened for Audit finding. followed by the notice: Refer to an order, sample or ticket number. Do not enter patient names or identifiers."
+      ],
+      "items": [
+        {
+          "label": "Title",
+          "description": "Required, up to 160 characters. Filled in with the finding's code and what was found."
+        },
+        {
+          "label": "Problem statement",
+          "description": "Required, up to 4,000 characters. Filled in with the finding's code, class, what was found, the requirement and the evidence."
+        },
+        {
+          "label": "Owner",
+          "description": "Optional. The person who works the CAPA; No owner yet leaves it to be chosen on the CAPA."
+        },
+        {
+          "label": "Start CAPA",
+          "description": "Opens the CAPA in status Open, opened for Audit finding, links it to the finding as opened from this finding, confirms CAPA started and linked to the finding. and opens the new CAPA. The audit's history records Record opened for a finding with the finding's code and the CAPA's number."
+        },
+        {
+          "label": "Cancel",
+          "description": "Returns to the audit without saving anything."
+        }
+      ]
+    },
+    {
+      "title": "Rules",
+      "items": [
+        {
+          "label": "The nonconformance module is not in use: an administrator switches it on before a nonconformance or CAPA can answer a finding.",
+          "description": "The optional nonconformance module is off. The audit's page shows the same sentence under each open finding in place of the buttons."
+        },
+        {
+          "label": "Records answering a finding are linked once the audit has started.",
+          "description": "The audit is Planned."
+        },
+        {
+          "label": "This finding was withdrawn or closed.",
+          "description": "Records are linked only to an open finding."
+        },
+        {
+          "label": "This audit is closed.",
+          "description": "Nothing about a closed audit changes."
+        },
+        {
+          "label": "This audit changed after you opened it. Reload it and review the latest details.",
+          "description": "Shown on the form, with your input kept, when the audit, its auditors, its checklist, one of its findings or a finding's records changed after the form opened. Nothing is saved. Reload the audit, check what changed and try again."
+        },
+        {
+          "label": "Signed out by a time limit",
+          "description": "When a time limit signs you out, what you typed here is kept for 24 hours, for you in that browser only, and comes back on this page when you sign in again there (a form open in a dialog opens again on its own page). It keeps the version of the audit you typed against: if the audit changed since, saving is refused with your typing on the form. A person chosen comes back while their account is active and not a client portal account; whether it still has a staff role is checked when you save."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "internal_audits/urls.py",
+    "internal_audits/views.py",
+    "internal_audits/forms.py",
+    "internal_audits/services.py",
+    "internal_audits/models.py",
+    "internal_audits/templates/internal_audits/action_form.html",
+    "internal_audits/templates/internal_audits/audit_detail.html",
+    "nonconformance/views.py",
+    "accounts/kept.py",
+    "core/form_surfaces.py",
+    "nonconformance/capa_services.py",
+    "nonconformance/models.py"
+  ]
+}

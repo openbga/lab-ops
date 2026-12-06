@@ -1,0 +1,497 @@
+"""Demonstration seed for internal audits (core.seeding): the module switched on, the example
+laboratory's finding classes, and four audits in different states, worked through the audited
+services at moments in the past (nonconformance.seed.happened_at). The supervisor is the lead
+auditor of each, as supervisors may be; no account is given Can conduct internal audits.
+
+- Closed, about four months ago: specimen reception, with a checklist, a minor nonconformity
+  answered by the seeded labelling nonconformance (linked, not opened, so the quality records
+  keep the counts nonconformance.seed describes) and an observation, the report signed and
+  acknowledged by the client services member who manages the area, and both findings closed.
+- Reported three weeks ago: complaint handling, audited by the supervisor although they lead the
+  client services team (their statement says why), with a minor nonconformity answered by the
+  seeded courier CAPA, its response due in the future, and an opportunity for improvement; the
+  report waits for the account manager to acknowledge it.
+- In progress since two days ago: equipment records in the technical area, the checklist half
+  answered and one finding recorded.
+- Planned for next month: document control, with its checklist written.
+
+Runs after the nonconformance seed, whose records two findings link. Synthetic data only."""
+
+from datetime import timedelta
+
+from django.db import transaction
+from django.utils import timezone
+
+from accounts.models import User
+from core import modules
+from core.models import LabModule
+from desk.story import AGENT, LEAD, MANAGER, TECH
+from nonconformance.models import Capa, CapaStatus, Nonconformance
+from nonconformance.seed import happened_at
+from teams.models import Team
+
+from . import services
+from .models import Answer, Audit, AuditSettings
+
+MODULE = "internal_audits"
+ACTION_CLASSES = "Major nonconformity\nMinor nonconformity"
+OTHER_CLASSES = "Observation\nOpportunity for improvement"
+
+
+def seed_setup(ctx):
+    """Switch the module on once. A laboratory that has switched it since keeps its choice."""
+    if LabModule.objects.filter(key=MODULE).exists():
+        return
+    modules.set_enabled(
+        actor=User.objects.get(username="demo_admin"),
+        key=MODULE,
+        enabled=True,
+        expected_revision=0,
+        reason="Demonstration: the example laboratory records its internal audits here.",
+    )
+
+
+def _day(moment):
+    """The laboratory's date at `moment` (settings.TIME_ZONE), whatever zone is active."""
+    return timezone.localdate(moment, timezone.get_default_timezone())
+
+
+def _fresh(audit):
+    return Audit.objects.get(pk=audit.pk)
+
+
+class _Clock:
+    """Moments for an audit's steps: each later than the last, never after `now`."""
+
+    def __init__(self, start, now):
+        self.moment, self.now = start, now
+
+    def at(self, minutes=0, days=0):
+        self.moment = min(
+            self.moment + timedelta(days=days, minutes=minutes), self.now - timedelta(minutes=1)
+        )
+        return happened_at(self.moment)
+
+
+def _step(clock, function, *, minutes=0, days=0, **kwargs):
+    with transaction.atomic(), clock.at(minutes=minutes, days=days):
+        audit = kwargs.get("audit")
+        if audit is not None:
+            kwargs["audit"] = _fresh(audit)
+            kwargs["expected_revision"] = kwargs["audit"].revision
+        return function(**kwargs)
+
+
+def _team(slug):
+    return Team.objects.filter(slug=slug, is_active=True).first()
+
+
+def _plan(
+    clock, lead, *, title, areas, processes, requirements, criteria, days, length, team, manager
+):
+    start = _day(clock.moment) + timedelta(days=days)
+    return _step(
+        clock,
+        services.create_audit,
+        actor=lead,
+        title=title,
+        areas=areas,
+        processes=processes,
+        requirements=requirements,
+        criteria=criteria,
+        planned_from=start,
+        planned_to=start + timedelta(days=length),
+        team=team,
+        manager=manager,
+        lead=lead,
+    )
+
+
+def _questions(clock, lead, audit, lines, reference=""):
+    return _step(
+        clock,
+        services.add_questions,
+        minutes=20,
+        actor=lead,
+        audit=audit,
+        questions="\n".join(lines),
+        reference=reference,
+    )
+
+
+def _answer(clock, lead, audit, question, answer, note=""):
+    _step(
+        clock,
+        services.answer_question,
+        minutes=25,
+        actor=lead,
+        audit=audit,
+        question=question,
+        answer=answer,
+        note=note,
+    )
+
+
+def _class(name, classes):
+    """(class, needs action): `name` when the laboratory's list `classes` holds it; else the first
+    class on the list that needs corrective action, or not, as `name` does in the seed's own lists;
+    None when there is none. A laboratory that wrote its own classes before the first audit was
+    seeded keeps them."""
+    for entry, action in classes:
+        if entry == name:
+            return entry, action
+    needs_action = name in ACTION_CLASSES.split("\n")
+    return next(((e, a) for e, a in classes if a == needs_action), None)
+
+
+def _record_example(*, actor, audit, expected_revision, finding_class, **values):
+    """Record an example finding with a class chosen from the laboratory's list as it is held
+    now (FOR SHARE, until this step commits): a class saved meanwhile waits for it."""
+    chosen = _class(finding_class, services.classes_of(services.current_settings(share=True)))
+    if chosen is None:
+        return None
+    name, needs_action = chosen
+    if needs_action and values.get("respond_by") is None:
+        # A class the laboratory's own list says needs corrective action needs a response date.
+        values["respond_by"] = services.laboratory_today() + timedelta(days=30)
+    return services.record_finding(
+        actor=actor,
+        audit=audit,
+        expected_revision=expected_revision,
+        finding_class=name,
+        class_rule=needs_action,
+        **values,
+    )
+
+
+def _finding(clock, lead, audit, **values):
+    return _step(clock, _record_example, minutes=15, actor=lead, audit=audit, **values)
+
+
+def _link(clock, actor, audit, finding, number):
+    """Link a seeded record to the finding, while the nonconformance module is on (a laboratory
+    that switched it off keeps its choice)."""
+    if not number or finding is None or not modules.is_enabled("nonconformance"):
+        return
+    _step(
+        clock,
+        services.link_record,
+        minutes=30,
+        actor=actor,
+        audit=audit,
+        finding=finding,
+        number=number,
+    )
+
+
+def seed_records(ctx):
+    if Audit.objects.exists() or not modules.is_enabled(MODULE):
+        return
+    users = User.objects.in_bulk([AGENT, LEAD, TECH, MANAGER, "demo_admin"], field_name="username")
+    lead = users.get(LEAD)
+    if lead is None:
+        return
+    now = timezone.now()
+    with transaction.atomic(), happened_at(now - timedelta(days=130)):
+        if not AuditSettings.objects.filter(pk=1).exists():
+            services.save_settings(
+                actor=lead,
+                expected_revision=0,
+                action_classes=ACTION_CLASSES,
+                other_classes=OTHER_CLASSES,
+            )
+    if (team := _team("accessioning")) and (manager := users.get(AGENT)):
+        _closed_audit(users, now, team, manager)
+    if (team := _team("client-services")) and (manager := users.get(MANAGER)):
+        _reported_audit(users, now, team, manager)
+    if (team := _team("technical")) and (manager := users.get(TECH)):
+        _audit_in_progress(users, now, team, manager)
+    if (team := _team("quality")) and (manager := users.get("demo_admin")):
+        _planned_audit(users, now, team, manager)
+
+
+def _closed_audit(users, now, team, manager):
+    lead = users[LEAD]
+    clock = _Clock(now - timedelta(days=125), now)
+    audit = _plan(
+        clock,
+        lead,
+        title="Specimen reception and labelling",
+        areas="Specimen reception, main site",
+        processes="Receipt, accessioning and labelling of specimens",
+        requirements="Procedure SOP-REC-001 Specimen receipt; procedure SOP-REC-004 Labelling",
+        criteria="The laboratory's specimen receipt and labelling procedures, and its quality "
+        "manual section on sample handling.",
+        days=3,
+        length=0,
+        team=team,
+        manager=manager,
+    )
+    questions = _questions(
+        clock,
+        lead,
+        audit,
+        [
+            "Are specimens checked against the requisition on receipt?",
+            "Do labels carry the collection time recorded on the requisition?",
+            "Are rejected specimens recorded with the reason and the client told?",
+            "Is the receipt log complete for the sampled day?",
+        ],
+        reference="SOP-REC-001, SOP-REC-004",
+    )
+    _step(clock, services.state_independence, days=3, actor=lead, audit=audit)
+    _step(clock, services.start, minutes=5, actor=lead, audit=audit)
+    _answer(clock, lead, audit, questions[0], Answer.CONFORMING, "Ten requisitions checked.")
+    _answer(
+        clock,
+        lead,
+        audit,
+        questions[1],
+        Answer.FINDING,
+        "Two of ten labels sampled showed the receipt time instead of the collection time.",
+    )
+    _answer(clock, lead, audit, questions[2], Answer.CONFORMING, "Three rejections, all recorded.")
+    _answer(
+        clock,
+        lead,
+        audit,
+        questions[3],
+        Answer.OBSERVATION,
+        "Complete, but two entries were added the next morning.",
+    )
+    labels = _finding(
+        clock,
+        lead,
+        audit,
+        statement="Specimen labels showed the receipt time instead of the collection time.",
+        finding_class="Minor nonconformity",
+        requirement="SOP-REC-004 section 5: the label carries the collection time from the "
+        "requisition.",
+        evidence="Accessions ACC-TEST-000301 and ACC-TEST-000307 of the ten sampled.",
+        respond_by=_day(clock.moment) + timedelta(days=30),
+        question=questions[1],
+    )
+    log = _finding(
+        clock,
+        lead,
+        audit,
+        statement="Receipt log entries were sometimes completed the next morning.",
+        finding_class="Observation",
+        requirement="SOP-REC-001 section 7: entries made at receipt.",
+        evidence="Two late entries on the sampled day.",
+        question=questions[3],
+    )
+    _step(
+        clock,
+        services.sign_report,
+        minutes=60,
+        actor=lead,
+        audit=audit,
+        summary="Reception follows its procedures, apart from collection times on labels, which "
+        "the labelling nonconformance already addresses. Late log entries are worth watching.",
+    )
+    labelling = Nonconformance.objects.filter(
+        title="Specimen labels printed with the wrong collection time"
+    ).first()
+    _link(clock, manager, audit, labels, labelling.number if labelling else "")
+    _step(clock, services.acknowledge, days=1, actor=manager, audit=audit)
+    if labels is not None and _linked(labels):
+        _step(
+            clock,
+            services.close_finding,
+            days=20,
+            actor=lead,
+            audit=audit,
+            finding=labels,
+            note="The label template now prints the collection time from the requisition. "
+            "Checked ten labels from last week: all correct.",
+        )
+    if log is None or not _linked(log):
+        return
+    _step(
+        clock,
+        services.close_finding,
+        minutes=10,
+        actor=lead,
+        audit=audit,
+        finding=log,
+        note="Raised at the team meeting; the next month's log checked: entries made at receipt.",
+    )
+
+
+def _linked(finding):
+    return services.live_links(finding).exists() or not finding.needs_action
+
+
+def _reported_audit(users, now, team, manager):
+    lead = users[LEAD]
+    clock = _Clock(now - timedelta(days=28), now)
+    audit = _plan(
+        clock,
+        lead,
+        title="Complaint handling and client communication",
+        areas="Client services desk",
+        processes="Logging, reviewing and answering complaints; telling clients about late results",
+        requirements="Procedure SOP-CS-002 Complaints; procedure SOP-CS-005 Client notices",
+        criteria="The laboratory's complaint and client notice procedures.",
+        days=4,
+        length=1,
+        team=team,
+        manager=manager,
+    )
+    questions = _questions(
+        clock,
+        lead,
+        audit,
+        [
+            "Is each complaint recorded with the decision and who reviewed it?",
+            "Are clients told when results will be late, as the procedure says?",
+            "Are complaint trends looked at each month?",
+        ],
+        reference="SOP-CS-002, SOP-CS-005",
+    )
+    _step(
+        clock,
+        services.state_independence,
+        days=4,
+        actor=lead,
+        audit=audit,
+        reason="No other auditor is trained for this area this quarter. I did not sample "
+        "complaints I reviewed myself.",
+    )
+    _step(clock, services.start, minutes=5, actor=lead, audit=audit)
+    _answer(clock, lead, audit, questions[0], Answer.CONFORMING, "Eight complaints sampled.")
+    _answer(
+        clock,
+        lead,
+        audit,
+        questions[1],
+        Answer.FINDING,
+        "One clinic was not told about late results on two occasions.",
+    )
+    _answer(
+        clock,
+        lead,
+        audit,
+        questions[2],
+        Answer.OBSERVATION,
+        "Done, but the counts are not kept with the monthly review.",
+    )
+    late = _finding(
+        clock,
+        lead,
+        audit,
+        statement="A clinic was not told about late results on two occasions.",
+        finding_class="Minor nonconformity",
+        requirement="SOP-CS-005 section 3: clients are told before the promised time passes.",
+        evidence="Tickets of the sampled month for the clinic; courier records of the same days.",
+        respond_by=_day(now) + timedelta(days=20),
+        question=questions[1],
+    )
+    _finding(
+        clock,
+        lead,
+        audit,
+        statement="Monthly complaint counts could be kept with the management review records.",
+        finding_class="Opportunity for improvement",
+        requirement="Quality manual section 9: inputs to management review.",
+        evidence="The last three monthly reviews.",
+        question=questions[2],
+    )
+    _step(
+        clock,
+        services.sign_report,
+        minutes=90,
+        actor=lead,
+        audit=audit,
+        summary="Complaints are recorded and reviewed as the procedure says. Clients were not "
+        "always told about late results; the courier CAPA already covers the cause.",
+    )
+    courier = (
+        Capa.objects.filter(
+            title="Courier pickup changes reach the laboratory", status=CapaStatus.IMPLEMENTING
+        ).first()
+        or Capa.objects.exclude(status=CapaStatus.CLOSED).first()
+    )
+    _link(clock, lead, audit, late, courier.number if courier else "")
+
+
+def _audit_in_progress(users, now, team, manager):
+    lead = users[LEAD]
+    clock = _Clock(now - timedelta(days=9), now)
+    audit = _plan(
+        clock,
+        lead,
+        title="Equipment records in the technical area",
+        areas="Technical area, analyser room",
+        processes="Maintenance and temperature records of analysers and refrigerators",
+        requirements="Procedure SOP-EQ-003 Equipment maintenance",
+        criteria="The laboratory's equipment procedures and the manufacturers' instructions.",
+        days=7,
+        length=2,
+        team=team,
+        manager=manager,
+    )
+    questions = _questions(
+        clock,
+        lead,
+        audit,
+        [
+            "Is a maintenance record kept for each analyser?",
+            "Are refrigerator temperatures recorded each working day?",
+            "Are out-of-range temperatures followed by a recorded action?",
+            "Is equipment out of use labelled as such?",
+        ],
+        reference="SOP-EQ-003",
+    )
+    _step(clock, services.state_independence, days=6, actor=lead, audit=audit)
+    _step(clock, services.start, minutes=5, actor=lead, audit=audit)
+    _answer(clock, lead, audit, questions[0], Answer.CONFORMING, "Records for all four analysers.")
+    _answer(
+        clock,
+        lead,
+        audit,
+        questions[1],
+        Answer.FINDING,
+        "Two working days missing on one refrigerator in the sampled month.",
+    )
+    _finding(
+        clock,
+        lead,
+        audit,
+        statement="Refrigerator temperatures were not recorded on two working days.",
+        finding_class="Minor nonconformity",
+        requirement="SOP-EQ-003 section 4: temperatures recorded each working day.",
+        evidence="Temperature log of refrigerator R2 for the sampled month.",
+        respond_by=_day(now) + timedelta(days=30),
+        question=questions[1],
+    )
+
+
+def _planned_audit(users, now, team, manager):
+    lead = users[LEAD]
+    clock = _Clock(now - timedelta(days=2), now)
+    audit = _plan(
+        clock,
+        lead,
+        title="Document control and records",
+        areas="Quality office",
+        processes="Approval, issue and withdrawal of controlled documents; keeping records",
+        requirements="Procedure SOP-QA-001 Document control",
+        criteria="The laboratory's document control procedure and its quality manual.",
+        days=30,
+        length=1,
+        team=team,
+        manager=manager,
+    )
+    _questions(
+        clock,
+        lead,
+        audit,
+        [
+            "Is each procedure in use the approved version in effect?",
+            "Are withdrawn versions kept and marked as withdrawn?",
+            "Are records kept for the period the laboratory set?",
+        ],
+        reference="SOP-QA-001",
+    )

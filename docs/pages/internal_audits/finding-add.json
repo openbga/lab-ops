@@ -1,0 +1,134 @@
+{
+  "id": "internal-audits-finding-add",
+  "routes": [
+    "internal_audits:finding-add"
+  ],
+  "title": "Record finding",
+  "purpose": "As an auditor, record a finding of an audit in progress: what was found, its class, the requirement, the evidence and a date for the response.",
+  "summary": "Record a finding while the audit is in progress: what was found, its class from the laboratory's list, the requirement, the evidence and when a response is due.",
+  "tasks": [
+    {
+      "title": "Record a finding",
+      "steps": [
+        "Select [[Record finding]] in the Findings panel, or beside a question answered Finding or Observation.",
+        "Describe [[What was found]], choose the [[Class]] and give the [[Requirement]] and the [[Evidence]].",
+        "Set [[Response due]] when the class needs corrective action, then select [[Record finding]]."
+      ]
+    },
+    {
+      "title": "Record a finding from a question",
+      "steps": [
+        "Answer the question Finding or Observation, then select [[Record finding]] beside it. The question is chosen for you."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Refer to an order, sample or ticket number. Do not enter patient names or identifiers.",
+    "A finding gets a code such as AUD-000012-F2. It cannot be deleted; withdraw it with a reason before the report if it was recorded in error.",
+    "A finding whose class needs corrective action closes only with a nonconformance or CAPA linked.",
+    "No class to choose? A supervisor writes the laboratory's finding classes first."
+  ],
+  "sections": [
+    {
+      "title": "Access",
+      "paragraphs": [
+        "This page exists only while the optional internal audits module is on. While it is off, this address answers Not found and every audit is kept unchanged until an administrator switches the module on again. Accounts without a staff role and client portal accounts cannot open it.",
+        "Only an auditor named on the audit now, who is a supervisor or holds Can conduct internal audits and has made their statement, uses this form, while the audit is In progress. It opens from the audit's page as a dialog, or as a full page without script. Anyone else is refused: An auditor named on this audit records it. When the audit's state does not allow this change, the form is not offered: opening it returns to the audit with the reason. Everything is checked again when you save."
+      ]
+    },
+    {
+      "title": "Fields and actions",
+      "paragraphs": [
+        "A notice heads the form: Refer to an order, sample or ticket number. Do not enter patient names or identifiers. Leading and trailing spaces are removed from text."
+      ],
+      "items": [
+        {
+          "label": "What was found",
+          "description": "Required, up to 1,000 characters. Part of the signed report."
+        },
+        {
+          "label": "Class",
+          "description": "Required: a class from the laboratory's list (Finding classes), grouped as Needs corrective action and Needs no corrective action. The finding keeps the class as chosen, and whether it needed corrective action then, when the list changes later. On a finding already recorded whose class the list no longer holds with the same rule, that class is offered first, in a group of its own: As recorded on this finding: needs corrective action (or needs no corrective action)."
+        },
+        {
+          "label": "Requirement",
+          "description": "Required, up to 1,000 characters. The requirement it does not meet, or that it concerns, with its clause or procedure number."
+        },
+        {
+          "label": "Evidence",
+          "description": "Required, up to 4,000 characters. What was seen, read or heard, with the records' numbers."
+        },
+        {
+          "label": "Response due",
+          "description": "A date for the response: required for a class that needs corrective action (A finding of this class needs a date for the response.), optional otherwise. Today or later (Choose today or a later date.). Once past, the finding shows Response overdue while it is open."
+        },
+        {
+          "label": "Checklist question (optional)",
+          "description": "None, or a question of this audit's checklist. The finding then names the question's number."
+        },
+        {
+          "label": "Record finding",
+          "description": "Records the finding, numbered after the audit's last finding (withdrawn ones included), with your name and the time, confirms Finding recorded. and returns to the audit. The history records Finding recorded with its code."
+        },
+        {
+          "label": "Cancel",
+          "description": "Returns to the audit without saving anything."
+        }
+      ]
+    },
+    {
+      "title": "Rules",
+      "items": [
+        {
+          "label": "This is recorded while the audit is in progress.",
+          "description": "The audit is Planned: the lead auditor starts it first."
+        },
+        {
+          "label": "The report is signed: the audit, its auditors and its checklist no longer change.",
+          "description": "The audit is Reported or Closed."
+        },
+        {
+          "label": "Make your statement that you do not audit your own work in this audit before you record it.",
+          "description": "You are named as an auditor but have not made your statement yet. Make statement is on the audit's page under Auditors."
+        },
+        {
+          "label": "A supervisor writes the laboratory's finding classes first.",
+          "description": "The laboratory's list of finding classes is empty. The form is not offered until a supervisor saves it."
+        },
+        {
+          "label": "Choose a class from the laboratory's list.",
+          "description": "The class chosen was taken off the list after the form opened."
+        },
+        {
+          "label": "This class moved to the classes that need corrective action after you opened this form. Choose the class again.",
+          "description": "A supervisor moved the class chosen to the other list after the form opened (or, for the opposite move, the message names the classes that need no corrective action). Your typing stays on the form."
+        },
+        {
+          "label": "Choose a question of this audit's checklist.",
+          "description": "The question chosen was removed after the form opened."
+        },
+        {
+          "label": "This audit changed after you opened it. Reload it and review the latest details.",
+          "description": "Shown on the form, with your input kept, when the audit, its auditors, its checklist, one of its findings or a finding's records changed after the form opened. Nothing is saved. Reload the audit, check what changed and try again."
+        },
+        {
+          "label": "Signed out by a time limit",
+          "description": "When a time limit signs you out, what you typed here is kept for 24 hours, for you in that browser only, and comes back on this page when you sign in again there (a form open in a dialog opens again on its own page). It keeps the version of the audit you typed against: if the audit changed since, saving is refused with your typing on the form."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "internal_audits/urls.py",
+    "internal_audits/views.py",
+    "internal_audits/forms.py",
+    "internal_audits/services.py",
+    "internal_audits/models.py",
+    "internal_audits/templates/internal_audits/action_form.html",
+    "internal_audits/templates/internal_audits/audit_detail.html",
+    "nonconformance/views.py",
+    "accounts/kept.py",
+    "core/form_surfaces.py",
+    "internal_audits/migrations/0001_initial.py"
+  ]
+}

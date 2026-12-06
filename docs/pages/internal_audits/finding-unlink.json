@@ -1,0 +1,100 @@
+{
+  "id": "internal-audits-finding-unlink",
+  "routes": [
+    "internal_audits:finding-unlink"
+  ],
+  "title": "Remove a record from a finding",
+  "purpose": "Remove a nonconformance or CAPA linked to an audit finding, with a reason; the link is kept in the audit's history.",
+  "summary": "Remove a nonconformance or CAPA linked to a finding by mistake, with a reason. The removed link stays listed on the finding.",
+  "tasks": [
+    {
+      "title": "Remove a linked record",
+      "steps": [
+        "Under the finding, select [[Remove]] beside the record.",
+        "Write the [[Reason]] and select [[Remove record]]."
+      ]
+    },
+    {
+      "title": "Link the right record",
+      "steps": [
+        "Select [[Link a record]] under the finding and type its number."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Removing the link changes nothing else on the nonconformance or CAPA. The finding leaves its Audit findings panel.",
+    "The finding lists the removed link under Removed, with who removed it, when and why.",
+    "A finding whose class needs corrective action closes only while a record is linked."
+  ],
+  "sections": [
+    {
+      "title": "Access",
+      "paragraphs": [
+        "This page exists only while the optional internal audits module is on. While it is off, this address answers Not found and every audit is kept unchanged until an administrator switches the module on again. Accounts without a staff role and client portal accounts cannot open it.",
+        "Audit staff and the manager named on the audit use this form, from the audit's start until it closes, on a finding that is not closed (a withdrawn finding's records can still be removed), while the nonconformance module is on. It opens from the audit's page as a dialog, or as a full page without script. Anyone else is refused: Audit staff and the manager named on this audit link the records that answer a finding. When the audit's state does not allow this change, the form is not offered: opening it returns to the audit with the reason. Everything is checked again when you save."
+      ]
+    },
+    {
+      "title": "Fields and actions",
+      "paragraphs": [
+        "The form is titled with the record's number and the finding's code, such as Remove NC-000123 from AUD-000012-F2, shows the finding and the record with when and by whom it was linked, and says The link is kept, with the reason, in the audit's history."
+      ],
+      "items": [
+        {
+          "label": "Reason",
+          "description": "Required, up to 4,000 characters. Kept with the change in the audit's history."
+        },
+        {
+          "label": "Remove record",
+          "description": "Removes the link, confirms Record removed. and returns to the audit. The history records Record removed from a finding with the finding's code, the record's number and the reason."
+        },
+        {
+          "label": "Cancel",
+          "description": "Returns to the audit without saving anything."
+        }
+      ]
+    },
+    {
+      "title": "Rules",
+      "items": [
+        {
+          "label": "This record is no longer linked to this finding.",
+          "description": "Someone removed the link after the form opened. Your reason stays on the form."
+        },
+        {
+          "label": "This finding was withdrawn or closed.",
+          "description": "The finding is closed: its records no longer change. A withdrawn finding's records can still be removed."
+        },
+        {
+          "label": "This audit is closed.",
+          "description": "Nothing about a closed audit changes."
+        },
+        {
+          "label": "The nonconformance module is not in use: an administrator switches it on before a nonconformance or CAPA can answer a finding.",
+          "description": "The optional nonconformance module is off: its records are not removed either, and the audit's page shows their numbers without links or Remove."
+        },
+        {
+          "label": "This audit changed after you opened it. Reload it and review the latest details.",
+          "description": "Shown on the form, with your input kept, when the audit, its auditors, its checklist, one of its findings or a finding's records changed after the form opened. Nothing is saved. Reload the audit, check what changed and try again."
+        },
+        {
+          "label": "Signed out by a time limit",
+          "description": "When a time limit signs you out, what you typed here is kept for 24 hours, for you in that browser only, and comes back on this page when you sign in again there (a form open in a dialog opens again on its own page). It keeps the version of the audit you typed against: if the audit changed since, saving is refused with your typing on the form."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "internal_audits/urls.py",
+    "internal_audits/views.py",
+    "internal_audits/forms.py",
+    "internal_audits/services.py",
+    "internal_audits/models.py",
+    "internal_audits/templates/internal_audits/action_form.html",
+    "internal_audits/templates/internal_audits/audit_detail.html",
+    "nonconformance/views.py",
+    "accounts/kept.py",
+    "core/form_surfaces.py",
+    "internal_audits/migrations/0001_initial.py"
+  ]
+}

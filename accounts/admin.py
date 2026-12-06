@@ -457,6 +457,7 @@ class AccountChangeForm(ConfirmIdentity, AccessRules, UserChangeForm):
     last_day_approve_external_documents = CapabilityEndField(
         CAPABILITIES["approve_external_documents"]
     )
+    last_day_conduct_internal_audits = CapabilityEndField(CAPABILITIES["conduct_internal_audits"])
     shown_last_day_view_patient_information = ShownDayField()
     shown_last_day_review_audit_records = ShownDayField()
     shown_last_day_use_emergency_access = ShownDayField()
@@ -464,6 +465,7 @@ class AccountChangeForm(ConfirmIdentity, AccessRules, UserChangeForm):
     shown_last_day_approve_policies = ShownDayField()
     shown_last_day_approve_forms = ShownDayField()
     shown_last_day_approve_external_documents = ShownDayField()
+    shown_last_day_conduct_internal_audits = ShownDayField()
 
     def __init__(self, *args, **kwargs):
         from jobs.actor import is_system_account

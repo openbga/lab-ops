@@ -1,0 +1,158 @@
+{% extends "base.html" %}
+{% load ui internal_audits desk nonconformance %}
+{% comment %}
+One internal audit (docs/ui-standards.md section 6). Everything here comes from one reading
+(internal_audits.views.audit_detail: the audit, its auditors, checklist, findings with the records
+answering them, sign-offs, history and the reader's account); each form opened from this page takes
+the audit's revision when it opens. Context: audit, auditors (every auditor row, removed ones
+included, live ones first; live rows carry in_team_now: a member of the team responsible as read
+now), live_auditors, lead, my_row (the reader's live auditor row, or None), questions (live, with
+answers), unanswered, findings (all, each with code, live_links and removed_links, overdue,
+follow_up_refusal and close_refusal; each live link with record, is_capa and closed),
+live_findings, open_count, can_conduct (audit staff), is_supervisor, plan_open (the reader may
+change the plan and the questions now), recording (the reader may answer questions and record
+findings now), recording_refusal (why not, for an auditor named on it), can_sign and sign_refusal,
+can_acknowledge, can_change_manager, can_follow_up, can_close, nc_on (the nonconformance module is
+on), can_open_capa, report_sign_off and acknowledgement (SignOff with is_intact, or None),
+next_step (start | state | sign | acknowledge | ""), today, history (coded values only), toc.
+Controls a reader can never use are not rendered; the server checks every change again.
+{% endcomment %}
+{% block title %}{{ audit.number }} · Internal audits · OpenBGA Lab Ops{% endblock %}
+{% block breadcrumbs %}{% url 'internal_audits:list' as list_url %}{% breadcrumbs section="Internal audits" section_url=list_url current=audit.number %}{% endblock %}
+{% block page_heading %}<span class="vr-id">{{ audit.number }}</span> {{ audit.title }}{% endblock %}
+{% block page_meta %}{% page_meta %}
+  <li>{% status label=audit.get_status_display tone=audit.status|audit_status_tone %}</li>
+  <li>{{ audit.team.name }}</li>
+  <li>Planned <time datetime="{{ audit.planned_from|date:'Y-m-d' }}">{{ audit.planned_from|date:"Y-m-d" }}</time>{% if audit.planned_to != audit.planned_from %} to <time datetime="{{ audit.planned_to|date:'Y-m-d' }}">{{ audit.planned_to|date:"Y-m-d" }}</time>{% endif %}</li>
+  {% if lead %}<li>Lead {{ lead.user|person }}</li>{% endif %}
+{% endpage_meta %}{% endblock %}
+{% block page_actions %}
+{% if plan_open %}<a class="btn btn-outline-secondary" href="{% url 'internal_audits:plan' audit.pk %}">Edit plan</a>{% endif %}
+{% if can_change_manager %}<a class="btn btn-outline-secondary" href="{% url 'internal_audits:manager' audit.pk %}">Name another manager</a>{% endif %}
+{% if next_step == "start" %}<a class="btn btn-primary" href="{% url 'internal_audits:start' audit.pk %}">Start audit</a>
+{% elif next_step == "state" %}<a class="btn btn-primary" href="{% url 'internal_audits:statement' audit.pk %}">Make statement</a>
+{% elif next_step == "sign" %}{% if sign_refusal %}<button class="btn btn-primary" type="button" disabled aria-describedby="sign-unavailable">Sign report</button>{% else %}<a class="btn btn-primary" href="{% url 'internal_audits:report' audit.pk %}">Sign report</a>{% endif %}
+{% elif next_step == "acknowledge" %}<a class="btn btn-primary" href="{% url 'internal_audits:acknowledge' audit.pk %}">Acknowledge report</a>{% endif %}
+{% endblock %}
+{% block content %}
+{% page_toc items=toc %}
+{% if audit.is_closed %}{% notice tone="neutral" label="Closed" %}This audit is closed: its report is acknowledged and every finding is closed. It no longer changes.{% endnotice %}
+{% elif audit.status == "reported" %}{% notice tone="info" label="Reported" %}The report is signed: the audit, its checklist and its findings no longer change. {% if not audit.acknowledged_at %}It waits for {{ audit.manager|person }} to acknowledge it. {% endif %}{% if open_count %}{{ open_count }} finding{{ open_count|pluralize }} still open: each closes when an auditor named on the audit, or a supervisor who is not its manager, records that the action was carried out and checked.{% endif %}{% endnotice %}
+{% elif my_row and recording_refusal and audit.status == "in_progress" %}{% notice tone="warning" label="Statement first" %}{{ recording_refusal }}{% endnotice %}
+{% elif not can_conduct and audit.manager_id != user.pk %}{% notice tone="info" label="Read only" %}Supervisors and holders of Can conduct internal audits plan audits; the auditors named on it record it.{% endnotice %}{% endif %}
+{% record_layout %}
+  {% fill lead %}
+  {% panel title="Details" heading_id="details-heading" %}
+    <dl class="vr-facts">
+      {% fact label="Areas audited" wide=True %}<span class="vr-break-anywhere">{{ audit.areas|linebreaksbr }}</span>{% endfact %}
+      {% fact label="Processes audited" wide=True empty="Not given" %}{% if audit.processes %}<span class="vr-break-anywhere">{{ audit.processes|linebreaksbr }}</span>{% endif %}{% endfact %}
+      {% fact label="Requirements and documents audited" wide=True empty="Not given" %}{% if audit.requirements %}<span class="vr-break-anywhere">{{ audit.requirements|linebreaksbr }}</span>{% endif %}{% endfact %}
+      {% fact label="Audit criteria" wide=True %}<span class="vr-break-anywhere">{{ audit.criteria|linebreaksbr }}</span>{% endfact %}
+      {% fact label="Team responsible" value=audit.team.name %}
+      {% fact label="Manager" value=audit.manager|person %}
+      {% fact label="Planned" %}<time datetime="{{ audit.created_at|date:'c' }}">{{ audit.created_at|date:"Y-m-d H:i" }}</time> by {{ audit.created_by|person }}{% endfact %}
+      {% fact label="Started" empty="Not started" %}{% if audit.started_at %}<time datetime="{{ audit.started_at|date:'c' }}">{{ audit.started_at|date:"Y-m-d H:i" }}</time> by {{ audit.started_by|person }}{% endif %}{% endfact %}
+    </dl>
+  {% endpanel %}
+  {% endfill %}
+
+  {% panel title="Auditors" heading_id="auditors-heading" count=live_auditors|length table=True flush=True class="mb-3" %}
+    <div class="vr-table-wrap">
+      <table class="table vr-table" aria-labelledby="auditors-heading">
+        <thead><tr>
+          <th scope="col">Auditor</th>
+          <th scope="col">Statement of independence</th>
+        </tr></thead>
+        <tbody>
+          {% for row in auditors %}
+          <tr{% if row.removed_at %} class="vr-muted"{% endif %}>
+            <th scope="row" class="vr-wrap">{{ row.user|person }}{% if row.is_lead and not row.removed_at %} <span class="small">(lead)</span>{% endif %}{% if row.removed_at %}<br><span class="small">Removed <time datetime="{{ row.removed_at|date:'c' }}">{{ row.removed_at|date:"Y-m-d" }}</time> by {{ row.removed_by|person }}</span>{% endif %}</th>
+            <td class="vr-wrap"><div>{% if row.stated_at %}Made <time datetime="{{ row.stated_at|date:'c' }}">{{ row.stated_at|date:"Y-m-d H:i" }}</time>{% if row.stated_in_team %}<br>{% status label="Member of the team responsible" tone="warning" plain=True %} <span class="small vr-break-anywhere">{{ row.statement_reason }}</span>{% endif %}{% elif row.removed_at %}<span class="small">Not made</span>{% else %}{% status label="Not made yet" tone="neutral" plain=True %}{% if row.in_team_now %}<br>{% status label="Member of the team responsible" tone="warning" plain=True %}{% endif %}{% if my_row and row.pk == my_row.pk and audit.status in "planned in_progress" %} <a class="btn btn-sm btn-outline-secondary" href="{% url 'internal_audits:statement' audit.pk %}">Make statement</a>{% endif %}{% endif %}</div></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% fill footer %}<p class="vr-muted small mb-0">Each auditor states that they do not audit their own work in this audit. One who belongs to the team responsible says why they audit it all the same.</p>{% endfill %}
+  {% endpanel %}
+
+  {% panel title="Checklist" heading_id="checklist-heading" count=questions|length table=True flush=True class="mb-3" %}
+    {% fill actions %}{% if plan_open %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'internal_audits:questions-add' audit.pk %}">Add questions</a>{% endif %}{% endfill %}
+    {% list_results items=questions empty_title="No questions yet" empty_body="Audit staff write the checklist for this audit: one question for each line." %}
+    <div class="vr-table-wrap">
+      <table class="table vr-table" aria-labelledby="checklist-heading">
+        <thead><tr>
+          <th scope="col">No.</th>
+          <th scope="col">Question</th>
+          <th scope="col">Answer</th>
+          <th scope="col" class="text-end"><span class="visually-hidden">Actions</span></th>
+        </tr></thead>
+        <tbody>
+          {% for question in questions %}
+          <tr>
+            <th scope="row">{{ question.number }}</th>
+            <td class="vr-wrap"><div><span class="vr-break-anywhere">{{ question.text }}</span>{% if question.reference %}<br><span class="vr-muted small vr-break-anywhere">{{ question.reference }}</span>{% endif %}</div></td>
+            <td class="vr-wrap"><div>{% if question.answer %}{% status label=question.get_answer_display tone=question.answer|answer_tone plain=True %}{% if question.note %}<br><span class="small vr-break-anywhere">{{ question.note|linebreaksbr }}</span>{% endif %}<br><span class="vr-muted small">{{ question.answered_by|person }}, <time datetime="{{ question.answered_at|date:'c' }}">{{ question.answered_at|date:"Y-m-d" }}</time></span>{% else %}<span class="vr-muted">Not answered</span>{% endif %}</div></td>
+            <td class="text-end"><div class="d-flex flex-wrap gap-2 justify-content-end">{% if recording %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'internal_audits:question-answer' audit.pk question.pk %}">{% if question.answer %}Change answer{% else %}Answer{% endif %}<span class="visually-hidden"> question {{ question.number }}</span></a>{% if question.answer == "finding" or question.answer == "observation" %} <a class="btn btn-sm btn-outline-secondary" href="{% url 'internal_audits:finding-add' audit.pk %}?question={{ question.pk }}">Record finding<span class="visually-hidden"> for question {{ question.number }}</span></a>{% endif %}{% endif %}{% if plan_open and not question.answer %} <a class="btn btn-sm btn-outline-secondary" href="{% url 'internal_audits:question-edit' audit.pk question.pk %}">Edit<span class="visually-hidden"> question {{ question.number }}</span></a> <a class="btn btn-sm btn-outline-danger" href="{% url 'internal_audits:question-remove' audit.pk question.pk %}">Remove<span class="visually-hidden"> question {{ question.number }}</span></a>{% endif %}</div></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% endlist_results %}
+  {% endpanel %}
+
+  {% panel title="Findings" heading_id="findings-heading" count=live_findings|length class="mb-3" %}
+    {% fill actions %}{% if recording %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'internal_audits:finding-add' audit.pk %}">Record finding</a>{% endif %}{% endfill %}
+    {% for finding in findings %}
+    <section class="vr-form-section" id="finding-{{ finding.number }}" aria-labelledby="finding-{{ finding.number }}-heading">
+      <h3 class="h6" id="finding-{{ finding.number }}-heading"><span class="vr-id">{{ finding.code }}</span> {% with state=finding|finding_state %}{% status label=state.0 tone=state.1 plain=True %}{% endwith %}</h3>
+      <dl class="vr-facts">
+        {% fact label="Class" %}{{ finding.finding_class }}{% if finding.needs_action %} · needs corrective action{% endif %}{% endfact %}
+        {% fact label="Response due" empty="None set" %}{% if finding.respond_by %}<time datetime="{{ finding.respond_by|date:'Y-m-d' }}">{{ finding.respond_by|date:"Y-m-d" }}</time>{% endif %}{% endfact %}
+        {% if finding.question %}{% fact label="Checklist question" value=finding.question.number %}{% endif %}
+        {% fact label="Recorded" %}<time datetime="{{ finding.recorded_at|date:'c' }}">{{ finding.recorded_at|date:"Y-m-d H:i" }}</time> by {{ finding.recorded_by|person }}{% endfact %}
+        {% fact label="What was found" wide=True %}<span class="vr-break-anywhere">{{ finding.statement|linebreaksbr }}</span>{% endfact %}
+        {% fact label="Requirement" wide=True %}<span class="vr-break-anywhere">{{ finding.requirement|linebreaksbr }}</span>{% endfact %}
+        {% fact label="Evidence" wide=True %}<span class="vr-break-anywhere">{{ finding.evidence|linebreaksbr }}</span>{% endfact %}
+        {% if finding.withdrawn_at %}{% fact label="Withdrawn" wide=True %}<time datetime="{{ finding.withdrawn_at|date:'c' }}">{{ finding.withdrawn_at|date:"Y-m-d H:i" }}</time> by {{ finding.withdrawn_by|person }}: <span class="vr-break-anywhere">{{ finding.withdrawal_reason }}</span>{% endfact %}{% endif %}
+        {% if finding.withdrawn_at is None or finding.live_links %}{% fact label="Records answering it" wide=True empty="None linked" %}{% for link in finding.live_links %}{% if nc_on %}<a class="vr-id" href="{% if link.is_capa %}{% url 'nonconformance:capa-detail' link.capa_id %}{% else %}{% url 'nonconformance:detail' link.nonconformance_id %}{% endif %}">{{ link.record.number }}</a>{% else %}<span class="vr-id">{{ link.record.number }}</span>{% endif %} <span class="vr-break-anywhere">{{ link.record.title }}</span> · {{ link.record.get_status_display }}{% if link.opened_from_finding %} · opened from this finding{% endif %}{% if can_follow_up and nc_on and not finding.unlink_refusal %} <a class="btn btn-sm btn-outline-danger" href="{% url 'internal_audits:finding-unlink' audit.pk finding.pk link.pk %}">Remove<span class="visually-hidden"> {{ link.record.number }}</span></a>{% endif %}{% if not forloop.last %}<br>{% endif %}{% endfor %}{% endfact %}{% endif %}
+        {% if finding.removed_links %}{% fact label="Removed" wide=True %}{% for link in finding.removed_links %}<span class="vr-id">{% if link.capa_id %}{{ link.capa.number }}{% else %}{{ link.nonconformance.number }}{% endif %}</span>, removed <time datetime="{{ link.removed_at|date:'c' }}">{{ link.removed_at|date:"Y-m-d" }}</time> by {{ link.removed_by|person }}: <span class="vr-break-anywhere">{{ link.removal_reason }}</span>{% if not forloop.last %}<br>{% endif %}{% endfor %}{% endfact %}{% endif %}
+        {% if finding.closed_at %}{% fact label="Closed" wide=True %}<time datetime="{{ finding.closed_at|date:'c' }}">{{ finding.closed_at|date:"Y-m-d H:i" }}</time> by {{ finding.closed_by|person }}: <span class="vr-break-anywhere">{{ finding.closure_note|linebreaksbr }}</span>{% endfact %}{% endif %}
+      </dl>
+      {% if finding.is_live %}<div class="d-flex flex-wrap gap-2 mt-2">
+        {% if recording %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'internal_audits:finding-edit' audit.pk finding.pk %}">Edit<span class="visually-hidden"> {{ finding.code }}</span></a><a class="btn btn-sm btn-outline-danger" href="{% url 'internal_audits:finding-withdraw' audit.pk finding.pk %}">Withdraw<span class="visually-hidden"> {{ finding.code }}</span></a>{% endif %}
+        {% if can_follow_up and not finding.follow_up_refusal and nc_on %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'internal_audits:finding-nc' audit.pk finding.pk %}">Raise a nonconformance<span class="visually-hidden"> for {{ finding.code }}</span></a>{% if can_open_capa %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'internal_audits:finding-capa' audit.pk finding.pk %}">Start a CAPA<span class="visually-hidden"> for {{ finding.code }}</span></a>{% endif %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'internal_audits:finding-link' audit.pk finding.pk %}">Link a record<span class="visually-hidden"> to {{ finding.code }}</span></a>{% endif %}
+        {% if can_close %}{% if finding.close_refusal %}<button class="btn btn-sm btn-outline-secondary" type="button" disabled aria-describedby="finding-{{ finding.number }}-close">Close finding</button>{% else %}<a class="btn btn-sm btn-primary" href="{% url 'internal_audits:finding-close' audit.pk finding.pk %}">Close finding<span class="visually-hidden"> {{ finding.code }}</span></a>{% endif %}{% endif %}
+      </div>
+      {% if can_close and finding.close_refusal %}<p class="vr-form-note mb-0" id="finding-{{ finding.number }}-close">{{ finding.close_refusal }}</p>{% endif %}
+      {% if can_follow_up and not nc_on and not finding.follow_up_refusal %}<p class="vr-form-note mb-0">The nonconformance module is not in use: an administrator switches it on before a nonconformance or CAPA can answer a finding.</p>{% endif %}{% endif %}
+    </section>
+    {% empty %}
+    <p class="vr-form-note mb-0">{% if audit.is_reported %}The report has no findings.{% else %}No findings yet. The auditors record findings while the audit is in progress.{% endif %}</p>
+    {% endfor %}
+  {% endpanel %}
+
+  {% panel title="Report" heading_id="report-heading" class="mb-3" %}
+    {% if report_sign_off %}
+    <dl class="vr-facts">
+      {% fact label="Summary and conclusions" wide=True %}<span class="vr-break-anywhere">{{ audit.summary|linebreaksbr }}</span>{% endfact %}
+      {% fact label="Signed by" %}<span class="vr-break-anywhere">{{ report_sign_off.signer_name }}</span> ({{ report_sign_off.signer_username }}{% if report_sign_off.signer_roles %}, {{ report_sign_off.signer_roles }}{% endif %}){% endfact %}
+      {% fact label="Signed" %}<time datetime="{{ report_sign_off.signed_at|date:'c' }}">{{ report_sign_off.signed_at|date:"Y-m-d H:i" }}</time>, meaning {{ report_sign_off.get_meaning_display }}{% if not report_sign_off.is_intact %} {% status label="Does not match what was signed" tone="danger" plain=True %}{% endif %}{% endfact %}
+      {% fact label="Checksum (SHA-256)" wide=True %}<span class="vr-break-anywhere">{{ report_sign_off.checksum }}</span>{% endfact %}
+      {% if acknowledgement %}{% fact label="Acknowledged by" %}<span class="vr-break-anywhere">{{ acknowledgement.signer_name }}</span> ({{ acknowledgement.signer_username }}{% if acknowledgement.signer_roles %}, {{ acknowledgement.signer_roles }}{% endif %}){% endfact %}
+      {% fact label="Acknowledged" %}<time datetime="{{ acknowledgement.signed_at|date:'c' }}">{{ acknowledgement.signed_at|date:"Y-m-d H:i" }}</time>, meaning {{ acknowledgement.get_meaning_display }}{% if not acknowledgement.is_intact %} {% status label="Does not match what was signed" tone="danger" plain=True %}{% endif %}{% endfact %}
+      {% else %}{% fact label="Acknowledgement" %}Waiting for {{ audit.manager|person }}{% endfact %}{% endif %}
+    </dl>
+    {% elif audit.status == "in_progress" %}
+    <p class="vr-form-note mb-0">{% if sign_refusal %}<span id="sign-unavailable">Not ready to sign: {{ sign_refusal }}</span>{% else %}Ready: the lead auditor signs the report with a summary and conclusions.{% endif %}</p>
+    {% else %}
+    <p class="vr-form-note mb-0">The lead auditor signs the report once the audit is in progress, every auditor has made their statement and every question is answered.</p>
+    {% endif %}
+  {% endpanel %}
+{% endrecord_layout %}
+{% history_panel events=history heading_id="history-heading" empty_title="No recorded changes" %}{% for event in history %}
+  {% history_item title=event.title at=event.at actor=event.actor reason=event.reason changes=event.changes detail=event.detail %}
+{% endfor %}{% endhistory_panel %}
+{% endblock %}
+{% block record_foot %}{% record_foot identifier=audit.number %}{% endblock %}

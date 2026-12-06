@@ -1,0 +1,115 @@
+{
+  "id": "internal-audits-question-answer",
+  "routes": [
+    "internal_audits:question-answer"
+  ],
+  "title": "Answer question",
+  "purpose": "As an auditor, answer a checklist question as conforming, a finding, an observation or not examined, with a note.",
+  "summary": "Answer a checklist question while the audit is in progress: Conforming, Finding, Observation or Not examined, with a note on what was examined and found.",
+  "tasks": [
+    {
+      "title": "Answer a question",
+      "steps": [
+        "In the Checklist panel select [[Answer]] beside the question.",
+        "Choose the [[Answer]] and write the [[Note]]; it is needed for every answer but [[Conforming]].",
+        "Select [[Save answer]]."
+      ]
+    },
+    {
+      "title": "Record the finding behind an answer",
+      "steps": [
+        "After answering Finding or Observation, select [[Record finding]] beside the question. The finding form opens with the question chosen."
+      ]
+    },
+    {
+      "title": "Change an answer",
+      "steps": [
+        "Select [[Change answer]] beside the question, change it and select [[Save answer]]. The history keeps each answer."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Answering Finding does not record a finding. Record it with [[Record finding]].",
+    "Answers can change until the report is signed. Then the checklist no longer changes.",
+    "The report needs every question answered. Use Not examined, with the reason in the note, for one that was not examined.",
+    "Refer to an order, sample or ticket number. Do not enter patient names or identifiers."
+  ],
+  "sections": [
+    {
+      "title": "Access",
+      "paragraphs": [
+        "This page exists only while the optional internal audits module is on. While it is off, this address answers Not found and every audit is kept unchanged until an administrator switches the module on again. Accounts without a staff role and client portal accounts cannot open it.",
+        "Only an auditor named on the audit now, who is a supervisor or holds Can conduct internal audits and has made their statement, uses this form, while the audit is In progress. It opens from the audit's page as a dialog, or as a full page without script. Anyone else is refused: An auditor named on this audit records it. When the audit's state does not allow this change, the form is not offered: opening it returns to the audit with the reason. Everything is checked again when you save."
+      ]
+    },
+    {
+      "title": "Fields and actions",
+      "paragraphs": [
+        "The form is titled with the question's number, such as Answer question 3, and shows the question."
+      ],
+      "items": [
+        {
+          "label": "Answer",
+          "description": "Required: Conforming, Finding, Observation or Not examined. The laboratory's procedures say what each means."
+        },
+        {
+          "label": "Note",
+          "description": "Up to 2,000 characters: what was examined and found. Required for every answer but Conforming (A note is required.)."
+        },
+        {
+          "label": "Save answer",
+          "description": "Saves the answer with your name and the time, confirms Answer saved. and returns to the audit. The history records Question answered with the question's number and the answer. Answering again replaces the answer shown; the history keeps each."
+        },
+        {
+          "label": "Cancel",
+          "description": "Returns to the audit without saving anything."
+        }
+      ]
+    },
+    {
+      "title": "Rules",
+      "items": [
+        {
+          "label": "This is recorded while the audit is in progress.",
+          "description": "The audit is Planned: the lead auditor starts it first."
+        },
+        {
+          "label": "The report is signed: the audit, its auditors and its checklist no longer change.",
+          "description": "The audit is Reported or Closed."
+        },
+        {
+          "label": "Make your statement that you do not audit your own work in this audit before you record it.",
+          "description": "You are named as an auditor but have not made your statement yet. Make statement is on the audit's page under Auditors."
+        },
+        {
+          "label": "Change the answer or its note before saving.",
+          "description": "Nothing differs from the answer as saved."
+        },
+        {
+          "label": "This question was removed.",
+          "description": "It was removed after the form opened."
+        },
+        {
+          "label": "This audit changed after you opened it. Reload it and review the latest details.",
+          "description": "Shown on the form, with your input kept, when the audit, its auditors, its checklist, one of its findings or a finding's records changed after the form opened. Nothing is saved. Reload the audit, check what changed and try again."
+        },
+        {
+          "label": "Signed out by a time limit",
+          "description": "When a time limit signs you out, what you typed here is kept for 24 hours, for you in that browser only, and comes back on this page when you sign in again there (a form open in a dialog opens again on its own page). It keeps the version of the audit you typed against: if the audit changed since, saving is refused with your typing on the form."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "internal_audits/urls.py",
+    "internal_audits/views.py",
+    "internal_audits/forms.py",
+    "internal_audits/services.py",
+    "internal_audits/models.py",
+    "internal_audits/templates/internal_audits/action_form.html",
+    "internal_audits/templates/internal_audits/audit_detail.html",
+    "nonconformance/views.py",
+    "accounts/kept.py",
+    "core/form_surfaces.py"
+  ]
+}

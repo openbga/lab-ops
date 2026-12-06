@@ -54,7 +54,7 @@
         },
         {
           "label": "Opened for",
-          "description": "Required: Nonconformance, Complaint, Trend, Preventive: a problem that has not happened, or Other. It links nothing."
+          "description": "Required: Nonconformance, Complaint, Audit finding, Trend, Preventive: a problem that has not happened, or Other. It links nothing."
         },
         {
           "label": "Reason",

@@ -38,9 +38,14 @@ CAPABILITIES = {
     "approve_policies": "Can approve policies",
     "approve_forms": "Can approve forms",
     "approve_external_documents": "Can approve external documents",
+    # Internal audits (internal_audits.services): planning audits, being named as an auditor and
+    # recording checklists and findings, as supervisors do. Nobody holds it until the laboratory
+    # names its auditors.
+    "conduct_internal_audits": "Can conduct internal audits",
 }
 REVIEW_CAPABILITY = "review_audit_records"
 EMERGENCY_CAPABILITY = "use_emergency_access"
+AUDIT_CAPABILITY = "conduct_internal_audits"
 
 
 def effective_roles(user):

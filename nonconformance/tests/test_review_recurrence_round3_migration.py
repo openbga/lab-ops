@@ -42,6 +42,16 @@ REVERSAL_LIVE = (
 )
 
 
+# The migrations that came after 0010 (the CAPA origin for audit findings and the internal audits
+# app that depends on it) are unapplied before each race below, so that the race reverses 0010
+# alone, as when these tests were adopted.
+AFTER_0010 = [("internal_audits", None), ("nonconformance", "0010_recurrence_watch")]
+
+
+def at_0010():
+    MigrationExecutor(connection).migrate(AFTER_0010)
+
+
 def pending_relations(pid):
     with connection.cursor() as cursor:
         cursor.execute(
@@ -74,6 +84,7 @@ def test_ineligible_reversal_leaves_unfinished_recurrence_work_to_commit(ctx, op
     waiting_on = []
     outcome = None
     try:
+        at_0010()
         with ThreadPoolExecutor(1) as pool:
 
             def after_first_mark_read(execute, sql, params, many, context):
@@ -199,6 +210,7 @@ def test_eligible_reversal_can_finish_beside_a_capa_edit_that_already_holds_its_
     editor_error = None
 
     try:
+        at_0010()
         with ThreadPoolExecutor(1) as pool:
 
             def after_actor(execute, sql, params, many, context):

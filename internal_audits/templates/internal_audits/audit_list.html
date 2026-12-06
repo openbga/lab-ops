@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% load ui internal_audits desk %}
+{% comment %}
+Internal audits (docs/ui-standards.md section 5), a list of the internal audits module. Every
+staff role reads every audit; audit staff (supervisors and holders of Can conduct internal audits)
+plan new ones. Context (core.lists.list_response): page_obj (Audit, annotated by
+selectors.with_finding_counts and with lead_rows, the live lead auditor), filter_form
+(forms.AuditFilter: show, status), q, sort, per_page, active_filters and the toolbar context,
+can_plan (the reader is audit staff), has_any (any audit exists), today.
+{% endcomment %}
+{% block page_actions %}<a class="btn btn-outline-secondary" href="{% url 'internal_audits:finding-list' %}">Audit findings</a><a class="btn btn-outline-secondary" href="{% url 'internal_audits:classes' %}">Finding classes</a>{% if can_plan %}<a class="btn btn-primary" href="{% url 'internal_audits:create' %}">{% icon name="plus-lg" %}Plan an audit</a>{% endif %}{% endblock %}
+{% block content %}
+{% if can_plan %}{% url 'internal_audits:create' as create_url %}{% endif %}
+{% panel title=page_title table=True hidden_title=True %}
+  {% grid_toolbar label="Filter internal audits" grid="internal_audits.audits" invalid=filter_form.errors chips=active_filters sort=sort %}
+  {% list_results items=page_obj noun="audits" filtered=has_any invalid=filter_form.errors clear_url=request.path error_body="Correct the highlighted filter above. No audits are hidden by an invalid filter." no_results_title="No audits match" no_results_body="Nothing in this view matches. Show All to include closed audits." empty_title="No audits yet" empty_body="Supervisors and holders of Can conduct internal audits plan an audit." action_url=create_url action_label="Plan an audit" %}
+  <div class="vr-table-wrap">
+    <table class="table table-hover vr-table" data-vr-grid="internal_audits.audits" data-vr-grid-version="1" aria-label="{{ page_title }}">
+      <thead>
+        <tr>
+          {% sort_header label="Number" asc="number" desc="-number" col="number" locked=True first="desc" %}
+          {% sort_header label="Title" asc="title" desc="-title" col="title" %}
+          {% sort_header label="Status" asc="status" desc="-status" col="status" %}
+          {% sort_header label="Team responsible" asc="team" desc="-team" col="team" priority="low" %}
+          {% sort_header label="Planned" asc="planned_from" desc="-planned_from" col="planned_from" first="desc" %}
+          {% sort_header label="Open findings" asc="findings" desc="-findings" col="findings" first="desc" %}
+        </tr>
+      </thead>
+      <tbody>
+        {% for audit in page_obj %}
+        <tr>
+          <th scope="row"><a class="vr-row-link vr-id" href="{% url 'internal_audits:detail' audit.pk %}">{{ audit.number }}</a></th>
+          <td class="vr-wrap"><div>{{ audit.title }}{% for row in audit.lead_rows %}<br><span class="vr-muted small">Lead {{ row.user|person }}</span>{% endfor %}</div></td>
+          <td>{% status label=audit.get_status_display tone=audit.status|audit_status_tone plain=True %}</td>
+          <td class="vr-wrap">{{ audit.team.name }}</td>
+          <td class="vr-nowrap"><div><time datetime="{{ audit.planned_from|date:'Y-m-d' }}">{{ audit.planned_from|date:"Y-m-d" }}</time>{% if audit.planned_to != audit.planned_from %} to <time datetime="{{ audit.planned_to|date:'Y-m-d' }}">{{ audit.planned_to|date:"Y-m-d" }}</time>{% endif %}</div></td>
+          <td><div>{% if audit.open_finding_count %}{{ audit.open_finding_count }} of {{ audit.finding_count }}{% if audit.overdue_finding_count %}<br>{% status label="Response overdue" tone="danger" plain=True %}{% endif %}{% elif audit.finding_count %}<span class="vr-muted">None of {{ audit.finding_count }}</span>{% else %}<span class="vr-muted">—</span>{% endif %}</div></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% endlist_results %}
+{% endpanel %}
+{% endblock %}

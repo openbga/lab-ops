@@ -1,0 +1,149 @@
+{
+  "id": "internal-audits-list",
+  "routes": [
+    "internal_audits:list"
+  ],
+  "title": "Internal audits",
+  "purpose": "Find the laboratory's internal audits, see their status and open findings, and plan a new audit.",
+  "summary": "Every internal audit of the laboratory's own work. The list opens on the audits not yet closed. Find one, see its open findings, or plan a new audit.",
+  "tasks": [
+    {
+      "title": "Find an audit",
+      "steps": [
+        "Type a number such as AUD-000012, words from the title or an area in [[Search]] and select [[Apply]].",
+        "To include closed audits, set [[Show]] to [[All]] or [[Closed]] first.",
+        "Select an audit's number to open it."
+      ]
+    },
+    {
+      "title": "Plan an audit",
+      "steps": [
+        "Select [[Plan an audit]], fill in the scope, the dates and the people, and select [[Plan audit]]. Only audit staff see the button."
+      ]
+    },
+    {
+      "title": "See the audits you work on",
+      "steps": [
+        "Set [[Show]] to [[Mine]] and select [[Apply]]. It lists the audits not closed on which you are an auditor or the manager named."
+      ]
+    },
+    {
+      "title": "Follow up findings",
+      "steps": [
+        "Select [[Audit findings]] to list the findings of every audit, the open ones first."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Every staff role reads every audit. Supervisors and holders of Can conduct internal audits plan them; nobody holds that grant until it is given in the admin console.",
+    "Open findings counts the findings neither closed nor withdrawn. Response overdue shows when one of them is past its response date.",
+    "Finding classes come from the laboratory's own list. Select [[Finding classes]] to read them.",
+    "If your laboratory switches the internal audits module off, this page answers Not found. The audits are kept and come back when it is switched on again."
+  ],
+  "sections": [
+    {
+      "title": "Access",
+      "paragraphs": [
+        "This page exists only while the optional internal audits module is on. While it is off, this address answers Not found and every audit is kept unchanged until an administrator switches the module on again. Accounts without a staff role and client portal accounts cannot open it.",
+        "Every staff role can open it; the sidebar lists it as Internal audits under Quality. Audit staff are supervisors (the admin role included) and holders of Can conduct internal audits, an explicit grant given in the admin console to a person or a role group; it counts only for an account with a laboratory role, and nobody holds it until it is given."
+      ]
+    },
+    {
+      "title": "Fields and actions",
+      "paragraphs": [
+        "The list is sorted by Planned, newest first, unless you sort another column. Sorting covers every matching audit, not just the visible page."
+      ],
+      "items": [
+        {
+          "label": "Audit findings",
+          "description": "Every staff role. Opens the list of findings of every audit (see Audit findings)."
+        },
+        {
+          "label": "Finding classes",
+          "description": "Every staff role. Opens the laboratory's list of finding classes. Supervisors change it there; everyone else reads it."
+        },
+        {
+          "label": "Plan an audit",
+          "description": "Audit staff only. Opens the form to plan an audit (see Plan an audit). Hidden from other staff, and the server refuses them too."
+        },
+        {
+          "label": "Search",
+          "description": "Placeholder: Number, title or area. Finds the audits whose number, title or areas audited contain what you type, ignoring case. It does not search the criteria, the checklist or the findings."
+        },
+        {
+          "label": "Show",
+          "description": "Not closed (the default): Planned, In progress and Reported audits. Mine: the audits not closed on which you are named now as an auditor or as the manager. Closed: closed audits only. All: every audit."
+        },
+        {
+          "label": "Status",
+          "description": "Any status, or one of Planned, In progress, Reported or Closed. It narrows the Show choice, so Show Not closed with Status Closed lists nothing."
+        },
+        {
+          "label": "Apply, Clear all and filter chips",
+          "description": "Apply combines the search and filters and returns to page 1. Clear all removes them and returns to Not closed. Removing a chip clears one criterion."
+        },
+        {
+          "label": "Number",
+          "description": "AUD- and six digits, given when the audit is planned. It opens the audit and always stays visible."
+        },
+        {
+          "label": "Title",
+          "description": "The audit's title, with its lead auditor below it."
+        },
+        {
+          "label": "Status",
+          "description": "Planned, In progress, Reported or Closed. Sorting puts them in that order."
+        },
+        {
+          "label": "Team responsible",
+          "description": "The team responsible for what is audited."
+        },
+        {
+          "label": "Planned",
+          "description": "The first planned day, and the last one when it differs. These are the dates of the plan, not when the audit was started."
+        },
+        {
+          "label": "Open findings",
+          "description": "Open findings of all the findings not withdrawn, such as 1 of 3; None of 3 when every finding is closed; a dash when the audit has none. Response overdue appears when an open finding's response date is before today's date in the laboratory."
+        },
+        {
+          "label": "Columns, rows per page and pagination",
+          "description": "Columns shows, hides or reorders columns; Number always stays, and the layout is saved for your account. Choose how many rows a page shows; the page links keep the filters and sort."
+        }
+      ]
+    },
+    {
+      "title": "Rules",
+      "items": [
+        {
+          "label": "No audits yet",
+          "description": "Shown when no audit exists, with Plan an audit for audit staff."
+        },
+        {
+          "label": "No audits match",
+          "description": "The search and filters hide every audit. Show All to include closed audits. An invalid filter shows an error and no rows."
+        },
+        {
+          "label": "Nothing is deleted",
+          "description": "Audits, their auditors, questions, findings and the records linked to findings are never deleted; the database refuses it. A planned audit cannot be cancelled in this version."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "internal_audits/urls.py",
+    "internal_audits/views.py",
+    "internal_audits/forms.py",
+    "internal_audits/services.py",
+    "internal_audits/models.py",
+    "internal_audits/selectors.py",
+    "internal_audits/templates/internal_audits/audit_list.html",
+    "internal_audits/templatetags/internal_audits.py",
+    "internal_audits/migrations/0001_initial.py",
+    "accounts/roles.py",
+    "core/modules.py",
+    "core/lists.py",
+    "core/templatetags/navigation.py",
+    "templates/includes/grid_toolbar.html"
+  ]
+}

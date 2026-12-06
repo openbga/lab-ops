@@ -166,6 +166,7 @@ def test_opened_and_closed_count_in_laboratory_months(lab_zone, agent, lead):
     assert by_origin == {
         "nonconformance": (1, 1),
         "complaint": (0, 1),
+        "audit": (0, 0),
         "trend": (1, 2),
         "preventive": (0, 0),
         "other": (1, 1),

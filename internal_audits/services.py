@@ -1,0 +1,1483 @@
+"""Changes to internal audits, their auditors, checklists and findings, the records that answer a
+finding, and the laboratory's list of finding classes.
+
+Every change runs in one transaction that holds the acting account first (accounts.acting), then
+the module's switch (core.modules.lock_enabled), then locks the audit, compares the revision the
+page showed, decides who may make the change from the audit and the accounts as they stand under
+those locks, writes the change and its audit event (values before and after) and advances the
+audit's revision. A change to an auditor, a question, a finding or a finding's link advances it
+too, so one revision guards everything the audit's page shows.
+
+Who does what (docs/product.md "Internal audits"): every staff role reads every audit. Supervisors
+and holders of the capability Can conduct internal audits ("audit staff") plan audits: the
+details, the auditors and the checklist's questions, while the audit is Planned or In progress.
+Auditors are chosen from audit staff, and the manager named on an audit is not one of them. Each
+auditor states that they do not audit their own work; one who belongs to the team responsible
+when they state it gives the reason. The lead auditor starts the audit. While it is In progress,
+the auditors who have made their statement answer the questions and record findings, and the lead
+auditor signs the report (core.signoffs, meaning Approved, the password entered again) once every
+auditor has made their statement and every question is answered: the audit, its checklist and its
+findings no longer change. The manager named on the audit acknowledges the report (meaning
+Acknowledged); until then audit staff can name another manager, with a reason.
+
+Findings. From In progress on, audit staff and the manager named on the audit link the
+nonconformance or the CAPA that answers a finding, or open one from it (nonconformance.services
+and capa_services decide who may open one), and remove a link with a reason. After the report, an
+auditor named on the audit, or a supervisor, who is not its manager closes each finding with what
+was carried out and how it was checked; a finding whose class needs corrective action is closed
+only with a nonconformance or a CAPA linked. The audit closes once its report is acknowledged and
+every finding is closed.
+
+Locks are taken in this order: the acting account, this module's switch, the audit, then what the
+change touches (an auditor, a question, a finding, a link), the people it names, and last the
+nonconformance module's switch and its records, which no change there takes in the other order.
+"""
+
+from django.core.exceptions import PermissionDenied, ValidationError
+from django.db import IntegrityError, connection, transaction
+from django.db.models import Max
+from django.http import Http404
+from django.utils import timezone
+
+from accounts.acting import acting_change
+from accounts.roles import AUDIT_CAPABILITY, has_capability, require_staff
+from core import signoffs
+from core.audit import record_event
+from core.models import SignOffMeaning
+from core.modules import ModuleOff, lock_enabled
+from desk.permissions import is_supervisor
+from nonconformance import capa_services
+from nonconformance import services as nc_services
+from nonconformance.models import (
+    CAPA_PREFIX,
+    Capa,
+    CapaOrigin,
+    Nonconformance,
+    Source,
+)
+from nonconformance.models import NUMBER_PREFIX as NC_PREFIX
+from nonconformance.signing import (
+    PASSWORD_CHANGED,
+    SIGNED_CHANGED,
+    day,
+    facts_digest,
+    held_signer,
+    hold_people,
+    moment,
+    person,
+)
+from teams.models import Team, TeamMembership
+
+from .models import (
+    NOTED_ANSWERS,
+    NUMBER_PREFIX,
+    PLAN_STATUSES,
+    Answer,
+    Audit,
+    AuditAuditor,
+    AuditSettings,
+    AuditStatus,
+    ChecklistQuestion,
+    Finding,
+    FindingLink,
+    finding_code,
+)
+
+MODULE = "internal_audits"
+NC_MODULE = "nonconformance"
+SIGNED_RECORD = "internal_audits.audit"
+STALE = "This audit changed after you opened it. Reload it and review the latest details."
+CLOSED = "This audit is closed."
+PLANNER = "Supervisors and holders of Can conduct internal audits plan audits."
+PLAN_FROZEN = "The report is signed: the audit, its auditors and its checklist no longer change."
+AUDITOR = "An auditor named on this audit records it."
+NOT_STATED = (
+    "Make your statement that you do not audit your own work in this audit before you record it."
+)
+STARTER = "The lead auditor starts the audit."
+NOT_IN_PROGRESS = "This is recorded while the audit is in progress."
+SIGNER = "The lead auditor signs the report."
+ACKNOWLEDGER = "The manager named on this audit acknowledges the report."
+FOLLOWER = "Audit staff and the manager named on this audit link the records that answer a finding."
+CLOSER = "An auditor named on this audit, or a supervisor, who is not its manager closes a finding."
+SETTINGS_KEEPER = "Supervisors keep the list of finding classes."
+SETTINGS_STALE = (
+    "The finding classes changed after you opened this page. Reload it and review them."
+)
+FINDING_GONE = "This finding was withdrawn or closed."
+QUESTION_ANSWERED = "This question is answered: it no longer changes or goes."
+MANAGER_UNAVAILABLE = (
+    "Another manager is named on the audit's plan before the report, or here before the report "
+    "is acknowledged."
+)
+QUESTION_CITED = "A finding refers to this question: it stays on the checklist."
+NC_OFF = (
+    "The nonconformance module is not in use: an administrator switches it on before a "
+    "nonconformance or CAPA can answer a finding."
+)
+TEXT_LIMIT = 4000
+QUESTION_LIMIT = 200  # questions on one audit, removed ones not counted
+CLASS_LIMIT = 20  # classes in each of the two lists
+CLASS_LENGTH = 80
+
+
+# ------------------------------------------------------------------------------ who
+
+
+def can_conduct(user):
+    """Audit staff: a supervisor or a holder of Can conduct internal audits."""
+    return is_supervisor(user) or has_capability(user, AUDIT_CAPABILITY)
+
+
+def live_auditors(audit):
+    return AuditAuditor.objects.filter(audit=audit, removed_at__isnull=True)
+
+
+def auditor_row(user, audit):
+    """The live auditor row of `user` on `audit`, or None."""
+    return live_auditors(audit).filter(user_id=getattr(user, "pk", None)).first()
+
+
+def is_lead(user, audit):
+    row = auditor_row(user, audit)
+    return row is not None and row.is_lead
+
+
+def can_follow_up(user, audit):
+    """Audit staff, or the manager named on the audit."""
+    return audit.manager_id == getattr(user, "pk", None) or can_conduct(user)
+
+
+def can_close_findings(user, audit):
+    """An auditor named on the audit or a supervisor, holding audit staff's grant, and not the
+    manager named on it."""
+    if audit.manager_id == getattr(user, "pk", None) or not can_conduct(user):
+        return False
+    return is_supervisor(user) or auditor_row(user, audit) is not None
+
+
+def report_refusal(audit, unstated=None, unanswered=None):
+    """Why the report cannot be signed now ("" when it can): the audit must be in progress, every
+    auditor must have made their statement and every question must be answered."""
+    if audit.status != AuditStatus.IN_PROGRESS:
+        return NOT_IN_PROGRESS if audit.status == AuditStatus.PLANNED else PLAN_FROZEN
+    unstated = (
+        live_auditors(audit).filter(stated_at__isnull=True).count()
+        if unstated is None
+        else unstated
+    )
+    if unstated:
+        return "Every auditor makes their statement before the report is signed."
+    unanswered = (
+        live_questions(audit).filter(answer="").count() if unanswered is None else unanswered
+    )
+    if unanswered:
+        return "Answer every question of the checklist before the report is signed."
+    return ""
+
+
+def finding_close_refusal(audit, finding, linked=None):
+    """Why a finding cannot be closed now ("" when it can)."""
+    if not audit.is_reported:
+        return "Findings are closed after the report is signed."
+    if finding.withdrawn_at is not None or finding.closed_at is not None:
+        return FINDING_GONE
+    if finding.needs_action:
+        if linked is None:
+            linked = live_links(finding).exists()
+        if not linked:
+            return (
+                "Link the nonconformance or CAPA that answers this finding before closing it: its "
+                "class needs corrective action."
+            )
+    return ""
+
+
+def follow_up_refusal(audit, finding, removing=False):
+    """Why records answering the finding cannot be linked (or, `removing`, removed) now ("" when
+    they can). A withdrawn finding takes no new record, and its links can still be removed; a
+    closed finding's links no longer change."""
+    if audit.status == AuditStatus.PLANNED:
+        return "Records answering a finding are linked once the audit has started."
+    if finding.closed_at is not None or (finding.withdrawn_at is not None and not removing):
+        return FINDING_GONE
+    return ""
+
+
+def live_questions(audit):
+    return ChecklistQuestion.objects.filter(audit=audit, removed_at__isnull=True)
+
+
+def live_findings(audit):
+    return Finding.objects.filter(audit=audit, withdrawn_at__isnull=True)
+
+
+def live_links(finding):
+    return FindingLink.objects.filter(finding=finding, removed_at__isnull=True)
+
+
+# ------------------------------------------------------------------------------ helpers
+
+_text = nc_services._text
+_reason = nc_services._reason
+_staff_account = nc_services._staff_account
+_current_actor = nc_services._current_actor
+kept_text = nc_services.kept_text
+
+
+def _recheck(actor, allowed, message):
+    actor = _current_actor(actor)
+    if not allowed(actor):
+        raise PermissionDenied(message)
+    return actor
+
+
+def _lock(actor, audit, expected_revision):
+    """(audit, actor): the audit locked for a change and the acting account read after the lock,
+    once the module, the account and the revision are checked."""
+    require_staff(actor)
+    lock_enabled(MODULE)
+    locked = Audit.objects.select_for_update().filter(pk=getattr(audit, "pk", audit)).first()
+    if locked is None:
+        raise Http404("No such audit.")
+    actor = _current_actor(actor)
+    if expected_revision is None or locked.revision != expected_revision:
+        raise ValidationError(STALE)
+    return locked, actor
+
+
+def _plan_lock(actor, audit, expected_revision):
+    """(audit, actor) for audit staff's change to the plan or the checklist's questions."""
+    locked, actor = _lock(actor, audit, expected_revision)
+    if locked.status not in PLAN_STATUSES:
+        raise ValidationError(CLOSED if locked.is_closed else PLAN_FROZEN)
+    if not can_conduct(actor):
+        raise PermissionDenied(PLANNER)
+    return locked, actor
+
+
+def _recording(actor, audit, expected_revision):
+    """(audit, actor) for an auditor's record (an answer, a finding) while the audit is in
+    progress: a live auditor on it, holding audit staff's grant, who has made their statement."""
+    locked, actor = _lock(actor, audit, expected_revision)
+    if locked.status != AuditStatus.IN_PROGRESS:
+        raise ValidationError(PLAN_FROZEN if locked.is_reported else NOT_IN_PROGRESS)
+    row = auditor_row(actor, locked)
+    if row is None or not can_conduct(actor):
+        raise PermissionDenied(AUDITOR)
+    if row.stated_at is None:
+        raise ValidationError(NOT_STATED)
+    return locked, actor
+
+
+def _save(audit):
+    audit.revision += 1
+    audit.save()
+
+
+def _event(actor, action, audit, before=None, after=None, reason=""):
+    record_event(actor=actor, action=action, obj=audit, before=before, after=after, reason=reason)
+
+
+def _date(value, field, label):
+    if value is None:
+        raise ValidationError({field: f"Enter {label}."})
+    return value
+
+
+def laboratory_today():
+    """Today in the laboratory's time zone (settings.TIME_ZONE), whatever zone a caller has
+    activated: response dates and what is overdue count its days."""
+    return timezone.localdate(timezone.now(), timezone.get_default_timezone())
+
+
+_today = laboratory_today
+
+
+# ------------------------------------------------------------------------------ the plan
+
+
+def _details(title, areas, processes, requirements, criteria, planned_from, planned_to):
+    details = {
+        "title": _text(title, "title", "A title", 160),
+        "areas": _text(areas, "areas", "The areas audited", 1000),
+        "processes": _text(processes, "processes", "The processes", 1000, required=False),
+        "requirements": _text(
+            requirements, "requirements", "The requirements and documents", 2000, required=False
+        ),
+        "criteria": _text(criteria, "criteria", "The audit criteria", 2000),
+        "planned_from": _date(planned_from, "planned_from", "the first day"),
+        "planned_to": _date(planned_to, "planned_to", "the last day"),
+    }
+    if details["planned_to"] < details["planned_from"]:
+        raise ValidationError({"planned_to": "Choose the first day or a later one."})
+    return details
+
+
+def _team(team):
+    found = Team.objects.filter(pk=getattr(team, "pk", team), is_active=True).first()
+    if found is None:
+        raise ValidationError({"team": "Choose an active team."})
+    return found
+
+
+def _auditor_account(user, field):
+    """`user` as it stands now, locked: an active staff account holding audit staff's grant."""
+    current = _staff_account(user, field, "an auditor")
+    if not can_conduct(current):
+        raise ValidationError(
+            {
+                field: f"{signoffs.name_of(current)} is not a supervisor and does not hold Can "
+                "conduct internal audits."
+            }
+        )
+    return current
+
+
+def _people(team, manager, lead, auditors):
+    """The team, manager, lead auditor and other auditors chosen, as they stand now: each person
+    locked in id order (so two plans naming the same people take them in the same order)."""
+    team = _team(team)
+    if lead is None:
+        raise ValidationError({"lead": "Choose the lead auditor."})
+    if manager is None:
+        raise ValidationError({"manager": "Choose the manager of what is audited."})
+    others = []
+    for user in auditors:
+        if user is not None and user.pk != lead.pk and user.pk not in {o.pk for o in others}:
+            others.append(user)
+    ids = {lead.pk, *(user.pk for user in others)}
+    if manager.pk in ids:
+        raise ValidationError(
+            {"manager": "The manager named on the audit is not one of its auditors."}
+        )
+    people = {}
+    for pk in sorted({*ids, manager.pk}):
+        if pk == manager.pk:
+            people[pk] = _staff_account(manager, "manager", "the manager")
+        else:
+            people[pk] = _auditor_account(
+                next(user for user in [lead, *others] if user.pk == pk),
+                "lead" if pk == lead.pk else "auditors",
+            )
+    return team, people[manager.pk], people[lead.pk], [people[user.pk] for user in others]
+
+
+def plan_payload(audit):
+    """What an audit event records of the plan: its details by value and its people by id."""
+    rows = list(live_auditors(audit).order_by("pk"))
+    return {
+        "title": audit.title,
+        "areas": audit.areas,
+        "processes": audit.processes,
+        "requirements": audit.requirements,
+        "criteria": audit.criteria,
+        "planned_from": day(audit.planned_from),
+        "planned_to": day(audit.planned_to),
+        "team_id": audit.team_id,
+        "manager_id": audit.manager_id,
+        "lead_id": next((row.user_id for row in rows if row.is_lead), None),
+        "auditor_ids": sorted(row.user_id for row in rows),
+    }
+
+
+@acting_change
+def create_audit(
+    *,
+    actor,
+    title,
+    areas,
+    processes,
+    requirements,
+    criteria,
+    planned_from,
+    planned_to,
+    team,
+    manager,
+    lead,
+    auditors=(),
+):
+    """Plan an audit (audit staff): Planned, with its lead auditor and other auditors."""
+    require_staff(actor)
+    lock_enabled(MODULE)
+    actor = _current_actor(actor)
+    if not can_conduct(actor):
+        raise PermissionDenied(PLANNER)
+    details = _details(title, areas, processes, requirements, criteria, planned_from, planned_to)
+    team, manager, lead, others = _people(team, manager, lead, auditors)
+    actor = _recheck(actor, can_conduct, PLANNER)
+    audit = Audit.objects.create(**details, team=team, manager=manager, created_by=actor)
+    audit.number = f"{NUMBER_PREFIX}{audit.pk:06d}"
+    audit.save(update_fields=["number"])
+    AuditAuditor.objects.create(audit=audit, user=lead, is_lead=True, added_by=actor)
+    for user in others:
+        AuditAuditor.objects.create(audit=audit, user=user, added_by=actor)
+    _event(
+        actor,
+        "internal_audit.created",
+        audit,
+        after={"number": audit.number, **plan_payload(audit)},
+    )
+    return audit
+
+
+@acting_change
+def update_plan(
+    *,
+    actor,
+    audit,
+    expected_revision,
+    title,
+    areas,
+    processes,
+    requirements,
+    criteria,
+    planned_from,
+    planned_to,
+    team,
+    manager,
+    lead,
+    auditors=(),
+    reason="",
+):
+    """Change the plan of a Planned or In progress audit (audit staff), with a reason once it has
+    started. A person no longer named is removed, their row kept; a person named again starts
+    without a statement. A new team responsible removes and names again every auditor who has
+    made their statement, so each states again against the new team."""
+    audit, actor = _plan_lock(actor, audit, expected_revision)
+    details = _details(title, areas, processes, requirements, criteria, planned_from, planned_to)
+    details = {
+        name: kept_text(value, getattr(audit, name)) if isinstance(value, str) else value
+        for name, value in details.items()
+    }
+    reason = _reason(reason, required=audit.status == AuditStatus.IN_PROGRESS)
+    team, manager, lead, others = _people(team, manager, lead, auditors)
+    actor = _recheck(actor, can_conduct, PLANNER)
+    before = plan_payload(audit)
+    team_changed = team.pk != audit.team_id
+    for name, value in details.items():
+        setattr(audit, name, value)
+    audit.team, audit.manager = team, manager
+    now = timezone.now()
+    wanted = {lead.pk: True, **{user.pk: False for user in others}}
+    rows = {row.user_id: row for row in live_auditors(audit).select_for_update()}
+    restated = []
+    for pk, row in rows.items():
+        if pk not in wanted or (team_changed and row.stated_at is not None):
+            row.removed_at, row.removed_by = now, actor
+            row.save(update_fields=["removed_at", "removed_by"])
+            if pk in wanted:
+                restated.append(pk)
+    # The lead's flag moves after every removal, so one lead is live at each step.
+    kept = {pk: row for pk, row in rows.items() if row.removed_at is None}
+    for pk, row in kept.items():
+        if row.is_lead and not wanted[pk]:
+            row.is_lead = False
+            row.save(update_fields=["is_lead"])
+    for pk, is_lead_now in wanted.items():
+        row = kept.get(pk)
+        if row is None:
+            AuditAuditor.objects.create(
+                audit=audit, user_id=pk, is_lead=is_lead_now, added_by=actor
+            )
+        elif row.is_lead != is_lead_now:
+            row.is_lead = is_lead_now
+            row.save(update_fields=["is_lead"])
+    after = plan_payload(audit)
+    if after == before:
+        raise ValidationError("Change at least one detail before saving.")
+    _save(audit)
+    if restated:
+        after["statements_cleared_for"] = sorted(restated)
+    _event(actor, "internal_audit.plan_updated", audit, before=before, after=after, reason=reason)
+    return audit
+
+
+@acting_change
+def change_manager(*, actor, audit, expected_revision, manager, reason):
+    """Name another manager of what is audited (audit staff) after the report is signed and before
+    it is acknowledged, with a reason; never one of the auditors."""
+    audit, actor = _lock(actor, audit, expected_revision)
+    if audit.status != AuditStatus.REPORTED or audit.acknowledged_at is not None:
+        raise ValidationError(MANAGER_UNAVAILABLE)
+    if not can_conduct(actor):
+        raise PermissionDenied(PLANNER)
+    reason = _reason(reason)
+    if manager is None:
+        raise ValidationError({"manager": "Choose the manager of what is audited."})
+    if manager.pk == audit.manager_id:
+        raise ValidationError({"manager": "Choose someone other than the manager named now."})
+    if live_auditors(audit).filter(user_id=manager.pk).exists():
+        raise ValidationError(
+            {"manager": "The manager named on the audit is not one of its auditors."}
+        )
+    manager = _staff_account(manager, "manager", "the manager")
+    actor = _recheck(actor, can_conduct, PLANNER)
+    before = {"manager_id": audit.manager_id}
+    audit.manager = manager
+    _save(audit)
+    _event(
+        actor,
+        "internal_audit.manager_changed",
+        audit,
+        before=before,
+        after={"manager_id": manager.pk},
+        reason=reason,
+    )
+    return audit
+
+
+@acting_change
+def state_independence(*, actor, audit, expected_revision, reason=""):
+    """The acting auditor states that they do not audit their own work in this audit. One who
+    belongs to the team responsible, as their memberships stand under their own hold, gives the
+    reason they audit it all the same, and that they belonged to it is kept."""
+    audit, actor = _lock(actor, audit, expected_revision)
+    if audit.status not in PLAN_STATUSES:
+        raise ValidationError(CLOSED if audit.is_closed else PLAN_FROZEN)
+    row = live_auditors(audit).select_for_update().filter(user=actor).first()
+    if row is None or not can_conduct(actor):
+        raise PermissionDenied("Only an auditor named on this audit makes this statement.")
+    if row.stated_at is not None:
+        raise ValidationError("You have made your statement on this audit already.")
+    # The acting account's memberships are held since the change began (accounts.acting).
+    in_team = TeamMembership.objects.filter(team_id=audit.team_id, user=actor).exists()
+    if in_team:
+        reason = _text(
+            reason,
+            "reason",
+            f"You belong to {audit.team.name}, the team responsible: the reason you audit it",
+            1000,
+        )
+    else:
+        reason = ""
+    row.stated_at, row.stated_in_team, row.statement_reason = timezone.now(), in_team, reason
+    row.save(update_fields=["stated_at", "stated_in_team", "statement_reason"])
+    _save(audit)
+    _event(
+        actor,
+        "internal_audit.auditor_stated",
+        audit,
+        after={"auditor_id": row.pk, "user_id": actor.pk, "in_team": in_team},
+        reason=reason,
+    )
+    return audit
+
+
+@acting_change
+def start(*, actor, audit, expected_revision):
+    """The lead auditor starts a Planned audit: In progress."""
+    audit, actor = _lock(actor, audit, expected_revision)
+    if audit.status != AuditStatus.PLANNED:
+        raise ValidationError("This audit has started already.")
+    if not is_lead(actor, audit) or not can_conduct(actor):
+        raise PermissionDenied(STARTER)
+    audit.status = AuditStatus.IN_PROGRESS
+    audit.started_at, audit.started_by = timezone.now(), actor
+    _save(audit)
+    _event(
+        actor,
+        "internal_audit.started",
+        audit,
+        before={"status": AuditStatus.PLANNED},
+        after={"status": audit.status},
+    )
+    return audit
+
+
+# ------------------------------------------------------------------------------ the checklist
+
+
+def _locked_question(audit, question):
+    locked = (
+        ChecklistQuestion.objects.select_for_update()
+        .filter(pk=getattr(question, "pk", question), audit=audit, removed_at__isnull=True)
+        .first()
+    )
+    if locked is None:
+        raise Http404("No such question.")
+    return locked
+
+
+def _question_lines(text):
+    lines = [" ".join(line.split()) for line in (text or "").splitlines()]
+    lines = [line for line in lines if line]
+    if not lines:
+        raise ValidationError({"questions": "Write at least one question."})
+    for number, line in enumerate(lines, start=1):
+        if len(line) > 1000:
+            raise ValidationError(
+                {"questions": f"Question {number} takes more than 1000 characters."}
+            )
+    return lines
+
+
+def question_payload(question):
+    return {
+        "question_id": question.pk,
+        "number": question.number,
+        "text": question.text,
+        "reference": question.reference,
+    }
+
+
+@acting_change
+def add_questions(*, actor, audit, expected_revision, questions, reference=""):
+    """Add questions to the checklist (audit staff), one for each line of `questions`, numbered
+    after the audit's last."""
+    audit, actor = _plan_lock(actor, audit, expected_revision)
+    lines = _question_lines(questions)
+    reference = _text(reference, "reference", "The requirement or clause", 200, required=False)
+    if live_questions(audit).count() + len(lines) > QUESTION_LIMIT:
+        raise ValidationError(
+            {"questions": f"An audit's checklist holds at most {QUESTION_LIMIT} questions."}
+        )
+    last = ChecklistQuestion.objects.filter(audit=audit).aggregate(last=Max("number"))["last"]
+    added = []
+    for offset, line in enumerate(lines, start=1):
+        added.append(
+            ChecklistQuestion.objects.create(
+                audit=audit,
+                number=(last or 0) + offset,
+                text=line,
+                reference=reference,
+                added_by=actor,
+            )
+        )
+    _save(audit)
+    _event(
+        actor,
+        "internal_audit.questions_added",
+        audit,
+        after={"questions": [question_payload(question) for question in added]},
+    )
+    return added
+
+
+@acting_change
+def update_question(*, actor, audit, expected_revision, question, text, reference=""):
+    """Change a question that has no answer yet (audit staff)."""
+    audit, actor = _plan_lock(actor, audit, expected_revision)
+    question = _locked_question(audit, question)
+    if question.answer:
+        raise ValidationError(QUESTION_ANSWERED)
+    text = " ".join(_text(text, "text", "The question", 1000).split())
+    reference = _text(reference, "reference", "The requirement or clause", 200, required=False)
+    before = question_payload(question)
+    question.text, question.reference = text, reference
+    if question_payload(question) == before:
+        raise ValidationError("Change the question before saving.")
+    question.save(update_fields=["text", "reference"])
+    _save(audit)
+    _event(
+        actor,
+        "internal_audit.question_updated",
+        audit,
+        before=before,
+        after=question_payload(question),
+    )
+    return question
+
+
+@acting_change
+def remove_question(*, actor, audit, expected_revision, question):
+    """Remove a question that has no answer yet (audit staff); it is kept as removed."""
+    audit, actor = _plan_lock(actor, audit, expected_revision)
+    question = _locked_question(audit, question)
+    if question.answer:
+        raise ValidationError(QUESTION_ANSWERED)
+    if live_findings(audit).filter(question=question).exists():
+        raise ValidationError(QUESTION_CITED)
+    question.removed_at, question.removed_by = timezone.now(), actor
+    question.save(update_fields=["removed_at", "removed_by"])
+    _save(audit)
+    _event(actor, "internal_audit.question_removed", audit, before=question_payload(question))
+    return question
+
+
+@acting_change
+def answer_question(*, actor, audit, expected_revision, question, answer, note=""):
+    """An auditor answers a question while the audit is in progress: conforming, a finding, an
+    observation or not examined, with a note (required except for conforming). Answering again
+    replaces the answer; its history keeps each."""
+    audit, actor = _recording(actor, audit, expected_revision)
+    question = _locked_question(audit, question)
+    if answer not in Answer.values:
+        raise ValidationError({"answer": "Choose an answer."})
+    note = _text(note, "note", "A note", 2000, required=answer in NOTED_ANSWERS)
+    note = kept_text(note, question.note)
+    before = {"answer": question.answer, "note": question.note}
+    if before == {"answer": answer, "note": note}:
+        raise ValidationError("Change the answer or its note before saving.")
+    question.answer, question.note = answer, note
+    question.answered_by, question.answered_at = actor, timezone.now()
+    question.save(update_fields=["answer", "note", "answered_by", "answered_at"])
+    _save(audit)
+    _event(
+        actor,
+        "internal_audit.question_answered",
+        audit,
+        before={"question_id": question.pk, **before},
+        after={"question_id": question.pk, "answer": answer, "note": note},
+    )
+    return question
+
+
+# ------------------------------------------------------------------------------ findings
+
+
+def current_settings(lock=False, share=False):
+    """The laboratory's finding classes (unsaved, revision 0, before the first save). `lock`
+    locks the row for a save, creating it first when there is none, so two first saves take
+    turns and the second finds the first's revision; `share` holds it FOR SHARE, so a save waits
+    for a finding that is recording a class from it."""
+    if lock:
+        AuditSettings.objects.bulk_create([AuditSettings(pk=1, revision=0)], ignore_conflicts=True)
+        return AuditSettings.objects.select_for_update().get(pk=1)
+    if share:
+        # Read and held in one statement: the row returned is the row held. With no row there is
+        # no class to choose either.
+        rows = list(
+            AuditSettings.objects.raw(
+                f"SELECT * FROM {AuditSettings._meta.db_table} WHERE id = 1 FOR SHARE"
+            )
+        )
+        return rows[0] if rows else AuditSettings(pk=1, revision=0)
+    return AuditSettings.objects.filter(pk=1).first() or AuditSettings(pk=1, revision=0)
+
+
+def classes_of(settings_row):
+    """[(class, needs corrective action)] in the laboratory's order: those that need it first."""
+    return [(name, True) for name in settings_row.action_classes] + [
+        (name, False) for name in settings_row.other_classes
+    ]
+
+
+CLASS_MOVED = {
+    True: "This class moved to the classes that need corrective action after you opened this "
+    "form. Choose the class again.",
+    False: "This class moved to the classes that need no corrective action after you opened this "
+    "form. Choose the class again.",
+}
+
+
+def class_choice(name, needs_action):
+    """A class as a finding's form offers it: whether it needs corrective action, then its name
+    ("1:Major nonconformity"), so a save knows which of the two lists the person chose from
+    (parse_choice reads it back; the services take the name and the rule apart)."""
+    return f"{1 if needs_action else 0}:{name}"
+
+
+def parse_choice(value):
+    """(class name, the rule it was offered with) of a form's value (class_choice); (value, None)
+    for a value that is not one."""
+    value = value or ""
+    if value[:2] in ("1:", "0:"):
+        return value[2:], value[0] == "1"
+    return value, None
+
+
+def _class(value, current=None, shown=None):
+    """(class, needs action) for the class named `value`, as written: the one a finding holds
+    already (`current`), kept with its rule, or one on the laboratory's list now. `shown` is the
+    rule the form offered it with (None from a caller that names a class alone): a class now on
+    the other list is then refused. The list is held FOR SHARE (a save of the classes waits for
+    this change)."""
+    value = (value or "").strip()
+    if current is not None and value == current[0] and shown in (None, current[1]):
+        return current
+    for name, needs_action in classes_of(current_settings(share=True)):
+        if name == value:
+            if shown is not None and shown != needs_action:
+                raise ValidationError({"finding_class": CLASS_MOVED[needs_action]})
+            return name, needs_action
+    raise ValidationError({"finding_class": "Choose a class from the laboratory's list."})
+
+
+def _finding_values(
+    statement, finding_class, requirement, evidence, respond_by, current=None, shown=None
+):
+    errors = {}
+    values = {}
+    for field, raw, label, limit in (
+        ("statement", statement, "What was found", 1000),
+        ("requirement", requirement, "The requirement", 1000),
+        ("evidence", evidence, "The evidence", TEXT_LIMIT),
+    ):
+        try:
+            values[field] = _text(raw, field, label, limit)
+        except ValidationError as error:
+            errors.update(error.message_dict)
+    try:
+        values["finding_class"], values["needs_action"] = _class(
+            finding_class,
+            (current.finding_class, current.needs_action) if current else None,
+            shown,
+        )
+    except ValidationError as error:
+        errors.update(error.message_dict)
+    needs_action = values.get("needs_action")
+    if respond_by is None and needs_action:
+        errors["respond_by"] = "A finding of this class needs a date for the response."
+    elif (
+        respond_by is not None
+        and respond_by < _today()
+        and not (current is not None and respond_by == current.respond_by)
+    ):
+        errors["respond_by"] = "Choose today or a later date."
+    if errors:
+        raise ValidationError(errors)
+    values["respond_by"] = respond_by
+    if current is not None:
+        for field in ("statement", "requirement", "evidence"):
+            values[field] = kept_text(values[field], getattr(current, field))
+    return values
+
+
+def _question_of(audit, question):
+    if question is None:
+        return None
+    found = live_questions(audit).filter(pk=getattr(question, "pk", question)).first()
+    if found is None:
+        raise ValidationError({"question": "Choose a question of this audit's checklist."})
+    return found
+
+
+def finding_payload(finding):
+    return {
+        "finding_id": finding.pk,
+        "number": finding.number,
+        "question_id": finding.question_id,
+        "statement": finding.statement,
+        "finding_class": finding.finding_class,
+        "needs_action": finding.needs_action,
+        "requirement": finding.requirement,
+        "evidence": finding.evidence,
+        "respond_by": day(finding.respond_by),
+    }
+
+
+def _locked_finding(audit, finding):
+    locked = (
+        Finding.objects.select_for_update()
+        .filter(pk=getattr(finding, "pk", finding), audit=audit)
+        .first()
+    )
+    if locked is None:
+        raise Http404("No such finding.")
+    return locked
+
+
+@acting_change
+def record_finding(
+    *,
+    actor,
+    audit,
+    expected_revision,
+    statement,
+    finding_class,
+    requirement,
+    evidence,
+    respond_by=None,
+    question=None,
+    class_rule=None,
+):
+    """An auditor records a finding while the audit is in progress, numbered in the audit.
+    `class_rule`: whether the class needed corrective action as the form offered it (None from a
+    caller that names the class alone); a class since moved to the other list is refused."""
+    audit, actor = _recording(actor, audit, expected_revision)
+    values = _finding_values(
+        statement, finding_class, requirement, evidence, respond_by, shown=class_rule
+    )
+    question = _question_of(audit, question)
+    last = Finding.objects.filter(audit=audit).aggregate(last=Max("number"))["last"]
+    finding = Finding.objects.create(
+        audit=audit, number=(last or 0) + 1, question=question, recorded_by=actor, **values
+    )
+    _save(audit)
+    _event(actor, "internal_audit.finding_recorded", audit, after=finding_payload(finding))
+    return finding
+
+
+@acting_change
+def update_finding(
+    *,
+    actor,
+    audit,
+    expected_revision,
+    finding,
+    statement,
+    finding_class,
+    requirement,
+    evidence,
+    respond_by=None,
+    question=None,
+    class_rule=None,
+):
+    """An auditor changes a finding while the audit is in progress (`class_rule` as for
+    record_finding)."""
+    audit, actor = _recording(actor, audit, expected_revision)
+    finding = _locked_finding(audit, finding)
+    if finding.withdrawn_at is not None:
+        raise ValidationError(FINDING_GONE)
+    values = _finding_values(
+        statement,
+        finding_class,
+        requirement,
+        evidence,
+        respond_by,
+        current=finding,
+        shown=class_rule,
+    )
+    values["question"] = _question_of(audit, question)
+    before = finding_payload(finding)
+    for name, value in values.items():
+        setattr(finding, name, value)
+    if finding_payload(finding) == before:
+        raise ValidationError("Change the finding before saving.")
+    finding.save()
+    _save(audit)
+    _event(
+        actor,
+        "internal_audit.finding_updated",
+        audit,
+        before=before,
+        after=finding_payload(finding),
+    )
+    return finding
+
+
+@acting_change
+def withdraw_finding(*, actor, audit, expected_revision, finding, reason):
+    """An auditor withdraws a finding, with a reason, while the audit is in progress; it is kept
+    and is not part of the report."""
+    audit, actor = _recording(actor, audit, expected_revision)
+    finding = _locked_finding(audit, finding)
+    if finding.withdrawn_at is not None:
+        raise ValidationError(FINDING_GONE)
+    reason = _reason(reason)
+    finding.withdrawn_at, finding.withdrawn_by = timezone.now(), actor
+    finding.withdrawal_reason = reason
+    finding.save(update_fields=["withdrawn_at", "withdrawn_by", "withdrawal_reason"])
+    _save(audit)
+    _event(
+        actor,
+        "internal_audit.finding_withdrawn",
+        audit,
+        before={"finding_id": finding.pk, "number": finding.number},
+        reason=reason,
+    )
+    return finding
+
+
+# ------------------------------------------------------------------------------ the report
+
+
+def report_facts(audit):
+    """What the lead auditor's report signs, as the signing page shows it: the audit's plan as it
+    stands, its auditors and their statements, its checklist with the answers, and its findings
+    (those withdrawn listed with the reason). People by id and name, dates as YYYY-MM-DD and times
+    in UTC."""
+    auditors = live_auditors(audit).select_related("user").order_by("-is_lead", "added_at", "pk")
+    questions = live_questions(audit).select_related("answered_by").order_by("number")
+    findings = (
+        Finding.objects.filter(audit=audit)
+        .select_related("recorded_by", "withdrawn_by", "question")
+        .order_by("number")
+    )
+    labels = dict(Answer.choices)
+    # The manager and the team read now, not from the audit instance (which keeps what it read
+    # first): a reading after the signing's holds sees a name changed before them.
+    from accounts.models import User
+
+    manager = User.objects.get(pk=audit.manager_id)
+    team = Team.objects.get(pk=audit.team_id)
+    return {
+        "audit": {
+            "id": audit.pk,
+            "number": audit.number,
+            "title": audit.title,
+            "areas": audit.areas,
+            "processes": audit.processes,
+            "requirements": audit.requirements,
+            "criteria": audit.criteria,
+            "planned_from": day(audit.planned_from),
+            "planned_to": day(audit.planned_to),
+            "team": {"team_id": team.pk, "team_name": team.name},
+            "manager": person(manager),
+            "started_at": moment(audit.started_at),
+        },
+        "auditors": [
+            {
+                "person": person(row.user),
+                "lead": row.is_lead,
+                "stated_at": moment(row.stated_at),
+                "in_team": bool(row.stated_in_team),
+                "reason": row.statement_reason,
+            }
+            for row in auditors
+        ],
+        "questions": [
+            {
+                "number": question.number,
+                "text": question.text,
+                "reference": question.reference,
+                "answer": labels.get(question.answer, ""),
+                "note": question.note,
+                "by": person(question.answered_by),
+                "at": moment(question.answered_at),
+            }
+            for question in questions
+        ],
+        "findings": [
+            {
+                "code": finding_code(audit.number, finding.number),
+                "statement": finding.statement,
+                "class": finding.finding_class,
+                "needs_action": finding.needs_action,
+                "requirement": finding.requirement,
+                "evidence": finding.evidence,
+                "respond_by": day(finding.respond_by),
+                "question": finding.question.number if finding.question_id else None,
+                "by": person(finding.recorded_by),
+                "at": moment(finding.recorded_at),
+            }
+            for finding in findings
+            if finding.withdrawn_at is None
+        ],
+        "withdrawn": [
+            {
+                "code": finding_code(audit.number, finding.number),
+                "statement": finding.statement,
+                "reason": finding.withdrawal_reason,
+                "by": person(finding.withdrawn_by),
+                "at": moment(finding.withdrawn_at),
+            }
+            for finding in findings
+            if finding.withdrawn_at is not None
+        ],
+    }
+
+
+def _hold_team(audit):
+    """Hold the team responsible FOR SHARE until the signing commits, after the people it names:
+    a new name for the team waits for the signature, and one committed before is read by what is
+    read after this."""
+    with connection.cursor() as cursor:
+        cursor.execute(
+            f"SELECT id FROM {Team._meta.db_table} WHERE id = %s FOR SHARE", [audit.team_id]
+        )
+
+
+def sign_off_payload(sign_off):
+    """What a signature's audit event records of it: the sign-off by id, with its meaning, the
+    signer's roles, the time and the checksum."""
+    return {
+        "sign_off": sign_off.pk,
+        "meaning": sign_off.meaning,
+        "signer_roles": sign_off.signer_roles,
+        "signed_at": sign_off.signed_at.isoformat(),
+        "checksum": sign_off.checksum,
+    }
+
+
+def _signer(actor, password_hash):
+    if password_hash is not None and actor.password != password_hash:
+        raise ValidationError({"confirm_password": PASSWORD_CHANGED})
+
+
+@acting_change
+def sign_report(
+    *,
+    actor,
+    audit,
+    expected_revision,
+    summary,
+    password_hash=None,
+    shown_digest=None,
+    request_ref="",
+):
+    """The lead auditor signs the report of an audit in progress (meaning Approved): report_facts
+    and the summary typed with it. The audit moves to Reported, and its plan, auditors, checklist
+    and findings no longer change. The caller checked the password entered at signing;
+    `password_hash` is the stored hash that check accepted, and the account as held must still
+    have it. `shown_digest` is facts_digest of the facts the page showed: the signing is refused
+    when what it would sign differs."""
+    audit, signer = _lock(actor, audit, expected_revision)
+    if audit.status != AuditStatus.IN_PROGRESS:
+        raise ValidationError(PLAN_FROZEN if audit.is_reported else NOT_IN_PROGRESS)
+    if not is_lead(signer, audit) or not can_conduct(signer):
+        raise PermissionDenied(SIGNER)
+    _signer(signer, password_hash)
+    if refusal := report_refusal(audit):
+        raise ValidationError(refusal)
+    summary = _text(summary, "summary", "The summary and conclusions")
+    # Every change to an auditor, a question or a finding locks the audit first, so what is read
+    # here is what is signed. The people it names and the signer are held, and both read again
+    # under that hold, so a name signed is the person's name until this commits.
+    hold_people(report_facts(audit), signer)
+    _hold_team(audit)
+    signer = held_signer(signer)
+    _signer(signer, password_hash)
+    facts = report_facts(audit)
+    if shown_digest is not None and facts_digest(facts, signer) != shown_digest:
+        raise ValidationError(SIGNED_CHANGED)
+    sign_off = signoffs.sign(
+        signer=signer,
+        meaning=SignOffMeaning.APPROVED,
+        record_type=SIGNED_RECORD,
+        record_id=audit.pk,
+        facts={**facts, "report": {"summary": summary}},
+        request_ref=request_ref,
+    )
+    audit.summary = summary
+    audit.status = AuditStatus.REPORTED
+    audit.reported_at, audit.report_sign_off_id = sign_off.signed_at, sign_off.pk
+    _save(audit)
+    _event(
+        signer,
+        "internal_audit.report_signed",
+        audit,
+        before={"status": AuditStatus.IN_PROGRESS},
+        after={"status": audit.status, "summary": summary, **sign_off_payload(sign_off)},
+    )
+    return audit
+
+
+def acknowledgement_facts(audit, report_sign_off):
+    """What the manager's acknowledgement signs: the report as it stands (report_facts, unchanged
+    since it was signed except for names people have changed since), its summary, and the report's
+    sign-off by id, signer, time and checksum."""
+    return {
+        **report_facts(audit),
+        "report": {
+            "summary": audit.summary,
+            "sign_off_id": report_sign_off.pk,
+            "signed_by": {"id": report_sign_off.signed_by_id, "name": report_sign_off.signer_name},
+            "signed_at": moment(report_sign_off.signed_at),
+            "checksum": report_sign_off.checksum,
+        },
+    }
+
+
+def report_sign_off(audit):
+    from core.models import SignOff
+
+    if audit.report_sign_off_id is None:
+        return None
+    return SignOff.objects.filter(pk=audit.report_sign_off_id).first()
+
+
+def acknowledge_refusal(user, audit):
+    if audit.status != AuditStatus.REPORTED:
+        return "The report is acknowledged once it is signed."
+    if audit.acknowledged_at is not None:
+        return "The report is acknowledged already."
+    if audit.manager_id != getattr(user, "pk", None):
+        return ACKNOWLEDGER
+    return ""
+
+
+@acting_change
+def acknowledge(
+    *, actor, audit, expected_revision, password_hash=None, shown_digest=None, request_ref=""
+):
+    """The manager named on the audit acknowledges its signed report (meaning Acknowledged). The
+    audit closes when every finding is closed."""
+    audit, signer = _lock(actor, audit, expected_revision)
+    if audit.status != AuditStatus.REPORTED or audit.acknowledged_at is not None:
+        raise ValidationError(acknowledge_refusal(signer, audit) or ACKNOWLEDGER)
+    if audit.manager_id != signer.pk:
+        raise PermissionDenied(ACKNOWLEDGER)
+    _signer(signer, password_hash)
+    report = report_sign_off(audit)
+    hold_people(acknowledgement_facts(audit, report), signer)
+    _hold_team(audit)
+    signer = held_signer(signer)
+    _signer(signer, password_hash)
+    facts = acknowledgement_facts(audit, report)
+    if shown_digest is not None and facts_digest(facts, signer) != shown_digest:
+        raise ValidationError(SIGNED_CHANGED)
+    sign_off = signoffs.sign(
+        signer=signer,
+        meaning=SignOffMeaning.ACKNOWLEDGED,
+        record_type=SIGNED_RECORD,
+        record_id=audit.pk,
+        facts=facts,
+        request_ref=request_ref,
+    )
+    audit.acknowledged_at, audit.acknowledgement_sign_off_id = sign_off.signed_at, sign_off.pk
+    _save(audit)
+    _event(signer, "internal_audit.acknowledged", audit, after=sign_off_payload(sign_off))
+    _close_if_done(signer, audit)
+    return audit
+
+
+def _close_if_done(actor, audit):
+    """Close the audit once its report is acknowledged and every finding is closed."""
+    if audit.status != AuditStatus.REPORTED or audit.acknowledged_at is None:
+        return False
+    if live_findings(audit).filter(closed_at__isnull=True).exists():
+        return False
+    audit.status = AuditStatus.CLOSED
+    audit.closed_at = timezone.now()
+    audit.save(update_fields=["status", "closed_at", "updated_at"])
+    _event(
+        actor,
+        "internal_audit.closed",
+        audit,
+        before={"status": AuditStatus.REPORTED},
+        after={"status": audit.status},
+    )
+    return True
+
+
+# ------------------------------------------------------------------------------ follow-up
+
+
+def _follow_up(actor, audit, expected_revision, finding, removing=False):
+    """(audit, actor, finding) for linking or removing a record that answers a finding."""
+    audit, actor = _lock(actor, audit, expected_revision)
+    if audit.is_closed:
+        raise ValidationError(CLOSED)
+    if not can_follow_up(actor, audit):
+        raise PermissionDenied(FOLLOWER)
+    finding = _locked_finding(audit, finding)
+    if refusal := follow_up_refusal(audit, finding, removing=removing):
+        raise ValidationError(refusal)
+    return audit, actor, finding
+
+
+def link_payload(link):
+    return {
+        "finding_link_id": link.pk,
+        "finding_id": link.finding_id,
+        "nonconformance_id": link.nonconformance_id,
+        "capa_id": link.capa_id,
+    }
+
+
+def _lock_nc_module():
+    """Hold the nonconformance module's switch, shared, until the change commits: refused, as a
+    message on the audit's form, while it is off."""
+    try:
+        lock_enabled(NC_MODULE)
+    except ModuleOff:
+        raise ValidationError(NC_OFF) from None
+
+
+def _add_link(actor, audit, finding, *, nc=None, capa=None, opened=False):
+    record = nc or capa
+    if live_links(finding).filter(nonconformance=nc, capa=capa).exists():
+        raise ValidationError({"number": f"{record.number} is already linked to this finding."})
+    link = FindingLink(
+        finding=finding, nonconformance=nc, capa=capa, opened_from_finding=opened, added_by=actor
+    )
+    try:
+        with transaction.atomic():
+            link.save()
+    except IntegrityError as error:
+        raise ValidationError(
+            {"number": f"{record.number} is already linked to this finding."}
+        ) from error
+    _save(audit)
+    _event(
+        actor,
+        "internal_audit.finding_opened" if opened else "internal_audit.finding_linked",
+        audit,
+        after={**link_payload(link), "number": record.number},
+    )
+    return link
+
+
+def parse_number(raw):
+    """("nonconformance" | "capa", stored number) for what was typed (NC-000123, nc-123,
+    CAPA-000123, capa-123), or None."""
+    from core.ids import whole_number
+
+    text = (raw or "").strip().upper().replace(" ", "")
+    for kind, prefix in (("capa", CAPA_PREFIX), ("nonconformance", NC_PREFIX)):
+        if text.startswith(prefix):
+            number = whole_number(text.removeprefix(prefix).lstrip("0"))
+            return (kind, f"{prefix}{number:06d}") if number else None
+    return None
+
+
+@acting_change
+def link_record(*, actor, audit, expected_revision, finding, number):
+    """Link an existing nonconformance or CAPA, by its number, that answers a finding (audit staff
+    or the manager named on the audit). Needs the nonconformance module on."""
+    audit, actor, finding = _follow_up(actor, audit, expected_revision, finding)
+    parsed = parse_number(number)
+    if parsed is None:
+        raise ValidationError({"number": "Enter a number such as NC-000123 or CAPA-000123."})
+    _lock_nc_module()
+    kind, stored = parsed
+    model = Capa if kind == "capa" else Nonconformance
+    record = model.objects.filter(number=stored).first()
+    if record is None:
+        raise ValidationError(
+            {"number": f"No {'CAPA' if kind == 'capa' else 'nonconformance'} with that number."}
+        )
+    actor = _recheck(actor, lambda current: can_follow_up(current, audit), FOLLOWER)
+    if kind == "capa":
+        return _add_link(actor, audit, finding, capa=record)
+    return _add_link(actor, audit, finding, nc=record)
+
+
+@acting_change
+def unlink_record(*, actor, audit, expected_revision, link, reason):
+    """Remove a record answering a finding, with a reason; the link is kept as removed."""
+    locked_link = FindingLink.objects.filter(pk=getattr(link, "pk", link)).first()
+    if locked_link is None:
+        raise Http404("No such link.")
+    audit, actor, finding = _follow_up(
+        actor, audit, expected_revision, locked_link.finding_id, removing=True
+    )
+    # Records of the nonconformance module are linked and removed while it is on (core.modules: a
+    # module that is off offers no action on its records).
+    _lock_nc_module()
+    link = (
+        FindingLink.objects.select_for_update(of=("self",))
+        .filter(pk=locked_link.pk, finding=finding, removed_at__isnull=True)
+        .select_related("nonconformance", "capa")
+        .first()
+    )
+    if link is None:
+        raise ValidationError("This record is no longer linked to this finding.")
+    reason = _reason(reason)
+    link.removed_at, link.removed_by, link.removal_reason = timezone.now(), actor, reason
+    link.save(update_fields=["removed_at", "removed_by", "removal_reason"])
+    _save(audit)
+    _event(
+        actor,
+        "internal_audit.finding_unlinked",
+        audit,
+        before={**link_payload(link), "number": (link.nonconformance or link.capa).number},
+        reason=reason,
+    )
+    return link
+
+
+@acting_change
+def open_nonconformance(
+    *, actor, audit, expected_revision, finding, title, description, severity, area="", owner=None
+):
+    """Open a nonconformance for a finding, from the audit: Audit finding as its source, linked to
+    the finding. Who may open one, and choose its owner, is the nonconformance module's rule."""
+    audit, actor, finding = _follow_up(actor, audit, expected_revision, finding)
+    _lock_nc_module()
+    nc = nc_services.raise_nonconformance(
+        actor=actor,
+        title=title,
+        description=description,
+        source=Source.AUDIT,
+        severity=severity,
+        area=area,
+        owner=owner,
+    )
+    actor = _recheck(actor, lambda current: can_follow_up(current, audit), FOLLOWER)
+    _add_link(actor, audit, finding, nc=nc, opened=True)
+    return nc
+
+
+@acting_change
+def open_capa(*, actor, audit, expected_revision, finding, title, problem, owner=None):
+    """Open a CAPA for a finding, from the audit: Audit finding as what it was opened for, linked
+    to the finding. A supervisor opens a CAPA (capa_services)."""
+    audit, actor, finding = _follow_up(actor, audit, expected_revision, finding)
+    _lock_nc_module()
+    capa = capa_services.raise_capa(
+        actor=actor, title=title, problem=problem, origin=CapaOrigin.AUDIT, owner=owner
+    )
+    actor = _recheck(actor, lambda current: can_follow_up(current, audit), FOLLOWER)
+    _add_link(actor, audit, finding, capa=capa, opened=True)
+    return capa
+
+
+@acting_change
+def close_finding(*, actor, audit, expected_revision, finding, note):
+    """Close a finding of a reported audit with what was carried out and how it was checked (an
+    auditor named on it, or a supervisor, who is not its manager). The audit closes when this was
+    its last open finding and its report is acknowledged."""
+    audit, actor = _lock(actor, audit, expected_revision)
+    if audit.is_closed:
+        raise ValidationError(CLOSED)
+    if not can_close_findings(actor, audit):
+        raise PermissionDenied(CLOSER)
+    finding = _locked_finding(audit, finding)
+    if refusal := finding_close_refusal(audit, finding):
+        raise ValidationError(refusal)
+    note = _text(note, "note", "What was carried out and how it was checked")
+    finding.closed_at, finding.closed_by, finding.closure_note = timezone.now(), actor, note
+    finding.save(update_fields=["closed_at", "closed_by", "closure_note"])
+    _save(audit)
+    _event(
+        actor,
+        "internal_audit.finding_closed",
+        audit,
+        after={
+            "finding_id": finding.pk,
+            "number": finding.number,
+            "note": note,
+            "links": list(live_links(finding).values_list("pk", flat=True)),
+        },
+    )
+    _close_if_done(actor, audit)
+    return finding
+
+
+# ------------------------------------------------------------------------------ finding classes
+
+
+def _entries(text, field, label):
+    entries = []
+    for line in (text or "").splitlines():
+        entry = " ".join(line.split())
+        if not entry:
+            continue
+        if len(entry) > CLASS_LENGTH:
+            raise ValidationError({field: f"{label}: {CLASS_LENGTH} characters at most each."})
+        if entry.casefold() in {seen.casefold() for seen in entries}:
+            raise ValidationError({field: f"{label}: {entry} is listed twice."})
+        entries.append(entry)
+    if len(entries) > CLASS_LIMIT:
+        raise ValidationError({field: f"{label}: {CLASS_LIMIT} at most."})
+    return entries
+
+
+@acting_change
+def save_settings(*, actor, expected_revision, action_classes, other_classes):
+    """Save the laboratory's finding classes (a supervisor). A finding keeps the class it was
+    recorded with."""
+    require_staff(actor)
+    lock_enabled(MODULE)
+    actor = _current_actor(actor)
+    if not is_supervisor(actor):
+        raise PermissionDenied(SETTINGS_KEEPER)
+    row = current_settings(lock=True)
+    if expected_revision is None or row.revision != expected_revision:
+        raise ValidationError(SETTINGS_STALE)
+    action = _entries(action_classes, "action_classes", "Classes that need corrective action")
+    other = _entries(other_classes, "other_classes", "Classes that need none")
+    both = {entry.casefold() for entry in action} & {entry.casefold() for entry in other}
+    if both:
+        raise ValidationError(
+            {"other_classes": "A class is in one list only: it needs corrective action or not."}
+        )
+    before = {"action_classes": row.action_classes, "other_classes": row.other_classes}
+    if before == {"action_classes": action, "other_classes": other}:
+        raise ValidationError("Change a class before saving.")
+    actor = _recheck(actor, is_supervisor, SETTINGS_KEEPER)
+    row.action_classes, row.other_classes = action, other
+    row.revision += 1
+    row.updated_by, row.updated_at = actor, timezone.now()
+    row.save()
+    record_event(
+        actor=actor,
+        action="internal_audit.classes_saved",
+        obj=row,
+        before=before,
+        after={"action_classes": action, "other_classes": other},
+    )
+    return row

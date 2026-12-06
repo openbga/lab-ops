@@ -110,7 +110,7 @@
         },
         {
           "label": "On this page",
-          "description": "Links to the sections: Details, Investigation, Nonconformances with their count, Trends with their count when the CAPA answers a trend, Plan with the count of its actions not removed, Evidence with the count of files and linked records, More time with the count of requests, Approved revisions with their count, Effectiveness check with the count of checks recorded, Closing, Recurrence watch with the count of possible recurrences and History."
+          "description": "Links to the sections: Details, Investigation, Nonconformances with their count, Trends with their count when the CAPA answers a trend, Audit findings with their count when it answers any, Plan with the count of its actions not removed, Evidence with the count of files and linked records, More time with the count of requests, Approved revisions with their count, Effectiveness check with the count of checks recorded, Closing, Recurrence watch with the count of possible recurrences and History."
         }
       ]
     },
@@ -119,7 +119,7 @@
       "items": [
         {
           "label": "Opened for",
-          "description": "Nonconformance, Complaint, Trend, Preventive: a problem that has not happened, or Other: why the CAPA was opened. It links nothing; the nonconformances it answers are listed under Nonconformances. A CAPA opened from a trend's page is opened for Trend and lists that trend under Trends."
+          "description": "Nonconformance, Complaint, Audit finding, Trend, Preventive: a problem that has not happened, or Other: why the CAPA was opened. It links nothing; the nonconformances it answers are listed under Nonconformances. A CAPA opened from a trend's page is opened for Trend and lists that trend under Trends; one started from an audit finding is opened for Audit finding and lists that finding under Audit findings."
         },
         {
           "label": "Opened",
@@ -213,6 +213,26 @@
         {
           "label": "Decided",
           "description": "CAPA opened, when this CAPA was opened for the trend, or Linked to a CAPA, with the date and who recorded the decision."
+        }
+      ]
+    },
+    {
+      "title": "Audit findings",
+      "paragraphs": [
+        "Shown only while the optional internal audits module is on and only when this CAPA answers an internal audit finding now: the findings it is linked to from an audit's page, oldest link first, with their count in the heading. Every staff role reads it; the links are added and removed on the audit's page, by audit staff and the manager named on the audit. A link removed there is no longer listed here, and the audit's history keeps it."
+      ],
+      "items": [
+        {
+          "label": "Finding",
+          "description": "The finding's code, such as AUD-000012-F2, which opens the audit's page at that finding."
+        },
+        {
+          "label": "Audit",
+          "description": "The audit's title, and below it the finding's class, with · finding closed or · finding withdrawn when it is."
+        },
+        {
+          "label": "Linked",
+          "description": "The date the CAPA was linked to the finding, with Opened from the finding when it was raised or started from the finding's page."
         }
       ]
     },
@@ -568,6 +588,7 @@
     "nonconformance/templates/nonconformance/capa_approve.html",
     "nonconformance/recurrence.py",
     "nonconformance/recurrence_views.py",
-    "nonconformance/migrations/0010_recurrence_watch.py"
+    "nonconformance/migrations/0010_recurrence_watch.py",
+    "internal_audits/selectors.py"
   ]
 }

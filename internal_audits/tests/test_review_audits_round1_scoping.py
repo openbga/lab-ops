@@ -1,0 +1,128 @@
+"""Parent-child address consistency and the installed PostgreSQL update-guard coverage."""
+
+import re
+
+import pytest
+from django.db import connection
+from django.urls import resolve, reverse
+
+from internal_audits.models import Audit, AuditAuditor, ChecklistQuestion, Finding, FindingLink
+from internal_audits.tests.test_review_audits_round1_access import addresses as addresses
+
+pytestmark = pytest.mark.django_db
+
+
+def test_nested_addresses_require_the_same_audit_and_finding(client, addresses, sup, make_audit):
+    # The supervisor can read and plan both audits. A child has only one canonical parent.
+    client.force_login(sup)
+    other = make_audit()
+    nested = {
+        name: resolve(address).kwargs
+        for name, address in addresses.items()
+        if len(resolve(address).kwargs) > 1 and name not in {"nc-detail", "capa-detail"}
+    }
+    cases = [(name, {**fields, "pk": other.pk}) for name, fields in nested.items()]
+    unlink = nested["finding-unlink"]
+    another_finding = resolve(addresses["finding-close"]).kwargs
+    cases.append(("finding-unlink", {**unlink, **another_finding}))
+    audit_revisions = dict(Audit.objects.values_list("pk", "revision"))
+    for name, fields in cases:
+        address = reverse(f"internal_audits:{name}", kwargs=fields)
+        for method in ("get", "head", "post"):
+            response = getattr(client, method)(address)
+            assert response.status_code == 404, (name, method)
+            assert "no-store" in response.headers["Cache-Control"]
+    assert dict(Audit.objects.values_list("pk", "revision")) == audit_revisions
+
+
+def test_installed_update_guards_cover_recorded_steps_and_report_fields():
+    # These are the declared BEFORE UPDATE guards from 0001 as installed on PostgreSQL.
+    # This complements the behavioral checks of ordinary follow-up and rejected updates.
+    checks = {
+        Audit: {
+            "number",
+            "created_by_id",
+            "created_at",
+            "started_at",
+            "started_by_id",
+            "report_sign_off_id",
+            "reported_at",
+            "summary",
+            "acknowledgement_sign_off_id",
+            "acknowledged_at",
+            "manager_id",
+            "closed_at",
+            "status",
+            "title",
+            "areas",
+            "processes",
+            "requirements",
+            "criteria",
+            "planned_from",
+            "planned_to",
+            "team_id",
+        },
+        AuditAuditor: {
+            "audit_id",
+            "user_id",
+            "added_by_id",
+            "added_at",
+            "stated_at",
+            "stated_in_team",
+            "statement_reason",
+            "removed_at",
+            "removed_by_id",
+            "is_lead",
+        },
+        ChecklistQuestion: {"audit_id", "number", "added_by_id", "added_at"},
+        Finding: {
+            "audit_id",
+            "number",
+            "recorded_by_id",
+            "recorded_at",
+            "withdrawn_at",
+            "withdrawn_by_id",
+            "withdrawal_reason",
+            "closed_at",
+            "closed_by_id",
+            "closure_note",
+            "statement",
+            "finding_class",
+            "needs_action",
+            "requirement",
+            "evidence",
+            "respond_by",
+            "question_id",
+        },
+        FindingLink: {
+            "finding_id",
+            "nonconformance_id",
+            "capa_id",
+            "opened_from_finding",
+            "added_by_id",
+            "added_at",
+        },
+    }
+    with connection.cursor() as cursor:
+        for model, fields in checks.items():
+            table = model._meta.db_table
+            cursor.execute(
+                """
+                SELECT p.prosrc FROM pg_trigger t
+                JOIN pg_proc p ON p.oid = t.tgfoid
+                JOIN information_schema.triggers i ON i.trigger_name = t.tgname
+                 AND i.event_object_table = %s AND i.event_object_schema = current_schema()
+                WHERE t.tgrelid = to_regclass(%s) AND t.tgenabled IN ('A', 'O')
+                  AND i.event_manipulation = 'UPDATE' AND i.action_timing = 'BEFORE'
+                """,
+                [table, table],
+            )
+            definition = " ".join(row[0] for row in cursor.fetchall())
+            compared = set(re.findall(r"NEW\.(\w+) IS DISTINCT FROM OLD\.\1\b", definition))
+            assert fields <= compared, (table, fields - compared)
+            if model in (AuditAuditor, ChecklistQuestion):
+                # These guards reject the whole row once the report exists, including answer
+                # text/notes, attribution and removal timestamps absent from the field clauses.
+                assert "OR internal_audits_reported(OLD.audit_id) THEN" in definition
+            if model in (ChecklistQuestion, FindingLink):
+                assert "OR OLD.removed_at IS NOT NULL" in definition

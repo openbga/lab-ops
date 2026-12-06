@@ -1,0 +1,105 @@
+{
+  "id": "internal-audits-classes",
+  "routes": [
+    "internal_audits:classes"
+  ],
+  "title": "Finding classes",
+  "purpose": "Read, and for supervisors keep, the laboratory's own classes of audit finding: those that need corrective action and those that need none.",
+  "summary": "The laboratory's own classes of audit finding, offered when a finding is recorded. Every staff role reads them; only supervisors change them.",
+  "tasks": [
+    {
+      "title": "Write the laboratory's classes (supervisors)",
+      "steps": [
+        "Type one class per line in [[Classes that need corrective action]], such as Major nonconformity.",
+        "Type the others in [[Classes that need none]], such as Observation.",
+        "Select [[Save classes]]."
+      ]
+    },
+    {
+      "title": "Change the order or a name",
+      "steps": [
+        "Edit the lines in the order findings should offer them and select [[Save classes]]. Findings already recorded keep the class they have."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "The product ships no classes. Auditors cannot record a finding until a supervisor saves at least one.",
+    "A finding of a class that needs corrective action needs a response date, and closes only with a nonconformance or CAPA linked.",
+    "Your procedures say what each class means. A finding keeps the class it was recorded with when these lists change."
+  ],
+  "sections": [
+    {
+      "title": "Access",
+      "paragraphs": [
+        "This page exists only while the optional internal audits module is on. While it is off, this address answers Not found and every audit is kept unchanged until an administrator switches the module on again. Accounts without a staff role and client portal accounts cannot open it.",
+        "Every staff role can open it, from Finding classes on the Internal audits list. Supervisors (the admin role included) see the form; other staff see the two lists read-only, with Supervisors keep these lists. A save by anyone else is refused: Supervisors keep the list of finding classes."
+      ]
+    },
+    {
+      "title": "Fields and actions",
+      "paragraphs": [
+        "Last changed, with the time and the person, appears once the lists have been saved. Each change is kept in the change history with the lists before and after."
+      ],
+      "items": [
+        {
+          "label": "Classes that need corrective action",
+          "description": "One class per line, in the order the finding form offers them. A finding of one of these classes needs a response date and is closed only with a nonconformance or a CAPA linked."
+        },
+        {
+          "label": "Classes that need none",
+          "description": "One class per line, such as Observation or Opportunity for improvement. A finding of one of these may have no response date and closes without a linked record."
+        },
+        {
+          "label": "Save classes",
+          "description": "Saves both lists, confirms Finding classes saved. and stays on this page. Empty lines are ignored and spaces inside a line are reduced to one."
+        },
+        {
+          "label": "Cancel",
+          "description": "Returns to the Internal audits list without saving."
+        }
+      ]
+    },
+    {
+      "title": "Rules",
+      "items": [
+        {
+          "label": "Classes that need corrective action: 80 characters at most each.",
+          "description": "Each class takes at most 80 characters. The same message names Classes that need none for the other list."
+        },
+        {
+          "label": "Classes that need corrective action: 20 at most.",
+          "description": "Each list holds at most 20 classes."
+        },
+        {
+          "label": "Classes that need corrective action: Minor nonconformity is listed twice.",
+          "description": "A class appears once in a list, ignoring letter case."
+        },
+        {
+          "label": "A class is in one list only: it needs corrective action or not.",
+          "description": "The same class, ignoring letter case, cannot be in both lists."
+        },
+        {
+          "label": "Change a class before saving.",
+          "description": "Nothing differs from the lists as saved."
+        },
+        {
+          "label": "The finding classes changed after you opened this page. Reload it and review them.",
+          "description": "Another supervisor saved the lists after this page opened. Nothing is saved."
+        },
+        {
+          "label": "Findings keep their class",
+          "description": "A finding keeps the class it was recorded with, and whether that class needed corrective action then. Editing such a finding offers its class as no longer on the list when it was removed."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "internal_audits/urls.py",
+    "internal_audits/views.py",
+    "internal_audits/forms.py",
+    "internal_audits/services.py",
+    "internal_audits/models.py",
+    "internal_audits/templates/internal_audits/classes.html",
+    "internal_audits/seed.py"
+  ]
+}

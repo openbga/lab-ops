@@ -1,0 +1,101 @@
+{
+  "id": "internal-audits-questions-add",
+  "routes": [
+    "internal_audits:questions-add"
+  ],
+  "title": "Add questions",
+  "purpose": "Add questions to an audit's checklist, one for each line, while the audit is Planned or In progress.",
+  "summary": "Write the audit's checklist: one question for each line, with the requirement or clause they come from. Audit staff can add questions until the report is signed.",
+  "tasks": [
+    {
+      "title": "Write the checklist",
+      "steps": [
+        "On the audit select [[Add questions]] in the Checklist panel.",
+        "Type one question for each line in [[Questions]].",
+        "Optionally give the clause or procedure in [[Requirement or clause (optional)]], then select [[Add questions]]."
+      ]
+    },
+    {
+      "title": "Add questions from another clause",
+      "steps": [
+        "Select [[Add questions]] again with those questions and their [[Requirement or clause (optional)]]."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "The requirement or clause is given to every question added at once. Add questions from different clauses in separate goes.",
+    "Questions are numbered after the checklist's last. A removed question's number is not used again.",
+    "The report needs every question answered, so remove the questions that will not be examined, or answer them Not examined."
+  ],
+  "sections": [
+    {
+      "title": "Access",
+      "paragraphs": [
+        "This page exists only while the optional internal audits module is on. While it is off, this address answers Not found and every audit is kept unchanged until an administrator switches the module on again. Accounts without a staff role and client portal accounts cannot open it.",
+        "Only audit staff open this form, from the Checklist panel of an audit that is Planned or In progress. It opens from the audit's page as a dialog, or as a full page without script. Anyone else is refused: Supervisors and holders of Can conduct internal audits plan audits. When the audit's state does not allow this change, the form is not offered: opening it returns to the audit with the reason. Everything is checked again when you save."
+      ]
+    },
+    {
+      "title": "Fields and actions",
+      "items": [
+        {
+          "label": "Questions",
+          "description": "Required. One question for each line; empty lines are ignored and spaces inside a line are reduced to one. Each question takes at most 1,000 characters."
+        },
+        {
+          "label": "Requirement or clause (optional)",
+          "description": "Up to 200 characters, such as a clause or a procedure number. Given to every question added here and shown below each one."
+        },
+        {
+          "label": "Add questions",
+          "description": "Adds the questions, numbered after the highest number the checklist has used, confirms Questions added. and returns to the audit. The history records Questions added with their numbers."
+        },
+        {
+          "label": "Cancel",
+          "description": "Returns to the audit without saving anything."
+        }
+      ]
+    },
+    {
+      "title": "Rules",
+      "items": [
+        {
+          "label": "Write at least one question.",
+          "description": "Every line is empty."
+        },
+        {
+          "label": "Question 3 takes more than 1000 characters.",
+          "description": "The line named is too long. Nothing is added."
+        },
+        {
+          "label": "An audit's checklist holds at most 200 questions.",
+          "description": "The checklist would hold more than 200 questions, removed ones not counted."
+        },
+        {
+          "label": "The report is signed: the audit, its auditors and its checklist no longer change.",
+          "description": "The audit is Reported. This audit is closed. is shown for a closed audit."
+        },
+        {
+          "label": "This audit changed after you opened it. Reload it and review the latest details.",
+          "description": "Shown on the form, with your input kept, when the audit, its auditors, its checklist, one of its findings or a finding's records changed after the form opened. Nothing is saved. Reload the audit, check what changed and try again."
+        },
+        {
+          "label": "Signed out by a time limit",
+          "description": "When a time limit signs you out, what you typed here is kept for 24 hours, for you in that browser only, and comes back on this page when you sign in again there (a form open in a dialog opens again on its own page). It keeps the version of the audit you typed against: if the audit changed since, saving is refused with your typing on the form."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "internal_audits/urls.py",
+    "internal_audits/views.py",
+    "internal_audits/forms.py",
+    "internal_audits/services.py",
+    "internal_audits/models.py",
+    "internal_audits/templates/internal_audits/action_form.html",
+    "internal_audits/templates/internal_audits/audit_detail.html",
+    "nonconformance/views.py",
+    "accounts/kept.py",
+    "core/form_surfaces.py"
+  ]
+}

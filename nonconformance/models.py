@@ -582,6 +582,9 @@ class CapaOrigin(models.TextChoices):
 
     NONCONFORMANCE = "nonconformance", "Nonconformance"
     COMPLAINT = "complaint", "Complaint"
+    # Opened from a finding of an internal audit (internal_audits.services.open_capa), which keeps
+    # the link to the finding.
+    AUDIT = "audit", "Audit finding"
     TREND = "trend", "Trend"
     PREVENTIVE = "preventive", "Preventive: a problem that has not happened"
     OTHER = "other", "Other"
