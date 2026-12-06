@@ -216,6 +216,37 @@ STAFF_NAV = (
             "documents:version-schedule",
         ),
     ),
+    # Quality (optional module "internal_audits", core.modules)
+    NavItem(
+        "internal-audits",
+        "Internal audits",
+        "internal_audits:list",
+        "check2",
+        (
+            "internal_audits:create",
+            "internal_audits:finding-list",
+            "internal_audits:classes",
+            "internal_audits:detail",
+            "internal_audits:plan",
+            "internal_audits:manager",
+            "internal_audits:statement",
+            "internal_audits:start",
+            "internal_audits:questions-add",
+            "internal_audits:question-edit",
+            "internal_audits:question-remove",
+            "internal_audits:question-answer",
+            "internal_audits:finding-add",
+            "internal_audits:finding-edit",
+            "internal_audits:finding-withdraw",
+            "internal_audits:finding-link",
+            "internal_audits:finding-unlink",
+            "internal_audits:finding-nc",
+            "internal_audits:finding-capa",
+            "internal_audits:finding-close",
+            "internal_audits:report",
+            "internal_audits:acknowledge",
+        ),
+    ),
     # Oversight: the audit review workspace (audit_review), for holders of its capability
     NavItem(
         "audit-review",
@@ -383,7 +414,7 @@ STAFF_SECTIONS = (
     ("home", "", ("dashboard",)),
     ("desk", "Service desk", ("requests", "teams")),
     ("clients", "Clients", ("clients", "import")),
-    ("quality", "Quality", ("nonconformances", "documents")),
+    ("quality", "Quality", ("nonconformances", "documents", "internal-audits")),
     ("oversight", "Oversight", ("audit-review", "access-review")),
     (
         "setup",
@@ -414,6 +445,8 @@ STAFF_MENU_ROLES = {
     "nonconformances": ROLES,
     # Every staff role reads controlled documents, while the module is on
     "documents": ROLES,
+    # Every staff role reads internal audits, while the module is on
+    "internal-audits": ROLES,
     # Oversight: any staff role, with the capability below (CAPABILITY_ITEMS)
     "audit-review": ROLES,
     "access-review": ROLES,
@@ -433,7 +466,11 @@ STAFF_MENU_ROLES = {
 
 
 # Items of an optional module (core.modules key): shown only while the module is on.
-MODULE_ITEMS = {"nonconformances": "nonconformance", "documents": "documents"}
+MODULE_ITEMS = {
+    "nonconformances": "nonconformance",
+    "documents": "documents",
+    "internal-audits": "internal_audits",
+}
 # Items that also need an explicit capability (accounts.roles.CAPABILITIES): shown only to an
 # account that holds it, directly or through a group.
 CAPABILITY_ITEMS = {

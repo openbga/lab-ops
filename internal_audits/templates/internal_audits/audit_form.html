@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% load ui %}
+{% comment %}
+Plan an audit, or edit the plan of one that is Planned or In progress (internal_audits.views
+audit_create, audit_plan): a full page. Context: form (forms.AuditCreateForm or forms.PlanForm),
+page_title, submit_label, cancel_url, crumbs, kept (the plan's form: what a session limit kept of
+it), notes, audit (when editing), no_auditors (nobody may be named as an auditor yet).
+{% endcomment %}
+{% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
+{% block content %}
+{% form_page form=form cancel_url=cancel_url submit_label=submit_label kept=kept %}
+  {% if audit %}<p class="vr-form-note">Audit <span class="vr-id">{{ audit.number }}</span> {{ audit.title }}</p>{% endif %}
+  {% for note in notes %}<p class="vr-form-note">{{ note }}</p>{% endfor %}
+  {% if no_auditors %}{% notice tone="warning" label="No auditors" %}Nobody can be named as an auditor yet: auditors are supervisors or hold Can conduct internal audits, which an administrator gives in the admin console.{% endnotice %}{% endif %}
+  <fieldset class="vr-form-section">
+    <legend class="h6">Scope</legend>
+    {{ form.title.as_field_group }}
+    {{ form.areas.as_field_group }}
+    {{ form.processes.as_field_group }}
+    {{ form.requirements.as_field_group }}
+    {{ form.criteria.as_field_group }}
+  </fieldset>
+  <fieldset class="vr-form-section">
+    <legend class="h6">Dates</legend>
+    {{ form.planned_from.as_field_group }}
+    {{ form.planned_to.as_field_group }}
+  </fieldset>
+  <fieldset class="vr-form-section">
+    <legend class="h6">People</legend>
+    {{ form.team.as_field_group }}
+    {{ form.manager.as_field_group }}
+    {{ form.lead.as_field_group }}
+    {{ form.auditors.as_field_group }}
+  </fieldset>
+  {% if form.reason %}<fieldset class="vr-form-section">{{ form.reason.as_field_group }}</fieldset>{% endif %}
+  {% for field in form.hidden_fields %}{{ field }}{% endfor %}
+{% endform_page %}
+{% endblock %}

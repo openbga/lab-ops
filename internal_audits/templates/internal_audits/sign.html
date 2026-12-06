@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% load ui %}
+{% comment %}
+Sign an audit's report (the lead auditor, meaning Approved) or acknowledge it (the manager named on
+the audit, meaning Acknowledged): internal_audits.views audit_report and audit_acknowledge, a form
+in the shared form dialog, a full page without script. It shows exactly what the signature covers
+(includes/report_facts.html), with the summary typed here when signing the report. A change to the
+audit after the page was drawn, or to anything it shows, refuses the signing before the password is
+checked, and the page is drawn again as the audit stands, the summary kept. Signing asks for the
+password every time. Context: page_title, form (forms.SignForm), audit, facts, signer (the
+signed-in account), meaning, acknowledging, unavailable (why it cannot be signed now: no signing is
+offered), refused (why a signing was not accepted before its password was checked), kept (what a
+session limit kept of the form: the summary), submit_label, cancel_url, crumbs.
+{% endcomment %}
+{% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
+{% block content %}
+{% form_page form=form cancel_url=cancel_url submit_label=submit_label no_submit=unavailable kept=kept %}
+  {% if refused %}{% notice tone="warning" label="Not signed" %}{{ refused }}{% if not unavailable %} The page now shows the audit as it stands: read it again before you sign.{% endif %}{% endnotice %}
+  {% elif unavailable %}{% notice tone="warning" label="Cannot sign now" %}{{ unavailable }}{% endnotice %}{% endif %}
+  {% if facts %}<fieldset class="vr-form-section">
+    <legend>What you sign</legend>
+    {% include "internal_audits/includes/report_facts.html" with facts=facts %}
+  </fieldset>{% endif %}
+  <fieldset class="vr-form-section">
+    <legend>{% if acknowledging %}Acknowledgement{% else %}Report{% endif %}</legend>
+    {% if form.note %}{{ form.note.as_field_group }}{% endif %}
+    {% if not unavailable %}<p class="vr-form-note">By entering your password you sign {% if acknowledging %}that you have read the report of <span class="vr-break-anywhere">{{ audit.number }}</span> shown above, as <strong>acknowledged</strong>{% else %}the report of <span class="vr-break-anywhere">{{ audit.number }}</span>, as it is shown above with your summary, as <strong>approved</strong>{% endif %} by you, <span class="vr-break-anywhere">{{ signer.get_full_name|default:signer.username }}</span>. The record keeps your name, username and roles as they are now, the time and a checksum of what you signed.{% if not acknowledging %} The audit, its checklist and its findings no longer change.{% endif %} A signature cannot be changed or taken back.</p>
+    {{ form.password.as_field_group }}{% endif %}
+  </fieldset>
+  {% for field in form.hidden_fields %}{{ field }}{% endfor %}
+{% endform_page %}
+{% endblock %}

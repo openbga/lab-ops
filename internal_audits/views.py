@@ -1,0 +1,1494 @@
+"""Staff pages of the internal audits module: the audit and finding lists, an audit's page and its
+forms, and the laboratory's finding classes.
+
+As on the nonconformance pages (nonconformance.views, whose form helpers these pages use), every
+view starts from internal_audits.selectors (staff only; 404 while the module is off) and every
+change goes through internal_audits.services, which checks the role, the audit's state and its
+revision again under lock. A page and its forms are drawn from one reading
+(core.concurrency.one_reading): each form posts the revision of the audit the page showed, and a
+refused save shows the service's message with the input kept. What a person types in a form is
+kept across a session limit (accounts.kept) under a key naming the form and the audit
+("aud-12-finding-3-edit"); a signature's password never is. Messages are fixed text and saving
+redirects to the audit's address only.
+"""
+
+from functools import partial
+
+from django.contrib import messages
+from django.contrib.auth.decorators import login_required
+from django.core.exceptions import PermissionDenied, ValidationError
+from django.db.models import Count, Prefetch, Q
+from django.http import Http404
+from django.shortcuts import redirect, render
+from django.urls import reverse
+from django.utils import timezone
+from django.utils.cache import add_never_cache_headers
+
+from core import modules, signoffs
+from core.lists import list_response
+from core.models import AuditEvent, SignOff
+from desk.forms import person_name
+from desk.permissions import is_supervisor
+from nonconformance.models import CapaStatus, Status
+from nonconformance.views import (
+    Closing,
+    _closing_response,
+    _drawn_in_reading,
+    _errors,
+    _form_response,
+    _posted_earlier,
+    _rank,
+    _still_staff,
+)
+from teams.models import TeamMembership
+
+from . import selectors, services
+from .forms import NO_PATIENT_TEXT as NO_PATIENT_NOTE
+from .forms import (
+    SHOW_ALL,
+    SHOW_CLOSED,
+    SHOW_MINE,
+    SHOW_OVERDUE,
+    AnswerForm,
+    AuditCreateForm,
+    AuditFilter,
+    ClassesForm,
+    CloseFindingForm,
+    ConfirmForm,
+    FindingFilter,
+    FindingForm,
+    LinkForm,
+    ManagerForm,
+    OpenCapaForm,
+    OpenNonconformanceForm,
+    PlanForm,
+    QuestionForm,
+    QuestionsForm,
+    ReasonForm,
+    SignForm,
+    StatementForm,
+)
+from .models import (
+    NOTED_ANSWERS,
+    PLAN_STATUSES,
+    Answer,
+    AuditAuditor,
+    AuditStatus,
+    ChecklistQuestion,
+    Finding,
+    FindingLink,
+    finding_code,
+)
+
+LIST_TITLE = "Internal audits"
+FINDINGS_TITLE = "Audit findings"
+CLASSES_TITLE = "Finding classes"
+STATUS_ORDER = [
+    AuditStatus.PLANNED,
+    AuditStatus.IN_PROGRESS,
+    AuditStatus.REPORTED,
+    AuditStatus.CLOSED,
+]
+TEMPLATE = "internal_audits/action_form.html"
+NC_MODULE = services.NC_MODULE
+
+
+def _audit_or_404(user, pk):
+    """The audit, read once for the page and its form (404 while the module is off)."""
+    audit = (
+        selectors.staff_audits(user)
+        .select_related("team", "manager", "created_by", "started_by")
+        .filter(pk=pk)
+        .first()
+    )
+    if audit is None:
+        raise Http404("No such audit.")
+    return audit
+
+
+def _audit_url(audit, anchor=""):
+    url = reverse("internal_audits:detail", args=[audit.pk])
+    return f"{url}#{anchor}" if anchor else url
+
+
+def _crumbs(audit, title):
+    return [
+        (LIST_TITLE, reverse("internal_audits:list")),
+        (audit.number, _audit_url(audit)),
+        (title, None),
+    ]
+
+
+def _key(*parts):
+    """The key what a session limit keeps of a form is kept under (accounts.kept): the form and
+    the records it belongs to, by id. No record content."""
+    return "-".join(["aud", *(str(part) for part in parts)])
+
+
+def _form(request, audit, form, *, title, extra=None, anchor="", **kwargs):
+    """One form of the audit page (nonconformance.views._form_response, with the audit's address,
+    stale message, breadcrumbs and template)."""
+
+    def drawn():
+        values = extra() if callable(extra) else (extra or {})
+        return {
+            "audit": audit,
+            "cancel_url": _audit_url(audit, anchor),
+            "crumbs": _crumbs(audit, title),
+            **values,
+        }
+
+    kwargs.setdefault("template", TEMPLATE)
+    return _form_response(
+        request,
+        audit,
+        form,
+        title=title,
+        url=_audit_url(audit, anchor),
+        stale=services.STALE,
+        extra=drawn,
+        **kwargs,
+    )
+
+
+def _revision(audit):
+    return {"expected_revision": audit.revision}
+
+
+def _plan_unavailable(audit):
+    if audit.status in PLAN_STATUSES:
+        return ""
+    return services.CLOSED if audit.is_closed else services.PLAN_FROZEN
+
+
+def _recording_unavailable(audit, user):
+    if audit.status != AuditStatus.IN_PROGRESS:
+        return services.PLAN_FROZEN if audit.is_reported else services.NOT_IN_PROGRESS
+    row = services.auditor_row(user, audit)
+    if row is not None and row.stated_at is None:
+        return services.NOT_STATED
+    return ""
+
+
+def _may_record(user, audit):
+    return services.auditor_row(user, audit) is not None and services.can_conduct(user)
+
+
+# ------------------------------------------------------------------------------ lists
+
+AUDIT_COLUMNS = {
+    "number": "pk",
+    "title": "title",
+    "status": "status_rank",
+    "team": "team__name",
+    "planned_from": "planned_from",
+    "findings": "open_finding_count",
+}
+
+
+def _audit_refine(user):
+    def refine(queryset, cleaned):
+        show = cleaned.get("show") or ""
+        if show == SHOW_MINE:
+            return selectors.mine(selectors.active(queryset), user)
+        if show == SHOW_CLOSED:
+            return queryset.filter(status=AuditStatus.CLOSED)
+        if show == SHOW_ALL:
+            return queryset
+        return selectors.active(queryset)
+
+    return refine
+
+
+@login_required
+def audit_list(request):
+    user = request.user
+    today = timezone.localdate()
+    leads = AuditAuditor.objects.filter(is_lead=True, removed_at__isnull=True).select_related(
+        "user"
+    )
+    audits = (
+        selectors.with_finding_counts(selectors.staff_audits(user), today)
+        .select_related("team", "manager")
+        .prefetch_related(Prefetch("auditors", queryset=leads, to_attr="lead_rows"))
+        .annotate(status_rank=_rank("status", STATUS_ORDER))
+    )
+    return list_response(
+        request,
+        queryset=audits,
+        columns=AUDIT_COLUMNS,
+        default_sort="-planned_from",
+        form_class=AuditFilter,
+        search_fields=("number", "title", "areas"),
+        filter_fields={"status": "status"},
+        template="internal_audits/audit_list.html",
+        title=LIST_TITLE,
+        inline=("show", "status"),
+        placeholder="Number, title or area",
+        refine=_audit_refine(user),
+        extra={
+            "can_plan": services.can_conduct(user),
+            "has_any": selectors.staff_audits(user).exists(),
+            "today": today,
+        },
+    )
+
+
+FINDING_COLUMNS = {
+    "code": "audit_id",
+    "statement": "statement",
+    "finding_class": "finding_class",
+    "respond_by": "respond_by",
+    "recorded_at": "recorded_at",
+}
+
+
+def _finding_refine(user, today):
+    def refine(queryset, cleaned):
+        show = cleaned.get("show") or ""
+        if show == SHOW_OVERDUE:
+            return selectors.overdue_findings(queryset, today)
+        if show == SHOW_MINE:
+            mine = selectors.mine(selectors.staff_audits(user), user)
+            return selectors.open_findings(queryset).filter(audit__in=mine)
+        if show == SHOW_ALL:
+            return queryset
+        return selectors.open_findings(queryset)
+
+    return refine
+
+
+@login_required
+def finding_list(request):
+    user = request.user
+    today = timezone.localdate()
+    findings = (
+        selectors.staff_findings(user)
+        .select_related("audit")
+        .annotate(
+            link_count=Count("links", filter=Q(links__removed_at__isnull=True), distinct=True)
+        )
+    )
+    return list_response(
+        request,
+        queryset=findings,
+        columns=FINDING_COLUMNS,
+        default_sort="respond_by",
+        form_class=FindingFilter,
+        search_fields=("audit__number", "audit__title", "statement", "finding_class"),
+        filter_fields={},
+        template="internal_audits/finding_list.html",
+        title=FINDINGS_TITLE,
+        inline=("show",),
+        placeholder="Audit number, title, finding or class",
+        refine=_finding_refine(user, today),
+        extra={"has_any": selectors.staff_findings(user).exists(), "today": today},
+    )
+
+
+# ------------------------------------------------------------------------------ the audit page
+
+ACTION_TITLES = {
+    "internal_audit.created": "Audit planned",
+    "internal_audit.plan_updated": "Plan changed",
+    "internal_audit.manager_changed": "Another manager named",
+    "internal_audit.auditor_stated": "Statement of independence made",
+    "internal_audit.started": "Audit started",
+    "internal_audit.questions_added": "Questions added",
+    "internal_audit.question_updated": "Question changed",
+    "internal_audit.question_removed": "Question removed",
+    "internal_audit.question_answered": "Question answered",
+    "internal_audit.finding_recorded": "Finding recorded",
+    "internal_audit.finding_updated": "Finding changed",
+    "internal_audit.finding_withdrawn": "Finding withdrawn",
+    "internal_audit.report_signed": "Report signed",
+    "internal_audit.acknowledged": "Report acknowledged",
+    "internal_audit.finding_linked": "Record linked to a finding",
+    "internal_audit.finding_opened": "Record opened for a finding",
+    "internal_audit.finding_unlinked": "Record removed from a finding",
+    "internal_audit.finding_closed": "Finding closed",
+    "internal_audit.closed": "Audit closed",
+}
+STATUS_LABELS = dict(AuditStatus.choices)
+ANSWER_LABELS = dict(Answer.choices)
+
+
+def _history(audit, findings):
+    """The audit's events, oldest first, as history items: coded values (statuses, answers,
+    finding codes, question numbers, record numbers and people) only, never the stored text."""
+    events = list(
+        AuditEvent.objects.filter(object_type="internal_audits.audit", object_id=str(audit.pk))
+        .select_related("actor")
+        .order_by("occurred_at", "pk")
+    )
+    numbers = {finding.pk: finding_code(audit.number, finding.number) for finding in findings}
+    question_numbers = dict(
+        ChecklistQuestion.objects.filter(audit=audit).values_list("pk", "number")
+    )
+    from accounts.models import User
+
+    person_ids = set()
+    for event in events:
+        for data in (event.before or {}, event.after or {}):
+            for key in ("manager_id", "lead_id", "user_id"):
+                if type(data.get(key)) is int:
+                    person_ids.add(data[key])
+    people = {user.pk: person_name(user) for user in User.objects.filter(pk__in=person_ids)}
+    items = []
+    for event in events:
+        before, after = event.before or {}, event.after or {}
+        values = after or before
+        changes, detail = [], ""
+        if "status" in after and before.get("status") != after["status"]:
+            changes.append(
+                (
+                    "Status",
+                    STATUS_LABELS.get(before.get("status"), "—"),
+                    STATUS_LABELS.get(after["status"], after["status"]),
+                )
+            )
+        for key, label in (("manager_id", "Manager"), ("lead_id", "Lead auditor")):
+            if key in after and key in before and before[key] != after[key]:
+                changes.append(
+                    (label, people.get(before[key], "Nobody"), people.get(after[key], "Nobody"))
+                )
+        if event.action == "internal_audit.auditor_stated":
+            detail = people.get(values.get("user_id"), "")
+            if values.get("in_team") is True:
+                detail = f"{detail}, a member of the team responsible"
+        elif event.action == "internal_audit.questions_added":
+            added = [item.get("number") for item in values.get("questions", [])]
+            detail = ", ".join(str(number) for number in added if type(number) is int)
+            detail = f"Questions {detail}" if detail else ""
+        elif event.action in (
+            "internal_audit.question_updated",
+            "internal_audit.question_removed",
+        ):
+            if type(values.get("number")) is int:
+                detail = f"Question {values['number']}"
+        elif event.action == "internal_audit.question_answered":
+            number = question_numbers.get(values.get("question_id"))
+            answer = ANSWER_LABELS.get(after.get("answer"), "")
+            if number:
+                detail = f"Question {number}: {answer}" if answer else f"Question {number}"
+        elif event.action.startswith("internal_audit.finding_"):
+            detail = numbers.get(values.get("finding_id"), "")
+            record = values.get("number")
+            if event.action in (
+                "internal_audit.finding_linked",
+                "internal_audit.finding_opened",
+                "internal_audit.finding_unlinked",
+            ) and isinstance(record, str):
+                detail = f"{detail}: {record}" if detail else record
+        items.append(
+            {
+                "title": ACTION_TITLES.get(event.action, event.action),
+                "at": event.occurred_at,
+                "actor": event.actor,
+                "reason": event.reason,
+                "changes": changes,
+                "detail": detail,
+            }
+        )
+    return items
+
+
+def _sign_off(pk):
+    if pk is None:
+        return None
+    sign_off = SignOff.objects.filter(pk=pk).first()
+    if sign_off is not None:
+        sign_off.is_intact = signoffs.intact(sign_off)
+    return sign_off
+
+
+@login_required
+@_drawn_in_reading
+def audit_detail(request, pk):
+    user = request.user
+    audit = _audit_or_404(user, pk)
+    today = timezone.localdate()
+    auditors = list(
+        AuditAuditor.objects.filter(audit=audit)
+        .select_related("user", "removed_by")
+        .order_by("removed_at", "-is_lead", "added_at", "pk")
+    )
+    live = [row for row in auditors if row.removed_at is None]
+    members = set(
+        TeamMembership.objects.filter(
+            team_id=audit.team_id, user_id__in=[row.user_id for row in live]
+        ).values_list("user_id", flat=True)
+    )
+    for row in live:
+        row.in_team_now = row.user_id in members
+    my_row = next((row for row in live if row.user_id == user.pk), None)
+    lead = next((row for row in live if row.is_lead), None)
+    questions = list(
+        services.live_questions(audit).select_related("answered_by").order_by("number")
+    )
+    links = FindingLink.objects.select_related(
+        "nonconformance", "capa", "added_by", "removed_by"
+    ).order_by("added_at", "pk")
+    findings = list(
+        Finding.objects.filter(audit=audit)
+        .select_related("question", "recorded_by", "withdrawn_by", "closed_by")
+        .prefetch_related(Prefetch("links", queryset=links, to_attr="all_links"))
+        .order_by("number")
+    )
+    can_conduct = services.can_conduct(user)
+    supervisor = is_supervisor(user)
+    nc_on = modules.enabled_for(request, NC_MODULE)
+    can_follow_up = services.can_follow_up(user, audit) and not audit.is_closed
+    can_close = services.can_close_findings(user, audit) and not audit.is_closed
+    recording = (
+        audit.status == AuditStatus.IN_PROGRESS
+        and my_row is not None
+        and my_row.stated_at is not None
+        and can_conduct
+    )
+    for finding in findings:
+        finding.code = finding_code(audit.number, finding.number)
+        finding.live_links = [link for link in finding.all_links if link.removed_at is None]
+        finding.removed_links = [link for link in finding.all_links if link.removed_at]
+        finding.overdue = (
+            finding.is_live and finding.respond_by is not None and finding.respond_by < today
+        )
+        finding.follow_up_refusal = services.follow_up_refusal(audit, finding)
+        finding.close_refusal = services.finding_close_refusal(
+            audit, finding, linked=bool(finding.live_links)
+        )
+        for link in finding.live_links:
+            record = link.nonconformance or link.capa
+            link.record = record
+            link.is_capa = link.capa_id is not None
+            link.closed = record.status in (Status.CLOSED, CapaStatus.CLOSED)
+    live_findings = [finding for finding in findings if finding.withdrawn_at is None]
+    unstated = sum(1 for row in live if row.stated_at is None)
+    unanswered = sum(1 for question in questions if not question.answer)
+    sign_refusal = services.report_refusal(audit, unstated=unstated, unanswered=unanswered)
+    can_sign = audit.status == AuditStatus.IN_PROGRESS and (
+        lead is not None and lead.user_id == user.pk and can_conduct
+    )
+    can_acknowledge = (
+        audit.status == AuditStatus.REPORTED
+        and audit.acknowledged_at is None
+        and audit.manager_id == user.pk
+    )
+    plan_open = audit.status in PLAN_STATUSES and can_conduct
+    next_step = ""
+    if audit.status == AuditStatus.PLANNED and lead and lead.user_id == user.pk and can_conduct:
+        next_step = "start"
+    elif my_row is not None and my_row.stated_at is None and audit.status in PLAN_STATUSES:
+        next_step = "state"
+    elif can_sign:
+        next_step = "sign"
+    elif can_acknowledge:
+        next_step = "acknowledge"
+    toc = [
+        ("details-heading", "Details"),
+        ("auditors-heading", "Auditors"),
+        ("checklist-heading", "Checklist"),
+        ("findings-heading", "Findings"),
+        ("report-heading", "Report"),
+        ("history-heading", "History"),
+    ]
+    response = render(
+        request,
+        "internal_audits/audit_detail.html",
+        {
+            "audit": audit,
+            "auditors": auditors,
+            "live_auditors": live,
+            "lead": lead,
+            "my_row": my_row,
+            "questions": questions,
+            "unanswered": unanswered,
+            "findings": findings,
+            "live_findings": live_findings,
+            "open_count": sum(1 for finding in live_findings if finding.closed_at is None),
+            "can_conduct": can_conduct,
+            "is_supervisor": supervisor,
+            "plan_open": plan_open,
+            "recording": recording,
+            "recording_refusal": (
+                _recording_unavailable(audit, user) if my_row is not None else ""
+            ),
+            "can_sign": can_sign,
+            "sign_refusal": sign_refusal,
+            "can_acknowledge": can_acknowledge,
+            "can_change_manager": (
+                audit.status == AuditStatus.REPORTED
+                and audit.acknowledged_at is None
+                and can_conduct
+            ),
+            "can_follow_up": can_follow_up,
+            "can_close": can_close,
+            "nc_on": nc_on,
+            "can_open_capa": supervisor and nc_on,
+            "report_sign_off": _sign_off(audit.report_sign_off_id),
+            "acknowledgement": _sign_off(audit.acknowledgement_sign_off_id),
+            "next_step": next_step,
+            "noted_answers": sorted(NOTED_ANSWERS),
+            "today": today,
+            "history": _history(audit, findings),
+            "toc": toc,
+        },
+    )
+    return response
+
+
+# ------------------------------------------------------------------------------ planning
+
+
+def _plan_initial(audit):
+    rows = list(services.live_auditors(audit))
+    return {
+        "title": audit.title,
+        "areas": audit.areas,
+        "processes": audit.processes,
+        "requirements": audit.requirements,
+        "criteria": audit.criteria,
+        "planned_from": audit.planned_from,
+        "planned_to": audit.planned_to,
+        "team": audit.team_id,
+        "manager": audit.manager_id,
+        "lead": next((row.user_id for row in rows if row.is_lead), None),
+        "auditors": [row.user_id for row in rows if not row.is_lead],
+    }
+
+
+@login_required
+@_drawn_in_reading
+def audit_create(request):
+    user = request.user
+    selectors.staff_audits(user)  # 404 while the module is off; 403 for a non-staff reader
+    if not services.can_conduct(user):
+        raise PermissionDenied(services.PLANNER)
+    eligible = selectors.eligible_auditors()
+    form = AuditCreateForm(request.POST or None, eligible=eligible)
+    if request.method == "POST" and form.is_valid():
+        data = form.cleaned_data
+        try:
+            audit = services.create_audit(
+                actor=user,
+                title=data["title"],
+                areas=data["areas"],
+                processes=data["processes"],
+                requirements=data["requirements"],
+                criteria=data["criteria"],
+                planned_from=data["planned_from"],
+                planned_to=data["planned_to"],
+                team=data["team"],
+                manager=data["manager"],
+                lead=data["lead"],
+                auditors=list(data["auditors"]),
+            )
+        except ValidationError as exc:
+            _errors(form, exc)
+        except PermissionDenied:
+            if not _still_staff(user):
+                raise
+            form.add_error(None, services.PLANNER)
+        else:
+            messages.success(request, "Audit planned.")
+            return redirect(_audit_url(audit))
+    response = render(
+        request,
+        "internal_audits/audit_form.html",
+        {
+            "form": form,
+            "page_title": "Plan an audit",
+            "submit_label": "Plan audit",
+            "cancel_url": reverse("internal_audits:list"),
+            "crumbs": [(LIST_TITLE, reverse("internal_audits:list")), ("Plan an audit", None)],
+            "no_auditors": not eligible.exists(),
+        },
+    )
+    add_never_cache_headers(response)
+    return response
+
+
+@login_required
+@_drawn_in_reading
+def audit_plan(request, pk):
+    user = request.user
+    audit = _audit_or_404(user, pk)
+    eligible = selectors.eligible_auditors()
+    started = audit.status == AuditStatus.IN_PROGRESS
+    form = PlanForm(
+        request.POST or None,
+        eligible=eligible,
+        started=started,
+        initial={**_revision(audit), **_plan_initial(audit)},
+    )
+
+    def apply(data):
+        services.update_plan(
+            actor=user,
+            audit=audit,
+            expected_revision=data["expected_revision"],
+            title=data["title"],
+            areas=data["areas"],
+            processes=data["processes"],
+            requirements=data["requirements"],
+            criteria=data["criteria"],
+            planned_from=data["planned_from"],
+            planned_to=data["planned_to"],
+            team=data["team"],
+            manager=data["manager"],
+            lead=data["lead"],
+            auditors=list(data["auditors"]),
+            reason=data.get("reason", ""),
+        )
+
+    notes = []
+    if started:
+        notes.append("The audit has started: give the reason for the change.")
+    notes.append(
+        "Choosing another team responsible asks every auditor who has made their statement to "
+        "make it again."
+    )
+    return _form(
+        request,
+        audit,
+        form,
+        title="Edit plan",
+        submit_label="Save plan",
+        apply=apply,
+        success="Plan saved.",
+        notes=notes,
+        template="internal_audits/audit_form.html",
+        unavailable=_plan_unavailable(audit),
+        allowed=services.can_conduct(user),
+        refusal=services.PLANNER,
+        keep=_key(audit.pk, "plan"),
+    )
+
+
+@login_required
+@_drawn_in_reading
+def audit_manager(request, pk):
+    user = request.user
+    audit = _audit_or_404(user, pk)
+    form = ManagerForm(request.POST or None, initial=_revision(audit))
+    unavailable = ""
+    if audit.status != AuditStatus.REPORTED or audit.acknowledged_at is not None:
+        unavailable = (
+            "Another manager is named here once the report is signed and before it is acknowledged."
+        )
+
+    def apply(data):
+        services.change_manager(
+            actor=user,
+            audit=audit,
+            expected_revision=data["expected_revision"],
+            manager=data["manager"],
+            reason=data["reason"],
+        )
+
+    return _form(
+        request,
+        audit,
+        form,
+        title="Name another manager",
+        submit_label="Name manager",
+        apply=apply,
+        success="Manager named.",
+        notes=[f"Now: {person_name(audit.manager)}. The new manager acknowledges the report."],
+        unavailable=unavailable,
+        allowed=services.can_conduct(user),
+        refusal=services.PLANNER,
+        keep=_key(audit.pk, "manager"),
+    )
+
+
+@login_required
+@_drawn_in_reading
+def audit_statement(request, pk):
+    user = request.user
+    audit = _audit_or_404(user, pk)
+    row = services.auditor_row(user, audit)
+    in_team = TeamMembership.objects.filter(team_id=audit.team_id, user_id=user.pk).exists()
+    form = StatementForm(request.POST or None, in_team=in_team, initial=_revision(audit))
+    unavailable = _plan_unavailable(audit)
+    if not unavailable and row is not None and row.stated_at is not None:
+        unavailable = "You have made your statement on this audit already."
+
+    def apply(data):
+        services.state_independence(
+            actor=user,
+            audit=audit,
+            expected_revision=data["expected_revision"],
+            reason=data.get("reason", ""),
+        )
+
+    notes = [
+        f"I do not audit my own work in this audit: {audit.title}.",
+    ]
+    if in_team:
+        notes.append(
+            f"You belong to {audit.team.name}, the team responsible for what is audited. Say "
+            "why you audit it all the same."
+        )
+    return _form(
+        request,
+        audit,
+        form,
+        title="Statement of independence",
+        submit_label="Make statement",
+        apply=apply,
+        success="Statement made.",
+        notes=notes,
+        anchor="auditors-heading",
+        unavailable=unavailable,
+        allowed=row is not None and services.can_conduct(user),
+        refusal="Only an auditor named on this audit makes this statement.",
+        keep=_key(audit.pk, "statement"),
+    )
+
+
+@login_required
+@_drawn_in_reading
+def audit_start(request, pk):
+    user = request.user
+    audit = _audit_or_404(user, pk)
+    form = ConfirmForm(request.POST or None, initial=_revision(audit))
+    unavailable = "" if audit.status == AuditStatus.PLANNED else "This audit has started already."
+
+    def apply(data):
+        services.start(actor=user, audit=audit, expected_revision=data["expected_revision"])
+
+    return _form(
+        request,
+        audit,
+        form,
+        title="Start audit",
+        submit_label="Start audit",
+        apply=apply,
+        success="Audit started.",
+        notes=[
+            "The auditors who have made their statement answer the checklist and record "
+            "findings while it is in progress."
+        ],
+        unavailable=unavailable,
+        allowed=services.is_lead(user, audit) and services.can_conduct(user),
+        refusal=services.STARTER,
+    )
+
+
+# ------------------------------------------------------------------------------ the checklist
+
+
+def _audit_and_question(user, pk, question_pk):
+    audit = _audit_or_404(user, pk)
+    question = (
+        ChecklistQuestion.objects.select_related("answered_by")
+        .filter(pk=question_pk, audit=audit, removed_at__isnull=True)
+        .first()
+    )
+    if question is None:
+        raise Http404("No such question.")
+    return audit, question
+
+
+@login_required
+@_drawn_in_reading
+def questions_add(request, pk):
+    user = request.user
+    audit = _audit_or_404(user, pk)
+    form = QuestionsForm(request.POST or None, initial=_revision(audit))
+
+    def apply(data):
+        services.add_questions(
+            actor=user,
+            audit=audit,
+            expected_revision=data["expected_revision"],
+            questions=data["questions"],
+            reference=data["reference"],
+        )
+
+    return _form(
+        request,
+        audit,
+        form,
+        title="Add questions",
+        submit_label="Add questions",
+        apply=apply,
+        success="Questions added.",
+        anchor="checklist-heading",
+        unavailable=_plan_unavailable(audit),
+        allowed=services.can_conduct(user),
+        refusal=services.PLANNER,
+        keep=_key(audit.pk, "questions"),
+    )
+
+
+@login_required
+@_drawn_in_reading
+def question_edit(request, pk, question_pk):
+    user = request.user
+    audit, question = _audit_and_question(user, pk, question_pk)
+    form = QuestionForm(
+        request.POST or None,
+        initial={**_revision(audit), "text": question.text, "reference": question.reference},
+    )
+    unavailable = _plan_unavailable(audit) or (
+        services.QUESTION_ANSWERED if question.answer else ""
+    )
+
+    def apply(data):
+        services.update_question(
+            actor=user,
+            audit=audit,
+            expected_revision=data["expected_revision"],
+            question=question,
+            text=data["text"],
+            reference=data["reference"],
+        )
+
+    return _form(
+        request,
+        audit,
+        form,
+        title=f"Edit question {question.number}",
+        submit_label="Save question",
+        apply=apply,
+        success="Question saved.",
+        anchor="checklist-heading",
+        unavailable=unavailable,
+        allowed=services.can_conduct(user),
+        refusal=services.PLANNER,
+        gone="This question was removed.",
+        keep=_key(audit.pk, "question", question.pk, "edit"),
+    )
+
+
+@login_required
+@_drawn_in_reading
+def question_remove(request, pk, question_pk):
+    user = request.user
+    audit, question = _audit_and_question(user, pk, question_pk)
+    form = ConfirmForm(request.POST or None, initial=_revision(audit))
+    unavailable = _plan_unavailable(audit) or (
+        services.QUESTION_ANSWERED if question.answer else ""
+    )
+
+    def apply(data):
+        services.remove_question(
+            actor=user, audit=audit, expected_revision=data["expected_revision"], question=question
+        )
+
+    return _form(
+        request,
+        audit,
+        form,
+        title=f"Remove question {question.number}",
+        submit_label="Remove question",
+        destructive=True,
+        apply=apply,
+        success="Question removed.",
+        notes=[question.text, "It is kept in the audit's history as removed."],
+        anchor="checklist-heading",
+        unavailable=unavailable,
+        allowed=services.can_conduct(user),
+        refusal=services.PLANNER,
+        gone="This question was removed.",
+    )
+
+
+@login_required
+@_drawn_in_reading
+def question_answer(request, pk, question_pk):
+    user = request.user
+    audit, question = _audit_and_question(user, pk, question_pk)
+    form = AnswerForm(
+        request.POST or None,
+        initial={**_revision(audit), "answer": question.answer or None, "note": question.note},
+    )
+
+    def apply(data):
+        services.answer_question(
+            actor=user,
+            audit=audit,
+            expected_revision=data["expected_revision"],
+            question=question,
+            answer=data["answer"],
+            note=data["note"],
+        )
+
+    return _form(
+        request,
+        audit,
+        form,
+        title=f"Answer question {question.number}",
+        submit_label="Save answer",
+        apply=apply,
+        success="Answer saved.",
+        notes=[question.text],
+        extra={"question": question},
+        anchor="checklist-heading",
+        unavailable=_recording_unavailable(audit, user),
+        allowed=_may_record(user, audit),
+        refusal=services.AUDITOR,
+        gone="This question was removed.",
+        keep=_key(audit.pk, "question", question.pk, "answer"),
+    )
+
+
+# ------------------------------------------------------------------------------ findings
+
+
+def _audit_and_finding(user, pk, finding_pk):
+    audit = _audit_or_404(user, pk)
+    finding = (
+        Finding.objects.select_related("question", "recorded_by")
+        .filter(pk=finding_pk, audit=audit)
+        .first()
+    )
+    if finding is None:
+        raise Http404("No such finding.")
+    finding.code = finding_code(audit.number, finding.number)
+    return audit, finding
+
+
+def _finding_form(request, audit, finding=None):
+    classes = services.classes_of(services.current_settings())
+    questions = list(services.live_questions(audit).order_by("number"))
+    initial = _revision(audit)
+    if finding is not None:
+        initial.update(
+            statement=finding.statement,
+            finding_class=finding.finding_class,
+            requirement=finding.requirement,
+            evidence=finding.evidence,
+            respond_by=finding.respond_by,
+            question=finding.question_id,
+        )
+    else:
+        question = request.GET.get("question")
+        if question and question.isdigit():
+            initial["question"] = int(question)
+    return FindingForm(
+        request.POST or None,
+        classes=classes,
+        questions=questions,
+        current_class=finding.finding_class if finding is not None else None,
+        initial=initial,
+    ), classes
+
+
+def _finding_values(data):
+    return {
+        "statement": data["statement"],
+        "finding_class": data["finding_class"],
+        "requirement": data["requirement"],
+        "evidence": data["evidence"],
+        "respond_by": data["respond_by"],
+        "question": data["question"],
+    }
+
+
+@login_required
+@_drawn_in_reading
+def finding_add(request, pk):
+    user = request.user
+    audit = _audit_or_404(user, pk)
+    form, classes = _finding_form(request, audit)
+    unavailable = _recording_unavailable(audit, user)
+    if not unavailable and not classes:
+        unavailable = "A supervisor writes the laboratory's finding classes first."
+
+    def apply(data):
+        services.record_finding(
+            actor=user,
+            audit=audit,
+            expected_revision=data["expected_revision"],
+            **_finding_values(data),
+        )
+
+    return _form(
+        request,
+        audit,
+        form,
+        title="Record finding",
+        submit_label="Record finding",
+        apply=apply,
+        success="Finding recorded.",
+        notes=[NO_PATIENT_NOTE],
+        anchor="findings-heading",
+        unavailable=unavailable,
+        allowed=_may_record(user, audit),
+        refusal=services.AUDITOR,
+        keep=_key(audit.pk, "finding"),
+    )
+
+
+@login_required
+@_drawn_in_reading
+def finding_edit(request, pk, finding_pk):
+    user = request.user
+    audit, finding = _audit_and_finding(user, pk, finding_pk)
+    form, _classes = _finding_form(request, audit, finding)
+    unavailable = _recording_unavailable(audit, user) or (
+        services.FINDING_GONE if finding.withdrawn_at else ""
+    )
+
+    def apply(data):
+        services.update_finding(
+            actor=user,
+            audit=audit,
+            expected_revision=data["expected_revision"],
+            finding=finding,
+            **_finding_values(data),
+        )
+
+    return _form(
+        request,
+        audit,
+        form,
+        title=f"Edit finding {finding.code}",
+        submit_label="Save finding",
+        apply=apply,
+        success="Finding saved.",
+        notes=[NO_PATIENT_NOTE],
+        anchor="findings-heading",
+        unavailable=unavailable,
+        allowed=_may_record(user, audit),
+        refusal=services.AUDITOR,
+        keep=_key(audit.pk, "finding", finding.pk, "edit"),
+    )
+
+
+@login_required
+@_drawn_in_reading
+def finding_withdraw(request, pk, finding_pk):
+    user = request.user
+    audit, finding = _audit_and_finding(user, pk, finding_pk)
+    form = ReasonForm(request.POST or None, initial=_revision(audit))
+    unavailable = _recording_unavailable(audit, user) or (
+        services.FINDING_GONE if finding.withdrawn_at else ""
+    )
+
+    def apply(data):
+        services.withdraw_finding(
+            actor=user,
+            audit=audit,
+            expected_revision=data["expected_revision"],
+            finding=finding,
+            reason=data["reason"],
+        )
+
+    return _form(
+        request,
+        audit,
+        form,
+        title=f"Withdraw finding {finding.code}",
+        submit_label="Withdraw finding",
+        destructive=True,
+        apply=apply,
+        success="Finding withdrawn.",
+        notes=["It is kept, with the reason, and is not part of the report."],
+        extra={"finding": finding},
+        anchor="findings-heading",
+        unavailable=unavailable,
+        allowed=_may_record(user, audit),
+        refusal=services.AUDITOR,
+        keep=_key(audit.pk, "finding", finding.pk, "withdraw"),
+    )
+
+
+def _follow_up_unavailable(request, audit, finding):
+    if audit.is_closed:
+        return services.CLOSED
+    if refusal := services.follow_up_refusal(audit, finding):
+        return refusal
+    if not modules.enabled_for(request, NC_MODULE):
+        return services.NC_OFF
+    return ""
+
+
+@login_required
+@_drawn_in_reading
+def finding_link(request, pk, finding_pk):
+    user = request.user
+    audit, finding = _audit_and_finding(user, pk, finding_pk)
+    form = LinkForm(request.POST or None, initial=_revision(audit))
+
+    def apply(data):
+        services.link_record(
+            actor=user,
+            audit=audit,
+            expected_revision=data["expected_revision"],
+            finding=finding,
+            number=data["number"],
+        )
+
+    return _form(
+        request,
+        audit,
+        form,
+        title=f"Link a record to {finding.code}",
+        submit_label="Link record",
+        apply=apply,
+        success="Record linked.",
+        notes=["The nonconformance or CAPA that answers this finding."],
+        extra={"finding": finding},
+        anchor=f"finding-{finding.number}",
+        unavailable=_follow_up_unavailable(request, audit, finding),
+        allowed=services.can_follow_up(user, audit),
+        refusal=services.FOLLOWER,
+    )
+
+
+@login_required
+@_drawn_in_reading
+def finding_unlink(request, pk, finding_pk, link_pk):
+    user = request.user
+    audit, finding = _audit_and_finding(user, pk, finding_pk)
+    link = (
+        FindingLink.objects.select_related("nonconformance", "capa", "added_by")
+        .filter(pk=link_pk, finding=finding, removed_at__isnull=True)
+        .first()
+    )
+    if link is None:
+        raise Http404("No such link.")
+    link.record = link.nonconformance or link.capa
+    form = ReasonForm(request.POST or None, initial=_revision(audit))
+    unavailable = ""
+    if audit.is_closed:
+        unavailable = services.CLOSED
+    elif refusal := services.follow_up_refusal(audit, finding):
+        unavailable = refusal
+
+    def apply(data):
+        services.unlink_record(
+            actor=user,
+            audit=audit,
+            expected_revision=data["expected_revision"],
+            link=link,
+            reason=data["reason"],
+        )
+
+    return _form(
+        request,
+        audit,
+        form,
+        title=f"Remove {link.record.number} from {finding.code}",
+        submit_label="Remove record",
+        destructive=True,
+        apply=apply,
+        success="Record removed.",
+        notes=["The link is kept, with the reason, in the audit's history."],
+        extra={"finding": finding, "link": link},
+        anchor=f"finding-{finding.number}",
+        unavailable=unavailable,
+        allowed=services.can_follow_up(user, audit),
+        refusal=services.FOLLOWER,
+        gone="This record is no longer linked to this finding.",
+        keep=_key(audit.pk, "link", link.pk, "remove"),
+    )
+
+
+def _finding_text(audit, finding):
+    lines = [
+        f"Audit finding {finding.code} ({finding.finding_class}): {finding.statement}",
+        f"Requirement: {finding.requirement}",
+        f"Evidence: {finding.evidence}",
+    ]
+    return "\n\n".join(lines)
+
+
+@login_required
+@_drawn_in_reading
+def finding_nonconformance(request, pk, finding_pk):
+    user = request.user
+    audit, finding = _audit_and_finding(user, pk, finding_pk)
+    supervisor = is_supervisor(user)
+    form = OpenNonconformanceForm(
+        request.POST or None,
+        can_choose_owner=supervisor,
+        initial={
+            **_revision(audit),
+            "title": f"{finding.code}: {finding.statement}"[:160],
+            "description": _finding_text(audit, finding)[:4000],
+        },
+    )
+
+    def apply(data):
+        nc = services.open_nonconformance(
+            actor=user,
+            audit=audit,
+            expected_revision=data["expected_revision"],
+            finding=finding,
+            title=data["title"],
+            description=data["description"],
+            severity=data["severity"],
+            area=data["area"],
+            owner=data.get("owner"),
+        )
+        return reverse("nonconformance:detail", args=[nc.pk])
+
+    return _form(
+        request,
+        audit,
+        form,
+        title=f"Open a nonconformance for {finding.code}",
+        submit_label="Open nonconformance",
+        apply=apply,
+        success="Nonconformance opened and linked to the finding.",
+        notes=["Its source is Audit finding. " + NO_PATIENT_NOTE],
+        extra={"finding": finding},
+        anchor=f"finding-{finding.number}",
+        unavailable=_follow_up_unavailable(request, audit, finding),
+        allowed=services.can_follow_up(user, audit),
+        refusal=services.FOLLOWER,
+        keep=_key(audit.pk, "finding", finding.pk, "nonconformance"),
+    )
+
+
+@login_required
+@_drawn_in_reading
+def finding_capa(request, pk, finding_pk):
+    user = request.user
+    audit, finding = _audit_and_finding(user, pk, finding_pk)
+    form = OpenCapaForm(
+        request.POST or None,
+        initial={
+            **_revision(audit),
+            "title": f"{finding.code}: {finding.statement}"[:160],
+            "problem": _finding_text(audit, finding)[:4000],
+        },
+    )
+
+    def apply(data):
+        capa = services.open_capa(
+            actor=user,
+            audit=audit,
+            expected_revision=data["expected_revision"],
+            finding=finding,
+            title=data["title"],
+            problem=data["problem"],
+            owner=data.get("owner"),
+        )
+        return reverse("nonconformance:capa-detail", args=[capa.pk])
+
+    return _form(
+        request,
+        audit,
+        form,
+        title=f"Open a CAPA for {finding.code}",
+        submit_label="Open CAPA",
+        apply=apply,
+        success="CAPA opened and linked to the finding.",
+        notes=["It is opened for Audit finding. " + NO_PATIENT_NOTE],
+        extra={"finding": finding},
+        anchor=f"finding-{finding.number}",
+        unavailable=_follow_up_unavailable(request, audit, finding),
+        allowed=services.can_follow_up(user, audit) and is_supervisor(user),
+        refusal="A supervisor opens a CAPA.",
+        keep=_key(audit.pk, "finding", finding.pk, "capa"),
+    )
+
+
+@login_required
+@_drawn_in_reading
+def finding_close(request, pk, finding_pk):
+    user = request.user
+    audit, finding = _audit_and_finding(user, pk, finding_pk)
+    links = list(
+        FindingLink.objects.select_related("nonconformance", "capa")
+        .filter(finding=finding, removed_at__isnull=True)
+        .order_by("added_at", "pk")
+    )
+    for link in links:
+        link.record = link.nonconformance or link.capa
+    form = CloseFindingForm(request.POST or None, initial=_revision(audit))
+    unavailable = services.CLOSED if audit.is_closed else ""
+    unavailable = unavailable or services.finding_close_refusal(audit, finding, linked=bool(links))
+
+    def apply(data):
+        services.close_finding(
+            actor=user,
+            audit=audit,
+            expected_revision=data["expected_revision"],
+            finding=finding,
+            note=data["note"],
+        )
+
+    return _form(
+        request,
+        audit,
+        form,
+        title=f"Close finding {finding.code}",
+        submit_label="Close finding",
+        apply=apply,
+        success="Finding closed.",
+        extra={"finding": finding, "links": links, "closing": True},
+        anchor=f"finding-{finding.number}",
+        unavailable=unavailable,
+        allowed=services.can_close_findings(user, audit),
+        refusal=services.CLOSER,
+        keep=_key(audit.pk, "finding", finding.pk, "close"),
+    )
+
+
+# ------------------------------------------------------------------------------ signing
+
+
+def _report_reading(user, pk):
+    audit = _audit_or_404(user, pk)
+    facts = services.report_facts(audit)
+    allowed = services.is_lead(user, audit) and services.can_conduct(user)
+    return Closing(
+        record=audit,
+        facts=facts,
+        signer=user,
+        unavailable=services.report_refusal(audit),
+        allowed=allowed,
+        url=_audit_url(audit, "report-heading"),
+    )
+
+
+@login_required
+@_drawn_in_reading
+def audit_report(request, pk):
+    user = request.user
+
+    def sign(audit, data, password_hash, request_ref):
+        services.sign_report(
+            actor=user,
+            audit=audit,
+            expected_revision=data["expected_revision"],
+            summary=data["note"],
+            password_hash=password_hash,
+            shown_digest=data["shown_digest"],
+            request_ref=request_ref,
+        )
+
+    return _closing_response(
+        request,
+        partial(_report_reading, user, pk),
+        form_class=partial(SignForm, with_summary=True),
+        close=sign,
+        stale=services.STALE,
+        refusal=services.SIGNER,
+        success="Report signed.",
+        keep=_key(pk, "report"),
+        template="internal_audits/sign.html",
+        context=lambda state: {
+            "audit": state.record,
+            "page_title": "Sign report",
+            "submit_label": "Sign report",
+            "meaning": "Approved",
+            "acknowledging": False,
+            "crumbs": _crumbs(state.record, "Sign report"),
+        },
+    )
+
+
+def _acknowledgement_reading(user, pk):
+    audit = _audit_or_404(user, pk)
+    report = services.report_sign_off(audit)
+    facts = services.acknowledgement_facts(audit, report) if report is not None else {}
+    return Closing(
+        record=audit,
+        facts=facts,
+        signer=user,
+        unavailable=services.acknowledge_refusal(user, audit)
+        if audit.manager_id == user.pk
+        else ("" if report else "The report is acknowledged once it is signed."),
+        allowed=audit.manager_id == user.pk,
+        url=_audit_url(audit, "report-heading"),
+    )
+
+
+@login_required
+@_drawn_in_reading
+def audit_acknowledge(request, pk):
+    user = request.user
+
+    def sign(audit, data, password_hash, request_ref):
+        services.acknowledge(
+            actor=user,
+            audit=audit,
+            expected_revision=data["expected_revision"],
+            password_hash=password_hash,
+            shown_digest=data["shown_digest"],
+            request_ref=request_ref,
+        )
+
+    return _closing_response(
+        request,
+        partial(_acknowledgement_reading, user, pk),
+        form_class=SignForm,
+        close=sign,
+        stale=services.STALE,
+        refusal=services.ACKNOWLEDGER,
+        success="Report acknowledged.",
+        keep="",
+        template="internal_audits/sign.html",
+        context=lambda state: {
+            "audit": state.record,
+            "page_title": "Acknowledge report",
+            "submit_label": "Acknowledge report",
+            "meaning": "Acknowledged",
+            "acknowledging": True,
+            "report_sign_off": _sign_off(state.record.report_sign_off_id),
+            "crumbs": _crumbs(state.record, "Acknowledge report"),
+        },
+    )
+
+
+# ------------------------------------------------------------------------------ finding classes
+
+
+@login_required
+@_drawn_in_reading
+def classes_page(request):
+    user = request.user
+    selectors.staff_audits(user)  # 404 while the module is off; 403 for a non-staff reader
+    row = services.current_settings()
+    can_keep = is_supervisor(user)
+    form = ClassesForm(
+        request.POST or None,
+        initial={
+            "expected_revision": row.revision,
+            "action_classes": "\n".join(row.action_classes),
+            "other_classes": "\n".join(row.other_classes),
+        },
+    )
+    if request.method == "POST":
+        if not can_keep and not _posted_earlier(request, row.revision):
+            raise PermissionDenied(services.SETTINGS_KEEPER)
+        if form.is_valid():
+            data = form.cleaned_data
+            try:
+                services.save_settings(
+                    actor=user,
+                    expected_revision=data["expected_revision"],
+                    action_classes=data["action_classes"],
+                    other_classes=data["other_classes"],
+                )
+            except ValidationError as exc:
+                _errors(form, exc)
+            except PermissionDenied as exc:
+                if not _still_staff(user):
+                    raise
+                form.add_error(None, str(exc))
+            else:
+                messages.success(request, "Finding classes saved.")
+                return redirect(reverse("internal_audits:classes"))
+    response = render(
+        request,
+        "internal_audits/classes.html",
+        {
+            "form": form,
+            "page_title": CLASSES_TITLE,
+            "can_keep": can_keep,
+            "settings_row": row,
+            "action_classes": row.action_classes,
+            "other_classes": row.other_classes,
+        },
+    )
+    add_never_cache_headers(response)
+    return response

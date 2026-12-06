@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% load ui internal_audits desk %}
+{% comment %}
+One action on an internal audit (name another manager, the statement of independence, start, the
+checklist's questions and answers, findings, the records answering a finding, closing a finding):
+a short form in the shared form dialog (core.form_surfaces), a full page without script. The form's
+hidden expected_revision is the revision of the audit the page read; a stale save is refused with
+the input kept. The audit is named above the form. Context (internal_audits.views._form): audit,
+form, page_title, submit_label, destructive, notes (sentences above the fields), cancel_url (the
+audit), crumbs, kept (what a session limit kept of the form, accounts.kept.prepare); optional
+question (the question answered), finding (the finding concerned), link (the record being removed
+from it), links and closing (the Close finding form: the records linked to it now). A form
+unavailable in the audit's current state is not offered: opening it returns to the audit with the
+reason, unless what a session limit kept of it was typed against an earlier revision.
+{% endcomment %}
+{% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
+{% block content %}
+{% form_page form=form cancel_url=cancel_url submit_label=submit_label destructive=destructive kept=kept %}
+  <p class="vr-form-note">Audit <span class="vr-id">{{ audit.number }}</span> {{ audit.title }}</p>
+  {% for note in notes %}<p class="vr-form-note vr-break-anywhere">{{ note|linebreaksbr }}</p>{% endfor %}
+  {% if finding %}<dl class="vr-facts">
+    {% fact label="Finding" %}<span class="vr-id">{{ finding.code }}</span>{% endfact %}
+    {% fact label="Class" %}{{ finding.finding_class }}{% if finding.needs_action %} · needs corrective action{% endif %}{% endfact %}
+    {% fact label="What was found" wide=True %}<span class="vr-break-anywhere">{{ finding.statement|linebreaksbr }}</span>{% endfact %}
+    {% if finding.respond_by %}{% fact label="Response due" %}<time datetime="{{ finding.respond_by|date:'Y-m-d' }}">{{ finding.respond_by|date:"Y-m-d" }}</time>{% endfact %}{% endif %}
+  </dl>{% endif %}
+  {% if link %}<dl class="vr-facts">
+    {% fact label="Record" %}<span class="vr-id">{{ link.record.number }}</span> <span class="vr-break-anywhere">{{ link.record.title }}</span>{% endfact %}
+    {% fact label="Linked" %}<time datetime="{{ link.added_at|date:'c' }}">{{ link.added_at|date:"Y-m-d H:i" }}</time> by {{ link.added_by|person }}{% endfact %}
+  </dl>{% endif %}
+  {% if closing %}<dl class="vr-facts">
+    {% fact label="Records answering it" wide=True empty="None linked" %}{% for link in links %}<span class="vr-id">{{ link.record.number }}</span> {{ link.record.get_status_display }}{% if not forloop.last %}<br>{% endif %}{% endfor %}{% endfact %}
+  </dl>{% endif %}
+  <fieldset class="vr-form-section">
+    {% for field in form.visible_fields %}{{ field.as_field_group }}{% endfor %}
+  </fieldset>
+  {% for field in form.hidden_fields %}{{ field }}{% endfor %}
+{% endform_page %}
+{% endblock %}

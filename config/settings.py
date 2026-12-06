@@ -54,6 +54,7 @@ INSTALLED_APPS = [
     "nonconformance",
     "audit_review",
     "documents",
+    "internal_audits",
 ]
 MIDDLEWARE = [
     # Outermost: marks every answer to a signed-in session not to be stored, whichever layer drew

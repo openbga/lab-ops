@@ -29,6 +29,8 @@ SEED_APPS = (
     # After teams (its documents' owner teams) and the profile; grants demo_technical the
     # capabilities that approve documents.
     "documents",
+    # After nonconformance, whose records two of its findings link.
+    "internal_audits",
 )
 PHASES = ("seed_setup", "seed_records")
 

@@ -1,0 +1,460 @@
+"""Internal audits: an optional module (core.modules key "internal_audits").
+
+An internal audit (`AUD-000123`) checks the laboratory's own work against its requirements: its
+scope (the areas, processes, and the requirements and documents audited), its criteria, the
+planned dates, the lead auditor and the other auditors, and the team responsible for what is
+audited with the manager named for it. Each auditor states that they do not audit their own work
+(AuditAuditor.stated_at); one who belongs to the responsible team when they state it gives the
+reason. The laboratory writes a checklist for each audit (ChecklistQuestion), each question
+answered as conforming, a finding, an observation or not examined, with a note. Findings
+(`AUD-000123-F2`) carry a class from the laboratory's list (AuditSettings), the requirement, the
+evidence and a date for the response.
+
+Planned, In progress, Reported and Closed: the lead auditor starts the audit, records it with the
+other auditors, and signs the report (core.signoffs, meaning Approved), which fixes the audit,
+its checklist and its findings; the manager named on the audit acknowledges it (meaning
+Acknowledged). A finding whose class needs corrective action is answered by a nonconformance or a
+CAPA (FindingLink), and every finding is closed by an auditor who records that the action was
+carried out and checked. The audit closes once its report is acknowledged and every finding is
+closed or was withdrawn before the report. Changes go through internal_audits.services, each
+audited; reads through internal_audits.selectors. docs/product.md "Internal audits".
+"""
+
+from django.conf import settings
+from django.db import models
+from django.db.models import F, Q
+
+from nonconformance.models import NOT_BLANK
+
+NUMBER_PREFIX = "AUD-"
+FINDING_SEPARATOR = "-F"
+
+
+class AuditStatus(models.TextChoices):
+    PLANNED = "planned", "Planned"
+    IN_PROGRESS = "in_progress", "In progress"
+    REPORTED = "reported", "Reported"
+    CLOSED = "closed", "Closed"
+
+
+ACTIVE_STATUSES = (AuditStatus.PLANNED, AuditStatus.IN_PROGRESS, AuditStatus.REPORTED)
+# Statuses in which the plan, the auditors and the checklist's questions may change.
+PLAN_STATUSES = (AuditStatus.PLANNED, AuditStatus.IN_PROGRESS)
+
+
+class Answer(models.TextChoices):
+    CONFORMING = "conforming", "Conforming"
+    FINDING = "finding", "Finding"
+    OBSERVATION = "observation", "Observation"
+    NOT_EXAMINED = "not_examined", "Not examined"
+
+
+# Answers whose note says what was found or why it was not examined: required.
+NOTED_ANSWERS = frozenset({Answer.FINDING, Answer.OBSERVATION, Answer.NOT_EXAMINED})
+
+
+class Audit(models.Model):
+    number = models.CharField(
+        max_length=20,
+        blank=True,
+        editable=False,
+        help_text="AUD- and six digits from the record's sequence; means nothing else.",
+    )
+    title = models.CharField(max_length=160)
+    areas = models.TextField("areas audited", max_length=1000)
+    processes = models.TextField("processes audited", blank=True, max_length=1000)
+    requirements = models.TextField(
+        "requirements and documents audited", blank=True, max_length=2000
+    )
+    criteria = models.TextField("audit criteria", max_length=2000)
+    planned_from = models.DateField("planned from")
+    planned_to = models.DateField("planned to")
+    team = models.ForeignKey(
+        "teams.Team",
+        on_delete=models.PROTECT,
+        related_name="internal_audits",
+        verbose_name="team responsible",
+    )
+    manager = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.PROTECT,
+        related_name="managed_internal_audits",
+        help_text="The manager of what is audited, who acknowledges the report.",
+    )
+    status = models.CharField(
+        max_length=20, choices=AuditStatus.choices, default=AuditStatus.PLANNED
+    )
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+"
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+    started_at = models.DateTimeField(null=True, blank=True)
+    started_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )
+    # The report: its summary and conclusions, written by the lead auditor when signing it, and
+    # the sign-off (core.models.SignOff, by id) that signed it.
+    summary = models.TextField("summary and conclusions", blank=True, max_length=4000)
+    reported_at = models.DateTimeField(null=True, blank=True)
+    report_sign_off_id = models.BigIntegerField(null=True, blank=True, unique=True)
+    acknowledged_at = models.DateTimeField(null=True, blank=True)
+    acknowledgement_sign_off_id = models.BigIntegerField(null=True, blank=True, unique=True)
+    closed_at = models.DateTimeField(null=True, blank=True)
+    revision = models.PositiveIntegerField(default=1)
+
+    class Meta:
+        ordering = ["-planned_from", "-pk"]
+        verbose_name = "internal audit"
+        constraints = [
+            models.UniqueConstraint(
+                fields=["number"], condition=~Q(number=""), name="internal_audit_number_unique"
+            ),
+            models.CheckConstraint(
+                condition=Q(planned_to__gte=F("planned_from")),
+                name="internal_audit_dates_in_order",
+                violation_error_message="The audit cannot end before it starts.",
+            ),
+            models.CheckConstraint(
+                condition=Q(started_at__isnull=True, started_by__isnull=True)
+                | Q(started_at__isnull=False, started_by__isnull=False),
+                name="internal_audit_started_complete",
+            ),
+            models.CheckConstraint(
+                condition=Q(reported_at__isnull=True, report_sign_off_id__isnull=True)
+                | Q(reported_at__isnull=False, report_sign_off_id__isnull=False)
+                & Q(summary__regex=NOT_BLANK),
+                name="internal_audit_reported_complete",
+            ),
+            models.CheckConstraint(
+                condition=Q(acknowledged_at__isnull=True, acknowledgement_sign_off_id__isnull=True)
+                | Q(acknowledged_at__isnull=False, acknowledgement_sign_off_id__isnull=False)
+                & Q(reported_at__isnull=False),
+                name="internal_audit_acknowledged_complete",
+            ),
+            # Each status with exactly the steps it has taken.
+            models.CheckConstraint(
+                condition=Q(status=AuditStatus.PLANNED, started_at__isnull=True)
+                & Q(reported_at__isnull=True, closed_at__isnull=True)
+                | Q(status=AuditStatus.IN_PROGRESS, started_at__isnull=False)
+                & Q(reported_at__isnull=True, closed_at__isnull=True)
+                | Q(status=AuditStatus.REPORTED, started_at__isnull=False)
+                & Q(reported_at__isnull=False, closed_at__isnull=True)
+                | Q(status=AuditStatus.CLOSED, started_at__isnull=False)
+                & Q(reported_at__isnull=False, acknowledged_at__isnull=False)
+                & Q(closed_at__isnull=False),
+                name="internal_audit_status_steps",
+            ),
+        ]
+        indexes = [
+            models.Index(fields=["status", "-planned_from"], name="internal_audit_status"),
+        ]
+
+    def __str__(self):
+        return self.number or f"Internal audit {self.pk}"
+
+    @property
+    def is_closed(self):
+        return self.status == AuditStatus.CLOSED
+
+    @property
+    def is_reported(self):
+        return self.report_sign_off_id is not None
+
+
+class AuditAuditor(models.Model):
+    """A person named as an auditor on an audit, the lead auditor or another, and their statement
+    that they do not audit their own work in it: when they made it, whether they belonged to the
+    team responsible for what is audited at that moment, and then the reason they audit it all
+    the same. Removing an auditor keeps the row with who removed them and when."""
+
+    audit = models.ForeignKey(Audit, on_delete=models.PROTECT, related_name="auditors")
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+")
+    is_lead = models.BooleanField("lead auditor", default=False)
+    added_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+"
+    )
+    added_at = models.DateTimeField(auto_now_add=True)
+    stated_at = models.DateTimeField(null=True, blank=True)
+    stated_in_team = models.BooleanField(null=True, blank=True)
+    statement_reason = models.TextField(blank=True, max_length=1000)
+    removed_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )
+    removed_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["-is_lead", "added_at", "pk"]
+        verbose_name = "auditor"
+        constraints = [
+            models.UniqueConstraint(
+                fields=["audit", "user"],
+                condition=Q(removed_at__isnull=True),
+                name="internal_audit_auditor_once",
+                violation_error_message="This person is already an auditor on this audit.",
+            ),
+            models.UniqueConstraint(
+                fields=["audit"],
+                condition=Q(is_lead=True, removed_at__isnull=True),
+                name="internal_audit_one_lead",
+                violation_error_message="An audit has one lead auditor.",
+            ),
+            models.CheckConstraint(
+                condition=Q(removed_at__isnull=True, removed_by__isnull=True)
+                | Q(removed_at__isnull=False, removed_by__isnull=False),
+                name="internal_audit_auditor_removal_complete",
+            ),
+            models.CheckConstraint(
+                condition=Q(stated_at__isnull=True, stated_in_team__isnull=True)
+                & Q(statement_reason="")
+                | Q(stated_at__isnull=False, stated_in_team=False, statement_reason="")
+                | Q(stated_at__isnull=False, stated_in_team=True)
+                & Q(statement_reason__regex=NOT_BLANK),
+                name="internal_audit_statement_complete",
+            ),
+        ]
+
+    def __str__(self):
+        return f"Auditor {self.pk}"
+
+
+class ChecklistQuestion(models.Model):
+    """One question of an audit's checklist, numbered in the audit, with its answer and note.
+    Removing a question that has no answer keeps the row with who removed it and when."""
+
+    audit = models.ForeignKey(Audit, on_delete=models.PROTECT, related_name="questions")
+    number = models.PositiveIntegerField()
+    text = models.TextField("question", max_length=1000)
+    reference = models.CharField(
+        "requirement or clause",
+        max_length=200,
+        blank=True,
+        help_text="Where the question comes from.",
+    )
+    added_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+"
+    )
+    added_at = models.DateTimeField(auto_now_add=True)
+    answer = models.CharField(max_length=20, choices=Answer.choices, blank=True)
+    note = models.TextField(blank=True, max_length=2000)
+    answered_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )
+    answered_at = models.DateTimeField(null=True, blank=True)
+    removed_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )
+    removed_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["number"]
+        verbose_name = "checklist question"
+        constraints = [
+            models.UniqueConstraint(
+                fields=["audit", "number"], name="internal_audit_question_once"
+            ),
+            models.CheckConstraint(
+                condition=Q(number__gte=1), name="internal_audit_question_number"
+            ),
+            models.CheckConstraint(
+                condition=Q(answer="", note="", answered_by__isnull=True)
+                & Q(answered_at__isnull=True)
+                | ~Q(answer="") & Q(answered_by__isnull=False, answered_at__isnull=False),
+                name="internal_audit_answer_complete",
+            ),
+            models.CheckConstraint(
+                condition=Q(answer__in=["", Answer.CONFORMING]) | Q(note__regex=NOT_BLANK),
+                name="internal_audit_answer_noted",
+            ),
+            models.CheckConstraint(
+                condition=Q(removed_at__isnull=True, removed_by__isnull=True)
+                | Q(removed_at__isnull=False, removed_by__isnull=False, answer=""),
+                name="internal_audit_question_removal_complete",
+            ),
+        ]
+
+    def __str__(self):
+        return f"Question {self.number} of audit {self.audit_id}"
+
+
+class Finding(models.Model):
+    """A finding of an audit (`AUD-000123-F2`, numbered in the audit): what was found, its class
+    from the laboratory's list as chosen when recorded (with whether that class needs corrective
+    action), the requirement, the evidence and the date for the response. Withdrawn before the
+    report with a reason, or closed after it by an auditor, never deleted."""
+
+    audit = models.ForeignKey(Audit, on_delete=models.PROTECT, related_name="findings")
+    number = models.PositiveIntegerField()
+    question = models.ForeignKey(
+        ChecklistQuestion,
+        null=True,
+        blank=True,
+        on_delete=models.PROTECT,
+        related_name="findings",
+    )
+    statement = models.TextField("what was found", max_length=1000)
+    # The class from the laboratory's list (AuditSettings.finding_classes) as chosen when recorded,
+    # kept as written with whether it needs corrective action: a later change to the list does not
+    # change it.
+    finding_class = models.CharField("class", max_length=80)
+    needs_action = models.BooleanField("needs corrective action")
+    requirement = models.TextField(max_length=1000)
+    evidence = models.TextField(max_length=4000)
+    respond_by = models.DateField("response due", null=True, blank=True)
+    recorded_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+"
+    )
+    recorded_at = models.DateTimeField(auto_now_add=True)
+    withdrawn_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )
+    withdrawn_at = models.DateTimeField(null=True, blank=True)
+    withdrawal_reason = models.TextField(blank=True, max_length=2000)
+    closed_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )
+    closed_at = models.DateTimeField(null=True, blank=True)
+    closure_note = models.TextField(blank=True, max_length=4000)
+
+    class Meta:
+        ordering = ["audit", "number"]
+        verbose_name = "audit finding"
+        constraints = [
+            models.UniqueConstraint(fields=["audit", "number"], name="internal_audit_finding_once"),
+            models.CheckConstraint(
+                condition=Q(number__gte=1), name="internal_audit_finding_number"
+            ),
+            models.CheckConstraint(
+                condition=Q(needs_action=False) | Q(respond_by__isnull=False),
+                name="internal_audit_finding_response_due",
+                violation_error_message=(
+                    "A finding that needs corrective action has a response date."
+                ),
+            ),
+            models.CheckConstraint(
+                condition=Q(withdrawn_at__isnull=True, withdrawn_by__isnull=True)
+                & Q(withdrawal_reason="")
+                | Q(withdrawn_at__isnull=False, withdrawn_by__isnull=False)
+                & Q(withdrawal_reason__regex=NOT_BLANK),
+                name="internal_audit_finding_withdrawal_complete",
+            ),
+            models.CheckConstraint(
+                condition=Q(closed_at__isnull=True, closed_by__isnull=True, closure_note="")
+                | Q(closed_at__isnull=False, closed_by__isnull=False)
+                & Q(closure_note__regex=NOT_BLANK),
+                name="internal_audit_finding_closing_complete",
+            ),
+            models.CheckConstraint(
+                condition=Q(withdrawn_at__isnull=True) | Q(closed_at__isnull=True),
+                name="internal_audit_finding_withdrawn_or_closed",
+            ),
+        ]
+        indexes = [
+            models.Index(fields=["closed_at", "respond_by"], name="internal_audit_finding_due"),
+        ]
+
+    def __str__(self):
+        return f"Finding {self.number} of audit {self.audit_id}"
+
+    @property
+    def is_live(self):
+        """Neither withdrawn nor closed."""
+        return self.withdrawn_at is None and self.closed_at is None
+
+
+def finding_code(audit_number, number):
+    """`AUD-000123-F2`."""
+    return f"{audit_number}{FINDING_SEPARATOR}{number}"
+
+
+class FindingLink(models.Model):
+    """The nonconformance or the CAPA that answers a finding (exactly one of the two). Removing
+    one keeps the row with who removed it and why."""
+
+    finding = models.ForeignKey(Finding, on_delete=models.PROTECT, related_name="links")
+    nonconformance = models.ForeignKey(
+        "nonconformance.Nonconformance",
+        null=True,
+        blank=True,
+        on_delete=models.PROTECT,
+        related_name="audit_finding_links",
+    )
+    capa = models.ForeignKey(
+        "nonconformance.Capa",
+        null=True,
+        blank=True,
+        on_delete=models.PROTECT,
+        related_name="audit_finding_links",
+    )
+    # Whether the record was opened from the finding (True) or an existing one linked.
+    opened_from_finding = models.BooleanField(default=False)
+    added_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+"
+    )
+    added_at = models.DateTimeField(auto_now_add=True)
+    removed_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )
+    removed_at = models.DateTimeField(null=True, blank=True)
+    removal_reason = models.TextField(blank=True, max_length=2000)
+
+    class Meta:
+        ordering = ["added_at", "pk"]
+        verbose_name = "record answering a finding"
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(nonconformance__isnull=False, capa__isnull=True)
+                | Q(nonconformance__isnull=True, capa__isnull=False),
+                name="internal_audit_link_one_record",
+            ),
+            models.UniqueConstraint(
+                fields=["finding", "nonconformance"],
+                condition=Q(removed_at__isnull=True, nonconformance__isnull=False),
+                name="internal_audit_link_nc_once",
+                violation_error_message="This nonconformance is already linked to this finding.",
+            ),
+            models.UniqueConstraint(
+                fields=["finding", "capa"],
+                condition=Q(removed_at__isnull=True, capa__isnull=False),
+                name="internal_audit_link_capa_once",
+                violation_error_message="This CAPA is already linked to this finding.",
+            ),
+            models.CheckConstraint(
+                condition=Q(removed_at__isnull=True, removed_by__isnull=True, removal_reason="")
+                | Q(removed_at__isnull=False, removed_by__isnull=False)
+                & Q(removal_reason__regex=NOT_BLANK),
+                name="internal_audit_link_removal_complete",
+            ),
+        ]
+        indexes = [
+            models.Index(fields=["nonconformance", "removed_at"], name="internal_audit_link_nc"),
+            models.Index(fields=["capa", "removed_at"], name="internal_audit_link_capa"),
+        ]
+
+    def __str__(self):
+        return f"Finding link {self.pk}"
+
+
+class AuditSettings(models.Model):
+    """The laboratory's list of finding classes, kept by supervisors: those that need corrective
+    action (such as a nonconformity) and those that need none (such as an observation or an
+    opportunity for improvement), each list in the laboratory's order. The product ships none. One
+    row (pk 1), created when first saved."""
+
+    action_classes = models.JSONField(default=list, blank=True)
+    other_classes = models.JSONField(default=list, blank=True)
+    revision = models.PositiveIntegerField(default=1)
+    updated_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )
+    updated_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        verbose_name = "internal audit settings"
+        verbose_name_plural = "internal audit settings"
+        constraints = [
+            models.CheckConstraint(condition=Q(pk=1), name="internal_audit_settings_single"),
+        ]
+
+    def __str__(self):
+        return "Internal audit settings"

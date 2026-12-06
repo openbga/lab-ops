@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% load ui desk %}
+{% comment %}
+Finding classes (internal_audits.views.classes_page): the laboratory's own classes of audit
+finding, those that need corrective action and those that need none, offered on a finding's form.
+Every staff role reads them here; supervisors change them. The product ships none. A finding keeps
+the class it was recorded with. Context: page_title, form (forms.ClassesForm), settings_row
+(models.AuditSettings, unsaved and empty until first saved), action_classes, other_classes,
+can_keep (the reader is a supervisor).
+{% endcomment %}
+{% block breadcrumbs %}{% url 'internal_audits:list' as list_url %}{% breadcrumbs section="Internal audits" section_url=list_url current=page_title %}{% endblock %}
+{% block content %}
+{% if settings_row.updated_at %}<p class="vr-muted small">Last changed <time datetime="{{ settings_row.updated_at|date:'c' }}">{{ settings_row.updated_at|date:"Y-m-d H:i" }}</time> by {{ settings_row.updated_by|person }}. Each change is kept in the change history.</p>{% endif %}
+{% if can_keep %}
+{% url 'internal_audits:list' as list_url %}
+{% form_page form=form cancel_url=list_url submit_label="Save classes" %}
+  <p class="vr-form-note">Your procedures say what each class means. A finding keeps the class it was recorded with when these lists change.</p>
+  <fieldset class="vr-form-section">
+    {{ form.action_classes.as_field_group }}
+    {{ form.other_classes.as_field_group }}
+  </fieldset>
+  {% for field in form.hidden_fields %}{{ field }}{% endfor %}
+{% endform_page %}
+{% else %}
+{% panel title="Classes that need corrective action" heading_id="action-classes-heading" class="mb-3" %}
+  {% if action_classes %}<ul class="mb-0">{% for name in action_classes %}<li>{{ name }}</li>{% endfor %}</ul>{% else %}<p class="vr-form-note mb-0">None listed yet. A supervisor lists the laboratory's classes.</p>{% endif %}
+{% endpanel %}
+{% panel title="Classes that need none" heading_id="other-classes-heading" class="mb-3" %}
+  {% if other_classes %}<ul class="mb-0">{% for name in other_classes %}<li>{{ name }}</li>{% endfor %}</ul>{% else %}<p class="vr-form-note mb-0">None listed yet.</p>{% endif %}
+{% endpanel %}
+<p class="vr-muted small">Supervisors keep these lists.</p>
+{% endif %}
+{% endblock %}

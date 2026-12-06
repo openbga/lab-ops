@@ -1,0 +1,49 @@
+"""Pages of the internal audits module, mounted at audits/ (config/urls.py). While the module is off
+every address is Not found, for every method, before the CSRF check or any sign-in and role check
+(core.modules.ModuleAddressMiddleware), and each view checks the switch again
+(core.modules.module_view)."""
+
+from django.urls import path as django_path
+
+from core.modules import module_view
+
+from . import views
+
+app_name = "internal_audits"
+AUDIT = "<int:pk>/"
+QUESTION = AUDIT + "questions/<int:question_pk>/"
+FINDING = AUDIT + "findings/<int:finding_pk>/"
+
+
+def path(route, view, name):
+    """A module address: 404 for everyone while the module is off (also when it is switched off
+    between resolving the address and running the view), and never stored by the browser or a
+    proxy, refusals included (record text and typed input)."""
+    return django_path(route, module_view("internal_audits")(view), name=name)
+
+
+urlpatterns = [
+    path("", views.audit_list, name="list"),
+    path("new/", views.audit_create, name="create"),
+    path("findings/", views.finding_list, name="finding-list"),
+    path("classes/", views.classes_page, name="classes"),
+    path(AUDIT, views.audit_detail, name="detail"),
+    path(AUDIT + "plan/", views.audit_plan, name="plan"),
+    path(AUDIT + "manager/", views.audit_manager, name="manager"),
+    path(AUDIT + "statement/", views.audit_statement, name="statement"),
+    path(AUDIT + "start/", views.audit_start, name="start"),
+    path(AUDIT + "questions/new/", views.questions_add, name="questions-add"),
+    path(QUESTION + "edit/", views.question_edit, name="question-edit"),
+    path(QUESTION + "remove/", views.question_remove, name="question-remove"),
+    path(QUESTION + "answer/", views.question_answer, name="question-answer"),
+    path(AUDIT + "findings/new/", views.finding_add, name="finding-add"),
+    path(FINDING + "edit/", views.finding_edit, name="finding-edit"),
+    path(FINDING + "withdraw/", views.finding_withdraw, name="finding-withdraw"),
+    path(FINDING + "link/", views.finding_link, name="finding-link"),
+    path(FINDING + "links/<int:link_pk>/remove/", views.finding_unlink, name="finding-unlink"),
+    path(FINDING + "nonconformance/", views.finding_nonconformance, name="finding-nc"),
+    path(FINDING + "capa/", views.finding_capa, name="finding-capa"),
+    path(FINDING + "close/", views.finding_close, name="finding-close"),
+    path(AUDIT + "report/", views.audit_report, name="report"),
+    path(AUDIT + "acknowledge/", views.audit_acknowledge, name="acknowledge"),
+]

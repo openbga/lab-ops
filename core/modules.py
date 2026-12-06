@@ -43,6 +43,13 @@ MODULES = {
         "with versions as files, approval by the people allowed to approve each type, effective "
         "and retirement dates, and a current list every staff member can read.",
     ),
+    "internal_audits": (
+        "Internal audits",
+        "Audits of the laboratory's own work against its requirements: scope and criteria, "
+        "auditors who state they do not audit their own work, a checklist, findings with a date "
+        "for the response, a report signed by the lead auditor and acknowledged by the manager "
+        "of what was audited, and the nonconformance or CAPA each finding needs.",
+    ),
 }
 MODULE_ROLES = ("admin",)
 
@@ -54,7 +61,11 @@ def _known(key):
 
 # The address list (URLconf module) of each module, included in config/urls.py. A module that is
 # off is left out by this identity, not by a namespace name another part of a site could reuse.
-MODULE_URLCONFS = {"nonconformance": "nonconformance.urls", "documents": "documents.urls"}
+MODULE_URLCONFS = {
+    "nonconformance": "nonconformance.urls",
+    "documents": "documents.urls",
+    "internal_audits": "internal_audits.urls",
+}
 
 # This request's one reading of the switches ({key: on}), set by ModuleAddressMiddleware or the
 # first states_for() of the request, so the menu, the pages and the selectors of one response
