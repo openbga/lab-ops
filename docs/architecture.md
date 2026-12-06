@@ -993,7 +993,8 @@ recorded step complete. Triggers from internal_audits migration 0001 refuse dele
 auditor, a question, a finding, a link or the settings row; changing an
 audit's number or creator, a step once recorded or a status going back; changing the plan, the
 auditors, the questions or the findings as reported once the report is signed, or adding an
-auditor, a question or a finding to it, and the manager once the report is acknowledged; and changing a statement, a removal, a withdrawal, a
+auditor, a question or a finding to it (each check holds the audit's row FOR SHARE), and the
+manager once the report is acknowledged; and changing a statement, a removal, a withdrawal, a
 closing or a link once set, a link only being removable once. Reversing the migration is refused
 while an audit exists. accounts migration 0015 adds the capability Can conduct internal audits
 (`accounts.roles.AUDIT_CAPABILITY`), granted to nobody, and nonconformance migration 0011 adds the
@@ -1020,6 +1021,15 @@ page and its forms in one reading and use the nonconformance module's form helpe
 demonstration seed (`internal_audits.seed`) switches the module on once, writes the example finding
 classes and four synthetic audits in different states through the services, one finding linking a
 seeded nonconformance and one a seeded CAPA, and gives nobody the capability. [Internal audits](../internal_audits/services.py)
+
+A finding's class is posted as the form offered it, with the rule it was offered with
+(`services.class_choice`), and the service refuses a class the list has since moved to the other
+rule. Limit of this design, pinned by a strict xfail in the adopted review tests: a form refused
+as stale (the audit changed after it was drawn) says so, and the moved-class message it adds is
+worked out from the finding as it stands when the form is posted, not as it stood when it was
+drawn, so a form whose finding was meanwhile given the same class by someone else does not also
+say that the class moved. Nothing is saved, the typing is kept, and the form drawn again from the
+latest reading offers the classes as they stand.
 
 ## Services and hooks
 
