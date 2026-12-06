@@ -142,6 +142,10 @@ def _finding(clock, lead, audit, **values):
     finding_class = _class(values.pop("finding_class"))
     if finding_class is None:
         return None
+    needs_action = dict(services.classes_of(services.current_settings()))[finding_class]
+    if needs_action and values.get("respond_by") is None:
+        # A class the laboratory's own list says needs corrective action needs a response date.
+        values["respond_by"] = timezone.localdate(clock.moment) + timedelta(days=30)
     return _step(
         clock,
         services.record_finding,
@@ -280,7 +284,7 @@ def _closed_audit(users, now, team, manager):
     ).first()
     _link(clock, manager, audit, labels, labelling.number if labelling else "")
     _step(clock, services.acknowledge, days=1, actor=manager, audit=audit)
-    if labelling is not None and labels is not None and _linked(labels):
+    if labels is not None and _linked(labels):
         _step(
             clock,
             services.close_finding,
@@ -291,7 +295,7 @@ def _closed_audit(users, now, team, manager):
             note="The label template now prints the collection time from the requisition. "
             "Checked ten labels from last week: all correct.",
         )
-    if log is None:
+    if log is None or not _linked(log):
         return
     _step(
         clock,

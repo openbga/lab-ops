@@ -31,10 +31,13 @@ def running(make_audit, lists, sup):
     return go(services.start, sup, audit)
 
 
-def record(audit, actor, finding_class, **changes):
+def record(audit, actor, choice, **changes):
+    """Record a finding with `choice` as the form sends it (services.class_choice)."""
+    name, rule = services.parse_choice(choice)
     values = {
         "statement": "Two synthetic tubes unlabelled.",
-        "finding_class": finding_class,
+        "finding_class": name,
+        "class_rule": rule,
         "requirement": "SOP-TEST-001",
         "evidence": "Tubes T-1 and T-2.",
         "respond_by": tomorrow(),
@@ -82,7 +85,8 @@ def test_a_finding_keeps_its_own_class_and_rule_when_saved_again(running, sup):
         running,
         finding=finding,
         statement="Changed synthetic statement.",
-        finding_class=services.class_choice("Minor", True),
+        finding_class="Minor",
+        class_rule=True,
         requirement=finding.requirement,
         evidence=finding.evidence,
         respond_by=finding.respond_by,
@@ -95,7 +99,8 @@ def test_a_finding_keeps_its_own_class_and_rule_when_saved_again(running, sup):
         running,
         finding=finding,
         statement="Changed synthetic statement.",
-        finding_class=services.class_choice("Minor", False),
+        finding_class="Minor",
+        class_rule=False,
         requirement=finding.requirement,
         evidence=finding.evidence,
         respond_by=finding.respond_by,

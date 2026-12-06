@@ -23,7 +23,7 @@
   ],
   "good_to_know": [
     "Refer to an order, sample or ticket number. Do not enter patient names or identifiers.",
-    "The finding's own class is offered as recorded, with the rule it keeps, and can be kept however the list changed.",
+    "The finding's own class can be kept with the rule it was recorded with, however the list changed.",
     "A response date already past can be kept as it is; a new one must be today or later."
   ],
   "sections": [
@@ -46,7 +46,7 @@
         },
         {
           "label": "Class",
-          "description": "Required: a class from the laboratory's list (Finding classes), grouped as Needs corrective action and Needs no corrective action. The finding keeps the class as chosen, and whether it needed corrective action then, when the list changes later. On a finding already recorded, its own class is offered in the group of the rule it keeps, marked as recorded when the list no longer holds it so."
+          "description": "Required: a class from the laboratory's list (Finding classes), grouped as Needs corrective action and Needs no corrective action. The finding keeps the class as chosen, and whether it needed corrective action then, when the list changes later. On a finding already recorded whose class the list no longer holds with the same rule, that class is offered first, in a group of its own: As recorded on this finding: needs corrective action (or needs no corrective action)."
         },
         {
           "label": "Requirement",

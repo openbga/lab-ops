@@ -13,9 +13,18 @@ from django.db import migrations, models
 # acknowledgement do. A statement, a removal, a withdrawal and a closing are each set once.
 # reset_demo empties these tables with TRUNCATE, which row triggers do not see.
 SQL = """
+-- Whether the audit's report is signed, its row held FOR SHARE until the change commits: a
+-- signing (which updates the row) waits for a change to its auditors, questions or findings under
+-- way, and one that starts after the signing reads the audit as reported.
 CREATE FUNCTION internal_audits_reported(audit_id bigint) RETURNS boolean AS $$
-  SELECT report_sign_off_id IS NOT NULL FROM internal_audits_audit WHERE id = audit_id;
-$$ LANGUAGE sql STABLE;
+DECLARE
+  reported boolean;
+BEGIN
+  SELECT report_sign_off_id IS NOT NULL INTO reported
+  FROM internal_audits_audit WHERE id = audit_id FOR SHARE;
+  RETURN coalesce(reported, false);
+END;
+$$ LANGUAGE plpgsql VOLATILE;
 
 CREATE FUNCTION internal_audits_audit_guard() RETURNS trigger AS $$
 BEGIN

@@ -249,9 +249,22 @@ class AnswerForm(RevisionForm):
 # ------------------------------------------------------------------------------ findings
 
 
+RECORDED_ACTION = "As recorded on this finding: needs corrective action"
+RECORDED_NO_ACTION = "As recorded on this finding: needs no corrective action"
+
+
+class ClassChoiceField(forms.ChoiceField):
+    """The class chosen, as services.class_choice writes it. A value offered when the form was
+    drawn may name a class the list has moved or dropped since: it is passed on, and the service
+    says what changed, rather than refused here as not one of the choices."""
+
+    def valid_value(self, value):
+        return super().valid_value(value) or str(value)[:2] in ("0:", "1:")
+
+
 class FindingForm(RevisionForm):
     statement = _text("What was found", rows=3, max_length=1000)
-    finding_class = forms.ChoiceField(label="Class")
+    finding_class = ClassChoiceField(label="Class")
     requirement = _text(
         "Requirement",
         rows=2,
@@ -275,22 +288,22 @@ class FindingForm(RevisionForm):
     )
 
     def __init__(self, *args, classes, questions, current=None, **kwargs):
-        """`classes`: [(class, needs action)] on the laboratory's list now. `current`: (class,
-        needs action) a finding holds already, offered in the group of the rule it keeps (as
-        recorded) wherever the list now places that class, or whether it is on it at all. Each
-        value names the group it was chosen from (services.class_choice)."""
+        """`classes`: [(class, needs action)] on the laboratory's list now, offered in its order.
+        `current`: (class, needs action) a finding holds already. When the list no longer holds
+        it with that rule (taken off, or moved to the other list), it is offered first, in a group
+        of its own naming the rule it keeps. Each value names the rule it was offered with
+        (services.class_choice)."""
         super().__init__(*args, **kwargs)
         from .services import class_choice
 
         groups = {True: [], False: []}
         for name, action in classes:
-            if (name, action) != current:
-                groups[action].append((class_choice(name, action), name))
-        if current is not None:
-            name, action = current
-            label = name if (name, action) in classes else f"{name} (as recorded)"
-            groups[action].insert(0, (class_choice(name, action), label))
+            groups[action].append((class_choice(name, action), name))
         choices = [("", "Choose a class")]
+        if current is not None and current not in classes:
+            name, action = current
+            heading = RECORDED_ACTION if action else RECORDED_NO_ACTION
+            choices.append((heading, [(class_choice(name, action), name)]))
         if groups[True]:
             choices.append(("Needs corrective action", groups[True]))
         if groups[False]:

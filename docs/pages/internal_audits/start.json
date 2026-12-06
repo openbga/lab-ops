@@ -16,7 +16,7 @@
     {
       "title": "Check the audit is ready",
       "steps": [
-        "Look under Checklist for the questions and under Auditors for each statement. Neither is needed to start, but both are needed to sign the report."
+        "Look under Auditors for each statement and under Checklist for the questions. Neither is needed to start; the report needs every statement and every answer."
       ]
     }
   ],

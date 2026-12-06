@@ -75,7 +75,7 @@
         },
         {
           "label": "Its links",
-          "description": "A withdrawn finding no longer lists the records linked to it, and no record can be linked to it or removed from it. It does not count in Open findings or the audit's closing."
+          "description": "No record can be linked to a withdrawn finding. The records linked to it stay listed under it, and audit staff and the manager named can still remove them, with a reason, while the audit is not closed. It does not count in Open findings or the audit's closing."
         },
         {
           "label": "This audit changed after you opened it. Reload it and review the latest details.",

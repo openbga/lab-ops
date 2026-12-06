@@ -108,7 +108,7 @@
         },
         {
           "label": "Raise a nonconformance, Start a CAPA, Link a record, Remove",
-          "description": "Under an open finding, from the audit's start until it closes, while the nonconformance module is on: audit staff and the manager named. Start a CAPA is for supervisors only. Remove, beside a linked record, removes the link with a reason."
+          "description": "Under an open finding, from the audit's start until it closes, while the nonconformance module is on: audit staff and the manager named. Start a CAPA is for supervisors only. Remove, beside a linked record, removes the link with a reason, also under a withdrawn finding; a closed finding's records no longer change. While the module is off, linked records are shown by number without a link or Remove."
         },
         {
           "label": "Close finding",

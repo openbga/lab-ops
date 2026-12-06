@@ -9,6 +9,7 @@ from playwright.sync_api import expect
 
 from accounts.models import User
 from internal_audits import services
+from internal_audits.forms import RECORDED_ACTION
 from internal_audits.models import Answer, Audit, AuditStatus, FindingLink
 
 pytestmark = pytest.mark.django_db(transaction=True)
@@ -137,15 +138,16 @@ def test_finding_editor_labels_the_class_with_the_rule_that_will_apply(page, dem
     dialog = page.locator("#vr-form-dialog")
     select = native_select(field(dialog, "Class"))
     # Adopted: each value names the list it was chosen from (services.class_choice), and the
-    # finding's own class, now on the other list, is offered as recorded with the rule it keeps.
+    # finding's own class, now on the other list, is offered first in a group of its own naming
+    # the rule it keeps (forms.RECORDED_ACTION).
     expect(select).to_have_value(services.class_choice(finding.finding_class, True))
     field(dialog, "Class").click()
-    option = dialog.get_by_role("option", name=f"{finding.finding_class} (as recorded)", exact=True)
-    expect(option).to_be_visible()
-    group = option.evaluate(
+    options = dialog.get_by_role("option", name=finding.finding_class, exact=True)
+    expect(options.first).to_be_visible()
+    group = options.first.evaluate(
         "el => el.closest('.optgroup')?.querySelector('.optgroup-header')?.innerText"
     )
-    assert group == "Needs corrective action", f"{finding.finding_class}: {group}"
+    assert group == RECORDED_ACTION, f"{finding.finding_class}: {group}"
 
 
 @pytest.mark.parametrize("route", ("report", "acknowledge"))

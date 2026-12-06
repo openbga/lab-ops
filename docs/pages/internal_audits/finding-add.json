@@ -48,7 +48,7 @@
         },
         {
           "label": "Class",
-          "description": "Required: a class from the laboratory's list (Finding classes), grouped as Needs corrective action and Needs no corrective action. The finding keeps the class as chosen, and whether it needed corrective action then, when the list changes later. On a finding already recorded, its own class is offered in the group of the rule it keeps, marked as recorded when the list no longer holds it so."
+          "description": "Required: a class from the laboratory's list (Finding classes), grouped as Needs corrective action and Needs no corrective action. The finding keeps the class as chosen, and whether it needed corrective action then, when the list changes later. On a finding already recorded whose class the list no longer holds with the same rule, that class is offered first, in a group of its own: As recorded on this finding: needs corrective action (or needs no corrective action)."
         },
         {
           "label": "Requirement",

@@ -7,6 +7,7 @@ statements, the checklist with its answers, the findings, and those withdrawn. C
 <dl class="vr-facts">
   {% fact label="Audit" %}<span class="vr-id">{{ facts.audit.number }}</span> <span class="vr-break-anywhere">{{ facts.audit.title }}</span>{% endfact %}
   {% fact label="Planned" %}{{ facts.audit.planned_from }}{% if facts.audit.planned_to != facts.audit.planned_from %} to {{ facts.audit.planned_to }}{% endif %}{% endfact %}
+  {% fact label="Started" value=facts.audit.started_at empty="Not started" %}
   {% fact label="Team responsible" value=facts.audit.team.team_name %}
   {% fact label="Manager" value=facts.audit.manager.name %}
   {% fact label="Areas audited" wide=True %}<span class="vr-break-anywhere">{{ facts.audit.areas|linebreaksbr }}</span>{% endfact %}

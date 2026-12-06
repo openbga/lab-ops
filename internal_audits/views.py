@@ -853,6 +853,8 @@ def question_edit(request, pk, question_pk):
     )
 
     def apply(data):
+        if question.removed_at:  # removed since the form was drawn: say so, keep the typing
+            raise ValidationError(QUESTION_REMOVED)
         services.update_question(
             actor=user,
             audit=audit,
@@ -894,6 +896,8 @@ def question_remove(request, pk, question_pk):
         unavailable = services.QUESTION_CITED
 
     def apply(data):
+        if question.removed_at:  # removed since the form was drawn: say so, keep the typing
+            raise ValidationError(QUESTION_REMOVED)
         services.remove_question(
             actor=user, audit=audit, expected_revision=data["expected_revision"], question=question
         )
@@ -927,6 +931,8 @@ def question_answer(request, pk, question_pk):
     )
 
     def apply(data):
+        if question.removed_at:  # removed since the form was drawn: say so, keep the typing
+            raise ValidationError(QUESTION_REMOVED)
         services.answer_question(
             actor=user,
             audit=audit,
@@ -1000,9 +1006,11 @@ def _finding_form(request, audit, finding=None):
 
 
 def _finding_values(data):
+    name, rule = services.parse_choice(data["finding_class"])
     return {
         "statement": data["statement"],
-        "finding_class": data["finding_class"],
+        "finding_class": name,
+        "class_rule": rule,
         "requirement": data["requirement"],
         "evidence": data["evidence"],
         "respond_by": data["respond_by"],
@@ -1192,6 +1200,8 @@ def finding_unlink(request, pk, finding_pk, link_pk):
         unavailable = services.NC_OFF
 
     def apply(data):
+        if link.removed_at:  # removed since the form was drawn: say so, keep the reason
+            raise ValidationError(LINK_GONE)
         services.unlink_record(
             actor=user,
             audit=audit,

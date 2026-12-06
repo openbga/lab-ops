@@ -735,8 +735,14 @@ def current_settings(lock=False, share=False):
         AuditSettings.objects.bulk_create([AuditSettings(pk=1, revision=0)], ignore_conflicts=True)
         return AuditSettings.objects.select_for_update().get(pk=1)
     if share:
-        with connection.cursor() as cursor:
-            cursor.execute(f"SELECT id FROM {AuditSettings._meta.db_table} WHERE id = 1 FOR SHARE")
+        # Read and held in one statement: the row returned is the row held. With no row there is
+        # no class to choose either.
+        rows = list(
+            AuditSettings.objects.raw(
+                f"SELECT * FROM {AuditSettings._meta.db_table} WHERE id = 1 FOR SHARE"
+            )
+        )
+        return rows[0] if rows else AuditSettings(pk=1, revision=0)
     return AuditSettings.objects.filter(pk=1).first() or AuditSettings(pk=1, revision=0)
 
 
@@ -757,19 +763,27 @@ CLASS_MOVED = {
 
 def class_choice(name, needs_action):
     """A class as a finding's form offers it: whether it needs corrective action, then its name
-    ("1:Major nonconformity"), so a save knows which of the two lists the person chose from."""
+    ("1:Major nonconformity"), so a save knows which of the two lists the person chose from
+    (parse_choice reads it back; the services take the name and the rule apart)."""
     return f"{1 if needs_action else 0}:{name}"
 
 
-def _class(value, current=None):
-    """(class, needs action) for the class chosen: the one a finding holds already (`current`),
-    kept as written with its rule, or one on the laboratory's list now. A value from the form
-    (class_choice) names the list it was chosen from too, and is refused when the class is now on
-    the other list. The list is held FOR SHARE (a save of the classes waits for this change)."""
-    value = (value or "").strip()
-    shown = None
+def parse_choice(value):
+    """(class name, the rule it was offered with) of a form's value (class_choice); (value, None)
+    for a value that is not one."""
+    value = value or ""
     if value[:2] in ("1:", "0:"):
-        shown, value = value[0] == "1", value[2:]
+        return value[2:], value[0] == "1"
+    return value, None
+
+
+def _class(value, current=None, shown=None):
+    """(class, needs action) for the class named `value`, as written: the one a finding holds
+    already (`current`), kept with its rule, or one on the laboratory's list now. `shown` is the
+    rule the form offered it with (None from a caller that names a class alone): a class now on
+    the other list is then refused. The list is held FOR SHARE (a save of the classes waits for
+    this change)."""
+    value = (value or "").strip()
     if current is not None and value == current[0] and shown in (None, current[1]):
         return current
     for name, needs_action in classes_of(current_settings(share=True)):
@@ -780,7 +794,9 @@ def _class(value, current=None):
     raise ValidationError({"finding_class": "Choose a class from the laboratory's list."})
 
 
-def _finding_values(statement, finding_class, requirement, evidence, respond_by, current=None):
+def _finding_values(
+    statement, finding_class, requirement, evidence, respond_by, current=None, shown=None
+):
     errors = {}
     values = {}
     for field, raw, label, limit in (
@@ -794,7 +810,9 @@ def _finding_values(statement, finding_class, requirement, evidence, respond_by,
             errors.update(error.message_dict)
     try:
         values["finding_class"], values["needs_action"] = _class(
-            finding_class, (current.finding_class, current.needs_action) if current else None
+            finding_class,
+            (current.finding_class, current.needs_action) if current else None,
+            shown,
         )
     except ValidationError as error:
         errors.update(error.message_dict)
@@ -862,10 +880,15 @@ def record_finding(
     evidence,
     respond_by=None,
     question=None,
+    class_rule=None,
 ):
-    """An auditor records a finding while the audit is in progress, numbered in the audit."""
+    """An auditor records a finding while the audit is in progress, numbered in the audit.
+    `class_rule`: whether the class needed corrective action as the form offered it (None from a
+    caller that names the class alone); a class since moved to the other list is refused."""
     audit, actor = _recording(actor, audit, expected_revision)
-    values = _finding_values(statement, finding_class, requirement, evidence, respond_by)
+    values = _finding_values(
+        statement, finding_class, requirement, evidence, respond_by, shown=class_rule
+    )
     question = _question_of(audit, question)
     last = Finding.objects.filter(audit=audit).aggregate(last=Max("number"))["last"]
     finding = Finding.objects.create(
@@ -889,14 +912,22 @@ def update_finding(
     evidence,
     respond_by=None,
     question=None,
+    class_rule=None,
 ):
-    """An auditor changes a finding while the audit is in progress."""
+    """An auditor changes a finding while the audit is in progress (`class_rule` as for
+    record_finding)."""
     audit, actor = _recording(actor, audit, expected_revision)
     finding = _locked_finding(audit, finding)
     if finding.withdrawn_at is not None:
         raise ValidationError(FINDING_GONE)
     values = _finding_values(
-        statement, finding_class, requirement, evidence, respond_by, current=finding
+        statement,
+        finding_class,
+        requirement,
+        evidence,
+        respond_by,
+        current=finding,
+        shown=class_rule,
     )
     values["question"] = _question_of(audit, question)
     before = finding_payload(finding)
