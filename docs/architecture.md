@@ -1097,7 +1097,9 @@ anything of a removed item; an approval that is not the programme's next revisio
 is not of this programme and this revision with the meaning Approved, or that commits without the
 programme advanced to it and every item it signed as new approved in it (a deferred check);
 changing an approval; and changing a coverage row except to take it off
-once. A coverage row is inserted only for an item that is not
+once. These checks hold what the services write together; a writer with direct database access
+who writes a consistent sign-off of their own (its checksum is not keyed) is outside what they can
+tell apart. A coverage row is inserted only for an item that is not
 removed and that an approval has included (the item held FOR SHARE), and is neither inserted nor
 taken off once the audit is reported (`internal_audits_reported`). Reversing the migration is
 refused while a programme exists; it locks the audits table, then the programme tables, in the

@@ -48,16 +48,17 @@ CREATE TRIGGER internal_audit_programme_guard
 BEFORE INSERT OR UPDATE OR DELETE ON internal_audits_programme
 FOR EACH ROW EXECUTE FUNCTION internal_audits_programme_guard();
 
--- The items an approval's sign-off signed (its record's "items", an array; none otherwise).
-CREATE FUNCTION internal_audits_signed_items(content text) RETURNS SETOF jsonb AS $$
-  SELECT item FROM jsonb_array_elements(
-    CASE WHEN jsonb_typeof(content::jsonb -> 'record' -> 'items') = 'array'
-         THEN content::jsonb -> 'record' -> 'items' ELSE '[]'::jsonb END) AS item;
+-- The items an approval's sign-off signed (its record's "items", an array; none otherwise), as
+-- json, which keeps each number as it was written (jsonb would read 1.0 or 1e+16 as a value).
+CREATE FUNCTION internal_audits_signed_items(content text) RETURNS SETOF json AS $$
+  SELECT item FROM json_array_elements(
+    CASE WHEN json_typeof(content::json -> 'record' -> 'items') = 'array'
+         THEN content::json -> 'record' -> 'items' ELSE '[]'::json END) AS item;
 $$ LANGUAGE sql IMMUTABLE;
 
--- Whether `signed` (one of those items) names the item `item_id`, by a whole number.
-CREATE FUNCTION internal_audits_names_item(signed jsonb, item_id bigint) RETURNS boolean AS $$
-  SELECT jsonb_typeof(signed -> 'id') = 'number' AND signed ->> 'id' = item_id::text;
+-- Whether `signed` (one of those items) names the item `item_id`, written as a whole number.
+CREATE FUNCTION internal_audits_names_item(signed json, item_id bigint) RETURNS boolean AS $$
+  SELECT json_typeof(signed -> 'id') = 'number' AND signed ->> 'id' = item_id::text;
 $$ LANGUAGE sql IMMUTABLE;
 
 CREATE FUNCTION internal_audits_programme_item_guard() RETURNS trigger AS $$
@@ -105,11 +106,11 @@ BEGIN
      OR NOT EXISTS (SELECT 1 FROM core_signoff
                     WHERE id = NEW.sign_off_id AND record_type = 'internal_audits.programme'
                       AND record_id = NEW.programme_id AND meaning = 'approved'
-                      AND jsonb_typeof(content::jsonb -> 'record' -> 'revision') = 'number'
-                      AND content::jsonb -> 'record' ->> 'revision' = NEW.number::text
-                      AND jsonb_typeof(content::jsonb -> 'record' -> 'programme' -> 'id')
+                      AND json_typeof(content::json -> 'record' -> 'revision') = 'number'
+                      AND content::json -> 'record' ->> 'revision' = NEW.number::text
+                      AND json_typeof(content::json -> 'record' -> 'programme' -> 'id')
                           = 'number'
-                      AND content::jsonb -> 'record' -> 'programme' ->> 'id'
+                      AND content::json -> 'record' -> 'programme' ->> 'id'
                           = NEW.programme_id::text) THEN
     RAISE EXCEPTION 'An approval is the programme''s next revision, signed for it as approved';
   END IF;
@@ -134,7 +135,8 @@ BEGIN
   -- Every item it signed as new (first approved in it) is marked approved in it.
   IF EXISTS (
        SELECT 1 FROM core_signoff s, internal_audits_signed_items(s.content) signed
-       WHERE s.id = NEW.sign_off_id AND signed -> 'first_approved_in' = '0'::jsonb
+       WHERE s.id = NEW.sign_off_id AND json_typeof(signed -> 'first_approved_in') = 'number'
+         AND signed ->> 'first_approved_in' = '0'
          AND NOT EXISTS (SELECT 1 FROM internal_audits_programmeitem i
                          WHERE i.programme_id = NEW.programme_id
                            AND internal_audits_names_item(signed, i.id)
@@ -210,7 +212,7 @@ DROP TRIGGER internal_audit_programme_approval_insert ON internal_audits_program
 DROP FUNCTION internal_audits_programme_approval_guard();
 DROP TRIGGER internal_audit_programme_item_guard ON internal_audits_programmeitem;
 DROP FUNCTION internal_audits_programme_item_guard();
-DROP FUNCTION internal_audits_names_item(jsonb, bigint);
+DROP FUNCTION internal_audits_names_item(json, bigint);
 DROP FUNCTION internal_audits_signed_items(text);
 DROP TRIGGER internal_audit_programme_guard ON internal_audits_programme;
 DROP FUNCTION internal_audits_programme_guard();
