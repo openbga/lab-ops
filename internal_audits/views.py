@@ -17,11 +17,11 @@ from functools import partial
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied, ValidationError
-from django.db.models import Count, F, Prefetch, Q
+from django.db.models import CharField, Count, Prefetch, Q, Value
+from django.db.models.functions import Cast, Concat, LPad
 from django.http import Http404
 from django.shortcuts import redirect, render
 from django.urls import reverse
-from django.utils import timezone
 from django.utils.cache import add_never_cache_headers
 
 from core import modules, signoffs
@@ -205,7 +205,7 @@ def _audit_refine(user):
 @login_required
 def audit_list(request):
     user = request.user
-    today = timezone.localdate()
+    today = services.laboratory_today()
     leads = AuditAuditor.objects.filter(is_lead=True, removed_at__isnull=True).select_related(
         "user"
     )
@@ -263,13 +263,17 @@ def _finding_refine(user, today):
 @login_required
 def finding_list(request):
     user = request.user
-    today = timezone.localdate()
+    today = services.laboratory_today()
     findings = (
         selectors.staff_findings(user)
         .select_related("audit")
         .annotate(
-            # By audit, then by finding number within it (AUD-000123-F2 before AUD-000123-F10).
-            code_order=F("audit_id") * 100000 + F("number"),
+            # By audit, then by finding number within it (AUD-000123-F2 before AUD-000123-F10):
+            # both numbers written with the same width, so text order is number order.
+            code_order=Concat(
+                LPad(Cast("audit_id", CharField()), 20, Value("0")),
+                LPad(Cast("number", CharField()), 20, Value("0")),
+            ),
             link_count=Count("links", filter=Q(links__removed_at__isnull=True), distinct=True),
         )
     )
@@ -411,7 +415,7 @@ def _sign_off(pk):
 def audit_detail(request, pk):
     user = request.user
     audit = _audit_or_404(user, pk)
-    today = timezone.localdate()
+    today = services.laboratory_today()
     auditors = list(
         AuditAuditor.objects.filter(audit=audit)
         .select_related("user", "removed_by")
@@ -458,6 +462,7 @@ def audit_detail(request, pk):
             finding.is_live and finding.respond_by is not None and finding.respond_by < today
         )
         finding.follow_up_refusal = services.follow_up_refusal(audit, finding)
+        finding.unlink_refusal = services.follow_up_refusal(audit, finding, removing=True)
         finding.close_refusal = services.finding_close_refusal(
             audit, finding, linked=bool(finding.live_links)
         )
@@ -781,11 +786,18 @@ def audit_start(request, pk):
 # ------------------------------------------------------------------------------ the checklist
 
 
+QUESTION_REMOVED = "This question was removed."
+LINK_GONE = "This record is no longer linked to this finding."
+
+
 def _audit_and_question(user, pk, question_pk):
+    """The audit and one of its questions, a removed one included: a form opened before the
+    question was removed is drawn again, when posted, with that message and the typing kept (a
+    page opened now returns to the audit with it)."""
     audit = _audit_or_404(user, pk)
     question = (
         ChecklistQuestion.objects.select_related("answered_by")
-        .filter(pk=question_pk, audit=audit, removed_at__isnull=True)
+        .filter(pk=question_pk, audit=audit)
         .first()
     )
     if question is None:
@@ -834,8 +846,10 @@ def question_edit(request, pk, question_pk):
         request.POST or None,
         initial={**_revision(audit), "text": question.text, "reference": question.reference},
     )
-    unavailable = _plan_unavailable(audit) or (
-        services.QUESTION_ANSWERED if question.answer else ""
+    unavailable = (
+        QUESTION_REMOVED
+        if question.removed_at
+        else _plan_unavailable(audit) or (services.QUESTION_ANSWERED if question.answer else "")
     )
 
     def apply(data):
@@ -860,7 +874,7 @@ def question_edit(request, pk, question_pk):
         unavailable=unavailable,
         allowed=services.can_conduct(user),
         refusal=services.PLANNER,
-        gone="This question was removed.",
+        gone=QUESTION_REMOVED,
         keep=_key(audit.pk, "question", question.pk, "edit"),
     )
 
@@ -871,8 +885,10 @@ def question_remove(request, pk, question_pk):
     user = request.user
     audit, question = _audit_and_question(user, pk, question_pk)
     form = ConfirmForm(request.POST or None, initial=_revision(audit))
-    unavailable = _plan_unavailable(audit) or (
-        services.QUESTION_ANSWERED if question.answer else ""
+    unavailable = (
+        QUESTION_REMOVED
+        if question.removed_at
+        else _plan_unavailable(audit) or (services.QUESTION_ANSWERED if question.answer else "")
     )
     if not unavailable and services.live_findings(audit).filter(question=question).exists():
         unavailable = services.QUESTION_CITED
@@ -896,7 +912,7 @@ def question_remove(request, pk, question_pk):
         unavailable=unavailable,
         allowed=services.can_conduct(user),
         refusal=services.PLANNER,
-        gone="This question was removed.",
+        gone=QUESTION_REMOVED,
     )
 
 
@@ -931,10 +947,12 @@ def question_answer(request, pk, question_pk):
         notes=[question.text],
         extra={"question": question},
         anchor="checklist-heading",
-        unavailable=_recording_unavailable(audit, user),
+        unavailable=(
+            QUESTION_REMOVED if question.removed_at else _recording_unavailable(audit, user)
+        ),
         allowed=_may_record(user, audit),
         refusal=services.AUDITOR,
-        gone="This question was removed.",
+        gone=QUESTION_REMOVED,
         keep=_key(audit.pk, "question", question.pk, "answer"),
     )
 
@@ -962,7 +980,7 @@ def _finding_form(request, audit, finding=None):
     if finding is not None:
         initial.update(
             statement=finding.statement,
-            finding_class=finding.finding_class,
+            finding_class=services.class_choice(finding.finding_class, finding.needs_action),
             requirement=finding.requirement,
             evidence=finding.evidence,
             respond_by=finding.respond_by,
@@ -976,7 +994,7 @@ def _finding_form(request, audit, finding=None):
         request.POST or None,
         classes=classes,
         questions=questions,
-        current_class=finding.finding_class if finding is not None else None,
+        current=(finding.finding_class, finding.needs_action) if finding is not None else None,
         initial=initial,
     ), classes
 
@@ -1091,7 +1109,10 @@ def finding_withdraw(request, pk, finding_pk):
         destructive=True,
         apply=apply,
         success="Finding withdrawn.",
-        notes=["It is kept, with the reason, and is not part of the report."],
+        notes=[
+            "It is kept, with the reason: the report lists it under Withdrawn before the report, "
+            "and not among the findings."
+        ],
         extra={"finding": finding},
         anchor="findings-heading",
         unavailable=unavailable,
@@ -1149,9 +1170,11 @@ def finding_link(request, pk, finding_pk):
 def finding_unlink(request, pk, finding_pk, link_pk):
     user = request.user
     audit, finding = _audit_and_finding(user, pk, finding_pk)
+    # A link removed since is still found: a form posted from before is drawn again with
+    # LINK_GONE and the reason typed.
     link = (
         FindingLink.objects.select_related("nonconformance", "capa", "added_by")
-        .filter(pk=link_pk, finding=finding, removed_at__isnull=True)
+        .filter(pk=link_pk, finding=finding)
         .first()
     )
     if link is None:
@@ -1159,10 +1182,14 @@ def finding_unlink(request, pk, finding_pk, link_pk):
     link.record = link.nonconformance or link.capa
     form = ReasonForm(request.POST or None, initial=_revision(audit))
     unavailable = ""
-    if audit.is_closed:
+    if link.removed_at is not None:
+        unavailable = LINK_GONE
+    elif audit.is_closed:
         unavailable = services.CLOSED
-    elif refusal := services.follow_up_refusal(audit, finding):
+    elif refusal := services.follow_up_refusal(audit, finding, removing=True):
         unavailable = refusal
+    elif not modules.enabled_for(request, NC_MODULE):
+        unavailable = services.NC_OFF
 
     def apply(data):
         services.unlink_record(
@@ -1188,7 +1215,7 @@ def finding_unlink(request, pk, finding_pk, link_pk):
         unavailable=unavailable,
         allowed=services.can_follow_up(user, audit),
         refusal=services.FOLLOWER,
-        gone="This record is no longer linked to this finding.",
+        gone=LINK_GONE,
         keep=_key(audit.pk, "link", link.pk, "remove"),
     )
 

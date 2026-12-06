@@ -371,7 +371,8 @@ class TestForms:
             {
                 **hidden_fields(page),
                 "statement": "A tube was unlabelled.",
-                "finding_class": "Observation",
+                # The form's value names the list the class was chosen from.
+                "finding_class": "0:Observation",
                 "requirement": "SOP-TEST-001",
                 "evidence": "Tube T-3.",
                 "respond_by": "",

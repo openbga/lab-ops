@@ -5,7 +5,7 @@
   ],
   "title": "Withdraw finding",
   "purpose": "As an auditor, withdraw a finding recorded in error, with a reason, before the report is signed.",
-  "summary": "Withdraw a finding, with a reason, while the audit is in progress. It is kept, listed as withdrawn, and is not part of the report's findings.",
+  "summary": "Withdraw a finding, with a reason, while the audit is in progress. It is kept, and the report lists it under Withdrawn before the report, not among its findings.",
   "tasks": [
     {
       "title": "Withdraw a finding",
@@ -37,7 +37,7 @@
     {
       "title": "Fields and actions",
       "paragraphs": [
-        "The form is titled with the finding's code, shows the finding's class, what was found and its response date, and says It is kept, with the reason, and is not part of the report."
+        "The form is titled with the finding's code, shows the finding's class, what was found and its response date, and says It is kept, with the reason: the report lists it under Withdrawn before the report, and not among the findings."
       ],
       "items": [
         {

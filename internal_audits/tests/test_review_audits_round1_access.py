@@ -1,0 +1,267 @@
+"""Route contracts for synthetic audits whose actions are currently available."""
+
+from datetime import timedelta
+
+import pytest
+from django.contrib.auth.models import Group
+from django.urls import resolve, reverse
+from django.utils import timezone
+
+from accounts.models import CapabilityEnd
+from accounts.roles import AUDIT_CAPABILITY
+from core import modules
+from core.models import AuditEvent
+from internal_audits import services
+from internal_audits.models import Audit, FindingLink
+from internal_audits.tests.conftest import go, grant_audit
+from internal_audits.tests.test_pages import all_routes, record, url
+from internal_audits.urls import urlpatterns
+from nonconformance import capa_services
+from nonconformance import services as nc_services
+from nonconformance.models import Capa, Nonconformance
+
+pytestmark = pytest.mark.django_db
+
+READ = {"list", "finding-list", "detail", "classes", "nc-detail", "capa-detail"}
+PLAN = {"create", "plan", "manager", "questions-add", "question-edit", "question-remove"}
+FOLLOW = {"finding-link", "finding-unlink", "finding-nc"}
+RECORD = {"statement", "question-answer", "finding-add", "finding-edit", "finding-withdraw"}
+AUDITOR = READ | PLAN | FOLLOW | RECORD | {"finding-close"}
+SUPERVISOR = READ | PLAN | FOLLOW | {"finding-capa", "finding-close"}
+AUDIENCES = {
+    "anonymous": set(),
+    "inactive": set(),
+    "no_role": set(),
+    "portal": set(),
+    "tech": READ,
+    "agent": READ,
+    "account_manager": READ,
+    "expired": READ,
+    "planner": READ | PLAN | FOLLOW,
+    "manager": READ | FOLLOW | {"acknowledge"},
+    "aud": AUDITOR,
+    "aud2": AUDITOR | {"start", "report"},
+    "sup": SUPERVISOR,
+    "admin": SUPERVISOR,
+}
+
+
+@pytest.fixture
+def account_manager(make_user):
+    return make_user("review_manager_elsewhere", "account_manager")
+
+
+@pytest.fixture
+def planner(make_user):
+    return grant_audit(make_user("review_planner", "technical"))
+
+
+@pytest.fixture
+def expired(make_user):
+    user = grant_audit(make_user("review_expired", "technical"))
+    CapabilityEnd.objects.create(
+        user=user,
+        permission=user.user_permissions.get(codename=AUDIT_CAPABILITY),
+        ends_at=timezone.now() - timedelta(days=1),
+    )
+    return user
+
+
+@pytest.fixture
+def inactive(make_user):
+    return make_user("review_inactive", "supervisor", is_active=False)
+
+
+@pytest.fixture
+def addresses(make_audit, aud, aud2, sup):
+    """Each route points to an audit in a state where its authorized operator can open it."""
+    services.save_settings(
+        actor=sup, expected_revision=0, action_classes="", other_classes="Observation"
+    )
+
+    def plan():
+        return make_audit(lead=aud2, auditors=[aud])
+
+    def start():
+        audit = plan()
+        for auditor in (aud, aud2):
+            go(services.state_independence, auditor, audit)
+        go(services.start, aud2, audit)
+        return audit
+
+    planned = plan()
+    (editable,) = go(services.add_questions, sup, planned, questions="Is the rota current?")
+    running = start()
+    (answered,) = go(services.add_questions, sup, running, questions="Is a rota available?")
+    go(services.answer_question, aud, running, question=answered, answer="conforming")
+    finding = record(running, aud)
+    nc = nc_services.raise_nonconformance(
+        actor=sup,
+        title="Inspection",
+        description="Review example",
+        source="audit",
+        severity="minor",
+    )
+    capa = capa_services.raise_capa(actor=sup, title="Follow-up", problem="Review", origin="audit")
+    link = go(services.link_record, aud, running, finding=finding, number=nc.number)
+    go(services.link_record, aud, running, finding=finding, number=capa.number)
+    reported = start()
+    reported_finding = record(reported, aud)
+    go(services.sign_report, aud2, reported, summary="Review of rota complete.")
+    routes = all_routes(running, answered, finding, link)
+    routes.update(
+        {
+            "start": url("start", planned.pk),
+            "statement": url("statement", planned.pk),
+            "question-edit": url("question-edit", planned.pk, editable.pk),
+            "question-remove": url("question-remove", planned.pk, editable.pk),
+            "manager": url("manager", reported.pk),
+            "acknowledge": url("acknowledge", reported.pk),
+            "finding-close": url("finding-close", reported.pk, reported_finding.pk),
+        }
+    )
+    assert set(routes) == {route.name for route in urlpatterns}
+    routes["nc-detail"] = reverse("nonconformance:detail", args=[nc.pk])
+    routes["capa-detail"] = reverse("nonconformance:capa-detail", args=[capa.pk])
+    return routes
+
+
+@pytest.mark.parametrize("audience", AUDIENCES)
+def test_route_access_and_cache_policy(client, addresses, request, audience):
+    if audience != "anonymous":
+        client.force_login(request.getfixturevalue(audience))
+
+    events_before = AuditEvent.objects.filter(object_type="internal_audits.audit").count()
+    for name, address in addresses.items():
+        for method in ("get", "head", "post"):
+            response = getattr(client, method)(address)
+            context = (audience, method, name)
+            if audience in {"anonymous", "inactive"}:
+                assert response.status_code == 302, context
+                assert "login" in response["Location"], context
+            else:
+                allowed = name in AUDIENCES[audience]
+                if name == "classes" and method == "post":
+                    allowed = audience in {"sup", "admin"}
+                assert response.status_code == (200 if allowed else 403), context
+                if allowed and method == "get" and name in {"nc-detail", "capa-detail"}:
+                    assert 'id="audit-findings-heading"' in response.content.decode(), context
+            assert "no-store" in response.headers.get("Cache-Control", "").split(", "), context
+            if method == "head":
+                assert response.content == b"", context
+
+    assert AuditEvent.objects.filter(object_type="internal_audits.audit").count() == events_before
+
+
+@pytest.mark.parametrize("audience", AUDIENCES)
+def test_disabled_modules_have_no_routes(client, addresses, admin, request, audience):
+    for module in ("internal_audits", "nonconformance"):
+        modules.set_enabled(
+            actor=admin, key=module, enabled=False, expected_revision=1, reason="Example pause."
+        )
+    if audience != "anonymous":
+        client.force_login(request.getfixturevalue(audience))
+    for name, address in addresses.items():
+        for method in ("get", "head", "post"):
+            assert getattr(client, method)(address).status_code == 404, (audience, method, name)
+
+
+def test_switching_audits_off_after_opening_the_question_form(client, addresses, admin):
+    client.force_login(admin)
+    page = client.get(addresses["questions-add"])
+    revision = page.context["form"]["expected_revision"].value()
+    audit = page.context["audit"]
+    modules.set_enabled(
+        actor=admin, key="internal_audits", enabled=False, expected_revision=1, reason="Pause."
+    )
+    response = client.post(
+        addresses["questions-add"], {"expected_revision": revision, "questions": "Another shift?"}
+    )
+    assert response.status_code == 404
+    assert Audit.objects.get(pk=audit.pk).revision == revision
+    assert not audit.questions.filter(text="Another shift?").exists()
+    for name in ("nc-detail", "capa-detail"):
+        response = client.get(addresses[name])
+        assert response.status_code == 200
+        assert 'id="audit-findings-heading"' not in response.content.decode()
+
+
+@pytest.mark.parametrize(
+    ("route", "fields"),
+    [
+        ("finding-link", {"number": "NC-000001"}),
+        (
+            "finding-nc",
+            {"title": "Example NC", "description": "Example record.", "severity": "minor"},
+        ),
+        ("finding-capa", {"title": "Example CAPA", "problem": "Example record."}),
+    ],
+)
+def test_follow_up_form_checks_the_nc_switch_at_save(client, addresses, admin, route, fields):
+    client.force_login(admin)
+    form_page = client.get(addresses[route])
+    revision = form_page.context["form"]["expected_revision"].value()
+    audit = form_page.context["audit"]
+
+    def counts():
+        return (Nonconformance.objects.count(), Capa.objects.count(), FindingLink.objects.count())
+
+    before = counts()
+    modules.set_enabled(
+        actor=admin, key="nonconformance", enabled=False, expected_revision=1, reason="Pause."
+    )
+    response = client.post(addresses[route], {"expected_revision": revision, **fields})
+    assert response.status_code == 200
+    assert services.NC_OFF in response.context["form"].non_field_errors()
+    assert counts() == before
+    assert Audit.objects.get(pk=audit.pk).revision == revision
+    assert client.get(addresses[route])["Location"] == addresses["detail"]
+
+
+@pytest.mark.parametrize(
+    ("name", "arg_count"),
+    [
+        (str(route.name), len(route.pattern.converters))
+        for route in urlpatterns
+        if route.pattern.converters
+    ],
+)
+def test_absent_audit_addresses_answer_not_found(client, modules_on, sup, name, arg_count):
+    client.force_login(sup)
+    assert not Audit.objects.exists()
+    address = url(name, *([1] * arg_count))
+    for method in ("get", "head", "post"):
+        response = getattr(client, method)(address)
+        assert response.status_code == 404
+        assert "no-store" in response.headers.get("Cache-Control", "")
+
+
+def test_absent_child_of_existing_audit_answers_not_found(client, addresses, sup):
+    client.force_login(sup)
+    for route in urlpatterns:
+        if len(route.pattern.converters) < 2:
+            continue
+        kwargs = resolve(addresses[route.name]).kwargs
+        child_key = next(reversed(kwargs))
+        # A valid synthetic parent and, for an unlink, its real finding.
+        kwargs[child_key] = 1_000_000_000
+        address = reverse(f"internal_audits:{route.name}", kwargs=kwargs)
+        for method in ("get", "head", "post"):
+            response = getattr(client, method)(address)
+            assert response.status_code == 404, (method, route.name)
+            assert "no-store" in response.headers.get("Cache-Control", "")
+
+
+def test_planning_fields_list_only_staff_who_can_be_named_auditors(
+    client, modules_on, sup, admin, aud, planner, expired, inactive, portal, no_role, make_user
+):
+    group = Group.objects.create(name="Example audit grant")
+    group.permissions.add(aud.user_permissions.get(codename=AUDIT_CAPABILITY))
+    grouped = make_user("review_group_holder", "account_manager")
+    grouped.groups.add(group)
+    client.force_login(sup)
+    form = client.get(url("create")).context["form"]
+    for field in ("lead", "auditors"):
+        listed = set(form.fields[field].queryset)
+        assert listed == {sup, admin, aud, planner, grouped}
+        assert listed.isdisjoint({expired, inactive, portal, no_role})

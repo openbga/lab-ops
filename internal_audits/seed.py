@@ -127,12 +127,36 @@ def _answer(clock, lead, audit, question, answer, note=""):
     )
 
 
+def _class(name):
+    """The class `name` when the laboratory's list holds it; else the first class on the list that
+    needs corrective action, or not, as `name` does in the seed's own lists; None when there is
+    none. A laboratory that wrote its own classes before the first audit was seeded keeps them."""
+    classes = services.classes_of(services.current_settings())
+    if name in {entry for entry, _ in classes}:
+        return name
+    needs_action = name in ACTION_CLASSES.split("\n")
+    return next((entry for entry, action in classes if action == needs_action), None)
+
+
 def _finding(clock, lead, audit, **values):
-    return _step(clock, services.record_finding, minutes=15, actor=lead, audit=audit, **values)
+    finding_class = _class(values.pop("finding_class"))
+    if finding_class is None:
+        return None
+    return _step(
+        clock,
+        services.record_finding,
+        minutes=15,
+        actor=lead,
+        audit=audit,
+        finding_class=finding_class,
+        **values,
+    )
 
 
 def _link(clock, actor, audit, finding, number):
-    if not number:
+    """Link a seeded record to the finding, while the nonconformance module is on (a laboratory
+    that switched it off keeps its choice)."""
+    if not number or finding is None or not modules.is_enabled("nonconformance"):
         return
     _step(
         clock,
@@ -256,7 +280,7 @@ def _closed_audit(users, now, team, manager):
     ).first()
     _link(clock, manager, audit, labels, labelling.number if labelling else "")
     _step(clock, services.acknowledge, days=1, actor=manager, audit=audit)
-    if labelling is not None:
+    if labelling is not None and labels is not None and _linked(labels):
         _step(
             clock,
             services.close_finding,
@@ -267,6 +291,8 @@ def _closed_audit(users, now, team, manager):
             note="The label template now prints the collection time from the requisition. "
             "Checked ten labels from last week: all correct.",
         )
+    if log is None:
+        return
     _step(
         clock,
         services.close_finding,
@@ -276,6 +302,10 @@ def _closed_audit(users, now, team, manager):
         finding=log,
         note="Raised at the team meeting; the next month's log checked: entries made at receipt.",
     )
+
+
+def _linked(finding):
+    return services.live_links(finding).exists() or not finding.needs_action
 
 
 def _reported_audit(users, now, team, manager):

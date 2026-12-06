@@ -16,7 +16,7 @@ statements, the checklist with its answers, the findings, and those withdrawn. C
   {% fact label="Auditors" wide=True %}{% for row in facts.auditors %}<span class="vr-break-anywhere">{{ row.person.name }}</span>{% if row.lead %} (lead){% endif %}: stated {{ row.stated_at }}{% if row.in_team %}, a member of the team responsible: <span class="vr-break-anywhere">{{ row.reason }}</span>{% endif %}{% if not forloop.last %}<br>{% endif %}{% endfor %}{% endfact %}
 </dl>
 <h3 class="h6 mt-3">Checklist</h3>
-{% if facts.questions %}<ol class="vr-report-list">{% for question in facts.questions %}<li value="{{ question.number }}"><span class="vr-break-anywhere">{{ question.text }}</span>{% if question.reference %} <span class="vr-muted small">({{ question.reference }})</span>{% endif %}<br><strong>{{ question.answer }}</strong>{% if question.note %}: <span class="vr-break-anywhere">{{ question.note|linebreaksbr }}</span>{% endif %}</li>{% endfor %}</ol>{% else %}<p class="vr-form-note">No questions.</p>{% endif %}
+{% if facts.questions %}<ol class="vr-report-list">{% for question in facts.questions %}<li value="{{ question.number }}"><span class="vr-break-anywhere">{{ question.text }}</span>{% if question.reference %} <span class="vr-muted small">({{ question.reference }})</span>{% endif %}<br><strong>{{ question.answer }}</strong>{% if question.note %}: <span class="vr-break-anywhere">{{ question.note|linebreaksbr }}</span>{% endif %}{% if question.by %}<br><span class="vr-muted small">Answered by <span class="vr-break-anywhere">{{ question.by.name }}</span>, {{ question.at }}</span>{% endif %}</li>{% endfor %}</ol>{% else %}<p class="vr-form-note">No questions.</p>{% endif %}
 <h3 class="h6 mt-3">Findings</h3>
 {% for finding in facts.findings %}
 <dl class="vr-facts">
@@ -26,10 +26,11 @@ statements, the checklist with its answers, the findings, and those withdrawn. C
   {% fact label="What was found" wide=True %}<span class="vr-break-anywhere">{{ finding.statement|linebreaksbr }}</span>{% endfact %}
   {% fact label="Requirement" wide=True %}<span class="vr-break-anywhere">{{ finding.requirement|linebreaksbr }}</span>{% endfact %}
   {% fact label="Evidence" wide=True %}<span class="vr-break-anywhere">{{ finding.evidence|linebreaksbr }}</span>{% endfact %}
+  {% fact label="Recorded" %}<span class="vr-break-anywhere">{{ finding.by.name }}</span>, {{ finding.at }}{% endfact %}
 </dl>
 {% empty %}<p class="vr-form-note">No findings.</p>{% endfor %}
 {% if facts.withdrawn %}<h3 class="h6 mt-3">Withdrawn before the report</h3>
-<ul>{% for finding in facts.withdrawn %}<li><span class="vr-id">{{ finding.code }}</span> <span class="vr-break-anywhere">{{ finding.statement }}</span>: <span class="vr-break-anywhere">{{ finding.reason }}</span></li>{% endfor %}</ul>{% endif %}
+<ul>{% for finding in facts.withdrawn %}<li><span class="vr-id">{{ finding.code }}</span> <span class="vr-break-anywhere">{{ finding.statement }}</span>: <span class="vr-break-anywhere">{{ finding.reason }}</span> <span class="vr-muted small">(withdrawn by <span class="vr-break-anywhere">{{ finding.by.name }}</span>, {{ finding.at }})</span></li>{% endfor %}</ul>{% endif %}
 {% if facts.report %}<h3 class="h6 mt-3">Report</h3>
 <dl class="vr-facts">
   {% fact label="Summary and conclusions" wide=True %}<span class="vr-break-anywhere">{{ facts.report.summary|linebreaksbr }}</span>{% endfact %}

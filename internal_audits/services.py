@@ -34,7 +34,7 @@ nonconformance module's switch and its records, which no change there takes in t
 """
 
 from django.core.exceptions import PermissionDenied, ValidationError
-from django.db import IntegrityError, transaction
+from django.db import IntegrityError, connection, transaction
 from django.db.models import Max
 from django.http import Http404
 from django.utils import timezone
@@ -193,11 +193,13 @@ def finding_close_refusal(audit, finding, linked=None):
     return ""
 
 
-def follow_up_refusal(audit, finding):
-    """Why records answering the finding cannot be linked or removed now ("" when they can)."""
+def follow_up_refusal(audit, finding, removing=False):
+    """Why records answering the finding cannot be linked (or, `removing`, removed) now ("" when
+    they can). A withdrawn finding takes no new record, and its links can still be removed; a
+    closed finding's links no longer change."""
     if audit.status == AuditStatus.PLANNED:
         return "Records answering a finding are linked once the audit has started."
-    if finding.withdrawn_at is not None or finding.closed_at is not None:
+    if finding.closed_at is not None or (finding.withdrawn_at is not None and not removing):
         return FINDING_GONE
     return ""
 
@@ -283,8 +285,13 @@ def _date(value, field, label):
     return value
 
 
-def _today():
-    return timezone.localdate()
+def laboratory_today():
+    """Today in the laboratory's time zone (settings.TIME_ZONE), whatever zone a caller has
+    activated: response dates and what is overdue count its days."""
+    return timezone.localdate(timezone.now(), timezone.get_default_timezone())
+
+
+_today = laboratory_today
 
 
 # ------------------------------------------------------------------------------ the plan
@@ -719,11 +726,18 @@ def answer_question(*, actor, audit, expected_revision, question, answer, note="
 # ------------------------------------------------------------------------------ findings
 
 
-def current_settings(lock=False):
-    rows = AuditSettings.objects.filter(pk=1)
+def current_settings(lock=False, share=False):
+    """The laboratory's finding classes (unsaved, revision 0, before the first save). `lock`
+    locks the row for a save, creating it first when there is none, so two first saves take
+    turns and the second finds the first's revision; `share` holds it FOR SHARE, so a save waits
+    for a finding that is recording a class from it."""
     if lock:
-        rows = rows.select_for_update()
-    return rows.first() or AuditSettings(pk=1, revision=0)
+        AuditSettings.objects.bulk_create([AuditSettings(pk=1, revision=0)], ignore_conflicts=True)
+        return AuditSettings.objects.select_for_update().get(pk=1)
+    if share:
+        with connection.cursor() as cursor:
+            cursor.execute(f"SELECT id FROM {AuditSettings._meta.db_table} WHERE id = 1 FOR SHARE")
+    return AuditSettings.objects.filter(pk=1).first() or AuditSettings(pk=1, revision=0)
 
 
 def classes_of(settings_row):
@@ -733,14 +747,35 @@ def classes_of(settings_row):
     ]
 
 
+CLASS_MOVED = {
+    True: "This class moved to the classes that need corrective action after you opened this "
+    "form. Choose the class again.",
+    False: "This class moved to the classes that need no corrective action after you opened this "
+    "form. Choose the class again.",
+}
+
+
+def class_choice(name, needs_action):
+    """A class as a finding's form offers it: whether it needs corrective action, then its name
+    ("1:Major nonconformity"), so a save knows which of the two lists the person chose from."""
+    return f"{1 if needs_action else 0}:{name}"
+
+
 def _class(value, current=None):
-    """(class, needs action) for the class chosen: one on the laboratory's list now, or the one a
-    finding holds already (`current`), kept as written."""
+    """(class, needs action) for the class chosen: the one a finding holds already (`current`),
+    kept as written with its rule, or one on the laboratory's list now. A value from the form
+    (class_choice) names the list it was chosen from too, and is refused when the class is now on
+    the other list. The list is held FOR SHARE (a save of the classes waits for this change)."""
     value = (value or "").strip()
-    if current is not None and value == current[0]:
+    shown = None
+    if value[:2] in ("1:", "0:"):
+        shown, value = value[0] == "1", value[2:]
+    if current is not None and value == current[0] and shown in (None, current[1]):
         return current
-    for name, needs_action in classes_of(current_settings()):
+    for name, needs_action in classes_of(current_settings(share=True)):
         if name == value:
+            if shown is not None and shown != needs_action:
+                raise ValidationError({"finding_class": CLASS_MOVED[needs_action]})
             return name, needs_action
     raise ValidationError({"finding_class": "Choose a class from the laboratory's list."})
 
@@ -920,6 +955,12 @@ def report_facts(audit):
         .order_by("number")
     )
     labels = dict(Answer.choices)
+    # The manager and the team read now, not from the audit instance (which keeps what it read
+    # first): a reading after the signing's holds sees a name changed before them.
+    from accounts.models import User
+
+    manager = User.objects.get(pk=audit.manager_id)
+    team = Team.objects.get(pk=audit.team_id)
     return {
         "audit": {
             "id": audit.pk,
@@ -931,8 +972,8 @@ def report_facts(audit):
             "criteria": audit.criteria,
             "planned_from": day(audit.planned_from),
             "planned_to": day(audit.planned_to),
-            "team": {"team_id": audit.team_id, "team_name": audit.team.name},
-            "manager": person(audit.manager),
+            "team": {"team_id": team.pk, "team_name": team.name},
+            "manager": person(manager),
             "started_at": moment(audit.started_at),
         },
         "auditors": [
@@ -987,6 +1028,16 @@ def report_facts(audit):
     }
 
 
+def _hold_team(audit):
+    """Hold the team responsible FOR SHARE until the signing commits, after the people it names:
+    a new name for the team waits for the signature, and one committed before is read by what is
+    read after this."""
+    with connection.cursor() as cursor:
+        cursor.execute(
+            f"SELECT id FROM {Team._meta.db_table} WHERE id = %s FOR SHARE", [audit.team_id]
+        )
+
+
 def sign_off_payload(sign_off):
     """What a signature's audit event records of it: the sign-off by id, with its meaning, the
     signer's roles, the time and the checksum."""
@@ -1034,6 +1085,7 @@ def sign_report(
     # here is what is signed. The people it names and the signer are held, and both read again
     # under that hold, so a name signed is the person's name until this commits.
     hold_people(report_facts(audit), signer)
+    _hold_team(audit)
     signer = held_signer(signer)
     _signer(signer, password_hash)
     facts = report_facts(audit)
@@ -1109,6 +1161,7 @@ def acknowledge(
     _signer(signer, password_hash)
     report = report_sign_off(audit)
     hold_people(acknowledgement_facts(audit, report), signer)
+    _hold_team(audit)
     signer = held_signer(signer)
     _signer(signer, password_hash)
     facts = acknowledgement_facts(audit, report)
@@ -1151,7 +1204,7 @@ def _close_if_done(actor, audit):
 # ------------------------------------------------------------------------------ follow-up
 
 
-def _follow_up(actor, audit, expected_revision, finding):
+def _follow_up(actor, audit, expected_revision, finding, removing=False):
     """(audit, actor, finding) for linking or removing a record that answers a finding."""
     audit, actor = _lock(actor, audit, expected_revision)
     if audit.is_closed:
@@ -1159,7 +1212,7 @@ def _follow_up(actor, audit, expected_revision, finding):
     if not can_follow_up(actor, audit):
         raise PermissionDenied(FOLLOWER)
     finding = _locked_finding(audit, finding)
-    if refusal := follow_up_refusal(audit, finding):
+    if refusal := follow_up_refusal(audit, finding, removing=removing):
         raise ValidationError(refusal)
     return audit, actor, finding
 
@@ -1247,7 +1300,12 @@ def unlink_record(*, actor, audit, expected_revision, link, reason):
     locked_link = FindingLink.objects.filter(pk=getattr(link, "pk", link)).first()
     if locked_link is None:
         raise Http404("No such link.")
-    audit, actor, finding = _follow_up(actor, audit, expected_revision, locked_link.finding_id)
+    audit, actor, finding = _follow_up(
+        actor, audit, expected_revision, locked_link.finding_id, removing=True
+    )
+    # Records of the nonconformance module are linked and removed while it is on (core.modules: a
+    # module that is off offers no action on its records).
+    _lock_nc_module()
     link = (
         FindingLink.objects.select_for_update(of=("self",))
         .filter(pk=locked_link.pk, finding=finding, removed_at__isnull=True)

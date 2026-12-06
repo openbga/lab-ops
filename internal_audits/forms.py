@@ -274,17 +274,27 @@ class FindingForm(RevisionForm):
         label="Checklist question (optional)", required=False, coerce=int, empty_value=None
     )
 
-    def __init__(self, *args, classes, questions, current_class=None, **kwargs):
+    def __init__(self, *args, classes, questions, current=None, **kwargs):
+        """`classes`: [(class, needs action)] on the laboratory's list now. `current`: (class,
+        needs action) a finding holds already, offered in the group of the rule it keeps (as
+        recorded) wherever the list now places that class, or whether it is on it at all. Each
+        value names the group it was chosen from (services.class_choice)."""
         super().__init__(*args, **kwargs)
+        from .services import class_choice
+
+        groups = {True: [], False: []}
+        for name, action in classes:
+            if (name, action) != current:
+                groups[action].append((class_choice(name, action), name))
+        if current is not None:
+            name, action = current
+            label = name if (name, action) in classes else f"{name} (as recorded)"
+            groups[action].insert(0, (class_choice(name, action), label))
         choices = [("", "Choose a class")]
-        needs = [name for name, action in classes if action]
-        others = [name for name, action in classes if not action]
-        if current_class and current_class not in {name for name, _ in classes}:
-            choices.append((current_class, f"{current_class} (no longer on the list)"))
-        if needs:
-            choices.append(("Needs corrective action", [(name, name) for name in needs]))
-        if others:
-            choices.append(("Needs no corrective action", [(name, name) for name in others]))
+        if groups[True]:
+            choices.append(("Needs corrective action", groups[True]))
+        if groups[False]:
+            choices.append(("Needs no corrective action", groups[False]))
         self.fields["finding_class"].choices = choices
         self.fields["question"].choices = [("", "None")] + [
             (question.pk, f"{question.number}. {question.text[:80]}") for question in questions

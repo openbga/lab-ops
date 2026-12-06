@@ -5,13 +5,13 @@ from django.conf import settings
 from django.db import migrations, models
 
 # Internal audits keep their history: the database refuses to delete an audit, an auditor, a
-# question, a finding or a finding's link. An audit's number and who planned it never change; each
+# question, a finding, a finding's link or the laboratory's finding classes. An audit's number and who planned it never change; each
 # step (started, the report's sign-off and summary, the acknowledgement, the closing) is set once
 # and a status never goes back. Once the report is signed, the audit's plan, its auditors and their
-# statements, its checklist and its findings as reported no longer change: only a finding's closing,
-# the records linked to a finding and the manager named before the acknowledgement do. A statement,
-# a removal, a withdrawal and a closing are each set once. reset_demo empties these tables with
-# TRUNCATE, which row triggers do not see.
+# statements, its checklist and its findings as reported no longer change, and none is added: only
+# a finding's closing, the records linked to a finding and the manager named before the
+# acknowledgement do. A statement, a removal, a withdrawal and a closing are each set once.
+# reset_demo empties these tables with TRUNCATE, which row triggers do not see.
 SQL = """
 CREATE FUNCTION internal_audits_reported(audit_id bigint) RETURNS boolean AS $$
   SELECT report_sign_off_id IS NOT NULL FROM internal_audits_audit WHERE id = audit_id;
@@ -139,6 +139,29 @@ $$ LANGUAGE plpgsql;
 CREATE TRIGGER internal_audit_finding_guard BEFORE UPDATE OR DELETE ON internal_audits_finding
 FOR EACH ROW EXECUTE FUNCTION internal_audits_finding_guard();
 
+CREATE FUNCTION internal_audits_insert_guard() RETURNS trigger AS $$
+BEGIN
+  IF internal_audits_reported(NEW.audit_id) THEN
+    RAISE EXCEPTION 'A reported internal audit takes no new auditor, question or finding';
+  END IF;
+  RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+CREATE TRIGGER internal_audit_auditor_insert BEFORE INSERT ON internal_audits_auditauditor
+FOR EACH ROW EXECUTE FUNCTION internal_audits_insert_guard();
+CREATE TRIGGER internal_audit_question_insert BEFORE INSERT ON internal_audits_checklistquestion
+FOR EACH ROW EXECUTE FUNCTION internal_audits_insert_guard();
+CREATE TRIGGER internal_audit_finding_insert BEFORE INSERT ON internal_audits_finding
+FOR EACH ROW EXECUTE FUNCTION internal_audits_insert_guard();
+
+CREATE FUNCTION internal_audits_settings_guard() RETURNS trigger AS $$
+BEGIN
+  RAISE EXCEPTION 'The laboratory''s finding classes cannot be deleted';
+END;
+$$ LANGUAGE plpgsql;
+CREATE TRIGGER internal_audit_settings_guard BEFORE DELETE ON internal_audits_auditsettings
+FOR EACH ROW EXECUTE FUNCTION internal_audits_settings_guard();
+
 CREATE FUNCTION internal_audits_link_guard() RETURNS trigger AS $$
 BEGIN
   IF TG_OP = 'DELETE' THEN
@@ -168,6 +191,12 @@ BEGIN
   END IF;
 END
 $$;
+DROP TRIGGER internal_audit_finding_insert ON internal_audits_finding;
+DROP TRIGGER internal_audit_question_insert ON internal_audits_checklistquestion;
+DROP TRIGGER internal_audit_auditor_insert ON internal_audits_auditauditor;
+DROP FUNCTION internal_audits_insert_guard();
+DROP TRIGGER internal_audit_settings_guard ON internal_audits_auditsettings;
+DROP FUNCTION internal_audits_settings_guard();
 DROP TRIGGER internal_audit_link_guard ON internal_audits_findinglink;
 DROP FUNCTION internal_audits_link_guard();
 DROP TRIGGER internal_audit_finding_guard ON internal_audits_finding;

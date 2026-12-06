@@ -48,7 +48,7 @@
         },
         {
           "label": "Class",
-          "description": "Required: a class from the laboratory's list (Finding classes), grouped as Needs corrective action and Needs no corrective action. The finding keeps the class as chosen, and whether it needed corrective action then, when the list changes later."
+          "description": "Required: a class from the laboratory's list (Finding classes), grouped as Needs corrective action and Needs no corrective action. The finding keeps the class as chosen, and whether it needed corrective action then, when the list changes later. On a finding already recorded, its own class is offered in the group of the rule it keeps, marked as recorded when the list no longer holds it so."
         },
         {
           "label": "Requirement",
@@ -98,6 +98,10 @@
         {
           "label": "Choose a class from the laboratory's list.",
           "description": "The class chosen was taken off the list after the form opened."
+        },
+        {
+          "label": "This class moved to the classes that need corrective action after you opened this form. Choose the class again.",
+          "description": "A supervisor moved the class chosen to the other list after the form opened (or, for the opposite move, the message names the classes that need no corrective action). Your typing stays on the form."
         },
         {
           "label": "Choose a question of this audit's checklist.",

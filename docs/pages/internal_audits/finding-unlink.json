@@ -31,7 +31,7 @@
       "title": "Access",
       "paragraphs": [
         "This page exists only while the optional internal audits module is on. While it is off, this address answers Not found and every audit is kept unchanged until an administrator switches the module on again. Accounts without a staff role and client portal accounts cannot open it.",
-        "Audit staff and the manager named on the audit use this form, from the audit's start until it closes, on a finding neither withdrawn nor closed. It opens from the audit's page as a dialog, or as a full page without script. Anyone else is refused: Audit staff and the manager named on this audit link the records that answer a finding. When the audit's state does not allow this change, the form is not offered: opening it returns to the audit with the reason. Everything is checked again when you save."
+        "Audit staff and the manager named on the audit use this form, from the audit's start until it closes, on a finding that is not closed (a withdrawn finding's records can still be removed), while the nonconformance module is on. It opens from the audit's page as a dialog, or as a full page without script. Anyone else is refused: Audit staff and the manager named on this audit link the records that answer a finding. When the audit's state does not allow this change, the form is not offered: opening it returns to the audit with the reason. Everything is checked again when you save."
       ]
     },
     {
@@ -59,19 +59,19 @@
       "items": [
         {
           "label": "This record is no longer linked to this finding.",
-          "description": "Someone removed the link after the form opened."
-        },
-        {
-          "label": "Records answering a finding are linked once the audit has started.",
-          "description": "The audit is Planned."
+          "description": "Someone removed the link after the form opened. Your reason stays on the form."
         },
         {
           "label": "This finding was withdrawn or closed.",
-          "description": "Records are linked only to an open finding."
+          "description": "The finding is closed: its records no longer change. A withdrawn finding's records can still be removed."
         },
         {
           "label": "This audit is closed.",
           "description": "Nothing about a closed audit changes."
+        },
+        {
+          "label": "The nonconformance module is not in use: an administrator switches it on before a nonconformance or CAPA can answer a finding.",
+          "description": "The optional nonconformance module is off: its records are not removed either, and the audit's page shows their numbers without links or Remove."
         },
         {
           "label": "This audit changed after you opened it. Reload it and review the latest details.",

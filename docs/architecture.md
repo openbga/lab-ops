@@ -989,10 +989,11 @@ corrective action, the response date, withdrawal and closing each with who, when
 `FindingLink` (exactly one nonconformance or CAPA, whether it was opened from the finding, removal
 with a reason); and `AuditSettings` (one row: the two lists of finding classes and their own
 revision). Check constraints keep each status with exactly the steps it has taken and each
-recorded step complete. Triggers from internal_audits migration 0001 refuse deleting any of these
-rows; changing an audit's number or creator, a step once recorded or a status going back; changing
-the plan, the auditors, the questions or the findings as reported once the report is signed, and
-the manager once the report is acknowledged; and changing a statement, a removal, a withdrawal, a
+recorded step complete. Triggers from internal_audits migration 0001 refuse deleting an audit, an
+auditor, a question, a finding, a link or the settings row; changing an
+audit's number or creator, a step once recorded or a status going back; changing the plan, the
+auditors, the questions or the findings as reported once the report is signed, or adding an
+auditor, a question or a finding to it, and the manager once the report is acknowledged; and changing a statement, a removal, a withdrawal, a
 closing or a link once set, a link only being removable once. Reversing the migration is refused
 while an audit exists. accounts migration 0015 adds the capability Can conduct internal audits
 (`accounts.roles.AUDIT_CAPABILITY`), granted to nobody, and nonconformance migration 0011 adds the
