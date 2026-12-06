@@ -53,9 +53,9 @@ def test_layout_preferences_are_read_before_the_summary(
     with connection.execute_wrapper(capture):
         response = getattr(client, method)(URL)
     assert response.status_code == 200
-    # Adapted after round 4: the view's comment now says layout preferences are read as on every
-    # page (core.preferences), not by its reading. A GET reads them before the view; the
-    # preference middleware skips HEAD, whose page reads them while it is drawn.
+    # Adapted after round 4: a GET reads layout preferences before the view (core.preferences);
+    # the preference middleware skips HEAD, whose page reads them while it is drawn. The view's
+    # comment makes no claim about them.
     assert reads == (["before view"] if method == "get" else ["render"])
 
 

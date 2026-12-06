@@ -61,8 +61,7 @@ def summary_page(request):
     # The laboratory's day is read before the records, so the day the page counts is never later
     # than its reading of them. The reader's account (its name and roles, and so the account menu
     # and the sidebar's links) and every table then come from one reading
-    # (core.concurrency.one_reading): the page is rendered inside it. Layout preferences such as
-    # the sidebar's state are read as on every page (core.preferences), not by this reading.
+    # (core.concurrency.one_reading): the page is rendered inside it.
     today = services.laboratory_today()
     with one_reading():
         user = reading_account(request)
