@@ -4,8 +4,8 @@
     "internal_audits:detail"
   ],
   "title": "Internal audit",
-  "purpose": "Read an internal audit and take it through its steps: plan, statements, checklist, findings, the signed report, its acknowledgement and the follow-up of each finding.",
-  "summary": "One internal audit: its plan, auditors, checklist, findings, report and history. The buttons offered depend on your part in the audit and the step it has reached.",
+  "purpose": "Read an internal audit and take it through its steps: plan, statements, checklist, what was examined and its files, findings, the signed report, its acknowledgement and the follow-up of each finding.",
+  "summary": "One internal audit: its plan, auditors, checklist, what was examined, files, findings, report and history. The buttons offered depend on your part in the audit and the step it has reached.",
   "tasks": [
     {
       "title": "Prepare and start the audit",
@@ -19,6 +19,7 @@
       "title": "Record the audit (auditors)",
       "steps": [
         "Select [[Answer]] beside each question.",
+        "List what you examined with [[Add what was examined]] or [[Add a record in another system]], and keep copies with [[Add files]].",
         "Select [[Record finding]] for each finding.",
         "When every question is answered, the lead auditor selects [[Sign report]]."
       ]
@@ -39,10 +40,10 @@
   ],
   "good_to_know": [
     "Every staff role reads every audit. Only the people named on it, and audit staff, act on it.",
-    "Auditors answer questions and record findings only after making their statement.",
-    "After the report is signed, the plan, checklist and findings no longer change; only the follow-up of findings does.",
-    "The audit closes when the report is acknowledged and every finding is closed.",
-    "Nothing is deleted. Removed auditors, questions and links and withdrawn findings stay listed."
+    "Auditors answer questions, list what they examined and record findings only after making their statement.",
+    "After the report is signed, the plan, checklist, what was examined and findings no longer change; findings are followed up, and a supervisor can still withdraw a file.",
+    "A ticket listed as examined shows only to readers who may open it.",
+    "Nothing is deleted. Removed auditors, questions, links and records examined, and withdrawn findings and files, stay listed."
   ],
   "sections": [
     {
@@ -55,7 +56,7 @@
     {
       "title": "Fields and actions",
       "paragraphs": [
-        "The heading shows the number and title, then the status, the team responsible, the planned dates and the lead auditor. The contents list jumps to Details, Auditors, Checklist, Findings, Report and History. The page and every form opened from it are read at one moment, so a form saved after the audit changed is refused with your input kept."
+        "The heading shows the number and title, then the status, the team responsible, the planned dates and the lead auditor. The contents list jumps to Details, Auditors, Checklist, Examined, Files, Findings, Report and History. The page and every form opened from it are read at one moment, so a form saved after the audit changed is refused with your input kept."
       ],
       "items": [
         {
@@ -84,7 +85,7 @@
         },
         {
           "label": "Notices",
-          "description": "Closed: the report is acknowledged and every finding is closed; the audit no longer changes. Reported: the report is signed, who must still acknowledge it, and how many findings are still open. Statement first: shown to an auditor without a statement while the audit is In progress."
+          "description": "Closed: the report is acknowledged and every finding is closed; the audit no longer changes, except that a supervisor can withdraw one of its files. Reported: the report is signed and the audit, its checklist, what was examined and its findings no longer change; who must still acknowledge it, and how many findings are still open. Statement first: shown to an auditor without a statement while the audit is In progress."
         },
         {
           "label": "Details",
@@ -97,6 +98,22 @@
         {
           "label": "Checklist",
           "description": "Each question by No., with its requirement or clause, and its Answer with the note, who answered and when, or Not answered. Add questions, Edit and Remove are for audit staff while a question has no answer and the audit is Planned or In progress. Answer, Change answer and Record finding (beside a question answered Finding or Observation) are for auditors with a statement while the audit is In progress."
+        },
+        {
+          "label": "Examined",
+          "description": "What the auditors examined, oldest first, with the count of those listed now. Record: a ticket by number and subject, a nonconformance or CAPA by number and title, a controlled document by its number and title with Version and its label, in effect when examined, or No version in effect when examined, and a record in another system by its label, its type and system, its scheme when it has one and its identifier. The number or label opens the record's page; a nonconformance or CAPA while the nonconformance module is on, a document while the controlled documents module is on, otherwise shown as plain text. What: the kind. Note: the note, or No note. Added: the date and who. A removed row stays muted, marked Removed with the date, who and the reason. Empty: Nothing listed yet, with what auditors list, or, once reported, Nothing was listed as examined before the report was signed. A ticket shows only to readers who may open it now; to others it is left out, uncounted."
+        },
+        {
+          "label": "Add what was examined, Add a record in another system, Remove",
+          "description": "For auditors named on the audit with a statement, who are audit staff, while it is In progress. Add what was examined lists a ticket, a nonconformance or CAPA, or a controlled document by number; Add a record in another system lists an order, sample, report or other record of the laboratory's systems. Remove, beside a row, removes it with a reason; it is not shown beside a nonconformance or CAPA while the nonconformance module is off, or beside a document while the controlled documents module is off."
+        },
+        {
+          "label": "Files",
+          "description": "Every file of the audit, oldest first, withdrawn ones included, with the count. File: the name (a download link), the size and Not scanned, and Withdrawn once withdrawn. Description, with the date, who and the reason of a withdrawal. Added: the date and who. Every staff role downloads a file, under a name such as AUD-000012-file-7.pdf; a withdrawn file shows without a link except to supervisors. Empty: No files yet."
+        },
+        {
+          "label": "Add files, Withdraw, Who downloaded its files",
+          "description": "Add files: auditors named on the audit with a statement, who are audit staff, while it is In progress. Withdraw, beside a file not withdrawn: supervisors, at any time, even once the audit is closed. Who downloaded its files, below the panel once there is a file: supervisors; each download is recorded."
         },
         {
           "label": "Findings",
@@ -120,7 +137,7 @@
         },
         {
           "label": "History",
-          "description": "Every change, oldest first, with who made it, when, the reason where one was given, and the codes, numbers and people it concerns. It does not repeat the text of the plan, answers or findings."
+          "description": "Every change, oldest first, with who made it, when, the reason where one was given, and the codes, numbers and people it concerns: a record examined by its kind and number (a record in another system by its type only), a file by its name. It does not repeat the text of the plan, answers, notes or findings. A change about a ticket examined is left out for a reader who may not open that ticket."
         }
       ]
     },
@@ -133,19 +150,27 @@
         },
         {
           "label": "In progress",
-          "description": "Auditors with a statement answer questions and record, change or withdraw findings. Audit staff may still change the plan, with a reason, and the questions without an answer. Records can be linked to findings."
+          "description": "Auditors with a statement answer questions, list what they examined, add files and record, change or withdraw findings. Audit staff may still change the plan, with a reason, and the questions without an answer. Records can be linked to findings."
         },
         {
           "label": "Reported",
-          "description": "The lead auditor signed the report (meaning Approved). The plan, auditors, checklist and findings as reported no longer change. Findings are followed up and closed, and the manager named acknowledges the report (meaning Acknowledged)."
+          "description": "The lead auditor signed the report (meaning Approved). The plan, auditors, checklist, what was examined, the files and the findings as reported no longer change, and nothing is added to what was examined or to the files; the database refuses it too. Findings are followed up and closed, a supervisor can withdraw a file, and the manager named acknowledges the report (meaning Acknowledged)."
         },
         {
           "label": "Closed",
-          "description": "The report is acknowledged and every finding not withdrawn is closed. Nothing changes any more."
+          "description": "The report is acknowledged and every finding not withdrawn is closed. Nothing changes any more, except that a supervisor can withdraw a file."
         },
         {
           "label": "Independence",
           "description": "The manager named is never an auditor. Each auditor states that they do not audit their own work; one who belongs to the team responsible gives the reason they audit it all the same."
+        },
+        {
+          "label": "Tickets examined",
+          "description": "A ticket is listed only by an auditor who may open it, and shows in the Examined panel, the history and the report and acknowledgement pages only to readers who may open it now, such as the team of a restricted category and supervisors. Others see no trace of it. Every other kind of record examined shows to every staff role."
+        },
+        {
+          "label": "Records in other systems",
+          "description": "Never a patient, research participant or donor; the database refuses it. The record's own page lists the audits that examined it under Internal audits."
         },
         {
           "label": "Linked records",
@@ -166,6 +191,9 @@
     "internal_audits/migrations/0001_initial.py",
     "nonconformance/views.py",
     "core/signoffs.py",
-    "teams/models.py"
+    "teams/models.py",
+    "internal_audits/templates/internal_audits/includes/examined_record.html",
+    "internal_audits/migrations/0002_examined.py",
+    "desk/selectors.py"
   ]
 }

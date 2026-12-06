@@ -8,7 +8,14 @@ from django.views.decorators.debug import sensitive_variables
 from accounts import confirmation
 from audit_review.review_forms import NO_PASSWORD, signing_refusal
 from core.forms import REASON_HELP, SearchFilter, StaffChoiceField, StyledForm
-from nonconformance.forms import NO_PATIENT_DATA, RevisionForm, TextAreaField
+from nonconformance.forms import (
+    NO_PATIENT_DATA,
+    FilesForm,
+    LinkRecordForm,
+    RevisionForm,
+    TextAreaField,
+    WithdrawFileForm,
+)
 from nonconformance.models import Severity
 from teams.models import Team
 
@@ -461,3 +468,76 @@ class SignForm(RevisionForm):
             return False
         self.checked_hash = getattr(self.request, confirmation.CHECKED, None)
         return True
+
+
+# ------------------------------------------------------------------------------ what was examined
+
+EXAMINED_KINDS = {
+    "ticket": "Ticket",
+    "quality": "Nonconformance or CAPA",
+    "document": "Controlled document",
+}
+EXAMINED_NOTE_HELP = (
+    "Optional: what was looked at, such as The chain of custody and the report date. Do not enter "
+    "patient names or identifiers."
+)
+
+
+def _note():
+    return _text(
+        "Note (optional)", rows=2, required=False, max_length=1000, help_text=EXAMINED_NOTE_HELP
+    )
+
+
+class ExaminedForm(RevisionForm):
+    """List something examined by its number (services.add_examined). `kinds` are the kinds
+    offered: a ticket always, a nonconformance or CAPA and a controlled document while their
+    modules are on."""
+
+    kind = forms.ChoiceField(label="What was examined", widget=forms.RadioSelect)
+    number = forms.CharField(
+        label="Number",
+        max_length=60,
+        help_text="A ticket's number such as REQ-000123, a nonconformance's or CAPA's such as "
+        "NC-000123 or CAPA-000045, or the document's own number such as SOP-CHEM-012.",
+        widget=forms.TextInput(attrs={"autocomplete": "off", "spellcheck": "false"}),
+    )
+    note = _note()
+
+    def __init__(self, *args, kinds=tuple(EXAMINED_KINDS), **kwargs):
+        super().__init__(*args, **kwargs)
+        # Never chosen in advance, even when one kind is offered: a number typed for a kind no
+        # longer offered (a draft given back after its module was switched off) is not saved as
+        # another kind's without the auditor choosing it.
+        self.fields["kind"].choices = [(kind, EXAMINED_KINDS[kind]) for kind in kinds]
+
+
+class ExaminedRecordForm(LinkRecordForm):
+    """List a record in another system as examined (services.link_examined_record): a
+    nonconformance's linked-record form without what the record is to it, with a note."""
+
+    role = None
+    note = _note()
+
+
+class AuditFilesForm(FilesForm):
+    """Add files to what was examined (services.add_files): one description for the files
+    chosen."""
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["files"].help_text = (
+            "Photos, scans, printouts or exports of what was examined, such as a page of a "
+            "logbook or a completed form."
+        )
+        self.fields[
+            "description"
+        ].help_text = "What the files show, such as Balance log for March, pages 4 to 6."
+
+
+class WithdrawAuditFileForm(WithdrawFileForm):
+    # A line break counts once, as on the audit's other text areas.
+    reason = _reason(
+        help_text="Kept with the file, which stays listed as Withdrawn. Only a supervisor can "
+        "still download it."
+    )

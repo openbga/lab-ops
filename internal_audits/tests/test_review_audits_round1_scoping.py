@@ -7,6 +7,7 @@ from django.db import connection
 from django.urls import resolve, reverse
 
 from internal_audits.models import Audit, AuditAuditor, ChecklistQuestion, Finding, FindingLink
+from internal_audits.tests.test_review_audits_round1_access import GET_ONLY
 from internal_audits.tests.test_review_audits_round1_access import addresses as addresses
 
 pytestmark = pytest.mark.django_db
@@ -30,7 +31,8 @@ def test_nested_addresses_require_the_same_audit_and_finding(client, addresses, 
         address = reverse(f"internal_audits:{name}", kwargs=fields)
         for method in ("get", "head", "post"):
             response = getattr(client, method)(address)
-            assert response.status_code == 404, (name, method)
+            expected = 405 if name in GET_ONLY and method != "get" else 404
+            assert response.status_code == expected, (name, method)
             assert "no-store" in response.headers["Cache-Control"]
     assert dict(Audit.objects.values_list("pk", "revision")) == audit_revisions
 

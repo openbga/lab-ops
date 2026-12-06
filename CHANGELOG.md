@@ -108,6 +108,18 @@ Changes to OpenBGA Lab Ops, grouped by month and impact.
 
 ### Medium impact
 
+- **Added:** Record what an internal audit examined, with files (2026-12-06, Internal audits)
+
+  Auditors list the tickets, quality records, documents and records in other systems they examined, and add files; the signed report lists them.
+
+  <details><summary>Technical notes</summary>
+
+  Migration internal_audits `0002_examined` adds the tables for records examined, audit files, their contents and their downloads, with database triggers that refuse deleting a record examined or a file, changing one except to remove a record once or withdraw a file once, adding or removing either once the report is signed, listing a person-level record, changing or deleting a file's contents or a download row, and changing the record type of a link an audit examined. From this migration on, the database also refuses a report or an acknowledgement whose signature leaves out what was examined and the files, so a server of the previous release still running during the upgrade cannot sign one. Reversing `0002_examined` is refused while a record examined or a file exists.
+
+  Files take the same types and size limits as a nonconformance's files. The demonstration seed lists examples of what was examined, with one file, at the next reset.
+
+  </details>
+
 - **Added:** Count CAPAs for management review (2026-12-05, Nonconformances)
 
   The quality summary now counts CAPAs opened and closed, days to close, effectiveness checks, actions due and requests for more time, by month.
@@ -167,6 +179,12 @@ Changes to OpenBGA Lab Ops, grouped by month and impact.
   </details>
 
 ### Low impact
+
+- **Fixed:** A form whose record is no longer there stays on its own page (2026-12-06)
+
+  When a CAPA's or an internal audit's form was saved just as what it concerned left your reach, the
+  form was shown again without the CAPA or audit it belongs to, and Cancel led to a nonconformance's
+  address. It now names its CAPA or audit and Cancel returns there.
 
 - **Added:** Show words in bold in an announcement (2026-12-02, Announcements)
 

@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load ui internal_audits desk nonconformance %}
+{% load attachment_files ui internal_audits desk nonconformance %}
 {% comment %}
 One internal audit (docs/ui-standards.md section 6). Everything here comes from one reading
 (internal_audits.views.audit_detail: the audit, its auditors, checklist, findings with the records
@@ -9,6 +9,9 @@ included, live ones first; live rows carry in_team_now: a member of the team res
 now), live_auditors, lead, my_row (the reader's live auditor row, or None), questions (live, with
 answers), unanswered, findings (all, each with code, live_links and removed_links, overdue,
 follow_up_refusal and close_refusal; each live link with record, is_capa and closed),
+examined (every record examined, removed ones included, with code; a ticket only where the reader
+may open it), live_examined, files (every file, withdrawn ones included), docs_on (the controlled
+documents module is on), examined_empty (the Examined panel's empty text),
 live_findings, open_count, can_conduct (audit staff), is_supervisor, plan_open (the reader may
 change the plan and the questions now), recording (the reader may answer questions and record
 findings now), recording_refusal (why not, for an auditor named on it), can_sign and sign_refusal,
@@ -36,8 +39,8 @@ Controls a reader can never use are not rendered; the server checks every change
 {% endblock %}
 {% block content %}
 {% page_toc items=toc %}
-{% if audit.is_closed %}{% notice tone="neutral" label="Closed" %}This audit is closed: its report is acknowledged and every finding is closed. It no longer changes.{% endnotice %}
-{% elif audit.status == "reported" %}{% notice tone="info" label="Reported" %}The report is signed: the audit, its checklist and its findings no longer change. {% if not audit.acknowledged_at %}It waits for {{ audit.manager|person }} to acknowledge it. {% endif %}{% if open_count %}{{ open_count }} finding{{ open_count|pluralize }} still open: each closes when an auditor named on the audit, or a supervisor who is not its manager, records that the action was carried out and checked.{% endif %}{% endnotice %}
+{% if audit.is_closed %}{% notice tone="neutral" label="Closed" %}This audit is closed: its report is acknowledged and every finding is closed. It no longer changes, except that a supervisor can withdraw one of its files.{% endnotice %}
+{% elif audit.status == "reported" %}{% notice tone="info" label="Reported" %}The report is signed: the audit, its checklist, what was examined and its findings no longer change. {% if not audit.acknowledged_at %}It waits for {{ audit.manager|person }} to acknowledge it. {% endif %}{% if open_count %}{{ open_count }} finding{{ open_count|pluralize }} still open: each closes when an auditor named on the audit, or a supervisor who is not its manager, records that the action was carried out and checked.{% endif %}{% endnotice %}
 {% elif my_row and recording_refusal and audit.status == "in_progress" %}{% notice tone="warning" label="Statement first" %}{{ recording_refusal }}{% endnotice %}
 {% elif not can_conduct and audit.manager_id != user.pk %}{% notice tone="info" label="Read only" %}Supervisors and holders of Can conduct internal audits plan audits; the auditors named on it record it.{% endnotice %}{% endif %}
 {% record_layout %}
@@ -100,6 +103,62 @@ Controls a reader can never use are not rendered; the server checks every change
       </table>
     </div>
     {% endlist_results %}
+  {% endpanel %}
+
+  {% panel title="Examined" heading_id="examined-heading" count=live_examined|length table=True flush=True class="mb-3" %}
+    {% fill actions %}{% if recording %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'internal_audits:examined-add' audit.pk %}">Add what was examined</a><a class="btn btn-sm btn-outline-secondary" href="{% url 'internal_audits:examined-record' audit.pk %}">Add a record in another system</a>{% endif %}{% endfill %}
+    {% list_results items=examined empty_title="Nothing listed yet" empty_body=examined_empty %}
+    <div class="vr-table-wrap">
+      <table class="table vr-table" aria-labelledby="examined-heading">
+        <thead><tr>
+          <th scope="col">Record</th>
+          <th scope="col">What</th>
+          <th scope="col">Note</th>
+          <th scope="col" data-vr-col-priority="low">Added</th>
+          <th scope="col" class="text-end"><span class="visually-hidden">Actions</span></th>
+        </tr></thead>
+        <tbody>
+          {% for row in examined %}
+          <tr{% if row.removed_at %} class="vr-muted"{% endif %}>
+            <th scope="row" class="vr-wrap">{% include "internal_audits/includes/examined_record.html" with row=row linked=True %}</th>
+            <td class="vr-wrap">{{ row.get_kind_display }}{% if row.removed_at %}<br>{% status label="Removed" tone="neutral" plain=True %}{% endif %}</td>
+            <td class="vr-wrap"><div>{% if row.note %}<span class="vr-break-anywhere">{{ row.note|linebreaksbr }}</span>{% else %}<span class="vr-muted">No note</span>{% endif %}{% if row.removed_at %}<br><span class="small">Removed <time datetime="{{ row.removed_at|date:'c' }}">{{ row.removed_at|date:"Y-m-d" }}</time> by {{ row.removed_by|person }}: <span class="vr-break-anywhere">{{ row.removal_reason }}</span></span>{% endif %}</div></td>
+            <td class="vr-nowrap"><time datetime="{{ row.added_at|date:'c' }}">{{ row.added_at|date:"Y-m-d" }}</time> by {{ row.added_by|person }}</td>
+            <td class="text-end vr-nowrap">{% if recording and not row.removed_at %}{% if row.kind == "nonconformance" or row.kind == "capa" %}{% if nc_on %}<a class="btn btn-sm btn-outline-danger" href="{% url 'internal_audits:examined-remove' audit.pk row.pk %}">Remove<span class="visually-hidden"> {{ row.code }}</span></a>{% endif %}{% elif row.kind == "document" %}{% if docs_on %}<a class="btn btn-sm btn-outline-danger" href="{% url 'internal_audits:examined-remove' audit.pk row.pk %}">Remove<span class="visually-hidden"> {{ row.code }}</span></a>{% endif %}{% else %}<a class="btn btn-sm btn-outline-danger" href="{% url 'internal_audits:examined-remove' audit.pk row.pk %}">Remove<span class="visually-hidden"> {% if row.kind == "record" %}{{ row.link.display_label }}{% else %}{{ row.code }}{% endif %}</span></a>{% endif %}{% endif %}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% endlist_results %}
+    {% fill footer %}<p class="vr-muted small mb-0">What the auditors examined, listed while the audit is in progress; the report signs what is listed then. Each reader sees the tickets they can open.</p>{% endfill %}
+  {% endpanel %}
+
+  {% panel title="Files" heading_id="files-heading" count=files|length table=True flush=True class="mb-3" %}
+    {% fill actions %}{% if recording %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'internal_audits:files-add' audit.pk %}">Add files</a>{% endif %}{% endfill %}
+    {% list_results items=files empty_title="No files yet" empty_body="The auditors add photos, scans or printouts of what they examined while the audit is in progress." %}
+    <div class="vr-table-wrap">
+      <table class="table vr-table" aria-labelledby="files-heading">
+        <thead><tr>
+          <th scope="col">File</th>
+          <th scope="col">Description</th>
+          <th scope="col" data-vr-col-priority="low">Added</th>
+          <th scope="col" class="text-end"><span class="visually-hidden">Actions</span></th>
+        </tr></thead>
+        <tbody>
+          {% for file in files %}
+          <tr>
+            <th scope="row" class="vr-wrap">{% if file.withdrawn_at and not is_supervisor %}<span class="vr-break-anywhere">{{ file.original_name }}</span>{% else %}<a class="vr-break-anywhere" href="{% url 'internal_audits:file-download' audit.pk file.pk %}" download>{{ file.original_name }}<span class="visually-hidden"> (download)</span></a>{% endif %}<br><span class="vr-muted small">{{ file.size|file_size }} · {{ file.get_scan_status_display }}</span>{% if file.withdrawn_at %}<br>{% status label="Withdrawn" tone="neutral" plain=True %}{% endif %}</th>
+            <td class="vr-wrap"><span class="vr-break-anywhere">{{ file.description }}{% if file.withdrawn_at %}<br><span class="vr-muted small">Withdrawn <time datetime="{{ file.withdrawn_at|date:'c' }}">{{ file.withdrawn_at|date:"Y-m-d" }}</time> by {{ file.withdrawn_by|person }}: {{ file.withdrawal_reason }}</span>{% endif %}</span></td>
+            <td class="vr-nowrap"><time datetime="{{ file.added_at|date:'c' }}">{{ file.added_at|date:"Y-m-d" }}</time> by {{ file.added_by|person }}</td>
+            <td class="text-end vr-nowrap">{% if is_supervisor and not file.withdrawn_at %}<a class="btn btn-sm btn-outline-danger" href="{% url 'internal_audits:file-withdraw' audit.pk file.pk %}">Withdraw<span class="visually-hidden"> {{ file.original_name }}</span></a>{% endif %}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% endlist_results %}
+    {% fill footer %}{% if is_supervisor and files %}<p class="vr-muted small mb-0">Each download is recorded: <a href="{% url 'internal_audits:file-downloads' audit.pk %}">Who downloaded its files</a>.</p>{% endif %}{% endfill %}
   {% endpanel %}
 
   {% panel title="Findings" heading_id="findings-heading" count=live_findings|length class="mb-3" %}

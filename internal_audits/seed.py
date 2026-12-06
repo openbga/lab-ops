@@ -3,7 +3,8 @@ laboratory's finding classes, and four audits in different states, worked throug
 services at moments in the past (nonconformance.seed.happened_at). The supervisor is the lead
 auditor of each, as supervisors may be; no account is given Can conduct internal audits.
 
-- Closed, about four months ago: specimen reception, with a checklist, a minor nonconformity
+- Closed, about four months ago: specimen reception, with a checklist, an accession in the
+  example LIS and the specimen rejection log listed as examined, a minor nonconformity
   answered by the seeded labelling nonconformance (linked, not opened, so the quality records
   keep the counts nonconformance.seed describes) and an observation, the report signed and
   acknowledged by the client services member who manages the area, and both findings closed.
@@ -11,21 +12,27 @@ auditor of each, as supervisors may be; no account is given Can conduct internal
   client services team (their statement says why), with a minor nonconformity answered by the
   seeded courier CAPA, its response due in the future, and an opportunity for improvement; the
   report waits for the account manager to acknowledge it.
-- In progress since two days ago: equipment records in the technical area, the checklist half
-  answered and one finding recorded.
+- In progress since two days ago: equipment records in the technical area, the glucose procedure
+  and, last, the story's recollection ticket listed as examined with a refrigerator's temperature
+  record as a file, the checklist half answered and one finding recorded.
 - Planned for next month: document control, with its checklist written.
 
 Runs after the nonconformance seed, whose records two findings link. Synthetic data only."""
 
 from datetime import timedelta
 
+from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.utils import timezone
 
 from accounts.models import User
+from attachments.inspection import inspect_bytes
 from core import modules
 from core.models import LabModule
+from desk.models import ServiceRequest
 from desk.story import AGENT, LEAD, MANAGER, TECH
+from documents.sample import text_pdf
+from links.models import ExternalSystem
 from nonconformance.models import Capa, CapaStatus, Nonconformance
 from nonconformance.seed import happened_at
 from teams.models import Team
@@ -200,17 +207,21 @@ def seed_records(ctx):
                 action_classes=ACTION_CLASSES,
                 other_classes=OTHER_CLASSES,
             )
+    # The story's tickets and the documents seeded in this run, by identity: never a record a
+    # laboratory entered under the same number before the audits were seeded.
+    documents = ctx.created.get("documents", {})
+    tickets = ctx.created.get("requests", {})
     if (team := _team("accessioning")) and (manager := users.get(AGENT)):
-        _closed_audit(users, now, team, manager)
+        _closed_audit(users, now, team, manager, documents)
     if (team := _team("client-services")) and (manager := users.get(MANAGER)):
         _reported_audit(users, now, team, manager)
     if (team := _team("technical")) and (manager := users.get(TECH)):
-        _audit_in_progress(users, now, team, manager)
+        _audit_in_progress(users, now, team, manager, documents, tickets)
     if (team := _team("quality")) and (manager := users.get("demo_admin")):
         _planned_audit(users, now, team, manager)
 
 
-def _closed_audit(users, now, team, manager):
+def _closed_audit(users, now, team, manager, documents):
     lead = users[LEAD]
     clock = _Clock(now - timedelta(days=125), now)
     audit = _plan(
@@ -241,6 +252,23 @@ def _closed_audit(users, now, team, manager):
     )
     _step(clock, services.state_independence, days=3, actor=lead, audit=audit)
     _step(clock, services.start, minutes=5, actor=lead, audit=audit)
+    accession = _examine_record(
+        clock,
+        lead,
+        audit,
+        "accession",
+        "ACC-TEST-000307",
+        "Sampled accession, label checked",
+        "Label compared with the requisition's collection time.",
+    )
+    _examine(
+        clock,
+        lead,
+        audit,
+        "document",
+        _document_number(documents, "FRM-SR-004"),
+        "The rejections of the sampled day, compared with the tickets that told the clients.",
+    )
     _answer(clock, lead, audit, questions[0], Answer.CONFORMING, "Ten requisitions checked.")
     _answer(
         clock,
@@ -267,7 +295,11 @@ def _closed_audit(users, now, team, manager):
         finding_class="Minor nonconformity",
         requirement="SOP-REC-004 section 5: the label carries the collection time from the "
         "requisition.",
-        evidence="Accessions ACC-TEST-000301 and ACC-TEST-000307 of the ten sampled.",
+        # An accession by its number only where this seed listed it as examined, never one it did
+        # not create.
+        evidence="Two of the ten accessions sampled, ACC-TEST-000307 among them."
+        if accession is not None
+        else "Two of the ten accessions sampled.",
         respond_by=_day(clock.moment) + timedelta(days=30),
         question=questions[1],
     )
@@ -316,6 +348,85 @@ def _closed_audit(users, now, team, manager):
         audit=audit,
         finding=log,
         note="Raised at the team meeting; the next month's log checked: entries made at receipt.",
+    )
+
+
+def _examine(clock, lead, audit, kind, number, note, days=0):
+    """List a seeded record as examined by its number, when it is there and its module is on (a
+    laboratory that switched one off keeps its choice)."""
+    module = {"quality": "nonconformance", "document": "documents"}.get(kind)
+    if not number or (module and not modules.is_enabled(module)):
+        return None
+    return _step(
+        clock,
+        services.add_examined,
+        minutes=0 if days else 10,
+        days=days,
+        actor=lead,
+        audit=audit,
+        kind=kind,
+        number=number,
+        note=note,
+    )
+
+
+def _examine_record(clock, lead, audit, record_type, identifier, label, note):
+    """List a record of the example LIS as examined, when the seed's systems are there and the
+    seed creates its link: never one a laboratory entered (a link is found by its system, type,
+    scheme and identifier and kept as it is), decided under the system's lock (only_new). An
+    example the service refuses, such as one whose system was retired meanwhile, is left out and
+    the seed goes on (None)."""
+    system = ExternalSystem.objects.filter(key="lis", is_active=True).first()
+    if system is None:
+        return None
+    try:
+        return _step(
+            clock,
+            services.link_examined_record,
+            minutes=10,
+            actor=lead,
+            audit=audit,
+            system=system,
+            record_type=record_type,
+            identifier=identifier,
+            display_label=label,
+            note=note,
+            only_new=True,
+        )
+    except ValidationError:
+        return None
+
+
+def _document_number(documents, number):
+    """The number of the document this run seeded under `number`, or None."""
+    document = documents.get(number)
+    return document.number if document is not None else None
+
+
+def _story_ticket(tickets, key, moment):
+    """The number of the story's ticket `key`, when it is in an ordinary category (every staff
+    role can open it) and was raised by `moment`; None otherwise."""
+    ticket = tickets.get(key)
+    if ticket is None:
+        return None
+    ticket = ServiceRequest.objects.select_related("category").filter(pk=ticket.pk).first()
+    if ticket is None or ticket.category.is_restricted or ticket.created_at > moment:
+        return None
+    return ticket.number
+
+
+def _equipment_log():
+    """A one-page synthetic temperature log of one refrigerator for a sampled month."""
+    return text_pdf(
+        [
+            "Refrigerator R2 - daily temperature record (synthetic example)",
+            "Acceptable range: 2.0 to 8.0 C. One reading each working day.",
+            "",
+            "Day 1   4.2 C   Day 2   4.5 C   Day 3   4.1 C",
+            "Day 6   4.4 C   Day 7   (no entry)   Day 8   4.3 C",
+            "Day 9   4.6 C   Day 10  4.2 C   Day 13  (no entry)",
+            "Day 14  4.0 C   Day 15  4.4 C   Day 16  4.5 C",
+        ]
     )
 
 
@@ -416,7 +527,7 @@ def _reported_audit(users, now, team, manager):
     _link(clock, lead, audit, late, courier.number if courier else "")
 
 
-def _audit_in_progress(users, now, team, manager):
+def _audit_in_progress(users, now, team, manager, documents, tickets):
     lead = users[LEAD]
     clock = _Clock(now - timedelta(days=9), now)
     audit = _plan(
@@ -446,6 +557,23 @@ def _audit_in_progress(users, now, team, manager):
     )
     _step(clock, services.state_independence, days=6, actor=lead, audit=audit)
     _step(clock, services.start, minutes=5, actor=lead, audit=audit)
+    _examine(
+        clock,
+        lead,
+        audit,
+        "document",
+        _document_number(documents, "SOP-CHEM-012"),
+        "The calibration checks the procedure asks for, compared with the analyser's record.",
+    )
+    _step(
+        clock,
+        services.add_files,
+        minutes=15,
+        actor=lead,
+        audit=audit,
+        description="Temperature record of refrigerator R2 for the sampled month",
+        files=[inspect_bytes("refrigerator-r2-temperature-record.pdf", _equipment_log())],
+    )
     _answer(clock, lead, audit, questions[0], Answer.CONFORMING, "Records for all four analysers.")
     _answer(
         clock,
@@ -465,6 +593,17 @@ def _audit_in_progress(users, now, team, manager):
         evidence="Temperature log of refrigerator R2 for the sampled month.",
         respond_by=_day(now) + timedelta(days=30),
         question=questions[1],
+    )
+    # Listed last, by now: the story's recollection ticket was raised during the audit.
+    _examine(
+        clock,
+        lead,
+        audit,
+        "ticket",
+        _story_ticket(tickets, "recollection", now - timedelta(minutes=1)),
+        "A specimen of the sampled month that needed recollection: its storage was checked "
+        "against the refrigerator's record of that day.",
+        days=30,
     )
 
 

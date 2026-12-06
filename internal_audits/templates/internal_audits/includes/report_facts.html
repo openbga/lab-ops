@@ -2,7 +2,8 @@
 {% comment %}
 What a report signs or an acknowledgement acknowledges (internal_audits.services.report_facts,
 acknowledgement_facts), drawn from the facts themselves: the plan, the auditors and their
-statements, the checklist with its answers, the findings, and those withdrawn. Context: facts.
+statements, the checklist with its answers, what was examined (a ticket only where the reader
+may open it) and the audit's files, the findings, and those withdrawn. Context: facts.
 {% endcomment %}
 <dl class="vr-facts">
   {% fact label="Audit" %}<span class="vr-id">{{ facts.audit.number }}</span> <span class="vr-break-anywhere">{{ facts.audit.title }}</span>{% endfact %}
@@ -18,6 +19,10 @@ statements, the checklist with its answers, the findings, and those withdrawn. C
 </dl>
 <h3 class="h6 mt-3">Checklist</h3>
 {% if facts.questions %}<ol class="vr-report-list">{% for question in facts.questions %}<li value="{{ question.number }}"><span class="vr-break-anywhere">{{ question.text }}</span>{% if question.reference %} <span class="vr-muted small">({{ question.reference }})</span>{% endif %}<br><strong>{{ question.answer }}</strong>{% if question.note %}: <span class="vr-break-anywhere">{{ question.note|linebreaksbr }}</span>{% endif %}{% if question.by %}<br><span class="vr-muted small">Answered by <span class="vr-break-anywhere">{{ question.by.name }}</span>, {{ question.at }}</span>{% endif %}</li>{% endfor %}</ol>{% else %}<p class="vr-form-note">No questions.</p>{% endif %}
+<h3 class="h6 mt-3">What was examined</h3>
+{% if facts.examined %}<ul class="vr-report-list">{% for item in facts.examined %}<li>{{ item.kind }}{% if item.number %} <span class="vr-id vr-id-wrap">{{ item.number }}</span>{% endif %}{% if item.version %}, version <span class="vr-break-anywhere">{{ item.version }}</span>{% endif %}{% if item.record %}: <span class="vr-break-anywhere">{{ item.record.label }}</span><br><span class="vr-muted small vr-break-anywhere">{{ item.record.record_type }} in {{ item.record.system }}</span>{% if item.record.scheme %}<br><span class="vr-muted small vr-break-anywhere">Scheme: {{ item.record.scheme }}</span>{% endif %}<br><span class="vr-muted small">Identifier: <span class="vr-verbatim vr-break-anywhere">{{ item.record.identifier }}</span></span>{% endif %}{% if item.note %}<br><span class="vr-break-anywhere">{{ item.note|linebreaksbr }}</span>{% endif %}<br><span class="vr-muted small">Added by <span class="vr-break-anywhere">{{ item.by.name }}</span>, {{ item.at }}</span></li>{% endfor %}</ul>{% else %}<p class="vr-form-note">Nothing listed.</p>{% endif %}
+{% if facts.files %}<h3 class="h6 mt-3">Files</h3>
+<ul class="vr-report-list">{% for file in facts.files %}<li><span class="vr-break-anywhere">{{ file.name }}</span>{% if file.withdrawn %} (withdrawn){% endif %}: <span class="vr-break-anywhere">{{ file.description }}</span><br><span class="vr-muted small">{{ file.size }} bytes, SHA-256 <span class="vr-break-anywhere">{{ file.sha256 }}</span></span></li>{% endfor %}</ul>{% endif %}
 <h3 class="h6 mt-3">Findings</h3>
 {% for finding in facts.findings %}
 <dl class="vr-facts">

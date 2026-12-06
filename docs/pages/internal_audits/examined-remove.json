@@ -1,0 +1,112 @@
+{
+  "id": "internal-audits-examined-remove",
+  "routes": [
+    "internal_audits:examined-remove"
+  ],
+  "title": "Remove from what was examined",
+  "purpose": "As an auditor, remove a record listed as examined in an audit in progress, with a reason; it stays listed as removed.",
+  "summary": "Remove a record listed under Examined by mistake, with a reason, while the audit is in progress. It stays listed as Removed and leaves the report.",
+  "tasks": [
+    {
+      "title": "Remove a record listed by mistake",
+      "steps": [
+        "In the Examined panel select [[Remove]] beside the record.",
+        "Check the record shown, explain in [[Reason]] and select [[Remove]]."
+      ]
+    },
+    {
+      "title": "Change the note of a record listed",
+      "steps": [
+        "Remove the record with a reason, as above.",
+        "List it again with [[Add what was examined]] or [[Add a record in another system]] and the right note."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Nothing is deleted: the row stays muted under Examined with who removed it, when and why.",
+    "A removed record is not part of the signed report. It can be listed again.",
+    "A nonconformance, CAPA or document is removed only while its module is on."
+  ],
+  "sections": [
+    {
+      "title": "Access",
+      "paragraphs": [
+        "This page exists only while the optional internal audits module is on. While it is off, this address answers Not found and every audit is kept unchanged until an administrator switches the module on again. Accounts without a staff role and client portal accounts cannot open it.",
+        "Only an auditor named on the audit now, who is a supervisor or holds Can conduct internal audits and has made their statement, uses this form, while the audit is In progress. It opens from the audit's page as a dialog, or as a full page without script. Anyone else is refused: An auditor named on this audit records it. When the audit's state does not allow this change, the form is not offered: opening it returns to the audit with the reason. Everything is checked again when you save."
+      ]
+    },
+    {
+      "title": "Fields and actions",
+      "paragraphs": [
+        "The form shows the record with its note and when and by whom it was added, and says It stays in the audit's history, with your reason. Its title names no record: a form whose record you can no longer open is shown again without it."
+      ],
+      "items": [
+        {
+          "label": "Reason",
+          "description": "Required, up to 4,000 characters. Shown beside the removed row and kept in the audit's history."
+        },
+        {
+          "label": "Remove",
+          "description": "Removes the record from what was examined, keeping the row with your name, the time and the reason, confirms Removed from what was examined. and returns to the audit. The history records Removed from what was examined."
+        },
+        {
+          "label": "Cancel",
+          "description": "Returns to the audit without saving anything."
+        }
+      ]
+    },
+    {
+      "title": "Rules",
+      "items": [
+        {
+          "label": "What was examined is recorded once the audit has started.",
+          "description": "The audit is Planned: the lead auditor starts it first. Saving a form kept from before says the same."
+        },
+        {
+          "label": "The report is signed: the audit, its auditors and its checklist no longer change.",
+          "description": "The audit is Reported: what was examined and the files as reported no longer change. This audit is closed. is shown for a closed audit. The database refuses these changes too."
+        },
+        {
+          "label": "Make your statement that you do not audit your own work in this audit before you record it.",
+          "description": "You are named as an auditor but have not made your statement yet. Make statement is on the audit's page under Auditors."
+        },
+        {
+          "label": "This record is no longer listed as examined.",
+          "description": "Someone removed it already, before or after the form opened."
+        },
+        {
+          "label": "Module off",
+          "description": "While the nonconformance module is off, a nonconformance or CAPA listed shows without a link and without Remove, and opening this form returns to the audit saying the module is not in use. The same holds for a controlled document while the controlled documents module is off."
+        },
+        {
+          "label": "A ticket you cannot open",
+          "description": "A ticket listed by someone else that you may not open is not shown to you, and its Remove form answers Not found."
+        },
+        {
+          "label": "This audit changed after you opened it. Reload it and review the latest details.",
+          "description": "Shown on the form, with your input kept, when the audit changed after the form opened (an auditor, a question, a finding, a record examined, a file). Nothing is saved. Reload the audit, check what changed and try again. A ticket's subject, a quality record's or document's title, or a record's label or system name changed elsewhere does not change the audit: the record removed is the one listed, as its number or identifier names it."
+        },
+        {
+          "label": "Signed out by a time limit",
+          "description": "When a time limit signs you out, what you typed here is kept for 24 hours, for you in that browser only, and comes back on this page when you sign in again there (a form open in a dialog opens again on its own page). It keeps the version of the audit you typed against: if the audit changed since, saving is refused with your typing on the form."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "internal_audits/urls.py",
+    "internal_audits/views.py",
+    "internal_audits/forms.py",
+    "internal_audits/services.py",
+    "internal_audits/models.py",
+    "internal_audits/selectors.py",
+    "internal_audits/templates/internal_audits/action_form.html",
+    "internal_audits/templates/internal_audits/audit_detail.html",
+    "internal_audits/templates/internal_audits/includes/examined_record.html",
+    "internal_audits/migrations/0002_examined.py",
+    "nonconformance/forms.py",
+    "nonconformance/views.py",
+    "accounts/kept.py",
+    "core/form_surfaces.py"
+  ]
+}

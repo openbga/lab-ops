@@ -53,6 +53,11 @@ FORM_SURFACES = {
     "internal_audits:finding-nc": "lg",
     "internal_audits:finding-capa": "lg",
     "internal_audits:finding-close": "lg",
+    "internal_audits:examined-add": "lg",
+    "internal_audits:examined-record": "lg",
+    "internal_audits:examined-remove": "lg",
+    "internal_audits:files-add": "lg",
+    "internal_audits:file-withdraw": "lg",
     "internal_audits:report": "lg",
     "internal_audits:acknowledge": "lg",
     # Request desk

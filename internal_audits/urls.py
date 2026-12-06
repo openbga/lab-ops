@@ -13,6 +13,7 @@ app_name = "internal_audits"
 AUDIT = "<int:pk>/"
 QUESTION = AUDIT + "questions/<int:question_pk>/"
 FINDING = AUDIT + "findings/<int:finding_pk>/"
+FILE = AUDIT + "files/<int:file_pk>/"
 
 
 def path(route, view, name):
@@ -44,6 +45,13 @@ urlpatterns = [
     path(FINDING + "nonconformance/", views.finding_nonconformance, name="finding-nc"),
     path(FINDING + "capa/", views.finding_capa, name="finding-capa"),
     path(FINDING + "close/", views.finding_close, name="finding-close"),
+    path(AUDIT + "examined/new/", views.examined_add, name="examined-add"),
+    path(AUDIT + "examined/record/", views.examined_record, name="examined-record"),
+    path(AUDIT + "examined/<int:item_pk>/remove/", views.examined_remove, name="examined-remove"),
+    path(AUDIT + "files/new/", views.files_add, name="files-add"),
+    path(AUDIT + "files/downloads/", views.file_downloads, name="file-downloads"),
+    path(FILE, views.file_download, name="file-download"),
+    path(FILE + "withdraw/", views.file_withdraw, name="file-withdraw"),
     path(AUDIT + "report/", views.audit_report, name="report"),
     path(AUDIT + "acknowledge/", views.audit_acknowledge, name="acknowledge"),
 ]

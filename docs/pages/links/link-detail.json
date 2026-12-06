@@ -4,8 +4,8 @@
     "link_records:link-detail"
   ],
   "title": "External record link",
-  "purpose": "See what one link points to, every ticket, organization, nonconformance and CAPA action that carries it, and its history, and reach the form to correct its label or address.",
-  "summary": "One link to a record in another system, the tickets, organizations, nonconformances and CAPA actions that carry it, and its history. A person-level link opens only for staff with the Can view patient information permission.",
+  "purpose": "See what one link points to, every ticket, organization, nonconformance, CAPA action and internal audit that carries or examined it, and its history, and reach the form to correct its label or address.",
+  "summary": "One link to a record in another system, the tickets, organizations, nonconformances, CAPA actions and internal audits that carry it, and its history. A person-level link opens only for staff with the Can view patient information permission.",
   "tasks": [
     {
       "title": "Find every ticket that carries a record",
@@ -20,9 +20,10 @@
       ]
     },
     {
-      "title": "Find the CAPA actions it is evidence for",
+      "title": "Find the CAPA actions and audits that used it",
       "steps": [
-        "Read the [[CAPA evidence]] panel, shown when a CAPA action carries or carried the link. Select a CAPA number to open the CAPA."
+        "Read the [[CAPA evidence]] panel, shown when a CAPA action carries or carried the link. Select a CAPA number to open the CAPA.",
+        "Read the [[Internal audits]] panel, shown when an internal audit lists or listed the record as examined. Select an audit number to open the audit."
       ]
     },
     {
@@ -119,9 +120,15 @@
       ]
     },
     {
+      "title": "Internal audits",
+      "paragraphs": [
+        "Shown while the optional internal audits module is on, when at least one internal audit lists or listed the link as examined; never for a person-level link, which an audit cannot examine. Every staff role sees it. One row each time an auditor listed the record, oldest first: the Audit (its number, which opens it, and its title), the auditor's Note (or No note), when it was Added, and its Status: Examined, or Removed with the reason. Removed rows stay. Records are listed as examined, and removed, in the Examined panel of the audit's page, while the audit is in progress. A link an audit examined keeps its record type: the database refuses to change it."
+      ]
+    },
+    {
       "title": "History",
       "paragraphs": [
-        "Audited events for the link and its attachments: created, attached, detached, shown or hidden for the client, corrected and, for person-level links, revealed. Earlier events are never changed. Events never contain a person-level label or key. Adding the link to a nonconformance or a CAPA action, or removing it, is recorded in that nonconformance's or CAPA's history, not here."
+        "Audited events for the link and its attachments: created, attached, detached, shown or hidden for the client, corrected and, for person-level links, revealed. Earlier events are never changed. Events never contain a person-level label or key. Adding the link to a nonconformance, a CAPA action or an internal audit's records examined, or removing it, is recorded in that nonconformance's, CAPA's or audit's history, not here."
       ]
     },
     {
@@ -142,6 +149,9 @@
     "links/tests/test_person_links.py",
     "nonconformance/selectors.py",
     "nonconformance/models.py",
-    "nonconformance/capa_selectors.py"
+    "nonconformance/capa_selectors.py",
+    "internal_audits/selectors.py",
+    "internal_audits/models.py",
+    "internal_audits/migrations/0002_examined.py"
   ]
 }

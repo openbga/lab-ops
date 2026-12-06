@@ -10,21 +10,29 @@ answered as conforming, a finding, an observation or not examined, with a note. 
 (`AUD-000123-F2`) carry a class from the laboratory's list (AuditSettings), the requirement, the
 evidence and a date for the response.
 
+While the audit is in progress the auditors also list what they examined (ExaminedRecord: a
+ticket, a nonconformance, a CAPA, a controlled document or a record in another system, each with a
+note) and keep files of it (AuditFile).
+
 Planned, In progress, Reported and Closed: the lead auditor starts the audit, records it with the
-other auditors, and signs the report (core.signoffs, meaning Approved), which fixes the audit,
-its checklist and its findings; the manager named on the audit acknowledges it (meaning
-Acknowledged). A finding whose class needs corrective action is answered by a nonconformance or a
-CAPA (FindingLink), and every finding is closed by an auditor named on the audit, or a supervisor,
-who is not its manager and records that the action was carried out and checked. The audit
-closes once its report is acknowledged and every finding is closed or was withdrawn before the
-report. Changes go through internal_audits.services, each audited; reads through
-internal_audits.selectors. docs/product.md "Internal audits".
+other auditors, and signs the report (core.signoffs, meaning Approved), which fixes the audit, its
+checklist, what was examined and its findings; the manager named on the audit acknowledges it
+(meaning Acknowledged). A finding whose class needs corrective action is answered by a
+nonconformance or a CAPA (FindingLink), and every finding is closed by an auditor named on the
+audit, or a supervisor, who is not its manager and records that the action was carried out and
+checked. The audit closes once its report is acknowledged and every finding is closed or was
+withdrawn before the report. Changes go through internal_audits.services, each audited; reads
+through internal_audits.selectors. docs/product.md "Internal audits".
 """
 
 from django.conf import settings
 from django.db import models
 from django.db.models import F, Q
+from django.db.models.functions import Now
+from django.utils import timezone
 
+from attachments.limits import CEILING_BYTES
+from attachments.models import ScanStatus
 from nonconformance.models import NOT_BLANK
 
 NUMBER_PREFIX = "AUD-"
@@ -459,3 +467,233 @@ class AuditSettings(models.Model):
 
     def __str__(self):
         return "Internal audit settings"
+
+
+# ------------------------------------------------------------------------------ what was examined
+
+
+class ExaminedKind(models.TextChoices):
+    TICKET = "ticket", "Ticket"
+    NONCONFORMANCE = "nonconformance", "Nonconformance"
+    CAPA = "capa", "CAPA"
+    DOCUMENT = "document", "Controlled document"
+    RECORD = "record", "Record in another system"
+
+
+# The one column each kind names; every other target column is empty (the version goes with a
+# document only, and may be empty: a document with no version in effect when it was examined).
+EXAMINED_TARGETS = {
+    ExaminedKind.TICKET: "request",
+    ExaminedKind.NONCONFORMANCE: "nonconformance",
+    ExaminedKind.CAPA: "capa",
+    ExaminedKind.DOCUMENT: "document",
+    ExaminedKind.RECORD: "link",
+}
+
+
+def _only(kind):
+    """The condition that a row of `kind` names its own target and no other."""
+    named = EXAMINED_TARGETS[kind]
+    condition = Q(kind=kind, **{f"{named}__isnull": False})
+    for column in EXAMINED_TARGETS.values():
+        if column != named:
+            condition &= Q(**{f"{column}__isnull": True})
+    if kind != ExaminedKind.DOCUMENT:
+        condition &= Q(version__isnull=True)
+    return condition
+
+
+def examined_now():
+    """When a record examined is added, read when called (the clock a seed sets included): the
+    service reads it once and gives the row the moment it chose the document's version from."""
+    return timezone.now()
+
+
+class ExaminedRecord(models.Model):
+    """Something an auditor examined in the audit: a ticket, a nonconformance, a CAPA, a controlled
+    document (with the version in effect that day, when there was one) or a record in one of the
+    laboratory's other systems (links.ExternalRecordLink, never person-level), with a note on what
+    was looked at. Added and removed (with a reason, the row kept) by the auditors while the audit
+    is in progress; the report signs those listed then. A ticket shows only to a reader who may
+    open it."""
+
+    audit = models.ForeignKey(Audit, on_delete=models.PROTECT, related_name="examined")
+    kind = models.CharField(max_length=20, choices=ExaminedKind.choices)
+    request = models.ForeignKey(
+        "desk.ServiceRequest",
+        null=True,
+        blank=True,
+        on_delete=models.PROTECT,
+        related_name="+",
+    )
+    nonconformance = models.ForeignKey(
+        "nonconformance.Nonconformance",
+        null=True,
+        blank=True,
+        on_delete=models.PROTECT,
+        related_name="+",
+    )
+    capa = models.ForeignKey(
+        "nonconformance.Capa", null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )
+    document = models.ForeignKey(
+        "documents.Document", null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )
+    version = models.ForeignKey(
+        "documents.Version",
+        null=True,
+        blank=True,
+        on_delete=models.PROTECT,
+        related_name="+",
+        help_text="The document's version in effect on the day it was examined.",
+    )
+    link = models.ForeignKey(
+        "links.ExternalRecordLink",
+        null=True,
+        blank=True,
+        on_delete=models.PROTECT,
+        related_name="audit_examined",
+    )
+    note = models.TextField("what was looked at", blank=True, max_length=1000)
+    added_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+"
+    )
+    added_at = models.DateTimeField(default=examined_now, editable=False)
+    removed_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )
+    removed_at = models.DateTimeField(null=True, blank=True)
+    removal_reason = models.TextField(blank=True, max_length=2000)
+
+    class Meta:
+        ordering = ["added_at", "pk"]
+        verbose_name = "record examined in an audit"
+        constraints = [
+            models.CheckConstraint(
+                condition=_only(ExaminedKind.TICKET)
+                | _only(ExaminedKind.NONCONFORMANCE)
+                | _only(ExaminedKind.CAPA)
+                | _only(ExaminedKind.DOCUMENT)
+                | _only(ExaminedKind.RECORD),
+                name="internal_audit_examined_one_target",
+            ),
+            *(
+                models.UniqueConstraint(
+                    fields=["audit", column],
+                    condition=Q(removed_at__isnull=True, **{f"{column}__isnull": False}),
+                    name=f"internal_audit_examined_{column}_once",
+                    violation_error_message="This is listed as examined already.",
+                )
+                for column in EXAMINED_TARGETS.values()
+            ),
+            models.CheckConstraint(
+                condition=Q(removed_at__isnull=True, removed_by__isnull=True, removal_reason="")
+                | Q(removed_at__isnull=False, removed_by__isnull=False)
+                & Q(removal_reason__regex=NOT_BLANK),
+                name="internal_audit_examined_removal_complete",
+            ),
+        ]
+        indexes = [models.Index(fields=["link", "added_at"], name="internal_audit_examined_link")]
+
+    def __str__(self):
+        # Never the record's number, identifier or the note: they reach admin titles and logs.
+        return f"Examined record {self.pk}"
+
+
+class AuditFile(models.Model):
+    """A file kept on an audit as part of what was examined: a photo of a logbook page, a printout,
+    a completed form. Added by the auditors while the audit is in progress, with a short
+    description; inspected from its bytes and given a checksum as a nonconformance's files are
+    (attachments.inspection). Never changed or deleted: a supervisor may withdraw it once, with a
+    reason, at any time (migration 0002's trigger allows only that). Its bytes are in
+    AuditFileBlob, read only by the download."""
+
+    audit = models.ForeignKey(Audit, on_delete=models.PROTECT, related_name="files")
+    description = models.CharField(max_length=200)
+    # Shown to readers of the audit; never used for storage or the download name.
+    original_name = models.CharField(max_length=200)
+    extension = models.CharField(max_length=8)
+    content_type = models.CharField(max_length=100)
+    size = models.PositiveIntegerField()
+    sha256 = models.CharField(max_length=64)
+    scan_status = models.CharField(
+        max_length=20, choices=ScanStatus.choices, default=ScanStatus.NOT_SCANNED
+    )
+    added_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+"
+    )
+    added_at = models.DateTimeField(auto_now_add=True)
+    withdrawn_at = models.DateTimeField(null=True, blank=True)
+    withdrawn_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )
+    withdrawal_reason = models.TextField(blank=True)
+
+    class Meta:
+        ordering = ["added_at", "pk"]
+        verbose_name = "internal audit file"
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(size__gt=0, size__lte=CEILING_BYTES), name="internal_audit_file_size"
+            ),
+            models.CheckConstraint(
+                condition=Q(
+                    withdrawn_at__isnull=True, withdrawn_by__isnull=True, withdrawal_reason=""
+                )
+                | Q(withdrawn_at__isnull=False, withdrawn_by__isnull=False)
+                & Q(withdrawal_reason__regex=NOT_BLANK),
+                name="internal_audit_file_withdrawal_complete",
+            ),
+        ]
+
+    def __str__(self):
+        # Never the file name or description: they reach admin titles and logs.
+        return f"Audit file {self.pk}"
+
+    @property
+    def is_withdrawn(self):
+        return self.withdrawn_at is not None
+
+    @property
+    def download_name(self):
+        """A generated name from the audit's number and the file's id, never the file's own name:
+        "AUD-000123-file-7.pdf"."""
+        return f"{self.audit.number or 'audit'}-file-{self.pk}.{self.extension}"
+
+
+class AuditFileBlob(models.Model):
+    file = models.OneToOneField(
+        AuditFile, primary_key=True, on_delete=models.PROTECT, related_name="blob"
+    )
+    data = models.BinaryField()
+
+    def __str__(self):
+        return f"Bytes of audit file {self.file_id}"
+
+
+class AuditFileDownload(models.Model):
+    """One download of an audit's file (views.file_download): who, when, which file and the
+    request ID; never what the file holds. Supervisors read them on the audit's Who downloaded its
+    files page. As a nonconformance's FileDownload: the database refuses to change or delete a row
+    (migration 0002), and it is written with the answer it is about (core.access.keep)."""
+
+    id = models.BigAutoField(primary_key=True)
+    occurred_at = models.DateTimeField(db_default=Now())
+    account = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.DO_NOTHING,
+        db_constraint=False,
+        db_index=False,
+        related_name="+",
+    )
+    audit = models.ForeignKey(Audit, on_delete=models.PROTECT, db_index=False, related_name="+")
+    file = models.ForeignKey(AuditFile, on_delete=models.PROTECT, related_name="downloads")
+    request_ref = models.CharField("request ID", max_length=32, blank=True)
+
+    class Meta:
+        # Written only by views.file_download: no model permission to grant, and no admin.
+        default_permissions = ()
+        indexes = [models.Index(fields=["audit", "-id"], name="internal_audit_file_download")]
+
+    def __str__(self):
+        return f"Download {self.pk} of audit file {self.file_id}"

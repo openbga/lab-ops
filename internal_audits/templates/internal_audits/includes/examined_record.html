@@ -1,0 +1,15 @@
+{% load ui %}
+{% comment %}
+One record examined in an audit (internal_audits.models.ExaminedRecord), as the audit's page and its
+Remove form name it: a ticket by its number and subject, a nonconformance or CAPA by its number and
+title, a controlled document by its number and title with the version in effect when it was
+examined, a record in another system with each part on its own line (its label; its type and
+system; its scheme, when it has one; its identifier). `linked`: the number links to the record's
+page, where its module is on (nc_on, docs_on), as the first thing in the cell (a touch target on a
+phone); the Remove form links nowhere. Context: row, linked, nc_on, docs_on.
+{% endcomment %}
+{% if row.kind == "ticket" %}{% if linked %}<a class="vr-id" href="{% url 'desk:request-detail' row.request_id %}">{{ row.request.number }}</a>{% else %}<span class="vr-id">{{ row.request.number }}</span>{% endif %} <span class="vr-break-anywhere">{{ row.request.subject }}</span>
+{% elif row.kind == "nonconformance" %}{% if linked and nc_on %}<a class="vr-id" href="{% url 'nonconformance:detail' row.nonconformance_id %}">{{ row.nonconformance.number }}</a>{% else %}<span class="vr-id">{{ row.nonconformance.number }}</span>{% endif %} <span class="vr-break-anywhere">{{ row.nonconformance.title }}</span>
+{% elif row.kind == "capa" %}{% if linked and nc_on %}<a class="vr-id" href="{% url 'nonconformance:capa-detail' row.capa_id %}">{{ row.capa.number }}</a>{% else %}<span class="vr-id">{{ row.capa.number }}</span>{% endif %} <span class="vr-break-anywhere">{{ row.capa.title }}</span>
+{% elif row.kind == "document" %}{% if linked and docs_on %}<a class="vr-id vr-id-wrap" href="{% url 'documents:detail' row.document_id %}">{{ row.document.number }}</a>{% else %}<span class="vr-id vr-id-wrap">{{ row.document.number }}</span>{% endif %} <span class="vr-break-anywhere">{{ row.document.title }}</span><br><span class="vr-muted small">{% if row.version_id %}Version <span class="vr-break-anywhere">{{ row.version.label }}</span>, in effect when examined{% else %}No version in effect when examined{% endif %}</span>
+{% else %}{% if linked %}<a class="vr-break-anywhere" href="{% url 'link_records:link-detail' row.link_id %}">{{ row.link.display_label }}</a>{% else %}<span class="vr-break-anywhere">{{ row.link.display_label }}</span>{% endif %}<br><span class="vr-muted small vr-break-anywhere">{{ row.link.get_record_type_display }} in {{ row.link.system.name }}</span>{% if row.link.identifier_scheme %}<br><span class="vr-muted small vr-break-anywhere">Scheme: {{ row.link.identifier_scheme }}</span>{% endif %}<br><span class="vr-muted small">Identifier: <span class="vr-verbatim vr-break-anywhere">{{ row.link.identifier }}</span></span>{% endif %}

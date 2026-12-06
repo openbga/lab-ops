@@ -7,6 +7,7 @@ from django.urls import reverse
 from django.utils import timezone
 from django.utils.html import escape
 
+from attachments.inspection import inspect_bytes
 from core.models import LabModule, SignOff
 from internal_audits import services
 from internal_audits.models import AuditStatus, Finding, FindingLink
@@ -105,7 +106,7 @@ def closed(reported, sup, manager):
     return audit
 
 
-def all_routes(audit, question, finding, link):
+def all_routes(audit, question, finding, link, examined, audit_file):
     names = {
         "list": (),
         "create": (),
@@ -128,6 +129,13 @@ def all_routes(audit, question, finding, link):
         "finding-nc": (audit.pk, finding.pk),
         "finding-capa": (audit.pk, finding.pk),
         "finding-close": (audit.pk, finding.pk),
+        "examined-add": (audit.pk,),
+        "examined-record": (audit.pk,),
+        "examined-remove": (audit.pk, examined.pk),
+        "files-add": (audit.pk,),
+        "file-downloads": (audit.pk,),
+        "file-download": (audit.pk, audit_file.pk),
+        "file-withdraw": (audit.pk, audit_file.pk),
         "report": (audit.pk,),
         "acknowledge": (audit.pk,),
     }
@@ -146,7 +154,17 @@ def routes(with_finding, sup, manager):
     finding = Finding.objects.get(audit=with_finding)
     link = go(services.link_record, sup, with_finding, finding=finding, number=nc.number)
     question = with_finding.questions.get()
-    return all_routes(with_finding, question, finding, link)
+    examined = go(
+        services.add_examined, sup, with_finding, kind="quality", number=nc.number, note=""
+    )
+    (audit_file,) = go(
+        services.add_files,
+        sup,
+        with_finding,
+        description="Balance log",
+        files=[inspect_bytes("balance-log.txt", b"08:00 ok\n")],
+    )
+    return all_routes(with_finding, question, finding, link, examined, audit_file)
 
 
 def login(client, user):

@@ -247,6 +247,7 @@ def _form_response(
     taken=_TAKE,
     url=None,
     stale=None,
+    base=None,
 ):
     """Render and handle one action form of the record page (the shared form dialog; a page
     without script). `nc` is the one reading the form was drawn from; a refused save shows the
@@ -273,7 +274,9 @@ def _form_response(
 
     `url` is the page the form belongs to (the nonconformance's by default) and `stale` the
     message for a form drawn from an earlier reading (services.STALE by default): the CAPA pages
-    (capa_views) pass their own, with their cancel_url and crumbs in `extra`."""
+    (capa_views) pass their own, with their cancel_url and crumbs in `extra`. `base` (a callable)
+    is what the form's page always shows of the record it belongs to (its own record, cancel_url
+    and crumbs), drawn under `extra` and also when `gone` leaves out everything else."""
     url = url or _record_url(nc)
     stale = stale or services.STALE
     if taken is _TAKE:
@@ -310,9 +313,11 @@ def _form_response(
             if not gone:
                 raise
             # What the form concerned is out of the reader's reach now: say so, keep the input,
-            # and draw nothing of it again.
+            # and draw nothing of it again (only the page's own record, `base`; the notes, which
+            # may describe it, are left out).
             form.add_error(None, gone)
-            extra = _with_kept(request, form, keep, None, {})
+            extra = _with_kept(request, form, keep, None, base or {})
+            notes = ()
         else:
             messages.success(request, success)
             # An `apply` may name the page to go to next as a string (a record it created).
