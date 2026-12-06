@@ -800,7 +800,9 @@ def _name_removed(request, form, removed_at, message):
 
 def _explain_class(request, form, finding=None):
     """A finding form posted with a class the list has moved or dropped since it was drawn says
-    so on the Class field even when another field is missing (otherwise the service says it)."""
+    so on the Class field, whatever else the form lacks or whatever else changed: the message is
+    added before the form is checked, so nothing is saved and the rest of the typing is kept (the
+    service refuses such a class with the same message)."""
     if request.method != "POST":
         return
     name, rule = services.parse_choice(request.POST.get("finding_class", ""))
@@ -811,8 +813,6 @@ def _explain_class(request, form, finding=None):
     listed = dict(services.classes_of(services.current_settings()))
     if listed.get(name) == rule:
         return
-    if form.is_valid():
-        return  # the service refuses it with the same message
     message = (
         services.CLASS_MOVED[listed[name]]
         if name in listed
