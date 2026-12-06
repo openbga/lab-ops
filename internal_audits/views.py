@@ -144,14 +144,16 @@ def _form(request, audit, form, *, title, extra=None, anchor="", **kwargs):
     """One form of the audit page (nonconformance.views._form_response, with the audit's address,
     stale message, breadcrumbs and template)."""
 
-    def drawn():
-        values = extra() if callable(extra) else (extra or {})
+    def base():
         return {
             "audit": audit,
             "cancel_url": _audit_url(audit, anchor),
             "crumbs": _crumbs(audit, title),
-            **values,
         }
+
+    def drawn():
+        values = extra() if callable(extra) else (extra or {})
+        return {**base(), **values}
 
     kwargs.setdefault("template", TEMPLATE)
     # Saving returns to the audit's address itself: the form dialog reloads the page it was opened
@@ -164,6 +166,7 @@ def _form(request, audit, form, *, title, extra=None, anchor="", **kwargs):
         url=_audit_url(audit),
         stale=services.STALE,
         extra=drawn,
+        base=base,
         **kwargs,
     )
 

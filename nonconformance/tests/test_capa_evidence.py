@@ -1970,3 +1970,27 @@ def test_the_seed_gives_the_courier_capas_first_action_a_file_and_a_record(monke
     assert CapaAction.objects.get(pk=action.pk).state == "verified"
     assert AuditEvent.objects.filter(action="capa_action.evidence_added").count() == 1
     assert AuditEvent.objects.filter(action="capa_action.record_linked").count() == 1
+
+
+def test_a_removal_whose_record_left_reach_is_drawn_as_the_capa_s_form(world, client, monkeypatch):
+    """A Remove form whose record the service no longer finds (404 after the page's reading) is
+    drawn again with the message, as the CAPA's own form: Cancel back to the CAPA, the typing
+    kept, nothing of the record drawn again."""
+    row = link_record(world)
+
+    def gone(**kwargs):
+        raise Http404("No such linked record.")
+
+    monkeypatch.setattr(capa_services, "unlink_evidence_record", gone)
+    client.force_login(world.tech)
+    response = client.post(
+        reverse("nonconformance:capa-evidence-unlink", args=[world.capa.pk, row.pk]),
+        {"expected_revision": rev(world), "reason": "Typed reason."},
+    )
+    assert response.status_code == 200
+    page = response.content.decode()
+    capa_url = reverse("nonconformance:capa-detail", args=[world.capa.pk])
+    assert f'href="{capa_url}' in page
+    assert escape(capa_services.EVIDENCE_GONE) in page
+    assert "Typed reason." in page
+    assert IDENTIFIER not in main(response)

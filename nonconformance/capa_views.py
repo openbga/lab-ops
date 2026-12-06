@@ -168,14 +168,12 @@ def _form(request, capa, form, *, title, extra=None, **kwargs):
     """One form of the CAPA page (views._form_response, with the CAPA's address, stale message,
     breadcrumbs and template)."""
 
+    def base():
+        return {"capa": capa, "cancel_url": _capa_url(capa), "crumbs": _crumbs(capa, title)}
+
     def drawn():
         values = extra() if callable(extra) else (extra or {})
-        return {
-            "capa": capa,
-            "cancel_url": _capa_url(capa),
-            "crumbs": _crumbs(capa, title),
-            **values,
-        }
+        return {**base(), **values}
 
     kwargs.setdefault("template", TEMPLATE)
     return _form_response(
@@ -186,6 +184,7 @@ def _form(request, capa, form, *, title, extra=None, **kwargs):
         url=_capa_url(capa),
         stale=capa_services.STALE,
         extra=drawn,
+        base=base,
         **kwargs,
     )
 
