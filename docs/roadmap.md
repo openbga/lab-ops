@@ -143,7 +143,7 @@ desk every day, so they come last.
 - **Remains for the next change:** the summary for management review: audits done against the plan,
   findings by class and area, and responses past their date. The item moves to Built when that
   ships.
-- **Product decisions:** these are the product's choices, not requirements of the sources below.
+- **Product decisions:** these are the product's choices, not requirements of the sources above.
   An item's audits fall due one in each equal part of the period. Only a supervisor approves the
   programme, and audits are planned only from items an approval has included.
 - **Depends on:** internal audits, part 1.
