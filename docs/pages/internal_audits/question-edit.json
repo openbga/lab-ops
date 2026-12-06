@@ -1,0 +1,103 @@
+{
+  "id": "internal-audits-question-edit",
+  "routes": [
+    "internal_audits:question-edit"
+  ],
+  "title": "Edit question",
+  "purpose": "Change the text or the requirement of a checklist question that has no answer yet.",
+  "summary": "Change a checklist question or the requirement it comes from. Only audit staff can, and only while the question has no answer.",
+  "tasks": [
+    {
+      "title": "Change a question",
+      "steps": [
+        "In the Checklist panel select [[Edit]] beside the question.",
+        "Change the [[Question]] or the [[Requirement or clause (optional)]] and select [[Save question]]."
+      ]
+    },
+    {
+      "title": "Replace a question",
+      "steps": [
+        "Select [[Remove]] beside it, then [[Add questions]] with the new text. The new question gets the next number."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "An answered question no longer changes or goes. Edit and Remove are not offered for it.",
+    "The question keeps its number.",
+    "The history keeps the question before and after the change."
+  ],
+  "sections": [
+    {
+      "title": "Access",
+      "paragraphs": [
+        "This page exists only while the optional internal audits module is on. While it is off, this address answers Not found and every audit is kept unchanged until an administrator switches the module on again. Accounts without a staff role and client portal accounts cannot open it.",
+        "Only audit staff open this form, from the Checklist panel of an audit that is Planned or In progress. It opens from the audit's page as a dialog, or as a full page without script. Anyone else is refused: Supervisors and holders of Can conduct internal audits plan audits. When the audit's state does not allow this change, the form is not offered: opening it returns to the audit with the reason. Everything is checked again when you save."
+      ]
+    },
+    {
+      "title": "Fields and actions",
+      "paragraphs": [
+        "The form is titled with the question's number, such as Edit question 3."
+      ],
+      "items": [
+        {
+          "label": "Question",
+          "description": "Required, up to 1,000 characters. Spaces and line breaks are reduced to one space."
+        },
+        {
+          "label": "Requirement or clause (optional)",
+          "description": "Up to 200 characters."
+        },
+        {
+          "label": "Save question",
+          "description": "Saves the question, confirms Question saved. and returns to the audit. The history records Question changed with its number."
+        },
+        {
+          "label": "Cancel",
+          "description": "Returns to the audit without saving anything."
+        }
+      ]
+    },
+    {
+      "title": "Rules",
+      "items": [
+        {
+          "label": "This question is answered: it no longer changes or goes.",
+          "description": "An auditor answered it after the form opened, or before."
+        },
+        {
+          "label": "This question was removed.",
+          "description": "It was removed after the form opened."
+        },
+        {
+          "label": "Change the question before saving.",
+          "description": "Nothing differs from the question as saved."
+        },
+        {
+          "label": "The report is signed: the audit, its auditors and its checklist no longer change.",
+          "description": "The audit is Reported. This audit is closed. is shown for a closed audit."
+        },
+        {
+          "label": "This audit changed after you opened it. Reload it and review the latest details.",
+          "description": "Shown on the form, with your input kept, when the audit, its auditors, its checklist, one of its findings or a finding's records changed after the form opened. Nothing is saved. Reload the audit, check what changed and try again."
+        },
+        {
+          "label": "Signed out by a time limit",
+          "description": "When a time limit signs you out, what you typed here is kept for 24 hours, for you in that browser only, and comes back on this page when you sign in again there (a form open in a dialog opens again on its own page). It keeps the version of the audit you typed against: if the audit changed since, saving is refused with your typing on the form."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "internal_audits/urls.py",
+    "internal_audits/views.py",
+    "internal_audits/forms.py",
+    "internal_audits/services.py",
+    "internal_audits/models.py",
+    "internal_audits/templates/internal_audits/action_form.html",
+    "internal_audits/templates/internal_audits/audit_detail.html",
+    "nonconformance/views.py",
+    "accounts/kept.py",
+    "core/form_surfaces.py"
+  ]
+}

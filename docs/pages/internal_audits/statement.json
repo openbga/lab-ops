@@ -1,0 +1,102 @@
+{
+  "id": "internal-audits-statement",
+  "routes": [
+    "internal_audits:statement"
+  ],
+  "title": "Statement of independence",
+  "purpose": "As an auditor named on an audit, state that you do not audit your own work in it, giving the reason you audit it when you belong to the team responsible.",
+  "summary": "State that you do not audit your own work in this audit. If you belong to the team responsible for what is audited, say why you audit it all the same.",
+  "tasks": [
+    {
+      "title": "Make your statement",
+      "steps": [
+        "On the audit select [[Make statement]].",
+        "If you belong to the team responsible, write [[Why you audit it all the same]].",
+        "Select [[Make statement]]."
+      ]
+    },
+    {
+      "title": "See who still has to make it",
+      "steps": [
+        "Read [[Statement of independence]] under Auditors on the audit. Not made yet marks each auditor who has not made theirs."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "You answer questions and record findings only after making your statement.",
+    "The report cannot be signed until every auditor named has made their statement.",
+    "A statement cannot be changed. If the team responsible changes, it is cleared and you make it again."
+  ],
+  "sections": [
+    {
+      "title": "Access",
+      "paragraphs": [
+        "This page exists only while the optional internal audits module is on. While it is off, this address answers Not found and every audit is kept unchanged until an administrator switches the module on again. Accounts without a staff role and client portal accounts cannot open it.",
+        "Only an auditor named on the audit now, who is a supervisor or holds Can conduct internal audits, opens this form, while the audit is Planned or In progress, from Make statement at the top of the audit or beside their name under Auditors. It opens from the audit's page as a dialog, or as a full page without script. Anyone else is refused: Only an auditor named on this audit makes this statement. When the audit's state does not allow this change, the form is not offered: opening it returns to the audit with the reason. Everything is checked again when you save."
+      ]
+    },
+    {
+      "title": "Fields and actions",
+      "paragraphs": [
+        "The form states: I do not audit my own work in this audit: followed by the audit's title. When you belong to the team responsible it adds You belong to that team, the team responsible for what is audited. Say why you audit it all the same."
+      ],
+      "items": [
+        {
+          "label": "Why you audit it all the same",
+          "description": "Shown and required only when you belong to the team responsible. Up to 1,000 characters: why you audit it, such as no other auditor being available, and how your own work is kept out of it. Kept with the statement and part of the signed report."
+        },
+        {
+          "label": "Make statement",
+          "description": "Records the statement with the time, whether you belonged to the team responsible then and the reason, confirms Statement made. and returns to the audit. The history records Statement of independence made with your name, and a member of the team responsible when you were."
+        },
+        {
+          "label": "Cancel",
+          "description": "Returns to the audit without saving anything."
+        }
+      ]
+    },
+    {
+      "title": "Rules",
+      "items": [
+        {
+          "label": "Membership decided when you save",
+          "description": "Whether you belong to the team responsible is read again when you save. If you joined it after the form opened, the save is refused with a message naming the team, such as You belong to Client services, the team responsible: the reason you audit it is required. Open the form again to give the reason."
+        },
+        {
+          "label": "Member of the team responsible",
+          "description": "Under Auditors, an auditor without a statement who belongs to the team now is marked Member of the team responsible, as a warning. A statement made as a member keeps the same mark with the reason."
+        },
+        {
+          "label": "You have made your statement on this audit already.",
+          "description": "A statement is made once and never changed."
+        },
+        {
+          "label": "The report is signed: the audit, its auditors and its checklist no longer change.",
+          "description": "Statements are made while the audit is Planned or In progress."
+        },
+        {
+          "label": "This audit changed after you opened it. Reload it and review the latest details.",
+          "description": "Shown on the form, with your input kept, when the audit, its auditors, its checklist, one of its findings or a finding's records changed after the form opened. Nothing is saved. Reload the audit, check what changed and try again."
+        },
+        {
+          "label": "Signed out by a time limit",
+          "description": "When a time limit signs you out, what you typed here is kept for 24 hours, for you in that browser only, and comes back on this page when you sign in again there (a form open in a dialog opens again on its own page). It keeps the version of the audit you typed against: if the audit changed since, saving is refused with your typing on the form."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "internal_audits/urls.py",
+    "internal_audits/views.py",
+    "internal_audits/forms.py",
+    "internal_audits/services.py",
+    "internal_audits/models.py",
+    "internal_audits/templates/internal_audits/action_form.html",
+    "internal_audits/templates/internal_audits/audit_detail.html",
+    "nonconformance/views.py",
+    "accounts/kept.py",
+    "core/form_surfaces.py",
+    "teams/models.py",
+    "internal_audits/migrations/0001_initial.py"
+  ]
+}

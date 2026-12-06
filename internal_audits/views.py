@@ -17,7 +17,7 @@ from functools import partial
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied, ValidationError
-from django.db.models import Count, Prefetch, Q
+from django.db.models import Count, F, Prefetch, Q
 from django.http import Http404
 from django.shortcuts import redirect, render
 from django.urls import reverse
@@ -237,7 +237,7 @@ def audit_list(request):
 
 
 FINDING_COLUMNS = {
-    "code": "audit_id",
+    "code": "code_order",
     "statement": "statement",
     "finding_class": "finding_class",
     "respond_by": "respond_by",
@@ -268,7 +268,9 @@ def finding_list(request):
         selectors.staff_findings(user)
         .select_related("audit")
         .annotate(
-            link_count=Count("links", filter=Q(links__removed_at__isnull=True), distinct=True)
+            # By audit, then by finding number within it (AUD-000123-F2 before AUD-000123-F10).
+            code_order=F("audit_id") * 100000 + F("number"),
+            link_count=Count("links", filter=Q(links__removed_at__isnull=True), distinct=True),
         )
     )
     return list_response(
@@ -675,9 +677,7 @@ def audit_manager(request, pk):
     form = ManagerForm(request.POST or None, initial=_revision(audit))
     unavailable = ""
     if audit.status != AuditStatus.REPORTED or audit.acknowledged_at is not None:
-        unavailable = (
-            "Another manager is named here once the report is signed and before it is acknowledged."
-        )
+        unavailable = services.MANAGER_UNAVAILABLE
 
     def apply(data):
         services.change_manager(

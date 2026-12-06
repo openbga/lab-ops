@@ -95,7 +95,7 @@
         },
         {
           "label": "On this page",
-          "description": "Links to the sections: Details, Investigation, Impact on reported results, Linked records with their count, Actions with their count, Linked tickets with their count, Related nonconformances with their count, Files with their count, CAPA with its count of linked CAPAs, Possible recurrence with its count when the record was marked, Effectiveness check, Closing and History."
+          "description": "Links to the sections: Details, Investigation, Impact on reported results, Linked records with their count, Actions with their count, Linked tickets with their count, Related nonconformances with their count, Files with their count, CAPA with its count of linked CAPAs, Audit findings with their count when it answers any, Possible recurrence with its count when the record was marked, Effectiveness check, Closing and History."
         }
       ]
     },
@@ -388,9 +388,29 @@
       ]
     },
     {
+      "title": "Audit findings",
+      "paragraphs": [
+        "Shown only while the optional internal audits module is on and only when this nonconformance answers an internal audit finding now: the findings it is linked to from an audit's page, oldest link first, with their count in the heading. Every staff role reads it; the links are added and removed on the audit's page, by audit staff and the manager named on the audit. A link removed there is no longer listed here, and the audit's history keeps it."
+      ],
+      "items": [
+        {
+          "label": "Finding",
+          "description": "The finding's code, such as AUD-000012-F2, which opens the audit's page at that finding."
+        },
+        {
+          "label": "Audit",
+          "description": "The audit's title, and below it the finding's class, with · finding closed or · finding withdrawn when it is."
+        },
+        {
+          "label": "Linked",
+          "description": "The date the nonconformance was linked to the finding, with Opened from the finding when it was raised or started from the finding's page."
+        }
+      ]
+    },
+    {
       "title": "Possible recurrence",
       "paragraphs": [
-        "Shown only when a closed CAPA's recurrence watch marked this record, after the CAPA panel, with the count in the heading. It says: It was raised during the recurrence watch of a closed CAPA, and marked when its area and source were those of a nonconformance that CAPA answered: when it was raised, or when they were corrected later. Each row shows them as they were then, with its dates in the laboratory's time zone as it was when that row's CAPA closed. The CAPA's owner or a supervisor records whether it is a recurrence. Every staff role reads it.",
+        "Shown only when a closed CAPA's recurrence watch marked this record, after the CAPA panel and the Audit findings panel, with the count in the heading. It says: It was raised during the recurrence watch of a closed CAPA, and marked when its area and source were those of a nonconformance that CAPA answered: when it was raised, or when they were corrected later. Each row shows them as they were then, with its dates in the laboratory's time zone as it was when that row's CAPA closed. The CAPA's owner or a supervisor records whether it is a recurrence. Every staff role reads it.",
         "A record is marked when it is raised while a CAPA's watch is in force with an area and source the watch looks for, or when Edit details later corrects its area or source to one a watch in force when it was raised looks for. A record linked to that CAPA is not marked, and each watch marks it once. Marking changes nothing else on the record: its status, owner and revision stay as they are, so a form open on it is not refused because of it."
       ],
       "items": [
@@ -536,6 +556,7 @@
     "nonconformance/migrations/0006_signed_closings.py",
     "nonconformance/templates/nonconformance/includes/nc_closing_facts.html",
     "nonconformance/recurrence.py",
-    "nonconformance/recurrence_views.py"
+    "nonconformance/recurrence_views.py",
+    "internal_audits/selectors.py"
   ]
 }

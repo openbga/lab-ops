@@ -14,10 +14,11 @@ Planned, In progress, Reported and Closed: the lead auditor starts the audit, re
 other auditors, and signs the report (core.signoffs, meaning Approved), which fixes the audit,
 its checklist and its findings; the manager named on the audit acknowledges it (meaning
 Acknowledged). A finding whose class needs corrective action is answered by a nonconformance or a
-CAPA (FindingLink), and every finding is closed by an auditor who records that the action was
-carried out and checked. The audit closes once its report is acknowledged and every finding is
-closed or was withdrawn before the report. Changes go through internal_audits.services, each
-audited; reads through internal_audits.selectors. docs/product.md "Internal audits".
+CAPA (FindingLink), and every finding is closed by an auditor named on the audit, or a supervisor,
+who is not its manager and records that the action was carried out and checked. The audit
+closes once its report is acknowledged and every finding is closed or was withdrawn before the
+report. Changes go through internal_audits.services, each audited; reads through
+internal_audits.selectors. docs/product.md "Internal audits".
 """
 
 from django.conf import settings

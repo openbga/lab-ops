@@ -36,7 +36,9 @@ accounts with no sign-in for the laboratory's period, **Reviews** keeps the sign
 reviews (journey 13), and **Emergency access** lists each use of emergency access for its review
 (journey 14). Where the controlled documents module is on, the grants **Can approve procedures**,
 **Can approve policies**, **Can approve forms** and **Can approve external documents** name who
-approves versions of each type of document (journey 15).
+approves versions of each type of document (journey 15). Where the internal audits module is on,
+the grant **Can conduct internal audits** lets staff who are not supervisors plan audits and be
+named as auditors (journey 19).
 [Full access table](product.md#roles-and-capabilities)
 
 ## Staff journeys
@@ -382,15 +384,49 @@ once, on both records. If it is a recurrence, a supervisor reopens the CAPA to c
 ends its watch, or a CAPA is started from the new record. Other staff read the watches and the marks
 but do not record decisions.
 
+### 19. Plan, conduct and follow up an internal audit
+
+Where the internal audits module is on, a supervisor first opens **Internal audits** under Quality,
+selects **Finding classes** and lists the laboratory's classes, one per line, in **Classes that need
+corrective action** and **Classes that need none**, then selects **Save classes**.
+
+A supervisor or a holder of **Can conduct internal audits** selects **Plan an audit**, enters the
+**Title**, **Areas audited** and **Audit criteria**, the processes and documents audited, **Planned
+from** and **Planned to**, and chooses the **Team responsible**, the **Manager**, the **Lead
+auditor** and any **Other auditors**; the manager cannot be one of the auditors. Select **Plan
+audit**. On the audit's page, **Add questions** writes the checklist, one question per line, with
+the clause they come from. Each auditor selects **Make statement**; one who belongs to the team
+responsible says why they audit it all the same. The lead auditor selects **Start audit**.
+
+While the audit is in progress, each auditor who has made their statement selects **Answer** beside
+each question and chooses **Conforming**, **Finding**, **Observation** or **Not examined**, with a
+**Note**. For each finding, select **Record finding**, describe **What was found**, choose the
+**Class**, give the **Requirement** and the **Evidence**, and set **Response due** when the class
+needs corrective action. A finding recorded in error is withdrawn with **Withdraw** and a reason.
+When every auditor has made their statement and every question is answered, the lead auditor
+selects **Sign report**, reads **What you sign**, writes the **Summary and conclusions**, enters
+**Your password** and selects **Sign report**. The audit, its checklist and its findings then no
+longer change. The application sends no notice, so tell the manager.
+
+The manager named on the audit selects **Acknowledge report**, reads it and signs with their
+password. Under each finding, audit staff or the manager select **Raise a nonconformance** or **Link
+a record** for one that exists, or a supervisor selects **Start a CAPA**; the record is then worked
+on its own page (journeys 7 and 16). When the action is carried out and checked, an auditor named on
+the audit or a supervisor, not the manager, selects **Close finding** and records **What was carried
+out and how it was checked**. A finding whose class needs corrective action closes only with a
+record linked, which need not be closed first. **Audit findings** with **Show** set to **Response
+overdue** lists the findings past their response date. The audit closes when its report is
+acknowledged and every finding is closed.
+
 ## Client journeys
 
-### 19. Sign in and see open tickets
+### 20. Sign in and see open tickets
 
 The portal home offers services and lists open tickets, including those waiting for you. Choose
 **Tickets** for the fuller list. Access depends on the organization and sites assigned to your
 account. A restricted ticket appears only to the client account that raised it.
 
-### 20. Raise a ticket
+### 21. Raise a ticket
 
 Select a service, such as **Request a pickup**, or use **New ticket** for another topic. Choose
 a site when asked. Fill the required details, include an order or sample number in **Your
@@ -398,7 +434,7 @@ reference** if relevant and send. Keep the ticket number for follow-up. If a for
 available, **Request again** on a previous ticket starts another with eligible answers copied.
 Check them and enter any dates, times, confirmations or patient details again.
 
-### 21. Follow a ticket and reply
+### 22. Follow a ticket and reply
 
 Open a ticket to see its status, the conversation and any form details, files or references
 shared with you. Send a reply to answer the laboratory. Replying to a resolved ticket or one

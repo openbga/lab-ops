@@ -1,0 +1,79 @@
+{
+  "id": "internal-audits-start",
+  "routes": [
+    "internal_audits:start"
+  ],
+  "title": "Start audit",
+  "purpose": "As the lead auditor, move a Planned audit to In progress, so that the auditors can answer its checklist and record findings.",
+  "summary": "Start a planned audit. Only its lead auditor can. Once it is in progress, the auditors who have made their statement answer the checklist and record findings.",
+  "tasks": [
+    {
+      "title": "Start the audit",
+      "steps": [
+        "On the audit select [[Start audit]], then [[Start audit]] on the form."
+      ]
+    },
+    {
+      "title": "Check the audit is ready",
+      "steps": [
+        "Look under Checklist for the questions and under Auditors for each statement. Neither is needed to start, but both are needed to sign the report."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Starting needs no statements and no questions, but the report needs both later.",
+    "An audit cannot go back to Planned once started.",
+    "The plan and the checklist can still change while it is in progress. A change to the plan then needs a reason."
+  ],
+  "sections": [
+    {
+      "title": "Access",
+      "paragraphs": [
+        "This page exists only while the optional internal audits module is on. While it is off, this address answers Not found and every audit is kept unchanged until an administrator switches the module on again. Accounts without a staff role and client portal accounts cannot open it.",
+        "Only the lead auditor named on the audit, who is a supervisor or holds Can conduct internal audits, opens this form, from Start audit at the top of a Planned audit. It opens from the audit's page as a dialog, or as a full page without script. Anyone else is refused: The lead auditor starts the audit. On an audit already started, opening it returns to the audit with This audit has started already."
+      ]
+    },
+    {
+      "title": "Fields and actions",
+      "paragraphs": [
+        "The form says: The auditors who have made their statement answer the checklist and record findings while it is in progress. There is nothing to type."
+      ],
+      "items": [
+        {
+          "label": "Start audit",
+          "description": "Moves the audit to In progress, records you and the time under Started, confirms Audit started. and returns to the audit. The history records Audit started with the status before and after."
+        },
+        {
+          "label": "Cancel",
+          "description": "Returns to the audit without saving anything."
+        }
+      ]
+    },
+    {
+      "title": "Rules",
+      "items": [
+        {
+          "label": "This audit changed after you opened it. Reload it and review the latest details.",
+          "description": "Shown on the form, with your input kept, when the audit, its auditors, its checklist, one of its findings or a finding's records changed after the form opened. Nothing is saved. Reload the audit, check what changed and try again."
+        },
+        {
+          "label": "Recorded once",
+          "description": "When and by whom the audit started never changes; the database refuses it."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "internal_audits/urls.py",
+    "internal_audits/views.py",
+    "internal_audits/forms.py",
+    "internal_audits/services.py",
+    "internal_audits/models.py",
+    "internal_audits/templates/internal_audits/action_form.html",
+    "internal_audits/templates/internal_audits/audit_detail.html",
+    "nonconformance/views.py",
+    "accounts/kept.py",
+    "core/form_surfaces.py",
+    "internal_audits/migrations/0001_initial.py"
+  ]
+}

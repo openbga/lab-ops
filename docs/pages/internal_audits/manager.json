@@ -1,0 +1,108 @@
+{
+  "id": "internal-audits-manager",
+  "routes": [
+    "internal_audits:manager"
+  ],
+  "title": "Name another manager",
+  "purpose": "Name another manager of what was audited, with a reason, after the report is signed and before it is acknowledged.",
+  "summary": "Name another manager to acknowledge a signed report, for example when the manager named has left. Only audit staff can, until the report is acknowledged.",
+  "tasks": [
+    {
+      "title": "Name another manager",
+      "steps": [
+        "On the audit select [[Name another manager]].",
+        "Choose the [[Manager]], write the [[Reason]] and select [[Name manager]]."
+      ]
+    },
+    {
+      "title": "See who acknowledges now",
+      "steps": [
+        "Read [[Acknowledgement]] in the Report panel of the audit. Waiting for names the manager named now."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "The new manager acknowledges the report. The signed report keeps what it signed.",
+    "The manager is never one of the audit's auditors.",
+    "Before the report is signed, the manager is changed with [[Edit plan]] instead."
+  ],
+  "sections": [
+    {
+      "title": "Access",
+      "paragraphs": [
+        "This page exists only while the optional internal audits module is on. While it is off, this address answers Not found and every audit is kept unchanged until an administrator switches the module on again. Accounts without a staff role and client portal accounts cannot open it.",
+        "Only audit staff open this form, from Name another manager at the top of the audit, while it is Reported and its report is not acknowledged. It opens from the audit's page as a dialog, or as a full page without script. Anyone else is refused: Supervisors and holders of Can conduct internal audits plan audits. Otherwise opening it returns to the audit with Another manager is named on the audit's plan before the report, or here before the report is acknowledged."
+      ]
+    },
+    {
+      "title": "Fields and actions",
+      "paragraphs": [
+        "The form names the manager now: Now: Ana Example. The new manager acknowledges the report."
+      ],
+      "items": [
+        {
+          "label": "Manager",
+          "description": "Required: an active staff account with a staff role, other than the manager named now and not one of the audit's auditors."
+        },
+        {
+          "label": "Reason",
+          "description": "Required, up to 4,000 characters. Kept with the change in the audit's history."
+        },
+        {
+          "label": "Name manager",
+          "description": "Names the manager, confirms Manager named. and returns to the audit. The history records Another manager named with the manager before and after and the reason."
+        },
+        {
+          "label": "Cancel",
+          "description": "Returns to the audit without saving anything."
+        }
+      ]
+    },
+    {
+      "title": "Rules",
+      "items": [
+        {
+          "label": "Choose someone other than the manager named now.",
+          "description": "The person chosen is already the manager."
+        },
+        {
+          "label": "The manager named on the audit is not one of its auditors.",
+          "description": "The person chosen is named as an auditor on this audit."
+        },
+        {
+          "label": "Choose an active staff member as the manager.",
+          "description": "The account is not active or has no staff role."
+        },
+        {
+          "label": "Another manager is named on the audit's plan before the report, or here before the report is acknowledged.",
+          "description": "Shown when saving after the report was acknowledged, or on an audit not yet reported. The database also refuses to change the manager after the acknowledgement."
+        },
+        {
+          "label": "What the acknowledgement shows",
+          "description": "The report's signature keeps the facts it signed. The acknowledgement page shows the audit as it stands, with the manager named now."
+        },
+        {
+          "label": "This audit changed after you opened it. Reload it and review the latest details.",
+          "description": "Shown on the form, with your input kept, when the audit, its auditors, its checklist, one of its findings or a finding's records changed after the form opened. Nothing is saved. Reload the audit, check what changed and try again."
+        },
+        {
+          "label": "Signed out by a time limit",
+          "description": "When a time limit signs you out, what you typed here is kept for 24 hours, for you in that browser only, and comes back on this page when you sign in again there (a form open in a dialog opens again on its own page). It keeps the version of the audit you typed against: if the audit changed since, saving is refused with your typing on the form. A person chosen comes back while their account is active and not a client portal account; whether it still has a staff role is checked when you save."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "internal_audits/urls.py",
+    "internal_audits/views.py",
+    "internal_audits/forms.py",
+    "internal_audits/services.py",
+    "internal_audits/models.py",
+    "internal_audits/templates/internal_audits/action_form.html",
+    "internal_audits/templates/internal_audits/audit_detail.html",
+    "nonconformance/views.py",
+    "accounts/kept.py",
+    "core/form_surfaces.py",
+    "internal_audits/migrations/0001_initial.py"
+  ]
+}

@@ -1,0 +1,164 @@
+{
+  "id": "internal-audits-report",
+  "routes": [
+    "internal_audits:report"
+  ],
+  "title": "Sign report",
+  "purpose": "As the lead auditor, sign the audit's report with a summary and conclusions, which moves the audit to Reported and fixes its plan, checklist and findings.",
+  "summary": "Read what you sign, write the summary and conclusions, and sign the report with your password. Only the lead auditor can, once every auditor has stated and every question is answered.",
+  "tasks": [
+    {
+      "title": "Sign the report",
+      "steps": [
+        "On the audit select [[Sign report]].",
+        "Read [[What you sign]]: the plan, the auditors, the checklist and the findings.",
+        "Write the [[Summary and conclusions]], enter [[Your password]] and select [[Sign report]]."
+      ]
+    },
+    {
+      "title": "Find out why it cannot be signed yet",
+      "steps": [
+        "Read Not ready to sign in the Report panel of the audit. It names what is missing."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Every auditor named must have made their statement, and every question must be answered, before the report is signed.",
+    "Once signed, the audit, its auditors, checklist and findings no longer change. A signature cannot be changed or taken back.",
+    "After signing, findings are followed up and closed, and the manager named acknowledges the report.",
+    "A wrong password counts toward the failed sign-in limit."
+  ],
+  "sections": [
+    {
+      "title": "Access",
+      "paragraphs": [
+        "This page exists only while the optional internal audits module is on. While it is off, this address answers Not found and every audit is kept unchanged until an administrator switches the module on again. Accounts without a staff role and client portal accounts cannot open it.",
+        "Only the lead auditor named on the audit, who is a supervisor or holds Can conduct internal audits, opens this form, from Sign report at the top of an audit In progress. It opens from the audit's page as a dialog, or as a full page without script. Anyone else is refused: The lead auditor signs the report. When it cannot be signed now, opening it returns to the audit with the reason (see Rules)."
+      ]
+    },
+    {
+      "title": "What you sign",
+      "paragraphs": [
+        "What you sign is the audit as it stands when the page is drawn, with the summary you type. The same facts are kept with the signature."
+      ],
+      "items": [
+        {
+          "label": "Audit, Planned, Team responsible, Manager",
+          "description": "The audit's number and title, its planned dates, the team responsible and the manager named, as they stand."
+        },
+        {
+          "label": "Areas audited, Processes audited, Requirements and documents audited, Audit criteria",
+          "description": "The scope and criteria as planned; processes and requirements only when given."
+        },
+        {
+          "label": "Auditors",
+          "description": "Each auditor named now, the lead first, with when they made their statement and, for a member of the team responsible, the reason they gave."
+        },
+        {
+          "label": "Checklist",
+          "description": "Every question not removed, by number, with its requirement or clause, its answer and note; No questions. when there are none."
+        },
+        {
+          "label": "Findings",
+          "description": "Every finding not withdrawn: its code and question, class (and whether it needs corrective action), response date, what was found, the requirement and the evidence; No findings. when there are none."
+        },
+        {
+          "label": "Withdrawn before the report",
+          "description": "Each withdrawn finding with what was found and the reason, when there are any."
+        }
+      ]
+    },
+    {
+      "title": "Fields and actions",
+      "paragraphs": [
+        "The form says: By entering your password you sign the report of the audit, as it is shown above with your summary, as approved by you, with your name. The record keeps your name, username and roles as they are now, the time and a checksum of what you signed. The audit, its checklist and its findings no longer change. A signature cannot be changed or taken back."
+      ],
+      "items": [
+        {
+          "label": "Summary and conclusions",
+          "description": "Required, up to 4,000 characters. What the audit found overall and its conclusion about the work audited. Part of what you sign, and shown in the audit's Report panel."
+        },
+        {
+          "label": "Your password",
+          "description": "Your own password, entered at each signing. See Rules."
+        },
+        {
+          "label": "Sign report",
+          "description": "Reads the audit and your account again and, when what it would sign is what the page showed, signs: a sign-off with the meaning Approved, your name, username and roles, the time, what you sign and a SHA-256 checksum of it. The audit moves to Reported. It confirms Report signed. and returns to the audit. The history records Report signed with the status before and after."
+        },
+        {
+          "label": "Cancel",
+          "description": "Returns to the audit without signing."
+        }
+      ]
+    },
+    {
+      "title": "Rules",
+      "items": [
+        {
+          "label": "Every auditor makes their statement before the report is signed.",
+          "description": "An auditor named on the audit has not made their statement. They make it, or are removed from the plan."
+        },
+        {
+          "label": "Answer every question of the checklist before the report is signed.",
+          "description": "A question has no answer. Answer it, or remove it from the checklist."
+        },
+        {
+          "label": "This is recorded while the audit is in progress.",
+          "description": "The audit is Planned: the lead auditor starts it first."
+        },
+        {
+          "label": "The report is signed: the audit, its auditors and its checklist no longer change.",
+          "description": "It is signed already."
+        },
+        {
+          "label": "Not signed",
+          "description": "A warning at the top of the form when a signing was refused because the audit or what you would sign changed, or because it cannot be signed now, with the reason. Nothing is signed. The page is drawn again from the audit as it stands; when it can still be signed, the notice adds The page now shows the audit as it stands: read it again before you sign."
+        },
+        {
+          "label": "This audit changed after you opened it. Reload it and review the latest details.",
+          "description": "The audit, its auditors, checklist, findings or a finding's records changed after the page was drawn. The signing is refused before your password is checked, so no attempt is counted."
+        },
+        {
+          "label": "What you would sign changed after this page was opened, such as the name of an action's person or your own. Read it again before you sign.",
+          "description": "Something the page shows changed without a change to the audit, such as a person's name or your own. Nothing is signed and the page is drawn again."
+        },
+        {
+          "label": "Your password changed while this page was open. Enter your password again to sign.",
+          "description": "Your password was changed between the check and the signing."
+        },
+        {
+          "label": "Your password",
+          "description": "Entered at each signing (Enter your password to sign. when empty), checked only once the rest of the form is accepted. A wrong password shows Incorrect password., signs nothing and counts toward the failed sign-in limit. An account without a password is asked to set one on Change password first."
+        },
+        {
+          "label": "Signed out by a time limit",
+          "description": "The summary you typed is kept for 24 hours, for you in that browser only, and comes back here when you sign in again there. Your password is never kept."
+        },
+        {
+          "label": "Fixed once signed",
+          "description": "The database refuses to change the plan, the auditors, the checklist or the findings as reported, the summary and the signature. Only a finding's closing, the records linked to a finding and, before the acknowledgement, the manager named still change."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "internal_audits/urls.py",
+    "internal_audits/views.py",
+    "internal_audits/forms.py",
+    "internal_audits/services.py",
+    "internal_audits/models.py",
+    "internal_audits/templates/internal_audits/action_form.html",
+    "internal_audits/templates/internal_audits/audit_detail.html",
+    "nonconformance/views.py",
+    "accounts/kept.py",
+    "core/form_surfaces.py",
+    "internal_audits/templates/internal_audits/sign.html",
+    "internal_audits/templates/internal_audits/includes/report_facts.html",
+    "internal_audits/migrations/0001_initial.py",
+    "nonconformance/signing.py",
+    "core/signoffs.py",
+    "audit_review/review_forms.py",
+    "accounts/confirmation.py"
+  ]
+}

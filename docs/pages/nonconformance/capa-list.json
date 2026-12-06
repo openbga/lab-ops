@@ -77,7 +77,7 @@
         },
         {
           "label": "Opened for",
-          "description": "More filters: Any origin, or Nonconformance, Complaint, Trend, Preventive: a problem that has not happened, or Other."
+          "description": "More filters: Any origin, or Nonconformance, Complaint, Audit finding, Trend, Preventive: a problem that has not happened, or Other."
         },
         {
           "label": "Apply, Clear all and filter chips",
@@ -109,7 +109,7 @@
         },
         {
           "label": "Opened for",
-          "description": "What it was opened for: Nonconformance, Complaint, Trend, Preventive: a problem that has not happened, or Other."
+          "description": "What it was opened for: Nonconformance, Complaint, Audit finding, Trend, Preventive: a problem that has not happened, or Other."
         },
         {
           "label": "Owner",

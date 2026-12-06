@@ -1,0 +1,147 @@
+{
+  "id": "internal-audits-acknowledge",
+  "routes": [
+    "internal_audits:acknowledge"
+  ],
+  "title": "Acknowledge report",
+  "purpose": "As the manager named on the audit, acknowledge its signed report with your password.",
+  "summary": "Read the signed report and acknowledge it with your password. Only the manager named on the audit can, once the lead auditor has signed it.",
+  "tasks": [
+    {
+      "title": "Acknowledge the report",
+      "steps": [
+        "On the audit select [[Acknowledge report]].",
+        "Read [[What you sign]], with the summary and the report's signature.",
+        "Enter [[Your password]] and select [[Acknowledge report]]."
+      ]
+    },
+    {
+      "title": "Check the report's signature",
+      "steps": [
+        "Read the Report panel of the audit: [[Signed by]], [[Signed]] with the meaning, and the [[Checksum (SHA-256)]]."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Acknowledging records that you have read the report. It does not close the findings.",
+    "The audit closes once the report is acknowledged and every finding is closed.",
+    "If someone else should acknowledge, audit staff name another manager first.",
+    "A wrong password counts toward the failed sign-in limit."
+  ],
+  "sections": [
+    {
+      "title": "Access",
+      "paragraphs": [
+        "This page exists only while the optional internal audits module is on. While it is off, this address answers Not found and every audit is kept unchanged until an administrator switches the module on again. Accounts without a staff role and client portal accounts cannot open it.",
+        "Only the manager named on the audit opens this form, whatever their staff role, from Acknowledge report at the top of a Reported audit. It opens from the audit's page as a dialog, or as a full page without script. Anyone else is refused: The manager named on this audit acknowledges the report. When it cannot be acknowledged now, opening it returns to the audit with the reason."
+      ]
+    },
+    {
+      "title": "What you sign",
+      "paragraphs": [
+        "The report as it stands: the same parts the lead auditor signed, then Report with the Summary and conclusions, who signed it and when, and its Checksum (SHA-256). Names are shown as they stand now."
+      ],
+      "items": [
+        {
+          "label": "Audit, Planned, Team responsible, Manager",
+          "description": "The audit's number and title, its planned dates, the team responsible and the manager named, as they stand."
+        },
+        {
+          "label": "Areas audited, Processes audited, Requirements and documents audited, Audit criteria",
+          "description": "The scope and criteria as planned; processes and requirements only when given."
+        },
+        {
+          "label": "Auditors",
+          "description": "Each auditor named now, the lead first, with when they made their statement and, for a member of the team responsible, the reason they gave."
+        },
+        {
+          "label": "Checklist",
+          "description": "Every question not removed, by number, with its requirement or clause, its answer and note; No questions. when there are none."
+        },
+        {
+          "label": "Findings",
+          "description": "Every finding not withdrawn: its code and question, class (and whether it needs corrective action), response date, what was found, the requirement and the evidence; No findings. when there are none."
+        },
+        {
+          "label": "Withdrawn before the report",
+          "description": "Each withdrawn finding with what was found and the reason, when there are any."
+        }
+      ]
+    },
+    {
+      "title": "Fields and actions",
+      "paragraphs": [
+        "The form says: By entering your password you sign that you have read the report of the audit shown above, as acknowledged by you, with your name. The record keeps your name, username and roles as they are now, the time and a checksum of what you signed. A signature cannot be changed or taken back."
+      ],
+      "items": [
+        {
+          "label": "Your password",
+          "description": "Your own password, entered at each signing. See Rules."
+        },
+        {
+          "label": "Acknowledge report",
+          "description": "Signs with the meaning Acknowledged, confirms Report acknowledged. and returns to the audit, whose Report panel then shows Acknowledged by and Acknowledged. The history records Report acknowledged. When every finding is closed, or there are none, the audit closes at once and the history records Audit closed."
+        },
+        {
+          "label": "Cancel",
+          "description": "Returns to the audit without signing."
+        }
+      ]
+    },
+    {
+      "title": "Rules",
+      "items": [
+        {
+          "label": "The report is acknowledged once it is signed.",
+          "description": "The lead auditor has not signed the report yet."
+        },
+        {
+          "label": "The report is acknowledged already.",
+          "description": "It was acknowledged before."
+        },
+        {
+          "label": "Not signed",
+          "description": "A warning at the top of the form when a signing was refused because the audit or what you would sign changed, or because it cannot be signed now, with the reason. Nothing is signed. The page is drawn again from the audit as it stands; when it can still be signed, the notice adds The page now shows the audit as it stands: read it again before you sign."
+        },
+        {
+          "label": "This audit changed after you opened it. Reload it and review the latest details.",
+          "description": "The audit, its auditors, checklist, findings or a finding's records changed after the page was drawn. The signing is refused before your password is checked, so no attempt is counted."
+        },
+        {
+          "label": "What you would sign changed after this page was opened, such as the name of an action's person or your own. Read it again before you sign.",
+          "description": "Something the page shows changed without a change to the audit, such as a person's name or your own. Nothing is signed and the page is drawn again."
+        },
+        {
+          "label": "Your password changed while this page was open. Enter your password again to sign.",
+          "description": "Your password was changed between the check and the signing."
+        },
+        {
+          "label": "Your password",
+          "description": "Entered at each signing (Enter your password to sign. when empty), checked only once the rest of the form is accepted. A wrong password shows Incorrect password., signs nothing and counts toward the failed sign-in limit. An account without a password is asked to set one on Change password first."
+        },
+        {
+          "label": "Fixed once acknowledged",
+          "description": "The acknowledgement and the manager named no longer change; the database refuses it."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "internal_audits/urls.py",
+    "internal_audits/views.py",
+    "internal_audits/forms.py",
+    "internal_audits/services.py",
+    "internal_audits/models.py",
+    "internal_audits/templates/internal_audits/action_form.html",
+    "internal_audits/templates/internal_audits/audit_detail.html",
+    "nonconformance/views.py",
+    "accounts/kept.py",
+    "core/form_surfaces.py",
+    "internal_audits/templates/internal_audits/sign.html",
+    "internal_audits/templates/internal_audits/includes/report_facts.html",
+    "internal_audits/migrations/0001_initial.py",
+    "nonconformance/signing.py",
+    "core/signoffs.py",
+    "audit_review/review_forms.py"
+  ]
+}

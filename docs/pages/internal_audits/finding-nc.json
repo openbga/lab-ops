@@ -1,0 +1,122 @@
+{
+  "id": "internal-audits-finding-nc",
+  "routes": [
+    "internal_audits:finding-nc"
+  ],
+  "title": "Raise a nonconformance for a finding",
+  "purpose": "Raise a nonconformance from an audit finding, with Audit finding as its source, linked to the finding.",
+  "summary": "Raise a nonconformance for a finding. Its source is Audit finding and it is linked to the finding. Audit staff and the audit's manager can, from the audit's start.",
+  "tasks": [
+    {
+      "title": "Raise a nonconformance",
+      "steps": [
+        "Under the finding select [[Raise a nonconformance]].",
+        "Check the [[Title]] and [[What happened]], filled in from the finding, and choose the [[Severity]].",
+        "Select [[Raise nonconformance]]. The new nonconformance opens."
+      ]
+    },
+    {
+      "title": "Link an existing nonconformance instead",
+      "steps": [
+        "Select [[Link a record]] under the finding and type its number, such as NC-000123."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Refer to an order, sample or ticket number. Do not enter patient names or identifiers.",
+    "Only a supervisor chooses the owner here. Anyone else raises it without one, as on the nonconformance pages.",
+    "The audit's page lists the nonconformance under the finding, and the nonconformance's page lists the finding under Audit findings."
+  ],
+  "sections": [
+    {
+      "title": "Access",
+      "paragraphs": [
+        "This page exists only while the optional internal audits module is on. While it is off, this address answers Not found and every audit is kept unchanged until an administrator switches the module on again. Accounts without a staff role and client portal accounts cannot open it.",
+        "Audit staff and the manager named on the audit use this form, from the audit's start until it closes, on a finding neither withdrawn nor closed. It opens from the audit's page as a dialog, or as a full page without script. Anyone else is refused: Audit staff and the manager named on this audit link the records that answer a finding. When the audit's state does not allow this change, the form is not offered: opening it returns to the audit with the reason. Everything is checked again when you save."
+      ]
+    },
+    {
+      "title": "Fields and actions",
+      "paragraphs": [
+        "The form is titled with the finding's code, such as Raise a nonconformance for AUD-000012-F2, shows the finding and says Its source is Audit finding. followed by the notice: Refer to an order, sample or ticket number. Do not enter patient names or identifiers."
+      ],
+      "items": [
+        {
+          "label": "Title",
+          "description": "Required, up to 160 characters. Filled in with the finding's code and what was found, which you can change."
+        },
+        {
+          "label": "What happened",
+          "description": "Required, up to 4,000 characters. Filled in with the finding's code, class, what was found, the requirement and the evidence."
+        },
+        {
+          "label": "Severity",
+          "description": "Required: Minor, Major or Critical, the laboratory's own grading."
+        },
+        {
+          "label": "Area or section",
+          "description": "Optional, up to 80 characters: where in the laboratory it happened."
+        },
+        {
+          "label": "Owner",
+          "description": "Shown to supervisors only. Optional: No owner yet leaves it to be chosen on the nonconformance."
+        },
+        {
+          "label": "Raise nonconformance",
+          "description": "Raises the nonconformance in status Open with the source Audit finding, links it to the finding as opened from this finding, confirms Nonconformance raised and linked to the finding. and opens the new nonconformance. The audit's history records Record opened for a finding with the finding's code and the nonconformance's number."
+        },
+        {
+          "label": "Cancel",
+          "description": "Returns to the audit without saving anything."
+        }
+      ]
+    },
+    {
+      "title": "Rules",
+      "items": [
+        {
+          "label": "The nonconformance module is not in use: an administrator switches it on before a nonconformance or CAPA can answer a finding.",
+          "description": "The optional nonconformance module is off. The audit's page shows the same sentence under each open finding in place of the buttons."
+        },
+        {
+          "label": "Records answering a finding are linked once the audit has started.",
+          "description": "The audit is Planned."
+        },
+        {
+          "label": "This finding was withdrawn or closed.",
+          "description": "Records are linked only to an open finding."
+        },
+        {
+          "label": "This audit is closed.",
+          "description": "Nothing about a closed audit changes."
+        },
+        {
+          "label": "A supervisor chooses the owner.",
+          "description": "An owner was posted by someone who is not a supervisor."
+        },
+        {
+          "label": "This audit changed after you opened it. Reload it and review the latest details.",
+          "description": "Shown on the form, with your input kept, when the audit, its auditors, its checklist, one of its findings or a finding's records changed after the form opened. Nothing is saved. Reload the audit, check what changed and try again."
+        },
+        {
+          "label": "Signed out by a time limit",
+          "description": "When a time limit signs you out, what you typed here is kept for 24 hours, for you in that browser only, and comes back on this page when you sign in again there (a form open in a dialog opens again on its own page). It keeps the version of the audit you typed against: if the audit changed since, saving is refused with your typing on the form. A person chosen comes back while their account is active and not a client portal account; whether it still has a staff role is checked when you save."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "internal_audits/urls.py",
+    "internal_audits/views.py",
+    "internal_audits/forms.py",
+    "internal_audits/services.py",
+    "internal_audits/models.py",
+    "internal_audits/templates/internal_audits/action_form.html",
+    "internal_audits/templates/internal_audits/audit_detail.html",
+    "nonconformance/views.py",
+    "accounts/kept.py",
+    "core/form_surfaces.py",
+    "nonconformance/services.py",
+    "nonconformance/models.py"
+  ]
+}

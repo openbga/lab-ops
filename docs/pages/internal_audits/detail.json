@@ -1,0 +1,171 @@
+{
+  "id": "internal-audits-detail",
+  "routes": [
+    "internal_audits:detail"
+  ],
+  "title": "Internal audit",
+  "purpose": "Read an internal audit and take it through its steps: plan, statements, checklist, findings, the signed report, its acknowledgement and the follow-up of each finding.",
+  "summary": "One internal audit: its plan, auditors, checklist, findings, report and history. The buttons offered depend on your part in the audit and the step it has reached.",
+  "tasks": [
+    {
+      "title": "Prepare and start the audit",
+      "steps": [
+        "Audit staff add the checklist with [[Add questions]].",
+        "Each auditor selects [[Make statement]].",
+        "The lead auditor selects [[Start audit]]."
+      ]
+    },
+    {
+      "title": "Record the audit (auditors)",
+      "steps": [
+        "Select [[Answer]] beside each question.",
+        "Select [[Record finding]] for each finding.",
+        "When every question is answered, the lead auditor selects [[Sign report]]."
+      ]
+    },
+    {
+      "title": "Follow up a finding",
+      "steps": [
+        "Under the finding select [[Raise a nonconformance]], [[Start a CAPA]] or [[Link a record]].",
+        "Once the report is signed and the action is done and checked, select [[Close finding]]."
+      ]
+    },
+    {
+      "title": "Acknowledge the report (the manager named)",
+      "steps": [
+        "Select [[Acknowledge report]], read the report and sign with your password."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Every staff role reads every audit. Only the people named on it, and audit staff, act on it.",
+    "Auditors answer questions and record findings only after making their statement.",
+    "After the report is signed, the plan, checklist and findings no longer change; only the follow-up of findings does.",
+    "The audit closes when the report is acknowledged and every finding is closed.",
+    "Nothing is deleted. Removed auditors, questions and links and withdrawn findings stay listed."
+  ],
+  "sections": [
+    {
+      "title": "Access",
+      "paragraphs": [
+        "This page exists only while the optional internal audits module is on. While it is off, this address answers Not found and every audit is kept unchanged until an administrator switches the module on again. Accounts without a staff role and client portal accounts cannot open it.",
+        "Every staff role can open it, from the Internal audits list or a finding on Audit findings. Audit staff are supervisors (the admin role included) and holders of Can conduct internal audits, an explicit grant given in the admin console to a person or a role group; it counts only for an account with a laboratory role, and nobody holds it until it is given. Controls you can never use are not shown, and the server checks every change again. A Read only notice tells staff who are neither audit staff nor the manager named that supervisors and holders of Can conduct internal audits plan audits and the auditors named on it record it."
+      ]
+    },
+    {
+      "title": "Fields and actions",
+      "paragraphs": [
+        "The heading shows the number and title, then the status, the team responsible, the planned dates and the lead auditor. The contents list jumps to Details, Auditors, Checklist, Findings, Report and History. The page and every form opened from it are read at one moment, so a form saved after the audit changed is refused with your input kept."
+      ],
+      "items": [
+        {
+          "label": "Edit plan",
+          "description": "Audit staff, while the audit is Planned or In progress. Changes the scope, dates, team responsible, manager and auditors (see Edit plan)."
+        },
+        {
+          "label": "Name another manager",
+          "description": "Audit staff, once the report is signed and until it is acknowledged."
+        },
+        {
+          "label": "Start audit",
+          "description": "The lead auditor, while the audit is Planned. Moves it to In progress."
+        },
+        {
+          "label": "Make statement",
+          "description": "An auditor named on the audit who has not made their statement, while it is Planned or In progress. At the top, unless a button above applies to you, and beside your name under Auditors."
+        },
+        {
+          "label": "Sign report",
+          "description": "The lead auditor, while the audit is In progress. Disabled, with Not ready to sign and the reason in the Report panel, until every auditor has made their statement and every question is answered."
+        },
+        {
+          "label": "Acknowledge report",
+          "description": "The manager named on the audit, once the report is signed and until they acknowledge it."
+        },
+        {
+          "label": "Notices",
+          "description": "Closed: the report is acknowledged and every finding is closed; the audit no longer changes. Reported: the report is signed, who must still acknowledge it, and how many findings are still open. Statement first: shown to an auditor without a statement while the audit is In progress."
+        },
+        {
+          "label": "Details",
+          "description": "Areas audited, Processes audited and Requirements and documents audited (Not given when empty), Audit criteria, Team responsible, Manager, Planned (when and by whom the audit was planned) and Started (Not started until the lead auditor starts it)."
+        },
+        {
+          "label": "Auditors",
+          "description": "Every auditor, the lead marked (lead), with their Statement of independence: Made with the time, or Not made yet. Member of the team responsible marks an auditor who belongs to the team: with their reason once the statement is made, as a warning before. Removed auditors are listed muted with who removed them and when."
+        },
+        {
+          "label": "Checklist",
+          "description": "Each question by No., with its requirement or clause, and its Answer with the note, who answered and when, or Not answered. Add questions, Edit and Remove are for audit staff while a question has no answer and the audit is Planned or In progress. Answer, Change answer and Record finding (beside a question answered Finding or Observation) are for auditors with a statement while the audit is In progress."
+        },
+        {
+          "label": "Findings",
+          "description": "Each finding by code, such as AUD-000012-F2, with its state (Open, Response overdue, Closed or Withdrawn), Class, Response due, Checklist question, Recorded, What was found, Requirement and Evidence. Records answering it lists each nonconformance or CAPA linked, with its title and status, and opened from this finding when it was raised or started here; Removed lists removed links with the reason; Withdrawn and Closed show who, when and why."
+        },
+        {
+          "label": "Edit, Withdraw",
+          "description": "Under an open finding, for auditors with a statement while the audit is In progress."
+        },
+        {
+          "label": "Raise a nonconformance, Start a CAPA, Link a record, Remove",
+          "description": "Under an open finding, from the audit's start until it closes, while the nonconformance module is on: audit staff and the manager named. Start a CAPA is for supervisors only. Remove, beside a linked record, removes the link with a reason."
+        },
+        {
+          "label": "Close finding",
+          "description": "An auditor named on the audit or a supervisor, not the manager named. Disabled, with the reason below it, until the report is signed, and for a finding whose class needs corrective action until a record is linked."
+        },
+        {
+          "label": "Report",
+          "description": "Once signed: Summary and conclusions, Signed by with the username and roles, Signed with the time and meaning, and Checksum (SHA-256); then Acknowledged by and Acknowledged, or Waiting for the manager. Does not match what was signed marks a signature whose stored record no longer matches its checksum."
+        },
+        {
+          "label": "History",
+          "description": "Every change, oldest first, with who made it, when, the reason where one was given, and the codes, numbers and people it concerns. It does not repeat the text of the plan, answers or findings."
+        }
+      ]
+    },
+    {
+      "title": "Rules",
+      "items": [
+        {
+          "label": "Planned",
+          "description": "Audit staff change the plan and the checklist; auditors make their statements; the lead auditor starts the audit. A planned audit cannot be cancelled in this version."
+        },
+        {
+          "label": "In progress",
+          "description": "Auditors with a statement answer questions and record, change or withdraw findings. Audit staff may still change the plan, with a reason, and the questions without an answer. Records can be linked to findings."
+        },
+        {
+          "label": "Reported",
+          "description": "The lead auditor signed the report (meaning Approved). The plan, auditors, checklist and findings as reported no longer change. Findings are followed up and closed, and the manager named acknowledges the report (meaning Acknowledged)."
+        },
+        {
+          "label": "Closed",
+          "description": "The report is acknowledged and every finding not withdrawn is closed. Nothing changes any more."
+        },
+        {
+          "label": "Independence",
+          "description": "The manager named is never an auditor. Each auditor states that they do not audit their own work; one who belongs to the team responsible gives the reason they audit it all the same."
+        },
+        {
+          "label": "Linked records",
+          "description": "A linked nonconformance or CAPA is worked on its own page, which lists the finding under Audit findings. Closing a finding does not close it, and it need not be closed first."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "internal_audits/urls.py",
+    "internal_audits/views.py",
+    "internal_audits/forms.py",
+    "internal_audits/services.py",
+    "internal_audits/models.py",
+    "internal_audits/selectors.py",
+    "internal_audits/templates/internal_audits/audit_detail.html",
+    "internal_audits/templatetags/internal_audits.py",
+    "internal_audits/migrations/0001_initial.py",
+    "nonconformance/views.py",
+    "core/signoffs.py",
+    "teams/models.py"
+  ]
+}

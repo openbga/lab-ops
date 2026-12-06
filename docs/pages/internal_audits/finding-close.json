@@ -1,0 +1,106 @@
+{
+  "id": "internal-audits-finding-close",
+  "routes": [
+    "internal_audits:finding-close"
+  ],
+  "title": "Close finding",
+  "purpose": "Close a finding of a reported audit with what was carried out and how it was checked.",
+  "summary": "Close a finding once the report is signed, recording what was carried out and how it was checked. An auditor named on the audit, or a supervisor, who is not its manager can.",
+  "tasks": [
+    {
+      "title": "Close a finding",
+      "steps": [
+        "Under the finding select [[Close finding]].",
+        "Check the records listed under [[Records answering it]].",
+        "Write [[What was carried out and how it was checked]] and select [[Close finding]]."
+      ]
+    },
+    {
+      "title": "Find out why a finding cannot close",
+      "steps": [
+        "Read the sentence under the disabled [[Close finding]] button on the audit's page. It names what is missing."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "A finding whose class needs corrective action closes only with a nonconformance or CAPA linked. The linked record need not be closed first.",
+    "The manager named on the audit never closes its findings.",
+    "The audit closes when its report is acknowledged and every finding is closed.",
+    "A closed finding cannot be reopened."
+  ],
+  "sections": [
+    {
+      "title": "Access",
+      "paragraphs": [
+        "This page exists only while the optional internal audits module is on. While it is off, this address answers Not found and every audit is kept unchanged until an administrator switches the module on again. Accounts without a staff role and client portal accounts cannot open it.",
+        "An auditor named on the audit now who is a supervisor or holds Can conduct internal audits, or any supervisor (the admin role included), and in either case not the manager named on the audit, uses this form. It opens from the audit's page as a dialog, or as a full page without script. Anyone else is refused: An auditor named on this audit, or a supervisor, who is not its manager closes a finding. When the audit's state does not allow this change, the form is not offered: opening it returns to the audit with the reason. Everything is checked again when you save."
+      ]
+    },
+    {
+      "title": "Fields and actions",
+      "paragraphs": [
+        "The form is titled with the finding's code, such as Close finding AUD-000012-F2, and shows the finding and Records answering it: each nonconformance or CAPA linked now with its status, or None linked."
+      ],
+      "items": [
+        {
+          "label": "What was carried out and how it was checked",
+          "description": "Required, up to 4,000 characters. The correction and corrective action carried out, and how you checked that they were done and work. Shown under Closed on the finding."
+        },
+        {
+          "label": "Close finding",
+          "description": "Closes the finding with your name, the time and the note, confirms Finding closed. and returns to the audit. The history records Finding closed with its code. When it was the audit's last open finding and the report is acknowledged, the audit closes too and the history records Audit closed."
+        },
+        {
+          "label": "Cancel",
+          "description": "Returns to the audit without saving anything."
+        }
+      ]
+    },
+    {
+      "title": "Rules",
+      "items": [
+        {
+          "label": "Findings are closed after the report is signed.",
+          "description": "The audit is Planned or In progress."
+        },
+        {
+          "label": "This finding was withdrawn or closed.",
+          "description": "It is withdrawn or closed already."
+        },
+        {
+          "label": "Link the nonconformance or CAPA that answers this finding before closing it: its class needs corrective action.",
+          "description": "No record is linked to a finding whose class needs corrective action. Link one, or raise one, first."
+        },
+        {
+          "label": "This audit is closed.",
+          "description": "Nothing about a closed audit changes."
+        },
+        {
+          "label": "Before the acknowledgement",
+          "description": "A finding can be closed before the manager acknowledges the report."
+        },
+        {
+          "label": "This audit changed after you opened it. Reload it and review the latest details.",
+          "description": "Shown on the form, with your input kept, when the audit, its auditors, its checklist, one of its findings or a finding's records changed after the form opened. Nothing is saved. Reload the audit, check what changed and try again."
+        },
+        {
+          "label": "Signed out by a time limit",
+          "description": "When a time limit signs you out, what you typed here is kept for 24 hours, for you in that browser only, and comes back on this page when you sign in again there (a form open in a dialog opens again on its own page). It keeps the version of the audit you typed against: if the audit changed since, saving is refused with your typing on the form."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "internal_audits/urls.py",
+    "internal_audits/views.py",
+    "internal_audits/forms.py",
+    "internal_audits/services.py",
+    "internal_audits/models.py",
+    "internal_audits/templates/internal_audits/action_form.html",
+    "internal_audits/templates/internal_audits/audit_detail.html",
+    "nonconformance/views.py",
+    "accounts/kept.py",
+    "core/form_surfaces.py",
+    "internal_audits/migrations/0001_initial.py"
+  ]
+}

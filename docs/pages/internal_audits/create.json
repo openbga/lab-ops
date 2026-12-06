@@ -1,0 +1,133 @@
+{
+  "id": "internal-audits-create",
+  "routes": [
+    "internal_audits:create"
+  ],
+  "title": "Plan an audit",
+  "purpose": "Plan an internal audit: its scope, criteria, dates, the team responsible and its manager, the lead auditor and the other auditors.",
+  "summary": "Plan an internal audit with its scope, criteria, dates and people. Only supervisors and holders of Can conduct internal audits can plan one.",
+  "tasks": [
+    {
+      "title": "Plan an audit",
+      "steps": [
+        "Under Scope, enter the [[Title]], the [[Areas audited]] and the [[Audit criteria]], and the processes and documents if you know them.",
+        "Choose [[Planned from]] and [[Planned to]].",
+        "Choose the [[Team responsible]], the [[Manager]], the [[Lead auditor]] and any [[Other auditors]], then select [[Plan audit]].",
+        "On the audit's page, add the checklist with [[Add questions]]."
+      ]
+    },
+    {
+      "title": "Find out why nobody can be an auditor",
+      "steps": [
+        "Read the No auditors notice. Auditors are supervisors or hold Can conduct internal audits, which is given in the admin console."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "The manager named on the audit is never one of its auditors. The manager acknowledges the report.",
+    "Each auditor then states on the audit's page that they do not audit their own work. Planning does not make that statement for them.",
+    "Requirements and documents audited is text. It does not link the documents.",
+    "The audit starts as Planned and gets a number such as AUD-000012. It cannot be cancelled in this version."
+  ],
+  "sections": [
+    {
+      "title": "Access",
+      "paragraphs": [
+        "This page exists only while the optional internal audits module is on. While it is off, this address answers Not found and every audit is kept unchanged until an administrator switches the module on again. Accounts without a staff role and client portal accounts cannot open it.",
+        "Only audit staff open this form, from Plan an audit on the Internal audits list, as a dialog or a full page. Anyone else is refused when opening it and when saving it: Supervisors and holders of Can conduct internal audits plan audits. Audit staff are supervisors (the admin role included) and holders of Can conduct internal audits, an explicit grant given in the admin console to a person or a role group; it counts only for an account with a laboratory role, and nobody holds it until it is given."
+      ]
+    },
+    {
+      "title": "Fields and actions",
+      "paragraphs": [
+        "The fields sit under Scope, Dates and People. Leading and trailing spaces are removed from text. A No auditors notice says when nobody can be named as an auditor yet."
+      ],
+      "items": [
+        {
+          "label": "Title",
+          "description": "Required, up to 160 characters. Shown in the list and the audit's heading."
+        },
+        {
+          "label": "Areas audited",
+          "description": "Required, up to 1,000 characters. The sections, sites or activities audited, in the laboratory's own terms. The list's search looks at it."
+        },
+        {
+          "label": "Processes audited",
+          "description": "Optional, up to 1,000 characters, such as specimen reception, reporting or complaint handling."
+        },
+        {
+          "label": "Requirements and documents audited",
+          "description": "Optional, up to 2,000 characters. The clauses of a standard, rules and the laboratory's procedures by number. It is text: it does not link the documents."
+        },
+        {
+          "label": "Audit criteria",
+          "description": "Required, up to 2,000 characters. What the work is compared against."
+        },
+        {
+          "label": "Planned from, Planned to",
+          "description": "Required dates. Planned to cannot be before Planned from (Choose the first day or a later one.). Past days are accepted. They are the plan's dates; the audit starts when the lead auditor starts it."
+        },
+        {
+          "label": "Team responsible",
+          "description": "Required: one of the active teams. The team responsible for what is audited. An auditor who belongs to it gives a reason with their statement."
+        },
+        {
+          "label": "Manager",
+          "description": "Required: an active staff account with a staff role. The manager of what is audited, who acknowledges the report. Never one of the auditors (The manager named on the audit is not one of its auditors.)."
+        },
+        {
+          "label": "Lead auditor",
+          "description": "Required. Offered: active staff accounts that are supervisors (the admin role included) or hold Can conduct internal audits, directly while the grant has not ended or through a group. The lead auditor starts the audit and signs its report."
+        },
+        {
+          "label": "Other auditors",
+          "description": "Optional, chosen from the same people. The lead auditor ticked here as well counts once, as lead."
+        },
+        {
+          "label": "Plan audit",
+          "description": "Creates the audit in status Planned, numbered AUD- and six digits, with you as the person who planned it, confirms Audit planned. and opens it. Its history records Audit planned."
+        },
+        {
+          "label": "Cancel",
+          "description": "Returns to the Internal audits list without planning anything."
+        }
+      ]
+    },
+    {
+      "title": "Rules",
+      "items": [
+        {
+          "label": "Choose an active team.",
+          "description": "The team chosen was made inactive after the form opened."
+        },
+        {
+          "label": "Choose an active staff member as the manager.",
+          "description": "The manager's account is no longer active or has no staff role."
+        },
+        {
+          "label": "Ana Example is not a supervisor and does not hold Can conduct internal audits.",
+          "description": "An auditor chosen lost the supervisor role or the grant after the form opened. Each person is checked again, as they stand, when you save."
+        },
+        {
+          "label": "Choose the lead auditor.",
+          "description": "The lead auditor is required."
+        },
+        {
+          "label": "Not kept across a time limit",
+          "description": "What you type on this form is not kept when a time limit signs you out."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "internal_audits/urls.py",
+    "internal_audits/views.py",
+    "internal_audits/forms.py",
+    "internal_audits/services.py",
+    "internal_audits/models.py",
+    "internal_audits/selectors.py",
+    "internal_audits/templates/internal_audits/audit_form.html",
+    "accounts/roles.py",
+    "core/form_surfaces.py"
+  ]
+}

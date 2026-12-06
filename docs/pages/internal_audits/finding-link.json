@@ -1,0 +1,107 @@
+{
+  "id": "internal-audits-finding-link",
+  "routes": [
+    "internal_audits:finding-link"
+  ],
+  "title": "Link a record to a finding",
+  "purpose": "Link an existing nonconformance or CAPA, by its number, as a record that answers an audit finding.",
+  "summary": "Link a nonconformance or CAPA that already exists to a finding, by its number. Audit staff and the audit's manager can, from the audit's start until it closes.",
+  "tasks": [
+    {
+      "title": "Link an existing record",
+      "steps": [
+        "Under the finding select [[Link a record]].",
+        "Type its number in [[Nonconformance or CAPA number]], such as NC-000123 or CAPA-000045, and select [[Link record]]."
+      ]
+    },
+    {
+      "title": "Raise a new record instead",
+      "steps": [
+        "Select [[Raise a nonconformance]] under the finding or, as a supervisor, [[Start a CAPA]]."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Any nonconformance or CAPA can be linked, closed ones included, and a finding can have several.",
+    "The nonconformance or CAPA's page lists the finding under Audit findings, with a link back to the audit.",
+    "This needs the nonconformance module switched on."
+  ],
+  "sections": [
+    {
+      "title": "Access",
+      "paragraphs": [
+        "This page exists only while the optional internal audits module is on. While it is off, this address answers Not found and every audit is kept unchanged until an administrator switches the module on again. Accounts without a staff role and client portal accounts cannot open it.",
+        "Audit staff and the manager named on the audit use this form, from the audit's start until it closes, on a finding neither withdrawn nor closed. It opens from the audit's page as a dialog, or as a full page without script. Anyone else is refused: Audit staff and the manager named on this audit link the records that answer a finding. When the audit's state does not allow this change, the form is not offered: opening it returns to the audit with the reason. Everything is checked again when you save."
+      ]
+    },
+    {
+      "title": "Fields and actions",
+      "paragraphs": [
+        "The form is titled with the finding's code, such as Link a record to AUD-000012-F2, says The nonconformance or CAPA that answers this finding. and shows the finding."
+      ],
+      "items": [
+        {
+          "label": "Nonconformance or CAPA number",
+          "description": "Required. NC- or CAPA- and the number, in either letter case, with or without the leading zeros: NC-000123, nc-123 and CAPA-45 all work."
+        },
+        {
+          "label": "Link record",
+          "description": "Links the record, confirms Record linked. and returns to the audit, where it is listed under Records answering it with its title and status. The history records Record linked to a finding with the finding's code and the record's number."
+        },
+        {
+          "label": "Cancel",
+          "description": "Returns to the audit without saving anything."
+        }
+      ]
+    },
+    {
+      "title": "Rules",
+      "items": [
+        {
+          "label": "Enter a number such as NC-000123 or CAPA-000123.",
+          "description": "What was typed does not start with NC- or CAPA- followed by a number."
+        },
+        {
+          "label": "No nonconformance with that number.",
+          "description": "No such nonconformance exists. For a CAPA: No CAPA with that number."
+        },
+        {
+          "label": "NC-000123 is already linked to this finding.",
+          "description": "The record is linked to this finding now."
+        },
+        {
+          "label": "The nonconformance module is not in use: an administrator switches it on before a nonconformance or CAPA can answer a finding.",
+          "description": "The optional nonconformance module is off. The audit's page shows the same sentence under each open finding in place of the buttons."
+        },
+        {
+          "label": "Records answering a finding are linked once the audit has started.",
+          "description": "The audit is Planned."
+        },
+        {
+          "label": "This finding was withdrawn or closed.",
+          "description": "Records are linked only to an open finding."
+        },
+        {
+          "label": "This audit is closed.",
+          "description": "Nothing about a closed audit changes."
+        },
+        {
+          "label": "This audit changed after you opened it. Reload it and review the latest details.",
+          "description": "Shown on the form, with your input kept, when the audit, its auditors, its checklist, one of its findings or a finding's records changed after the form opened. Nothing is saved. Reload the audit, check what changed and try again."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "internal_audits/urls.py",
+    "internal_audits/views.py",
+    "internal_audits/forms.py",
+    "internal_audits/services.py",
+    "internal_audits/models.py",
+    "internal_audits/templates/internal_audits/action_form.html",
+    "internal_audits/templates/internal_audits/audit_detail.html",
+    "nonconformance/views.py",
+    "accounts/kept.py",
+    "core/form_surfaces.py"
+  ]
+}

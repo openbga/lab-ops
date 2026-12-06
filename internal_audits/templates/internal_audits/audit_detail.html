@@ -37,7 +37,7 @@ Controls a reader can never use are not rendered; the server checks every change
 {% block content %}
 {% page_toc items=toc %}
 {% if audit.is_closed %}{% notice tone="neutral" label="Closed" %}This audit is closed: its report is acknowledged and every finding is closed. It no longer changes.{% endnotice %}
-{% elif audit.status == "reported" %}{% notice tone="info" label="Reported" %}The report is signed: the audit, its checklist and its findings no longer change. {% if not audit.acknowledged_at %}It waits for {{ audit.manager|person }} to acknowledge it. {% endif %}{% if open_count %}{{ open_count }} finding{{ open_count|pluralize }} still open: each closes when an auditor records that the action was carried out and checked.{% elif audit.acknowledged_at %}{% endif %}{% endnotice %}
+{% elif audit.status == "reported" %}{% notice tone="info" label="Reported" %}The report is signed: the audit, its checklist and its findings no longer change. {% if not audit.acknowledged_at %}It waits for {{ audit.manager|person }} to acknowledge it. {% endif %}{% if open_count %}{{ open_count }} finding{{ open_count|pluralize }} still open: each closes when an auditor named on the audit, or a supervisor who is not its manager, records that the action was carried out and checked.{% endif %}{% endnotice %}
 {% elif my_row and recording_refusal and audit.status == "in_progress" %}{% notice tone="warning" label="Statement first" %}{{ recording_refusal }}{% endnotice %}
 {% elif not can_conduct and audit.manager_id != user.pk %}{% notice tone="info" label="Read only" %}Supervisors and holders of Can conduct internal audits plan audits; the auditors named on it record it.{% endnotice %}{% endif %}
 {% record_layout %}

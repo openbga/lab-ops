@@ -1,0 +1,116 @@
+{
+  "id": "internal-audits-finding-list",
+  "routes": [
+    "internal_audits:finding-list"
+  ],
+  "title": "Audit findings",
+  "purpose": "Find the findings of every internal audit, follow those whose response is overdue, and open a finding on its audit's page.",
+  "summary": "The findings of every internal audit. The list opens on the open findings, the earliest response date first. Select a finding to work on it on its audit's page.",
+  "tasks": [
+    {
+      "title": "See findings past their response date",
+      "steps": [
+        "Set [[Show]] to [[Response overdue]] and select [[Apply]].",
+        "Select a finding to open its audit at that finding."
+      ]
+    },
+    {
+      "title": "See the findings of your audits",
+      "steps": [
+        "Set [[Show]] to [[Mine]] and select [[Apply]]. It lists the open findings of the audits on which you are an auditor or the manager named."
+      ]
+    },
+    {
+      "title": "Find a finding",
+      "steps": [
+        "Type an audit number, words from the audit's title or the finding, or a class in [[Search]] and select [[Apply]]. Set [[Show]] to [[All]] to include closed and withdrawn findings."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Every staff role reads every finding. The finding is worked on its audit's page, not here.",
+    "A finding is overdue when it is open and its response date is before today. A finding may have no response date when its class needs no corrective action.",
+    "Records linked counts the nonconformances and CAPAs linked to the finding now. A finding can be closed while they are still open."
+  ],
+  "sections": [
+    {
+      "title": "Access",
+      "paragraphs": [
+        "This page exists only while the optional internal audits module is on. While it is off, this address answers Not found and every audit is kept unchanged until an administrator switches the module on again. Accounts without a staff role and client portal accounts cannot open it.",
+        "Every staff role can open it, from Audit findings on the Internal audits list."
+      ]
+    },
+    {
+      "title": "Fields and actions",
+      "paragraphs": [
+        "The list is sorted by Response due, earliest first, unless you sort another column. Sorting covers every matching finding."
+      ],
+      "items": [
+        {
+          "label": "Search",
+          "description": "Placeholder: Audit number, title, finding or class. Finds the findings whose audit number or audit title, what was found, or class contain what you type, ignoring case. It does not search the requirement or the evidence."
+        },
+        {
+          "label": "Show",
+          "description": "Open (the default): findings neither withdrawn nor closed. Response overdue: open findings whose response date is before today's date in the laboratory. Mine: open findings of the audits on which you are named now as an auditor or as the manager, whatever the audit's status. All: every finding, withdrawn and closed ones included."
+        },
+        {
+          "label": "Finding",
+          "description": "The finding's code, the audit's number followed by -F and the finding's number in the audit, such as AUD-000012-F2. It opens the audit's page at the finding and always stays visible. Sorting by it groups the findings by audit."
+        },
+        {
+          "label": "What was found",
+          "description": "The first 160 characters of what was found, with the audit's title below."
+        },
+        {
+          "label": "Class",
+          "description": "The class chosen when the finding was recorded, with Needs corrective action below it when that class needed corrective action then."
+        },
+        {
+          "label": "Response due",
+          "description": "The date set for the response, or a dash when none is set."
+        },
+        {
+          "label": "State",
+          "description": "Withdrawn, Closed, Response overdue (open and past its response date) or Open."
+        },
+        {
+          "label": "Records linked",
+          "description": "How many nonconformances and CAPAs are linked to the finding now, or None. Removed links are not counted."
+        },
+        {
+          "label": "Columns, rows per page and pagination",
+          "description": "Columns shows, hides or reorders columns; Finding always stays, and the layout is saved for your account. The page links keep the filters and sort."
+        }
+      ]
+    },
+    {
+      "title": "Rules",
+      "items": [
+        {
+          "label": "No findings yet",
+          "description": "No audit has a finding yet. Auditors record findings on an audit while it is in progress."
+        },
+        {
+          "label": "No findings match",
+          "description": "The search and filters hide every finding. Show All to include closed and withdrawn findings."
+        },
+        {
+          "label": "Closing a finding",
+          "description": "Done on the audit's page, after the report is signed, by an auditor named on the audit or a supervisor who is not its manager."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "internal_audits/urls.py",
+    "internal_audits/views.py",
+    "internal_audits/forms.py",
+    "internal_audits/services.py",
+    "internal_audits/models.py",
+    "internal_audits/selectors.py",
+    "internal_audits/templates/internal_audits/finding_list.html",
+    "core/lists.py",
+    "templates/includes/grid_toolbar.html"
+  ]
+}

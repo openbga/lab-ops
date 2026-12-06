@@ -1,0 +1,159 @@
+{
+  "id": "internal-audits-plan",
+  "routes": [
+    "internal_audits:plan"
+  ],
+  "title": "Edit plan",
+  "purpose": "Change an audit's scope, criteria, dates, team responsible, manager or auditors while it is Planned or In progress.",
+  "summary": "Change the plan of an audit that is Planned or In progress: scope, dates, team, manager and auditors. Once it has started, give the reason for the change.",
+  "tasks": [
+    {
+      "title": "Change the plan",
+      "steps": [
+        "On the audit select [[Edit plan]].",
+        "Change what is needed. Once the audit has started, write the [[Reason]].",
+        "Select [[Save plan]]."
+      ]
+    },
+    {
+      "title": "Add or remove an auditor",
+      "steps": [
+        "Tick or untick the person under [[Other auditors]], or choose another [[Lead auditor]], and select [[Save plan]]."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Choosing another team responsible asks every auditor who has made their statement to make it again.",
+    "A removed auditor stays listed on the audit as removed. Named again, they make their statement again.",
+    "After the report is signed the plan no longer changes. Name another manager there with [[Name another manager]]."
+  ],
+  "sections": [
+    {
+      "title": "Access",
+      "paragraphs": [
+        "This page exists only while the optional internal audits module is on. While it is off, this address answers Not found and every audit is kept unchanged until an administrator switches the module on again. Accounts without a staff role and client portal accounts cannot open it.",
+        "Only audit staff open this form, from Edit plan at the top of the audit, while it is Planned or In progress. It opens from the audit's page as a dialog, or as a full page without script. Anyone else is refused: Supervisors and holders of Can conduct internal audits plan audits. When the audit's state does not allow this change, the form is not offered: opening it returns to the audit with the reason. Everything is checked again when you save."
+      ]
+    },
+    {
+      "title": "Fields and actions",
+      "paragraphs": [
+        "The form shows the plan as it stands, with the same fields as Plan an audit. Once the audit has started it says The audit has started: give the reason for the change."
+      ],
+      "items": [
+        {
+          "label": "Title",
+          "description": "Required, up to 160 characters. Shown in the list and the audit's heading."
+        },
+        {
+          "label": "Areas audited",
+          "description": "Required, up to 1,000 characters. The sections, sites or activities audited, in the laboratory's own terms. The list's search looks at it."
+        },
+        {
+          "label": "Processes audited",
+          "description": "Optional, up to 1,000 characters, such as specimen reception, reporting or complaint handling."
+        },
+        {
+          "label": "Requirements and documents audited",
+          "description": "Optional, up to 2,000 characters. The clauses of a standard, rules and the laboratory's procedures by number. It is text: it does not link the documents."
+        },
+        {
+          "label": "Audit criteria",
+          "description": "Required, up to 2,000 characters. What the work is compared against."
+        },
+        {
+          "label": "Planned from, Planned to",
+          "description": "Required dates. Planned to cannot be before Planned from (Choose the first day or a later one.). Past days are accepted. They are the plan's dates; the audit starts when the lead auditor starts it."
+        },
+        {
+          "label": "Team responsible",
+          "description": "Required: one of the active teams. The team responsible for what is audited. An auditor who belongs to it gives a reason with their statement."
+        },
+        {
+          "label": "Manager",
+          "description": "Required: an active staff account with a staff role. The manager of what is audited, who acknowledges the report. Never one of the auditors (The manager named on the audit is not one of its auditors.)."
+        },
+        {
+          "label": "Lead auditor",
+          "description": "Required. Offered: active staff accounts that are supervisors (the admin role included) or hold Can conduct internal audits, directly while the grant has not ended or through a group. The lead auditor starts the audit and signs its report."
+        },
+        {
+          "label": "Other auditors",
+          "description": "Optional, chosen from the same people. The lead auditor ticked here as well counts once, as lead."
+        },
+        {
+          "label": "Reason",
+          "description": "Required once the audit is In progress, labelled Reason (optional) while it is Planned. Up to 4,000 characters, kept with the change in the audit's history."
+        },
+        {
+          "label": "Save plan",
+          "description": "Saves the plan, confirms Plan saved. and returns to the audit. The history records Plan changed, with the manager and lead auditor before and after when they changed, and the reason."
+        },
+        {
+          "label": "Cancel",
+          "description": "Returns to the audit without saving anything."
+        }
+      ]
+    },
+    {
+      "title": "Rules",
+      "items": [
+        {
+          "label": "Removing and adding auditors",
+          "description": "A person no longer named is removed: their row stays under Auditors, muted, with who removed them and when. A person named again starts without a statement. The lead auditor's role moves to the person chosen."
+        },
+        {
+          "label": "Another team responsible",
+          "description": "Every auditor who has made their statement is removed and named again without it, so each states again against the new team. Until every auditor has made their statement the report cannot be signed, and an auditor without one cannot answer questions or record findings."
+        },
+        {
+          "label": "Change at least one detail before saving.",
+          "description": "Nothing differs from the plan as it stands."
+        },
+        {
+          "label": "The report is signed: the audit, its auditors and its checklist no longer change.",
+          "description": "The audit is Reported. This audit is closed. is shown for a closed audit."
+        },
+        {
+          "label": "A reason is required.",
+          "description": "The audit is In progress and the Reason is empty."
+        },
+        {
+          "label": "Choose an active team.",
+          "description": "The team chosen was made inactive after the form opened."
+        },
+        {
+          "label": "Choose an active staff member as the manager.",
+          "description": "The manager's account is no longer active or has no staff role."
+        },
+        {
+          "label": "Ana Example is not a supervisor and does not hold Can conduct internal audits.",
+          "description": "An auditor chosen lost the supervisor role or the grant after the form opened. Each person is checked again, as they stand, when you save."
+        },
+        {
+          "label": "This audit changed after you opened it. Reload it and review the latest details.",
+          "description": "Shown on the form, with your input kept, when the audit, its auditors, its checklist, one of its findings or a finding's records changed after the form opened. Nothing is saved. Reload the audit, check what changed and try again."
+        },
+        {
+          "label": "Signed out by a time limit",
+          "description": "When a time limit signs you out, what you typed here is kept for 24 hours, for you in that browser only, and comes back on this page when you sign in again there (a form open in a dialog opens again on its own page). It keeps the version of the audit you typed against: if the audit changed since, saving is refused with your typing on the form. A person chosen comes back while their account is active and not a client portal account; whether it still has a staff role is checked when you save."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "internal_audits/urls.py",
+    "internal_audits/views.py",
+    "internal_audits/forms.py",
+    "internal_audits/services.py",
+    "internal_audits/models.py",
+    "internal_audits/templates/internal_audits/action_form.html",
+    "internal_audits/templates/internal_audits/audit_detail.html",
+    "nonconformance/views.py",
+    "accounts/kept.py",
+    "core/form_surfaces.py",
+    "internal_audits/selectors.py",
+    "internal_audits/templates/internal_audits/audit_form.html",
+    "internal_audits/migrations/0001_initial.py"
+  ]
+}

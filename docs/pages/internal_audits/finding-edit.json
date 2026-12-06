@@ -1,0 +1,128 @@
+{
+  "id": "internal-audits-finding-edit",
+  "routes": [
+    "internal_audits:finding-edit"
+  ],
+  "title": "Edit finding",
+  "purpose": "As an auditor, change a finding of an audit in progress.",
+  "summary": "Change a finding while the audit is in progress. After the report is signed, findings no longer change.",
+  "tasks": [
+    {
+      "title": "Change a finding",
+      "steps": [
+        "In the Findings panel select [[Edit]] under the finding.",
+        "Change what is needed and select [[Save finding]]."
+      ]
+    },
+    {
+      "title": "Withdraw a finding recorded in error instead",
+      "steps": [
+        "Select [[Withdraw]] under the finding and give the reason."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Refer to an order, sample or ticket number. Do not enter patient names or identifiers.",
+    "A class taken off the laboratory's list since is offered as no longer on the list, and can be kept.",
+    "A response date already past can be kept as it is; a new one must be today or later."
+  ],
+  "sections": [
+    {
+      "title": "Access",
+      "paragraphs": [
+        "This page exists only while the optional internal audits module is on. While it is off, this address answers Not found and every audit is kept unchanged until an administrator switches the module on again. Accounts without a staff role and client portal accounts cannot open it.",
+        "Only an auditor named on the audit now, who is a supervisor or holds Can conduct internal audits and has made their statement, uses this form, while the audit is In progress. It opens from the audit's page as a dialog, or as a full page without script. Anyone else is refused: An auditor named on this audit records it. When the audit's state does not allow this change, the form is not offered: opening it returns to the audit with the reason. Everything is checked again when you save."
+      ]
+    },
+    {
+      "title": "Fields and actions",
+      "paragraphs": [
+        "The form is titled with the finding's code, such as Edit finding AUD-000012-F2, and shows the finding as it stands, with the same fields as Record finding."
+      ],
+      "items": [
+        {
+          "label": "What was found",
+          "description": "Required, up to 1,000 characters. Part of the signed report."
+        },
+        {
+          "label": "Class",
+          "description": "Required: a class from the laboratory's list (Finding classes), grouped as Needs corrective action and Needs no corrective action. The finding keeps the class as chosen, and whether it needed corrective action then, when the list changes later."
+        },
+        {
+          "label": "Requirement",
+          "description": "Required, up to 1,000 characters. The requirement it does not meet, or that it concerns, with its clause or procedure number."
+        },
+        {
+          "label": "Evidence",
+          "description": "Required, up to 4,000 characters. What was seen, read or heard, with the records' numbers."
+        },
+        {
+          "label": "Response due",
+          "description": "A date for the response: required for a class that needs corrective action (A finding of this class needs a date for the response.), optional otherwise. Today or later (Choose today or a later date.). Once past, the finding shows Response overdue while it is open."
+        },
+        {
+          "label": "Checklist question (optional)",
+          "description": "None, or a question of this audit's checklist. The finding then names the question's number."
+        },
+        {
+          "label": "Save finding",
+          "description": "Saves the finding, confirms Finding saved. and returns to the audit. The history records Finding changed with its code."
+        },
+        {
+          "label": "Cancel",
+          "description": "Returns to the audit without saving anything."
+        }
+      ]
+    },
+    {
+      "title": "Rules",
+      "items": [
+        {
+          "label": "This is recorded while the audit is in progress.",
+          "description": "The audit is Planned: the lead auditor starts it first."
+        },
+        {
+          "label": "The report is signed: the audit, its auditors and its checklist no longer change.",
+          "description": "The audit is Reported or Closed."
+        },
+        {
+          "label": "Make your statement that you do not audit your own work in this audit before you record it.",
+          "description": "You are named as an auditor but have not made your statement yet. Make statement is on the audit's page under Auditors."
+        },
+        {
+          "label": "This finding was withdrawn or closed.",
+          "description": "A withdrawn finding no longer changes."
+        },
+        {
+          "label": "Change the finding before saving.",
+          "description": "Nothing differs from the finding as saved."
+        },
+        {
+          "label": "Choose a class from the laboratory's list.",
+          "description": "The class chosen is neither on the list now nor the finding's own class."
+        },
+        {
+          "label": "This audit changed after you opened it. Reload it and review the latest details.",
+          "description": "Shown on the form, with your input kept, when the audit, its auditors, its checklist, one of its findings or a finding's records changed after the form opened. Nothing is saved. Reload the audit, check what changed and try again."
+        },
+        {
+          "label": "Signed out by a time limit",
+          "description": "When a time limit signs you out, what you typed here is kept for 24 hours, for you in that browser only, and comes back on this page when you sign in again there (a form open in a dialog opens again on its own page). It keeps the version of the audit you typed against: if the audit changed since, saving is refused with your typing on the form."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "internal_audits/urls.py",
+    "internal_audits/views.py",
+    "internal_audits/forms.py",
+    "internal_audits/services.py",
+    "internal_audits/models.py",
+    "internal_audits/templates/internal_audits/action_form.html",
+    "internal_audits/templates/internal_audits/audit_detail.html",
+    "nonconformance/views.py",
+    "accounts/kept.py",
+    "core/form_surfaces.py",
+    "internal_audits/migrations/0001_initial.py"
+  ]
+}

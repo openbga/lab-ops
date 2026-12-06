@@ -106,6 +106,10 @@ SETTINGS_STALE = (
 )
 FINDING_GONE = "This finding was withdrawn or closed."
 QUESTION_ANSWERED = "This question is answered: it no longer changes or goes."
+MANAGER_UNAVAILABLE = (
+    "Another manager is named on the audit's plan before the report, or here before the report "
+    "is acknowledged."
+)
 QUESTION_CITED = "A finding refers to this question: it stays on the checklist."
 NC_OFF = (
     "The nonconformance module is not in use: an administrator switches it on before a "
@@ -488,10 +492,7 @@ def change_manager(*, actor, audit, expected_revision, manager, reason):
     it is acknowledged, with a reason; never one of the auditors."""
     audit, actor = _lock(actor, audit, expected_revision)
     if audit.status != AuditStatus.REPORTED or audit.acknowledged_at is not None:
-        raise ValidationError(
-            "Another manager is named on the audit's plan before the report, or here before the "
-            "report is acknowledged."
-        )
+        raise ValidationError(MANAGER_UNAVAILABLE)
     if not can_conduct(actor):
         raise PermissionDenied(PLANNER)
     reason = _reason(reason)

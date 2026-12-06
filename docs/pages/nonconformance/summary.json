@@ -80,7 +80,7 @@
         },
         {
           "label": "CAPAs by what they were opened for",
-          "description": "One row for each choice of Opened for (Nonconformance, Complaint, Trend, Preventive: a problem that has not happened, and Other), with the CAPAs opened and the closings over the twelve months. A number above zero under Opened opens the CAPAs list with that reason chosen and Show set to All, so it may include CAPAs opened before these twelve months."
+          "description": "One row for each choice of Opened for (Nonconformance, Complaint, Audit finding, Trend, Preventive: a problem that has not happened, and Other), with the CAPAs opened and the closings over the twelve months. A number above zero under Opened opens the CAPAs list with that reason chosen and Show set to All, so it may include CAPAs opened before these twelve months."
         },
         {
           "label": "CAPAs by area",
