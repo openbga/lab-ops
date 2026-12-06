@@ -154,7 +154,7 @@
         },
         {
           "label": "Class",
-          "description": "The class each finding was recorded with, not the laboratory's current list: a class later renamed or removed from the list still counts as recorded. Classes count together when they differ only in letter case, in spaces or in the form their characters are written in, as trend rules compare areas, under one of their spellings. Rows are listed with the most findings first."
+          "description": "The class each finding was recorded with, not the laboratory's current list: a class later renamed or removed from the list still counts as recorded. Classes count together when they differ only in letter case, in spaces before or after the text, in runs of spaces between words (a run counts as one space), or in the form their characters are written in, as trend rules compare areas, under one of their spellings. A space added inside a word, or one taken out between two words, makes another class. Rows are listed with the most findings first."
         },
         {
           "label": "Findings, Closed and Open",
@@ -179,7 +179,7 @@
         },
         {
           "label": "Findings of audits planned from no programme item",
-          "description": "Not an area and not a row: the note under the table says how many of the findings, closed and open, belong to audits whose plan names no programme item. When every finding does, the table shows No findings of audits planned from a programme."
+          "description": "Not an area and not a row: when some of the findings belong to audits whose plan names no programme item, the note under the table says how many, closed and open; when none do, the note does not mention them. When every finding does, the table shows No findings of audits planned from a programme."
         },
         {
           "label": "Findings, Closed and Open",

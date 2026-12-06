@@ -21,8 +21,8 @@ ITEM = PROGRAMME + "items/<int:item_pk>/"
 def path(route, view, name):
     """A module address: 404 for everyone while the module is off in the request's one reading of
     the switches (core.modules.ModuleAddressMiddleware reads them once per request, and
-    module_view checks that reading), and never stored by the browser or a proxy, refusals
-    included (record text and typed input)."""
+    module_view checks that reading), answered exactly as an unknown address; while it is on,
+    never stored by the browser or a proxy, refusals included (record text and typed input)."""
     return django_path(route, module_view("internal_audits")(view), name=name)
 
 

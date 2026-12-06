@@ -1132,13 +1132,13 @@ example programme through the services, approved twice, with the four example au
 its items, only when no programme exists.
 
 The audit summary (`internal_audits.summary`, drawn by `summary_views.summary_page` in one reading,
-GET and HEAD only) counts over the quality summary's twelve laboratory months
-(`nonconformance.summary.period`): each programme overlapping them with its items' parts by state
+GET and HEAD only) counts over the last twelve laboratory months, this one included, in
+`settings.TIME_ZONE` (`nonconformance.summary.period`): each programme overlapping them with its items' parts by state
 from `coverage.programme_coverage`, audits started and reported by month with the split by a live
 `AuditCoverage` row, the findings of the reports signed by class and by item area, and open
 findings past their response date by class and band. It reads the laboratory's date before its
-one reading of the records (as the quality summary does) and writes no audit, finding, programme or
-history record.
+one reading of the records, then reads the account, counts and renders the page in that reading,
+and writes no audit, finding, programme or history record.
 
 A finding's class is posted as the form offered it, with the rule it was offered with
 (`services.class_choice`). The service refuses a newly chosen class that the list has since moved

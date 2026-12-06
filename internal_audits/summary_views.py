@@ -58,9 +58,10 @@ def _areas_empty(counts):
 @require_safe
 @transaction.non_atomic_requests  # one_reading opens its own transaction (ATOMIC_REQUESTS)
 def summary_page(request):
-    # The laboratory's day is read before the records, as on the quality summary, so the day the
-    # page counts is never later than its reading of the records. Every table and the reader's
-    # account then come from one reading (core.concurrency.one_reading).
+    # The laboratory's day is read before the records, so the day the page counts is never later
+    # than its reading of them. The reader's account, every table and the rest of the page drawn
+    # from the account (the account menu, the sidebar) then come from one reading
+    # (core.concurrency.one_reading): the page is rendered inside it.
     today = services.laboratory_today()
     with one_reading():
         user = reading_account(request)
@@ -70,21 +71,24 @@ def summary_page(request):
             programmes=selectors.staff_programmes(user),
             today=today,
         )
-    for entry in counts["programmes"]:
-        entry["anchor"] = programme_anchor(entry["programme"])
-    findings_url = reverse("internal_audits:finding-list")
-    return render(
-        request,
-        "internal_audits/summary.html",
-        {
-            "page_title": TITLE,
-            "list_title": LIST_TITLE,
-            "toc": _toc(counts),
-            "counts": counts,
-            "states": [(state, summary.coverage.STATE_LABELS[state]) for state in summary.STATES],
-            "bands": [(key, label) for key, label, *_rest in summary.PAST_BANDS],
-            "findings_title": FINDINGS_TITLE,
-            **_areas_empty(counts),
-            "overdue_url": f"{findings_url}?show={SHOW_OVERDUE}",
-        },
-    )
+        for entry in counts["programmes"]:
+            entry["anchor"] = programme_anchor(entry["programme"])
+        findings_url = reverse("internal_audits:finding-list")
+        response = render(
+            request,
+            "internal_audits/summary.html",
+            {
+                "page_title": TITLE,
+                "list_title": LIST_TITLE,
+                "toc": _toc(counts),
+                "counts": counts,
+                "states": [
+                    (state, summary.coverage.STATE_LABELS[state]) for state in summary.STATES
+                ],
+                "bands": [(key, label) for key, label, *_rest in summary.PAST_BANDS],
+                "findings_title": FINDINGS_TITLE,
+                **_areas_empty(counts),
+                "overdue_url": f"{findings_url}?show={SHOW_OVERDUE}",
+            },
+        )
+    return response

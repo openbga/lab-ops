@@ -1,7 +1,7 @@
 """Counts of internal audits for the audit summary page, as a management review reads them
-(docs/product.md "Audit summary"), over the last twelve laboratory months, this one included: the
-months the quality summary counts (nonconformance.summary.period), in the laboratory's time zone
-(settings.TIME_ZONE) whatever zone a caller has activated.
+(docs/product.md "Audit summary"), over the last twelve laboratory months, this one included
+(nonconformance.summary.period), in the laboratory's time zone (settings.TIME_ZONE) whatever zone
+a caller has activated.
 
 - Audits against the programme: each audit programme whose period has started by today and has
   not ended before the first of those months, with each item that falls due (an approval has
