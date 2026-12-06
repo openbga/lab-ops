@@ -7,7 +7,7 @@ from django.urls import path as django_path
 
 from core.modules import module_view
 
-from . import programme_views, views
+from . import programme_views, summary_views, views
 
 app_name = "internal_audits"
 AUDIT = "<int:pk>/"
@@ -30,6 +30,7 @@ urlpatterns = [
     path("new/", views.audit_create, name="create"),
     path("findings/", views.finding_list, name="finding-list"),
     path("classes/", views.classes_page, name="classes"),
+    path("summary/", summary_views.summary_page, name="summary"),
     path(AUDIT, views.audit_detail, name="detail"),
     path(AUDIT + "plan/", views.audit_plan, name="plan"),
     path(AUDIT + "manager/", views.audit_manager, name="manager"),
