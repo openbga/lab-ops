@@ -1094,8 +1094,9 @@ number, author or creation time, or moving its approved revision anywhere but to
 written for it; changing an item's programme, number, author or first approval, setting that
 first approval to an approval of its programme whose signed facts do not list it, or changing
 anything of a removed item; an approval that is not the programme's next revision or whose sign-off
-is not of this programme with the meaning Approved, or that commits without the programme advanced
-to it (a deferred check); changing an approval; and changing a coverage row except to take it off
+is not of this programme and this revision with the meaning Approved, or that commits without the
+programme advanced to it and every item it signed as new approved in it (a deferred check);
+changing an approval; and changing a coverage row except to take it off
 once. A coverage row is inserted only for an item that is not
 removed and that an approval has included (the item held FOR SHARE), and is neither inserted nor
 taken off once the audit is reported (`internal_audits_reported`). Reversing the migration is
@@ -1114,7 +1115,9 @@ as the report does, with the digest of what the page showed (the signer read aga
 drawing of the page), and sets `approved_in` on the items it includes first. A revision's page draws
 what was signed from the sign-off, and one whose sign-off is not intact, not Approved, not of this
 programme and revision, or missing a value an approval writes is not shown as signed. A change to an
-item that was removed meanwhile is refused with that reason before the stale-edit check. An
+item that was removed meanwhile is refused with that reason before the stale-edit check, and an
+item's forms read it with its programme in one statement, so a form posted from before a removal
+says so also when a field is invalid. An
 audit's plan (`services.create_audit`, `update_plan`) holds the items it names FOR SHARE after the
 people, so a removal or an approval of one waits for the plan, and accepts a new item only when it
 is live and approved; `plan_payload` records `programme_item_ids`. A plan form posts

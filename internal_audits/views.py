@@ -685,7 +685,7 @@ def _item_initial(request, items):
     """What "Plan an audit" from a programme item fills in (?item=<id>): the item chosen and its
     area, processes and requirements, when the plan may name it; otherwise only that the form
     offers the programme items."""
-    pk = whole_number(request.GET.get("item")) if request.method == "GET" else None
+    pk = whole_number(request.GET.get("item")) if request.method in ("GET", "HEAD") else None
     item = items.filter(pk=pk).first() if pk else None
     if item is None:
         return {"items_offered": True}

@@ -60,8 +60,15 @@ def test_incomplete_signed_content_is_withheld_on_both_pages(modules_on, sup, te
     receipt = signature(programme, sup, facts)
     assert signoffs.intact(receipt)
     ProgrammeApproval.objects.create(programme=programme, number=1, sign_off_id=receipt.pk)
-    # Adapted after review round 2: an approval commits only with its programme advanced to it.
+    # Adapted after review round 2: an approval commits only with its programme advanced to it,
+    # and (round 3) with every item it signed as new approved in it.
     Programme.objects.filter(pk=programme.pk).update(approved_revision=1, status="approved")
+    signed_new = [
+        entry.get("id")
+        for entry in (facts["items"] if isinstance(facts["items"], list) else [])
+        if entry.get("first_approved_in") == 0
+    ]
+    ProgrammeItem.objects.filter(programme=programme, pk__in=signed_new).update(approved_in=1)
     reader = browser(tech)
     detail = reader.get(url("programme-detail", programme.pk))
     assert not detail.context["approvals"][0].holds

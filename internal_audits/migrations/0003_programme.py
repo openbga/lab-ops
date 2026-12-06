@@ -10,8 +10,9 @@ from django.db import migrations, models
 # and its approved revision only moves to the next approval written. An item starts neither
 # approved nor removed, keeps its programme, number, author and the revision that first approved
 # it (an approval of its programme whose signed facts list it), and once removed it no longer
-# changes. An approval is the programme's next revision, signed for that programme with the
-# meaning Approved, commits only with the programme approved in it, and never changes. An audit is planned only from a live, approved item
+# changes. An approval is the programme's next revision, signed for that programme and that
+# revision with the meaning Approved, commits only with the programme approved in it and every item
+# it signed as new approved in it, and never changes. An audit is planned only from a live, approved item
 # (held FOR SHARE until the change commits, so a removal waits for it), and what a reported audit
 # is planned from no longer changes; a row is never changed except that it may be taken off the
 # plan once. reset_demo empties these tables with TRUNCATE, which row triggers do not see.
@@ -47,6 +48,18 @@ CREATE TRIGGER internal_audit_programme_guard
 BEFORE INSERT OR UPDATE OR DELETE ON internal_audits_programme
 FOR EACH ROW EXECUTE FUNCTION internal_audits_programme_guard();
 
+-- The items an approval's sign-off signed (its record's "items", an array; none otherwise).
+CREATE FUNCTION internal_audits_signed_items(content text) RETURNS SETOF jsonb AS $$
+  SELECT item FROM jsonb_array_elements(
+    CASE WHEN jsonb_typeof(content::jsonb -> 'record' -> 'items') = 'array'
+         THEN content::jsonb -> 'record' -> 'items' ELSE '[]'::jsonb END) AS item;
+$$ LANGUAGE sql IMMUTABLE;
+
+-- Whether `signed` (one of those items) names the item `item_id`, by a whole number.
+CREATE FUNCTION internal_audits_names_item(signed jsonb, item_id bigint) RETURNS boolean AS $$
+  SELECT jsonb_typeof(signed -> 'id') = 'number' AND signed ->> 'id' = item_id::text;
+$$ LANGUAGE sql IMMUTABLE;
+
 CREATE FUNCTION internal_audits_programme_item_guard() RETURNS trigger AS $$
 BEGIN
   IF TG_OP = 'INSERT' THEN
@@ -72,8 +85,8 @@ BEGIN
        SELECT 1 FROM internal_audits_programmeapproval a
        JOIN core_signoff s ON s.id = a.sign_off_id
        WHERE a.programme_id = NEW.programme_id AND a.number = NEW.approved_in
-         AND (s.content::jsonb -> 'record' -> 'items')
-             @> jsonb_build_array(jsonb_build_object('id', NEW.id))) THEN
+         AND EXISTS (SELECT 1 FROM internal_audits_signed_items(s.content) signed
+                     WHERE internal_audits_names_item(signed, NEW.id))) THEN
     RAISE EXCEPTION 'A programme item is approved in an approval of its programme that signed it';
   END IF;
   RETURN NEW;
@@ -91,7 +104,13 @@ BEGIN
                  WHERE id = NEW.programme_id AND approved_revision + 1 = NEW.number)
      OR NOT EXISTS (SELECT 1 FROM core_signoff
                     WHERE id = NEW.sign_off_id AND record_type = 'internal_audits.programme'
-                      AND record_id = NEW.programme_id AND meaning = 'approved') THEN
+                      AND record_id = NEW.programme_id AND meaning = 'approved'
+                      AND jsonb_typeof(content::jsonb -> 'record' -> 'revision') = 'number'
+                      AND content::jsonb -> 'record' ->> 'revision' = NEW.number::text
+                      AND jsonb_typeof(content::jsonb -> 'record' -> 'programme' -> 'id')
+                          = 'number'
+                      AND content::jsonb -> 'record' -> 'programme' ->> 'id'
+                          = NEW.programme_id::text) THEN
     RAISE EXCEPTION 'An approval is the programme''s next revision, signed for it as approved';
   END IF;
   RETURN NEW;
@@ -111,6 +130,16 @@ BEGIN
   IF NOT EXISTS (SELECT 1 FROM internal_audits_programme
                  WHERE id = NEW.programme_id AND approved_revision >= NEW.number) THEN
     RAISE EXCEPTION 'An approval commits with its programme approved in it';
+  END IF;
+  -- Every item it signed as new (first approved in it) is marked approved in it.
+  IF EXISTS (
+       SELECT 1 FROM core_signoff s, internal_audits_signed_items(s.content) signed
+       WHERE s.id = NEW.sign_off_id AND signed -> 'first_approved_in' = '0'::jsonb
+         AND NOT EXISTS (SELECT 1 FROM internal_audits_programmeitem i
+                         WHERE i.programme_id = NEW.programme_id
+                           AND internal_audits_names_item(signed, i.id)
+                           AND i.approved_in = NEW.number)) THEN
+    RAISE EXCEPTION 'An approval commits with every item it signed as new approved in it';
   END IF;
   RETURN NULL;
 END;
@@ -181,6 +210,8 @@ DROP TRIGGER internal_audit_programme_approval_insert ON internal_audits_program
 DROP FUNCTION internal_audits_programme_approval_guard();
 DROP TRIGGER internal_audit_programme_item_guard ON internal_audits_programmeitem;
 DROP FUNCTION internal_audits_programme_item_guard();
+DROP FUNCTION internal_audits_names_item(jsonb, bigint);
+DROP FUNCTION internal_audits_signed_items(text);
 DROP TRIGGER internal_audit_programme_guard ON internal_audits_programme;
 DROP FUNCTION internal_audits_programme_guard();
 """

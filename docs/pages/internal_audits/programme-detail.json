@@ -114,7 +114,7 @@
         },
         {
           "label": "Actions",
-          "description": "Audit staff only, a menu beside each item. Edit item n changes the item, with a reason once it has been approved (see Edit item). Remove item n takes it off the programme with a reason (see Remove item)."
+          "description": "Audit staff only, a menu beside each item. Edit item n changes the item, with a reason once it has been approved (see Edit item). Remove item n takes it off the programme with a reason (see Remove item). Without script the menu does not open, and Edit item n and Remove item n are shown as links beside it instead."
         },
         {
           "label": "Removed items",

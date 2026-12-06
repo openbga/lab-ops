@@ -494,11 +494,17 @@ def _stale(item):
 
 
 def _programme_and_item(user, pk, item_pk):
-    programme = _programme_or_404(user, pk)
-    item = ProgrammeItem.objects.filter(programme=programme, pk=item_pk).first()
+    """The programme and its item, read in one statement (404 while the module is off): a removal
+    committed meanwhile is seen in both or in neither, so a form posted from before it is told."""
+    selectors.staff_programmes(user)  # the module's switch and the reader's role
+    item = (
+        ProgrammeItem.objects.select_related("programme__created_by", "removed_by")
+        .filter(programme_id=pk, pk=item_pk)
+        .first()
+    )
     if item is None:
         raise Http404("No such item.")
-    return programme, item
+    return item.programme, item
 
 
 @login_required
