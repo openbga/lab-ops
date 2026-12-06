@@ -16,7 +16,7 @@ panel lists: those with evidence, and every open, done or verified action), evid
 linked now: no external system takes links; "" otherwise), extensions (every
 request for more time, newest first, each with can_decide), live_count
 (actions not removed), open_count (actions open now), overdue_label ("" when none or closed), today, links (current linked
-nonconformances), links_empty (that panel's empty text for this reader), trends (the trends it was opened for or linked to, oldest first; the panel shows only when there are any), watches (the recurrence watches its closings started, newest first, each with last_day and in_force), marks (the nonconformances they marked as possible recurrences, oldest first, each with can_decide: the owner or a supervisor while it waits), watch_days (the laboratory's watch period now, 0 for none), approvals (approved revisions, newest first, each with sign_off, signed and
+nonconformances), links_empty (that panel's empty text for this reader), trends (the trends it was opened for or linked to, oldest first; the panel shows only when there are any), audit_findings (the internal audit findings it answers now, internal_audits.selectors.answering_links; empty while that module is off, and the panel shows only when there are any), watches (the recurrence watches its closings started, newest first, each with last_day and in_force), marks (the nonconformances they marked as possible recurrences, oldest first, each with can_decide: the owner or a supervisor while it waits), watch_days (the laboratory's watch period now, 0 for none), approvals (approved revisions, newest first, each with sign_off, signed and
 intact: capa_selectors.approvals), checks (the effectiveness checks recorded, newest first),
 failed (the check that found the approved revision not effective, or None) and failed_on (its
 laboratory date), check_waits (the planned check's day has not come), plan_state (how the plan stands, in words), plan_open (the
@@ -129,6 +129,29 @@ with the reason beside it. The server checks every change again.
             <th scope="row" class="vr-wrap"><a class="vr-row-link vr-id" href="{% url 'nonconformance:trend-detail' trend.pk %}">{{ trend.number }}</a><br><span class="small vr-break-anywhere">{{ trend.rule_name }}</span></th>
             <td class="vr-wrap">{{ trend.count }}{% if trend.grouping == "all" %} counted together{% else %} in <span class="vr-verbatim">{{ trend.group_label }}</span>{% endif %}</td>
             <td class="vr-nowrap">{{ trend.get_decision_display }}<br><span class="small"><time datetime="{{ trend.decided_at|date:'c' }}">{{ trend.decided_at|date:"Y-m-d" }}</time> by {{ trend.decided_by|person }}</span></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% endpanel %}
+  {% endif %}
+
+  {% if audit_findings %}
+  {% panel title="Audit findings" heading_id="audit-findings-heading" count=audit_findings|length table=True flush=True class="mb-3" %}
+    <div class="vr-table-wrap">
+      <table class="table vr-table" aria-labelledby="audit-findings-heading">
+        <thead><tr>
+          <th scope="col">Finding</th>
+          <th scope="col">Audit</th>
+          <th scope="col" data-vr-col-priority="low">Linked</th>
+        </tr></thead>
+        <tbody>
+          {% for link in audit_findings %}
+          <tr>
+            <th scope="row" class="vr-wrap"><a class="vr-row-link vr-id" href="{% url 'internal_audits:detail' link.finding.audit_id %}#finding-{{ link.finding.number }}">{{ link.code }}</a></th>
+            <td class="vr-wrap"><div><span class="vr-break-anywhere">{{ link.finding.audit.title }}</span><br><span class="small">{{ link.finding.finding_class }}{% if link.finding.closed_at %} · finding closed{% elif link.finding.withdrawn_at %} · finding withdrawn{% endif %}</span></div></td>
+            <td class="vr-nowrap"><div><time datetime="{{ link.added_at|date:'c' }}">{{ link.added_at|date:"Y-m-d" }}</time>{% if link.opened_from_finding %}<br><span class="small">Opened from the finding</span>{% endif %}</div></td>
           </tr>
           {% endfor %}
         </tbody>

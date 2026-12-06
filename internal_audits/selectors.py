@@ -62,6 +62,25 @@ def overdue_findings(findings, today):
     return open_findings(findings).filter(respond_by__lt=today)
 
 
+def answering_links(request, *, nc=None, capa=None):
+    """The records' side of FindingLink: the findings `nc` or `capa` answers now (live links),
+    oldest first, each with its finding, its audit and `code` (`AUD-000123-F2`). None while the
+    internal audits module is off, in the request's one reading of the switches. The reader of a
+    nonconformance or CAPA reads audits: every staff role reads both."""
+    from core.modules import enabled_for
+
+    from .models import FindingLink, finding_code
+
+    if not enabled_for(request, MODULE):
+        return []
+    links = FindingLink.objects.filter(removed_at__isnull=True).select_related("finding__audit")
+    links = links.filter(nonconformance=nc) if nc is not None else links.filter(capa=capa)
+    rows = list(links.order_by("added_at", "pk"))
+    for link in rows:
+        link.code = finding_code(link.finding.audit.number, link.finding.number)
+    return rows
+
+
 def eligible_auditors():
     """Active staff accounts that may be named as auditors: supervisors (the admin role does a
     supervisor's work) and holders of Can conduct internal audits, directly while the grant has

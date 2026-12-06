@@ -897,6 +897,63 @@ def documents_surfaces():
     }
 
 
+def internal_audit_surfaces():
+    """Form surfaces of internal audits, each on a seeded audit in a state that offers that form to
+    the supervisor, the lead auditor of every demonstration audit (the acknowledgement is the
+    account manager's, the manager named on the reported audit): the planned audit, the one in
+    progress (finished through the services so its report can be signed) and the reported one."""
+    from django.urls import reverse
+
+    from accounts.models import User
+    from internal_audits import services
+    from internal_audits.models import Answer, Audit, AuditStatus, FindingLink
+
+    lead = User.objects.get(username="demo_supervisor")
+    planned = Audit.objects.get(status=AuditStatus.PLANNED)
+    progress = Audit.objects.get(status=AuditStatus.IN_PROGRESS)
+    reported = Audit.objects.get(status=AuditStatus.REPORTED)
+    for question in services.live_questions(progress).filter(answer=""):
+        current = Audit.objects.get(pk=progress.pk)
+        services.answer_question(
+            actor=lead,
+            audit=current,
+            expected_revision=current.revision,
+            question=question,
+            answer=Answer.CONFORMING,
+        )
+    question = services.live_questions(planned).order_by("number").first()
+    finding = services.live_findings(progress).order_by("number").first()
+    closing = services.live_findings(reported).order_by("number").first()
+    link = FindingLink.objects.filter(finding=closing, removed_at__isnull=True).first()
+
+    def route(name, audit, *args):
+        return reverse(f"internal_audits:{name}", args=[audit.pk, *args])
+
+    return {
+        "internal_audits:create": reverse("internal_audits:create"),
+        "internal_audits:plan": route("plan", planned),
+        "internal_audits:manager": route("manager", reported),
+        "internal_audits:statement": route("statement", planned),
+        "internal_audits:start": route("start", planned),
+        "internal_audits:questions-add": route("questions-add", planned),
+        "internal_audits:question-edit": route("question-edit", planned, question.pk),
+        "internal_audits:question-remove": route("question-remove", planned, question.pk),
+        "internal_audits:question-answer": route(
+            "question-answer", progress, services.live_questions(progress).first().pk
+        ),
+        "internal_audits:finding-add": route("finding-add", progress),
+        "internal_audits:finding-edit": route("finding-edit", progress, finding.pk),
+        "internal_audits:finding-withdraw": route("finding-withdraw", progress, finding.pk),
+        "internal_audits:finding-link": route("finding-link", progress, finding.pk),
+        "internal_audits:finding-unlink": route("finding-unlink", reported, closing.pk, link.pk),
+        "internal_audits:finding-nc": route("finding-nc", progress, finding.pk),
+        "internal_audits:finding-capa": route("finding-capa", progress, finding.pk),
+        "internal_audits:finding-close": route("finding-close", reported, closing.pk),
+        "internal_audits:report": route("report", progress),
+        "internal_audits:acknowledge": route("acknowledge", reported),
+    }
+
+
 def test_every_form_surface_opens_as_a_dialog_and_cancel_leaves_it(page: Page, sign_in_as, demo):
     from accounts.models import User
     from clients.models import Client, ClientContact
@@ -971,6 +1028,7 @@ def test_every_form_surface_opens_as_a_dialog_and_cancel_leaves_it(page: Page, s
         **capa_surfaces(),
         **audit_review_surfaces(),
         **documents_surfaces(),
+        **internal_audit_surfaces(),
     }
     assert set(paths) == set(FORM_SURFACES), "A form route was added or removed: update this test."
     dialog = page.locator("#vr-form-dialog")
@@ -989,6 +1047,12 @@ def test_every_form_surface_opens_as_a_dialog_and_cancel_leaves_it(page: Page, s
         for name, path in paths.items()
         if name.startswith(("audit_review:", "access_review:"))
     }
+    audit_staff_only = {
+        name: path for name, path in paths.items() if name.startswith("internal_audits:")
+    }
+    acknowledger_only = {
+        "internal_audits:acknowledge": audit_staff_only.pop("internal_audits:acknowledge")
+    }
     approver_only = {"documents:version-approve": paths["documents:version-approve"]}
     agent_only = {
         name: paths[name] for name in ("desk:request-emergency", "desk:request-emergency-open")
@@ -997,7 +1061,10 @@ def test_every_form_surface_opens_as_a_dialog_and_cancel_leaves_it(page: Page, s
         {
             name: path
             for name, path in paths.items()
-            if name not in reviewer_only and name not in agent_only and name not in approver_only
+            if name not in reviewer_only
+            and name not in agent_only
+            and name not in approver_only
+            and not name.startswith("internal_audits:")
         }
     )
     page.wait_for_load_state("networkidle")
@@ -1010,6 +1077,13 @@ def test_every_form_surface_opens_as_a_dialog_and_cancel_leaves_it(page: Page, s
     page.context.clear_cookies()
     sign_in(page, "demo_supervisor", demo.password)
     open_and_cancel(reviewer_only)
+    # Internal audits are planned and run by the supervisor, who leads each demonstration audit.
+    open_and_cancel(audit_staff_only)
+    # The manager named on the reported audit acknowledges its report.
+    page.wait_for_load_state("networkidle")
+    page.context.clear_cookies()
+    sign_in(page, "demo_account_manager", demo.password)
+    open_and_cancel(acknowledger_only)
     # Approving a version needs the capability that approves its type, which the demonstration
     # gives demo_technical.
     page.wait_for_load_state("networkidle")

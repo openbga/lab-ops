@@ -106,6 +106,7 @@ SETTINGS_STALE = (
 )
 FINDING_GONE = "This finding was withdrawn or closed."
 QUESTION_ANSWERED = "This question is answered: it no longer changes or goes."
+QUESTION_CITED = "A finding refers to this question: it stays on the checklist."
 NC_OFF = (
     "The nonconformance module is not in use: an administrator switches it on before a "
     "nonconformance or CAPA can answer a finding."
@@ -330,7 +331,10 @@ def _people(team, manager, lead, auditors):
         raise ValidationError({"lead": "Choose the lead auditor."})
     if manager is None:
         raise ValidationError({"manager": "Choose the manager of what is audited."})
-    others = [user for user in auditors if user is not None and user.pk != lead.pk]
+    others = []
+    for user in auditors:
+        if user is not None and user.pk != lead.pk and user.pk not in {o.pk for o in others}:
+            others.append(user)
     ids = {lead.pk, *(user.pk for user in others)}
     if manager.pk in ids:
         raise ValidationError(
@@ -674,6 +678,8 @@ def remove_question(*, actor, audit, expected_revision, question):
     question = _locked_question(audit, question)
     if question.answer:
         raise ValidationError(QUESTION_ANSWERED)
+    if live_findings(audit).filter(question=question).exists():
+        raise ValidationError(QUESTION_CITED)
     question.removed_at, question.removed_by = timezone.now(), actor
     question.save(update_fields=["removed_at", "removed_by"])
     _save(audit)
@@ -1242,7 +1248,7 @@ def unlink_record(*, actor, audit, expected_revision, link, reason):
         raise Http404("No such link.")
     audit, actor, finding = _follow_up(actor, audit, expected_revision, locked_link.finding_id)
     link = (
-        FindingLink.objects.select_for_update()
+        FindingLink.objects.select_for_update(of=("self",))
         .filter(pk=locked_link.pk, finding=finding, removed_at__isnull=True)
         .select_related("nonconformance", "capa")
         .first()

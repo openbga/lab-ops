@@ -138,6 +138,7 @@ def modules_on(db):
 
     LabModule.objects.create(key="nonconformance", is_enabled=True, revision=1)
     LabModule.objects.create(key="documents", is_enabled=True, revision=1)
+    LabModule.objects.create(key="internal_audits", is_enabled=True, revision=1)
 
 
 @pytest.fixture
@@ -264,6 +265,7 @@ COMMON_MENU = {
     "lab-profile",
     "nonconformances",
     "documents",
+    "internal-audits",
 }
 ROLE_MENUS = {
     "supervisor": COMMON_MENU,

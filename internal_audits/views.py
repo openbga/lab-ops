@@ -139,12 +139,14 @@ def _form(request, audit, form, *, title, extra=None, anchor="", **kwargs):
         }
 
     kwargs.setdefault("template", TEMPLATE)
+    # Saving returns to the audit's address itself: the form dialog reloads the page it was opened
+    # from only when the address it is sent to differs from it by more than a fragment.
     return _form_response(
         request,
         audit,
         form,
         title=title,
-        url=_audit_url(audit, anchor),
+        url=_audit_url(audit),
         stale=services.STALE,
         extra=drawn,
         **kwargs,
@@ -872,6 +874,8 @@ def question_remove(request, pk, question_pk):
     unavailable = _plan_unavailable(audit) or (
         services.QUESTION_ANSWERED if question.answer else ""
     )
+    if not unavailable and services.live_findings(audit).filter(question=question).exists():
+        unavailable = services.QUESTION_CITED
 
     def apply(data):
         services.remove_question(
@@ -1232,10 +1236,10 @@ def finding_nonconformance(request, pk, finding_pk):
         request,
         audit,
         form,
-        title=f"Open a nonconformance for {finding.code}",
-        submit_label="Open nonconformance",
+        title=f"Raise a nonconformance for {finding.code}",
+        submit_label="Raise nonconformance",
         apply=apply,
-        success="Nonconformance opened and linked to the finding.",
+        success="Nonconformance raised and linked to the finding.",
         notes=["Its source is Audit finding. " + NO_PATIENT_NOTE],
         extra={"finding": finding},
         anchor=f"finding-{finding.number}",
@@ -1276,10 +1280,10 @@ def finding_capa(request, pk, finding_pk):
         request,
         audit,
         form,
-        title=f"Open a CAPA for {finding.code}",
-        submit_label="Open CAPA",
+        title=f"Start a CAPA for {finding.code}",
+        submit_label="Start CAPA",
         apply=apply,
-        success="CAPA opened and linked to the finding.",
+        success="CAPA started and linked to the finding.",
         notes=["It is opened for Audit finding. " + NO_PATIENT_NOTE],
         extra={"finding": finding},
         anchor=f"finding-{finding.number}",
@@ -1345,7 +1349,7 @@ def _report_reading(user, pk):
         signer=user,
         unavailable=services.report_refusal(audit),
         allowed=allowed,
-        url=_audit_url(audit, "report-heading"),
+        url=_audit_url(audit),
     )
 
 
@@ -1398,7 +1402,7 @@ def _acknowledgement_reading(user, pk):
         if audit.manager_id == user.pk
         else ("" if report else "The report is acknowledged once it is signed."),
         allowed=audit.manager_id == user.pk,
-        url=_audit_url(audit, "report-heading"),
+        url=_audit_url(audit),
     )
 
 

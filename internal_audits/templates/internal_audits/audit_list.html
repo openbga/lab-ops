@@ -30,11 +30,11 @@ can_plan (the reader is audit staff), has_any (any audit exists), today.
         {% for audit in page_obj %}
         <tr>
           <th scope="row"><a class="vr-row-link vr-id" href="{% url 'internal_audits:detail' audit.pk %}">{{ audit.number }}</a></th>
-          <td class="vr-wrap">{{ audit.title }}{% for row in audit.lead_rows %}<br><span class="vr-muted small">Lead {{ row.user|person }}</span>{% endfor %}</td>
+          <td class="vr-wrap"><div>{{ audit.title }}{% for row in audit.lead_rows %}<br><span class="vr-muted small">Lead {{ row.user|person }}</span>{% endfor %}</div></td>
           <td>{% status label=audit.get_status_display tone=audit.status|audit_status_tone plain=True %}</td>
           <td class="vr-wrap">{{ audit.team.name }}</td>
-          <td class="vr-nowrap"><time datetime="{{ audit.planned_from|date:'Y-m-d' }}">{{ audit.planned_from|date:"Y-m-d" }}</time>{% if audit.planned_to != audit.planned_from %} to <time datetime="{{ audit.planned_to|date:'Y-m-d' }}">{{ audit.planned_to|date:"Y-m-d" }}</time>{% endif %}</td>
-          <td>{% if audit.open_finding_count %}{{ audit.open_finding_count }} of {{ audit.finding_count }}{% if audit.overdue_finding_count %}<br>{% status label="Response overdue" tone="danger" plain=True %}{% endif %}{% elif audit.finding_count %}<span class="vr-muted">None of {{ audit.finding_count }}</span>{% else %}<span class="vr-muted">—</span>{% endif %}</td>
+          <td class="vr-nowrap"><div><time datetime="{{ audit.planned_from|date:'Y-m-d' }}">{{ audit.planned_from|date:"Y-m-d" }}</time>{% if audit.planned_to != audit.planned_from %} to <time datetime="{{ audit.planned_to|date:'Y-m-d' }}">{{ audit.planned_to|date:"Y-m-d" }}</time>{% endif %}</div></td>
+          <td><div>{% if audit.open_finding_count %}{{ audit.open_finding_count }} of {{ audit.finding_count }}{% if audit.overdue_finding_count %}<br>{% status label="Response overdue" tone="danger" plain=True %}{% endif %}{% elif audit.finding_count %}<span class="vr-muted">None of {{ audit.finding_count }}</span>{% else %}<span class="vr-muted">—</span>{% endif %}</div></td>
         </tr>
         {% endfor %}
       </tbody>

@@ -28,8 +28,8 @@ context, has_any (any finding exists), today.
         {% for finding in page_obj %}
         <tr>
           <th scope="row" class="vr-nowrap"><a class="vr-row-link vr-id" href="{% url 'internal_audits:detail' finding.audit_id %}#finding-{{ finding.number }}">{{ finding.audit.number }}-F{{ finding.number }}</a></th>
-          <td class="vr-wrap"><span class="vr-break-anywhere">{{ finding.statement|truncatechars:160 }}</span><br><span class="vr-muted small">{{ finding.audit.title }}</span></td>
-          <td class="vr-wrap">{{ finding.finding_class }}{% if finding.needs_action %}<br><span class="vr-muted small">Needs corrective action</span>{% endif %}</td>
+          <td class="vr-wrap"><div><span class="vr-break-anywhere">{{ finding.statement|truncatechars:160 }}</span><br><span class="vr-muted small">{{ finding.audit.title }}</span></div></td>
+          <td class="vr-wrap"><div>{{ finding.finding_class }}{% if finding.needs_action %}<br><span class="vr-muted small">Needs corrective action</span>{% endif %}</div></td>
           <td class="vr-nowrap">{% if finding.respond_by %}<time datetime="{{ finding.respond_by|date:'Y-m-d' }}">{{ finding.respond_by|date:"Y-m-d" }}</time>{% else %}<span class="vr-muted">—</span>{% endif %}</td>
           <td>{% if finding.withdrawn_at %}{% status label="Withdrawn" tone="neutral" plain=True %}{% elif finding.closed_at %}{% status label="Closed" tone="success" plain=True %}{% elif finding.respond_by and finding.respond_by < today %}{% status label="Response overdue" tone="danger" plain=True %}{% else %}{% status label="Open" tone="info" plain=True %}{% endif %}</td>
           <td>{% if finding.link_count %}{{ finding.link_count }}{% else %}<span class="vr-muted">None</span>{% endif %}</td>
