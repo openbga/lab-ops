@@ -62,7 +62,7 @@ def summary_page(request):
     # than its reading of them. The reader's account (its name and roles, and so the account menu
     # and the sidebar's links) and every table then come from one reading
     # (core.concurrency.one_reading): the page is rendered inside it. Layout preferences such as
-    # the sidebar's state are read before the view, as on every page (core.preferences).
+    # the sidebar's state are read as on every page (core.preferences), not by this reading.
     today = services.laboratory_today()
     with one_reading():
         user = reading_account(request)
