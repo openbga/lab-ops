@@ -66,7 +66,8 @@ def test_fresh_and_repeated_seed_preserve_examined_examples_and_signed_reports(s
     assert accession.audit.status == AuditStatus.CLOSED
     assert (accession.link.record_type, accession.link.identifier) == (
         "accession",
-        "ACC-TEST-000301",
+        # Adopted (round 1), adapted in round 2: an accession no other seed links.
+        "ACC-TEST-000307",
     )
     # Adopted (round 1), adapted: the seed lists the story's recollection ticket on the audit in
     # progress, raised before it was listed; the reported audit lists no ticket (no story ticket

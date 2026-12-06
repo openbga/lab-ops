@@ -50,7 +50,7 @@
       "items": [
         {
           "label": "What was examined",
-          "description": "Required. Ticket is always offered. Nonconformance or CAPA is offered while the nonconformance module is on, Controlled document while the controlled documents module is on. With both off, Ticket is the only choice and is chosen for you."
+          "description": "Required. Ticket is always offered. Nonconformance or CAPA is offered while the nonconformance module is on, Controlled document while the controlled documents module is on. Nothing is chosen for you, even when Ticket is the only choice. A form saved after the module of the kind chosen was switched off says that module is not in use, and keeps what you typed."
         },
         {
           "label": "Number",

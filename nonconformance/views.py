@@ -313,9 +313,11 @@ def _form_response(
             if not gone:
                 raise
             # What the form concerned is out of the reader's reach now: say so, keep the input,
-            # and draw nothing of it again (only the page's own record, `base`).
+            # and draw nothing of it again (only the page's own record, `base`; the notes, which
+            # may describe it, are left out).
             form.add_error(None, gone)
             extra = _with_kept(request, form, keep, None, base or {})
+            notes = ()
         else:
             messages.success(request, success)
             # An `apply` may name the page to go to next as a string (a record it created).

@@ -31,7 +31,7 @@ from core.models import LabModule
 from desk.models import ServiceRequest
 from desk.story import AGENT, LEAD, MANAGER, TECH
 from documents.sample import text_pdf
-from links.models import ExternalSystem
+from links.models import ExternalRecordLink, ExternalSystem
 from nonconformance.models import Capa, CapaStatus, Nonconformance
 from nonconformance.seed import happened_at
 from teams.models import Team
@@ -256,7 +256,7 @@ def _closed_audit(users, now, team, manager, documents):
         lead,
         audit,
         "accession",
-        "ACC-TEST-000301",
+        "ACC-TEST-000307",
         "Sampled accession, label checked",
         "Label compared with the requisition's collection time.",
     )
@@ -366,9 +366,15 @@ def _examine(clock, lead, audit, kind, number, note, days=0):
 
 
 def _examine_record(clock, lead, audit, record_type, identifier, label, note):
-    """List a record of the example LIS as examined, when the seed's systems are there."""
+    """List a record of the example LIS as examined, when the seed's systems are there and no link
+    with its key exists yet: the seed lists only a record it creates, never one a laboratory
+    entered (a link is found by its system, type, scheme and identifier and kept as it is)."""
     system = ExternalSystem.objects.filter(key="lis", is_active=True).first()
     if system is None:
+        return None
+    if ExternalRecordLink.objects.filter(
+        system=system, record_type=record_type, identifier_scheme="", identifier=identifier
+    ).exists():
         return None
     return _step(
         clock,

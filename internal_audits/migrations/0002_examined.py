@@ -117,36 +117,46 @@ CREATE TRIGGER internal_audit_examined_link_type
 BEFORE UPDATE ON links_externalrecordlink
 FOR EACH ROW EXECUTE FUNCTION internal_audits_examined_link_guard();
 
--- A report or an acknowledgement signed from here on signs what was examined and the files: a
--- worker of the previous release, still serving while this one is deployed, cannot sign one that
--- leaves them out. Signatures written before this migration are not touched.
-CREATE FUNCTION internal_audits_signs_examined(sign_off_id bigint) RETURNS boolean AS $$
+-- A report or an acknowledgement signed from here on is a sign-off of this audit, with its
+-- meaning, that signs what was examined and the files: a worker of the previous release, still
+-- serving while this one is deployed, cannot sign one that leaves them out. Signatures written
+-- before this migration are not touched. What the two sections hold is the services' to compute;
+-- this checks that they are there.
+CREATE FUNCTION internal_audits_signs_examined(signed_id bigint, audit bigint, signed_as text)
+RETURNS boolean AS $$
   SELECT coalesce(
-    (SELECT (content::jsonb -> 'record') ?& ARRAY['examined', 'files']
-     FROM core_signoff WHERE id = sign_off_id),
+    (SELECT s.record_type = 'internal_audits.audit' AND s.record_id = audit
+            AND s.meaning = signed_as
+            AND (s.content::jsonb -> 'record') ?& ARRAY['examined', 'files']
+     FROM core_signoff s WHERE s.id = signed_id),
     false);
 $$ LANGUAGE sql STABLE;
 
 CREATE FUNCTION internal_audits_signing_guard() RETURNS trigger AS $$
 BEGIN
-  IF (NEW.report_sign_off_id IS NOT NULL AND OLD.report_sign_off_id IS NULL
-        AND NOT internal_audits_signs_examined(NEW.report_sign_off_id))
-     OR (NEW.acknowledgement_sign_off_id IS NOT NULL AND OLD.acknowledgement_sign_off_id IS NULL
-        AND NOT internal_audits_signs_examined(NEW.acknowledgement_sign_off_id)) THEN
-    RAISE EXCEPTION 'A report or acknowledgement signs what was examined and the audit''s files';
+  IF (NEW.report_sign_off_id IS NOT NULL
+        AND (TG_OP = 'INSERT' OR OLD.report_sign_off_id IS NULL)
+        AND NOT internal_audits_signs_examined(NEW.report_sign_off_id, NEW.id, 'approved'))
+     OR (NEW.acknowledgement_sign_off_id IS NOT NULL
+        AND (TG_OP = 'INSERT' OR OLD.acknowledgement_sign_off_id IS NULL)
+        AND NOT internal_audits_signs_examined(
+          NEW.acknowledgement_sign_off_id, NEW.id, 'acknowledged')) THEN
+    RAISE EXCEPTION 'A report or acknowledgement signs this audit, what was examined and its files';
   END IF;
   RETURN NEW;
 END;
 $$ LANGUAGE plpgsql;
 CREATE TRIGGER internal_audit_signs_examined
-BEFORE UPDATE ON internal_audits_audit
+BEFORE INSERT OR UPDATE ON internal_audits_audit
 FOR EACH ROW EXECUTE FUNCTION internal_audits_signing_guard();
 """
 
 # Reversing it would drop the tables and what was examined: refused while any exists. The tables
-# are locked first (the links table before them, as an addition that creates a link takes it
-# first), so an addition under way commits before the check reads them, and none starts after it.
+# are locked first, in the order every change takes them (the audit, then a link it creates, then
+# what was examined), so an addition or a signing under way commits before the check reads them,
+# none starts after it, and the reversal holds nothing a change under way still needs.
 REVERSE = """
+LOCK TABLE internal_audits_audit IN ACCESS EXCLUSIVE MODE;
 LOCK TABLE links_externalrecordlink IN SHARE ROW EXCLUSIVE MODE;
 LOCK TABLE internal_audits_examinedrecord, internal_audits_auditfile IN ACCESS EXCLUSIVE MODE;
 DO $$
@@ -159,7 +169,7 @@ END
 $$;
 DROP TRIGGER internal_audit_signs_examined ON internal_audits_audit;
 DROP FUNCTION internal_audits_signing_guard();
-DROP FUNCTION internal_audits_signs_examined(bigint);
+DROP FUNCTION internal_audits_signs_examined(bigint, bigint, text);
 DROP TRIGGER internal_audit_examined_link_type ON links_externalrecordlink;
 DROP FUNCTION internal_audits_examined_link_guard();
 DROP TRIGGER internal_audit_file_download_immutable ON internal_audits_auditfiledownload;

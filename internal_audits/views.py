@@ -1326,7 +1326,9 @@ def finding_unlink(request, pk, finding_pk, link_pk):
         request,
         audit,
         form,
-        title=f"Remove {link.record.number} from {finding.code}",
+        # A title that names nothing of the record: a form whose link left the reader's reach is
+        # drawn again without it (gone).
+        title=f"Remove a record from {finding.code}",
         submit_label="Remove record",
         destructive=True,
         apply=apply,
@@ -1682,8 +1684,10 @@ def _explain_kind(request, form, kinds):
     kind = request.POST.get("kind", "")
     if kind in kinds or kind not in ("quality", "document"):
         return
-    form.add_error(
-        "kind", services.NC_OFF_EXAMINED if kind == "quality" else services.DOCUMENTS_OFF
+    # In place of the field's own "Select a valid choice" (the form is checked here first).
+    form.errors["kind"] = form.error_class(
+        [services.NC_OFF_EXAMINED if kind == "quality" else services.DOCUMENTS_OFF],
+        renderer=form.renderer,
     )
 
 

@@ -506,9 +506,10 @@ class ExaminedForm(RevisionForm):
 
     def __init__(self, *args, kinds=tuple(EXAMINED_KINDS), **kwargs):
         super().__init__(*args, **kwargs)
+        # Never chosen in advance, even when one kind is offered: a number typed for a kind no
+        # longer offered (a draft given back after its module was switched off) is not saved as
+        # another kind's without the auditor choosing it.
         self.fields["kind"].choices = [(kind, EXAMINED_KINDS[kind]) for kind in kinds]
-        if len(kinds) == 1:
-            self.fields["kind"].initial = kinds[0]
 
 
 class ExaminedRecordForm(LinkRecordForm):

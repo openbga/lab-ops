@@ -187,6 +187,8 @@ def test_installed_row_guards_reject_sql_changes_to_frozen_business_fields(
                   JOIN pg_namespace ns ON ns.oid = p.pronamespace
                  WHERE t.tgrelid = to_regclass(%s) AND NOT t.tgisinternal
                    AND t.tgenabled IN ('O', 'A') AND (t.tgtype::int & 16) <> 0
+                   -- Adapted (what was examined): the row guard, not the signing guard of 0002.
+                   AND p.proname <> 'internal_audits_signing_guard'
                 """,
                 [original],
             )

@@ -1014,15 +1014,21 @@ which is allowed whatever the audit's state; adding or removing a record examine
 once the audit is reported (`internal_audits_reported`); a person-level link examined (the link held
 FOR SHARE while the row is inserted); a version that is not of the document examined; changing or
 deleting a file's bytes or a download row; and changing the record type or person-level flag of a
-link an audit examined, now or once. A further trigger on the audit refuses a report or an
-acknowledgement signed from that migration on whose signed facts lack what was examined and the
-files, so a worker of the previous release, still serving during a deployment, cannot sign one
-that leaves them out. Reversing the migration is refused while a record examined or a file exists;
-it locks the links table and then both tables before it checks, so an addition under way commits
-first and is seen, and none starts after the check. A document's version is the one in effect on
-the laboratory's date of the moment the row records as its time (one reading of the clock). A
-record examined is removed as its number or identifier names it: its ticket's subject, its title
-or its label, changed elsewhere after the Remove form was drawn, does not make the form stale.
+link an audit examined, now or once. A further trigger on the audit (on insert and update) refuses a
+report or an acknowledgement, set from that migration on, whose sign-off is not of this audit with
+the step's meaning (Approved, Acknowledged) or whose signed facts lack what was examined and the
+files, so a worker of the previous release, still serving during a deployment, cannot sign one that
+leaves them out; what the two sections hold is computed by the services, not checked there.
+Reversing the migration is refused while a record examined or a file exists; it locks the audits
+table, then the links table, then both tables before it checks, in the order every change takes
+them, so an addition or a signing under way commits first and is seen, none starts after the check,
+and the reversal holds nothing such a change still needs. A document's version is the one in effect
+on the laboratory's date of the moment the row records as its time (one reading of the clock). A
+record examined is removed as its number or identifier names it: its ticket's subject, its title or
+its label, changed elsewhere after the Remove form was drawn, does not make the form stale. A form
+whose record left the reader's reach (gone) is drawn again with the audit alone: no notes, and
+titles that name no record. The Examined table's links are touch targets in the phone layout, as
+every table's links are; at wider layouts a coarse pointer gets the text's own height.
 
 Every change goes through `internal_audits.services` in one transaction, with its locks in the
 order the module's docstring states: the acting account, the module's switch, the audit, then what
