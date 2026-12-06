@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% load ui %}
+{% comment %}
+Write an audit programme, or edit the details of one (internal_audits.programme_views
+programme_create, programme_edit): a full page in the shared form dialog. Context: form
+(programme_forms.ProgrammeCreateForm or ProgrammeEditForm), page_title, submit_label, cancel_url,
+crumbs, kept (what a session limit kept of the form), notes, programme (when editing).
+{% endcomment %}
+{% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
+{% block content %}
+{% form_page form=form cancel_url=cancel_url submit_label=submit_label kept=kept %}
+  {% if programme %}<p class="vr-form-note">Programme <span class="vr-id">{{ programme.number }}</span> {{ programme.title }}</p>{% endif %}
+  {% for note in notes %}<p class="vr-form-note">{{ note }}</p>{% endfor %}
+  <fieldset class="vr-form-section">
+    <legend class="h6">Programme</legend>
+    {{ form.title.as_field_group }}
+    {{ form.period_from.as_field_group }}
+    {{ form.period_to.as_field_group }}
+    {{ form.approach.as_field_group }}
+  </fieldset>
+  {% if form.reason %}<fieldset class="vr-form-section">{{ form.reason.as_field_group }}</fieldset>{% endif %}
+  {% for field in form.hidden_fields %}{{ field }}{% endfor %}
+{% endform_page %}
+{% endblock %}

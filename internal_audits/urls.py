@@ -7,13 +7,15 @@ from django.urls import path as django_path
 
 from core.modules import module_view
 
-from . import views
+from . import programme_views, views
 
 app_name = "internal_audits"
 AUDIT = "<int:pk>/"
 QUESTION = AUDIT + "questions/<int:question_pk>/"
 FINDING = AUDIT + "findings/<int:finding_pk>/"
 FILE = AUDIT + "files/<int:file_pk>/"
+PROGRAMME = "programmes/<int:pk>/"
+ITEM = PROGRAMME + "items/<int:item_pk>/"
 
 
 def path(route, view, name):
@@ -54,4 +56,17 @@ urlpatterns = [
     path(FILE + "withdraw/", views.file_withdraw, name="file-withdraw"),
     path(AUDIT + "report/", views.audit_report, name="report"),
     path(AUDIT + "acknowledge/", views.audit_acknowledge, name="acknowledge"),
+    path("programmes/", programme_views.programme_list, name="programme-list"),
+    path("programmes/new/", programme_views.programme_create, name="programme-create"),
+    path(PROGRAMME, programme_views.programme_detail, name="programme-detail"),
+    path(PROGRAMME + "edit/", programme_views.programme_edit, name="programme-edit"),
+    path(PROGRAMME + "items/new/", programme_views.item_add, name="programme-item-add"),
+    path(ITEM + "edit/", programme_views.item_edit, name="programme-item-edit"),
+    path(ITEM + "remove/", programme_views.item_remove, name="programme-item-remove"),
+    path(PROGRAMME + "approve/", programme_views.programme_approve, name="programme-approve"),
+    path(
+        PROGRAMME + "revisions/<int:number>/",
+        programme_views.programme_revision,
+        name="programme-revision",
+    ),
 ]

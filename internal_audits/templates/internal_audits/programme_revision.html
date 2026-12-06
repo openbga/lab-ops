@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% load ui %}
+{% comment %}
+One approved revision of an audit programme, as its sign-off holds it
+(internal_audits.programme_views.programme_revision): who signed it, when, the checksum, and what
+it signed (includes/programme_facts.html). A sign-off that is not what approving the programme
+wrote (changed, or of another record) is not shown as signed. Context: programme, approval
+(ProgrammeApproval), sign_off (SignOff or None), facts (what it signed, or None), page_title,
+crumbs.
+{% endcomment %}
+{% block title %}{{ page_title }} · {{ programme.number }} · Internal audits · OpenBGA Lab Ops{% endblock %}
+{% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
+{% block page_heading %}<span class="vr-id">{{ programme.number }}</span> {{ page_title }}{% endblock %}
+{% block content %}
+{% panel title="Approval" heading_id="approval-heading" class="mb-3" %}
+  {% if facts %}<dl class="vr-facts">
+    {% fact label="Signed by" %}<span class="vr-break-anywhere">{{ sign_off.signer_name }}</span> ({{ sign_off.signer_username }}{% if sign_off.signer_roles %}, {{ sign_off.signer_roles }}{% endif %}){% endfact %}
+    {% fact label="Signed" %}<time datetime="{{ sign_off.signed_at|date:'c' }}">{{ sign_off.signed_at|date:"Y-m-d H:i" }}</time>, meaning {{ sign_off.get_meaning_display }}{% endfact %}
+    {% fact label="Checksum (SHA-256)" wide=True %}<span class="vr-break-anywhere">{{ sign_off.checksum }}</span>{% endfact %}
+  </dl>
+  {% else %}{% notice tone="danger" label="Does not match what was signed" %}The signature stored for this revision is not what approving the programme wrote, so what it holds is not shown.{% endnotice %}{% endif %}
+{% endpanel %}
+{% if facts %}{% panel title="What was approved" heading_id="approved-heading" class="mb-3" %}
+  {% include "internal_audits/includes/programme_facts.html" with facts=facts %}
+{% endpanel %}{% endif %}
+{% endblock %}

@@ -11,7 +11,9 @@ too, so one revision guards everything the audit's page shows.
 Who does what (docs/product.md "Internal audits"): every staff role reads every audit. Supervisors
 and holders of the capability Can conduct internal audits ("audit staff") plan audits: the
 details, the auditors and the checklist's questions, while the audit is Planned or In progress.
-Auditors are chosen from audit staff, and the manager named on an audit is not one of them. Each
+Auditors are chosen from audit staff, and the manager named on an audit is not one of them. The
+plan may name the items of the audit programme the audit is planned from: items an approval has
+included and that are not removed (internal_audits.programme_services). Each
 auditor states that they do not audit their own work; one who belongs to the team responsible
 when they state it gives the reason. The lead auditor starts the audit. While it is In progress,
 the auditors who have made their statement answer the questions and record findings, and the lead
@@ -35,8 +37,9 @@ only with a nonconformance or a CAPA linked. The audit closes once its report is
 every finding is closed.
 
 Locks are taken in this order: the acting account, this module's switch, the audit, then what the
-change touches (an auditor, a question, a finding, a link, a record examined, a file), the people
-it names, a ticket examined (FOR SHARE), and last the nonconformance or controlled documents
+change touches (an auditor, a question, a finding, a link, a record examined, a file, what the plan
+is planned from), the people it names, the programme items a plan names (FOR SHARE), a ticket
+examined (FOR SHARE), and last the nonconformance or controlled documents
 module's switch and its records, or an external system and its link (links.services), which no
 change there takes in the other order.
 """
@@ -87,6 +90,7 @@ from .models import (
     Answer,
     Audit,
     AuditAuditor,
+    AuditCoverage,
     AuditFile,
     AuditFileBlob,
     AuditSettings,
@@ -96,6 +100,7 @@ from .models import (
     ExaminedRecord,
     Finding,
     FindingLink,
+    ProgrammeItem,
     finding_code,
 )
 
@@ -127,6 +132,9 @@ MANAGER_UNAVAILABLE = (
     "is acknowledged."
 )
 QUESTION_CITED = "A finding refers to this question: it stays on the checklist."
+ITEM_UNAVAILABLE = (
+    "Choose items of the audit programme that an approval has included and that are not removed."
+)
 NC_OFF = (
     "The nonconformance module is not in use: an administrator switches it on before a "
     "nonconformance or CAPA can answer a finding."
@@ -398,7 +406,34 @@ def plan_payload(audit):
         "manager_id": audit.manager_id,
         "lead_id": next((row.user_id for row in rows if row.is_lead), None),
         "auditor_ids": sorted(row.user_id for row in rows),
+        "programme_item_ids": sorted(live_coverage(audit).values_list("item_id", flat=True)),
     }
+
+
+def live_coverage(audit):
+    """The programme items an audit is planned from now (AuditCoverage rows not taken off)."""
+    return AuditCoverage.objects.filter(audit=audit, removed_at__isnull=True)
+
+
+def _programme_items(items, current=()):
+    """The ids of the programme items a plan names, each held FOR SHARE until the change commits,
+    in id order (a removal or an approval of one waits for the plan): an item the plan already
+    names (`current`), or one that is not removed and that an approval has included."""
+    ids = sorted({getattr(item, "pk", item) for item in items if item is not None})
+    if not ids:
+        return []
+    table = connection.ops.quote_name(ProgrammeItem._meta.db_table)
+    with connection.cursor() as cursor:
+        cursor.execute(
+            f"SELECT id, removed_at IS NULL AND approved_in IS NOT NULL FROM {table} "
+            "WHERE id = ANY(%s) ORDER BY id FOR SHARE",
+            [ids],
+        )
+        plannable = dict(cursor.fetchall())
+    for pk in ids:
+        if pk not in plannable or not (plannable[pk] or pk in current):
+            raise ValidationError({"items": ITEM_UNAVAILABLE})
+    return ids
 
 
 @acting_change
@@ -416,8 +451,10 @@ def create_audit(
     manager,
     lead,
     auditors=(),
+    items=(),
 ):
-    """Plan an audit (audit staff): Planned, with its lead auditor and other auditors."""
+    """Plan an audit (audit staff): Planned, with its lead auditor and other auditors, and the
+    approved programme items it is planned from, if any."""
     require_staff(actor)
     lock_enabled(MODULE)
     actor = _current_actor(actor)
@@ -425,6 +462,7 @@ def create_audit(
         raise PermissionDenied(PLANNER)
     details = _details(title, areas, processes, requirements, criteria, planned_from, planned_to)
     team, manager, lead, others = _people(team, manager, lead, auditors)
+    item_ids = _programme_items(items)
     actor = _recheck(actor, can_conduct, PLANNER)
     audit = Audit.objects.create(**details, team=team, manager=manager, created_by=actor)
     audit.number = f"{NUMBER_PREFIX}{audit.pk:06d}"
@@ -432,6 +470,8 @@ def create_audit(
     AuditAuditor.objects.create(audit=audit, user=lead, is_lead=True, added_by=actor)
     for user in others:
         AuditAuditor.objects.create(audit=audit, user=user, added_by=actor)
+    for pk in item_ids:
+        AuditCoverage.objects.create(audit=audit, item_id=pk, added_by=actor)
     _event(
         actor,
         "internal_audit.created",
@@ -458,12 +498,15 @@ def update_plan(
     manager,
     lead,
     auditors=(),
+    items=(),
     reason="",
 ):
     """Change the plan of a Planned or In progress audit (audit staff), with a reason once it has
     started. A person no longer named is removed, their row kept; a person named again starts
     without a statement. A new team responsible removes and names again every auditor who has
-    made their statement, so each states again against the new team."""
+    made their statement, so each states again against the new team. A programme item no longer
+    named is taken off the plan, its row kept; an item the plan names already stays on it after a
+    removal from the programme, and a new one must be approved and not removed."""
     audit, actor = _plan_lock(actor, audit, expected_revision)
     details = _details(title, areas, processes, requirements, criteria, planned_from, planned_to)
     details = {
@@ -472,6 +515,8 @@ def update_plan(
     }
     reason = _reason(reason, required=audit.status == AuditStatus.IN_PROGRESS)
     team, manager, lead, others = _people(team, manager, lead, auditors)
+    covered = {row.item_id: row for row in live_coverage(audit).select_for_update()}
+    item_ids = _programme_items(items, current=covered)
     actor = _recheck(actor, can_conduct, PLANNER)
     before = plan_payload(audit)
     team_changed = team.pk != audit.team_id
@@ -503,6 +548,13 @@ def update_plan(
         elif row.is_lead != is_lead_now:
             row.is_lead = is_lead_now
             row.save(update_fields=["is_lead"])
+    for pk, row in covered.items():
+        if pk not in item_ids:
+            row.removed_at, row.removed_by = now, actor
+            row.save(update_fields=["removed_at", "removed_by"])
+    for pk in item_ids:
+        if pk not in covered:
+            AuditCoverage.objects.create(audit=audit, item_id=pk, added_by=actor)
     after = plan_payload(audit)
     if after == before:
         raise ValidationError("Change at least one detail before saving.")

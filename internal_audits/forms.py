@@ -54,6 +54,14 @@ class PeopleChoiceField(forms.ModelMultipleChoiceField):
         return user.get_full_name() or user.get_username()
 
 
+class ItemChoiceField(forms.ModelMultipleChoiceField):
+    """Items of the audit programme, by programme number, item number and area."""
+
+    def label_from_instance(self, item):
+        label = f"{item.programme.number} item {item.number}: {item.area}"
+        return f"{label} (removed from the programme)" if item.removed_at else label
+
+
 # ------------------------------------------------------------------------------ list filters
 
 
@@ -147,12 +155,21 @@ class PlanFields(StyledForm, forms.Form):
         widget=forms.CheckboxSelectMultiple,
         help_text="Each auditor states that they do not audit their own work.",
     )
+    items = ItemChoiceField(
+        label="Programme items",
+        queryset=None,
+        required=False,
+        widget=forms.CheckboxSelectMultiple,
+        help_text="The items of the audit programme this audit is planned from: approved items "
+        "of programmes whose period has not ended.",
+    )
 
-    def __init__(self, *args, eligible, **kwargs):
+    def __init__(self, *args, eligible, items, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields["team"].queryset = Team.objects.filter(is_active=True).order_by("name")
         self.fields["lead"].queryset = eligible
         self.fields["auditors"].queryset = eligible
+        self.fields["items"].queryset = items
 
     def clean(self):
         data = super().clean()

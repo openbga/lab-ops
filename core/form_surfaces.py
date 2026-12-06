@@ -60,6 +60,12 @@ FORM_SURFACES = {
     "internal_audits:file-withdraw": "lg",
     "internal_audits:report": "lg",
     "internal_audits:acknowledge": "lg",
+    "internal_audits:programme-create": "lg",
+    "internal_audits:programme-edit": "lg",
+    "internal_audits:programme-item-add": "lg",
+    "internal_audits:programme-item-edit": "lg",
+    "internal_audits:programme-item-remove": "lg",
+    "internal_audits:programme-approve": "lg",
     # Request desk
     "desk:request-create": "lg",
     "desk:request-assign": "lg",

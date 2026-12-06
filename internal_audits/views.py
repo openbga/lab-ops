@@ -534,6 +534,7 @@ def audit_detail(request, pk):
     for row in examined:
         row.code = services.examined_code(row)
     files = list(selectors.audit_files(audit))
+    programme_items = list(selectors.audit_items(audit))
     docs_on = modules.enabled_for(request, services.DOCUMENTS_MODULE)
     unstated = sum(1 for row in live if row.stated_at is None)
     unanswered = sum(1 for question in questions if not question.answer)
@@ -605,6 +606,7 @@ def audit_detail(request, pk):
             "noted_answers": sorted(NOTED_ANSWERS),
             "today": today,
             "history": _history(audit, findings, user),
+            "programme_items": programme_items,
             "examined": examined,
             "live_examined": [row for row in examined if row.removed_at is None],
             "files": files,
@@ -638,6 +640,22 @@ def _plan_initial(audit):
         "manager": audit.manager_id,
         "lead": next((row.user_id for row in rows if row.is_lead), None),
         "auditors": [row.user_id for row in rows if not row.is_lead],
+        "items": sorted(services.live_coverage(audit).values_list("item_id", flat=True)),
+    }
+
+
+def _item_initial(request, items):
+    """What "Plan an audit" from a programme item fills in (?item=<id>): the item chosen and its
+    area, processes and requirements, when the plan may name it; nothing otherwise."""
+    pk = whole_number(request.GET.get("item")) if request.method == "GET" else None
+    item = items.filter(pk=pk).first() if pk else None
+    if item is None:
+        return {}
+    return {
+        "items": [item.pk],
+        "areas": item.area,
+        "processes": item.processes,
+        "requirements": item.requirements,
     }
 
 
@@ -649,7 +667,13 @@ def audit_create(request):
     if not services.can_conduct(user):
         raise PermissionDenied(services.PLANNER)
     eligible = selectors.eligible_auditors()
-    form = AuditCreateForm(request.POST or None, eligible=eligible)
+    items = selectors.plannable_items(services.laboratory_today())
+    form = AuditCreateForm(
+        request.POST or None,
+        eligible=eligible,
+        items=items,
+        initial=_item_initial(request, items),
+    )
     if request.method == "POST" and form.is_valid():
         data = form.cleaned_data
         try:
@@ -666,6 +690,7 @@ def audit_create(request):
                 manager=data["manager"],
                 lead=data["lead"],
                 auditors=list(data["auditors"]),
+                items=list(data["items"]),
             )
         except ValidationError as exc:
             _errors(form, exc)
@@ -686,6 +711,7 @@ def audit_create(request):
             "cancel_url": reverse("internal_audits:list"),
             "crumbs": [(LIST_TITLE, reverse("internal_audits:list")), ("Plan an audit", None)],
             "no_auditors": not eligible.exists(),
+            "has_items": items.exists(),
         },
     )
     add_never_cache_headers(response)
@@ -699,11 +725,14 @@ def audit_plan(request, pk):
     audit = _audit_or_404(user, pk)
     eligible = selectors.eligible_auditors()
     started = audit.status == AuditStatus.IN_PROGRESS
+    initial = {**_revision(audit), **_plan_initial(audit)}
+    items = selectors.plannable_items(services.laboratory_today(), current=initial["items"])
     form = PlanForm(
         request.POST or None,
         eligible=eligible,
+        items=items,
         started=started,
-        initial={**_revision(audit), **_plan_initial(audit)},
+        initial=initial,
     )
 
     def apply(data):
@@ -722,6 +751,7 @@ def audit_plan(request, pk):
             manager=data["manager"],
             lead=data["lead"],
             auditors=list(data["auditors"]),
+            items=list(data["items"]),
             reason=data.get("reason", ""),
         )
 
@@ -742,6 +772,7 @@ def audit_plan(request, pk):
         success="Plan saved.",
         notes=notes,
         template="internal_audits/audit_form.html",
+        extra=lambda: {"has_items": items.exists()},
         unavailable=_plan_unavailable(audit),
         allowed=services.can_conduct(user),
         refusal=services.PLANNER,

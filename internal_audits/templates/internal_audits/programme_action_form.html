@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% load ui %}
+{% comment %}
+One action on an audit programme (add, edit or remove an item): a form in the shared form dialog
+(core.form_surfaces), a full page without script. The form's hidden expected_revision is the
+revision of the programme the page read; a stale save is refused with the input kept. The
+programme, and the item concerned, are named above the form. Context
+(internal_audits.programme_views._form): programme, form, page_title, submit_label, destructive,
+notes, cancel_url, crumbs, kept; optional item (the item edited or removed). A form unavailable in
+the programme's current state (a removed item) is not offered: opening it returns to the programme
+with the reason, unless what a session limit kept of it was typed against an earlier revision.
+{% endcomment %}
+{% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
+{% block content %}
+{% form_page form=form cancel_url=cancel_url submit_label=submit_label destructive=destructive kept=kept %}
+  <p class="vr-form-note">Programme <span class="vr-id">{{ programme.number }}</span> {{ programme.title }}</p>
+  {% for note in notes %}<p class="vr-form-note vr-break-anywhere">{{ note|linebreaksbr }}</p>{% endfor %}
+  {% if item and destructive %}<dl class="vr-facts">
+    {% fact label="Item" %}{{ item.number }}: <span class="vr-break-anywhere">{{ item.area }}</span>{% endfact %}
+    {% fact label="Audits in the period" value=item.audits_due %}
+  </dl>{% endif %}
+  {% if form.area %}<fieldset class="vr-form-section">
+    <legend class="h6">What is covered</legend>
+    {{ form.area.as_field_group }}
+    {{ form.processes.as_field_group }}
+    {{ form.requirements.as_field_group }}
+  </fieldset>
+  <fieldset class="vr-form-section">
+    <legend class="h6">Frequency</legend>
+    {{ form.audits_due.as_field_group }}
+    {{ form.factors.as_field_group }}
+    {{ form.reason.as_field_group }}
+  </fieldset>
+  {% if form.change_reason %}<fieldset class="vr-form-section">{{ form.change_reason.as_field_group }}</fieldset>{% endif %}
+  {% else %}{% for field in form.visible_fields %}{{ field.as_field_group }}{% endfor %}{% endif %}
+  {% for field in form.hidden_fields %}{{ field }}{% endfor %}
+{% endform_page %}
+{% endblock %}

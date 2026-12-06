@@ -28,6 +28,41 @@ def staff_findings(user):
     return Finding.objects.all()
 
 
+def staff_programmes(user):
+    """Audit programmes: every staff role reads every one (404 while the module is off)."""
+    from .models import Programme
+
+    require_role(user, *ROLES)
+    require_enabled(MODULE)
+    return Programme.objects.all()
+
+
+def plannable_items(today, current=()):
+    """The programme items an audit's plan offers: those an approval has included, not removed,
+    of programmes whose period has not ended on `today`; and the items the plan names already
+    (`current`, ids), whatever has happened to them since. By programme, then item number."""
+    from .models import ProgrammeItem
+
+    offered = Q(removed_at__isnull=True, approved_in__isnull=False, programme__period_to__gte=today)
+    return (
+        ProgrammeItem.objects.filter(offered | Q(pk__in=list(current)))
+        .select_related("programme")
+        .order_by("programme__period_from", "programme_id", "number")
+    )
+
+
+def audit_items(audit):
+    """The programme items `audit` is planned from now, by programme and item number, each with
+    its programme."""
+    from .models import ProgrammeItem
+
+    return (
+        ProgrammeItem.objects.filter(coverage__audit=audit, coverage__removed_at__isnull=True)
+        .select_related("programme")
+        .order_by("programme__period_from", "programme_id", "number")
+    )
+
+
 def active(audits):
     return audits.filter(status__in=ACTIVE_STATUSES)
 
