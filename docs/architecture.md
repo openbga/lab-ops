@@ -1071,7 +1071,12 @@ nonconformance and one a seeded CAPA, lists documents and a story ticket seeded 
 (by identity, from `core.seeding.SeedContext.created`, never by a number a laboratory may have
 used) and an accession of the example LIS whose link it creates itself (`only_new`, decided under
 the system's lock; left out otherwise) as examined and adds a synthetic temperature record as a
-file, and gives nobody the capability. [Internal audits](../internal_audits/services.py)
+file, and gives nobody the capability. It is written for the demonstration's database, which
+`reset_demo` empties before seeding: the examples' text names the example laboratory's procedures
+by number, and two findings are answered by the example nonconformance and CAPA, found by their
+titles. Run for the first time on a database where people had entered records with those titles
+or numbers, the examples can name or link those records; only what it lists as examined is taken
+by identity. [Internal audits](../internal_audits/services.py)
 
 A finding's class is posted as the form offered it, with the rule it was offered with
 (`services.class_choice`). The service refuses a newly chosen class that the list has since moved
