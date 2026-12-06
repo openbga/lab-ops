@@ -23,7 +23,7 @@ tables, each its own card (docs/ui-standards.md section 5, rule 8); no primary a
 {% for entry in counts.programmes %}
 {% with programme=entry.programme %}
 {% panel title="Audits against "|add:programme.number heading_id=entry.anchor count=entry.totals.due table=True class="mb-3" %}
-  <p class="px-3 pt-2 mb-2"><a class="vr-id" href="{% url 'internal_audits:programme-detail' programme.pk %}">{{ programme.number }}</a> <span class="vr-break-anywhere">{{ programme.title }}</span>, <time datetime="{{ programme.period_from|date:'Y-m-d' }}">{{ programme.period_from|date:"Y-m-d" }}</time> to <time datetime="{{ programme.period_to|date:'Y-m-d' }}">{{ programme.period_to|date:"Y-m-d" }}</time> {% status label=programme.get_status_display tone=programme.status|programme_status_tone plain=True %}</p>
+  <p class="px-3 pt-2 mb-2"><a class="vr-id" href="{% url 'internal_audits:programme-detail' programme.pk %}">{{ programme.number }}</a> <span class="vr-break-anywhere">{{ programme.title }}</span>, <time class="vr-nowrap" datetime="{{ programme.period_from|date:'Y-m-d' }}">{{ programme.period_from|date:"Y-m-d" }}</time> to <time class="vr-nowrap" datetime="{{ programme.period_to|date:'Y-m-d' }}">{{ programme.period_to|date:"Y-m-d" }}</time> {% status label=programme.get_status_display tone=programme.status|programme_status_tone plain=True %}</p>
   {% list_results items=entry.items empty_title="No item falls due yet" empty_body="An item falls due once a supervisor approves the programme with it." %}
   <div class="vr-table-wrap"><table class="table vr-table" aria-labelledby="{{ entry.anchor }}">
     <thead><tr><th scope="col">Item</th><th scope="col" class="text-end">Audits in the period</th>{% for state, label in states %}<th scope="col" class="text-end">{{ label }}</th>{% endfor %}</tr></thead>
@@ -67,7 +67,7 @@ tables, each its own card (docs/ui-standards.md section 5, rule 8); no primary a
     {% endwith %}
   </table></div>
   {% endlist_results %}
-  {% fill footer %}<p class="vr-muted small mb-0">The last two columns split the reports signed by whether the audit was planned from an item of a programme.</p>{% endfill %}
+  {% fill footer %}{% if counts.months_counted %}<p class="vr-muted small mb-0">The last two columns split the reports signed by whether the audit was planned from an item of a programme.</p>{% endif %}{% endfill %}
 {% endpanel %}
 {% panel title="Findings by class" heading_id="classes-heading" count=counts.finding_totals.findings table=True class="mb-3" %}
   {% list_results items=counts.finding_totals.findings empty_title="No findings in the reports of the last twelve months" empty_body="The findings of each report signed in the last twelve months are counted here." %}
@@ -95,7 +95,7 @@ tables, each its own card (docs/ui-standards.md section 5, rule 8); no primary a
     </tbody>
   </table></div>
   {% endlist_results %}
-  {% fill footer %}<p class="vr-muted small mb-0">The areas of the programme items each audit was planned from. A finding counts once in each of its audit's areas, so the areas can add up to more than the findings.</p>{% endfill %}
+  {% fill footer %}{% if counts.areas %}<p class="vr-muted small mb-0">The areas of the programme items each audit was planned from. A finding counts once in each of its audit's areas, so the areas can add up to more than the findings.</p>{% endif %}{% endfill %}
 {% endpanel %}
 {% panel title="Responses past their date" heading_id="past-heading" count=counts.past_totals.total table=True class="mb-3" %}
   {% fill actions %}{% if counts.past_totals.total %}<a class="btn btn-sm btn-outline-secondary" href="{{ overdue_url }}">Open the findings</a>{% endif %}{% endfill %}
@@ -110,6 +110,6 @@ tables, each its own card (docs/ui-standards.md section 5, rule 8); no primary a
     <tfoot><tr><th scope="row">Every class</th>{% for n in counts.past_totals.by_band %}<td class="text-end"><strong>{{ n }}</strong></td>{% endfor %}<td class="text-end"><strong>{{ counts.past_totals.total }}</strong></td></tr></tfoot>
   </table></div>
   {% endlist_results %}
-  {% fill footer %}<p class="vr-muted small mb-0">Open findings of every audit, whenever its report was signed, by how many days have passed since the response date.</p>{% endfill %}
+  {% fill footer %}{% if counts.past_totals.total %}<p class="vr-muted small mb-0">Open findings of every audit, whenever its report was signed, by how many days have passed since the response date.</p>{% endif %}{% endfill %}
 {% endpanel %}
 {% endblock %}
