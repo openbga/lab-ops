@@ -1,8 +1,5 @@
 """Round-two browser checks of the dates, review explanations and signed entries staff see."""
 
-from calendar import isleap
-from datetime import date
-
 import pytest
 from django.urls import reverse
 from helpers import field
@@ -10,7 +7,7 @@ from playwright.sync_api import expect
 
 from accounts.models import User
 from documents import services
-from documents.models import Document, Review, ReviewOutcome
+from documents.models import Document, ReviewOutcome
 
 pytestmark = pytest.mark.django_db(transaction=True)
 
@@ -88,23 +85,9 @@ def test_signed_review_explains_and_clears_a_dateless_revision(
     panel.get_by_role("link", name="Review version 1").click()
     expect(form_value(dialog, "Next review")).to_have_text("—")
 
-    # The concrete prediction changes after the end of a leap-year month even when
-    # the form is left open and the signed document is unchanged.
-    period(document, 1)
-    first_year = services.laboratory_today().year + 1
-    year = next(year for year in range(first_year, first_year + 9) if isleap(year))
-    monkeypatch.setattr(services, "laboratory_today", lambda: date(year, 1, 31))
-    page.goto(detail)
-    panel.get_by_role("link", name="Review version 1").click()
-    expect(guidance).to_contain_text(f"on {year}-02-29 if you sign today")
-    expect(guidance).to_contain_text("a later review of this version finds no change needed")
-    monkeypatch.setattr(services, "laboratory_today", lambda: date(year, 2, 1))
-    dialog.get_by_label("No change needed", exact=True).check()
-    field(dialog, "Your password").fill(demo.password)
-    dialog.get_by_role("button", name="Sign review").click()
-    expect(dialog).to_be_hidden()
-    expect(form_value(panel, "Next review")).to_contain_text(f"{year}-03-01")
-    assert Review.objects.filter(version=version).latest("pk").reviewed_on == date(year, 2, 1)
+    # The leap-month prediction and the signed due date moved to round 3's
+    # test_leap_month_preview_and_signed_due_date_follow_the_signature_clock, which moves
+    # the clock the signature reads (the review is of the day of its signature).
     assert not page.console_errors
 
 

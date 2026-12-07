@@ -174,7 +174,9 @@ def test_waiting_review_rechecks_scheduled_version_after_midnight(
     doc = fresh(doc)
     events = AuditEvent.objects.count()
     day = [first_day]
-    monkeypatch.setattr(timezone, "localdate", lambda: day[0])
+    # The laboratory's day of any moment, the signature's included (adapted in round 3: the
+    # review is of the day of its signature).
+    monkeypatch.setattr(timezone, "localdate", lambda *args, **kwargs: day[0])
 
     def unchanged_period():
         return services.set_review_period(

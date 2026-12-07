@@ -214,7 +214,9 @@ def test_retirement_after_both_forms_open_preserves_the_period_and_refuses_signi
     assert services.REVIEW_RETIRED in text_of(refused)
     assert 'name="confirm_password"' not in text_of(refused)
     period_result = change_period(supervisor, period, old_period)
-    assert services.STALE in text_of(period_result)
+    # Adapted in round 3: the retirement is said, and not the stale message (no Save is offered).
+    assert services.PERIOD_RETIRED in text_of(period_result)
+    assert services.STALE not in text_of(period_result)
     assert fresh(document).review_months is None
     check_review_count(0)
 

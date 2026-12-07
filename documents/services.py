@@ -147,9 +147,9 @@ def one_day():
 
 
 def _signer_now(signer):
-    """The signer read again once the document is locked: a change of their name committed
-    while the signing waited for the document is the name compared with what the form showed
-    and the name signed."""
+    """The signer read again once the document and the version are locked: a change of their
+    name committed while the signing waited for them is the name compared with what the form
+    showed and the name signed."""
     from accounts.models import User
 
     return User.objects.get(pk=signer.pk)
@@ -583,13 +583,13 @@ def approve_version(
         raise PermissionDenied(MANAGE_REFUSAL)
     lock_enabled(MODULE)
     document = _locked(document)
-    signer = _signer_now(signer)
+    version = _version(document, version_id)
+    signer = _signer_now(signer)  # after the last lock
     if not may_approve(signer, document.doc_type):
         raise PermissionDenied(_approval_refusal(document.doc_type))
     if password_hash is not None and signer.password != password_hash:
         raise ValidationError({"confirm_password": PASSWORD_CHANGED})
     _check_revision(document, expected_revision)
-    version = _version(document, version_id)
     if version.state != VersionState.IN_REVIEW:
         raise ValidationError("Only a version in review is approved.")
     _check_shown(shown_digest, signed_facts(document, version), signer)
@@ -864,13 +864,13 @@ def review_version(
         raise PermissionDenied(MANAGE_REFUSAL)
     lock_enabled(MODULE)
     document = _locked(document)
-    signer = _signer_now(signer)
+    version = _version(document, version_id)
+    signer = _signer_now(signer)  # after the last lock
     if not may_approve(signer, document.doc_type):
         raise PermissionDenied(_approval_refusal(document.doc_type))
     if password_hash is not None and signer.password != password_hash:
         raise ValidationError({"confirm_password": PASSWORD_CHANGED})
     _check_revision(document, expected_revision)
-    version = _version(document, version_id)
     today = laboratory_today()
     refusal = review_refusal(document, version, today)
     if refusal:

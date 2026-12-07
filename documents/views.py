@@ -17,7 +17,7 @@ from functools import wraps
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
-from django.core.exceptions import PermissionDenied, ValidationError
+from django.core.exceptions import NON_FIELD_ERRORS, PermissionDenied, ValidationError
 from django.db import connection, transaction
 from django.db.models import Case, IntegerField, Value, When
 from django.db.models.functions import Coalesce
@@ -191,6 +191,23 @@ def _carry_digest(form, shown, unavailable=""):
         form.add_error(None, services.SHOWN_CHANGED)
     form.data = form.data.copy()
     form.data["shown_digest"] = shown
+
+
+def _account_now(user):
+    """The account as it now stands: the request's user was read when the request began."""
+    from accounts.models import User
+
+    return User.objects.filter(pk=user.pk).first() or user
+
+
+def _says_unavailable(form, unavailable):
+    """The period form drawn again without its submit says why (`unavailable`), and not the stale
+    message, which asks to try again."""
+    errors = form.errors.get(NON_FIELD_ERRORS)
+    if errors:
+        errors.data = [e for e in errors.data if list(ValidationError(e)) != [services.STALE]]
+    if unavailable not in form.non_field_errors():
+        form.add_error(None, unavailable)
 
 
 def _version_status(version, today):
@@ -646,16 +663,21 @@ def _document_form(
         return draw(document)
     # Drawn again as the document now stands, with what the page shows of it and the form's
     # choices, from one reading, posting its revision. With `say_unavailable`, a change the
-    # document no longer allows says why, whatever else was refused, and offers no submit.
+    # document no longer allows, or the reader may no longer make, says why, whatever else was
+    # refused, and offers no submit.
     with one_reading(), services.one_day():
-        reading_account(request)
-        document = _document_or_404(request.user, pk)
+        user = reading_account(request)
+        document = _document_or_404(user, pk)
         _carry_revision(form, document.revision)
         if carry is not None:
             carry(form, document)
-        unavailable = available(document) if say_unavailable else ""
-        if unavailable and unavailable not in form.non_field_errors():
-            form.add_error(None, unavailable)
+        unavailable = ""
+        if say_unavailable:
+            unavailable = available(document) or (
+                "" if services.may_manage(user) else services.MANAGE_REFUSAL
+            )
+        if unavailable:
+            _says_unavailable(form, unavailable)
         return draw(document, unavailable)
 
 
@@ -884,12 +906,13 @@ def _version_form(
             digest is not None
             and request.method == "POST"
             and bool(posted)
-            and posted != digest(document, version, user)
+            and posted != digest(document, version, _account_now(user))
         )
         if check and request.method == "POST" and (reason or earlier or shown_changed):
-            # A signing drawn from an earlier reading, of a version no longer in review, or
-            # showing something else (the signer's name included) than it would now, is refused
-            # before its password is checked: no attempt is spent on it.
+            # A signing drawn from an earlier reading, of a version whose state no longer allows
+            # it, or showing something else (the signer's name included) than it would now, is
+            # refused before its password is checked; a change saved after this decision is
+            # refused by the service, after the password is checked.
             form.is_valid()
             form.add_error(None, services.STALE if earlier else (reason or services.SHOWN_CHANGED))
         elif request.method == "POST" and (check() if check else form.is_valid()):
