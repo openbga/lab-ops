@@ -877,6 +877,11 @@ def documents_surfaces():
         version_id=version_approved.pk,
         expected_revision=document.revision,
     )
+    # The version in effect of a seeded form, which an approver reviews.
+    in_effect = Document.objects.get(number="FRM-SR-004")
+    version_in_effect = in_effect.versions.get(
+        effective_from__isnull=False, retired_on__isnull=True
+    )
     return {
         "documents:create": reverse("documents:create"),
         "documents:edit": reverse("documents:edit", args=[bare.pk]),
@@ -893,6 +898,10 @@ def documents_surfaces():
         ),
         "documents:version-schedule": reverse(
             "documents:version-schedule", args=[approved.pk, version_approved.pk]
+        ),
+        "documents:review-period": reverse("documents:review-period", args=[bare.pk]),
+        "documents:version-review": reverse(
+            "documents:version-review", args=[in_effect.pk, version_in_effect.pk]
         ),
     }
 
@@ -1101,7 +1110,9 @@ def test_every_form_surface_opens_as_a_dialog_and_cancel_leaves_it(page: Page, s
     acknowledger_only = {
         "internal_audits:acknowledge": audit_staff_only.pop("internal_audits:acknowledge")
     }
-    approver_only = {"documents:version-approve": paths["documents:version-approve"]}
+    approver_only = {
+        name: paths[name] for name in ("documents:version-approve", "documents:version-review")
+    }
     agent_only = {
         name: paths[name] for name in ("desk:request-emergency", "desk:request-emergency-open")
     }
