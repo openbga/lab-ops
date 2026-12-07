@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% load ui %}
+{% comment %}
+Set review period (documents.views.review_period), for supervisors: how often the version in effect
+is reviewed, in months, or none, with a reason. In the shared form dialog (core.form_surfaces), a
+full page without script. The hidden expected_revision is the revision of the document the page
+read; a stale save is refused with the input kept and the form drawn again with the document as it
+now stands. Context: page_title, form (documents.forms.ReviewPeriodForm), document (with
+period_label, next_review, review_code and review_label: documents.views._reviewed), current (the
+version in effect, or None), submit_label, cancel_url, crumbs, unavailable (why the document no
+longer takes a review period, after a refusal: no submit is offered).
+{% endcomment %}
+{% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
+{% block content %}
+{% form_page form=form cancel_url=cancel_url submit_label=submit_label no_submit=unavailable %}
+  <dl class="vr-facts">
+    {% fact label="Document" %}<span class="vr-break-anywhere">{{ document.number }}</span> {{ document.title }}{% endfact %}
+    {% fact label="Version in effect" empty="None yet" %}{% if current %}{{ current.label }}, from <time datetime="{{ current.effective_from|date:'Y-m-d' }}">{{ current.effective_from|date:"Y-m-d" }}</time>{% endif %}{% endfact %}
+    {% fact label="Review period now" value=document.period_label %}
+    {% fact label="Next review now" %}{% if document.next_review %}<time datetime="{{ document.next_review|date:'Y-m-d' }}">{{ document.next_review|date:"Y-m-d" }}</time>{% if document.review_label %} {% status label=document.review_label tone=document.review_tone plain=True %}{% endif %}{% elif document.review_label %}{% status label=document.review_label tone=document.review_tone plain=True %}{% else %}<span class="vr-muted">—</span>{% endif %}{% endfact %}
+  </dl>
+  <p class="vr-form-note">The next review falls due this many months after the version in effect took effect, or after its last review that found no change needed, whichever is later. A new period applies at once, to the review already due as well.</p>
+  <fieldset class="vr-form-section">
+    {{ form.review_months.as_field_group }}
+    {{ form.reason.as_field_group }}
+  </fieldset>
+  {% for field in form.hidden_fields %}{{ field }}{% endfor %}
+{% endform_page %}
+{% endblock %}

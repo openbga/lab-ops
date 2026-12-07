@@ -40,7 +40,7 @@ so the page drawn again after a refusal has a snapshot of its own too. What draw
 What's new mark, only while the account has none) is saved after the snapshot
 (`core.concurrency.after_reading`).
 After its last lock a change reads the acting account and its scope again before it writes. The
-deployment's `TIME_ZONE` defines local input and display. The laboratory profile
+deployment's `TIME_ZONE` defines local input and display; no request activates another zone. The laboratory profile
 records the zone selected at setup.
 
 ## Authorization
@@ -915,7 +915,7 @@ compares those columns with the content and the content with the checksum. The t
 `DELETE`; reversing the migration is refused while a sign-off or a laboratory director is recorded,
 and `reset_demo`'s `TRUNCATE` is not seen by row triggers. Controlled documents, the approval of a
 CAPA's plan, the closing of a CAPA or a nonconformance, an internal audit's report and an audit
-programme's approval (`internal_audits.programme`) sign with the meaning Approved, and an internal audit's acknowledgement with the meaning Acknowledged. The same migration adds the director as a third `LabContact` kind;
+programme's approval (`internal_audits.programme`) sign with the meaning Approved, a controlled document's periodic review with the meaning Reviewed, and an internal audit's acknowledgement with the meaning Acknowledged. The same migration adds the director as a third `LabContact` kind;
 `core.lab_profile.contacts()`, which Security settings and the profile's contacts panel list, leaves
 it out, and `director()` reads it.
 
@@ -938,6 +938,40 @@ change summary or uploader; changing a withdrawn version; going back a step (fro
 anything but withdrawn, from in review to draft); changing a step once recorded; and changing a
 file's bytes. Reversing the migration is refused while a document exists.
 
+Periodic review adds `Document.review_months` (null for no review period, otherwise 1 to 60 by the
+check constraint `document_review_months`) and the `Review` model: the document, the version, the
+outcome (`no_change` or `revision_needed`), a note that the check constraint
+`document_review_revision_noted` requires for a revision, `reviewed_on` (the laboratory's date at
+the decision) and a one-to-one link to its `SignOff`. Documents migration 0002 adds the column, the
+table and two triggers: `document_review_immutable` refuses `UPDATE` and `DELETE`
+(`prevent_record_mutation`), and `document_review_insert` accepts a row only for a version of its
+own document, the document with no retirement day, the version approved and in effect on
+`reviewed_on`, and a sign-off of record type `documents.version` for that version with the meaning
+`reviewed` whose signed `record.review` outcome and note equal the row's. Reversing the migration is
+refused while a review or a review period exists. Nothing about the next review is stored:
+`selectors.with_review`, applied after `with_current`, works it out in SQL on each reading as the
+review period after the later of the version in effect's effective date and its latest review that
+found no change needed (`PlusMonths`, PostgreSQL's date plus a month interval, so 31 January plus one
+month is the last day of February; `services.add_months` is the same in Python). It is null without
+a period, without a version in effect or once `retired_on` is set. `review_code` gives the state on
+the laboratory's today: `revision_needed` when the latest review of the version in effect found one,
+whatever the date; then `overdue`, `due` (within `services.REVIEW_DUE_DAYS`, 30) or `not_due`;
+`review_rank` sorts the list's Next review column with undated documents last, and `review_due`
+is the list's Review due view. `services.set_review_period` (supervisors, with a reason, records
+`document.review_period_set`) and `services.review_version` (approvers of the type) refuse a
+document with a retirement day. `review_version` takes its locks in the same order as
+`approve_version`: the acting account, the module's switch, then the document; it then reads the
+signer again (both services do, so a name committed while they waited for the document is the name
+compared and signed), checks the capability, the password hash, the revision and that the version
+is in effect today (`review_refusal`), and signs with the meaning Reviewed over
+`services.review_facts` (the document's id, number, title and type; the version's id, label,
+effective date and file checksum, size and type; the outcome, the note and the review period).
+`reviewed_on` is the laboratory's day of the signature's time, and `review_refusal` is asked again
+for that day, so a review signed just after midnight is of that day's version or is refused with
+its signature undone. It then writes the review, advances the revision and records
+`document.reviewed` with coded values and the sign-off's id, meaning, roles, time and checksum,
+never the note. No scheduled job runs and no setting is added.
+
 Every change goes through `documents.services` in one transaction, which takes its locks in one
 order: the acting account first (`hold_actor`), deciding from the account as held; then the
 module's switch, shared (`core.modules.lock_enabled`), so turning the module off waits for changes
@@ -958,17 +992,20 @@ every audience) and a laboratory role (403 for a signed-in account without one).
 holders of the approval capability for the document's type read every version
 (`reads_every_version`), and `readable_version` answers 404 for any other version, its download
 included. A page, and a form opened with GET, is drawn in one reading with the account read in it
-(`core.concurrency.one_reading`), so its facts, its controls and the revision its forms post come
-from one moment; the list's count and rows too. A form refused and drawn again reads the document,
-and what the form shows of it, in a new reading and posts that reading's revision. A signing drawn
-from an earlier revision, or of a version no longer in review, is refused before its password is
-checked; a change saved after that decision, while the password is being checked, is refused by the
-service after the check. The download serves the stored bytes as an attachment under a generated name (the
+(`core.concurrency.one_reading`) on one laboratory day (`services.one_day`: every
+`laboratory_today()` inside answers the day the drawing started on), so its facts, its controls and
+the revision its forms post come from one moment; the list's count and rows too. A form refused and
+drawn again reads the document, and what the form shows of it, in a new reading and posts that
+reading's revision. A signing drawn from an earlier revision, of a version whose state no longer allows it, or
+showing other facts or another signer's name than it would now (`shown_digest`), is refused before
+its password is checked; a change saved after that decision, while the password is being checked,
+is refused by the service after the check. The download serves the stored bytes as an attachment under a generated name (the
 document's number and the version's label), with the type decided at upload, `nosniff`, a sandboxing
 content security policy and no caching. Managing needs the supervisor role, which the admin role
 includes (`may_manage`); approving needs a laboratory role and the type's capability
 (`may_approve`). The demonstration seed (`documents.seed`) switches the module on, gives
-`demo_technical` the four capabilities and writes five synthetic documents through the services; it
+`demo_technical` the four capabilities and writes five synthetic documents through the services,
+three with a review period and two reviews that found a revision needed; it
 leaves the laboratory director unnamed (the profile's own seed records contacts only on a profile
 never changed). A form refused and drawn again rereads the document, the version and the account,
 on that day's date, and says the document changed when its revision is no longer the one the form

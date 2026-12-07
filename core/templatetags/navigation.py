@@ -214,6 +214,8 @@ STAFF_NAV = (
             "documents:version-approve",
             "documents:version-withdraw",
             "documents:version-schedule",
+            "documents:review-period",
+            "documents:version-review",
         ),
     ),
     # Quality (optional module "internal_audits", core.modules)

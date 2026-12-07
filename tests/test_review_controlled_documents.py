@@ -1224,7 +1224,14 @@ def test_rollback_refuses_to_remove_recorded_document_signoff_or_director(kept):
             message = "Sign-offs exist"
         with pytest.raises(DatabaseError, match=message):
             review_migrate(*target)
-        record.refresh_from_db()
+        if kept == "document":
+            # Adapted (document reviews): documents 0002 adds nothing this document holds, so it
+            # is reversed before 0001 refuses; read the row through the columns 0001 created.
+            assert Document.objects.filter(pk=record.pk).values_list("number", flat=True).get() == (
+                "REVIEW-1"
+            )
+        else:
+            record.refresh_from_db()
     finally:
         review_migrate()
 
@@ -1266,8 +1273,10 @@ def test_repeated_document_seed_and_reset_reproduce_the_five_examples(document_d
         } == expected
         assert VersionFile.objects.count() == Version.objects.count() == 7
         # The documents' sign-offs (the seed also signs a CAPA plan's approval).
+        # Adapted (document reviews): five approvals and the two reviews the seed signs.
         signs = list(SignOff.objects.filter(record_type="documents.version"))
-        assert len(signs) == 5 and all(signoffs.intact(s) for s in signs)
+        assert sorted(s.meaning for s in signs) == ["approved"] * 5 + ["reviewed"] * 2
+        assert all(signoffs.intact(s) for s in signs)
         holder = User.objects.get(username="demo_technical")
         assert services.approvable_types(holder) == {
             "procedure",

@@ -282,6 +282,20 @@ and downloads it there. To stop using a document, a supervisor opens **More**, s
 document**, chooses the day in **Retire from** and gives a reason, once no version is on its way.
 Nothing is deleted, and the document's history keeps each step with who took it and when.
 
+To have a document reviewed periodically, a supervisor selects **Set review period** in the
+document's **Periodic review** panel, enters **Review period, in months**, from 1 to 60, gives a
+**Reason** and selects **Save review period**. The next review then falls due that many months after
+the version took effect, or after its last review that found no change needed. The application
+sends no reminder. An approver of the type sets **Show** to **Review due** on Controlled documents
+and selects **Apply** to list the documents whose review is overdue, falls due within 30 days or
+found a revision needed. They open one and select **Review version** with the version's label,
+download and read the file, choose **No change needed** or **Revision needed** under **What the
+review found**, write a **Note** (required for a revision), enter **Your password** and select
+**Sign review**. No change needed sets the next review one period after the day of the review.
+Revision needed marks the document until a new version takes effect or a later review of the same
+version finds no change needed; a supervisor uploads the revised version as a draft and takes it
+through approval as above.
+
 ### 16. Work a CAPA
 
 Where the nonconformance module is on, a CAPA answers one or more nonconformances, or prevents a

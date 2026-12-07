@@ -249,6 +249,10 @@ Read-only records, search, filter controls and sign-in use their own pages.
    the header, tab order left to right then down, row-level messages under the row.
 8. Child rows (several contacts or line items) use one pattern: a row per item, an `Add <thing>`
    button under the rows, and a `Remove` control on each row that works without JavaScript.
+9. Length limits are in characters, checked by the server. The browser applies the same limit
+   while typing but counts UTF-16 units, so a character outside the Basic Multilingual Plane
+   (most emoji, some rare CJK characters) counts twice there and a field holding them stops
+   accepting input before the server's limit.
 
 ## 8. Components
 

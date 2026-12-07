@@ -4,7 +4,7 @@
     "documents:list"
   ],
   "title": "Controlled documents",
-  "purpose": "Find the laboratory's procedures, policies, forms and external documents, see which version of each is in effect, and add a new document.",
+  "purpose": "Find the laboratory's procedures, policies, forms and external documents, see which version of each is in effect and when it is next reviewed, and add a new document.",
   "summary": "The laboratory's procedures, policies, forms and external documents, with the version in effect on each. Every staff role reads them; supervisors add and manage them.",
   "tasks": [
     {
@@ -29,6 +29,13 @@
       ]
     },
     {
+      "title": "Find documents due for review",
+      "steps": [
+        "Set [[Show]] to [[Review due]] and select [[Apply]]. It lists documents whose review is overdue, falls due within 30 days, or found a revision needed.",
+        "Select [[Next review]] to sort them by the day the review falls due, the earliest first."
+      ]
+    },
+    {
       "title": "Find a retired document",
       "steps": [
         "Set [[Show]] to [[Retired]], or to [[All]] for every document, and select [[Apply]]."
@@ -38,6 +45,7 @@
   "good_to_know": [
     "The list opens on Current, which leaves out retired documents. Choose Retired or All in Show to see them.",
     "Version and Effective from show the version in effect today. A version approved for a later day shows here only from that day.",
+    "Next review is worked out on each reading from the review period and the last review. A document without a review period shows a dash and never shows Due.",
     "Drafts and versions in review are seen only by supervisors and the approvers of the document's type. Everyone else sees the version in effect.",
     "If your laboratory turns the controlled documents module off, this page answers Not found. The documents are kept and come back when it is turned on again."
   ],
@@ -47,7 +55,7 @@
       "paragraphs": [
         "This page exists only while the optional controlled documents module is on. Every staff role can open it; the sidebar lists it as Controlled documents under Quality. Accounts without a staff role and client portal accounts cannot open it.",
         "While the module is off, the menu entry is gone, this address and every document's page answer Not found, and every document is kept unchanged until the module is turned on again.",
-        "Supervisors (the admin role included) add documents and take their versions through to the day they take effect. Staff who hold Can approve procedures, Can approve policies, Can approve forms or Can approve external documents approve versions of that type. A superuser gives these in the admin console, to a person or a role group; they count only for an account with a laboratory role, and nobody holds them until they are given."
+        "Supervisors (the admin role included) add documents and take their versions through to the day they take effect. Staff who hold Can approve procedures, Can approve policies, Can approve forms or Can approve external documents approve versions of that type. A superuser gives these in the admin console, to a person or a role group; they count only for an account with a laboratory role, and nobody holds them until they are given. Supervisors also set each document's review period; the approvers of a type review its version in effect."
       ]
     },
     {
@@ -63,7 +71,7 @@
         },
         {
           "label": "Show",
-          "description": "Current (the default): documents not retired by today, including one whose retirement day is still to come. In review: documents with a version in review; a supervisor sees every one, an approver those of the types they approve, and anyone else none. Retired: documents whose retirement day has come. All: every document."
+          "description": "Current (the default): documents not retired by today, including one whose retirement day is still to come. In review: documents with a version in review; a supervisor sees every one, an approver those of the types they approve, and anyone else none. Review due: for every staff role, documents whose version in effect needs reviewing: the latest review found a revision needed, or the next review has passed or falls due within the next 30 days; retired and retiring documents are never listed. Retired: documents whose retirement day has come. All: every document."
         },
         {
           "label": "Type",
@@ -86,7 +94,7 @@
     {
       "title": "Columns",
       "paragraphs": [
-        "The list is sorted by Number, A to Z, unless you sort another column. Status sorts Effective first, then No version in effect, then Retired. Sorting covers every matching document, not just the visible page."
+        "The list is sorted by Number, A to Z, unless you sort another column. Status sorts Effective first, then No version in effect, then Retired. Sorting covers every matching document, not just the visible page. Next review sorts the earliest day first, documents without a next review last; sorted the other way, they come first."
       ],
       "items": [
         {
@@ -116,6 +124,10 @@
         {
           "label": "Status",
           "description": "Worked out for today's date in the laboratory's time zone. Effective: a version is in effect. No version in effect: no version has been approved and reached its effective date yet. Retired: the document's retirement day has come. Supervisors, and approvers of the document's type, also see A version is in review below it."
+        },
+        {
+          "label": "Next review",
+          "description": "The day the next review of the version in effect falls due, or a dash: the review period after the later of the day the version took effect and its latest review that found no change needed, worked out on each reading. A dash without a review period, without a version in effect, or once the document has a retirement day. Below the date: Revision needed when the latest review of the version in effect found one (whatever the date, which it does not move), Overdue when the day has passed, Due when it falls within the next 30 days."
         }
       ]
     },
@@ -144,6 +156,7 @@
     "documents/forms.py",
     "documents/models.py",
     "documents/selectors.py",
+    "documents/migrations/0002_review_periods.py",
     "documents/services.py",
     "documents/templates/documents/document_list.html",
     "accounts/roles.py",

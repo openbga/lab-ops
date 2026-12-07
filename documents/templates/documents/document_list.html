@@ -9,7 +9,8 @@ filter_form (documents.forms.DocumentFilter: show, doc_type, owner_team), q, sor
 active_filters, the toolbar context, today, can_manage, review_types (the types whose versions in
 review the reader sees: every type for a supervisor, those they approve for an approver),
 empty_title and empty_body (what the default view says when it lists none: none match while
-documents exist, none yet otherwise).
+documents exist, none yet otherwise); each document also carries next_review and review_code
+(documents.selectors.with_review): Revision needed, Overdue and Due are named under the date.
 {% endcomment %}
 {% block page_actions %}{% if can_manage %}<a class="btn btn-primary" href="{% url 'documents:create' %}">{% icon name="plus-lg" %}New document</a>{% endif %}{% endblock %}
 {% block content %}
@@ -28,6 +29,7 @@ documents exist, none yet otherwise).
           {% sort_header label="Version" asc="version" desc="-version" col="version" %}
           {% sort_header label="Effective from" asc="effective" desc="-effective" col="effective" first="desc" %}
           {% sort_header label="Status" asc="status" desc="-status" col="status" %}
+          {% sort_header label="Next review" asc="next_review" desc="-next_review" col="next_review" %}
         </tr>
       </thead>
       <tbody>
@@ -40,6 +42,7 @@ documents exist, none yet otherwise).
           <td>{% if document.current_label %}{{ document.current_label }}{% else %}<span class="vr-muted">—</span>{% endif %}</td>
           <td class="vr-nowrap">{% if document.current_from %}<time datetime="{{ document.current_from|date:'Y-m-d' }}">{{ document.current_from|date:"Y-m-d" }}</time>{% else %}<span class="vr-muted">—</span>{% endif %}</td>
           <td>{% if document.retired_on and document.retired_on <= today %}{% status label="Retired" tone="neutral" plain=True %}{% elif document.current_id %}{% status label="Effective" tone="success" plain=True %}{% else %}{% status label="No version in effect" tone="warning" plain=True %}{% endif %}{% if document.has_review and document.doc_type in review_types %}<br><span class="vr-muted small">A version is in review</span>{% endif %}</td>
+          <td class="vr-nowrap"><span>{% if document.next_review %}<time datetime="{{ document.next_review|date:'Y-m-d' }}">{{ document.next_review|date:"Y-m-d" }}</time>{% else %}<span class="vr-muted">—</span>{% endif %}{% if document.review_code == "revision_needed" %}<br>{% status label="Revision needed" tone="warning" plain=True %}{% elif document.review_code == "overdue" %}<br>{% status label="Overdue" tone="danger" plain=True %}{% elif document.review_code == "due" %}<br>{% status label="Due" tone="warning" plain=True %}{% endif %}</span></td>
         </tr>
         {% endfor %}
       </tbody>
