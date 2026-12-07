@@ -98,6 +98,35 @@ deactivated account held and emergency access are built, which a laboratory that
 patient-linked tickets needs before real use. Each answers a safeguard the HIPAA Security Rule
 names.
 
+Requests that wait for someone's decision were added on 2026-12-07, after a study of how
+laboratories handle them: a referred (send-out) test, an add-on test, a new test for the menu or an
+amended report in a clinical laboratory, and a request for analysis, rush work, a retest or
+technical support in an industrial, contract or research laboratory. Five items in Next build them
+on the desk, after document control, so that the review periods and read acknowledgement are not
+interrupted, and before signatures, the API and the privacy records, because they are desk work
+that needs nothing unbuilt. Approval steps come first and are useful alone. Conditions and ordered
+steps, then time targets and reminders, refine them. Tasks need none of the three. The presets come
+last of the five because their forms use all four. Approval by the client organization, signed
+decisions and the counts are in Later, each after what it depends on.
+
+Three choices shape those items, and the study is the reason for each. First, who approves, what
+makes a request need approval, in what order and within what time are the laboratory's settings on
+each ticket form, and the product ships none of them. In the published accounts read, the approver
+of a referred test was a pathologist in training, a pathologist, the laboratory director, a genetic
+counselor, a named specialist or a committee; the trigger was a list of tests, a cost, every
+unlisted order or the expected date of the result; and an add-on test was decided by the staff who
+work the specimen. Second, an approval is a record beside the ticket's status, with the outcomes
+approved, approved with changes and declined, and not a new status or a workflow the laboratory
+draws. A reviewer often has to ask the requester a question while the decision waits, so a ticket
+can be waiting for a decision and waiting on the client at once. The laboratory request systems
+whose public documentation was read ship one fixed sequence with a few settings, and the
+documentation of the service desk products that let an administrator draw workflows describes
+approvals that wait for ever, an approver who has left and is not replaced, and rules that must run
+in a set order. A configurable workflow engine stays [not planned](#not-planned). Third, time
+passing never decides. No laboratory in the accounts read treats silence as approval; where nobody
+answers, the work stays stopped. A step past its time is shown, its approvers are reminded and a
+supervisor is told.
+
 Later starts with time worked on a ticket, which needs nothing unbuilt, then the desk features staff
 use daily, then the remaining quality records in the order their dependencies allow. Outbound
 webhooks, single sign-on and the fuller supply and pickup work matter once a laboratory uses the
@@ -159,6 +188,140 @@ desk every day, so they come last.
   told of a version.
 - **Depends on:** document review periods and the master list.
 - **Leaves out:** training records, which are their own item, quizzes, and reminders.
+
+### Approval steps on ticket forms
+
+- **Delivers:** an approval step on a ticket form, set by an administrator: its name, what the
+  approver is asked to check, and its approvers, who are named staff, the members of a team or both,
+  any one of whom decides. A ticket raised with the form, on the desk or in the portal, waits for
+  the decision from that moment. The wait is shown beside the ticket's status and is not a status of
+  its own, so a ticket can wait for a decision and wait on the client while the approver asks a
+  question. Each approver has a To decide list and gets an email notice with no ticket content. The
+  decision is approved, approved with changes or declined, with a reason for the last two and an
+  optional reply to the client, and is kept with the form answers as they stood, never changed
+  afterwards. A ticket is not resolved while a step waits. The assignee or a supervisor records that
+  the request was withdrawn, with a reason, which ends the step. One of the step's approvers or a
+  supervisor asks for a decided step to be decided again, with a reason, for an appeal or a change
+  in what was asked, and every decision is kept. A correction of a form answer after the decision
+  marks the decision as made before the change. The person who raised a ticket that has no client
+  organization never decides it. In the portal the client sees waiting for a decision, approved or
+  declined, and is told by the notice sent today. The ticket list filters by approval state. A step
+  none of whose approvers is active is marked on the ticket and on the form's page, for supervisors
+  and administrators to act on. A step added or changed applies to tickets raised afterwards. For a
+  restricted category the approvers are chosen among the people who can open its tickets.
+- **Basis:** 42 CFR §493.1242(a) and (c) (written policies for specimen referral; referral only to a
+  CLIA-certified laboratory or an equivalent); ISO 15189:2022 §6.8.2 (referral laboratories and
+  consultants) and §7.2.3 (requests, oral requests confirmed within a given time); ISO/IEC
+  17025:2017 §7.1.1, §7.1.4 and §7.1.8 (requests reviewed for defined requirements, capability and
+  suitable methods; differences resolved before work begins; records of reviews kept), with its note
+  that the review can be simpler for internal or routine customers; TNI 2016 Volume 1 Module 2 §4.4;
+  WHO Technical Report Series 1052, Annex 4 (a test request reviewed before testing, and the review
+  recorded). No rule read asks for an approval step, names who approves or sets a time. Published
+  accounts of referred test review, add-on tests and requests for analysis are the evidence for the
+  outcomes and for what the laboratory sets ([Sources](#sources)).
+- **Depends on:** nothing unbuilt.
+- **Leaves out:** more than one step on a form and steps that apply only to some tickets, which are
+  the next item; time targets and reminders, which follow it; a decision that needs several people
+  or a share of them, and steps that run side by side; a deputy for an absent approver, since a step
+  names as many approvers as the laboratory wants; decisions by email or by a link that needs no
+  sign-in; approvers outside the laboratory, which is approval by the client organization; the
+  password entered again at a decision, which is signed approval decisions; approval steps on
+  records other than tickets, which have their own; and placing or changing the order in the
+  laboratory's LIS or LIMS, where the test itself is ordered, cancelled and reported.
+
+### Approval steps by condition and in order
+
+- **Delivers:** up to three approval steps on a ticket form, decided in the order the administrator
+  gives, each asked only once the step before it is approved, and a decline ending the steps after
+  it; a condition on a step, so that it applies only to some tickets: a choice answered with one of
+  the listed values, a number at or above a value the laboratory enters, a confirmation ticked, a
+  catalog item ordered, or the ticket's priority, with up to three such tests that must all hold; a
+  step whose condition does not hold is recorded as not needed, with the answers that made it so;
+  while a step waits or has not started, a correction of an answer its condition reads works the
+  condition out again, and after its decision the correction marks it as for the first item; the
+  form's page shows each step with its condition in words, and can be tried against sample answers.
+- **Basis:** the same as approval steps on ticket forms. In the accounts read, review applied to
+  some requests only: tests on a restricted list, a cost at or above an amount, a result not
+  expected before discharge, rush work, hazardous samples, or work to be subcontracted; and where
+  there was more than one level they followed one another, such as the laboratory, then the person
+  who pays, then the department. ISO/IEC 17025:2017 §7.1.1 c) (the customer told of work an external
+  provider will do, and approving it).
+- **Depends on:** approval steps on ticket forms.
+- **Leaves out:** conditions written as formulas or scripts, conditions over the client
+  organization, its type or its site, steps that run side by side, a step that sends a ticket back
+  to an earlier one, amounts or lists shipped as defaults ([open decision](#open-decisions) 4), and
+  looking up a test's price or its place on a formulary in another system.
+
+### Approval targets and reminders
+
+- **Delivers:** an optional time for each approval step, in hours on one of the laboratory's
+  business calendars or around the clock, counted from the moment the step is asked; the To decide
+  list and the ticket show when each decision is due and which are past it; reminders to a step's
+  approvers at an interval the laboratory sets, and one notice to supervisors when a step passes its
+  time, through the outbox and with no ticket content; a setting on each service target for whether
+  the resolution clock pauses while a decision waits, as it has for waiting on a third party, off by
+  default. A step past its time stays waiting: nothing is approved, declined or closed by time.
+- **Basis:** the times found were the laboratories' own and differed: review within one business
+  day in one policy, two hours for a signature in another, a committee that meets monthly in a
+  third. Reviews that take long can outlast a specimen's stability, which is why a waiting decision
+  is shown and chased. ISO 15189:2022 §7.2.7.2 (time limits for requesting additional examinations).
+- **Depends on:** approval steps on ticket forms; scheduled jobs and the notification outbox.
+- **Leaves out:** a default time ([open decision](#open-decisions) 4); a decision made by time
+  passing ([open decision](#open-decisions) 16); passing a step to another approver on a schedule;
+  time limits by specimen stability, which the laboratory's LIS knows; and a time for the client's
+  own approver.
+
+### Tasks on a ticket
+
+- **Delivers:** tasks on a ticket, for work that several people or teams do before it can be
+  resolved: each with a title, a team, an optional person on that team, an optional due date and a
+  note, added by the assignee, a member of the ticket's team or a supervisor; marked done with what
+  was done, by its person, a member of its team or a supervisor, or cancelled with a reason, and
+  never deleted; a task list on a ticket form, created with each ticket raised with it; My tasks
+  and team task lists with overdue first, and an email notice of a task given to a person, with no
+  content; a ticket is resolved only when each task is done or cancelled; tasks are for staff and
+  never shown to clients; on a ticket in a restricted category a task goes only to people who can
+  open it. Each change to a task is a change to the ticket, recorded in its timeline.
+- **Basis:** a request approved is often work for several teams: in the accounts read, a new test
+  for the menu needed a contract, set-up in the laboratory's systems, billing codes and notice to
+  users over weeks or months, and a published model practice for changing a test menu lists the
+  people who each sign their part. ISO/IEC 17025:2017 §7.1.6 (a contract amended after work has
+  begun is reviewed again and the change communicated to all affected personnel).
+- **Depends on:** nothing unbuilt.
+- **Leaves out:** tasks that wait for other tasks, tickets inside tickets, tasks for clients, time
+  worked on a task, repeating tasks, which are recurring checklists, and tasks created when a step
+  is approved, which come with the request presets.
+
+### Request presets with approval steps
+
+- **Delivers:** ticket forms that an administrator loads with the presets, in the categories the
+  presets already have or add. For every laboratory: an add-on to work already received, a rush or
+  priority request, a retest or re-analysis, an amended or reissued report, and keeping, returning
+  or releasing samples. For clinical laboratories: a referred (send-out) test that needs review, a
+  new test for the menu, and acceptance of a specimen that cannot be collected again. For
+  environmental, food and manufacturing laboratories: a request for analysis, with the samples and
+  their count, the tests or the problem to solve, the date needed, hazards, and what to do with the
+  samples afterwards, and work to be subcontracted. For internal requesters of any laboratory: a
+  change to a test, a client or a report in the laboratory's systems, and technical support. Each
+  form has its fields, its steps by name with their conditions left for the laboratory to fill, and
+  its task list. A step with no approver asks nothing, so loading a preset changes no ticket until
+  the laboratory names its approvers. A form's task list can be created when its last step is
+  approved, not when the ticket is raised. Forms refer to orders, samples and reports by number, as
+  links. A laboratory's own departments or project teams are client organizations, so their people
+  ask through the portal.
+- **Basis:** the fields come from request forms and procedures that laboratories publish, and the
+  rule each concerns is named in its help: 42 CFR §493.1241(b) (an oral request followed by a
+  written or electronic authorization asked for within 30 days) for add-ons; §493.1242(c) and
+  §493.1291(i) for referred tests; §493.1291(k) (the user told promptly of an error in a report, a
+  corrected report issued, and the original kept) for amended reports; ISO/IEC 17025:2017 §7.8.8
+  and ISO 15189:2022 §7.4.1.8 (the change identified, with the reason); ISO 15189:2022 §7.2.6.2 for
+  a specimen accepted as an exception; FDA, Investigating Out-of-Specification Test Results (2022),
+  on retesting under a procedure the quality unit approves, where drug CGMP applies.
+- **Depends on:** approval steps by condition and in order; tasks on a ticket.
+- **Leaves out:** approvers, amounts, test lists and times, which the laboratory enters
+  ([open decision](#open-decisions) 4); issuing the corrected report, ordering or cancelling the
+  test and recording the result, which stay in the laboratory's systems; quotes, prices and
+  chargeback; and forms for instrument repair, which wait for the equipment register.
 
 ### Signatures at the level of OpenBGA QM LIMS
 
@@ -321,7 +484,9 @@ desk every day, so they come last.
 - **Delivers:** a laboratory setting that limits each staff account to the tickets of its own teams,
   with supervisors reading across teams as they do now and an explicit grant for staff who work
   every team; off by default, so a small laboratory sees no change; every list, search, count,
-  timeline and notice follows the same scope.
+  timeline and notice follows the same scope; where approval steps and tasks are built, a person
+  asked to decide a ticket or holding a task on it opens that ticket, in a category that is not
+  restricted, while the step or task is theirs.
 - **Basis:** 45 CFR §164.502(b) and §164.514(d)(2) (minimum necessary: which classes of people need
   access, and to what).
 - **Depends on:** nothing unbuilt.
@@ -424,7 +589,8 @@ desk every day, so they come last.
 ### Reminders and due lists
 
 - **Delivers:** a Due page for each person and team that gathers dated work from every module
-  switched on: nonconformance and CAPA actions, extensions waiting for a decision, effectiveness
+  switched on: approval decisions and tasks on tickets, nonconformance and CAPA actions,
+  extensions waiting for a decision, effectiveness
   checks, planned audits and responses to findings, document reviews, acknowledgements, training
   that expires, access reviews, privacy requests and laboratory certificates nearing their end date;
   reminders through the outbox at intervals the laboratory sets, and one notice to a supervisor when
@@ -446,6 +612,43 @@ desk every day, so they come last.
 - **Depends on:** nothing unbuilt.
 - **Leaves out:** a running timer, billing from time, payroll timesheets, and time on records other
   than tickets.
+
+### Approval by the client organization
+
+- **Delivers:** an approval step that the client decides: a staff member who manages portal access
+  marks portal accounts as approvers for their organization or for some of its sites, and a step on
+  a ticket form can be set to ask them; the step is asked when a ticket is raised in the portal or
+  logged by staff for that organization, any one approver decides it in the portal, approved or
+  declined with a reason, and never the account that raised the ticket unless the laboratory allows
+  it for that organization; a number field the form names as the amount approved, and, where the
+  laboratory sets a margin, the step asked again when a correction takes the amount beyond it; an
+  organization with no approver is shown to staff on the ticket, who record the approval they
+  received another way, with how and from whom; and a step staff start on an open ticket to ask the
+  client's approver to agree to a change, such as work to be subcontracted or a departure from what
+  was asked.
+- **Basis:** in the accounts read, a request for analysis in an institutional or research laboratory
+  is often approved by whoever pays, a principal investigator, a manager or a budget holder, before
+  the laboratory starts, sometimes only above an amount, and again when the cost grows past what
+  was agreed. ISO/IEC 17025:2017 §7.1.1 c) (the customer approves work given to an external
+  provider) and §7.1.5 (the customer told of a deviation from the contract); TNI 2016 Volume 1
+  Module 2 §4.5.
+- **Depends on:** approval steps by condition and in order.
+- **Leaves out:** amounts shipped as defaults, quotes, prices, purchase orders and invoices,
+  approvers taken from a personnel directory, approval by a person with no portal account, and
+  approval by email.
+
+### Signed approval decisions
+
+- **Delivers:** a setting on an approval step that makes its decision a signature: the approver
+  signs as signatures at the level of OpenBGA QM LIMS ask, with the meaning Approved, or Rejected
+  for a decline, over the form
+  answers and the step as shown; the sign-off is listed on the ticket and in its export, and its
+  checksum is taken again with the others. Off by default.
+- **Basis:** where a laboratory's own rules ask for a signed approval, such as the quality unit's
+  approval of a retest under drug CGMP or a director's approval of a change to a test. Where Part
+  11 applies, 21 CFR §11.50 and §11.70, as for signatures at the level of OpenBGA QM LIMS.
+- **Depends on:** approval steps on ticket forms; signatures at the level of OpenBGA QM LIMS.
+- **Leaves out:** signatures by portal accounts, and what that item leaves out.
 
 ### Competency and task authorization
 
@@ -500,6 +703,22 @@ desk every day, so they come last.
 - **Depends on:** access records for sensitive reads, which record the exports; time worked on a
   ticket.
 - **Leaves out:** charts beyond simple trends, delivery on a schedule, and a report builder.
+
+### Request and approval counts
+
+- **Delivers:** for each ticket form with an approval step, by month: tickets raised, each step's
+  decisions as approved, approved with changes, declined, withdrawn or not needed, the median and
+  longest time from asked to decided, and how many passed their time; decisions by client
+  organization; open tasks and tasks done late by team; and, where the form names one number field
+  for it, the total of that field by outcome, so a laboratory can see what the requests it declined
+  or changed would have amounted to; counts only, with no target, exported as CSV with each export
+  recorded, and tickets in restricted categories left out.
+- **Basis:** 42 CFR §493.1239 (ongoing quality assessment, documented); ISO 15189:2022 §5.5 d). The
+  published accounts of referred test review report these same counts: requests reviewed, the share
+  cancelled or changed, and the cost they stood for.
+- **Depends on:** desk reports and list export; approval targets and reminders; tasks on a ticket.
+- **Leaves out:** counts by approver, prices taken from another system, and tickets in restricted
+  categories, which wait for [open decision](#open-decisions) 14.
 
 ### Sample and requisition problem reasons
 
@@ -761,8 +980,9 @@ desk every day, so they come last.
 
 ### Supply orders, fuller
 
-- **Delivers:** catalogs per client organization, optional approval of an order before it is filled,
-  and fulfilment status on top of the item list that ticket forms already record.
+- **Delivers:** catalogs per client organization and fulfilment status on top of the item list that
+  ticket forms already record. Approval of an order before it is filled is an approval step on its
+  form.
 - **Depends on:** nothing unbuilt.
 - **Leaves out:** stock levels, purchasing and shipping integrations.
 
@@ -809,7 +1029,7 @@ Not ready to build. Each waits for evidence that laboratories want it.
 | Sales pipeline and quotes, invoicing and payments, payroll timesheets | A laboratory's work with its clients is service to existing accounts, and billing and payroll stay in their own systems. Time worked on a ticket is a Later item |
 | Telephony and text messages | Calls are logged by hand. Automated texts raise consent rules that need their own design |
 | AI features | Not asked for by evidence, and they add a data processor |
-| A configurable workflow engine | Each record type has the few statuses its rules need |
+| A configurable workflow engine | Each record type has the few statuses its rules need. Approval steps on ticket forms are one fixed mechanism: the laboratory sets who decides, for which tickets, in what order and within what time, and draws no statuses, transitions or scripts |
 | Hosting, backups, network controls and physical safeguards | They belong to whoever deploys. See [operations](operations.md) |
 
 ## Open decisions
@@ -832,6 +1052,9 @@ Each changes the order or a design. Until the maintainers decide, the default ap
 | 12 | Which OpenBGA product keeps deviations and CAPA for work done in OpenBGA QM LIMS | Lab Ops keeps nonconformances and CAPA. QM LIMS keeps its out-of-specification investigations and impact assessments and opens or references Lab Ops records through the API. QM LIMS lists deviation and CAPA records of its own as later work, which would duplicate these; the maintainers of both products decide |
 | 13 | Which OpenBGA product takes bottle kit orders from environmental clients | Lab Ops, as a ticket form on the laboratory's catalog, which OpenBGA Environmental LIMS reads and references through the API. Environmental LIMS lists a bottle catalog and kit orders as later work of its own; the maintainers of both products decide |
 | 14 | Who may see counts of tickets in restricted categories, in trend rules and summaries | None yet: trends in complaints and tickets wait for it |
+| 15 | Whether the person working a ticket may decide an approval step on it | Yes, when the step names them: the staff who work a specimen decide most add-on tests. Only the person who raised a ticket with no client organization is refused. A laboratory that wants the two apart names approvers who do not work the tickets |
+| 16 | Whether an approval step may ever be decided by time passing | No. A step past its time stays waiting, its approvers are reminded and a supervisor is told |
+| 17 | Where requests that wait for a decision sit in the order | In Next after document control and before signatures, with approval by the client organization, signed decisions and the counts in Later. The maintainers can move them |
 
 ## Sources
 
@@ -854,4 +1077,10 @@ contracts that apply to it.
 | [21 CFR Part 820](https://www.ecfr.gov/current/title-21/part-820), the Quality Management System Regulation, and its final rule [89 FR 7496](https://www.federalregister.gov/d/2024-01709) (2024-02-02) | 2026-12-01 | In force from 2026-02-02 for device manufacturers. It brings in ISO 13485:2016, whose text was not read; its clause numbers are those the rule's preamble gives (comments 20 and 55) |
 | FDA guidance: [Quality Systems Approach to Pharmaceutical CGMP Regulations](https://www.fda.gov/media/71023/download) (September 2006), [ICH Q10 Pharmaceutical Quality System](https://www.fda.gov/media/71553/download) (April 2009), [ICH Q9(R1) Quality Risk Management](https://www.fda.gov/media/167721/download) (May 2023), [Investigating Out-of-Specification Test Results, Revision 1](https://www.fda.gov/media/158416/download) (May 2022) and [CPG Sec. 130.300](https://www.fda.gov/regulatory-information/search-fda-guidance-documents/cpg-sec-130300-fda-access-results-quality-assurance-program-audits-and-inspections) (2007) | 2026-12-01; ICH Q10 §3.2.2 again on 2026-12-04 and §3.2.4 on 2026-12-05, in ICH's own copy; the Quality Systems Approach §IV.D.2 again on 2026-12-06 | Guidance, not binding |
 | FDA guidance on electronic records: [Part 11, Scope and Application](https://www.fda.gov/regulatory-information/search-fda-guidance-documents/part-11-electronic-records-electronic-signatures-scope-and-application) (2003), [Data Integrity and Compliance With Drug CGMP, Questions and Answers](https://www.fda.gov/media/119267/download) (December 2018) and [Electronic Systems, Electronic Records, and Electronic Signatures in Clinical Investigations, Questions and Answers](https://www.fda.gov/media/166215/download) (October 2024) | 2026-12-01 | Guidance, not binding. The Scope and Application guidance was read in FDA's summary page only |
+| Rules and standards on requests, referral and amended reports: 42 CFR [§493.1241](https://www.law.cornell.edu/cfr/text/42/493.1241), [§493.1242](https://www.law.cornell.edu/cfr/text/42/493.1242) and [§493.1291](https://www.law.cornell.edu/cfr/text/42/493.1291); ISO/IEC 17025:2017 §7.1 and §7.8.8; ISO 15189:2022 §6.7, §6.8, §7.2 and §7.4.1.8; TNI 2016 Volume 1 Module 2 §4.4 and §4.5 | 2026-12-07 | The CFR sections in Cornell LII's copy, because the eCFR did not answer. The standards in accreditation bodies' checklists that restate them: the [PJLA working document](https://www.pjlabs.com/downloads/LF-56-17025-2017.pdf) and the [NATA worksheet](https://nata.com.au/files/2021/05/ISO-IEC-17025_assessment_worksheet.pdf) for ISO/IEC 17025:2017, the [PJLA checklist](https://www.pjlabs.mx/downloads/LF-56-15189-11.pdf) for ISO 15189:2022 and the [New York State checklist](https://www.wadsworth.org/sites/default/files/WebDoc/NYSELAP_QSChecklist_Final_11222023.pdf) for TNI 2016. The licensed texts were not read, so clause numbers can differ |
+| [WHO Technical Report Series 1052, Annex 4](https://cdn.who.int/media/docs/default-source/medicines/norms-and-standards/guidelines/quality-control/trs1052_annex4.pdf), good practices for pharmaceutical quality control laboratories (2024) | 2026-12-07 | Guidance. The test request form, the review of a request before testing and its record |
+| Published accounts of referred test review, in the Journal of Applied Laboratory Medicine ([review by pathologists in training](https://academic.oup.com/jalm/article/11/4/832/8512153); [governance of referred testing and new test requests](https://academic.oup.com/jalm/article/10/1/4/7931444)), a study of [restricted send-out tests](https://pmc.ncbi.nlm.nih.gov/articles/PMC4344785/), and Clinical Laboratory News on [unlisted orders](https://myadlm.org/cln/articles/2025/marchapril/miscellaneous-methods-to-manage-the-miscellaneous) and on [declining send-outs](https://myadlm.org/cln/articles/2019/october/how-to-say-no-to-sendouts) | 2026-12-07 | What single laboratories did, not rules. Read for who approved, what made a request need review, the outcomes and the counts kept. In the first, 35% of 1,597 reviewed requests were cancelled |
+| A [five-year study of add-on testing](https://pmc.ncbi.nlm.nih.gov/articles/PMC4458334/) and a [survey of revised pathology reports](https://academic.oup.com/ajcp/article/155/4/553/5903110) in the American Journal of Clinical Pathology | 2026-12-07 | Add-on tests were checked for specimen type, stability and volume by the staff who work the specimen. Of 172 respondents, about half saw no consistent notice to the provider of a revised report |
+| Procedures and forms that laboratories publish: a [model practice for changing a test menu](https://aphl.org/docs/default-source/technical/phl-model-practices-qms18-process-management.pdf?sfvrsn=f6ab6514_1) from the Association of Public Health Laboratories, the [sample submission procedures](https://www.epa.gov/sites/default/files/2019-10/documents/sample-submission-procedures-rev15.pdf) of an EPA regional laboratory, and request forms and service terms of hospital, university, core facility and commercial laboratories | 2026-12-07 | Examples of practice. Read for the fields a request asks, who reviews it, what is agreed before work starts and what happens when the work changes. The individual forms are not listed |
+| Public documentation of eight service desk products and four laboratory request and quality systems | 2026-12-07 | Read for how each records an approval, chooses approvers, handles a decline and a later change, and how much an administrator sets. Not named here, since this page describes no other product; the maintainers' research notes list them. Several pages could not be opened and were not relied on |
 | [OWASP API Security Top 10, 2023](https://api-security.owasp.org/editions/2023/en/0x11-t10), [RFC 6750](https://www.rfc-editor.org/rfc/rfc6750.html) and the Internet-Draft [draft-ietf-httpapi-idempotency-key-header-09](https://datatracker.ietf.org/doc/draft-ietf-httpapi-idempotency-key-header/) | 2026-12-01 | Recommendations and a draft that is not yet a standard. Read the draft again before building |
