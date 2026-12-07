@@ -133,9 +133,10 @@ class Session:
 
 
 class Held:
-    """A session that runs `work` in a transaction and keeps it open until `release()`."""
+    """A session that runs `work` in a transaction and keeps it open until `release()`;
+    `within` is how many seconds `work` may take before it holds."""
 
-    def __init__(self, work):
+    def __init__(self, work, within=10):
         self.holding, self.released = threading.Event(), threading.Event()
 
         def run():
@@ -145,7 +146,7 @@ class Held:
                 self.released.wait(timeout=20)
 
         self.session = Session(run).start()
-        assert self.holding.wait(timeout=10), self.session.error
+        assert self.holding.wait(timeout=within), self.session.error
 
     def release(self):
         self.released.set()

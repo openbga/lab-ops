@@ -725,7 +725,9 @@ def test_seed_holds_the_actors_visible_after_it_waits_for_the_directory(
         call_command("seed_demo", **confirmation_seed_options)
 
     if earlier_created_accounts:
-        first = Held(command)
+        # A whole demonstration seed runs before it holds: it grows with each module's
+        # records and takes over 10 seconds on a loaded machine.
+        first = Held(command, within=60)
     else:
         command()
         first = Held(hold_directory)
