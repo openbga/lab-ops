@@ -23,7 +23,6 @@ from django.db.models.functions import Coalesce
 from django.http import Http404
 from django.shortcuts import redirect, render
 from django.urls import reverse
-from django.utils import timezone
 from django.utils.cache import add_never_cache_headers
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET
@@ -171,6 +170,28 @@ def _carry_revision(form, revision):
     form.data["expected_revision"] = str(revision)
 
 
+def _carry_digest(form, shown, unavailable=""):
+    """A signing form posts services.digest_shown of what it shows, the signer's name included.
+    Drawn again after a refusal, it posts the digest of what it now shows; when that is not the
+    one it was sent with, what it shows changed since it was drawn, so it says so (unless it
+    already says the change is stale or no longer possible)."""
+    if not form.is_bound:
+        form.initial["shown_digest"] = shown
+        return
+    posted = str(form.data.get("shown_digest", "") or "")
+    errors = form.non_field_errors()
+    if (
+        posted
+        and posted != shown
+        and not unavailable
+        and services.STALE not in errors
+        and services.SHOWN_CHANGED not in errors
+    ):
+        form.add_error(None, services.SHOWN_CHANGED)
+    form.data = form.data.copy()
+    form.data["shown_digest"] = shown
+
+
 def _version_status(version, today):
     status = version.status(today)
     version.status_code = status
@@ -254,7 +275,7 @@ def document_list(request):
     controls come from one moment."""
     with one_reading():
         user = reading_account(request)
-        today = timezone.localdate()
+        today = services.laboratory_today()
         _, capabilities = roles_and_capabilities(user)
         types = services.approvable_types(user, capabilities)
         manages = services.may_manage(user)
@@ -372,7 +393,7 @@ def document_detail(request, pk):
     with one_reading():
         user = reading_account(request)
         document = _document_or_404(user, pk)
-        today = timezone.localdate()
+        today = services.laboratory_today()
         _, capabilities = roles_and_capabilities(user)
         types = services.approvable_types(user, capabilities)
         manages = services.may_manage(user)
@@ -455,7 +476,7 @@ def _reviews(document, current, every):
     reviews = Review.objects.filter(document=document).select_related("version", "sign_off")
     if not every:
         reviews = reviews.filter(version=current.pk if current else None)
-    found = list(reviews.order_by("-reviewed_on", "-pk"))
+    found = list(reviews.order_by("-pk"))  # the latest signed first (selectors.with_review)
     for review in found:
         review.sign_off.is_intact = signoffs.intact(review.sign_off)
         review.outcome_label = OUTCOME_LABELS.get(review.outcome, review.outcome)
@@ -567,6 +588,7 @@ def _document_form(
     extra=None,
     destructive=False,
     form_kwargs=None,
+    carry=None,
 ):
     """One form of a document's page. `available(document)` is "" when the change can be made on
     this reading, otherwise why not: the form is then not offered (a GET returns to the document
@@ -625,6 +647,8 @@ def _document_form(
         reading_account(request)
         document = _document_or_404(request.user, pk)
         _carry_revision(form, document.revision)
+        if carry is not None:
+            carry(form, document)
         return draw(document)
 
 
@@ -652,7 +676,7 @@ def document_edit(request, pk):
 
 
 def _no_new_version(document):
-    today = timezone.localdate()
+    today = services.laboratory_today()
     if document.retired_on is not None:
         return services.RETIRED
     on_way = services.open_version(document, today)
@@ -694,7 +718,7 @@ def _next_label(document):
 
 
 def _current(document):
-    today = timezone.localdate()
+    today = services.laboratory_today()
     found = selectors.in_effect(today).filter(document=document).first()
     return _version_status(found, today) if found else None
 
@@ -721,7 +745,7 @@ def document_retire(request, pk):
         form_class=RetireForm,
         title="Retire document",
         submit_label="Retire document",
-        initial=lambda d: {"retired_on": timezone.localdate()},
+        initial=lambda d: {"retired_on": services.laboratory_today()},
         apply=lambda d, data: services.retire_document(
             actor=request.user,
             document=d,
@@ -743,9 +767,17 @@ def review_period(request, pk):
         return services.PERIOD_RETIRED if document.retired_on is not None else ""
 
     def extra(document):
-        today = timezone.localdate()
+        today = services.laboratory_today()
         _reviewed(document, today)
         return {"current": _current(document)}
+
+    def shown_version(document):
+        current = services.in_effect_version(document, services.laboratory_today())
+        return current.pk if current else 0
+
+    def carry(form, document):
+        # Drawn again, it posts the version in effect it now shows.
+        form.data["shown_version"] = str(shown_version(document))
 
     return _document_form(
         request,
@@ -753,18 +785,21 @@ def review_period(request, pk):
         form_class=ReviewPeriodForm,
         title="Set review period",
         submit_label="Save review period",
-        initial=lambda d: {"review_months": d.review_months},
+        initial=lambda d: {"review_months": d.review_months, "shown_version": shown_version(d)},
         apply=lambda d, data: services.set_review_period(
             actor=request.user,
             document=d,
             review_months=data["review_months"],
             reason=data["reason"],
             expected_revision=data["expected_revision"],
+            # None (sent without it, not drawn by this page): not checked.
+            shown_version=data.get("shown_version"),
         ),
         success=lambda result: "Review period saved." if result[1] else "",
         available=available,
         template="documents/review_period_form.html",
         extra=extra,
+        carry=carry,
     )
 
 
@@ -801,13 +836,14 @@ def _version_form(
     initial=None,
     form_kwargs=None,
     extra=None,
+    digest=None,
 ):
     """One form about one version. `allowed(user, document, version)` is whether the reader may
     ever make this change (403 otherwise); `available(document, version)` is why the version's
     state makes it impossible now ("" when it does not)."""
     user = request.user
     document = _document_or_404(user, pk)
-    today = timezone.localdate()
+    today = services.laboratory_today()
     version = _version_or_404(user, document, version_pk, today)
     sent = request.POST if request.method == "POST" else None
     form = form_class(
@@ -848,6 +884,8 @@ def _version_form(
             form.add_error(None, services.STALE)
 
     def draw(document, version, user, unavailable=""):
+        if digest is not None:
+            _carry_digest(form, digest(document, version, user), unavailable)
         return _render(
             request,
             template,
@@ -875,7 +913,7 @@ def _version_form(
     with one_reading():
         user = reading_account(request)
         document = _document_or_404(user, pk)
-        version = _version_or_404(user, document, version_pk, timezone.localdate())
+        version = _version_or_404(user, document, version_pk, services.laboratory_today())
         _carry_revision(form, document.revision)
         unavailable = available(document, version) or (
             "" if allowed(user, document, version) else NOT_YOURS
@@ -939,9 +977,12 @@ def version_approve(request, pk, version_pk):
             expected_revision=data["expected_revision"],
             password_hash=form.checked_hash,
             request_ref=getattr(request, "request_id", "") or "",
+            # A form drawn before approval forms carried the digest sends none: not checked.
+            shown_digest=data.get("shown_digest") or None,
         ),
         success="Version approved. Set the day it takes effect next.",
         template="documents/version_approve.html",
+        digest=lambda d, v, user: services.digest_shown(services.signed_facts(d, v), user),
     )
 
 
@@ -1001,7 +1042,7 @@ def version_schedule(request, pk, version_pk):
         submit_label="Set effective date",
         allowed=_is_manager,
         available=available,
-        initial={"effective_from": timezone.localdate()},
+        initial={"effective_from": services.laboratory_today()},
         apply=lambda d, v, data, form: services.schedule_version(
             actor=request.user,
             document=d,
@@ -1017,10 +1058,10 @@ def version_schedule(request, pk, version_pk):
 @_form_reading
 def version_review(request, pk, version_pk):
     def extra(document, version):
-        today = timezone.localdate()
+        today = services.laboratory_today()
         _reviewed(document, today)
         reviews = Review.objects.filter(version=version).select_related("sign_off")
-        last = reviews.order_by("-reviewed_on", "-pk").first()
+        last = reviews.order_by("-pk").first()
         if last is not None:
             last.outcome_label = OUTCOME_LABELS.get(last.outcome, last.outcome)
         return {
@@ -1041,7 +1082,7 @@ def version_review(request, pk, version_pk):
         title="Review version",
         submit_label="Sign review",
         allowed=lambda user, d, v: services.may_approve(user, d.doc_type),
-        available=lambda d, v: services.review_refusal(d, v, timezone.localdate()),
+        available=lambda d, v: services.review_refusal(d, v, services.laboratory_today()),
         apply=lambda d, v, data, form: services.review_version(
             actor=request.user,
             document=d,
@@ -1051,6 +1092,8 @@ def version_review(request, pk, version_pk):
             expected_revision=data["expected_revision"],
             password_hash=form.checked_hash,
             request_ref=getattr(request, "request_id", "") or "",
+            # A form sent without the digest (not drawn by this page) is not checked.
+            shown_digest=data.get("shown_digest") or None,
         ),
         success=lambda review: (
             "Review signed: no change needed."
@@ -1060,6 +1103,7 @@ def version_review(request, pk, version_pk):
         ),
         template="documents/version_review.html",
         extra=extra,
+        digest=lambda d, v, user: services.digest_shown(services.review_shown(d, v), user),
     )
 
 

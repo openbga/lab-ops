@@ -24,7 +24,6 @@ from django.db.models import (
     When,
 )
 from django.db.models.functions import Coalesce, Greatest
-from django.utils import timezone
 
 from accounts.roles import ROLES, require_role
 from core.modules import require_enabled
@@ -103,13 +102,17 @@ REVIEW_TONES = {
 
 def with_review(documents, today):
     """Annotate documents already annotated by with_current(documents, today) with the periodic
-    review of their version in effect: the latest review of that version (last_review_on,
-    last_review_outcome); next_review, the day the next review falls due: the review period after
-    the later of the day the version took effect and its latest review that found no change
-    needed (None without a review period, without a version in effect, and once the document is
-    retired or being retired); review_rank, which sorts by it with undated documents last; and
-    review_code, where the review stands on `today`: a REVIEW_* code, or "" for none."""
-    latest = Review.objects.filter(version=OuterRef("current_id")).order_by("-reviewed_on", "-pk")
+    review of their version in effect: the latest review of that version, the one signed last
+    (last_review_on, last_review_outcome); next_review, the day the next review falls due: the
+    review period after the later of the day the version took effect and the day of its latest
+    review that found no change needed (None without a review period, without a version in
+    effect, and once the document is retired or being retired); review_rank, which sorts by it
+    with undated documents last; and review_code, where the review stands on `today`: a REVIEW_*
+    code, or "" for none."""
+    # The latest review is the one signed last: reviews of a document are written one at a time
+    # under its lock (services.review_version), so their ids follow the order they were signed,
+    # whatever day each server process's clock gave them.
+    latest = Review.objects.filter(version=OuterRef("current_id")).order_by("-pk")
     clear = latest.filter(outcome=ReviewOutcome.NO_CHANGE)
     annotated = documents.annotate(
         last_review_on=Subquery(latest.values("reviewed_on")[:1]),
@@ -172,7 +175,7 @@ def readable_version(user, version_id, today=None):
     """The version `user` may download, with its document, or Version.DoesNotExist (the view's
     404): the version in effect for every staff role, any version for those who read every
     version of its document."""
-    today = today or timezone.localdate()
+    today = today or services.laboratory_today()
     documents = staff_documents(user)
     version = (
         Version.objects.select_related("document")

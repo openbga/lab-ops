@@ -102,7 +102,7 @@ the server checks every change again.
             {% if reads_every %}<td>{{ review.version.label }}</td>{% endif %}
             <td>{{ review.outcome_label }}</td>
             <td class="vr-wrap"><span>{{ review.sign_off.signer_name }}{% if review.sign_off.signer_roles %} ({{ review.sign_off.signer_roles }}){% endif %}, <span class="vr-nowrap"><time datetime="{{ review.sign_off.signed_at|date:'c' }}">{{ review.sign_off.signed_at|date:"Y-m-d H:i" }}</time></span>{% if not review.sign_off.is_intact %} {% status label="Does not match what was signed" tone="danger" plain=True %}{% endif %}</span></td>
-            <td class="vr-wrap">{% if review.note %}<span>{{ review.note|linebreaksbr }}</span>{% else %}<span class="vr-muted">—</span>{% endif %}</td>
+            <td class="vr-wrap">{% if review.note %}<span class="vr-break-anywhere">{{ review.note|linebreaksbr }}</span>{% else %}<span class="vr-muted">—</span>{% endif %}</td>
           </tr>
           {% endfor %}
         </tbody>

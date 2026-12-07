@@ -26,7 +26,7 @@
   ],
   "good_to_know": [
     "A review cannot be changed or taken back. The record keeps your name, username and roles as they are now, the time and a checksum of what you signed.",
-    "No change needed moves the next review to one review period after today. Revision needed does not move it.",
+    "No change needed moves the next review to one review period after the day you sign. Revision needed does not move it.",
     "Revision needed marks the document until a new version takes effect or a later review finds no change needed. No version is created for you.",
     "If the document changed after this form opened, signing is refused. Read it as it now stands and sign again.",
     "A wrong password counts toward the failed sign-in limit. After too many tries, wait a minute."
@@ -76,7 +76,7 @@
         },
         {
           "label": "Next review",
-          "description": "The day the next review falls due, with Overdue, Due, Not yet due or Revision needed, or a dash without a review period."
+          "description": "The day the next review falls due, with Overdue, Due, Not yet due or Revision needed. Without a review period it shows Revision needed alone when a revision is needed, otherwise a dash."
         },
         {
           "label": "Laboratory director",
@@ -93,7 +93,7 @@
         },
         {
           "label": "Next review note",
-          "description": "Below the choice, the form says the day the next review falls due if you find no change needed: one review period after today. Without a review period it says no next review falls due."
+          "description": "Below the choice, the form says when the next review falls due if you find no change needed: one review period after the day you sign, with the day it would be if you sign today. A review signed after midnight counts from that day. It also says that Revision needed lasts until a new version takes effect or a later review of this version finds no change needed. Without a review period it says no next review falls due."
         },
         {
           "label": "Note",
@@ -124,6 +124,10 @@
         {
           "label": "Stale form",
           "description": "If the document or any of its versions changed after the form was drawn (another review included), signing is refused with This document changed after you opened this page and nothing is signed. The form is shown again as the document now stands; enter your password again and sign. A change saved before you select Sign review is refused before your password is checked, so no attempt is counted."
+        },
+        {
+          "label": "What this page shows changed after you opened it, your name included. Your input has been kept: read it as it now stands, then sign again.",
+          "description": "What the form shows, or your own name in the sign-off statement, changed after it was drawn without the document changing, for example your name was corrected in your account. Nothing is signed. The form is shown again as it now stands; enter your password again and sign."
         },
         {
           "label": "Only the version in effect is reviewed.",

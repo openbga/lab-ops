@@ -51,7 +51,7 @@
         },
         {
           "label": "Next review now",
-          "description": "The day the next review falls due under the period as it stands, with Overdue, Due, Not yet due or Revision needed, or a dash when there is no period or no version in effect."
+          "description": "The day the next review falls due under the period as it stands, with Overdue, Due, Not yet due or Revision needed. Without a date it shows Revision needed alone when a revision is needed, otherwise a dash (no period, or no version in effect)."
         }
       ]
     },
@@ -93,7 +93,7 @@
         },
         {
           "label": "This document is retired or being retired: its review period is not changed.",
-          "description": "The document has a retirement day, set by someone else after you opened the form, or earlier. A retired or retiring document has no next review and is not reviewed."
+          "description": "The document has a retirement day, set by someone else after you opened the form, or earlier. A retired or retiring document has no next review and is not reviewed. This is said whenever it applies, even when the form is also out of date."
         },
         {
           "label": "Give from 1 to 60 months, or leave it empty for no review period.",
@@ -101,7 +101,7 @@
         },
         {
           "label": "Stale form",
-          "description": "If the document or one of its versions changed after you opened this form, a review signed meanwhile included, it is refused with This document changed after you opened this page, nothing is saved and your input is kept. Read the document as it now stands, then try again."
+          "description": "If the document or one of its versions changed after you opened this form, a review signed meanwhile included, or another version is in effect than the form showed (a new version takes effect at the laboratory's midnight), it is refused with This document changed after you opened this page, nothing is saved and your input is kept. Read the document as it now stands, then try again."
         }
       ]
     }

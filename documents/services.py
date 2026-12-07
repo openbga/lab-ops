@@ -40,6 +40,8 @@ whichever is later.
 """
 
 import calendar
+import hashlib
+import json
 import re
 from datetime import timedelta
 
@@ -104,6 +106,17 @@ REVIEW_DUE_DAYS = 30
 REVIEW_RETIRED = "This document is retired or being retired: it is not reviewed."
 REVIEW_NOT_IN_EFFECT = "Only the version in effect is reviewed."
 PERIOD_RETIRED = "This document is retired or being retired: its review period is not changed."
+SHOWN_CHANGED = (
+    "What this page shows changed after you opened it, your name included. Your input has been "
+    "kept: read it as it now stands, then sign again."
+)
+
+
+def laboratory_today():
+    """Today in the laboratory's time zone (settings.TIME_ZONE), whatever zone a caller has
+    activated: effective, retirement and review days count the laboratory's days."""
+    with timezone.override(timezone.get_default_timezone()):
+        return timezone.localdate()
 
 
 # ------------------------------------------------------------------------------ who
@@ -198,7 +211,7 @@ def _team(team):
 
 def check_day(day, field_name, today=None):
     """A day from today to MOST_DAYS_AHEAD days ahead (the deployment's calendar)."""
-    today = today or timezone.localdate()
+    today = today or laboratory_today()
     if day is None:
         raise ValidationError({field_name: "Choose a day."})
     if day < today:
@@ -238,7 +251,7 @@ def _version(document, version_id):
 def open_version(document, today=None):
     """The version of `document` on its way, if any: a draft, one in review, one approved without
     an effective date, or one effective from a later day."""
-    today = today or timezone.localdate()
+    today = today or laboratory_today()
     return (
         Version.objects.filter(document=document)
         .filter(
@@ -363,7 +376,7 @@ def retire_document(*, actor, document, retired_on, reason, expected_revision):
     lock_enabled(MODULE)
     document = _locked(document)
     _check_revision(document, expected_revision)
-    today = timezone.localdate()
+    today = laboratory_today()
     if document.retired_on is not None:
         raise ValidationError("This document is already retired.")
     check_day(retired_on, "retired_on", today)
@@ -410,7 +423,7 @@ def add_version(*, actor, document, label, change_summary, upload, expected_revi
     lock_enabled(MODULE)
     document = _locked(document)
     _check_revision(document, expected_revision)
-    today = timezone.localdate()
+    today = laboratory_today()
     if document.retired_on is not None:
         raise ValidationError(RETIRED)
     on_way = open_version(document, today)
@@ -475,6 +488,23 @@ def submit_version(*, actor, document, version_id, expected_revision):
     return version
 
 
+def digest_shown(facts, signer):
+    """A checksum of what a signing form shows: the facts it signs and the signer's id and name
+    (a person's name can change without the document), so the service can refuse a signing whose
+    form showed something else."""
+    shown = {"facts": facts, "signer": {"id": signer.pk, "name": signoffs.name_of(signer)}}
+    content = json.dumps(shown, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+    return hashlib.sha256(content.encode()).hexdigest()
+
+
+def _check_shown(shown_digest, facts, signer):
+    """Refuse a signing whose form showed other facts or another name for the signer than
+    `signer` as held now (None: a form sent without the digest, such as one drawn before forms
+    carried it, is not checked)."""
+    if shown_digest is not None and shown_digest != digest_shown(facts, signer):
+        raise ValidationError(SHOWN_CHANGED)
+
+
 def signed_facts(document, version):
     """What an approver signs: the document and the version as the page showed them."""
     return {
@@ -499,11 +529,19 @@ def signed_facts(document, version):
 
 @transaction.atomic
 def approve_version(
-    *, actor, document, version_id, expected_revision, password_hash=None, request_ref=""
+    *,
+    actor,
+    document,
+    version_id,
+    expected_revision,
+    password_hash=None,
+    request_ref="",
+    shown_digest=None,
 ):
     """Approve a version in review, signed by `actor` (see the module docstring). The caller
     checked the password entered at signing; `password_hash` is the stored hash that check
-    accepted, and the account as held must still have it. Returns the version."""
+    accepted, and the account as held must still have it. `shown_digest` is digest_shown of the
+    facts and signer the form showed (None for a form drawn without one). Returns the version."""
     signer = hold_actor(actor)  # first: before anything else this change locks
     if signer is None:
         raise PermissionDenied(MANAGE_REFUSAL)
@@ -517,6 +555,7 @@ def approve_version(
     version = _version(document, version_id)
     if version.state != VersionState.IN_REVIEW:
         raise ValidationError("Only a version in review is approved.")
+    _check_shown(shown_digest, signed_facts(document, version), signer)
     sign_off = signoffs.sign(
         signer=signer,
         meaning=SignOffMeaning.APPROVED,
@@ -603,7 +642,7 @@ def schedule_version(*, actor, document, version_id, effective_from, expected_re
     lock_enabled(MODULE)
     document = _locked(document)
     _check_revision(document, expected_revision)
-    today = timezone.localdate()
+    today = laboratory_today()
     if document.retired_on is not None:
         raise ValidationError(RETIRED)
     version = _version(document, version_id)
@@ -663,17 +702,39 @@ def clean_review_months(value):
     return value
 
 
+def in_effect_version(document, today):
+    """The version of `document` in effect on `today`, or None."""
+    return (
+        Version.objects.filter(
+            Q(retired_on__isnull=True) | Q(retired_on__gt=today),
+            document=document,
+            state=VersionState.APPROVED,
+            effective_from__lte=today,
+        )
+        .order_by("-effective_from", "-pk")
+        .first()
+    )
+
+
 @transaction.atomic
-def set_review_period(*, actor, document, review_months, reason, expected_revision):
+def set_review_period(
+    *, actor, document, review_months, reason, expected_revision, shown_version=None
+):
     """Set how often the version in effect is reviewed, in months, or None for no review period,
-    with a reason. Refused once the document is retired or being retired. Returns (document,
-    changed)."""
+    with a reason. Refused once the document is retired or being retired (said first: it does not
+    pass). `shown_version` is the id of the version in effect the form showed (0 for none; None:
+    not checked): the change is refused as stale when another version is in effect now, as on the
+    day a new version takes effect, which changes no revision. Returns (document, changed)."""
     current = _manager(actor)
     lock_enabled(MODULE)
     document = _locked(document)
-    _check_revision(document, expected_revision)
     if document.retired_on is not None:
         raise ValidationError(PERIOD_RETIRED)
+    _check_revision(document, expected_revision)
+    if shown_version is not None:
+        now = in_effect_version(document, laboratory_today())
+        if (now.pk if now else 0) != shown_version:
+            raise ValidationError(STALE)
     review_months = clean_review_months(review_months)
     reason = _text(reason, "reason", "A reason", TEXT_LIMIT)
     if review_months == document.review_months:
@@ -716,7 +777,11 @@ def review_facts(document, version, outcome, note):
         "version": {
             "id": version.pk,
             "label": version.label,
-            "effective_from": version.effective_from.isoformat(),
+            # Always set for a version in effect, the only one signed; None when a form about
+            # another version is drawn again to say it is no longer reviewed.
+            "effective_from": (
+                version.effective_from.isoformat() if version.effective_from else None
+            ),
             "file": {
                 "sha256": version.sha256,
                 "size": version.size,
@@ -731,6 +796,14 @@ def review_facts(document, version, outcome, note):
     }
 
 
+def review_shown(document, version):
+    """What a review form shows of what is signed: review_facts without what the reviewer
+    enters."""
+    facts = review_facts(document, version, "", "")
+    del facts["review"]["outcome"], facts["review"]["note"]
+    return facts
+
+
 @transaction.atomic
 def review_version(
     *,
@@ -742,11 +815,13 @@ def review_version(
     expected_revision,
     password_hash=None,
     request_ref="",
+    shown_digest=None,
 ):
     """Review the version of `document` in effect, signed by `actor` with the meaning Reviewed
     (see the module docstring): `outcome` a models.ReviewOutcome, `note` required when a revision
     is needed. The caller checked the password entered at signing; `password_hash` is the stored
-    hash that check accepted, and the account as held must still have it. Returns the review."""
+    hash that check accepted, and the account as held must still have it. `shown_digest` is
+    digest_shown of review_shown and the signer as the form showed them. Returns the review."""
     signer = hold_actor(actor)  # first: before anything else this change locks
     if signer is None:
         raise PermissionDenied(MANAGE_REFUSAL)
@@ -758,7 +833,7 @@ def review_version(
         raise ValidationError({"confirm_password": PASSWORD_CHANGED})
     _check_revision(document, expected_revision)
     version = _version(document, version_id)
-    today = timezone.localdate()
+    today = laboratory_today()
     refusal = review_refusal(document, version, today)
     if refusal:
         raise ValidationError(refusal)
@@ -769,6 +844,7 @@ def review_version(
     if needed and not note:
         raise ValidationError({"note": "Say what needs to change."})
     note = _text(note, "note", "A note", TEXT_LIMIT, required=False)
+    _check_shown(shown_digest, review_shown(document, version), signer)
     sign_off = signoffs.sign(
         signer=signer,
         meaning=SignOffMeaning.REVIEWED,

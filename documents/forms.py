@@ -53,8 +53,18 @@ class DocumentFilter(SearchFilter):
     )
 
 
+class TextAreaField(forms.CharField):
+    """A text area's value with its line breaks as one character each, as the browser counts them
+    against the field's limit: a browser sends each line break of a submitted page as CR LF, which
+    would otherwise count twice."""
+
+    def to_python(self, value):
+        value = super().to_python(value)
+        return value.replace("\r\n", "\n").replace("\r", "\n") if value else value
+
+
 def _reason(label="Reason", help_text="Kept with the change in the document's history."):
-    return forms.CharField(
+    return TextAreaField(
         label=label,
         max_length=services.TEXT_LIMIT,
         widget=forms.Textarea(attrs={"rows": 2}),
@@ -110,7 +120,7 @@ class VersionForm(StyledForm, forms.Form):
         max_length=20,
         help_text="As the document itself names it, such as 3 or 2.1.",
     )
-    change_summary = forms.CharField(
+    change_summary = TextAreaField(
         label="Change summary",
         max_length=services.TEXT_LIMIT,
         widget=forms.Textarea(attrs={"rows": 3}),
@@ -174,6 +184,9 @@ class ReviewPeriodForm(StyledForm, forms.Form):
     )
     reason = _reason(help_text="Why the review period is set or changed. Kept in the history.")
     expected_revision = forms.IntegerField(widget=forms.HiddenInput, min_value=1)
+    # The version in effect the form showed (0 for none): services.set_review_period refuses the
+    # save as stale when another is in effect by then.
+    shown_version = forms.IntegerField(widget=forms.HiddenInput, required=False, min_value=0)
 
 
 class SigningForm(StyledForm, forms.Form):
@@ -186,6 +199,8 @@ class SigningForm(StyledForm, forms.Form):
     no_password = NO_PASSWORD_TO_SIGN
 
     expected_revision = forms.IntegerField(widget=forms.HiddenInput, min_value=1)
+    # services.digest_shown of what the form showed, the signer's name included.
+    shown_digest = forms.CharField(widget=forms.HiddenInput, required=False, max_length=64)
 
     def __init__(self, *args, request=None, **kwargs):
         super().__init__(*args, **kwargs)
@@ -247,7 +262,7 @@ class ReviewForm(SigningForm):
         widget=forms.RadioSelect,
         error_messages={"required": "Choose what the review found."},
     )
-    note = forms.CharField(
+    note = TextAreaField(
         label="Note",
         required=False,
         max_length=services.TEXT_LIMIT,

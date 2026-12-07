@@ -99,6 +99,10 @@
           "description": "If the document or any of its versions changed after the form was drawn (a new title or owner team included), signing is refused with This document changed after you opened this page and nothing is signed. The form is shown again with what you would now sign; enter your password again and sign. A change saved before you select Sign approval is refused before your password is checked, so no attempt is counted; one saved while your password is being checked is refused after the check. Either way the form is shown again with the document as it now stands."
         },
         {
+          "label": "What this page shows changed after you opened it, your name included. Your input has been kept: read it as it now stands, then sign again.",
+          "description": "What the form shows, or your own name in the sign-off statement, changed after it was drawn without the document changing, for example your name was corrected in your account. Nothing is signed. The form is shown again as it now stands; enter your password again and sign."
+        },
+        {
           "label": "Your password changed while this page was open.",
           "description": "Your password was changed between the check and the signing. Enter your password again to sign."
         },

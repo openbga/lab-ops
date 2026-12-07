@@ -220,7 +220,7 @@ def seed_records(ctx):
     accessioning = teams.get("accessioning") or quality
     if technical is None:
         return
-    today = ctx.day or timezone.localdate()
+    today = ctx.day or services.laboratory_today()
     day = lambda days: today - timedelta(days=days)  # noqa: E731
 
     glucose = _document(
