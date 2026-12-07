@@ -549,8 +549,30 @@ type. They sign by entering their password again. The sign-off keeps the signer'
 roles as they stood, the meaning Approved, the time, exactly what was signed and its checksum. It
 cannot be changed or taken back. Signing is refused when the document changed after the form was
 opened. The document's page shows each approval with its signer and time, and marks one whose
-stored record no longer matches what was signed. The sign-off record also has the meanings Reviewed
-and Acknowledged, which nothing uses yet.
+stored record no longer matches what was signed. No document sign-off uses the meaning Acknowledged
+yet.
+
+A supervisor can give a document a review period, from 1 to 60 months, with a reason; no document
+has one until a supervisor sets it, and the reason is kept in the history. How often to review is
+the laboratory's decision; CMS State Operations Manual Appendix C, D5409, does not require an
+annual review. An approver of the document's type reviews the version
+in effect: they read the file and sign the review by entering their password again, with the
+meaning Reviewed. They record either no change needed or revision needed, with a note, which is
+required for a revision. The sign-off covers the document, the version's label, effective date and
+file checksum, the review period, the outcome and the note. A review can be signed at any time, with
+or without a review period, and cannot be changed or deleted. A supervisor who holds the grant may
+review, and so may the person who wrote or approved the version.
+
+The next review is worked out on each reading, and nothing is stored: it is the review period after
+the later of the day the version took effect and its latest review that found no change needed.
+Adding months keeps the day of the month, or takes the last day of a shorter month. A review that
+finds a revision needed does not move it. It marks the document Revision needed until a new version
+takes effect, or until a later review of that version finds no change needed. The application
+creates no version for it: a supervisor uploads the revised version as a draft. A review is
+Overdue once its day has passed, and Due from 30 days before; the 30 days are fixed. Reviews are of
+one version, so a new version's next review counts from its own effective date. A retired document,
+or one with a retirement day to come, has no next review, is not reviewed and its period is not
+changed. The application sends no reminder.
 
 A supervisor retires a document from a day, today or up to 366 days ahead, with a reason, once no
 version is on its way. Its version in effect is retired that day, and it takes no new version.
@@ -558,10 +580,13 @@ Nothing in the module is deleted. The document's history keeps every change with
 when, and the reason for a withdrawal or a retirement.
 
 Every staff role reads the list of documents and, on each document, the version in effect with its
-approval, and downloads its file. Drafts, versions in review, withdrawn and retired versions, the
-list of every version and the history are shown only to supervisors and to the approvers of the
-document's type. The list opens on current documents and filters by type and owner team, by
-documents with a version in review, and by retired documents. The application sends no notice
+approval, and downloads its file. Every staff role also sees each document's review period, last
+review and next review, and the reviews of the version in effect. Drafts, versions in review,
+withdrawn and retired versions, the list of every version, the reviews of earlier versions and the
+history are shown only to supervisors and to the approvers of the document's type. The list opens on
+current documents, shows each document's next review with Revision needed, Overdue or Due, and
+filters by type and owner team, by documents with a version in review, by documents whose review is
+due, and by retired documents. The application sends no notice
 about documents. A document's page and the approval form show the laboratory director named on the
 laboratory profile, for reference (Security settings and contacts, below).
 

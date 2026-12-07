@@ -1,0 +1,120 @@
+{
+  "id": "documents-review-period",
+  "routes": [
+    "documents:review-period"
+  ],
+  "title": "Set review period",
+  "purpose": "Set how often the version in effect of a controlled document is reviewed, in months, or clear the review period, with a reason.",
+  "summary": "Set how often this document's version in effect is reviewed, from 1 to 60 months, or leave it empty for no review period. Only supervisors and the admin role set it.",
+  "tasks": [
+    {
+      "title": "Set or change the review period",
+      "steps": [
+        "Enter the number of months in [[Review period, in months]], such as 12 or 24.",
+        "Explain why in [[Reason]] and select [[Save review period]]."
+      ]
+    },
+    {
+      "title": "Stop reviewing the document periodically",
+      "steps": [
+        "Empty [[Review period, in months]], give the [[Reason]] and select [[Save review period]]."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "No document has a review period until a supervisor sets one. How often to review is the laboratory's decision.",
+    "A new period applies at once, to a review already due as well. Next review now shows where the review stands before you save.",
+    "The next review falls due this many months after the version took effect or after its last review that found no change needed, whichever is later.",
+    "The period of a retired document, or one being retired, is not changed."
+  ],
+  "sections": [
+    {
+      "title": "Access",
+      "paragraphs": [
+        "Only supervisors and the admin role may open this form; other staff roles are refused. It opens from Set review period in the Periodic review panel of the document's page, as a dialog or a full page. It is offered while the document is neither retired nor being retired, with or without a version in effect; opened for a document with a retirement day, it returns to the document with This document is retired or being retired: its review period is not changed. While the optional controlled documents module is off it answers Not found."
+      ]
+    },
+    {
+      "title": "What the form shows",
+      "items": [
+        {
+          "label": "Document",
+          "description": "The document's number and title."
+        },
+        {
+          "label": "Version in effect",
+          "description": "The version in effect today and the day it took effect, or None yet."
+        },
+        {
+          "label": "Review period now",
+          "description": "The period as it stands: None, Every month or Every N months, such as Every 24 months."
+        },
+        {
+          "label": "Next review now",
+          "description": "The day the next review falls due under the period as it stands, with Overdue, Due, Not yet due or Revision needed, or a dash when there is no period or no version in effect."
+        }
+      ]
+    },
+    {
+      "title": "Fields and actions",
+      "items": [
+        {
+          "label": "Review period, in months",
+          "description": "Optional. A whole number from 1 to 60. Empty means no review period: no next review falls due and the document never shows Due or Overdue. Approvers can still review the version in effect at any time."
+        },
+        {
+          "label": "Reason",
+          "description": "Required, up to 2,000 characters. Why the review period is set or changed. Kept in the document's history."
+        },
+        {
+          "label": "Save review period",
+          "description": "Saves the period, confirms Review period saved. and returns to the document. The history records Review period changed with the period before and after, for example None to Every 9 months, you and the reason. Saving the period it already has changes nothing and says No changes to save."
+        },
+        {
+          "label": "Cancel",
+          "description": "Returns to the document without saving."
+        }
+      ]
+    },
+    {
+      "title": "Rules",
+      "items": [
+        {
+          "label": "How the next review is worked out",
+          "description": "The review period after the later of two days: the day the version in effect took effect, and its latest review that found no change needed. Nothing is stored: the page works it out on each reading. Adding months keeps the day of the month, or takes the last day of a shorter month: 31 January plus one month is 28 or 29 February."
+        },
+        {
+          "label": "Due and Overdue",
+          "description": "Due from 30 days before the next review until that day; Overdue from the day after. The 30 days are fixed. The application sends no reminder or email."
+        },
+        {
+          "label": "A new version",
+          "description": "Reviews are of one version. When a new version takes effect, its next review counts from its own effective date, and earlier reviews no longer count."
+        },
+        {
+          "label": "This document is retired or being retired: its review period is not changed.",
+          "description": "The document has a retirement day, set by someone else after you opened the form, or earlier. A retired or retiring document has no next review and is not reviewed."
+        },
+        {
+          "label": "Give from 1 to 60 months, or leave it empty for no review period.",
+          "description": "The number is out of range. A month count must be a whole number."
+        },
+        {
+          "label": "Stale form",
+          "description": "If the document or one of its versions changed after you opened this form, a review signed meanwhile included, it is refused with This document changed after you opened this page, nothing is saved and your input is kept. Read the document as it now stands, then try again."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "documents/urls.py",
+    "documents/views.py",
+    "documents/forms.py",
+    "documents/services.py",
+    "documents/selectors.py",
+    "documents/models.py",
+    "documents/migrations/0002_review_periods.py",
+    "documents/templates/documents/review_period_form.html",
+    "documents/templates/documents/document_detail.html"
+  ]
+}

@@ -745,7 +745,7 @@ def review_period(request, pk):
     def extra(document):
         today = timezone.localdate()
         _reviewed(document, today)
-        return {"current": _current(document), "reviewing": True}
+        return {"current": _current(document)}
 
     return _document_form(
         request,

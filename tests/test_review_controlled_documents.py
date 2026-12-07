@@ -1224,7 +1224,14 @@ def test_rollback_refuses_to_remove_recorded_document_signoff_or_director(kept):
             message = "Sign-offs exist"
         with pytest.raises(DatabaseError, match=message):
             review_migrate(*target)
-        record.refresh_from_db()
+        if kept == "document":
+            # Adapted (document reviews): documents 0002 adds nothing this document holds, so it
+            # is reversed before 0001 refuses; read the row through the columns 0001 created.
+            assert Document.objects.filter(pk=record.pk).values_list("number", flat=True).get() == (
+                "REVIEW-1"
+            )
+        else:
+            record.refresh_from_db()
     finally:
         review_migrate()
 
