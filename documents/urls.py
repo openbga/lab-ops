@@ -26,10 +26,12 @@ urlpatterns = [
     path(DOCUMENT, views.document_detail, name="detail"),
     path(DOCUMENT + "edit/", views.document_edit, name="edit"),
     path(DOCUMENT + "retire/", views.document_retire, name="retire"),
+    path(DOCUMENT + "review-period/", views.review_period, name="review-period"),
     path(DOCUMENT + "versions/new/", views.version_add, name="version-add"),
     path(VERSION + "send/", views.version_submit, name="version-submit"),
     path(VERSION + "approve/", views.version_approve, name="version-approve"),
     path(VERSION + "withdraw/", views.version_withdraw, name="version-withdraw"),
     path(VERSION + "effective/", views.version_schedule, name="version-schedule"),
+    path(VERSION + "review/", views.version_review, name="version-review"),
     path(VERSION + "file/", views.version_file, name="version-file"),
 ]

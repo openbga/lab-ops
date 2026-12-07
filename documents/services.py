@@ -27,8 +27,19 @@ Dates. A version takes effect on a day the manager sets after approval, today or
 deployment's calendar; the version in effect before it is retired that day. A document is
 retired from a day set the same way. Both are set once. Statuses follow from the dates
 (models.Version.status), so nothing has to run on the day.
+
+Periodic review. A supervisor sets how often the version in effect is reviewed (1 to
+REVIEW_MONTHS_MOST months, or none, the default), with a reason. An approver of the document's
+type reviews the version in effect at any time while the document is not retired or being
+retired, signing with the meaning Reviewed and the password entered again: no change needed, which
+moves the next review to the review period after that day, or revision needed, with a note of what
+needs to change, which marks the document until a new version takes effect (a supervisor uploads
+it as a draft). The next review is worked out on each reading (selectors.with_review): the review
+period after the version took effect or after its last review that found no change needed,
+whichever is later.
 """
 
+import calendar
 import re
 from datetime import timedelta
 
@@ -50,8 +61,11 @@ from teams.models import Team
 from .models import (
     APPROVER_CAPABILITIES,
     OPEN_STATES,
+    REVIEW_MONTHS_MOST,
     Document,
     DocumentType,
+    Review,
+    ReviewOutcome,
     Version,
     VersionFile,
     VersionState,
@@ -85,6 +99,11 @@ SCHEDULED_VERSION = (
     "document from that day on."
 )
 NOT_FOUND = "No such version of this document."
+# How many days ahead a review falling due counts as due (the list's Review due view).
+REVIEW_DUE_DAYS = 30
+REVIEW_RETIRED = "This document is retired or being retired: it is not reviewed."
+REVIEW_NOT_IN_EFFECT = "Only the version in effect is reviewed."
+PERIOD_RETIRED = "This document is retired or being retired: its review period is not changed."
 
 
 # ------------------------------------------------------------------------------ who
@@ -614,3 +633,174 @@ def schedule_version(*, actor, document, version_id, effective_from, expected_re
         },
     )
     return version
+
+
+# ------------------------------------------------------------------------------ periodic review
+
+
+def add_months(day, months):
+    """`day` plus `months` calendar months, on the same day of the month or the last day of a
+    shorter month, as PostgreSQL adds a month interval to a date (selectors.PlusMonths)."""
+    years, month = divmod(day.month - 1 + months, 12)
+    year = day.year + years
+    last = calendar.monthrange(year, month + 1)[1]
+    return day.replace(year=year, month=month + 1, day=min(day.day, last))
+
+
+def clean_review_months(value):
+    """None (no review period) or a whole number of months from 1 to REVIEW_MONTHS_MOST."""
+    if value in (None, ""):
+        return None
+    if isinstance(value, bool) or not isinstance(value, int):
+        raise ValidationError({"review_months": "Give a whole number of months."})
+    if not 1 <= value <= REVIEW_MONTHS_MOST:
+        raise ValidationError(
+            {
+                "review_months": f"Give from 1 to {REVIEW_MONTHS_MOST} months, or leave it empty "
+                "for no review period."
+            }
+        )
+    return value
+
+
+@transaction.atomic
+def set_review_period(*, actor, document, review_months, reason, expected_revision):
+    """Set how often the version in effect is reviewed, in months, or None for no review period,
+    with a reason. Refused once the document is retired or being retired. Returns (document,
+    changed)."""
+    current = _manager(actor)
+    lock_enabled(MODULE)
+    document = _locked(document)
+    _check_revision(document, expected_revision)
+    if document.retired_on is not None:
+        raise ValidationError(PERIOD_RETIRED)
+    review_months = clean_review_months(review_months)
+    reason = _text(reason, "reason", "A reason", TEXT_LIMIT)
+    if review_months == document.review_months:
+        return document, False
+    before = document.review_months
+    document.review_months = review_months
+    document.revision += 1
+    document.save(update_fields=["review_months", "revision"])
+    record_event(
+        actor=current,
+        action="document.review_period_set",
+        obj=document,
+        before={"review_months": before},
+        after={"review_months": review_months},
+        reason=reason,
+    )
+    return document, True
+
+
+def review_refusal(document, version, today):
+    """Why `version` of `document` cannot be reviewed on `today` ("" when it can): only the
+    version in effect, of a document that is neither retired nor being retired."""
+    if document.retired_on is not None:
+        return REVIEW_RETIRED
+    if version.status(today) != "effective":
+        return REVIEW_NOT_IN_EFFECT
+    return ""
+
+
+def review_facts(document, version, outcome, note):
+    """What a reviewer signs: the document and the version in effect as the page showed them,
+    the review period and what the review found."""
+    return {
+        "document": {
+            "id": document.pk,
+            "number": document.number,
+            "title": document.title,
+            "type": document.doc_type,
+        },
+        "version": {
+            "id": version.pk,
+            "label": version.label,
+            "effective_from": version.effective_from.isoformat(),
+            "file": {
+                "sha256": version.sha256,
+                "size": version.size,
+                "content_type": version.content_type,
+            },
+        },
+        "review": {
+            "outcome": outcome,
+            "note": note,
+            "review_months": document.review_months,
+        },
+    }
+
+
+@transaction.atomic
+def review_version(
+    *,
+    actor,
+    document,
+    version_id,
+    outcome,
+    note,
+    expected_revision,
+    password_hash=None,
+    request_ref="",
+):
+    """Review the version of `document` in effect, signed by `actor` with the meaning Reviewed
+    (see the module docstring): `outcome` a models.ReviewOutcome, `note` required when a revision
+    is needed. The caller checked the password entered at signing; `password_hash` is the stored
+    hash that check accepted, and the account as held must still have it. Returns the review."""
+    signer = hold_actor(actor)  # first: before anything else this change locks
+    if signer is None:
+        raise PermissionDenied(MANAGE_REFUSAL)
+    lock_enabled(MODULE)
+    document = _locked(document)
+    if not may_approve(signer, document.doc_type):
+        raise PermissionDenied(_approval_refusal(document.doc_type))
+    if password_hash is not None and signer.password != password_hash:
+        raise ValidationError({"confirm_password": PASSWORD_CHANGED})
+    _check_revision(document, expected_revision)
+    version = _version(document, version_id)
+    today = timezone.localdate()
+    refusal = review_refusal(document, version, today)
+    if refusal:
+        raise ValidationError(refusal)
+    if outcome not in ReviewOutcome.values:
+        raise ValidationError({"outcome": "Choose what the review found."})
+    needed = outcome == ReviewOutcome.REVISION_NEEDED
+    note = (note or "").strip()
+    if needed and not note:
+        raise ValidationError({"note": "Say what needs to change."})
+    note = _text(note, "note", "A note", TEXT_LIMIT, required=False)
+    sign_off = signoffs.sign(
+        signer=signer,
+        meaning=SignOffMeaning.REVIEWED,
+        record_type=SIGNED_RECORD,
+        record_id=version.pk,
+        facts=review_facts(document, version, outcome, note),
+        request_ref=request_ref,
+    )
+    review = Review.objects.create(
+        document=document,
+        version=version,
+        outcome=outcome,
+        note=note,
+        reviewed_on=today,
+        sign_off=sign_off,
+    )
+    _advance(document)
+    record_event(
+        actor=signer,
+        action="document.reviewed",
+        obj=document,
+        after={
+            "version": version.pk,
+            "review": review.pk,
+            "outcome": outcome,
+            "reviewed_on": today.isoformat(),
+            "review_months": document.review_months,
+            "sign_off": sign_off.pk,
+            "meaning": sign_off.meaning,
+            "signer_roles": sign_off.signer_roles,
+            "signed_at": sign_off.signed_at.isoformat(),
+            "checksum": sign_off.checksum,
+        },
+    )
+    return review

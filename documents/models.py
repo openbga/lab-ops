@@ -50,6 +50,16 @@ class VersionState(models.TextChoices):
 # document_one_open; a version scheduled for a later date is checked by the service).
 OPEN_STATES = (VersionState.DRAFT, VersionState.IN_REVIEW)
 
+# The longest review period a supervisor can set, in months (five years).
+REVIEW_MONTHS_MOST = 60
+
+
+class ReviewOutcome(models.TextChoices):
+    """What a periodic review of the version in effect found."""
+
+    NO_CHANGE = "no_change", "No change needed"
+    REVISION_NEEDED = "revision_needed", "Revision needed"
+
 
 class Document(models.Model):
     number = models.CharField(
@@ -72,6 +82,12 @@ class Document(models.Model):
         settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.PROTECT, related_name="+"
     )
     retirement_reason = models.TextField(blank=True, max_length=2000)
+    # How often the version in effect is reviewed, in months; None: no review period (the
+    # default: the laboratory sets one where its rules or its own policy ask for it). Set by a
+    # supervisor with a reason (services.set_review_period); the next review falls due this many
+    # months after the version took effect or after its last review that found no change needed
+    # (selectors.with_review).
+    review_months = models.PositiveSmallIntegerField("review period", null=True, blank=True)
     # Advances with every change to the document or one of its versions: the stale-edit check of
     # every form of its page.
     revision = models.PositiveIntegerField(default=1)
@@ -80,6 +96,11 @@ class Document(models.Model):
         ordering = ["number", "pk"]
         verbose_name = "controlled document"
         constraints = [
+            models.CheckConstraint(
+                condition=Q(review_months__isnull=True)
+                | Q(review_months__gte=1, review_months__lte=REVIEW_MONTHS_MOST),
+                name="document_review_months",
+            ),
             models.UniqueConstraint(
                 Lower("number"),
                 name="document_number_unique",
@@ -280,6 +301,43 @@ STATUS_LABELS = {
     "effective": "Effective",
     "retired": "Retired",
 }
+
+
+class Review(models.Model):
+    """One periodic review of the version of a document in effect on the day it was signed, by an
+    approver of the document's type (services.review_version): the outcome, a note and the
+    sign-off with the meaning Reviewed. Written once: the database refuses to change or delete it
+    and accepts only a review of a version of its document in effect that day, signed for that
+    version as reviewed with the same outcome (migration 0002)."""
+
+    document = models.ForeignKey(Document, on_delete=models.PROTECT, related_name="reviews")
+    version = models.ForeignKey(Version, on_delete=models.PROTECT, related_name="reviews")
+    outcome = models.CharField(max_length=20, choices=ReviewOutcome.choices)
+    note = models.TextField(blank=True, max_length=2000)
+    # The laboratory's day the review was decided on (the deployment's calendar): the version
+    # reviewed was in effect that day, and a review that found no change needed moves the next
+    # review from it.
+    reviewed_on = models.DateField()
+    sign_off = models.OneToOneField("core.SignOff", on_delete=models.PROTECT, related_name="+")
+
+    class Meta:
+        ordering = ["document", "pk"]
+        verbose_name = "document review"
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(outcome__in=ReviewOutcome.values), name="document_review_outcome"
+            ),
+            models.CheckConstraint(
+                condition=Q(outcome=ReviewOutcome.NO_CHANGE) | ~Q(note=""),
+                name="document_review_revision_noted",
+            ),
+        ]
+        indexes = [
+            models.Index(fields=["version", "outcome", "reviewed_on"], name="document_review_ver")
+        ]
+
+    def __str__(self):
+        return f"Review {self.pk}"
 
 
 class VersionFile(models.Model):

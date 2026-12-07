@@ -4,7 +4,9 @@ at different steps, written through the audited services as if each step had hap
 The laboratory director is left for the demonstration's administrator to name: the profile's own
 seed (seed_demo) records its contacts only on a profile never changed. demo_supervisor, who
 manages documents by role, can take a version through every step; demo_technical approves the
-procedure waiting in review.
+procedure waiting in review. Three documents have a review period: the procedure's review found a
+revision needed (the version in review answers it), the policy was revised after its review, and
+the form's review is overdue.
 
 Every file is a one-page synthetic PDF (documents.sample) that names itself a demonstration
 document. Nothing here is a laboratory's real procedure.
@@ -27,7 +29,7 @@ from core.models import LabModule
 from teams.models import Team
 
 from . import services
-from .models import Document
+from .models import Document, ReviewOutcome
 from .sample import text_pdf
 
 MODULE = services.MODULE
@@ -169,6 +171,33 @@ def _version(
     return version
 
 
+def _period(manager, document, months, reason, day):
+    """Set the document's review period on `day`."""
+    with _on(day, hour=11):
+        document = _fresh(document)
+        services.set_review_period(
+            actor=manager,
+            document=document,
+            review_months=months,
+            reason=reason,
+            expected_revision=document.revision,
+        )
+
+
+def _review(approver, document, version, outcome, note, day):
+    """Review `version`, in effect on `day`, signed by `approver`."""
+    with _on(day, hour=12):
+        document = _fresh(document)
+        services.review_version(
+            actor=approver,
+            document=document,
+            version_id=version.pk,
+            outcome=outcome,
+            note=note,
+            expected_revision=document.revision,
+        )
+
+
 def _document(manager, team, number, title, doc_type, day):
     with _on(day, hour=9):
         return services.create_document(
@@ -202,7 +231,7 @@ def seed_records(ctx):
         "procedure",
         day(210),
     )
-    _version(
+    glucose_first = _version(
         manager,
         approver,
         glucose,
@@ -212,6 +241,22 @@ def seed_records(ctx):
         sent=day(209),
         approved=day(205),
         effective=day(200),
+    )
+    _period(
+        manager,
+        glucose,
+        24,
+        "The laboratory reviews its technical procedures every two years.",
+        day(199),
+    )
+    _review(
+        approver,
+        glucose,
+        glucose_first,
+        ReviewOutcome.REVISION_NEEDED,
+        "Section 6 lacks calibration verification after a reagent lot change, and the critical "
+        "value list belongs in POL-CRIT-002.",
+        day(6),
     )
     _version(
         manager,
@@ -232,7 +277,7 @@ def seed_records(ctx):
         "policy",
         day(400),
     )
-    _version(
+    privacy_first = _version(
         manager,
         approver,
         privacy,
@@ -242,6 +287,15 @@ def seed_records(ctx):
         sent=day(399),
         approved=day(398),
         effective=day(390),
+    )
+    _period(manager, privacy, 12, "The laboratory reviews its policies every year.", day(389))
+    _review(
+        approver,
+        privacy,
+        privacy_first,
+        ReviewOutcome.REVISION_NEEDED,
+        "Requests from clients' own patients are not covered.",
+        day(45),
     )
     _version(
         manager,
@@ -273,6 +327,14 @@ def seed_records(ctx):
         sent=day(299),
         approved=day(298),
         effective=day(295),
+    )
+    # Nine months from day(295): its review is overdue on every day the demonstration is reset.
+    _period(
+        manager,
+        rejection,
+        9,
+        "Forms in daily use at reception are reviewed every nine months.",
+        day(294),
     )
 
     manual = _document(

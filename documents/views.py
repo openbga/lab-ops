@@ -42,18 +42,21 @@ from . import selectors, services
 from .forms import (
     SHOW_ALL,
     SHOW_CURRENT,
+    SHOW_DUE,
     SHOW_RETIRED,
     SHOW_REVIEW,
     ApproveForm,
     DocumentFilter,
     DocumentForm,
     RetireForm,
+    ReviewForm,
+    ReviewPeriodForm,
     RevisionForm,
     ScheduleForm,
     VersionForm,
     WithdrawForm,
 )
-from .models import STATUS_LABELS, DocumentType, Version, VersionState
+from .models import STATUS_LABELS, DocumentType, Review, ReviewOutcome, Version, VersionState
 
 LIST_TITLE = "Controlled documents"
 NOT_YOURS = "You can no longer make this change to this version."
@@ -75,7 +78,10 @@ HISTORY_TITLES = {
     "document.version_approved": "Version approved and signed",
     "document.version_withdrawn": "Version withdrawn",
     "document.version_scheduled": "Effective date set",
+    "document.review_period_set": "Review period changed",
+    "document.reviewed": "Version reviewed and signed",
 }
+OUTCOME_LABELS = dict(ReviewOutcome.choices)
 
 
 # ------------------------------------------------------------------------------ helpers
@@ -178,6 +184,37 @@ def _director():
     return contact if contact.is_recorded else None
 
 
+def period_label(months):
+    """A review period as the pages name it: "Every 24 months", "Every month", or "None"."""
+    if not months:
+        return "None"
+    return "Every month" if months == 1 else f"Every {months} months"
+
+
+def _reviewed(document, today):
+    """`document` with its version in effect on `today` and its periodic review (selectors.
+    with_current and with_review: current_id, current_label, current_from, last_review_on,
+    last_review_outcome, next_review, review_code), read in one statement, with review_label and
+    review_tone for the page."""
+    found = selectors.with_review(
+        selectors.with_current(type(document).objects.filter(pk=document.pk), today), today
+    ).get()
+    for name in (
+        "current_id",
+        "current_label",
+        "current_from",
+        "last_review_on",
+        "last_review_outcome",
+        "next_review",
+        "review_code",
+    ):
+        setattr(document, name, getattr(found, name))
+    document.review_label = selectors.REVIEW_LABELS.get(document.review_code, "")
+    document.review_tone = selectors.REVIEW_TONES.get(document.review_code, "neutral")
+    document.period_label = period_label(document.review_months)
+    return document
+
+
 # ------------------------------------------------------------------------------ the list
 
 
@@ -189,6 +226,7 @@ COLUMNS = {
     "version": "current_label",
     "effective": "effective_rank",
     "status": "status_rank",
+    "next_review": "review_rank",
 }
 
 
@@ -197,6 +235,8 @@ def _refine(today, types, manages):
         show = cleaned.get("show") or SHOW_CURRENT
         if show == SHOW_RETIRED:
             return queryset.filter(retired_on__lte=today)
+        if show == SHOW_DUE:
+            return selectors.review_due(queryset)
         if show == SHOW_REVIEW:
             queryset = queryset.filter(has_review=True)
             return queryset if manages else queryset.filter(doc_type__in=types)
@@ -220,7 +260,7 @@ def document_list(request):
         manages = services.may_manage(user)
         every = selectors.staff_documents(user)
         documents = (
-            selectors.with_current(every, today)
+            selectors.with_review(selectors.with_current(every, today), today)
             .select_related("owner_team")
             .annotate(
                 status_rank=Case(
@@ -299,6 +339,16 @@ def _history(document):
                         after.get("owner_team_name", ""),
                     )
                 )
+        if event.action == "document.review_period_set":
+            changes.append(
+                (
+                    "Review period",
+                    period_label(before.get("review_months")),
+                    period_label(after.get("review_months")),
+                )
+            )
+        if event.action == "document.reviewed" and after.get("outcome") in OUTCOME_LABELS:
+            detail += f"{', ' if detail else ''}{OUTCOME_LABELS[after['outcome']].lower()}"
         if event.action == "document.version_scheduled" and after.get("effective_from"):
             detail += f", effective from {after['effective_from']}"
         if event.action == "document.retired" and after.get("retired_on"):
@@ -353,6 +403,11 @@ def document_detail(request, pk):
                 sign_off.signed_document = _signed_document(sign_off, document)
                 sign_offs[version.pk] = version.sign_off = sign_off
         retired = document.is_retired(today)
+        _reviewed(document, today)
+        reviews = _reviews(document, current, every)
+        last_review = next(
+            (review for review in reviews if current and review.version_id == current.pk), None
+        )
         if on_way is not None:
             on_way.can_submit = manages and on_way.state == VersionState.DRAFT
             on_way.can_approve = (
@@ -383,9 +438,28 @@ def document_detail(request, pk):
             "approver_capability": _capability_label(document.doc_type),
             "director": _director(),
             "history": _history(document) if every else [],
+            "reviews": reviews,
+            "last_review": last_review,
+            "can_set_period": manages and document.retired_on is None,
+            "can_review": current is not None
+            and document.retired_on is None
+            and document.doc_type in types,
         }
         response = render(request, "documents/document_detail.html", context)
     return response
+
+
+def _reviews(document, current, every):
+    """The document's reviews, newest first, each with its sign-off (is_intact) and outcome_label:
+    every review for those who read every version, otherwise those of the version in effect."""
+    reviews = Review.objects.filter(document=document).select_related("version", "sign_off")
+    if not every:
+        reviews = reviews.filter(version=current.pk if current else None)
+    found = list(reviews.order_by("-reviewed_on", "-pk"))
+    for review in found:
+        review.sign_off.is_intact = signoffs.intact(review.sign_off)
+        review.outcome_label = OUTCOME_LABELS.get(review.outcome, review.outcome)
+    return found
 
 
 def _signed_document(sign_off, document):
@@ -662,6 +736,38 @@ def document_retire(request, pk):
     )
 
 
+@login_required
+@_form_reading
+def review_period(request, pk):
+    def available(document):
+        return services.PERIOD_RETIRED if document.retired_on is not None else ""
+
+    def extra(document):
+        today = timezone.localdate()
+        _reviewed(document, today)
+        return {"current": _current(document), "reviewing": True}
+
+    return _document_form(
+        request,
+        pk,
+        form_class=ReviewPeriodForm,
+        title="Set review period",
+        submit_label="Save review period",
+        initial=lambda d: {"review_months": d.review_months},
+        apply=lambda d, data: services.set_review_period(
+            actor=request.user,
+            document=d,
+            review_months=data["review_months"],
+            reason=data["reason"],
+            expected_revision=data["expected_revision"],
+        ),
+        success=lambda result: "Review period saved." if result[1] else "",
+        available=available,
+        template="documents/review_period_form.html",
+        extra=extra,
+    )
+
+
 # ------------------------------------------------------------------------------ a version
 
 
@@ -694,6 +800,7 @@ def _version_form(
     destructive=False,
     initial=None,
     form_kwargs=None,
+    extra=None,
 ):
     """One form about one version. `allowed(user, document, version)` is whether the reader may
     ever make this change (403 otherwise); `available(document, version)` is why the version's
@@ -756,6 +863,7 @@ def _version_form(
                 "signer": user,
                 "director": _director(),
                 "unavailable": unavailable,
+                **((extra(document, version) if extra else None) or {}),
             },
         )
 
@@ -902,6 +1010,56 @@ def version_schedule(request, pk, version_pk):
             expected_revision=data["expected_revision"],
         ),
         success="Effective date set.",
+    )
+
+
+@login_required
+@_form_reading
+def version_review(request, pk, version_pk):
+    def extra(document, version):
+        today = timezone.localdate()
+        _reviewed(document, today)
+        reviews = Review.objects.filter(version=version).select_related("sign_off")
+        last = reviews.order_by("-reviewed_on", "-pk").first()
+        if last is not None:
+            last.outcome_label = OUTCOME_LABELS.get(last.outcome, last.outcome)
+        return {
+            "last_review": last,
+            "next_if_clear": (
+                services.add_months(today, document.review_months)
+                if document.review_months
+                else None
+            ),
+        }
+
+    return _version_form(
+        request,
+        pk,
+        version_pk,
+        form_class=ReviewForm,
+        form_kwargs={"request": request},
+        title="Review version",
+        submit_label="Sign review",
+        allowed=lambda user, d, v: services.may_approve(user, d.doc_type),
+        available=lambda d, v: services.review_refusal(d, v, timezone.localdate()),
+        apply=lambda d, v, data, form: services.review_version(
+            actor=request.user,
+            document=d,
+            version_id=v.pk,
+            outcome=data["outcome"],
+            note=data["note"],
+            expected_revision=data["expected_revision"],
+            password_hash=form.checked_hash,
+            request_ref=getattr(request, "request_id", "") or "",
+        ),
+        success=lambda review: (
+            "Review signed: no change needed."
+            if review.outcome == ReviewOutcome.NO_CHANGE
+            else "Review signed: revision needed. A supervisor uploads the revised version as a "
+            "draft."
+        ),
+        template="documents/version_review.html",
+        extra=extra,
     )
 
 

@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% load ui desk %}
+{% comment %}
+Review the version in effect and sign the review (documents.views.version_review), for holders of
+the capability that approves the document's type: a form in the shared form dialog, a full page
+without script. It shows exactly what the signature covers (documents.services.review_facts): a
+change to the document after the page was drawn advances its revision and refuses the signing, and
+a version no longer in effect is not reviewed. Signing asks for the password every time. Context:
+page_title, form (documents.forms.ReviewForm), document (with period_label, next_review,
+review_label and review_tone: documents.views._reviewed), version, last_review (the latest review
+of this version, with outcome_label, or None), next_if_clear (the next review if this one finds no
+change needed, or None without a review period), signer (the signed-in account, as the page's
+reading holds it), unavailable (why the version can no longer be reviewed, after a refusal: no
+submit is offered), director, submit_label, cancel_url, crumbs.
+{% endcomment %}
+{% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
+{% block content %}
+{% form_page form=form cancel_url=cancel_url submit_label=submit_label no_submit=unavailable %}
+  <p class="vr-form-note">Read the file before you sign: <a href="{% url 'documents:version-file' document.pk version.pk %}">download version {{ version.label }}</a>.</p>
+  <fieldset class="vr-form-section">
+    <legend>What you review</legend>
+    <dl class="vr-facts">
+      {% fact label="Document" %}<span class="vr-break-anywhere">{{ document.number }}</span> {{ document.title }}{% endfact %}
+      {% fact label="Type" value=document.get_doc_type_display %}
+      {% fact label="Version" value=version.label %}
+      {% fact label="Effective from" %}{% if version.effective_from %}<time datetime="{{ version.effective_from|date:'Y-m-d' }}">{{ version.effective_from|date:"Y-m-d" }}</time>{% endif %}{% endfact %}
+      {% fact label="File" %}<span class="vr-break-anywhere">{{ version.original_name }}</span>{% endfact %}
+      {% fact label="File size" %}{{ version.size|stringformat:"d" }} bytes{% endfact %}
+      {% fact label="File type" value=version.content_type %}
+      {% fact label="File checksum (SHA-256)" wide=True %}<span class="vr-break-anywhere">{{ version.sha256 }}</span>{% endfact %}
+      {% fact label="Review period" value=document.period_label %}
+      {% fact label="Last review" %}{% if last_review %}<time datetime="{{ last_review.reviewed_on|date:'Y-m-d' }}">{{ last_review.reviewed_on|date:"Y-m-d" }}</time>, {{ last_review.outcome_label|lower }}, by <span class="vr-break-anywhere">{{ last_review.sign_off.signer_name }}</span>{% else %}None of this version yet{% endif %}{% endfact %}
+      {% fact label="Next review" %}{% if document.next_review %}<time datetime="{{ document.next_review|date:'Y-m-d' }}">{{ document.next_review|date:"Y-m-d" }}</time>{% if document.review_label %} {% status label=document.review_label tone=document.review_tone plain=True %}{% endif %}{% elif document.review_label %}{% status label=document.review_label tone=document.review_tone plain=True %}{% else %}<span class="vr-muted">—</span>{% endif %}{% endfact %}
+      {% if director %}{% fact label="Laboratory director" %}{{ director.name }}{% if director.title %}, {{ director.title }}{% endif %}{% endfact %}{% endif %}
+    </dl>
+  </fieldset>
+  <fieldset class="vr-form-section">
+    <legend>Your review</legend>
+    {{ form.outcome.as_field_group }}
+    {% if next_if_clear %}<p class="vr-form-note">With no change needed, the next review falls due on <time datetime="{{ next_if_clear|date:'Y-m-d' }}">{{ next_if_clear|date:"Y-m-d" }}</time>. With a revision needed, the document is marked until a new version takes effect, and the next review is not moved.</p>{% else %}<p class="vr-form-note">This document has no review period, so no next review falls due. With a revision needed, the document is marked until a new version takes effect.</p>{% endif %}
+    {{ form.note.as_field_group }}
+  </fieldset>
+  {% if not unavailable %}<fieldset class="vr-form-section">
+    <legend>Sign-off</legend>
+    <p class="vr-form-note">By entering your password you sign your review of version <span class="vr-break-anywhere">{{ version.label }}</span> of <span class="vr-break-anywhere">{{ document.number }}</span> as <strong>reviewed</strong> by you, <span class="vr-break-anywhere">{{ signer.get_full_name|default:signer.username }}</span>, with what you found and your note. The record keeps your name, username and roles as they are now, the time and a checksum of what you signed. A review cannot be changed or taken back.</p>
+    {{ form.password.as_field_group }}
+  </fieldset>{% endif %}
+  {% for field in form.hidden_fields %}{{ field }}{% endfor %}
+{% endform_page %}
+{% endblock %}

@@ -35,6 +35,8 @@ FORM_SURFACES = {
     "documents:version-approve": "lg",
     "documents:version-withdraw": "lg",
     "documents:version-schedule": "lg",
+    "documents:review-period": "lg",
+    "documents:version-review": "lg",
     # Internal audits (optional module)
     "internal_audits:create": "lg",
     "internal_audits:plan": "lg",

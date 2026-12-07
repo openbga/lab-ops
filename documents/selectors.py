@@ -8,14 +8,29 @@ supervisors, who manage documents, and by the holders of the capability that app
 document's type: what the laboratory no longer uses stays out of everyone else's way.
 """
 
-from django.db.models import Exists, OuterRef, Q, Subquery
+from datetime import date, timedelta
+
+from django.db.models import (
+    Case,
+    CharField,
+    DateField,
+    Exists,
+    F,
+    Func,
+    OuterRef,
+    Q,
+    Subquery,
+    Value,
+    When,
+)
+from django.db.models.functions import Coalesce, Greatest
 from django.utils import timezone
 
 from accounts.roles import ROLES, require_role
 from core.modules import require_enabled
 
 from . import services
-from .models import Document, Version, VersionState
+from .models import Document, Review, ReviewOutcome, Version, VersionState
 
 MODULE = services.MODULE
 
@@ -49,6 +64,94 @@ def with_current(documents, today):
             Version.objects.filter(document=OuterRef("pk"), state=VersionState.IN_REVIEW)
         ),
     )
+
+
+class PlusMonths(Func):
+    """A date plus a whole number of months, as a date: the same day of the month, or the last
+    day of a shorter month (PostgreSQL's date + interval; services.add_months in Python)."""
+
+    output_field = DateField()
+
+    def as_sql(self, compiler, connection, **extra_context):
+        day, months = self.get_source_expressions()
+        day_sql, day_params = compiler.compile(day)
+        months_sql, months_params = compiler.compile(months)
+        return (
+            f"CAST(({day_sql}) + make_interval(months => ({months_sql})::integer) AS date)",
+            (*day_params, *months_params),
+        )
+
+
+# Review states of a document's version in effect (with_review, review_state).
+REVIEW_OVERDUE = "overdue"
+REVIEW_DUE = "due"
+REVIEW_NOT_DUE = "not_due"
+REVIEW_REVISION = "revision_needed"
+REVIEW_LABELS = {
+    REVIEW_OVERDUE: "Overdue",
+    REVIEW_DUE: "Due",
+    REVIEW_NOT_DUE: "Not yet due",
+    REVIEW_REVISION: "Revision needed",
+}
+REVIEW_TONES = {
+    REVIEW_OVERDUE: "danger",
+    REVIEW_DUE: "warning",
+    REVIEW_NOT_DUE: "neutral",
+    REVIEW_REVISION: "warning",
+}
+
+
+def with_review(documents, today):
+    """Annotate documents already annotated by with_current(documents, today) with the periodic
+    review of their version in effect: the latest review of that version (last_review_on,
+    last_review_outcome); next_review, the day the next review falls due: the review period after
+    the later of the day the version took effect and its latest review that found no change
+    needed (None without a review period, without a version in effect, and once the document is
+    retired or being retired); review_rank, which sorts by it with undated documents last; and
+    review_code, where the review stands on `today`: a REVIEW_* code, or "" for none."""
+    latest = Review.objects.filter(version=OuterRef("current_id")).order_by("-reviewed_on", "-pk")
+    clear = latest.filter(outcome=ReviewOutcome.NO_CHANGE)
+    annotated = documents.annotate(
+        last_review_on=Subquery(latest.values("reviewed_on")[:1]),
+        last_review_outcome=Subquery(latest.values("outcome")[:1]),
+        last_clear_on=Subquery(clear.values("reviewed_on")[:1]),
+    ).annotate(
+        next_review=Case(
+            When(
+                Q(review_months__isnull=True)
+                | Q(current_id__isnull=True)
+                | Q(retired_on__isnull=False),
+                then=Value(None, output_field=DateField()),
+            ),
+            default=PlusMonths(
+                Greatest(F("current_from"), Coalesce(F("last_clear_on"), F("current_from"))),
+                F("review_months"),
+            ),
+            output_field=DateField(),
+        ),
+    )
+    return annotated.annotate(
+        review_rank=Coalesce(F("next_review"), Value(date.max)),
+        review_code=Case(
+            When(Q(retired_on__isnull=False) | Q(current_id__isnull=True), then=Value("")),
+            When(last_review_outcome=ReviewOutcome.REVISION_NEEDED, then=Value(REVIEW_REVISION)),
+            When(next_review__isnull=True, then=Value("")),
+            When(next_review__lt=today, then=Value(REVIEW_OVERDUE)),
+            When(
+                next_review__lte=today + timedelta(days=services.REVIEW_DUE_DAYS),
+                then=Value(REVIEW_DUE),
+            ),
+            default=Value(REVIEW_NOT_DUE),
+            output_field=CharField(),
+        ),
+    )
+
+
+def review_due(documents):
+    """Of documents annotated by with_review, those whose review needs attention: the latest
+    review of the version in effect found a revision needed, or the next review falls due within
+    services.REVIEW_DUE_DAYS days or has passed."""
+    return documents.filter(review_code__in=(REVIEW_REVISION, REVIEW_OVERDUE, REVIEW_DUE))
 
 
 def not_retired(documents, today):

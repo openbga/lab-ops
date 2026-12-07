@@ -10,11 +10,15 @@ from core.forms import SearchFilter, StyledForm
 from teams.models import Team
 
 from . import services
-from .models import DocumentType
+from .models import REVIEW_MONTHS_MOST, DocumentType, ReviewOutcome
 
 DATE = {"type": "date"}
 NO_PASSWORD_TO_SIGN = (
     "Your account has no password to sign with, so this approval cannot be signed. Set a "
+    "password on Change password first."
+)
+NO_PASSWORD_TO_SIGN_REVIEW = (
+    "Your account has no password to sign with, so this review cannot be signed. Set a "
     "password on Change password first."
 )
 # The default view, Current, is the empty value: a chip and Clear all show only for a view that
@@ -23,6 +27,7 @@ SHOW_CURRENT = ""
 SHOW_REVIEW = "review"
 SHOW_RETIRED = "retired"
 SHOW_ALL = "every"
+SHOW_DUE = "due"
 
 
 class DocumentFilter(SearchFilter):
@@ -32,6 +37,7 @@ class DocumentFilter(SearchFilter):
         choices=[
             (SHOW_CURRENT, "Current"),
             (SHOW_REVIEW, "In review"),
+            (SHOW_DUE, "Review due"),
             (SHOW_RETIRED, "Retired"),
             (SHOW_ALL, "All"),
         ],
@@ -154,10 +160,30 @@ class RetireForm(StyledForm, forms.Form):
     expected_revision = forms.IntegerField(widget=forms.HiddenInput, min_value=1)
 
 
-class ApproveForm(StyledForm, forms.Form):
-    """Approve a version and sign it (services.approve_version). The password is asked for at
-    each signing, and checked only once everything else on the form is accepted
+class ReviewPeriodForm(StyledForm, forms.Form):
+    """Set or clear the review period (services.set_review_period)."""
+
+    review_months = forms.IntegerField(
+        label="Review period, in months",
+        required=False,
+        min_value=1,
+        max_value=REVIEW_MONTHS_MOST,
+        widget=forms.NumberInput(attrs={"inputmode": "numeric"}),
+        help_text=f"How often the version in effect is reviewed: 1 to {REVIEW_MONTHS_MOST} months, "
+        "such as 12 or 24. Leave it empty for no review period.",
+    )
+    reason = _reason(help_text="Why the review period is set or changed. Kept in the history.")
+    expected_revision = forms.IntegerField(widget=forms.HiddenInput, min_value=1)
+
+
+class SigningForm(StyledForm, forms.Form):
+    """A form signed with the password entered again (core.signoffs). The password is asked for
+    at each signing, and checked only once everything else on the form is accepted
     (check_password)."""
+
+    password_help = ""
+    password_required = ""
+    no_password = NO_PASSWORD_TO_SIGN
 
     expected_revision = forms.IntegerField(widget=forms.HiddenInput, min_value=1)
 
@@ -165,10 +191,8 @@ class ApproveForm(StyledForm, forms.Form):
         super().__init__(*args, **kwargs)
         self.request = request
         field = confirmation.password_field()
-        field.help_text = (
-            "Signing asks for your password each time. An approval cannot be changed or taken back."
-        )
-        field.error_messages["required"] = "Enter your password to sign this approval."
+        field.help_text = self.password_help
+        field.error_messages["required"] = self.password_required
         self.fields[confirmation.PASSWORD_FIELD] = field
         if self.request is not None:
             confirmation.mark_sensitive(self.request)
@@ -191,9 +215,53 @@ class ApproveForm(StyledForm, forms.Form):
             return False
         refusal = signing_refusal(self.request, self.cleaned_data.pop(name, ""))
         if refusal == NO_PASSWORD:
-            refusal = NO_PASSWORD_TO_SIGN
+            refusal = self.no_password
         if refusal:
             self.add_error(name, refusal)
             return False
         self.checked_hash = getattr(self.request, confirmation.CHECKED, None)
         return True
+
+
+class ApproveForm(SigningForm):
+    """Approve a version and sign it (services.approve_version)."""
+
+    password_help = (
+        "Signing asks for your password each time. An approval cannot be changed or taken back."
+    )
+    password_required = "Enter your password to sign this approval."
+
+
+class ReviewForm(SigningForm):
+    """Review the version in effect and sign the review (services.review_version)."""
+
+    password_help = (
+        "Signing asks for your password each time. A review cannot be changed or taken back."
+    )
+    password_required = "Enter your password to sign this review."
+    no_password = NO_PASSWORD_TO_SIGN_REVIEW
+
+    outcome = forms.ChoiceField(
+        label="What the review found",
+        choices=ReviewOutcome.choices,
+        widget=forms.RadioSelect,
+        error_messages={"required": "Choose what the review found."},
+    )
+    note = forms.CharField(
+        label="Note",
+        required=False,
+        max_length=services.TEXT_LIMIT,
+        widget=forms.Textarea(attrs={"rows": 3}),
+        help_text="What you reviewed and found. Required when a revision is needed: say what "
+        "needs to change.",
+    )
+    field_order = ["outcome", "note"]
+
+    def clean(self):
+        cleaned = super().clean()
+        if (
+            cleaned.get("outcome") == ReviewOutcome.REVISION_NEEDED
+            and not (cleaned.get("note") or "").strip()
+        ):
+            self.add_error("note", "Say what needs to change.")
+        return cleaned
