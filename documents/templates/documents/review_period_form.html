@@ -7,11 +7,12 @@ full page without script. The hidden expected_revision is the revision of the do
 read; a stale save is refused with the input kept and the form drawn again with the document as it
 now stands. Context: page_title, form (documents.forms.ReviewPeriodForm), document (with
 period_label, next_review, review_code and review_label: documents.views._reviewed), current (the
-version in effect, or None), submit_label, cancel_url, crumbs.
+version in effect, or None), submit_label, cancel_url, crumbs, unavailable (why the document no
+longer takes a review period, after a refusal: no submit is offered).
 {% endcomment %}
 {% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
 {% block content %}
-{% form_page form=form cancel_url=cancel_url submit_label=submit_label %}
+{% form_page form=form cancel_url=cancel_url submit_label=submit_label no_submit=unavailable %}
   <dl class="vr-facts">
     {% fact label="Document" %}<span class="vr-break-anywhere">{{ document.number }}</span> {{ document.title }}{% endfact %}
     {% fact label="Version in effect" empty="None yet" %}{% if current %}{{ current.label }}, from <time datetime="{{ current.effective_from|date:'Y-m-d' }}">{{ current.effective_from|date:"Y-m-d" }}</time>{% endif %}{% endfact %}

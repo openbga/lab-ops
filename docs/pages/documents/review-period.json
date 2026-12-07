@@ -93,7 +93,7 @@
         },
         {
           "label": "This document is retired or being retired: its review period is not changed.",
-          "description": "The document has a retirement day, set by someone else after you opened the form, or earlier. A retired or retiring document has no next review and is not reviewed. This is said whenever it applies, even when the form is also out of date."
+          "description": "The document has a retirement day, set by someone else after you opened the form, or earlier. A retired or retiring document has no next review and is not reviewed. This is said whenever it applies, even when the form is also out of date or a field is refused, and the form then offers no Save review period."
         },
         {
           "label": "Give from 1 to 60 months, or leave it empty for no review period.",

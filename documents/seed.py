@@ -87,7 +87,7 @@ def grant_approver():
 def _on(day, hour=10):
     """Run the services as if it were `hour` o'clock on `day` (the deployment's calendar), a
     microsecond later at each reading, so the events of one step keep their order."""
-    moment = timezone.make_aware(datetime.combine(day, time(hour)))
+    moment = timezone.make_aware(datetime.combine(day, time(hour)), timezone.get_default_timezone())
     ticks = itertools.count()
     with mock.patch(
         "django.utils.timezone.now",

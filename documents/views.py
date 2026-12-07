@@ -4,11 +4,12 @@ download of a version's file.
 Every view starts from documents.selectors (a laboratory role; 404 while the module is off) and
 every change goes through documents.services, which holds the acting account, locks the document
 and checks its revision again. A page, and a form opened with GET, is drawn in one reading of the
-database with the account read in it (core.concurrency.one_reading), so the facts it shows, the
-controls it offers and the revision its form posts come from one moment. A refused save shows the
-service's message with the input kept; a form refused as stale is drawn again with the document as
-it now stands and its current revision, so sending it again applies to what it then shows.
-Messages are fixed text, and a save redirects to the document's address only.
+database with the account read in it (core.concurrency.one_reading), on one laboratory day
+(services.one_day), so the facts it shows, the controls it offers and the revision its form posts
+come from one moment. A refused save shows the service's message with the input kept; a form
+refused as stale is drawn again with the document as it now stands and its current revision, so
+sending it again applies to what it then shows. Messages are fixed text, and a save redirects to
+the document's address only.
 """
 
 from datetime import date
@@ -98,7 +99,7 @@ def _form_reading(view):
                 with transaction.atomic():
                     return view(request, *args, **kwargs)
             return view(request, *args, **kwargs)
-        with one_reading():
+        with one_reading(), services.one_day():
             reading_account(request)
             return view(request, *args, **kwargs)
 
@@ -273,7 +274,7 @@ def _refine(today, types, manages):
 def document_list(request):
     """The list, drawn in one reading with the account read in it: the count, the rows and the
     controls come from one moment."""
-    with one_reading():
+    with one_reading(), services.one_day():
         user = reading_account(request)
         today = services.laboratory_today()
         _, capabilities = roles_and_capabilities(user)
@@ -390,7 +391,7 @@ def _history(document):
 @never_cache
 @login_required
 def document_detail(request, pk):
-    with one_reading():
+    with one_reading(), services.one_day():
         user = reading_account(request)
         document = _document_or_404(user, pk)
         today = services.laboratory_today()
@@ -589,6 +590,7 @@ def _document_form(
     destructive=False,
     form_kwargs=None,
     carry=None,
+    say_unavailable=False,
 ):
     """One form of a document's page. `available(document)` is "" when the change can be made on
     this reading, otherwise why not: the form is then not offered (a GET returns to the document
@@ -623,7 +625,7 @@ def _document_form(
     elif _posted_earlier(request, document.revision):
         form.add_error(None, services.STALE)
 
-    def draw(document):
+    def draw(document, unavailable=""):
         return _render(
             request,
             template,
@@ -635,6 +637,7 @@ def _document_form(
                 "destructive": destructive,
                 "cancel_url": _document_url(document),
                 "crumbs": _crumbs(document, title),
+                "unavailable": unavailable,
                 **((extra(document) if callable(extra) else extra) or {}),
             },
         )
@@ -642,14 +645,18 @@ def _document_form(
     if request.method != "POST":
         return draw(document)
     # Drawn again as the document now stands, with what the page shows of it and the form's
-    # choices, from one reading, posting its revision.
-    with one_reading():
+    # choices, from one reading, posting its revision. With `say_unavailable`, a change the
+    # document no longer allows says why, whatever else was refused, and offers no submit.
+    with one_reading(), services.one_day():
         reading_account(request)
         document = _document_or_404(request.user, pk)
         _carry_revision(form, document.revision)
         if carry is not None:
             carry(form, document)
-        return draw(document)
+        unavailable = available(document) if say_unavailable else ""
+        if unavailable and unavailable not in form.non_field_errors():
+            form.add_error(None, unavailable)
+        return draw(document, unavailable)
 
 
 @login_required
@@ -776,8 +783,14 @@ def review_period(request, pk):
         return current.pk if current else 0
 
     def carry(form, document):
-        # Drawn again, it posts the version in effect it now shows.
-        form.data["shown_version"] = str(shown_version(document))
+        # Drawn again, it posts the version in effect it now shows; when that is not the one it
+        # was sent with, another version took effect since it was drawn, so it says so (whatever
+        # else was refused).
+        now = str(shown_version(document))
+        posted = str(form.data.get("shown_version", "") or "")
+        if posted and posted != now and services.STALE not in form.non_field_errors():
+            form.add_error(None, services.STALE)
+        form.data["shown_version"] = now
 
     return _document_form(
         request,
@@ -800,6 +813,7 @@ def review_period(request, pk):
         template="documents/review_period_form.html",
         extra=extra,
         carry=carry,
+        say_unavailable=True,
     )
 
 
@@ -865,11 +879,19 @@ def _version_form(
             return redirect(_document_url(document))
         check = getattr(form, "check_password", None)
         earlier = _posted_earlier(request, document.revision)
-        if check and request.method == "POST" and (reason or earlier):
-            # A signing drawn from an earlier reading, or of a version no longer in review, is
-            # refused before its password is checked: no attempt is spent on it.
+        posted = str(request.POST.get("shown_digest", "") or "")
+        shown_changed = (
+            digest is not None
+            and request.method == "POST"
+            and bool(posted)
+            and posted != digest(document, version, user)
+        )
+        if check and request.method == "POST" and (reason or earlier or shown_changed):
+            # A signing drawn from an earlier reading, of a version no longer in review, or
+            # showing something else (the signer's name included) than it would now, is refused
+            # before its password is checked: no attempt is spent on it.
             form.is_valid()
-            form.add_error(None, services.STALE if earlier else reason)
+            form.add_error(None, services.STALE if earlier else (reason or services.SHOWN_CHANGED))
         elif request.method == "POST" and (check() if check else form.is_valid()):
             done = _apply(
                 request,
@@ -910,7 +932,7 @@ def _version_form(
     # Drawn again as the document, the version and the signer now stand, on today's date, from
     # one reading, posting its revision; a version whose state no longer allows the step says so
     # and offers no submit.
-    with one_reading():
+    with one_reading(), services.one_day():
         user = reading_account(request)
         document = _document_or_404(user, pk)
         version = _version_or_404(user, document, version_pk, services.laboratory_today())
@@ -1116,7 +1138,7 @@ def version_review(request, pk, version_pk):
 def version_file(request, pk, version_pk):
     """Download a version's file: served as an attachment with a generated name, the type
     decided at upload, no sniffing, no caching and a sandboxing content policy."""
-    with one_reading():
+    with one_reading(), services.one_day():
         account = reading_account(request)
         try:
             version = selectors.readable_version(account, version_pk)

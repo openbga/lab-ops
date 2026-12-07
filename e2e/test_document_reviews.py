@@ -137,7 +137,8 @@ def test_a_review_that_finds_a_revision_needed_asks_what_to_change(page: Page, d
     dialog.get_by_label("Revision needed", exact=True).check()
     field(dialog, "Your password").fill(demo.password)
     dialog.get_by_role("button", name=re.compile("^Sign")).click()
-    expect(dialog.get_by_text("Say what needs to change.")).to_be_visible()
+    # The note's help also says "say what needs to change": match the error's own text.
+    expect(dialog.get_by_text("Say what needs to change.", exact=True).first).to_be_visible()
     expect(dialog.get_by_label("Revision needed", exact=True)).to_be_checked()
 
     note = "Synthetic: the sample label section is out of date."

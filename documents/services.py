@@ -40,9 +40,11 @@ whichever is later.
 """
 
 import calendar
+import contextvars
 import hashlib
 import json
 import re
+from contextlib import contextmanager
 from datetime import timedelta
 
 from django.core.exceptions import PermissionDenied, ValidationError
@@ -112,11 +114,45 @@ SHOWN_CHANGED = (
 )
 
 
+_reading_day = contextvars.ContextVar("documents_reading_day", default=None)
+
+
 def laboratory_today():
     """Today in the laboratory's time zone (settings.TIME_ZONE), whatever zone a caller has
-    activated: effective, retirement and review days count the laboratory's days."""
+    activated: effective, retirement and review days count the laboratory's days. Inside
+    one_day(), the day that reading started on."""
+    day = _reading_day.get()
+    if day is not None:
+        return day
     with timezone.override(timezone.get_default_timezone()):
         return timezone.localdate()
+
+
+def day_of(moment):
+    """The laboratory's day of an aware `moment`."""
+    return timezone.localdate(moment, timezone.get_default_timezone())
+
+
+@contextmanager
+def one_day():
+    """Draw a page on one laboratory day: every laboratory_today() inside answers the day it
+    started on, so a page drawn across midnight never pairs the facts of two days (the versions
+    in effect, the next review, what its forms post). Changes never run inside it: each decides
+    on the day it reads."""
+    token = _reading_day.set(laboratory_today())
+    try:
+        yield
+    finally:
+        _reading_day.reset(token)
+
+
+def _signer_now(signer):
+    """The signer read again once the document is locked: a change of their name committed
+    while the signing waited for the document is the name compared with what the form showed
+    and the name signed."""
+    from accounts.models import User
+
+    return User.objects.get(pk=signer.pk)
 
 
 # ------------------------------------------------------------------------------ who
@@ -547,6 +583,7 @@ def approve_version(
         raise PermissionDenied(MANAGE_REFUSAL)
     lock_enabled(MODULE)
     document = _locked(document)
+    signer = _signer_now(signer)
     if not may_approve(signer, document.doc_type):
         raise PermissionDenied(_approval_refusal(document.doc_type))
     if password_hash is not None and signer.password != password_hash:
@@ -827,6 +864,7 @@ def review_version(
         raise PermissionDenied(MANAGE_REFUSAL)
     lock_enabled(MODULE)
     document = _locked(document)
+    signer = _signer_now(signer)
     if not may_approve(signer, document.doc_type):
         raise PermissionDenied(_approval_refusal(document.doc_type))
     if password_hash is not None and signer.password != password_hash:
@@ -853,6 +891,13 @@ def review_version(
         facts=review_facts(document, version, outcome, note),
         request_ref=request_ref,
     )
+    # The review is of the laboratory's day it is signed on: when midnight passed while this
+    # change ran, the version is checked again on that day (the whole change, its sign-off
+    # included, is undone when it is no longer in effect).
+    today = day_of(sign_off.signed_at)
+    refusal = review_refusal(document, version, today)
+    if refusal:
+        raise ValidationError(refusal)
     review = Review.objects.create(
         document=document,
         version=version,
