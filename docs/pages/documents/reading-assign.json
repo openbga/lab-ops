@@ -1,0 +1,131 @@
+{
+  "id": "documents-reading-assign",
+  "routes": [
+    "documents:reading-assign"
+  ],
+  "title": "Assign for reading",
+  "purpose": "Assign a controlled document for reading to a team or a person, who are then asked to read the version in effect and each later version that needs reading.",
+  "summary": "Choose a team or a person who needs to read this document. They are asked to read the version in effect and each later version that needs reading. Only supervisors and the admin role assign.",
+  "tasks": [
+    {
+      "title": "Assign a document to a team",
+      "steps": [
+        "Choose the team in [[Team]], leave [[Person]] empty, and select [[Assign]]."
+      ]
+    },
+    {
+      "title": "Assign a document to one person",
+      "steps": [
+        "Start typing their name in [[Person]], choose them, leave [[Team]] empty, and select [[Assign]]. Finding a person this way needs the browser's script; without it, assign a team."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Whoever this adds is asked at once to read the version in effect, from today, and a version due to take effect, from its day. The message says how many people are asked.",
+    "A team is followed as it changes: someone who joins it later is asked too.",
+    "Someone who already acknowledged a version is not asked again, and a version needing no new reading skips those who acknowledged the one before it.",
+    "Reading is never a condition for other work, and the application sends no notice. Tell the people you assign."
+  ],
+  "sections": [
+    {
+      "title": "Access",
+      "paragraphs": [
+        "Supervisors and the admin role only; anyone else is refused with Supervisors manage controlled documents. It opens from Assign for reading in the Reading panel of the document's page, as a dialog or a full page, while the document is neither retired nor being retired; opened otherwise, it returns to the document with This document is retired or being retired: it is not assigned for reading. While the optional controlled documents module is off it answers Not found."
+      ]
+    },
+    {
+      "title": "What the form shows",
+      "items": [
+        {
+          "label": "Document",
+          "description": "The document's number and title."
+        },
+        {
+          "label": "Version in effect",
+          "description": "The version in effect today with whether people need to read it, or None yet."
+        },
+        {
+          "label": "Assigned now",
+          "description": "The teams, marked (team), and the people the document is assigned to now, or Nobody yet."
+        }
+      ]
+    },
+    {
+      "title": "Fields and actions",
+      "items": [
+        {
+          "label": "Team",
+          "description": "An active team, or No team. Its members as they stand at each moment: someone who joins it later is asked too, and someone who leaves is no longer listed as assigned."
+        },
+        {
+          "label": "Person",
+          "description": "One active staff account with a laboratory role, chosen by name; the list searches as you type. Client portal accounts are never offered."
+        },
+        {
+          "label": "Assign",
+          "description": "Records the assignment with you and the time, then asks everyone the document is now assigned to who has not been asked already: to read the version in effect from today, and the version due to take effect, if any, from its day. It returns to the document and confirms Assigned for reading. with how many people are asked, or Nobody new is asked to read a version now. The history records Assigned for reading with the team or person, and People asked to read with the version, how many and from which day."
+        },
+        {
+          "label": "Cancel",
+          "description": "Returns to the document without assigning."
+        }
+      ]
+    },
+    {
+      "title": "Who is asked",
+      "items": [
+        {
+          "label": "No new reading needed",
+          "description": "For a version marked as needing no new reading, only those who have not acknowledged the version it replaces are asked, or, when that one needed no new reading either, the one before it, back to the last version that needed reading. Someone who never acknowledged one of them is asked."
+        },
+        {
+          "label": "Accounts that cannot sign in",
+          "description": "A team member whose account is inactive is asked too, and shows as No longer assigned on the version's reading page until their account is active again."
+        },
+        {
+          "label": "Later versions",
+          "description": "Each later version is asked of everyone assigned on the day a supervisor sets its effective date, from that day."
+        }
+      ]
+    },
+    {
+      "title": "Rules",
+      "items": [
+        {
+          "label": "Choose a team or a person, not both. / Choose a team or a person.",
+          "description": "Exactly one of Team and Person is chosen for each assignment. Assign a team and a person with two assignments."
+        },
+        {
+          "label": "This team is already assigned. / This person is already assigned.",
+          "description": "The document is already assigned to them. A person who belongs to an assigned team may also be assigned by name."
+        },
+        {
+          "label": "Choose an active team. / Choose an active staff account.",
+          "description": "The team was made inactive, or the account deactivated or left without a laboratory role, after the form opened."
+        },
+        {
+          "label": "Stale form",
+          "description": "If the document or one of its versions changed after you opened this form, another assignment included, it is refused with This document changed after you opened this page, nothing is saved and your choice is kept. The form is shown again as the document now stands."
+        },
+        {
+          "label": "Kept on record",
+          "description": "An assignment is never deleted or changed; it is only removed, with a reason (see Remove assignment)."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "documents/urls.py",
+    "documents/reading.py",
+    "documents/reading_views.py",
+    "documents/views.py",
+    "documents/forms.py",
+    "documents/models.py",
+    "documents/services.py",
+    "documents/migrations/0004_reading.py",
+    "documents/templates/documents/reading_assign.html",
+    "documents/templates/documents/document_detail.html",
+    "core/form_surfaces.py",
+    "accounts/roles.py"
+  ]
+}

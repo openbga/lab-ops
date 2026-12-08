@@ -4,13 +4,14 @@
     "documents:detail"
   ],
   "title": "Controlled document",
-  "purpose": "Read one controlled document with the version in effect, its approval and its periodic review, and, for supervisors and approvers, take a new version from upload through approval to the day it takes effect.",
+  "purpose": "Read one controlled document with the version in effect, its approval and its periodic review, acknowledge a version you are asked to read, and, for supervisors and approvers, take a new version from upload through approval to the day it takes effect and follow who has read each version.",
   "summary": "One document: its details, the version in effect with who approved it, and when it is next reviewed. Supervisors and the approvers of its type also see the version on its way, every version and the history.",
   "tasks": [
     {
-      "title": "Download the version in effect",
+      "title": "Read the version in effect",
       "steps": [
-        "Under Version in effect, select the Download button, which names the version, such as Download version 3."
+        "Under Version in effect, select the Download button, which names the version, such as Download version 3.",
+        "If a To read notice asks you to read it, select the link in the notice, enter [[Your password]] and select [[Sign acknowledgement]]."
       ]
     },
     {
@@ -37,15 +38,15 @@
       ]
     },
     {
-      "title": "Retire the document",
+      "title": "Assign the document for reading",
       "steps": [
-        "Open [[More]] and select [[Retire document]].",
-        "Choose the day in [[Retire from]], give the [[Reason]] and select [[Retire document]]."
+        "Supervisors: in the Reading panel, select [[Assign for reading]], choose a [[Team]] or a [[Person]] and select [[Assign]].",
+        "To see who has read a version, select the version's link in the Reading panel."
       ]
     }
   ],
   "good_to_know": [
-    "Every staff role reads this page and downloads the version in effect. Drafts, versions in review, older versions and the history are for supervisors and the type's approvers.",
+    "Every staff role reads this page and downloads the version in effect. Drafts, older versions, the Reading panel and the history are for supervisors and the type's approvers.",
     "A version is in effect once it is approved and its effective date has come, and its next review follows from the dates too. Nothing has to run on the day.",
     "A document has one version on its way at a time. Withdraw it, or let it take effect, before uploading another or retiring the document.",
     "An approval cannot be changed or taken back, and nothing here is deleted. A withdrawn version stays listed with its reason.",
@@ -56,8 +57,8 @@
       "title": "Access",
       "paragraphs": [
         "Every staff role opens every document while the optional controlled documents module is on. While it is off, this page answers Not found and the document is kept unchanged. Accounts without a staff role and client portal accounts cannot open it. Controls a role can never use are not shown, and a step that is not possible in the document's current state is not offered; the server checks every change again.",
-        "Who does what: supervisors (the admin role included) add a document, edit its title and owner team, upload a version, send it for approval, set the day it takes effect, withdraw a version and retire the document. Staff with a laboratory role who hold the approval permission for the document's type (Can approve procedures, Can approve policies, Can approve forms or Can approve external documents) approve a version in review, and may withdraw it instead; they also review the version in effect. Supervisors set how often it is reviewed. A superuser gives those permissions in the admin console. The person who uploaded or sent a version may also approve it when they hold the permission: the application does not require a different approver.",
-        "What each reader sees: every staff role sees the details, the version in effect, with its file and its approval, and the Periodic review panel with the reviews of the version in effect. Supervisors and the approvers of this document's type also see Version on its way, All versions, the reviews of every version and History. Anyone else cannot open or download a draft, a version in review, a withdrawn or retired version or one not in effect yet: those answer Not found."
+        "Who does what: supervisors (the admin role included) add a document, edit its title and owner team, upload a version, send it for approval, set the day it takes effect, withdraw a version and retire the document, and assign it for reading to teams and people and remove those assignments. Staff with a laboratory role who hold the approval permission for the document's type (Can approve procedures, Can approve policies, Can approve forms or Can approve external documents) approve a version in review, and may withdraw it instead; they also review the version in effect. Supervisors set how often it is reviewed. A superuser gives those permissions in the admin console. The person who uploaded or sent a version may also approve it when they hold the permission: the application does not require a different approver.",
+        "What each reader sees: every staff role sees the details, the version in effect, with its file and its approval, and the Periodic review panel with the reviews of the version in effect. Supervisors and the approvers of this document's type also see Reading, Version on its way, All versions, the reviews of every version and History. Someone asked to read the version in effect sees the To read notice, and once they acknowledge it, when they did. Anyone else cannot open or download a draft, a version in review, a withdrawn or retired version or one not in effect yet: those answer Not found."
       ]
     },
     {
@@ -77,7 +78,7 @@
         },
         {
           "label": "Main button",
-          "description": "At most one, for the next step of the version on its way: Approve version for an approver of this type when a version is in review; otherwise, for a supervisor, Set effective date for an approved version without a date, Send for approval for a draft, or Upload a version when the document is not retired and no version is on its way."
+          "description": "At most one, for the next step of the version on its way: Approve version for an approver of this type when a version is in review; otherwise, for a supervisor, Set effective date for an approved version without a date, Send for approval for a draft, or Upload a version when the document is not retired and no version is on its way. When none of these applies and the version in effect waits for you to read it, Read and acknowledge, which opens the form to acknowledge it."
         },
         {
           "label": "Retired",
@@ -98,6 +99,10 @@
         {
           "label": "Review overdue",
           "description": "A notice when the next review of the version in effect fell due before today, with that day. An approver of the type reads Review it with Review version below; anyone else reads which permission's holders review it, for example A holder of Can approve forms reviews it."
+        },
+        {
+          "label": "To read",
+          "description": "A notice to the person asked to read the version in effect while it waits for them: You are asked to read version N from the day they were asked, with Read and acknowledge version N, which opens the form to acknowledge it (see Acknowledge version). It is not shown once they acknowledge it, when the version is no longer in effect, before the day they are asked from, or while the document is no longer assigned to them."
         },
         {
           "label": "Waiting for approval",
@@ -137,7 +142,11 @@
         },
         {
           "label": "Reading",
-          "description": "Whether people need to read this version, recorded once by the supervisor who uploaded it and shown to its approver, whose approval signs it: People need to read it or No new reading needed. During an upgrade of the application, an approval by the previous release does not include People need to read it in what was signed. A version uploaded before this was asked shows Not recorded: uploaded before this was asked."
+          "description": "Whether people need to read this version, recorded once by the supervisor who uploaded it and shown to its approver, whose approval signs it: People need to read it or No new reading needed. During an upgrade of the application, an approval by the previous release does not include People need to read it in what was signed. A version uploaded before this was asked shows Not recorded: uploaded before this was asked. When the document is assigned for reading, it decides who is asked to read the version (see Reading)."
+        },
+        {
+          "label": "You acknowledged it",
+          "description": "Shown to someone who acknowledged the version in effect: the date and time they signed."
         },
         {
           "label": "Download version",
@@ -215,6 +224,66 @@
         {
           "label": "Does not match what was signed",
           "description": "Shown beside a review when its stored sign-off no longer matches what was signed. Report it to your administrator."
+        }
+      ]
+    },
+    {
+      "title": "Reading",
+      "paragraphs": [
+        "Supervisors and approvers of this type only. Who the document is assigned to for reading and, for each version that has an effective date, how its reading stands today. Reading is never a condition for other work, and the application sends no notice or reminder about it."
+      ],
+      "items": [
+        {
+          "label": "Assign for reading",
+          "description": "Supervisors only, while the document is neither retired nor being retired. Opens the form to assign the document to a team or a person (see Assign for reading)."
+        },
+        {
+          "label": "Assigned to",
+          "description": "The teams, marked (team), then the people the document is assigned to now. A team counts its members as they stand at each moment, so someone who joins it later is asked too."
+        },
+        {
+          "label": "Since",
+          "description": "The day the assignment was made."
+        },
+        {
+          "label": "Remove",
+          "description": "Supervisors only, also on a retired document. Opens the form to remove the assignment with a reason (see Remove assignment)."
+        },
+        {
+          "label": "Not assigned for reading.",
+          "description": "Shown when the document is assigned to nobody; supervisors are invited to assign it to the teams or people who need to read it."
+        },
+        {
+          "label": "Version",
+          "description": "One row for each version given an effective date, newest first. Its link opens Reading of version N: everyone asked, with each one's status, and its CSV export."
+        },
+        {
+          "label": "Asked",
+          "description": "How many people are asked to read the version, whatever their status."
+        },
+        {
+          "label": "Acknowledged",
+          "description": "How many signed that they read it."
+        },
+        {
+          "label": "Not yet",
+          "description": "How many are asked from today or earlier and have not acknowledged it, with +N from a later day for those asked from a day still to come. People no longer assigned are counted only under Asked."
+        },
+        {
+          "label": "Lapsed",
+          "description": "How many did not acknowledge it before it stopped being in effect."
+        },
+        {
+          "label": "Who is asked",
+          "description": "When a version is given its effective date, everyone assigned then is asked from that day. When the document is assigned, or someone joins an assigned team, they are asked to read the version in effect from that day and a version due to take effect from its day. A version marked as needing no new reading asks only those who have not acknowledged the version it replaces, back to the last version that needed reading. Nothing is asked for a retired or retiring document."
+        },
+        {
+          "label": "Limit: an acknowledgement after a later date was set",
+          "description": "Someone who acknowledges a version after a following version needing no new reading was already given its effective date stays asked to read that following version too."
+        },
+        {
+          "label": "Limit: during an upgrade",
+          "description": "While the application is being upgraded, an effective date set, or a member added to a team, by the previous release asks nobody to read."
         }
       ]
     },
@@ -342,7 +411,7 @@
       "items": [
         {
           "label": "Event titles",
-          "description": "Document added; Details edited; Version uploaded, with the version and whether people need to read it, such as Version 3, no new reading needed (nothing is added for a version uploaded before this was asked); Version sent for approval; Version approved and signed; Version withdrawn; Effective date set, with the version and the day it takes effect; Document retired, with the day; Review period changed, with the period before and after, such as None to Every 9 months; Version reviewed and signed, with the version and the outcome, such as Version 1, no change needed. Events about a version name its label. Details edited lists the title and the owner team before and after when they changed."
+          "description": "Document added; Details edited; Version uploaded, with the version and whether people need to read it, such as Version 3, no new reading needed (nothing is added for a version uploaded before this was asked); Version sent for approval; Version approved and signed; Version withdrawn; Effective date set, with the version and the day it takes effect; Document retired, with the day; Review period changed, with the period before and after, such as None to Every 9 months; Version reviewed and signed, with the version and the outcome, such as Version 1, no change needed; Assigned for reading and Assignment for reading removed, with the team or person as named then, and for a removal the reason; People asked to read, with the version, how many people and the day they are asked from, such as Version 3, 4 people, from 2026-12-08. Events about a version name its label. Details edited lists the title and the owner team before and after when they changed."
         }
       ]
     },
@@ -359,11 +428,11 @@
         },
         {
           "label": "Nothing deleted",
-          "description": "Documents, versions, their files and approvals are never deleted, and the database refuses to change a version's file, label, change summary, reading answer or uploader, or a recorded step, once it is saved, and to change or delete a review. A withdrawn version and a retired document stay on record."
+          "description": "Documents, versions, their files and approvals are never deleted, and the database refuses to change a version's file, label, change summary, reading answer or uploader, or a recorded step, once it is saved, and to change or delete a review. A withdrawn version and a retired document stay on record. Reading assignments are only removed, with a reason, reading requests are never deleted, and an acknowledgement cannot be changed."
         },
         {
           "label": "Notices",
-          "description": "The application sends no email or other notice about documents. Tell the approvers when a version waits for them; they find it with Show In review on Controlled documents. Nor does it remind anyone of a review falling due: approvers find them with Show Review due."
+          "description": "The application sends no email or other notice about documents. Tell the approvers when a version waits for them; they find it with Show In review on Controlled documents. Nor does it remind anyone of a review falling due: approvers find them with Show Review due. Nor does it tell anyone they are asked to read a version: each person finds it on To read."
         }
       ]
     }
@@ -377,6 +446,9 @@
     "documents/migrations/0001_initial.py",
     "documents/migrations/0002_review_periods.py",
     "documents/migrations/0003_version_needs_reading.py",
+    "documents/reading.py",
+    "documents/reading_views.py",
+    "documents/migrations/0004_reading.py",
     "documents/templates/documents/document_detail.html",
     "documents/tests/test_pages.py",
     "documents/tests/test_flow.py",

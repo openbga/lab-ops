@@ -1,0 +1,142 @@
+{
+  "id": "documents-acknowledge",
+  "routes": [
+    "documents:acknowledge"
+  ],
+  "title": "Acknowledge version",
+  "purpose": "Read the version of a controlled document you are asked to read and sign, with your password, that you have read it.",
+  "summary": "Read the version you are asked to read, then sign with your password that you have read it. Only the person asked can acknowledge, and only while the version is in effect.",
+  "tasks": [
+    {
+      "title": "Acknowledge a version",
+      "steps": [
+        "Download the version with the link at the top of the form and read it.",
+        "Check [[What you sign]]: the document, the version, the file and its checksum.",
+        "Enter [[Your password]] and select [[Sign acknowledgement]]."
+      ]
+    },
+    {
+      "title": "Come back later",
+      "steps": [
+        "Select [[Cancel]]. The version stays on your To read list while it is in effect."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "An acknowledgement cannot be changed or taken back. The record keeps your name, username and roles as they are now, the time and a checksum of what you signed.",
+    "Once a newer version takes effect, or the document is retired, this version can no longer be acknowledged. It shows as Lapsed.",
+    "If what the form shows changed after it opened, your name included, signing is refused. Read it as it now stands and sign again.",
+    "A wrong password counts toward the failed sign-in limit. After too many tries, wait a minute."
+  ],
+  "sections": [
+    {
+      "title": "Access",
+      "paragraphs": [
+        "It opens from the document's number on To read, or from Read and acknowledge on the document's page, as a dialog or a full page. Only the person asked to read the version may open it; anyone else gets You are not asked to read this version. as Not found. Your laboratory role is checked again when you sign. While the optional controlled documents module is off it answers Not found.",
+        "Opened when the version can no longer be acknowledged, it returns to the document's page with the reason: You have acknowledged this version already., This version is no longer in effect: it is not acknowledged now., or This version is not in effect yet: it is acknowledged from the day it takes effect."
+      ]
+    },
+    {
+      "title": "What you sign",
+      "items": [
+        {
+          "label": "download version",
+          "description": "Read the file before you sign: the link downloads the version's file exactly as uploaded."
+        },
+        {
+          "label": "Document",
+          "description": "The document's number and title as they stand when the form is drawn."
+        },
+        {
+          "label": "Type",
+          "description": "Procedure, Policy, Form or External document."
+        },
+        {
+          "label": "Version and Effective from",
+          "description": "The label of the version you are asked to read and the first day it was in effect."
+        },
+        {
+          "label": "File, File size and File type",
+          "description": "The file's name as uploaded, its exact size in bytes and its media type."
+        },
+        {
+          "label": "File checksum (SHA-256)",
+          "description": "A fingerprint of the file's content, worked out at upload. Your acknowledgement covers the file with this checksum."
+        },
+        {
+          "label": "Change summary",
+          "description": "What changed from the version before, as written at upload. It is shown to help you read, and is not part of what you sign."
+        },
+        {
+          "label": "Asked from",
+          "description": "The first day you were asked to read this version. Shown for reference; not part of what you sign."
+        }
+      ]
+    },
+    {
+      "title": "Sign-off",
+      "items": [
+        {
+          "label": "Statement",
+          "description": "By entering your password you sign that you, named as your account names you now, have read this version of this document."
+        },
+        {
+          "label": "Your password",
+          "description": "Your own password, entered at each signing. It is checked only once the rest of the form is accepted. A password not accepted shows Incorrect password., signs nothing, and is written to your sign-in history as a failed re-authentication, where it counts toward the failed sign-in limit. After too many attempts: Too many attempts to enter your password. Wait a minute, then try again. An account without a password cannot sign: set one on Change password first. The second factor is not asked."
+        },
+        {
+          "label": "Sign acknowledgement",
+          "description": "Reads the document and the version again and, when they are what the form showed, records the acknowledgement in one step: a sign-off with the meaning Acknowledged, your name, username and roles as they are now, the time by the application's clock, the document's number, title and type, the version's label, effective date and file checksum, size and type, and a SHA-256 checksum of all of it. It confirms Acknowledged: version N of the document's number, and returns to To read. The database refuses to change an acknowledgement or delete a reading request."
+        },
+        {
+          "label": "Cancel",
+          "description": "Closes the form without signing: you return to the page you opened it from, or, on the form's own page, to To read."
+        }
+      ]
+    },
+    {
+      "title": "Rules",
+      "items": [
+        {
+          "label": "What this page shows changed after you opened it, your name included. Your input has been kept: read it as it now stands, then sign again.",
+          "description": "The document's number, title or type, the version's facts, or your own name in the statement changed after the form was drawn. It is refused before your password is checked and nothing is signed. The form is shown again as it now stands; enter your password again and sign."
+        },
+        {
+          "label": "This version is no longer in effect: it is not acknowledged now.",
+          "description": "A newer version took effect, or the document was retired, after the form opened. Your reading request has lapsed and stays on record. It is refused before your password is checked and the form is shown again without Sign acknowledgement. A signing that passes the laboratory's midnight is checked again for the new day."
+        },
+        {
+          "label": "You have acknowledged this version already.",
+          "description": "You acknowledged it in another tab or window. Nothing more is signed."
+        },
+        {
+          "label": "Your password changed while this page was open.",
+          "description": "Your password was changed between the check and the signing. Enter your password again to sign."
+        },
+        {
+          "label": "Role removed",
+          "description": "If your account no longer has a laboratory role when you sign, the signing is refused and nothing is signed."
+        },
+        {
+          "label": "No longer assigned",
+          "description": "Whether the document is still assigned to you is not checked here: a request kept after its assignment was removed can be acknowledged while its version is in effect."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "documents/urls.py",
+    "documents/reading.py",
+    "documents/reading_views.py",
+    "documents/forms.py",
+    "documents/services.py",
+    "documents/models.py",
+    "documents/migrations/0004_reading.py",
+    "documents/templates/documents/reading_acknowledge.html",
+    "documents/templates/documents/document_detail.html",
+    "core/signoffs.py",
+    "core/form_surfaces.py",
+    "accounts/confirmation.py",
+    "accounts/roles.py"
+  ]
+}

@@ -102,16 +102,39 @@ def update_team(*, actor, team_id, expected_revision, reason, **data):
 
 
 def _staff_member(user):
-    if user.client_id is not None or not user.is_active or not has_role(user, *ROLES):
+    """`user` read again and held until the transaction ends, as an assignment of a ticket holds
+    its assignee (desk.services._held_assignee), and in the same order, before the team: the
+    account FOR NO KEY UPDATE, so a deactivation waits, and its role memberships FOR KEY SHARE, so
+    removing one waits; then decided from that reading. Returns the account as read."""
+    from accounts.models import User
+    from accounts.roles import held_roles
+
+    current = User.objects.select_for_update(no_key=True).filter(pk=user.pk).first()
+    roles = held_roles(current, mode="key share") if current is not None else set()
+    if (
+        current is None
+        or current.client_id is not None
+        or not current.is_active
+        or not roles.intersection(ROLES)
+    ):
         raise ValidationError({"user": "Choose an active staff account."})
+    return current
 
 
 @transaction.atomic
 def add_member(*, actor, team, user, is_lead=False):
-    if not can_manage_members(actor):
+    from accounts.acting import hold_actor
+
+    # The acting account first, as every change holds it (accounts.acting): ending their access
+    # waits for this membership and the reading requests it writes, and they are decided from
+    # the account as held.
+    current = hold_actor(actor)
+    if current is None or not can_manage_members(current):
         raise PermissionDenied("Admins and supervisors manage team members.")
+    actor = current
+    # The person before the team, as a ticket's assignment takes them (desk.services).
+    user = _staff_member(user)
     team = Team.objects.select_for_update().get(pk=team.pk)
-    _staff_member(user)
     if TeamMembership.objects.filter(team=team, user=user).exists():
         raise ValidationError({"user": "This person already belongs to the team."})
     membership = TeamMembership.objects.create(team=team, user=user, is_lead=bool(is_lead))
@@ -121,6 +144,10 @@ def add_member(*, actor, team, user, is_lead=False):
         obj=team,
         after={"user_id": user.pk, "is_lead": membership.is_lead},
     )
+    # A document assigned to the team for reading asks its new member too, in this transaction.
+    from documents.reading import ask_team_member
+
+    ask_team_member(actor, team, user)
     return membership
 
 

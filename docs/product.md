@@ -528,7 +528,7 @@ spelling or layout, which they say in the change summary. The answer is recorded
 changes; the database refuses a new version without one and any change to it. Versions uploaded
 before the question was asked show Not recorded. The document's page shows it as Reading for the
 version in effect and the version on its way, and the history's Version uploaded line names it.
-Nothing uses it yet to ask anyone to read a version.
+It decides who is asked to read the version (Reading, below).
 
 Supervisors, the admin role included, add documents, change their title and owner team, upload
 versions and take each version through its steps. Approving needs one of four explicit grants, one
@@ -557,8 +557,7 @@ file's SHA-256 checksum, size and type. They sign by entering their password aga
 roles as they stood, the meaning Approved, the time, exactly what was signed and its checksum. It
 cannot be changed or taken back. Signing is refused when the document changed after the form was
 opened. The document's page shows each approval with its signer and time, and marks one whose
-stored record no longer matches what was signed. No document sign-off uses the meaning Acknowledged
-yet.
+stored record no longer matches what was signed.
 
 A supervisor can give a document a review period, from 1 to 60 months, with a reason; no document
 has one until a supervisor sets it, and the reason is kept in the history. How often to review is
@@ -591,7 +590,8 @@ Every staff role reads the list of documents and, on each document, the version 
 approval, and downloads its file. Every staff role also sees each document's review period, last
 review and next review, and the reviews of the version in effect. Drafts, versions in review,
 withdrawn and retired versions, the list of every version, the reviews of earlier versions and the
-history are shown only to supervisors and to the approvers of the document's type. The list opens on
+history are shown only to supervisors and to the approvers of the document's type, and so is who
+has read each version. The list opens on
 current documents, shows each document's next review with Revision needed, Overdue or Due, and
 filters by type and owner team, by documents with a version in review, by documents whose review is
 due, and by retired documents. Its Approved by and Last review columns are hidden until shown
@@ -610,6 +610,56 @@ file is named documents-master-list-YYYYMMDD-HHMMSS.csv in the laboratory's time
 The application sends no notice
 about documents. A document's page and the approval form show the laboratory director named on the
 laboratory profile, for reference (Security settings and contacts, below).
+
+#### Reading
+
+A supervisor assigns a document for reading to teams and to people by name, and removes an
+assignment with a reason. A team counts its members as they stand at each moment, so someone who
+joins it later is asked too. Assignments are never deleted: a removed one stays in the history with
+who removed it, when and why. Nothing is assigned or asked for a retired document, or one with a
+retirement day to come.
+
+A reading request asks one person to read one version, from a laboratory day. Requests are written
+at the moments that decide them, so nothing has to run on the day a version takes effect:
+
+- when a supervisor gives a version its effective date, everyone the document is assigned to then
+  is asked to read it from that day;
+- when a document is assigned, or someone joins an assigned team, each person assigned is asked to
+  read the version in effect, from that day, and a version due to take effect, from its day.
+
+A version marked No new reading needed asks only those who have not acknowledged the version it
+replaces, or, when that one needed no new reading either, the one before it, back to the last
+version that needed reading. Someone newly assigned, who acknowledged none of them, is asked. A
+person is asked to read a version once.
+
+Each staff member has a To read tab beside Documents, listing only their own requests: To read (the
+version is in effect, asked from today or earlier, not acknowledged, and the document still assigned
+to them or to a team they belong to), Acknowledged and Lapsed. The document's page shows a To read
+notice to the person asked. They open the version in effect, read its file and acknowledge it by
+entering their password again. The sign-off has the meaning Acknowledged and covers the document's
+number, title and type and the version's label, effective date and file checksum, size and type, as
+the form showed them; it cannot be changed or taken back. A request not acknowledged lapses when its
+version is no longer in effect, because the next version took effect or the document was retired,
+and stays on record as Lapsed. A removed assignment, or a person who left an assigned team, leaves
+the requests already written as they were; they leave the person's To read list and show as No
+longer assigned, unless the document is still assigned to them another way.
+
+Supervisors and the approvers of the type see a Reading panel on the document's page: who the
+document is assigned to, and for each version given an effective date how many people are asked,
+have acknowledged, have not yet and lapsed. Each version opens a Reading of version page listing
+everyone asked, with their status (Not yet acknowledged, Asked from a later day, Acknowledged, Lapsed
+or No longer assigned), the day they are asked from and the acknowledgement's signer and time, and
+exports the same rows as CSV. Reading is never a condition for other work, and the application sends
+no notice or reminder about it.
+
+Known limits. While the application is being upgraded, a version given its effective date, or a
+member added to a team, by the previous release asks nobody. Whether someone is asked to read a
+version marked No new reading needed is decided from what they had acknowledged when it was given
+its effective date, or when they were assigned; an acknowledgement made later does not take the
+request back. A member added to a team is asked from each assigned document as it stands when it
+is read, one after another, so a document retired or a version acknowledged at that same moment
+can leave a request that shows as Lapsed, or one the acknowledgement would have excused. Assigning a document to the holders of a role
+is not built yet.
 
 ### Internal audits
 
@@ -775,15 +825,15 @@ this product's.
 
 | Account or grant | Access |
 | --- | --- |
-| Any staff role | Read and work authorized tickets. Log contact, assign tickets, manage non-person links, fill form details and save personal views. |
+| Any staff role | Read and work authorized tickets. Log contact, assign tickets, manage non-person links, fill form details and save personal views. Acknowledge the controlled documents they are asked to read. |
 | Client services or account manager | Maintain client organizations, sites, contacts and portal access. Import organization data. |
-| Supervisor | Read restricted tickets across teams, review eligible complaints, withdraw replies or files, read a ticket's audit history and who opened it, share saved views and manage team membership. Choose the owner of a nonconformance, close one they do not own with a signature, reopen one and withdraw its files. Open a CAPA and choose its owner, approve its plan with a signature, verify done actions that are not their own and that they did not mark done, grant or refuse more time asked for by someone else, close one they do not own with a signature, reopen one, and keep the CAPA lists, the recurrence watch period included. Write, change and retire trend rules and record each trend's CAPA decision. Record whether a possible recurrence of any CAPA is one (its owner can too). Manage controlled documents: add them, upload versions, send them for approval, set the day each takes effect, withdraw versions and retire documents. Plan internal audits, be named as an auditor, write and approve the audit programme, keep the list of finding classes, start a CAPA from a finding, close the findings of audits they do not manage, withdraw an audit's files and see who downloaded them. |
+| Supervisor | Read restricted tickets across teams, review eligible complaints, withdraw replies or files, read a ticket's audit history and who opened it, share saved views and manage team membership. Choose the owner of a nonconformance, close one they do not own with a signature, reopen one and withdraw its files. Open a CAPA and choose its owner, approve its plan with a signature, verify done actions that are not their own and that they did not mark done, grant or refuse more time asked for by someone else, close one they do not own with a signature, reopen one, and keep the CAPA lists, the recurrence watch period included. Write, change and retire trend rules and record each trend's CAPA decision. Record whether a possible recurrence of any CAPA is one (its owner can too). Manage controlled documents: add them, upload versions, send them for approval, set the day each takes effect, withdraw versions, retire documents and assign them for reading. Plan internal audits, be named as an auditor, write and approve the audit programme, keep the list of finding classes, start a CAPA from a finding, close the findings of audits they do not manage, withdraw an audit's files and see who downloaded them. |
 | Administrator role | All operational roles plus laboratory settings, security and privacy contacts, the laboratory director, the Security settings page, optional modules, teams, taxonomy, forms, catalogs, external systems, business calendars, targets and scheduled jobs. |
 | Superuser | Manage identities and explicit grants through the admin console, including an optional last day for a capability given directly to an account. The staff workspace still requires a role. |
 | Can view patient information | An explicit grant to a staff account or group. It permits protected person-link actions and protected form-field actions on authorized records. |
 | Can use emergency access | An explicit grant to a staff account or group, effective with a laboratory role. Nobody holds it until a superuser gives it. After giving a reason, its holder can, for 60 minutes, open one restricted ticket they cannot otherwise open, to read it without changing it, and, without Can view patient information, reveal the patient-marked answers and person-level key of one ticket they may open (Emergency access, below). |
 | Can review access and audit records | An explicit grant to a staff account or group, effective with a laboratory role. It opens the Audit review workspace: every change event, access record and account's sign-in history, filtered and exported, and counts of them by person over a period, with each use recorded. Its holders also record and sign reviews of these records, add notes to them and set how often reviews are due. They also open Access review: every account with what it holds and who gave it, and the accounts unused for a period they set; and they record and sign access reviews there, deciding to keep or remove each grant the accounts hold, and review each use of emergency access. |
-| Can approve procedures, Can approve policies, Can approve forms, Can approve external documents | Explicit grants to a staff account or group, one for each type of controlled document, effective with a laboratory role. Nobody holds them until a superuser gives them. Their holders approve a version of a document of that type that is in review, signing with their password, or withdraw it instead, and read every version of those documents and their history. |
+| Can approve procedures, Can approve policies, Can approve forms, Can approve external documents | Explicit grants to a staff account or group, one for each type of controlled document, effective with a laboratory role. Nobody holds them until a superuser gives them. Their holders approve a version of a document of that type that is in review, signing with their password, or withdraw it instead, and read every version of those documents, their history and who has read each version. |
 | Can conduct internal audits | An explicit grant to a staff account or group, effective with a laboratory role. Nobody holds it until a superuser gives it. Where the internal audits module is on, its holders plan internal audits and change their plan and checklist, and write and change the audit programme, as supervisors do, may be named as auditors, and as auditors named on an audit record it and close its findings unless they are its manager. |
 | Client account | Raise, read and reply to tickets within its portal scope. |
 
@@ -1322,7 +1372,9 @@ where Part 11 applies, [21 CFR §11.50 and §11.70](https://www.ecfr.gov/current
 describe what a signed record shows and how a signature stays linked to it. These were read on the
 dates the [roadmap's sources](roadmap.md#sources) give. The application lets the laboratory name the
 approvers of each type of document; who must approve, and whether its records meet a rule that
-applies to it, remain the laboratory's decisions.
+applies to it, remain the laboratory's decisions. Where documents are assigned for reading, they also
+record who was asked to read each version, from which day, and who acknowledged it and when; whom
+to ask is the laboratory's decision.
 
 For a US deployment that handles protected health information, assess the role of the hosting,
 backup and other service providers and which business associate agreements are needed.

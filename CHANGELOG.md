@@ -8,6 +8,16 @@ Changes to OpenBGA Lab Ops, grouped by month and impact.
 
 ### High impact
 
+- **Added:** Ask staff to read and acknowledge documents (2026-12-08, Controlled documents)
+
+  Assign a document to teams or people; each person acknowledges the version in effect from their To read list, and supervisors and approvers see who has read it.
+
+  <details><summary>Technical notes</summary>
+
+  Migration documents 0004 adds reading assignments and reading requests, with triggers that refuse deleting either, changing an assignment other than by removing it, changing a request, and an acknowledgement not signed by the request's person with the meaning Acknowledged for that request and version. It cannot be reversed once any assignment or request exists. Requests are written by this release's services: while the upgrade runs, a version given its effective date, or a member added to a team, by a worker of the previous release asks nobody to read. Assignments made and members added after the upgrade ask as usual. No setting or scheduled job is added.
+
+  </details>
+
 - **Added:** Plan and record internal audits with a signed report (2026-12-06, Internal audits)
 
   Plan an audit with its checklist and auditors, record findings, sign the report, and follow each finding up with a nonconformance or CAPA.

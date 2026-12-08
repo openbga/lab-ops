@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% load ui desk %}
+{% comment %}
+Reading of one version (documents.reading_views.version_reading), for supervisors and holders of
+the capability that approves the document's type: everyone asked to read it, with where each
+request stands today (documents.reading.version_requests: not yet acknowledged, the longest
+waiting first; asked from a later day; acknowledged; lapsed; no longer assigned) and since when.
+Drawn in one reading. Context: page_title, document, version (with status_label and status_tone),
+requests (each with person, asked_on, acknowledged_at, sign_off, sign_off_intact, status,
+status_label and status_tone), counts (requests by status), today, crumbs, export_url (the CSV of
+the same rows).
+{% endcomment %}
+{% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
+{% block page_heading %}{{ page_title }} <span class="vr-muted">of <span class="vr-break-anywhere">{{ document.number }}</span></span>{% endblock %}
+{% block page_meta %}{% page_meta %}
+  <li>{% status label=version.status_label tone=version.status_tone %}</li>
+  <li>{{ requests|length }} asked</li>
+  <li>{{ counts.acknowledged }} acknowledged</li>
+  {% if counts.waiting %}<li>{{ counts.waiting }} not yet</li>{% endif %}
+{% endpage_meta %}{% endblock %}
+{% block page_actions %}<a class="btn btn-outline-secondary" href="{{ export_url }}">{% icon name="download" %}Export CSV</a>{% endblock %}
+{% block content %}
+{% panel title="Version" heading_id="version-heading" class="mb-3" %}
+  <dl class="vr-facts">
+    {% fact label="Document" %}<a href="{% url 'documents:detail' document.pk %}"><span class="vr-break-anywhere">{{ document.number }}</span></a> {{ document.title }}{% endfact %}
+    {% fact label="Version" value=version.label %}
+    {% fact label="In effect" empty="Not given an effective date" %}{% if version.effective_from %}From <time datetime="{{ version.effective_from|date:'Y-m-d' }}">{{ version.effective_from|date:"Y-m-d" }}</time>{% if version.retired_on %} to <time datetime="{{ version.retired_on|date:'Y-m-d' }}">{{ version.retired_on|date:"Y-m-d" }}</time>{% endif %}{% endif %}{% endfact %}
+    {% fact label="Reading" wide=True value=version.reading_label %}
+    {% fact label="Not yet acknowledged" value=counts.waiting %}
+    {% fact label="Acknowledged" value=counts.acknowledged %}
+    {% if counts.later %}{% fact label="Asked from a later day" value=counts.later %}{% endif %}
+    {% if counts.lapsed %}{% fact label="Lapsed" value=counts.lapsed %}{% endif %}
+    {% if counts.no_longer %}{% fact label="No longer assigned" value=counts.no_longer %}{% endif %}
+  </dl>
+{% endpanel %}
+{% panel title="People asked" heading_id="asked-heading" count=requests|length table=True flush=True class="mb-3" %}
+  {% list_results items=requests empty_title="Nobody asked" empty_body="People are asked when the version is given its effective date, when the document is assigned to them or their team, and when they join an assigned team." %}
+  <div class="vr-table-wrap">
+    <table class="table vr-table" aria-labelledby="asked-heading">
+      <thead><tr>
+        <th scope="col">Person</th>
+        <th scope="col">Status</th>
+        <th scope="col">Asked from</th>
+        <th scope="col">Acknowledged</th>
+      </tr></thead>
+      <tbody>
+        {% for request in requests %}
+        <tr>
+          <th scope="row" class="vr-wrap"><span class="vr-break-anywhere">{{ request.person|person }}</span></th>
+          <td class="vr-wrap"><span>{% status label=request.status_label tone=request.status_tone plain=True %}{% if request.status == "lapsed" %}<br><span class="vr-muted small">From <time datetime="{{ version.retired_on|date:'Y-m-d' }}">{{ version.retired_on|date:"Y-m-d" }}</time></span>{% endif %}</span></td>
+          <td class="vr-nowrap"><time datetime="{{ request.asked_on|date:'Y-m-d' }}">{{ request.asked_on|date:"Y-m-d" }}</time></td>
+          <td class="vr-wrap">{% if request.sign_off %}<span><span class="vr-break-anywhere">{{ request.sign_off.signer_name }}</span>, <span class="vr-nowrap"><time datetime="{{ request.sign_off.signed_at|date:'c' }}">{{ request.sign_off.signed_at|date:"Y-m-d H:i" }}</time></span>{% if not request.sign_off_intact %} {% status label="Does not match what was signed" tone="danger" plain=True %}{% endif %}</span>{% else %}<span class="vr-muted">—</span>{% endif %}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% endlist_results %}
+{% endpanel %}
+{% endblock %}
+{% block record_foot %}{% record_foot identifier=document.number %}{% endblock %}

@@ -1,0 +1,146 @@
+{
+  "id": "documents-to-read",
+  "routes": [
+    "documents:to-read"
+  ],
+  "title": "To read",
+  "purpose": "List the versions of controlled documents you are asked to read, open each one to acknowledge it, and look back at what you acknowledged or what lapsed.",
+  "summary": "The versions of controlled documents you are asked to read, and what you acknowledged or what lapsed. It lists only your own reading, never anyone else's.",
+  "tasks": [
+    {
+      "title": "Read and acknowledge a document",
+      "steps": [
+        "Select the document's number in the list to open [[Acknowledge version]] for it.",
+        "Download the version with the link at the top of the form and read it.",
+        "Enter [[Your password]] and select [[Sign acknowledgement]]."
+      ]
+    },
+    {
+      "title": "See what you acknowledged",
+      "steps": [
+        "Set [[Show]] to [[Acknowledged]] and select [[Apply]]. Status gives the date and time you signed."
+      ]
+    },
+    {
+      "title": "Find a document in your list",
+      "steps": [
+        "Type its number or words from its title in [[Search]] and select [[Apply]]."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "A supervisor assigns documents to you or to a team you belong to. Each version that needs reading is listed from the day it takes effect, or from the day you were assigned.",
+    "Whether a version needing no new reading is listed is decided from what you had acknowledged when its date was set or you were assigned. Acknowledging an earlier version later does not take it off.",
+    "When a newer version takes effect, or the document is retired, a version you had not acknowledged lapses. It stays under Lapsed.",
+    "Reading is never a condition for other work. The application sends no notice or reminder: check this list.",
+    "If the document is no longer assigned to you or your team, its version leaves this list."
+  ],
+  "sections": [
+    {
+      "title": "Access",
+      "paragraphs": [
+        "The second tab of Controlled documents, beside Documents. Every staff role opens it while the optional controlled documents module is on; it answers Not found while the module is off. Accounts without a staff role and client portal accounts cannot open it. Each person sees only their own reading requests."
+      ]
+    },
+    {
+      "title": "Search and views",
+      "items": [
+        {
+          "label": "Search",
+          "description": "Matches the document's number or title, ignoring letter case (placeholder: Number or title)."
+        },
+        {
+          "label": "Show",
+          "description": "To read (the default): versions you have not acknowledged that are in effect today, asked from today or earlier, of a document still assigned to you or to a team you belong to. Acknowledged: every version you acknowledged. Lapsed: versions you did not acknowledge that are no longer in effect."
+        },
+        {
+          "label": "Apply, Clear all and filter chips",
+          "description": "Apply combines the search and Show and returns to page 1. Clear all returns to To read with no search. Removing a chip clears one criterion."
+        }
+      ]
+    },
+    {
+      "title": "Columns",
+      "items": [
+        {
+          "label": "Number",
+          "description": "The document's number. While a version waits for you it opens Acknowledge version; once acknowledged or lapsed it opens the document's page."
+        },
+        {
+          "label": "Title",
+          "description": "The document's title as it stands now."
+        },
+        {
+          "label": "Version",
+          "description": "The label of the version you are asked to read."
+        },
+        {
+          "label": "Asked from",
+          "description": "The first day you are asked to read it: the day the version took effect, or the later day the document was assigned to you, or you joined an assigned team. The list sorts by this column by default, the earliest first."
+        },
+        {
+          "label": "Status",
+          "description": "To read; Acknowledged with the date and time you signed; or Lapsed with No longer in effect from and the day the version stopped being in effect."
+        }
+      ]
+    },
+    {
+      "title": "Who is asked to read",
+      "items": [
+        {
+          "label": "Assignments",
+          "description": "A supervisor assigns a document for reading to people by name and to teams. A team's members are those it has at each moment, so someone who joins the team later is asked too."
+        },
+        {
+          "label": "When you are asked",
+          "description": "When a version is given its effective date, everyone assigned then is asked to read it from that day. When a document is assigned to you, or you join an assigned team, you are asked to read the version in effect from that day, and a version due to take effect from its day."
+        },
+        {
+          "label": "No new reading needed",
+          "description": "A version marked as needing no new reading asks only those who have not acknowledged the version it replaces, or, when that one needed no new reading either, the one before it, back to the last version that needed reading. Someone newly assigned is asked too, unless an acknowledgement of theirs among those versions excuses them."
+        },
+        {
+          "label": "Lapsed",
+          "description": "A version you had not acknowledged lapses on the day it stops being in effect: the next version took effect, or the document was retired. The request stays on record under Lapsed and can no longer be acknowledged."
+        },
+        {
+          "label": "No longer assigned",
+          "description": "When an assignment is removed, or you leave an assigned team, versions you had not acknowledged leave the To read view, unless the document is still assigned to you another way. What you acknowledged stays under Acknowledged."
+        },
+        {
+          "label": "No condition for other work",
+          "description": "The application never stops other work because something is not acknowledged, and sends no notice or reminder about reading."
+        }
+      ]
+    },
+    {
+      "title": "Table controls",
+      "items": [
+        {
+          "label": "Columns",
+          "description": "Show, hide or reorder columns. Number always stays. The layout is saved for your account and changes no data."
+        },
+        {
+          "label": "Rows per page and pagination",
+          "description": "25 rows by default; choose 25, 50 or 100. First, Previous, Next and Last keep the search, Show and sort."
+        },
+        {
+          "label": "Empty states",
+          "description": "Nothing to read when nothing waits for you, saying that each version you need to read is listed here once a supervisor assigns a document to you or your team. Nothing matches when the search or Show hides every row: show Acknowledged or Lapsed for the others. An invalid filter shows an error and no rows."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "documents/urls.py",
+    "documents/reading.py",
+    "documents/reading_views.py",
+    "documents/forms.py",
+    "documents/models.py",
+    "documents/templates/documents/to_read.html",
+    "core/lists.py",
+    "core/grids.py",
+    "core/templatetags/navigation.py",
+    "templates/includes/grid_toolbar.html"
+  ]
+}

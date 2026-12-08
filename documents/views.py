@@ -94,6 +94,9 @@ HISTORY_TITLES = {
     "document.version_scheduled": "Effective date set",
     "document.review_period_set": "Review period changed",
     "document.reviewed": "Version reviewed and signed",
+    "document.reading_assigned": "Assigned for reading",
+    "document.reading_unassigned": "Assignment for reading removed",
+    "document.reading_asked": "People asked to read",
 }
 OUTCOME_LABELS = dict(ReviewOutcome.choices)
 # The most rows one export of the master list holds.
@@ -153,9 +156,15 @@ def _document_url(document):
     return reverse("documents:detail", args=[getattr(document, "pk", document)])
 
 
+# The section's tab the document pages belong to (core.templatetags.navigation, "documents"):
+# under a tabbed section the trail is Section › Tab › … (docs/ui-standards.md section 3, rule 5).
+LIST_TAB = "Documents"
+
+
 def _crumbs(document, title):
     return [
-        (LIST_TITLE, reverse("documents:list")),
+        (LIST_TITLE, None),
+        (LIST_TAB, reverse("documents:list")),
         (document.number, _document_url(document)),
         (title, None),
     ]
@@ -569,6 +578,17 @@ def _history(document):
                 detail += f"{', ' if detail else ''}{READING_LABELS[answer].lower()}"
         if event.action == "document.reviewed" and after.get("outcome") in OUTCOME_LABELS:
             detail += f"{', ' if detail else ''}{OUTCOME_LABELS[after['outcome']].lower()}"
+        if event.action in ("document.reading_assigned", "document.reading_unassigned"):
+            # The name the event recorded: a team or a person renamed later does not change it.
+            named = (after if event.action == "document.reading_assigned" else before).get("name")
+            if named:
+                detail = f"{named}{' (team)' if (after or before).get('team') else ''}"
+        if event.action == "document.reading_asked":
+            people = after.get("people") or []
+            count = len(people) if isinstance(people, list) else 0
+            detail += f"{', ' if detail else ''}{count} {'person' if count == 1 else 'people'}"
+            if after.get("asked_on"):
+                detail += f", from {after['asked_on']}"
         if event.action == "document.version_scheduled" and after.get("effective_from"):
             detail += f", effective from {after['effective_from']}"
         if event.action == "document.retired" and after.get("retired_on"):
@@ -665,6 +685,9 @@ def document_detail(request, pk):
             and document.retired_on is None
             and document.doc_type in types,
         }
+        from .reading_views import page_context
+
+        context.update(page_context(user, document, current, versions, every, manages))
         response = render(request, "documents/document_detail.html", context)
     return response
 
@@ -767,7 +790,7 @@ def document_create(request):
             "form": form,
             "submit_label": "Create document",
             "cancel_url": reverse("documents:list"),
-            "crumbs": [(LIST_TITLE, reverse("documents:list")), (title, None)],
+            "crumbs": [(LIST_TITLE, None), (LIST_TAB, reverse("documents:list")), (title, None)],
         },
     )
 

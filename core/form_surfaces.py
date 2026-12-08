@@ -37,6 +37,9 @@ FORM_SURFACES = {
     "documents:version-schedule": "lg",
     "documents:review-period": "lg",
     "documents:version-review": "lg",
+    "documents:reading-assign": "lg",
+    "documents:reading-remove": "lg",
+    "documents:acknowledge": "lg",
     # Internal audits (optional module)
     "internal_audits:create": "lg",
     "internal_audits:plan": "lg",

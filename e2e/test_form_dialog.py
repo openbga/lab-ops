@@ -882,6 +882,11 @@ def documents_surfaces():
     version_in_effect = in_effect.versions.get(
         effective_from__isnull=False, retired_on__isnull=True
     )
+    # The privacy policy, assigned for reading to two teams; its version in effect waits for
+    # demo_client_services to acknowledge it.
+    privacy = Document.objects.get(number="POL-PRIV-001")
+    assignment = privacy.reading_assignments.filter(removed_at__isnull=True).order_by("pk").first()
+    version_privacy = privacy.versions.get(effective_from__isnull=False, retired_on__isnull=True)
     return {
         "documents:create": reverse("documents:create"),
         "documents:edit": reverse("documents:edit", args=[bare.pk]),
@@ -902,6 +907,13 @@ def documents_surfaces():
         "documents:review-period": reverse("documents:review-period", args=[bare.pk]),
         "documents:version-review": reverse(
             "documents:version-review", args=[in_effect.pk, version_in_effect.pk]
+        ),
+        "documents:reading-assign": reverse("documents:reading-assign", args=[bare.pk]),
+        "documents:reading-remove": reverse(
+            "documents:reading-remove", args=[privacy.pk, assignment.pk]
+        ),
+        "documents:acknowledge": reverse(
+            "documents:acknowledge", args=[privacy.pk, version_privacy.pk]
         ),
     }
 
@@ -1113,6 +1125,7 @@ def test_every_form_surface_opens_as_a_dialog_and_cancel_leaves_it(page: Page, s
     approver_only = {
         name: paths[name] for name in ("documents:version-approve", "documents:version-review")
     }
+    reader_only = {"documents:acknowledge": paths["documents:acknowledge"]}
     agent_only = {
         name: paths[name] for name in ("desk:request-emergency", "desk:request-emergency-open")
     }
@@ -1122,6 +1135,7 @@ def test_every_form_surface_opens_as_a_dialog_and_cancel_leaves_it(page: Page, s
             for name, path in paths.items()
             if name not in reviewer_only
             and name not in agent_only
+            and name not in reader_only
             and name not in approver_only
             and not name.startswith("internal_audits:")
         }
@@ -1130,6 +1144,9 @@ def test_every_form_surface_opens_as_a_dialog_and_cancel_leaves_it(page: Page, s
     page.context.clear_cookies()
     sign_in(page, "demo_client_services", demo.password)
     open_and_cancel(agent_only)
+    # Acknowledging is for the person asked to read: the demonstration asks client services to
+    # read version 2 of the privacy policy.
+    open_and_cancel(reader_only)
     # The review forms need the capability "Can review access and audit records", which the
     # demonstration gives its supervisor.
     page.wait_for_load_state("networkidle")
