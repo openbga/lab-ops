@@ -666,8 +666,9 @@ no notice or reminder about it.
 
 Known limits. While the application is being upgraded, a version given its effective date, a
 member added to a team or a role given by the previous release asks nobody, and the previous
-release cannot draw a document's page, or its assignment forms, once the document is assigned to a
-role: it answers with a server error until the upgrade completes. Whether someone is asked to read a
+release does not know role assignments: it answers with a server error on the page and the
+assignment forms of a document assigned to a role, and shows requests made through a role as no
+longer assigned, off the To read list, until the upgrade completes. Whether someone is asked to read a
 version marked No new reading needed is decided from what they had acknowledged when it was given
 its effective date, or when they were assigned; an acknowledgement made later does not take the
 request back. A member added to a team, or someone given a role, is asked from each assigned document as it

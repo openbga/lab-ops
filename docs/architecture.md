@@ -1080,7 +1080,11 @@ that writes a role membership through Django (the account administration page, a
 either side of the relation. Its actor is the account's `changed_by`, which the account
 administration sets; without one, each account given the role is the actor of its own requests,
 with the event's reason `ROLE_GIVEN_WITHOUT_ACTOR` ("Role given; no actor was recorded on the
-change"). `_ask` leaves out those already asked and, for a
+change"). Only a membership written is caught: a path that bypasses the relation's manager
+(`queryset.update`, raw SQL), or a group that comes to bear a role's name after the role's own group
+was deleted (the role group page refuses renaming a built-in role group, and `setup_lab` creates a
+missing one empty), asks nobody until the next assignment or effective date reads who holds the
+role. `_ask` leaves out those already asked and, for a
 version with `needs_reading` false, those excused (`_excused`): people with an acknowledged request
 on a version in `_chain`, the versions it follows back to the last one that needed reading, by
 effective date. It bulk-creates the rest and records `document.reading_asked` on the document with
@@ -1156,9 +1160,11 @@ three-way (a person, a team or a role), adds `document_reading_role_once`, and r
 function so an assignment's role never changes either. Reversing 0005 is refused while any
 assignment names a role. Requests are written by this release's services, so while an upgrade runs,
 a version given its effective date, a member added to a team or a role given by a worker of the
-previous release asks nobody (that release has no `_on_roles_given`), and the previous release's
+previous release asks nobody (that release has no `_on_roles_given`), the previous release's
 document page and assignment forms fail with a server error for a document assigned to a role (its
-`assignment_name` expects a team or a person); later assignments, members added and
+`assignment_name` expects a team or a person), and its `assigned_now` does not count a role, so it
+shows requests made through a role as no longer assigned and leaves them off the To read list;
+later assignments, members added and
 roles given are asked as usual. `_excused` reads acknowledgements when a request is written: whether
 someone is asked to read a version needing no new reading is decided from what they had
 acknowledged when it was given its effective date, or when they were assigned, and an
