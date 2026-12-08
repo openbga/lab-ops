@@ -93,8 +93,9 @@ NON_PAGE_ROUTES = {
     "dataimport:template",
     # Attachments (M2-B): a binary download
     "attachments:download",
-    # Controlled documents: a version's file, a binary download
+    # Controlled documents: a version's file and the master list (CSV), downloads
     "documents:version-file",
+    "documents:master-list",
     # Nonconformance: a record's file, a binary download
     "nonconformance:file-download",
     # CAPA: an action's evidence file, a binary download
