@@ -387,11 +387,12 @@ def test_document_forms_name_the_section_and_its_documents_tab(
 
 @pytest.mark.django_db(transaction=True)
 @pytest.mark.parametrize("targets", ["both", "neither"])
-def test_a_call_naming_both_targets_or_neither_is_refused_without_waiting_for_any_lock(
+def test_a_call_naming_both_targets_or_neither_is_refused_without_waiting_for_the_targets(
     module_on, lead, team, tech, targets
 ):
-    """Refused before anything is held: a team held FOR UPDATE (a member being added) and the
-    person's account held by another change make it wait for nothing."""
+    """Refused before the targets, the document or the audience are held: a team held FOR UPDATE
+    (a member being added) and the person's account held by another change make it wait for
+    neither. The acting account and the module's switch are held first, as in every change."""
     from accounts.models import User
 
     document = new_document(lead, team)

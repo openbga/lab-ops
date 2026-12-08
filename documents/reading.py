@@ -356,7 +356,9 @@ def assign(*, actor, document, expected_revision, team=None, person=None):
     current = services._manager(actor)
     lock_enabled(services.MODULE)
     if (team is None) == (person is None):
-        # Said before anything is held: one target only, never a team and a person in two orders.
+        # Said before the targets, the document or the audience are held (only the acting account
+        # and the module's switch are held by now): one target, never a team and a person in two
+        # orders.
         raise ValidationError(ASSIGN_ONE if team is not None else ASSIGN_NONE)
     # Who is assigned, held before the document (see _held_team and _held_reader); decided below.
     held_team = _held_team(team) if team is not None else None
