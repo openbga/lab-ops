@@ -195,7 +195,10 @@ class Migration(migrations.Migration):
                                 ("removed_by__isnull", True),
                             ),
                             models.Q(
-                                ("removal_reason__regex", "[^[:space:]]"),
+                                (
+                                    "removal_reason__regex",
+                                    r"[^\t\n\v\f\r\x1c-\x1f \u0085\u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000]",
+                                ),
                                 ("removed_at__isnull", False),
                                 ("removed_by__isnull", False),
                             ),

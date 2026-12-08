@@ -25,7 +25,7 @@
     "People are asked when the version is given its effective date, when the document is assigned to them or their team, and when they join an assigned team.",
     "A request not acknowledged lapses when the version stops being in effect. It stays listed as Lapsed.",
     "No longer assigned: the assignment was removed, the person left the team, or their account can no longer sign in. The request stays listed.",
-    "A version needing no new reading does not ask those who had acknowledged the version it replaces when its date was set. Someone who acknowledged that version later stays asked, and is listed."
+    "Who is asked to read a version needing no new reading is decided from what each person had acknowledged when its date was set or they were assigned. A later acknowledgement takes no request back."
   ],
   "sections": [
     {

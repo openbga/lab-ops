@@ -16,6 +16,7 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db.models import F, Q
+from django.forms.utils import ErrorDict
 from django.http import Http404, HttpResponse
 from django.shortcuts import redirect
 from django.urls import reverse
@@ -239,8 +240,9 @@ def acknowledge(request, pk, version_pk):
 
 
 def _readable_version(user, pk, version_pk):
-    """The document and one of its versions, for those who read every version of it (404 for
-    everyone else, as the version's forms)."""
+    """The document and one of its versions, for those who read every version of it: 404 for
+    other staff, as the version's forms, after selectors.staff_documents has refused (403) an
+    account without a laboratory role or a portal account."""
     document = _document_or_404(user, pk)
     version = _version_of(document, version_pk)
     if not selectors.reads_every_version(user, document):
@@ -390,6 +392,7 @@ def reading_assign(request, pk):
         success=success,
         available=reading.assign_refusal,
         template="documents/reading_assign.html",
+        carry=_unseen_assignments(request),
         extra=lambda d: {
             # Who it is assigned to, for those who see the Reading panel (supervisors and
             # approvers of its type) as they stand in this reading.
@@ -398,6 +401,18 @@ def reading_assign(request, pk):
         },
         say_unavailable=True,
     )
+
+
+def _unseen_assignments(request):
+    """For a form drawn again: when its reader no longer sees the document's Reading panel, drop
+    every message the save got, which may say who is or was assigned (assigned already, removed
+    already); the form then says only why it is no longer offered."""
+
+    def carry(form, document):
+        if not _sees_reading(request, document):
+            form._errors = ErrorDict()
+
+    return carry
 
 
 def _sees_reading(request, document):
@@ -426,6 +441,10 @@ def reading_remove(request, pk, assignment_pk):
         return found
 
     def available(document):
+        # Whether it was removed already is a fact of the Reading panel: a reader who no longer
+        # sees the panel is told only that supervisors manage documents.
+        if not _sees_reading(request, document):
+            return ""
         return reading.ALREADY_REMOVED if assignment_of(document).removed_at is not None else ""
 
     return _document_form(
@@ -451,6 +470,7 @@ def reading_remove(request, pk, assignment_pk):
         },
         destructive=True,
         say_unavailable=True,
+        carry=_unseen_assignments(request),
     )
 
 

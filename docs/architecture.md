@@ -1080,10 +1080,19 @@ are in effect or due). Two such changes at the same moment are then ordered by t
 second, at READ COMMITTED, sees what the first committed, so an assignment, a member added to an
 assigned team and an effective date set together each ask the people the others add. Django's
 foreign keys are checked when the transaction commits, so a writer must not need, after taking the
-lock, a row another writer holds while it waits for the lock: assigning a team therefore holds the
-team's row FOR KEY SHARE before the lock, which waits for, or makes wait, a member being added, who
-holds the team FOR UPDATE until it commits. The request's own row is taken FOR UPDATE alone (`of`),
-so acknowledging never locks the document more strongly than FOR SHARE.
+lock, a row another writer holds while it waits for the lock. Each writer therefore takes its locks
+in one order: the acting account (`hold_actor`), then who is assigned (a team FOR SHARE, which a
+member being added, who holds the team FOR UPDATE, and an edit of the team wait for or make wait;
+a person as a ticket's assignee is held, the account FOR NO KEY UPDATE and the role memberships FOR
+KEY SHARE), then the document, then the lock. Adding a team member (`teams.services.add_member`)
+holds the acting account, then the member as a ticket's assignment holds its assignee and in the
+same order (before the team), then the team FOR UPDATE; it writes the membership, takes the lock and
+reads each document assigned to the team in turn without holding it (`ask_team_member`): a document
+retired, an assignment removed or a version acknowledged by the member at that moment may be read
+on either side of that change, document by document, and the request then shows as it stands
+(Lapsed, No longer assigned, or asked although that acknowledgement excused them). The request's
+own row is taken FOR UPDATE alone (`of`), so acknowledging never locks the document more strongly
+than FOR SHARE.
 
 `acknowledge` holds the acting account first, then the module's switch, then the document's row FOR
 SHARE (`jobs.locks.share_lock`), so acknowledgements go side by side while an effective date or a
@@ -1121,9 +1130,10 @@ this request's id and this version in its signed facts, at the moment stored in 
 Reversing the migration is refused while any assignment or request exists. Requests are written by
 this release's services, so while an upgrade runs, a version given its effective date, or a member
 added to a team, by a worker of the previous release asks nobody; later assignments and members
-added are asked as usual. `_excused` reads acknowledgements when a request is written, so someone
-who acknowledges a version after the following version, needing no new reading, was given its
-effective date stays asked to read that one too.
+added are asked as usual. `_excused` reads acknowledgements when a request is written: whether
+someone is asked to read a version needing no new reading is decided from what they had
+acknowledged when it was given its effective date, or when they were assigned, and an
+acknowledgement made after that does not take a request back.
 
 Managing needs the supervisor role, which the admin role
 includes (`may_manage`); approving needs a laboratory role and the type's capability

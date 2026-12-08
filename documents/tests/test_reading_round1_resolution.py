@@ -25,7 +25,7 @@ from .test_concurrency import in_thread
 from .test_flow import fresh, new_document
 from .test_reading_requests import assign, release, remove
 from .test_review_reading_round1_writers import wait_for_finish_or_block
-from .test_review_reviews_round1_concurrent import backend_pid, wait_for_blocker
+from .test_review_reviews_round1_concurrent import backend_pid
 
 
 def url(name, *args):
@@ -180,29 +180,34 @@ def test_a_member_given_a_role_after_the_form_read_them_is_added_and_asked(
 
 
 @pytest.mark.django_db(transaction=True)
-def test_a_join_waiting_for_an_assignment_removed_meanwhile_does_not_ask_for_it(
+def test_a_join_while_an_assignment_is_being_removed_shows_the_request_as_no_longer_assigned(
     module_on, lead, director, team, tech, pdf
 ):
-    """The removal holds the document until it commits; the join holds the team's documents
-    before it reads them, so it waits, then reads the assignment as removed and asks nothing."""
+    """Documented (round 2 resolution): a join reads each assigned document without holding it,
+    so a removal not yet committed is read as still assigned; the request it writes then shows as
+    No longer assigned and is left off the member's To read list."""
     document = new_document(lead, team)
-    release(lead, director, document, pdf, "1", services.laboratory_today())
+    version = release(lead, director, document, pdf, "1", services.laboratory_today())
     other = Team.objects.create(slug="t-race", name="Race")
     assignment, _ = assign(lead, document, team=other)
-    joiner_pid = Queue()
-
-    def join():
-        joiner_pid.put(backend_pid())
-        return add_member(actor=lead, team=other, user=tech)
-
     with ThreadPoolExecutor(1) as pool:
         with transaction.atomic():
             remove(lead, document, assignment)
-            joining = pool.submit(in_thread(join))
-            wait_for_blocker(joiner_pid.get(timeout=10), backend_pid())
-        joining.result(timeout=20)
+            pool.submit(in_thread(lambda: add_member(actor=lead, team=other, user=tech))).result(
+                timeout=20
+            )
     assert other.memberships.filter(user=tech).exists()
-    assert not ReadingRequest.objects.filter(person=tech).exists()
+    today = services.laboratory_today()
+    assert (
+        reading.request_status(
+            reading.with_standing(ReadingRequest.objects.filter(version=version, person=tech))
+            .select_related("version")
+            .get(),
+            today,
+        )
+        == reading.NO_LONGER
+    )
+    assert not reading.to_read(fresh(tech), today).exists()
 
 
 # ------------------------------------------------------------------------------ refused forms

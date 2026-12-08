@@ -256,26 +256,22 @@ def _ask_assigned(actor, document, people, because, today):
 
 
 def ask_team_member(actor, team, user):
-    """Inside teams.services.add_member, once the membership is written: ask the new member to
-    read the documents assigned to the team. The documents are held FOR SHARE first, in id order,
-    so none of them is given an effective date, retired or assigned again while the member is
-    asked, then the audience; the documents and their versions are then read as they stand under
-    those locks, so one join reads every document at one moment. The module's switch is not read:
-    while it is off its pages are not shown, and the requests are there when it is switched on
-    again."""
-
-    def assigned_to_team():
-        return ReadingAssignment.objects.filter(team=team, removed_at__isnull=True).values(
-            "document_id"
-        )
-
-    share_lock(
-        Document, Document.objects.filter(pk__in=assigned_to_team()).values_list("pk", flat=True)
-    )
+    """Inside teams.services.add_member, once the membership is written and the team is held:
+    ask the new member to read the documents assigned to the team, from what each document is when
+    it is read. It holds the audience, so an assignment or an effective date set at the same moment
+    sees the member or is seen; it does not hold the documents, which it reads one after another:
+    a document retired, an assignment removed or a version acknowledged by the member at the same
+    moment may be read before or after that change, document by document (the request then shows
+    as it stands: lapsed, no longer assigned, or asked although an acknowledgement just excused
+    them). The module's switch is not read: while it is off its pages are not shown, and the
+    requests are there when it is switched on again."""
     hold_audience()
     today = services.laboratory_today()
     documents = Document.objects.filter(
-        pk__in=assigned_to_team(), retired_on__isnull=True
+        pk__in=ReadingAssignment.objects.filter(team=team, removed_at__isnull=True).values(
+            "document_id"
+        ),
+        retired_on__isnull=True,
     ).order_by("pk")
     asked = {}
     for document in documents:

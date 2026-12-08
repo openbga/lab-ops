@@ -23,6 +23,13 @@ from .test_review_reviews_round1_concurrent import backend_pid
 
 pytestmark = pytest.mark.django_db(transaction=True)
 
+JOIN_LIMIT = (
+    "Documented limit (round 2 resolution): adding a team member reads each assigned document in "
+    "turn without holding it (documents.reading.ask_team_member; docs/architecture.md, "
+    "docs/product.md Known limits); holding them deadlocked with document edits (round 2 "
+    "finding 1)."
+)
+
 
 def wait_for_any_blocker(blocked_pid, owner_pids):
     deadline = monotonic() + 10
@@ -113,6 +120,7 @@ def wait_for_finish_or_block(future, target_pid, owner_pid):
             sleep(0.01)
 
 
+@pytest.mark.xfail(strict=True, reason=JOIN_LIMIT)
 def test_one_team_join_uses_one_retirement_state_for_its_documents(
     module_on, lead, director, team, tech, pdf, monkeypatch
 ):

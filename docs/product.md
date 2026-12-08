@@ -652,10 +652,13 @@ or No longer assigned), the day they are asked from and the acknowledgement's si
 exports the same rows as CSV. Reading is never a condition for other work, and the application sends
 no notice or reminder about it.
 
-Two limits are known. While the application is being upgraded, a version given its effective date,
-or a member added to a team, by the previous release asks nobody. And someone who acknowledges a
-version after the following version, marked No new reading needed, was already given its effective
-date stays asked to read that following version too. Assigning a document to the holders of a role
+Known limits. While the application is being upgraded, a version given its effective date, or a
+member added to a team, by the previous release asks nobody. Whether someone is asked to read a
+version marked No new reading needed is decided from what they had acknowledged when it was given
+its effective date, or when they were assigned; an acknowledgement made later does not take the
+request back. A member added to a team is asked from each assigned document as it stands when it
+is read, one after another, so a document retired or a version acknowledged at that same moment
+can leave a request that shows as Lapsed, or one the acknowledgement would have excused. Assigning a document to the holders of a role
 is not built yet.
 
 ### Internal audits

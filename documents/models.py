@@ -359,6 +359,11 @@ class Review(models.Model):
         return f"Review {self.pk}"
 
 
+# A character that is not white space as Python's str.isspace() counts it (what the services strip
+# from a reason), spelled out: PostgreSQL's [:space:] class depends on the database's locale.
+NOT_BLANK = r"[^\t\n\v\f\r\x1c-\x1f \u0085\u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000]"
+
+
 class ReadingAssignment(models.Model):
     """A document assigned for reading to one person or to one team (its members as they stand):
     added by a supervisor and removed with a reason, never deleted and otherwise never changed
@@ -397,7 +402,7 @@ class ReadingAssignment(models.Model):
                 | Q(
                     removed_at__isnull=False,
                     removed_by__isnull=False,
-                    removal_reason__regex=r"[^[:space:]]",
+                    removal_reason__regex=NOT_BLANK,
                 ),
                 name="document_reading_removal_complete",
             ),

@@ -30,7 +30,7 @@
   ],
   "good_to_know": [
     "A supervisor assigns documents to you or to a team you belong to. Each version that needs reading is listed from the day it takes effect, or from the day you were assigned.",
-    "A version marked as needing no new reading is not listed when you had acknowledged the version it replaces before it was given its effective date.",
+    "Whether a version needing no new reading is listed is decided from what you had acknowledged when its date was set or you were assigned. A later acknowledgement takes nothing off.",
     "When a newer version takes effect, or the document is retired, a version you had not acknowledged lapses. It stays under Lapsed.",
     "Reading is never a condition for other work. The application sends no notice or reminder: check this list.",
     "If the document is no longer assigned to you or your team, its version leaves this list."
