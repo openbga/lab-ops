@@ -150,6 +150,18 @@ def with_review(documents, today):
     )
 
 
+def with_approval(documents, today):
+    """Annotate documents with the approval of their version in effect on `today` (the version
+    with_current names), as signed: the signer's name as it stood when they signed
+    (current_approver) and the time they signed (current_approved_at); None without a version in
+    effect."""
+    current = in_effect(today).filter(document=OuterRef("pk")).order_by("-effective_from", "-pk")
+    return documents.annotate(
+        current_approver=Subquery(current.values("approval__signer_name")[:1]),
+        current_approved_at=Subquery(current.values("approval__signed_at")[:1]),
+    )
+
+
 def review_due(documents):
     """Of documents annotated by with_review, those whose review needs attention: the latest
     review of the version in effect found a revision needed, or the next review falls due within

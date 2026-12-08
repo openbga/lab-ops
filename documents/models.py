@@ -135,6 +135,11 @@ class Version(models.Model):
         help_text="As the document itself names it, such as 3 or 2.1.",
     )
     change_summary = models.TextField(max_length=2000)
+    # Whether people need to read this version, recorded once by the supervisor who uploads it
+    # (yes unless they say otherwise) and shown to its approver, who signs it with the version
+    # (services.signed_facts). None: uploaded before the question was asked; the database refuses
+    # None for a new version and any change (migration 0003).
+    needs_reading = models.BooleanField(null=True, blank=True)
     state = models.CharField(
         max_length=20, choices=VersionState.choices, default=VersionState.DRAFT
     )
@@ -281,6 +286,11 @@ class Version(models.Model):
         return "effective"
 
     @property
+    def reading_label(self):
+        """Whether people need to read this version, as the pages say it (READING_LABELS)."""
+        return READING_LABELS[self.needs_reading]
+
+    @property
     def download_name(self):
         """A generated name from the document's number and the version's label, never the file's
         own name: "SOP-CHEM-012-version-2.1.pdf"."""
@@ -290,6 +300,13 @@ class Version(models.Model):
 
         number = safe(self.document.number) or "document"
         return f"{number}-version-{safe(self.label)}.{self.extension}"
+
+
+READING_LABELS = {
+    True: "People need to read it",
+    False: "No new reading needed",
+    None: "Not recorded: uploaded before this was asked",
+}
 
 
 STATUS_LABELS = {

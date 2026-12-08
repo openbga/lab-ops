@@ -4,8 +4,10 @@
 Upload a version of a document as a draft (documents.views.version_add), in the shared form dialog
 (core.form_surfaces), a full page without script. The file is inspected from its bytes
 (attachments.inspection); a browser cannot keep a chosen file after an error, so it is chosen
-again. Context: page_title, form (documents.forms.VersionForm), document, current (the version in
-effect, or None), submit_label, cancel_url, crumbs.
+again. The supervisor also records whether people need to read the version (Yes chosen at first;
+documents.views._carry_reading chooses it again for a form sent without the question). Context:
+page_title, form (documents.forms.VersionForm), document, current (the version in effect, or
+None), submit_label, cancel_url, crumbs.
 {% endcomment %}
 {% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
 {% block content %}
@@ -19,6 +21,7 @@ effect, or None), submit_label, cancel_url, crumbs.
     {{ form.upload.as_field_group }}
     {{ form.label.as_field_group }}
     {{ form.change_summary.as_field_group }}
+    {{ form.needs_reading.as_field_group }}
   </fieldset>
   {% for field in form.hidden_fields %}{{ field }}{% endfor %}
 {% endform_page %}
