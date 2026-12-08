@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% load ui desk %}
+{% comment %}
+Acknowledge a version (documents.reading_views.acknowledge), for the person asked to read it: a
+form in the shared form dialog, a full page without script. It shows exactly what the signature
+covers (documents.reading.reading_facts) and the signer's name; a page that no longer shows what
+it would show now is refused (shown_digest). Signing asks for the password every time. Context:
+page_title, form (documents.forms.AcknowledgeForm), document, version (with status_label), own (the
+person's request, with asked_on), signer (the signed-in account, as the page's reading holds it),
+unavailable (why the version can no longer be acknowledged, after a refusal: no submit is offered),
+submit_label, cancel_url, crumbs.
+{% endcomment %}
+{% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
+{% block content %}
+{% form_page form=form cancel_url=cancel_url submit_label=submit_label no_submit=unavailable %}
+  {% if not unavailable %}<p class="vr-form-note">Read the file before you sign: <a href="{% url 'documents:version-file' document.pk version.pk %}">download version {{ version.label }}</a>.</p>{% endif %}
+  <fieldset class="vr-form-section">
+    <legend>What you sign</legend>
+    <dl class="vr-facts">
+      {% fact label="Document" %}<span class="vr-break-anywhere">{{ document.number }}</span> {{ document.title }}{% endfact %}
+      {% fact label="Type" value=document.get_doc_type_display %}
+      {% fact label="Version" value=version.label %}
+      {% fact label="Effective from" %}{% if version.effective_from %}<time datetime="{{ version.effective_from|date:'Y-m-d' }}">{{ version.effective_from|date:"Y-m-d" }}</time>{% endif %}{% endfact %}
+      {% fact label="File" %}<span class="vr-break-anywhere">{{ version.original_name }}</span>{% endfact %}
+      {% fact label="File size" %}{{ version.size|stringformat:"d" }} bytes{% endfact %}
+      {% fact label="File type" value=version.content_type %}
+      {% fact label="File checksum (SHA-256)" wide=True %}<span class="vr-break-anywhere">{{ version.sha256 }}</span>{% endfact %}
+      {% fact label="Change summary" wide=True value=version.change_summary|linebreaksbr %}
+      {% fact label="Asked from" %}<time datetime="{{ own.asked_on|date:'Y-m-d' }}">{{ own.asked_on|date:"Y-m-d" }}</time>{% endfact %}
+    </dl>
+  </fieldset>
+  {% if not unavailable %}<fieldset class="vr-form-section">
+    <legend>Sign-off</legend>
+    <p class="vr-form-note">By entering your password you sign that you, <span class="vr-break-anywhere">{{ signer.get_full_name|default:signer.username }}</span>, have <strong>read</strong> version <span class="vr-break-anywhere">{{ version.label }}</span> of <span class="vr-break-anywhere">{{ document.number }}</span>. The record keeps your name, username and roles as they are now, the time and a checksum of what you signed. An acknowledgement cannot be changed or taken back.</p>
+    {{ form.password.as_field_group }}
+  </fieldset>{% endif %}
+  {% for field in form.hidden_fields %}{{ field }}{% endfor %}
+{% endform_page %}
+{% endblock %}

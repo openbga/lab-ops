@@ -359,6 +359,99 @@ class Review(models.Model):
         return f"Review {self.pk}"
 
 
+class ReadingAssignment(models.Model):
+    """A document assigned for reading to one person or to one team (its members as they stand):
+    added by a supervisor and removed with a reason, never deleted and otherwise never changed
+    (migration 0004). Who is asked to read each version follows from these (documents.reading)."""
+
+    document = models.ForeignKey(
+        Document, on_delete=models.PROTECT, related_name="reading_assignments"
+    )
+    person = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )
+    team = models.ForeignKey(
+        "teams.Team", null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )
+    added_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+"
+    )
+    added_at = models.DateTimeField(auto_now_add=True)
+    removed_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )
+    removed_at = models.DateTimeField(null=True, blank=True)
+    removal_reason = models.TextField(blank=True, max_length=2000)
+
+    class Meta:
+        ordering = ["document", "pk"]
+        verbose_name = "reading assignment"
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(person__isnull=False, team__isnull=True)
+                | Q(person__isnull=True, team__isnull=False),
+                name="document_reading_one_target",
+            ),
+            models.CheckConstraint(
+                condition=Q(removed_at__isnull=True, removed_by__isnull=True, removal_reason="")
+                | Q(removed_at__isnull=False, removed_by__isnull=False) & ~Q(removal_reason=""),
+                name="document_reading_removal_complete",
+            ),
+            models.UniqueConstraint(
+                fields=["document", "person"],
+                condition=Q(removed_at__isnull=True, person__isnull=False),
+                name="document_reading_person_once",
+                violation_error_message="This person is already assigned.",
+            ),
+            models.UniqueConstraint(
+                fields=["document", "team"],
+                condition=Q(removed_at__isnull=True, team__isnull=False),
+                name="document_reading_team_once",
+                violation_error_message="This team is already assigned.",
+            ),
+        ]
+
+    def __str__(self):
+        return f"Reading assignment {self.pk}"
+
+
+class ReadingRequest(models.Model):
+    """One person asked to read one version of a document, from the laboratory's day `asked_on`:
+    the day the version takes effect, or the day the person was assigned after that. Acknowledged
+    once, by that person, with a sign-off (meaning Acknowledged) of the version as shown. Never
+    deleted or otherwise changed (migration 0004). A request not acknowledged lapses, and stays on
+    record, when its version is no longer in effect (Version.retired_on)."""
+
+    version = models.ForeignKey(Version, on_delete=models.PROTECT, related_name="reading_requests")
+    person = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+")
+    asked_on = models.DateField()
+    created_at = models.DateTimeField(auto_now_add=True)
+    acknowledged_at = models.DateTimeField(null=True, blank=True)
+    sign_off = models.OneToOneField(
+        "core.SignOff", null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )
+
+    class Meta:
+        ordering = ["version", "pk"]
+        verbose_name = "reading request"
+        constraints = [
+            models.UniqueConstraint(
+                fields=["version", "person"], name="document_reading_request_once"
+            ),
+            models.CheckConstraint(
+                condition=Q(acknowledged_at__isnull=True, sign_off__isnull=True)
+                | Q(acknowledged_at__isnull=False, sign_off__isnull=False),
+                name="document_reading_request_signed",
+            ),
+        ]
+        indexes = [
+            models.Index(fields=["person", "version"], name="document_reading_person"),
+        ]
+
+    def __str__(self):
+        return f"Reading request {self.pk}"
+
+
 class VersionFile(models.Model):
     version = models.OneToOneField(
         Version, primary_key=True, on_delete=models.PROTECT, related_name="file"

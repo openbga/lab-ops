@@ -30,7 +30,9 @@ and signed with the version.
 Dates. A version takes effect on a day the manager sets after approval, today or later, by the
 deployment's calendar; the version in effect before it is retired that day. A document is
 retired from a day set the same way. Both are set once. Statuses follow from the dates
-(models.Version.status), so nothing has to run on the day.
+(models.Version.status), so nothing has to run on the day. Setting the effective date asks the
+people the document is assigned to for reading to read the version from that day
+(documents.reading).
 
 Periodic review. A supervisor sets how often the version in effect is reviewed (1 to
 REVIEW_MONTHS_MOST months, or none, the default), with a reason. An approver of the document's
@@ -721,6 +723,9 @@ def schedule_version(*, actor, document, version_id, effective_from, expected_re
             "replaces": replaced.pk if replaced else None,
         },
     )
+    from . import reading
+
+    reading.ask_on_schedule(current, document, version)
     return version
 
 

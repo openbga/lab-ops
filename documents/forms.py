@@ -6,10 +6,11 @@ from django.views.decorators.debug import sensitive_variables
 from accounts import confirmation
 from attachments.forms import AttachmentsField
 from audit_review.review_forms import NO_PASSWORD, signing_refusal
-from core.forms import SearchFilter, StyledForm
+from core.forms import SearchFilter, StaffChoiceField, StyledForm
+from core.lookups import RemoteSelect, role_holders
 from teams.models import Team
 
-from . import services
+from . import reading, services
 from .models import REVIEW_MONTHS_MOST, DocumentType, ReviewOutcome
 
 DATE = {"type": "date"}
@@ -301,3 +302,86 @@ class ReviewForm(SigningForm):
         ):
             self.add_error("note", "Say what needs to change.")
         return cleaned
+
+
+# ------------------------------------------------------------------------------ reading
+
+SHOW_TO_READ = ""
+SHOW_ACKNOWLEDGED = "acknowledged"
+SHOW_LAPSED = "lapsed"
+
+
+class ToReadFilter(SearchFilter):
+    """The To read list's view (documents.views.to_read): what is waiting (the default), what the
+    person acknowledged, or what lapsed."""
+
+    show = forms.ChoiceField(
+        required=False,
+        label="Show",
+        choices=[
+            (SHOW_TO_READ, "To read"),
+            (SHOW_ACKNOWLEDGED, "Acknowledged"),
+            (SHOW_LAPSED, "Lapsed"),
+        ],
+    )
+
+
+class AssignForm(StyledForm, forms.Form):
+    """Assign a document for reading to a team or to a person (documents.reading.assign)."""
+
+    team = forms.ModelChoiceField(
+        label="Team",
+        required=False,
+        queryset=Team.objects.none(),
+        empty_label="No team",
+        help_text="Its members as they stand at each moment: someone who joins it later is asked "
+        "too.",
+    )
+    person = StaffChoiceField(
+        label="Person",
+        required=False,
+        empty_label="No person",
+        widget=RemoteSelect("role-holders"),
+        help_text="One member of staff, by name. Choose a team or a person.",
+    )
+    expected_revision = forms.IntegerField(widget=forms.HiddenInput, min_value=1)
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["team"].queryset = _teams()
+        self.fields["person"].queryset = role_holders().order_by(
+            "first_name", "last_name", "username"
+        )
+
+    def clean(self):
+        cleaned = super().clean()
+        team, person = cleaned.get("team"), cleaned.get("person")
+        if team is not None and person is not None:
+            raise forms.ValidationError(reading.ASSIGN_ONE)
+        if team is None and person is None and not self.errors:
+            raise forms.ValidationError(reading.ASSIGN_NONE)
+        return cleaned
+
+
+class RemoveAssignmentForm(StyledForm, forms.Form):
+    reason = _reason(
+        help_text="Why the document is no longer assigned to them. Kept in the document's history. "
+        "Requests already made stay on record."
+    )
+    expected_revision = forms.IntegerField(widget=forms.HiddenInput, min_value=1)
+
+
+class AcknowledgeForm(SigningForm):
+    """Acknowledge the version in effect and sign it (documents.reading.acknowledge). The form
+    checks what it showed (shown_digest), not the document's revision."""
+
+    password_help = (
+        "Signing asks for your password each time. An acknowledgement cannot be changed or taken "
+        "back."
+    )
+    password_required = "Enter your password to sign this acknowledgement."
+    no_password = reading.NO_PASSWORD_TO_SIGN
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        del self.fields["expected_revision"]

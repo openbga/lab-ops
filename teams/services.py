@@ -121,6 +121,10 @@ def add_member(*, actor, team, user, is_lead=False):
         obj=team,
         after={"user_id": user.pk, "is_lead": membership.is_lead},
     )
+    # A document assigned to the team for reading asks its new member too, in this transaction.
+    from documents.reading import ask_team_member
+
+    ask_team_member(actor, team, user)
     return membership
 
 

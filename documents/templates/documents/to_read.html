@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% load ui navigation %}
+{% comment %}
+To read (docs/ui-standards.md section 5), the second tab of Controlled documents: the signed-in
+person's own reading requests (documents.reading), never anyone else's. The default view lists
+those waiting: the version is in effect, it is asked from today or earlier, it is not acknowledged,
+and the document is still assigned to the person or to a team they belong to. Acknowledged and
+Lapsed list the others. Each number goes to the acknowledgement form while the request waits, and
+to the document otherwise. Context (core.lists.list_response): page_obj (ReadingRequest with
+version and version.document, annotated by documents.reading.with_standing), filter_form
+(documents.forms.ToReadFilter: show), q, sort, per_page, active_filters and the toolbar context,
+today.
+{% endcomment %}
+{% block content %}
+{% section_tabs "documents" %}
+{% panel title=page_title table=True hidden_title=True %}
+  {% grid_toolbar label="Filter what you are asked to read" grid="documents.to_read" invalid=filter_form.errors chips=active_filters sort=sort %}
+  {% list_results items=page_obj noun="documents" filtered=active_filters|default:q invalid=filter_form.errors clear_url=request.path error_body="Correct the highlighted filter above: nothing is listed until it is corrected." no_results_title="Nothing matches" no_results_body="Nothing in this view matches. Show Acknowledged or Lapsed for the others." empty_title="Nothing to read" empty_body="When a supervisor assigns a document to you or to your team, each version in effect that you need to read is listed here." %}
+  <div class="vr-table-wrap">
+    <table class="table table-hover vr-table" data-vr-grid="documents.to_read" data-vr-grid-version="1" aria-label="{{ page_title }}">
+      <thead>
+        <tr>
+          {% sort_header label="Number" asc="number" desc="-number" col="number" locked=True %}
+          {% sort_header label="Title" asc="title" desc="-title" col="title" %}
+          {% sort_header label="Version" asc="version" desc="-version" col="version" %}
+          {% sort_header label="Asked from" asc="asked" desc="-asked" col="asked" %}
+          <th scope="col" data-vr-col="status">Status</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for request in page_obj %}{% with version=request.version document=request.version.document %}
+        <tr>
+          <th scope="row">{% if request.sign_off_id or version.retired_on and version.retired_on <= today %}<a class="vr-row-link vr-id vr-id-wrap" href="{% url 'documents:detail' document.pk %}">{{ document.number }}</a>{% else %}<a class="vr-row-link vr-id vr-id-wrap" href="{% url 'documents:acknowledge' document.pk version.pk %}">{{ document.number }}</a>{% endif %}</th>
+          <td class="vr-wrap">{{ document.title }}</td>
+          <td>{{ version.label }}</td>
+          <td class="vr-nowrap"><time datetime="{{ request.asked_on|date:'Y-m-d' }}">{{ request.asked_on|date:"Y-m-d" }}</time></td>
+          <td class="vr-wrap">{% if request.sign_off_id %}<span>{% status label="Acknowledged" tone="success" plain=True %}<br><time class="vr-muted small" datetime="{{ request.acknowledged_at|date:'c' }}">{{ request.acknowledged_at|date:"Y-m-d H:i" }}</time></span>{% elif version.retired_on and version.retired_on <= today %}<span>{% status label="Lapsed" tone="neutral" plain=True %}<br><span class="vr-muted small">No longer in effect from <time datetime="{{ version.retired_on|date:'Y-m-d' }}">{{ version.retired_on|date:"Y-m-d" }}</time></span></span>{% else %}{% status label="To read" tone="warning" plain=True %}{% endif %}</td>
+        </tr>
+        {% endwith %}{% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% endlist_results %}
+{% endpanel %}
+{% endblock %}

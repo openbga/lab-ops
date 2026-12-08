@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% load ui %}
+{% comment %}
+Remove assignment (documents.reading_views.reading_remove), for supervisors: the document is no
+longer assigned for reading to this team or person, with a reason (documents.reading.
+remove_assignment). Requests already made stay on record. In the shared form dialog
+(core.form_surfaces), a full page without script. Context: page_title, form
+(documents.forms.RemoveAssignmentForm), document, assignment (with name), submit_label,
+destructive, cancel_url, crumbs, unavailable (why the assignment can no longer be removed, after a
+refusal: no submit is offered).
+{% endcomment %}
+{% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
+{% block content %}
+{% form_page form=form cancel_url=cancel_url submit_label=submit_label no_submit=unavailable destructive=destructive %}
+  <dl class="vr-facts">
+    {% fact label="Document" %}<span class="vr-break-anywhere">{{ document.number }}</span> {{ document.title }}{% endfact %}
+    {% fact label="Assigned to" %}<span class="vr-break-anywhere">{{ assignment.name }}</span>{% if assignment.team_id %} (team){% endif %}{% endfact %}
+  </dl>
+  <p class="vr-form-note">Nobody is asked through this assignment from now on. What people were asked, and what they acknowledged, stays on record; requests not yet acknowledged are shown as no longer assigned, unless the document is still assigned to the person another way.</p>
+  <fieldset class="vr-form-section">
+    {{ form.reason.as_field_group }}
+  </fieldset>
+  {% for field in form.hidden_fields %}{{ field }}{% endfor %}
+{% endform_page %}
+{% endblock %}

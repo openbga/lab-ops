@@ -216,6 +216,11 @@ STAFF_NAV = (
             "documents:version-schedule",
             "documents:review-period",
             "documents:version-review",
+            "documents:to-read",
+            "documents:acknowledge",
+            "documents:version-reading",
+            "documents:reading-assign",
+            "documents:reading-remove",
         ),
     ),
     # Quality (optional module "internal_audits", core.modules)
@@ -580,6 +585,13 @@ SECTION_TABS = {
             Tab("Unused accounts", "access_review:unused"),
             Tab("Reviews", "access_review:reviews"),
             Tab("Emergency access", "access_review:emergency"),
+        ),
+    ),
+    "documents": TabSet(
+        "Controlled documents lists",
+        (
+            Tab("Documents", "documents:list"),
+            Tab("To read", "documents:to-read"),
         ),
     ),
     "quality": TabSet(

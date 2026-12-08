@@ -8,6 +8,12 @@ procedure waiting in review. Three documents have a review period: the procedure
 revision needed (the version in review answers it), the policy was revised after its review, and
 the form's review is overdue.
 
+Reading: the procedures are assigned to the Technical team, the privacy policy to Client services
+and Quality, and the rejection log to Accessioning, each before its first version took effect.
+Some people acknowledged each version; the privacy policy's second version still waits for
+demo_client_services and demo_account_manager, whose request on its first version lapsed, and the
+retired urine culture procedure's request lapsed with it.
+
 Every file is a one-page synthetic PDF (documents.sample) that names itself a demonstration
 document. Nothing here is a laboratory's real procedure.
 """
@@ -28,7 +34,7 @@ from core.audit import record_event
 from core.models import LabModule
 from teams.models import Team
 
-from . import services
+from . import reading, services
 from .models import Document, ReviewOutcome
 from .sample import text_pdf
 
@@ -198,6 +204,26 @@ def _review(approver, document, version, outcome, note, day):
         )
 
 
+def _assign(manager, document, team, day):
+    """Assign `document` for reading to `team` on `day`."""
+    if team is None:
+        return
+    with _on(day, hour=9):
+        document = _fresh(document)
+        reading.assign(
+            actor=manager, document=document, expected_revision=document.revision, team=team
+        )
+
+
+def _acknowledge(username, document, version, day):
+    """`username` acknowledges `version`, in effect on `day`, when they are asked to read it."""
+    person = User.objects.filter(username=username).first()
+    if person is None or not reading.own_request(person, version):
+        return
+    with _on(day, hour=13):
+        reading.acknowledge(actor=person, document=document, version_id=version.pk)
+
+
 def _document(manager, team, number, title, doc_type, day):
     with _on(day, hour=9):
         return services.create_document(
@@ -218,6 +244,7 @@ def seed_records(ctx):
     technical = teams.get("technical") or teams.get("quality")
     quality = teams.get("quality") or technical
     accessioning = teams.get("accessioning") or quality
+    client_services = teams.get("client-services")
     if technical is None:
         return
     today = ctx.day or services.laboratory_today()
@@ -231,6 +258,7 @@ def seed_records(ctx):
         "procedure",
         day(210),
     )
+    _assign(manager, glucose, technical, day(209))
     glucose_first = _version(
         manager,
         approver,
@@ -242,6 +270,7 @@ def seed_records(ctx):
         approved=day(205),
         effective=day(200),
     )
+    _acknowledge(APPROVER, glucose, glucose_first, day(197))
     _period(
         manager,
         glucose,
@@ -277,6 +306,8 @@ def seed_records(ctx):
         "policy",
         day(400),
     )
+    _assign(manager, privacy, client_services, day(399))
+    _assign(manager, privacy, quality, day(399))
     privacy_first = _version(
         manager,
         approver,
@@ -288,6 +319,8 @@ def seed_records(ctx):
         approved=day(398),
         effective=day(390),
     )
+    _acknowledge(MANAGER, privacy, privacy_first, day(388))
+    _acknowledge("demo_client_services", privacy, privacy_first, day(385))
     _period(manager, privacy, 12, "The laboratory reviews its policies every year.", day(389))
     _review(
         approver,
@@ -297,7 +330,7 @@ def seed_records(ctx):
         "Requests from clients' own patients are not covered.",
         day(45),
     )
-    _version(
+    privacy_second = _version(
         manager,
         approver,
         privacy,
@@ -308,6 +341,7 @@ def seed_records(ctx):
         approved=day(35),
         effective=day(30),
     )
+    _acknowledge(MANAGER, privacy, privacy_second, day(28))
 
     rejection = _document(
         manager,
@@ -317,7 +351,8 @@ def seed_records(ctx):
         "form",
         day(300),
     )
-    _version(
+    _assign(manager, rejection, accessioning, day(299))
+    rejection_first = _version(
         manager,
         approver,
         rejection,
@@ -328,6 +363,7 @@ def seed_records(ctx):
         approved=day(298),
         effective=day(295),
     )
+    _acknowledge("demo_client_services", rejection, rejection_first, day(290))
     # Nine months from day(295): its review is overdue on every day the demonstration is reset.
     _period(
         manager,
@@ -362,6 +398,7 @@ def seed_records(ctx):
         "procedure",
         day(500),
     )
+    _assign(manager, culture, technical, day(499))
     _version(
         manager,
         approver,

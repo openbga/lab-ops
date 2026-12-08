@@ -1,0 +1,610 @@
+"""Reading of controlled documents: who is asked to read each version, and their acknowledgements
+(docs/product.md "Controlled documents", Reading).
+
+Assigning. A supervisor assigns a document for reading to people and to teams, and removes an
+assignment with a reason. A team's members are those it has at each moment: a person who joins it
+later is asked too. Nothing is asked for a document that is retired or being retired, and reading
+is never a condition for other work.
+
+Who is asked, and from when. A reading request asks one person to read one version, from a
+laboratory day (`asked_on`). Requests are written at the moments that decide them, so nothing has
+to run on the day a version takes effect:
+- when a version is given its effective date, everyone assigned then is asked from that day;
+- when a document is assigned, or someone joins an assigned team, each person assigned is asked
+  to read the version in effect, from that day, and the version due to take effect, from its day.
+A version marked as needing no new reading asks only those who have not acknowledged the version
+it replaces, or, when that one needed no new reading either, the one before it, back to the last
+version that needed reading. A request already written is not written again. These writers hold
+one lock (hold_audience) once they have written their own rows and before they read who is
+assigned and which versions are in effect, so an assignment, a member added to a team and an
+effective date set at the same moment each see the others.
+
+Acknowledging. The person opens the version in effect and acknowledges it with a sign-off (meaning
+Acknowledged, the password entered again) of the document and the version as shown, its file's
+checksum included. A request not acknowledged lapses, and stays on record, when its version is no
+longer in effect: the next version took effect or the document was retired.
+
+Who is asked now. A request is on its person's To read list while its version is in effect, from
+its day, until it is acknowledged, and while the document is still assigned to the person or to a
+team they belong to. A person removed from a team, or a removed assignment, leaves the requests
+written as they were; the pages then show them as no longer assigned.
+"""
+
+from datetime import timedelta
+
+from django.core.exceptions import PermissionDenied, ValidationError
+from django.db import connection, transaction
+from django.db.models import Exists, OuterRef, Q
+from django.http import Http404
+
+from accounts.acting import hold_actor
+from accounts.roles import ROLES, has_role
+from core import signoffs
+from core.audit import record_event
+from core.models import SignOffMeaning
+from core.modules import lock_enabled
+from jobs.locks import share_lock
+from teams.models import Team, TeamMembership
+
+from . import services
+from .models import Document, ReadingAssignment, ReadingRequest, Version, VersionState
+
+SIGNED_RECORD = "documents.reading"
+# pg_advisory_xact_lock key of who is asked: "LabOpRdg" in ASCII (nonconformance.recurrence holds
+# "LabOpRec").
+AUDIENCE_LOCK = 5503788312949843047
+
+ASSIGN_RETIRED = "This document is retired or being retired: it is not assigned for reading."
+ASSIGN_ONE = "Choose a team or a person, not both."
+ASSIGN_NONE = "Choose a team or a person."
+ASSIGNED_TEAM = "This team is already assigned."
+ASSIGNED_PERSON = "This person is already assigned."
+ALREADY_REMOVED = "This assignment was removed already."
+ACKNOWLEDGED = "You have acknowledged this version already."
+LAPSED = "This version is no longer in effect: it is not acknowledged now."
+NOT_YET = "This version is not in effect yet: it is acknowledged from the day it takes effect."
+NO_PASSWORD_TO_SIGN = (
+    "Your account has no password to sign with, so this acknowledgement cannot be signed. Set a "
+    "password on Change password first."
+)
+
+# Where a request stands on a day (request_status).
+ACKNOWLEDGED_STATUS = "acknowledged"
+WAITING = "waiting"
+LATER = "later"
+LAPSED_STATUS = "lapsed"
+NO_LONGER = "no_longer"
+STATUS_LABELS = {
+    ACKNOWLEDGED_STATUS: "Acknowledged",
+    WAITING: "Not yet acknowledged",
+    LATER: "Asked from a later day",
+    LAPSED_STATUS: "Lapsed",
+    NO_LONGER: "No longer assigned",
+}
+STATUS_TONES = {
+    ACKNOWLEDGED_STATUS: "success",
+    WAITING: "warning",
+    LATER: "info",
+    LAPSED_STATUS: "neutral",
+    NO_LONGER: "neutral",
+}
+# The order the reading page lists them in.
+STATUS_ORDER = (WAITING, LATER, ACKNOWLEDGED_STATUS, LAPSED_STATUS, NO_LONGER)
+
+
+def hold_audience():
+    """Hold who is asked until the transaction ends (see the module docstring)."""
+    if not connection.in_atomic_block:
+        raise RuntimeError("Who is asked is held for a transaction; open one first.")
+    with connection.cursor() as cursor:
+        cursor.execute("SELECT pg_advisory_xact_lock(%s)", [AUDIENCE_LOCK])
+
+
+# ------------------------------------------------------------------------------ who is assigned
+
+
+def active_assignments(document):
+    return ReadingAssignment.objects.filter(document=document, removed_at__isnull=True)
+
+
+def assigned_people(document):
+    """The ids of the staff accounts `document` is assigned to now: named, or members of an
+    assigned team. Accounts that cannot sign in now are included, so that one able to again is
+    already asked; the pages decide from the account as it stands."""
+    from accounts.models import User
+
+    assignments = active_assignments(document)
+    named = assignments.filter(person__isnull=False).values("person_id")
+    members = TeamMembership.objects.filter(
+        team_id__in=assignments.filter(team__isnull=False).values("team_id")
+    ).values("user_id")
+    return set(
+        User.objects.filter(client__isnull=True)
+        .filter(Q(pk__in=named) | Q(pk__in=members))
+        .values_list("pk", flat=True)
+    )
+
+
+def assigned_now(document_ref, person_ref):
+    """Whether the document is assigned now to the person, by name or through a team they belong
+    to (an expression over outer references)."""
+    assignments = ReadingAssignment.objects.filter(document=document_ref, removed_at__isnull=True)
+    return Exists(assignments.filter(person=person_ref)) | Exists(
+        assignments.filter(team__memberships__user=person_ref)
+    )
+
+
+def able_to_read(person_ref):
+    """Whether the account is an active staff account with a laboratory role (an expression)."""
+    from accounts.models import User
+
+    return Exists(
+        User.objects.filter(
+            pk=person_ref, is_active=True, client__isnull=True, groups__name__in=ROLES
+        )
+    )
+
+
+# ------------------------------------------------------------------------------ who is asked
+
+
+def _chain(document, version):
+    """The ids of the versions an acknowledgement stands for when `version` is asked: the versions
+    it follows, while each version after them needs no new reading, back to the last one that
+    needed reading (none when `version` itself needs reading)."""
+    took_effect = list(
+        Version.objects.filter(document=document, effective_from__isnull=False)
+        .order_by("effective_from", "pk")
+        .values_list("pk", "needs_reading")
+    )
+    ids = [pk for pk, _ in took_effect]
+    needs = dict(took_effect)
+    if version.pk not in needs:
+        return []
+    at = ids.index(version.pk)
+    earlier = []
+    while needs[ids[at]] is False and at > 0:
+        at -= 1
+        earlier.append(ids[at])
+    return earlier
+
+
+def _excused(document, version, people):
+    """Of `people`, those not asked to read `version`: it needs no new reading and they have
+    acknowledged a version it follows (_chain)."""
+    earlier = _chain(document, version)
+    if not earlier or not people:
+        return set()
+    return set(
+        ReadingRequest.objects.filter(
+            version_id__in=earlier, person_id__in=people, sign_off__isnull=False
+        ).values_list("person_id", flat=True)
+    )
+
+
+def _ask(actor, document, version, people, asked_on, because):
+    """Ask `people` to read `version` from `asked_on`, except those excused and those asked
+    already, and record whom. Returns the ids of the people asked."""
+    people = set(people) - _excused(document, version, people)
+    people -= set(
+        ReadingRequest.objects.filter(version=version, person_id__in=people).values_list(
+            "person_id", flat=True
+        )
+    )
+    if not people:
+        return []
+    asked = sorted(people)
+    ReadingRequest.objects.bulk_create(
+        [ReadingRequest(version=version, person_id=pk, asked_on=asked_on) for pk in asked],
+        ignore_conflicts=True,
+    )
+    record_event(
+        actor=actor,
+        action="document.reading_asked",
+        obj=document,
+        after={
+            "version": version.pk,
+            "people": asked,
+            "asked_on": asked_on.isoformat(),
+            **because,
+        },
+    )
+    return asked
+
+
+def _versions_to_ask(document, today):
+    """The version in effect on `today` and the one due to take effect later, if any."""
+    found = [services.in_effect_version(document, today)]
+    found.append(
+        Version.objects.filter(
+            document=document, state=VersionState.APPROVED, effective_from__gt=today
+        )
+        .order_by("effective_from", "pk")
+        .first()
+    )
+    return [version for version in found if version is not None]
+
+
+def ask_on_schedule(actor, document, version):
+    """Inside services.schedule_version, once the version has its effective date: ask everyone the
+    document is assigned to now, from that day."""
+    if document.retired_on is not None:
+        return []
+    hold_audience()
+    return _ask(
+        actor,
+        document,
+        version,
+        assigned_people(document),
+        version.effective_from,
+        {"because": "effective"},
+    )
+
+
+def _ask_assigned(actor, document, people, because, today):
+    """Ask `people` (assigned to `document`) to read the version in effect, from `today`, and the
+    version due to take effect, from its day. Returns {version id: [people asked]}."""
+    asked = {}
+    if document.retired_on is not None:
+        return asked
+    for version in _versions_to_ask(document, today):
+        day = max(today, version.effective_from)
+        found = _ask(actor, document, version, people, day, because)
+        if found:
+            asked[version.pk] = found
+    return asked
+
+
+def ask_team_member(actor, team, user):
+    """Inside teams.services.add_member, once the membership is written: ask the new member to
+    read the documents assigned to the team. The module's switch is not read: while it is off its
+    pages are not shown, and the requests are there when it is switched on again."""
+    hold_audience()
+    today = services.laboratory_today()
+    documents = Document.objects.filter(
+        pk__in=ReadingAssignment.objects.filter(team=team, removed_at__isnull=True).values(
+            "document_id"
+        ),
+        retired_on__isnull=True,
+    ).order_by("pk")
+    asked = {}
+    for document in documents:
+        found = _ask_assigned(
+            actor, document, {user.pk}, {"because": "team", "team": team.pk}, today
+        )
+        if found:
+            asked[document.pk] = found
+    return asked
+
+
+# ------------------------------------------------------------------------------ assignments
+
+
+def assign_refusal(document):
+    """Why `document` cannot be assigned for reading now ("" when it can)."""
+    return ASSIGN_RETIRED if document.retired_on is not None else ""
+
+
+def _reader(person):
+    """An active staff account with a laboratory role, or a refusal."""
+    from accounts.models import User
+
+    pk = getattr(person, "pk", person)
+    found = (
+        User.objects.filter(pk=pk, is_active=True, client__isnull=True, groups__name__in=ROLES)
+        .distinct()
+        .first()
+        if pk is not None
+        else None
+    )
+    if found is None:
+        raise ValidationError({"person": "Choose an active staff account."})
+    return found
+
+
+def _active_team(team):
+    pk = getattr(team, "pk", team)
+    found = Team.objects.filter(pk=pk, is_active=True).first() if pk is not None else None
+    if found is None:
+        raise ValidationError({"team": "Choose an active team."})
+    return found
+
+
+def _assignment_payload(assignment, name):
+    return {
+        "assignment": assignment.pk,
+        "person": assignment.person_id,
+        "team": assignment.team_id,
+        # As named at the change: the history shows it, whatever it is called later.
+        "name": name,
+    }
+
+
+@transaction.atomic
+def assign(*, actor, document, expected_revision, team=None, person=None):
+    """Assign `document` for reading to a team or to a person (one of them), and ask whoever that
+    adds to read the version in effect and the version due to take effect. Returns (assignment,
+    {version id: [people asked]})."""
+    current = services._manager(actor)
+    lock_enabled(services.MODULE)
+    document = services._locked(document)
+    services._check_revision(document, expected_revision)
+    refusal = assign_refusal(document)
+    if refusal:
+        raise ValidationError(refusal)
+    if (team is None) == (person is None):
+        raise ValidationError(ASSIGN_ONE if team is not None else ASSIGN_NONE)
+    if team is not None:
+        team = _active_team(team)
+        if active_assignments(document).filter(team=team).exists():
+            raise ValidationError({"team": ASSIGNED_TEAM})
+        name = team.name
+        assignment = ReadingAssignment.objects.create(
+            document=document, team=team, added_by=current
+        )
+    else:
+        person = _reader(person)
+        if active_assignments(document).filter(person=person).exists():
+            raise ValidationError({"person": ASSIGNED_PERSON})
+        name = signoffs.name_of(person)
+        assignment = ReadingAssignment.objects.create(
+            document=document, person=person, added_by=current
+        )
+    services._advance(document)
+    record_event(
+        actor=current,
+        action="document.reading_assigned",
+        obj=document,
+        after=_assignment_payload(assignment, name),
+    )
+    hold_audience()
+    people = assigned_people(document)
+    asked = _ask_assigned(
+        current,
+        document,
+        people,
+        {"because": "assigned", "assignment": assignment.pk},
+        services.laboratory_today(),
+    )
+    return assignment, asked
+
+
+@transaction.atomic
+def remove_assignment(*, actor, document, assignment_id, reason, expected_revision):
+    """Remove an assignment, with a reason. The requests already written stay as they are."""
+    from django.utils import timezone
+
+    current = services._manager(actor)
+    lock_enabled(services.MODULE)
+    document = services._locked(document)
+    services._check_revision(document, expected_revision)
+    assignment = (
+        ReadingAssignment.objects.select_for_update()
+        .filter(document=document, pk=assignment_id)
+        .select_related("person", "team")
+        .first()
+        if assignment_id
+        else None
+    )
+    if assignment is None:
+        raise Http404("No such assignment.")
+    if assignment.removed_at is not None:
+        raise ValidationError(ALREADY_REMOVED)
+    reason = services._text(reason, "reason", "A reason", services.TEXT_LIMIT)
+    assignment.removed_at = timezone.now()
+    assignment.removed_by = current
+    assignment.removal_reason = reason
+    assignment.save(update_fields=["removed_at", "removed_by", "removal_reason"])
+    services._advance(document)
+    name = assignment.team.name if assignment.team_id else signoffs.name_of(assignment.person)
+    record_event(
+        actor=current,
+        action="document.reading_unassigned",
+        obj=document,
+        before=_assignment_payload(assignment, name),
+        reason=reason,
+    )
+    return assignment
+
+
+# ------------------------------------------------------------------------------ acknowledging
+
+
+def reading_facts(document, version):
+    """What a person signs when they acknowledge: the document and the version as the page showed
+    them, with the day it took effect and its file's checksum."""
+    return {
+        "document": {
+            "id": document.pk,
+            "number": document.number,
+            "title": document.title,
+            "type": document.doc_type,
+        },
+        "version": {
+            "id": version.pk,
+            "label": version.label,
+            "effective_from": (
+                version.effective_from.isoformat() if version.effective_from else None
+            ),
+            "file": {
+                "sha256": version.sha256,
+                "size": version.size,
+                "content_type": version.content_type,
+            },
+        },
+    }
+
+
+def acknowledge_refusal(request, version, today):
+    """Why `request` cannot be acknowledged on `today` ("" when it can)."""
+    if request.sign_off_id is not None:
+        return ACKNOWLEDGED
+    status = version.status(today)
+    if status in ("scheduled",) or (status == "effective" and request.asked_on > today):
+        return NOT_YET
+    if status != "effective":
+        return LAPSED
+    return ""
+
+
+@transaction.atomic
+def acknowledge(
+    *, actor, document, version_id, password_hash=None, shown_digest=None, request_ref=""
+):
+    """`actor` acknowledges their request to read version `version_id` of `document`, signing it
+    (meaning Acknowledged). The caller checked the password entered at signing; `password_hash` is
+    the stored hash that check accepted, and the account as held must still have it.
+    `shown_digest` is services.digest_shown of reading_facts and the signer as the form showed
+    them (None: not checked). Returns the request."""
+    signer = hold_actor(actor)  # first: before anything else this change locks
+    if signer is None:
+        raise PermissionDenied(services.MANAGE_REFUSAL)
+    lock_enabled(services.MODULE)
+    pk = getattr(document, "pk", document)
+    # Shared: acknowledgements go ahead side by side, and an effective date or a retirement set on
+    # the document waits for them, as they wait for it.
+    if not pk or not share_lock(Document, [pk]):
+        raise Http404("No such document.")
+    document = Document.objects.get(pk=pk)
+    request = (
+        ReadingRequest.objects.select_for_update()
+        .filter(version__document=document, version_id=version_id, person_id=signer.pk)
+        .first()
+        if version_id
+        else None
+    )
+    if request is None:
+        raise Http404("You are not asked to read this version.")
+    version = Version.objects.get(pk=request.version_id)
+    signer = services._signer_now(signer)  # after the last lock
+    if not has_role(signer, *ROLES):
+        raise PermissionDenied("You can no longer acknowledge documents.")
+    if password_hash is not None and signer.password != password_hash:
+        raise ValidationError({"confirm_password": services.PASSWORD_CHANGED})
+    refusal = acknowledge_refusal(request, version, services.laboratory_today())
+    if refusal:
+        raise ValidationError(refusal)
+    facts = reading_facts(document, version)
+    services._check_shown(shown_digest, facts, signer)
+    sign_off = signoffs.sign(
+        signer=signer,
+        meaning=SignOffMeaning.ACKNOWLEDGED,
+        record_type=SIGNED_RECORD,
+        record_id=request.pk,
+        facts=facts,
+        request_ref=request_ref,
+    )
+    # Acknowledged on the laboratory's day it is signed on: when midnight passed while this change
+    # ran, the version is checked again on that day (the whole change is undone when it is no
+    # longer in effect).
+    refusal = acknowledge_refusal(request, version, services.day_of(sign_off.signed_at))
+    if refusal:
+        raise ValidationError(refusal)
+    request.acknowledged_at = sign_off.signed_at
+    request.sign_off = sign_off
+    request.save(update_fields=["acknowledged_at", "sign_off"])
+    record_event(
+        actor=signer,
+        action="document.reading_acknowledged",
+        obj=request,
+        after={
+            "document": document.pk,
+            "version": version.pk,
+            "sign_off": sign_off.pk,
+            "meaning": sign_off.meaning,
+            "signer_roles": sign_off.signer_roles,
+            "signed_at": sign_off.signed_at.isoformat(),
+            "checksum": sign_off.checksum,
+        },
+    )
+    return request
+
+
+# ------------------------------------------------------------------------------ reads
+
+
+def request_status(request, today):
+    """Where `request` (annotated by with_standing) stands on `today`: a STATUS_* code."""
+    version = request.version
+    if request.sign_off_id is not None:
+        return ACKNOWLEDGED_STATUS
+    if version.retired_on is not None and version.retired_on <= today:
+        return LAPSED_STATUS
+    if not (request.is_assigned and request.can_read):
+        return NO_LONGER
+    if request.asked_on > today:
+        return LATER
+    return WAITING
+
+
+def with_standing(requests):
+    """Annotate reading requests with whether their document is assigned now to their person
+    (is_assigned) and whether that person can read documents now (can_read)."""
+    return requests.annotate(
+        is_assigned=assigned_now(OuterRef("version__document_id"), OuterRef("person_id")),
+        can_read=able_to_read(OuterRef("person_id")),
+    )
+
+
+def to_read(user, today):
+    """`user`'s requests on their To read list on `today` (see the module docstring)."""
+    return (
+        with_standing(ReadingRequest.objects.filter(person=user, sign_off__isnull=True))
+        .filter(
+            Q(version__retired_on__isnull=True) | Q(version__retired_on__gt=today),
+            version__state=VersionState.APPROVED,
+            version__effective_from__lte=today,
+            asked_on__lte=today,
+            is_assigned=True,
+        )
+        .select_related("version", "version__document")
+    )
+
+
+def own_request(user, version):
+    """`user`'s request to read `version`, or None."""
+    return (
+        with_standing(ReadingRequest.objects.filter(person=user, version=version))
+        .select_related("version", "sign_off")
+        .first()
+    )
+
+
+def version_requests(version, today):
+    """Every request to read `version`, each with status, status_label and status_tone on `today`,
+    in the reading page's order: not yet acknowledged first, the longest waiting first, then by
+    name."""
+    found = list(
+        with_standing(ReadingRequest.objects.filter(version=version)).select_related(
+            "person", "sign_off", "version"
+        )
+    )
+    for request in found:
+        request.status = request_status(request, today)
+        request.status_label = STATUS_LABELS[request.status]
+        request.status_tone = STATUS_TONES[request.status]
+        request.sign_off_intact = (
+            signoffs.intact(request.sign_off) if request.sign_off_id is not None else None
+        )
+    found.sort(
+        key=lambda r: (
+            STATUS_ORDER.index(r.status),
+            r.asked_on,
+            (r.person.get_full_name() or r.person.username).casefold(),
+            r.pk,
+        )
+    )
+    return found
+
+
+def counts(requests):
+    """How many of `requests` (version_requests) stand at each status."""
+    found = dict.fromkeys(STATUS_ORDER, 0)
+    for request in requests:
+        found[request.status] += 1
+    return found
+
+
+def overdue_since(request, today):
+    """How many days `request` has waited on `today` (0 on the day it is asked)."""
+    return max((today - request.asked_on) // timedelta(days=1), 0)

@@ -18,7 +18,11 @@ review_label and review_tone (documents.views._reviewed), last_review (the lates
 version in effect, or None), reviews (newest first, each with outcome_label and sign_off.is_intact:
 every review for those who read every version, otherwise those of the version in effect),
 can_set_period (supervisors, while not retired or being retired) and can_review (approvers of the
-type, while a version is in effect and the document is not retired or being retired). Each version
+type, while a version is in effect and the document is not retired or being retired); reading
+(documents.reading_views.page_context): own_request (the reader's request to read the version in
+effect, with status, or None), and for those who read every version assigned (the assignments in
+effect, each with name), can_assign (supervisors, while not retired or being retired) and
+reading_rows (each version that took effect, newest first, with asked and counts by status). Each version
 carries status_code, status_label and status_tone. Controls a role can never use are not rendered;
 the server checks every change again.
 {% endcomment %}
@@ -47,6 +51,7 @@ the server checks every change again.
 {% elif not current %}{% notice tone="warning" label="No version in effect" %}{% if on_way %}Version {{ on_way.label }} is {{ on_way.status_label|lower }}.{% else %}No version of this document is in effect yet.{% endif %}{% if not reads_every %} Ask a supervisor if you need it.{% endif %}{% endnotice %}{% endif %}
 {% if document.review_code == "revision_needed" and last_review %}{% notice tone="warning" label="Revision needed" %}The review of version {{ current.label }} on <time datetime="{{ last_review.reviewed_on|date:'Y-m-d' }}">{{ last_review.reviewed_on|date:"Y-m-d" }}</time> found a revision needed: {{ last_review.note }}{% if on_way %} Version {{ on_way.label }} is on its way.{% elif can_add_version %} Upload the revised version as a draft.{% endif %}{% endnotice %}
 {% elif document.review_code == "overdue" %}{% notice tone="warning" label="Review overdue" %}The review of version {{ current.label }} fell due on <time datetime="{{ document.next_review|date:'Y-m-d' }}">{{ document.next_review|date:"Y-m-d" }}</time>.{% if can_review %} Review it with Review version below.{% else %} A holder of {{ approver_capability }} reviews it.{% endif %}{% endnotice %}{% endif %}
+{% if own_request.status == "waiting" %}{% notice tone="info" label="To read" %}You are asked to read version {{ current.label }} from <time datetime="{{ own_request.asked_on|date:'Y-m-d' }}">{{ own_request.asked_on|date:"Y-m-d" }}</time>. <a href="{% url 'documents:acknowledge' document.pk current.pk %}">Read and acknowledge version {{ current.label }}</a>{% endnotice %}{% endif %}
 {% if on_way.can_approve %}{% notice tone="info" label="Waiting for approval" %}Version {{ on_way.label }} waits for approval by a holder of {{ approver_capability }}, such as you.{% endnotice %}{% endif %}
 {% record_layout %}
   {% fill lead %}
@@ -59,6 +64,7 @@ the server checks every change again.
       {% fact label="File" %}<span class="vr-break-anywhere">{{ current.original_name }}</span><br><span class="vr-muted small">{{ current.extension|upper }}, {{ current.size|filesizeformat }}</span>{% endfact %}
       {% fact label="Change summary" wide=True value=current.change_summary|linebreaksbr %}
       {% fact label="Reading" wide=True value=current.reading_label %}
+      {% if own_request.status == "acknowledged" %}{% fact label="You acknowledged it" %}<time datetime="{{ own_request.acknowledged_at|date:'c' }}">{{ own_request.acknowledged_at|date:"Y-m-d H:i" }}</time>{% endfact %}{% endif %}
     </dl>
     <p><a class="btn btn-outline-secondary" href="{% url 'documents:version-file' document.pk current.pk %}">{% icon name="download" %}Download version {{ current.label }}</a></p>
     {% else %}
@@ -113,6 +119,56 @@ the server checks every change again.
   {% endpanel %}
 
   {% if reads_every %}
+  {% panel title="Reading" heading_id="reading-heading" class="mb-3" %}
+    {% fill actions %}{% if can_assign %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'documents:reading-assign' document.pk %}">Assign for reading</a>{% endif %}{% endfill %}
+    {% if assigned %}
+    <div class="vr-table-wrap">
+      <table class="table vr-table" aria-label="Assigned for reading">
+        <thead><tr>
+          <th scope="col">Assigned to</th>
+          <th scope="col">Since</th>
+          {% if can_manage %}<th scope="col" class="text-end"><span class="visually-hidden">Actions</span></th>{% endif %}
+        </tr></thead>
+        <tbody>
+          {% for assignment in assigned %}
+          <tr>
+            <th scope="row" class="vr-wrap"><span><span class="vr-break-anywhere">{{ assignment.name }}</span>{% if assignment.team_id %} <span class="vr-muted small">(team)</span>{% endif %}</span></th>
+            <td class="vr-nowrap"><time datetime="{{ assignment.added_at|date:'c' }}">{{ assignment.added_at|date:"Y-m-d" }}</time></td>
+            {% if can_manage %}<td class="text-end vr-nowrap"><a href="{% url 'documents:reading-remove' document.pk assignment.pk %}">Remove<span class="visually-hidden"> {{ assignment.name }}</span></a></td>{% endif %}
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <p class="vr-muted">Not assigned for reading.{% if can_assign %} Assign it to the teams or people who need to read it.{% endif %}</p>
+    {% endif %}
+    {% if reading_rows %}
+    <div class="vr-table-wrap">
+      <table class="table vr-table" aria-label="Reading of each version">
+        <thead><tr>
+          <th scope="col">Version</th>
+          <th scope="col">Asked</th>
+          <th scope="col">Acknowledged</th>
+          <th scope="col">Not yet</th>
+          <th scope="col" data-vr-col-priority="low">Lapsed</th>
+        </tr></thead>
+        <tbody>
+          {% for row in reading_rows %}
+          <tr>
+            <th scope="row"><a href="{% url 'documents:version-reading' document.pk row.version.pk %}">Version {{ row.version.label }}<span class="visually-hidden">: who has read it</span></a></th>
+            <td>{{ row.asked }}</td>
+            <td>{{ row.counts.acknowledged }}</td>
+            <td>{{ row.counts.waiting }}{% if row.counts.later %} <span class="vr-muted small">+{{ row.counts.later }} from a later day</span>{% endif %}</td>
+            <td>{{ row.counts.lapsed }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% endif %}
+  {% endpanel %}
+
   {% panel title="Version on its way" heading_id="on-way-heading" class="mb-3" %}
     {% fill actions %}{% if on_way.can_withdraw %}<a class="btn btn-sm btn-outline-danger" href="{% url 'documents:version-withdraw' document.pk on_way.pk %}">Withdraw version</a>{% endif %}{% endfill %}
     {% if on_way %}

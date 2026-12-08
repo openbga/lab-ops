@@ -1,7 +1,8 @@
 {% extends "base.html" %}
 {% load ui navigation desk %}
 {% comment %}
-Controlled documents (docs/ui-standards.md section 5), the second of the Quality section's items.
+Controlled documents (docs/ui-standards.md section 5), the second of the Quality section's items,
+with the To read tab beside it.
 Every staff role reads every document and the version in effect on it; supervisors add documents.
 Context (core.lists.list_response): page_obj (Document, annotated by documents.selectors.
 with_current with current_id, current_label, current_from and has_review, and status_rank),
@@ -21,6 +22,7 @@ version is 2 since they were added: a layout saved before would otherwise show t
 {% endcomment %}
 {% block page_actions %}<a class="btn btn-outline-secondary" href="{{ export_url }}">{% icon name="download" %}Export master list</a>{% if can_manage %} <a class="btn btn-primary" href="{% url 'documents:create' %}">{% icon name="plus-lg" %}New document</a>{% endif %}{% endblock %}
 {% block content %}
+{% section_tabs "documents" %}
 {% if can_manage %}{% url 'documents:create' as create_url %}{% endif %}
 {% panel title=page_title table=True hidden_title=True %}
   {% grid_toolbar label="Filter documents" grid="documents.list" invalid=filter_form.errors chips=active_filters sort=sort %}
