@@ -465,6 +465,8 @@ def master_list(request):
     laboratory's day, its approval as signed and its periodic review. Drawn in one reading on one
     laboratory day, from what every staff role reads; a filter the list refuses returns to it."""
     with one_reading(), services.one_day():
+        # The file is named from the moment the reading starts, not after its rows are written.
+        stamp = timezone.localtime(timezone.now(), timezone.get_default_timezone())
         user = reading_account(request)
         today = services.laboratory_today()
         _, capabilities = roles_and_capabilities(user)
@@ -498,7 +500,6 @@ def master_list(request):
             )
             return redirect(back + (f"?{query}" if query else ""))
         content = _master_csv(rows, today)
-        stamp = timezone.localtime(timezone.now(), timezone.get_default_timezone())
     response = HttpResponse(content, content_type="text/csv; charset=utf-8")
     response["Content-Disposition"] = (
         f'attachment; filename="documents-master-list-{stamp:%Y%m%d-%H%M%S}.csv"'
