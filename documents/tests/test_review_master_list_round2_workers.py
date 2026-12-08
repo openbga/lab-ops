@@ -109,8 +109,8 @@ def test_mixed_release_journey_keeps_the_accepted_signature_and_review(
     strict=True,
     reason="Documented limit (round 2 resolution, docs/architecture.md Version.needs_reading): "
     "the previous release does not read the answer and the column's default, yes, applies; it "
-    "fails towards asking people to read, the page shows the answer recorded, and the upload "
-    "help asks the supervisor to check it and upload again.",
+    "fails towards asking people to read, this release's page shows the answer recorded, and "
+    "the upload help asks the supervisor to check it after the upgrade and upload again.",
 )
 def test_a_no_chosen_on_the_new_upload_form_survives_a_post_to_an_older_worker(
     base_app, module_on, lead, team

@@ -958,9 +958,10 @@ release's approver signs. The history's Version uploaded line names the event's 
 event the previous release wrote without it, the version's recorded answer, which is set when the
 row is inserted and never changes. An upload form drawn by this release and sent to the previous
 one during a deployment records yes whatever it chose (the previous release does not read the
-field and the column's default applies): this fails towards asking people to read, the document's
-page shows the answer recorded, and the upload help asks the supervisor to check it and upload
-again when it is not their choice
+field and the column's default applies): this fails towards asking people to read, this release's
+document page shows the answer recorded (the previous release's pages do not show it), and the
+upload help tells the supervisor to check it once the upgrade has finished and to upload again
+when it is not their choice
 (`documents/tests/test_review_master_list_round2_workers.py`, a strict xfail).
 
 Periodic review adds `Document.review_months` (null for no review period, otherwise 1 to 60 by the
