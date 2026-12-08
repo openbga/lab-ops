@@ -942,9 +942,17 @@ file's bytes. Reversing the migration is refused while a document exists.
 version uploaded since documents migration 0003, null for one uploaded before (shown as Not
 recorded: uploaded before this was asked; nothing is presumed for it). `services.add_version` takes
 it as a boolean, yes by default, and the upload form records yes unless No new reading needed is
-chosen, a form sent without the question included. The migration adds the column and the trigger
-`document_version_reading`, which refuses a new version without an answer and any change to the
-answer. Reversing it is refused once any version has an answer. The answer is in the
+chosen, a form sent without the question included. The migration adds the column without a
+default, so earlier rows stay null, and then gives it the database default true for later inserts:
+a worker of the previous release, still serving during a deployment or after a code rollback,
+leaves the column out and uploads a version that people need to read instead of failing. Its
+trigger `document_version_reading` refuses a version inserted with null and any change to the
+answer, and refuses an approval whose sign-off's signed version facts carry another answer than the
+version's, or carry none for a version that needs no new reading. A worker of the previous release
+signs without the answer: it can still approve a version that people need to read (that approval's
+signed facts leave the answer out), and its approval of a version that needs no new reading is
+refused, so that request fails and nothing is saved; the approval succeeds on the new release.
+Reversing the migration is refused once any version has an answer. The answer is in the
 `document.version_added` event's values and in what an approver signs.
 
 Periodic review adds `Document.review_months` (null for no review period, otherwise 1 to 60 by the
@@ -995,7 +1003,8 @@ and after; a file's name never reaches an event. Approving checks the password i
 when the account as held no longer has the password hash that was checked. What an approver signs
 is `services.signed_facts`: the document's number, title and type, and the version's label, change
 summary, `needs_reading` (null for a version uploaded before it was asked) and file checksum, size
-and type, so the answer is part of the checksummed content of every approval signed since.
+and type, so the answer is part of the checksummed content of every approval this release signs
+(see `Version.needs_reading` above for a worker of the previous release).
 
 Reads start from `documents.selectors`. `staff_documents` needs the module on (404 otherwise, for
 every audience) and a laboratory role (403 for a signed-in account without one). Every staff role reads every document and its version in effect; supervisors and
@@ -1017,7 +1026,8 @@ The master list (`views.master_list`, `documents:master-list`, GET only, never c
 reading on one laboratory day, like the list, and both start from `views._listed`:
 `staff_documents` with `with_current`, `with_review` and `selectors.with_approval`, which adds the
 version in effect's approval as signed (`current_approver`, the sign-off's `signer_name`, and
-`current_approved_at`). The list's export button carries only the filter form's fields
+`current_approved_on`, the laboratory's day of its `signed_at`, whatever zone a request has
+activated). The list's export button carries only the filter form's fields
 (`views._filter_query`), never its page, page size or sort; the export validates them with
 `DocumentFilter`, applies the list's search, filters and Show view (`views._refine`) and orders by
 number and id. A filter the form refuses redirects to the list with the same query, which shows the
@@ -1025,10 +1035,11 @@ error. It reads at most `EXPORT_LIMIT` (10,000) plus one rows; more redirects to
 error message. The CSV (UTF-8 with a byte order mark) holds only what every staff role reads: the
 version in effect, its approval, the review period, the latest review's day and outcome of that
 version (never its note), the next review and its state, and the retirement day; Status never says
-a version is in review. Free-text cells that start with a character in
-`dataimport.importing.FORMULA_STARTS`, also after leading spaces, get an apostrophe in front. Approved
-on is `services.day_of` of the signature time, and the file name's stamp is the local time in the
-deployment's zone. The list shows the same approval and last review as hidden columns; the grid's
+a version is in review. Free-text cells that start with a character in `views.CELL_STARTS`
+(`dataimport.importing.FORMULA_STARTS` and a line feed), also after leading spaces or other white
+space, get an apostrophe in front. The file name's stamp is the time the export starts, in the
+deployment's zone, and the rows are read on that moment's laboratory day (`services.one_day(day)`),
+so an export that passes midnight names the day of its rows. The list shows the same approval and last review as hidden columns; the grid's
 version is 2, so layouts saved for version 1 are not applied.
 
 Managing needs the supervisor role, which the admin role

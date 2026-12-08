@@ -370,11 +370,12 @@ def test_the_database_refuses_a_new_version_without_an_answer(document, lead, pd
     with pytest.raises(DatabaseError, match="records whether people need to read it"):
         with transaction.atomic():
             Version.objects.create(needs_reading=None, **kwargs)
-    with pytest.raises(DatabaseError, match="records whether people need to read it"):
-        with transaction.atomic():
-            Version.objects.create(**kwargs)  # the field's default is None
     assert not Version.objects.exists()
-    assert Version.objects.create(needs_reading=False, **kwargs).needs_reading is False
+    # Adapted (round 1 resolution): an insert that leaves the answer out (a worker of the previous
+    # release) takes the column's database default, yes.
+    left_out = Version.objects.create(**kwargs)
+    left_out.refresh_from_db()
+    assert left_out.needs_reading is True
 
 
 # ------------------------------------------------------------------------------ the migration

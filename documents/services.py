@@ -138,12 +138,13 @@ def day_of(moment):
 
 
 @contextmanager
-def one_day():
+def one_day(day=None):
     """Draw a page on one laboratory day: every laboratory_today() inside answers the day it
-    started on, so a page drawn across midnight never pairs the facts of two days (the versions
-    in effect, the next review, what its forms post). Changes never run inside it: each decides
-    on the day it reads."""
-    token = _reading_day.set(laboratory_today())
+    started on (or `day`, the laboratory's day of a moment the caller read first), so a page
+    drawn across midnight never pairs the facts of two days (the versions in effect, the next
+    review, what its forms post). Changes never run inside it: each decides on the day it
+    reads."""
+    token = _reading_day.set(day or laboratory_today())
     try:
         yield
     finally:

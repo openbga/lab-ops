@@ -1,10 +1,18 @@
 from django.db import migrations, models
 
 # Whether people need to read a version, recorded by the supervisor who uploads it. Versions
-# uploaded before the question was asked keep None (not recorded): nothing is presumed for them.
-# The database refuses a new version without an answer and any change to the answer.
+# uploaded before the question was asked keep None (not recorded): the column is added without a
+# default, and only then given the default yes for the rows inserted after it, so a worker of the
+# previous release, still serving during a deployment or after a code rollback, uploads a version
+# that people need to read (the product's default) instead of failing. The database refuses a new
+# version inserted without an answer (an explicit NULL) and any change to the answer, and an
+# approval whose signed facts say another answer than the version's, or leave out the answer of a
+# version that needs no new reading: a worker of the previous release, which signs without it,
+# cannot approve such a version.
 SQL = """
 CREATE FUNCTION documents_version_reading_guard() RETURNS trigger AS $$
+DECLARE
+  signed json;
 BEGIN
   IF TG_OP = 'INSERT' THEN
     IF NEW.needs_reading IS NULL THEN
@@ -12,6 +20,18 @@ BEGIN
     END IF;
   ELSIF NEW.needs_reading IS DISTINCT FROM OLD.needs_reading THEN
     RAISE EXCEPTION 'Whether people need to read a document version cannot be changed';
+  END IF;
+  IF NEW.approval_id IS NOT NULL
+     AND (TG_OP = 'INSERT' OR NEW.approval_id IS DISTINCT FROM OLD.approval_id) THEN
+    SELECT s.content::json -> 'record' -> 'version' -> 'needs_reading' INTO signed
+      FROM core_signoff s WHERE s.id = NEW.approval_id;
+    IF signed IS NULL THEN
+      IF NEW.needs_reading IS FALSE THEN
+        RAISE EXCEPTION 'An approval of a version that needs no new reading is signed with that answer';
+      END IF;
+    ELSIF signed::text IS DISTINCT FROM COALESCE(to_json(NEW.needs_reading)::text, 'null') THEN
+      RAISE EXCEPTION 'An approval is signed with the version''s answer on reading';
+    END IF;
   END IF;
   RETURN NEW;
 END;
@@ -43,6 +63,11 @@ class Migration(migrations.Migration):
             model_name="version",
             name="needs_reading",
             field=models.BooleanField(blank=True, null=True),
+        ),
+        migrations.AlterField(
+            model_name="version",
+            name="needs_reading",
+            field=models.BooleanField(blank=True, db_default=True, null=True),
         ),
         migrations.RunSQL(SQL, REVERSE),
     ]

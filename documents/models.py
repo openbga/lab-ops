@@ -137,9 +137,11 @@ class Version(models.Model):
     change_summary = models.TextField(max_length=2000)
     # Whether people need to read this version, recorded once by the supervisor who uploads it
     # (yes unless they say otherwise) and shown to its approver, who signs it with the version
-    # (services.signed_facts). None: uploaded before the question was asked; the database refuses
-    # None for a new version and any change (migration 0003).
-    needs_reading = models.BooleanField(null=True, blank=True)
+    # (services.signed_facts). None: uploaded before the question was asked. The database gives a
+    # new row yes when its insert leaves the column out (a worker of the previous release), refuses
+    # None for a new version, any change, and an approval signed with another answer or without
+    # the answer No (migration 0003).
+    needs_reading = models.BooleanField(null=True, blank=True, db_default=True)
     state = models.CharField(
         max_length=20, choices=VersionState.choices, default=VersionState.DRAFT
     )

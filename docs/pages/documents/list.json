@@ -186,7 +186,7 @@
       "items": [
         {
           "label": "Columns",
-          "description": "Show, hide or reorder columns. Number always stays. Approved by and Last review are hidden until you show them. The layout is saved for your account and changes no data. A layout saved before these two columns were added is not used: the list starts once from the default layout."
+          "description": "Show, hide or reorder columns. Number always stays. Approved by and Last review are hidden until you show them (a browser without script shows every column). The layout is saved for your account and changes no data. A layout saved before these two columns were added is not used: the list starts once from the default layout."
         },
         {
           "label": "Rows per page and pagination",

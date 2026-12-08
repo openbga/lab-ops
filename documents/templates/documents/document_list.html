@@ -12,8 +12,8 @@ empty_title and empty_body (what the default view says when it lists none: none 
 documents exist, none yet otherwise), export_url (the master list export of this view's search
 and filters, documents.views.master_list); each document also carries next_review, review_code,
 last_review_on and last_review_outcome (documents.selectors.with_review: Revision needed, Overdue
-and Due are named under the date) and current_approver and current_approved_at (the approval of
-the version in effect as signed, documents.selectors.with_approval). Approved by and Last review
+and Due are named under the date) and current_approver and current_approved_on (the approval of
+the version in effect as signed, and the laboratory's day of it, documents.selectors.with_approval). Approved by and Last review
 are hidden until the person shows them in Columns; the export always has them. The grid's
 version is 2 since they were added: a layout saved before would otherwise show them.
 {% endcomment %}
@@ -48,7 +48,7 @@ version is 2 since they were added: a layout saved before would otherwise show t
           <td>{{ document.owner_team.name }}</td>
           <td>{% if document.current_label %}{{ document.current_label }}{% else %}<span class="vr-muted">—</span>{% endif %}</td>
           <td class="vr-nowrap">{% if document.current_from %}<time datetime="{{ document.current_from|date:'Y-m-d' }}">{{ document.current_from|date:"Y-m-d" }}</time>{% else %}<span class="vr-muted">—</span>{% endif %}</td>
-          <td class="vr-wrap">{% if document.current_approver %}<span><span class="vr-break-anywhere">{{ document.current_approver }}</span><br><time class="vr-muted small" datetime="{{ document.current_approved_at|date:'c' }}">{{ document.current_approved_at|date:"Y-m-d" }}</time></span>{% else %}<span class="vr-muted">—</span>{% endif %}</td>
+          <td class="vr-wrap">{% if document.current_approver %}<span><span class="vr-break-anywhere">{{ document.current_approver }}</span><br><time class="vr-muted small" datetime="{{ document.current_approved_on|date:'Y-m-d' }}">{{ document.current_approved_on|date:"Y-m-d" }}</time></span>{% else %}<span class="vr-muted">—</span>{% endif %}</td>
           <td>{% if document.retired_on and document.retired_on <= today %}{% status label="Retired" tone="neutral" plain=True %}{% elif document.current_id %}{% status label="Effective" tone="success" plain=True %}{% else %}{% status label="No version in effect" tone="warning" plain=True %}{% endif %}{% if document.has_review and document.doc_type in review_types %}<br><span class="vr-muted small">A version is in review</span>{% endif %}</td>
           <td class="vr-nowrap">{% if document.last_review_on %}<span><time datetime="{{ document.last_review_on|date:'Y-m-d' }}">{{ document.last_review_on|date:"Y-m-d" }}</time><br><span class="vr-muted small">{% if document.last_review_outcome == "revision_needed" %}Revision needed{% else %}No change needed{% endif %}</span></span>{% else %}<span class="vr-muted">—</span>{% endif %}</td>
           <td class="vr-nowrap"><span>{% if document.next_review %}<time datetime="{{ document.next_review|date:'Y-m-d' }}">{{ document.next_review|date:"Y-m-d" }}</time>{% else %}<span class="vr-muted">—</span>{% endif %}{% if document.review_code == "revision_needed" %}<br>{% status label="Revision needed" tone="warning" plain=True %}{% elif document.review_code == "overdue" %}<br>{% status label="Overdue" tone="danger" plain=True %}{% elif document.review_code == "due" %}<br>{% status label="Due" tone="warning" plain=True %}{% endif %}</span></td>

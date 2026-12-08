@@ -406,12 +406,18 @@ MASTER_HEADER = (
 TYPE_LABELS = dict(DocumentType.choices)
 
 
+# What a cell may start with, also after spaces, for a spreadsheet to read it as a formula or
+# split it: the directory import's list (dataimport.importing.FORMULA_STARTS: = + - @, tab,
+# carriage return and their full-width forms) and a line feed.
+CELL_STARTS = (*FORMULA_STARTS, "\n")
+
+
 def _cell(value):
-    """A cell a spreadsheet would read as a formula, by the rule the directory import warns of
-    (dataimport.importing.FORMULA_STARTS, also after leading spaces), is written with an
-    apostrophe in front, which spreadsheets show as text (OWASP, CSV injection)."""
+    """A cell starting with one of CELL_STARTS, also after leading spaces or other white space,
+    is written with an apostrophe in front, which spreadsheets show as text (OWASP, CSV
+    injection)."""
     text = "" if value is None else str(value)
-    if text.startswith(FORMULA_STARTS) or text.strip().startswith(FORMULA_STARTS):
+    if any(t.startswith(CELL_STARTS) for t in (text, text.lstrip(" "), text.strip())):
         return "'" + text
     return text
 
@@ -433,7 +439,6 @@ def _master_csv(documents, today):
     writer = csv.writer(out)
     writer.writerow(MASTER_HEADER)
     for document in documents:
-        approved = document.current_approved_at
         writer.writerow(
             [
                 _cell(document.number),
@@ -444,7 +449,7 @@ def _master_csv(documents, today):
                 _cell(document.current_label or ""),
                 _day(document.current_from),
                 _cell(document.current_approver or ""),
-                _day(services.day_of(approved) if approved else None),
+                _day(document.current_approved_on),
                 document.review_months or "",
                 _day(document.last_review_on),
                 OUTCOME_LABELS.get(document.last_review_outcome, ""),
@@ -464,9 +469,10 @@ def master_list(request):
     search and filters), every one of them, by number, with the version in effect on the
     laboratory's day, its approval as signed and its periodic review. Drawn in one reading on one
     laboratory day, from what every staff role reads; a filter the list refuses returns to it."""
-    with one_reading(), services.one_day():
-        # The file is named from the moment the reading starts, not after its rows are written.
-        stamp = timezone.localtime(timezone.now(), timezone.get_default_timezone())
+    # The file is named from the moment the reading starts, whose laboratory day the rows are
+    # read on: a reading that passes midnight names the day of its rows.
+    stamp = timezone.localtime(timezone.now(), timezone.get_default_timezone())
+    with one_reading(), services.one_day(stamp.date()):
         user = reading_account(request)
         today = services.laboratory_today()
         _, capabilities = roles_and_capabilities(user)
