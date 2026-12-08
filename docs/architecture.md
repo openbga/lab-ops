@@ -953,7 +953,15 @@ signs without the answer: it can still approve a version that people need to rea
 signed facts leave the answer out), and its approval of a version that needs no new reading is
 refused, so that request fails and nothing is saved; the approval succeeds on the new release.
 Reversing the migration is refused once any version has an answer. The answer is in the
-`document.version_added` event's values and in what an approver signs.
+`document.version_added` event's values when this release uploads the version, and in what this
+release's approver signs. The history's Version uploaded line names the event's answer, or, for an
+event the previous release wrote without it, the version's recorded answer, which is set when the
+row is inserted and never changes. An upload form drawn by this release and sent to the previous
+one during a deployment records yes whatever it chose (the previous release does not read the
+field and the column's default applies): this fails towards asking people to read, the document's
+page shows the answer recorded, and the upload help asks the supervisor to check it and upload
+again when it is not their choice
+(`documents/tests/test_review_master_list_round2_workers.py`, a strict xfail).
 
 Periodic review adds `Document.review_months` (null for no review period, otherwise 1 to 60 by the
 check constraint `document_review_months`) and the `Review` model: the document, the version, the
@@ -1037,7 +1045,8 @@ version in effect, its approval, the review period, the latest review's day and 
 version (never its note), the next review and its state, and the retirement day; Status never says
 a version is in review. Free-text cells that start with a character in `views.CELL_STARTS`
 (`dataimport.importing.FORMULA_STARTS` and a line feed), also after leading spaces or other white
-space, get an apostrophe in front. The file name's stamp is the time the export starts, in the
+space (any but a tab, carriage return or line feed, which are among those characters), get an
+apostrophe in front. The file name's stamp is the time the export starts, in the
 deployment's zone, and the rows are read on that moment's laboratory day (`services.one_day(day)`),
 so an export that passes midnight names the day of its rows. The list shows the same approval and last review as hidden columns; the grid's
 version is 2, so layouts saved for version 1 are not applied.

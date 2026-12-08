@@ -413,11 +413,15 @@ CELL_STARTS = (*FORMULA_STARTS, "\n")
 
 
 def _cell(value):
-    """A cell starting with one of CELL_STARTS, also after leading spaces or other white space,
-    is written with an apostrophe in front, which spreadsheets show as text (OWASP, CSV
+    """A cell starting with one of CELL_STARTS, also after leading spaces or other white space
+    (any white space but a tab, carriage return or line feed, which are among CELL_STARTS), is
+    written with an apostrophe in front, which spreadsheets show as text (OWASP, CSV
     injection)."""
     text = "" if value is None else str(value)
-    if any(t.startswith(CELL_STARTS) for t in (text, text.lstrip(" "), text.strip())):
+    rest = text
+    while rest and rest[0].isspace() and rest[0] not in "\t\r\n":
+        rest = rest[1:]
+    if text.startswith(CELL_STARTS) or rest.startswith(CELL_STARTS):
         return "'" + text
     return text
 
@@ -524,7 +528,11 @@ def _history(document):
         .select_related("actor")
         .order_by("occurred_at")
     )
-    labels = dict(Version.objects.filter(document=document).values_list("pk", "label"))
+    labels, answers = {}, {}
+    for pk, label, answer in Version.objects.filter(document=document).values_list(
+        "pk", "label", "needs_reading"
+    ):
+        labels[pk], answers[pk] = label, answer
     items = []
     for event in events:
         after, before = event.after or {}, event.before or {}
@@ -551,10 +559,14 @@ def _history(document):
                     period_label(after.get("review_months")),
                 )
             )
-        if event.action == "document.version_added" and isinstance(
-            after.get("needs_reading"), bool
-        ):
-            detail += f"{', ' if detail else ''}{READING_LABELS[after['needs_reading']].lower()}"
+        if event.action == "document.version_added":
+            # As the event recorded it, or, for an event written without it (by the previous
+            # release, still serving during an upgrade), the version's recorded answer, which is
+            # set when the version is inserted and never changes; none for a version uploaded
+            # before the question was asked.
+            answer = after.get("needs_reading", answers.get(version))
+            if isinstance(answer, bool):
+                detail += f"{', ' if detail else ''}{READING_LABELS[answer].lower()}"
         if event.action == "document.reviewed" and after.get("outcome") in OUTCOME_LABELS:
             detail += f"{', ' if detail else ''}{OUTCOME_LABELS[after['outcome']].lower()}"
         if event.action == "document.version_scheduled" and after.get("effective_from"):

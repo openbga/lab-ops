@@ -128,7 +128,7 @@
         },
         {
           "label": "Approved by",
-          "description": "Hidden until you show it in Columns. The name of whoever signed the approval of the version in effect, as they signed it, with the day they signed below it; a dash without a version in effect."
+          "description": "Hidden until you show it in Columns (a browser without script shows it). The name of whoever signed the approval of the version in effect, as they signed it, with the day they signed below it; a dash without a version in effect."
         },
         {
           "label": "Status",
@@ -136,7 +136,7 @@
         },
         {
           "label": "Last review",
-          "description": "Hidden until you show it in Columns. The day of the latest review of the version in effect, with No change needed or Revision needed below it; a dash when that version has no review or none is in effect. Reviews of earlier versions do not count."
+          "description": "Hidden until you show it in Columns (a browser without script shows it). The day of the latest review of the version in effect, with No change needed or Revision needed below it; a dash when that version has no review or none is in effect. Reviews of earlier versions do not count."
         },
         {
           "label": "Next review",

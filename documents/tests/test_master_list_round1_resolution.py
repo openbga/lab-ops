@@ -238,3 +238,100 @@ def test_the_export_and_the_page_name_the_same_signer(module_on, lead, director,
     (row,) = csv_rows(session.get(reverse("documents:master-list")))
     assert row["Approved by"] == signed.signer_name
     assert json.loads(signed.content)["signer"]["name"] == signed.signer_name
+
+
+# ------------------------------------------------------------------------------ round 2 neighbours
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "\xa0\tExample",
+        " \nExample",
+        " \xa0\rExample",
+        "\xa0=SUM(A1)",
+        "  +1",
+        "\x0b@sum",
+        "　-1",
+        "\t\n=1",
+    ],
+)
+def test_cells_after_any_leading_white_space_get_an_apostrophe(text):
+    assert views._cell(text) == "'" + text
+
+
+@pytest.mark.parametrize("text", ["\xa0Example", " Example filing", " \xa0 Example", "A\n=1"])
+def test_plain_cells_after_white_space_are_unchanged(text):
+    assert views._cell(text) == text
+
+
+def _uploaded_line(session, document):
+    page = session.get(reverse("documents:detail", args=[document.pk]))
+    return [row["detail"] for row in page.context["history"] if row["title"] == "Version uploaded"]
+
+
+@pytest.mark.django_db(transaction=True)  # the event commits before its table is altered
+@pytest.mark.parametrize("answer", [True, False])
+def test_the_history_names_the_answer_of_an_event_written_without_it(
+    module_on, lead, team, pdf, answer
+):
+    """An upload event without the answer (the previous release's) takes the version's recorded
+    answer; an event with it keeps its own."""
+    from core.models import AuditEvent
+
+    document = new_document(lead, team)
+    version = add(lead, document, pdf, needs_reading=answer)
+    event = AuditEvent.objects.filter(
+        object_type="documents.document",
+        object_id=str(document.pk),
+        action="document.version_added",
+    )
+    stripped = {k: v for k, v in event.get().after.items() if k != "needs_reading"}
+    with connection.cursor() as cursor:
+        cursor.execute("ALTER TABLE core_auditevent DISABLE TRIGGER USER")
+        try:
+            event.update(after=stripped)
+        finally:
+            cursor.execute("ALTER TABLE core_auditevent ENABLE TRIGGER USER")
+    label = "people need to read it" if answer else "no new reading needed"
+    assert _uploaded_line(browser(lead), document) == [f"Version {version.label}, {label}"]
+
+
+@pytest.mark.django_db(transaction=True)
+def test_the_history_adds_nothing_for_a_version_uploaded_before_the_question(
+    module_on, lead, team, pdf
+):
+    document = new_document(lead, team)
+    version = add(lead, document, pdf, needs_reading=True)
+    from core.models import AuditEvent
+
+    event = AuditEvent.objects.filter(
+        object_type="documents.document",
+        object_id=str(document.pk),
+        action="document.version_added",
+    )
+    stripped = {k: v for k, v in event.get().after.items() if k != "needs_reading"}
+    with connection.cursor() as cursor:
+        cursor.execute("ALTER TABLE core_auditevent DISABLE TRIGGER USER")
+        cursor.execute("ALTER TABLE documents_version DISABLE TRIGGER document_version_reading")
+        try:
+            event.update(after=stripped)
+            cursor.execute(
+                "UPDATE documents_version SET needs_reading = NULL WHERE id = %s", [version.pk]
+            )
+        finally:
+            cursor.execute("ALTER TABLE documents_version ENABLE TRIGGER document_version_reading")
+            cursor.execute("ALTER TABLE core_auditevent ENABLE TRIGGER USER")
+    assert _uploaded_line(browser(lead), document) == [f"Version {version.label}"]
+
+
+def test_the_approved_by_cell_names_its_column_for_a_phone_without_script(
+    module_on, lead, director, team, pdf
+):
+    document = new_document(lead, team)
+    version = upload(lead, document, pdf)
+    submit(lead, document, version)
+    approve(director, document, version)
+    schedule(lead, document, version, timezone.localdate())
+    html = browser(lead).get(reverse("documents:list")).content.decode()
+    assert '<td data-vr-label="Approved by" class="vr-wrap">' in html

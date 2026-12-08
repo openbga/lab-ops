@@ -24,7 +24,7 @@
     }
   ],
   "good_to_know": [
-    "The file, label, summary and the reading answer cannot be changed after upload. To correct one, withdraw the draft and upload again.",
+    "The file, label, summary and reading answer cannot be changed after upload. Check them on the document's page; to correct one, withdraw the draft and upload again.",
     "Choose No new reading needed only for a change such as a corrected spelling or layout, and say so in the change summary. The approver sees the answer and signs it.",
     "Upload one file, as it will be used. A PDF is easiest to read on a phone.",
     "A document has one version on its way at a time. Withdraw it, or let it take effect, before uploading another.",
@@ -92,6 +92,10 @@
         {
           "label": "Kept as uploaded",
           "description": "The database refuses any change to a version's file, label, change summary, reading answer or uploader, and any deletion. It also refuses a new version without a reading answer. A file that has to change is a new version."
+        },
+        {
+          "label": "Reading during an upgrade",
+          "description": "While the application is being upgraded, an upload handled by the previous release records People need to read it whatever you chose. Check Reading under Version on its way on the document's page; if it does not show your choice, withdraw the draft and upload it again."
         }
       ]
     }

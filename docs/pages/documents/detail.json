@@ -137,7 +137,7 @@
         },
         {
           "label": "Reading",
-          "description": "Whether people need to read this version, recorded once by the supervisor who uploaded it and signed with its approval: People need to read it or No new reading needed. A version uploaded before this was asked shows Not recorded: uploaded before this was asked."
+          "description": "Whether people need to read this version, recorded once by the supervisor who uploaded it and shown to its approver, whose approval signs it: People need to read it or No new reading needed. During an upgrade of the application, an approval by the previous release does not include People need to read it in what was signed. A version uploaded before this was asked shows Not recorded: uploaded before this was asked."
         },
         {
           "label": "Download version",

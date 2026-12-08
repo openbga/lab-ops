@@ -594,7 +594,8 @@ withdrawn and retired versions, the list of every version, the reviews of earlie
 history are shown only to supervisors and to the approvers of the document's type. The list opens on
 current documents, shows each document's next review with Revision needed, Overdue or Due, and
 filters by type and owner team, by documents with a version in review, by documents whose review is
-due, and by retired documents. Its Approved by and Last review columns are hidden until shown.
+due, and by retired documents. Its Approved by and Last review columns are hidden until shown
+(a browser without script shows them).
 
 Every staff role exports the master list from the document list as a CSV file. It lists every
 document of the list's current view (its search, Show, Type and Owner team), not one page, sorted
