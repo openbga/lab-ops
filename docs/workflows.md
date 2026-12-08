@@ -306,9 +306,11 @@ effective date, approver and approval day, review period, last and next review a
 An export holds at most 10,000 documents; narrow the filters if the view lists more.
 
 To have people read a document, a supervisor selects **Assign for reading** in the **Reading** panel
-of the document's page, chooses a **Team** or a **Person** and selects **Assign**. Whoever that adds
+of the document's page, chooses a **Team**, a **Role** or a **Person** and selects **Assign**. Whoever that adds
 is asked to read the version in effect from that day, and each later version from the day it takes
-effect; someone who joins the team later is asked too. A version uploaded with **No new reading
+effect; someone who joins the team, or is given the role on their account, later is asked too.
+Only the role itself counts: an administrator is asked for a document assigned to **Supervisor**
+only if also given Supervisor. A version uploaded with **No new reading
 needed** asks only those who did not acknowledge the version before it. The application sends no
 notice, so tell the people assigned. Each of them opens **Controlled documents**, selects the **To
 read** tab and selects the document's number (the document's page also shows a **To read** notice
@@ -319,7 +321,7 @@ under **Lapsed**. Reading is never a condition for other work.
 
 To follow up, a supervisor or an approver of the type selects a version in the **Reading** panel.
 **Reading of version** lists everyone asked, those not yet acknowledged first with the day they were
-asked from, and **Export CSV** downloads the same rows. To stop asking a team or a person, a
+asked from, and **Export CSV** downloads the same rows. To stop asking a team, a role or a person, a
 supervisor selects **Remove** in the assignment's row, gives a **Reason** and selects **Remove
 assignment**; what was asked and acknowledged stays on record.
 

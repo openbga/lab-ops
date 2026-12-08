@@ -130,6 +130,16 @@ Changes to OpenBGA Lab Ops, grouped by month and impact.
 
 ### Medium impact
 
+- **Added:** Assign documents for reading to roles (2026-12-08, Controlled documents)
+
+  Assign a document for reading to a laboratory role; everyone given that role, now or later, is asked to read it.
+
+  <details><summary>Technical notes</summary>
+
+  Migration documents 0005 adds the role column to reading assignments, with a database default so that an instance of the previous release still serving during the upgrade adds team and person assignments as before. An assignment names exactly one of a team, a role or a person, one active assignment is allowed per document and role, and the trigger of migration 0004 now also refuses changing an assignment's role. It cannot be reversed while any assignment names a role. While the upgrade runs, a role given by a worker of the previous release asks nobody to read, and the previous release answers with a server error on the page and the assignment forms of a document assigned to a role. Roles given after the upgrade ask as usual. No setting or scheduled job is added.
+
+  </details>
+
 - **Added:** Export the master list of controlled documents (2026-12-08, Controlled documents)
 
   Download the documents the list shows as a CSV master list, and record on each new version whether people need to read it.

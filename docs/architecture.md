@@ -22,7 +22,7 @@ served locally. [Browser dependency versions and licenses](../static/vendor/READ
 | `dataimport` | CSV previews and transactional updates for the client directory |
 | `jobs` | The notification outbox, the scheduled jobs command, its settings and the account the jobs act as |
 | `nonconformance` | The optional nonconformance and corrective action module: records, actions, linked tickets, linked records in other systems, links between records, files and monthly counts; CAPAs with their linked nonconformances, plans, action verifications, action evidence, requests for more time and approved plan revisions, the laboratory's CAPA lists, and each nonconformance's CAPA decision; trend rules, the trends they reach with the records each counted, and each trend's CAPA decision; the recurrence watch each CAPA closing starts, the nonconformances it marks as possible recurrences and the decision on each |
-| `documents` | The optional controlled documents module: documents, their versions and files, approval with a sign-off, effective and retirement dates, the download of a version's file, and reading: assignments to teams and people, reading requests and their signed acknowledgements |
+| `documents` | The optional controlled documents module: documents, their versions and files, approval with a sign-off, effective and retirement dates, the download of a version's file, and reading: assignments to teams, laboratory roles and people, reading requests and their signed acknowledgements |
 | `internal_audits` | The optional internal audits module: audits with their auditors and statements, checklists, what was examined and its files, findings and the nonconformances or CAPAs linked to each finding, the report signed by the lead auditor and its acknowledgement by the manager, the laboratory's finding classes, the audit programme with its items, approved revisions and coverage, and the audit summary for management review |
 | `audit_review` | The audit review workspace over the change history, access records and sign-in history, its counts by person, its exports and the record of its own use, and the signed review records with their notes and the review interval; the Access review section (`access_review` URLs at `/access-review/`): the access report, the unused accounts with their period, the signed access reviews, and the uses of emergency access with their reviews |
 
@@ -1053,14 +1053,19 @@ so an export that passes midnight names the day of its rows. The list shows the 
 version is 2, so layouts saved for version 1 are not applied.
 
 Reading (`documents.reading`, its pages in `documents.reading_views`) adds two models in
-documents migration 0004. A `ReadingAssignment` names a document and exactly one of a person or a
-team (`document_reading_one_target`), with who added it and when, and its removal (who, when and a
-reason, all or none: `document_reading_removal_complete`); partial unique constraints allow one
-active assignment per document and person and per document and team. A `ReadingRequest` asks one
+documents migration 0004. A `ReadingAssignment` names a document and exactly one of a person, a
+team or a laboratory role (`role`, one of `accounts.roles.ROLES` by its fixed name, "" otherwise;
+added by migration 0005), checked by `document_reading_one_target`, with who added it and when, and
+its removal (who, when and a reason, all or none: `document_reading_removal_complete`); partial
+unique constraints allow one active assignment per document and person, per document and team and
+per document and role (`document_reading_role_once`). A `ReadingRequest` asks one
 person to read one version from a laboratory day `asked_on`, once per version and person
 (`document_reading_request_once`), and holds the acknowledgement: `acknowledged_at` and a one-to-one
-`sign_off`, both or neither. Team membership is read at each moment, never copied: who is assigned
-now (`assigned_people`, `assigned_now`) is the people named plus the members of assigned teams.
+`sign_off`, both or neither. Team membership and role membership are read at each moment, never
+copied: who is assigned now (`assigned_people`, `assigned_now`) is the people named plus the members
+of assigned teams plus the accounts in the `Group` of an assigned role. Only that group counts: the
+Administrator role, which `accounts.roles.has_role` lets do the operational roles' work elsewhere,
+does not make its holders holders of those roles here.
 
 Requests are written at the moments that decide them, in the transaction of the change, so no job
 runs on the day a version takes effect. `services.schedule_version` calls `ask_on_schedule` once
@@ -1068,29 +1073,46 @@ the effective date is saved: everyone assigned then, from that day. `assign` ask
 after the new assignment, and `teams.services.add_member` calls `ask_team_member` once the
 membership is saved (the module's switch is not read there, so the requests exist when the module is
 switched on again): each person to read the version in effect from today and the version due to
-take effect from its day (`_versions_to_ask`). `_ask` leaves out those already asked and, for a
+take effect from its day (`_versions_to_ask`). A role given is caught by an `m2m_changed` receiver
+on `User.groups.through` (`_on_roles_given`, connected in `DocumentsConfig.ready`), so every change
+that writes a role membership through Django (the account administration page, a new account,
+`setup_lab`, the demonstration seed) calls `ask_role_holders` once the membership is written, from
+either side of the relation. Its actor is the account's `changed_by`, which the account
+administration sets; without one, each account given the role is the actor of its own requests,
+with the event's reason `ROLE_GIVEN_WITHOUT_ACTOR` ("Role given; no actor was recorded on the
+change"). `_ask` leaves out those already asked and, for a
 version with `needs_reading` false, those excused (`_excused`): people with an acknowledged request
 on a version in `_chain`, the versions it follows back to the last one that needed reading, by
 effective date. It bulk-creates the rest and records `document.reading_asked` on the document with
-the version, the people, the day and what caused it. Nothing is asked for a document with
+the version, the people, the day and what caused it (for a role given, `because: role` and the
+roles). Nothing is asked for a document with
 `retired_on` set. Each writer takes the transaction-scoped advisory lock `AUDIENCE_LOCK`
 (`hold_audience`, `pg_advisory_xact_lock`) after writing its own rows (the assignment, the
-membership, the effective date) and before reading the other side (who is assigned, which versions
+membership, the role membership, the effective date) and before reading the other side (who is assigned, which versions
 are in effect or due). Two such changes at the same moment are then ordered by the lock, and the
 second, at READ COMMITTED, sees what the first committed, so an assignment, a member added to an
-assigned team and an effective date set together each ask the people the others add. Django's
+assigned team, a role given and an effective date set together each ask the people the others add. Django's
 foreign keys are checked when the transaction commits, so a writer must not need, after taking the
 lock, a row another writer holds while it waits for the lock. Each writer therefore takes its locks
 in one order: the acting account (`hold_actor`), then who is assigned (a team FOR SHARE, which a
 member being added, who holds the team FOR UPDATE, and an edit of the team wait for or make wait;
 a person as a ticket's assignee is held, the account FOR NO KEY UPDATE and the role memberships FOR
-KEY SHARE), then the document, then the lock. Adding a team member (`teams.services.add_member`)
+KEY SHARE; a role holds nothing, since its name never changes), then the document, then the lock. Adding a team member (`teams.services.add_member`)
 holds the acting account, then the member as a ticket's assignment holds its assignee and in the
 same order (before the team), then the team FOR UPDATE; it writes the membership, takes the lock and
 reads each document assigned to the team in turn without holding it (`ask_team_member`): a document
 retired, an assignment removed or a version acknowledged by the member at that moment may be read
 on either side of that change, document by document, and the request then shows as it stands
-(Lapsed, No longer assigned, or asked although that acknowledgement excused them). The request's
+(Lapsed, No longer assigned, or asked although that acknowledgement excused them). Giving a role
+writes the role membership, then takes the lock and asks for each document assigned to the role in
+turn without holding it (`ask_role_holders`), with the same limits as `ask_team_member`. A change
+that holds the account's row more strongly than FOR NO KEY UPDATE before giving it a role must take
+the lock first. The account administration page does: when its save gives a laboratory role, its
+form check (`accounts.admin.AccessRules._check_drawn`) takes `hold_audience` right after locking the
+account's row FOR NO KEY UPDATE and before the save updates the row, because a writer holding the
+lock that asks this person checks its requests' foreign key to the account at COMMIT (FOR KEY
+SHARE), which the row's update (FOR UPDATE strength: the save names unique columns and the table has
+an update trigger) would make wait while this save waited for the lock. The request's
 own row is taken FOR UPDATE alone (`of`), so acknowledging never locks the document more strongly
 than FOR SHARE.
 
@@ -1127,10 +1149,17 @@ effective date, or with `asked_on` before it, or already acknowledged; changing 
 day or creation time; changing an acknowledgement once set; and setting one whose sign-off is not
 signed by the request's person, with the meaning `acknowledged`, record type `documents.reading`,
 this request's id and this version in its signed facts, at the moment stored in `acknowledged_at`.
-Reversing the migration is refused while any assignment or request exists. Requests are written by
-this release's services, so while an upgrade runs, a version given its effective date, or a member
-added to a team, by a worker of the previous release asks nobody; later assignments and members
-added are asked as usual. `_excused` reads acknowledgements when a request is written: whether
+Reversing the migration is refused while any assignment or request exists. Migration 0005 adds the
+`role` column with a database default of "", so an instance of the previous release still serving
+during the upgrade adds team and person assignments as before; it makes `document_reading_one_target`
+three-way (a person, a team or a role), adds `document_reading_role_once`, and replaces the guard's
+function so an assignment's role never changes either. Reversing 0005 is refused while any
+assignment names a role. Requests are written by this release's services, so while an upgrade runs,
+a version given its effective date, a member added to a team or a role given by a worker of the
+previous release asks nobody (that release has no `_on_roles_given`), and the previous release's
+document page and assignment forms fail with a server error for a document assigned to a role (its
+`assignment_name` expects a team or a person); later assignments, members added and
+roles given are asked as usual. `_excused` reads acknowledgements when a request is written: whether
 someone is asked to read a version needing no new reading is decided from what they had
 acknowledged when it was given its effective date, or when they were assigned, and an
 acknowledgement made after that does not take a request back.
@@ -1140,7 +1169,8 @@ includes (`may_manage`); approving needs a laboratory role and the type's capabi
 (`may_approve`). The demonstration seed (`documents.seed`) switches the module on, gives
 `demo_technical` the four capabilities and writes five synthetic documents through the services,
 three with a review period and two reviews that found a revision needed, assigns four of them
-for reading to teams and has some people acknowledge versions in effect, leaving the retired
+for reading to teams and the analyser's operator's manual to the Technical staff role (nobody is
+asked for it yet, since no version of it is in effect) and has some people acknowledge versions in effect, leaving the retired
 procedure's request lapsed; it
 leaves the laboratory director unnamed (the profile's own seed records contacts only on a profile
 never changed). A form refused and drawn again rereads the document, the version and the account,

@@ -4,25 +4,32 @@
     "documents:reading-assign"
   ],
   "title": "Assign for reading",
-  "purpose": "Assign a controlled document for reading to a team or a person, who are then asked to read the version in effect and each later version that needs reading.",
-  "summary": "Choose a team or a person who needs to read this document. They are asked to read the version in effect and each later version that needs reading. Only supervisors and the admin role assign.",
+  "purpose": "Assign a controlled document for reading to a team, a laboratory role or a person, who are then asked to read the version in effect and each later version that needs reading.",
+  "summary": "Choose a team, a laboratory role or a person who needs to read this document. They are asked to read the version in effect and each later version that needs reading. Only supervisors and the admin role assign.",
   "tasks": [
     {
       "title": "Assign a document to a team",
       "steps": [
-        "Choose the team in [[Team]], leave [[Person]] empty, and select [[Assign]]."
+        "Choose the team in [[Team]], leave [[Role]] and [[Person]] empty, and select [[Assign]]."
+      ]
+    },
+    {
+      "title": "Assign a document to everyone with a role",
+      "steps": [
+        "Choose the laboratory role in [[Role]], such as Technical staff, leave [[Team]] and [[Person]] empty, and select [[Assign]]."
       ]
     },
     {
       "title": "Assign a document to one person",
       "steps": [
-        "Start typing their name in [[Person]], choose them, leave [[Team]] empty, and select [[Assign]]. Finding a person this way needs the browser's script; without it, assign a team."
+        "Start typing their name in [[Person]], choose them, leave [[Team]] and [[Role]] empty, and select [[Assign]]. Finding a person this way needs the browser's script; without it, assign a team or a role."
       ]
     }
   ],
   "good_to_know": [
     "Whoever this adds is asked at once to read the version in effect, from today, and a version due to take effect, from its day. The message says how many people are asked.",
-    "A team is followed as it changes: someone who joins it later is asked too.",
+    "Teams and roles are followed as they change: someone who joins the team, or is given the role on their account, later is asked too.",
+    "Only the role itself counts: an administrator is asked for a document assigned to Supervisor only if also given Supervisor.",
     "Someone who already acknowledged a version is not asked again, and a version needing no new reading skips those who acknowledged the one before it.",
     "Reading is never a condition for other work, and the application sends no notice. Tell the people you assign."
   ],
@@ -46,7 +53,7 @@
         },
         {
           "label": "Assigned now",
-          "description": "The teams, marked (team), and the people the document is assigned to now, or Nobody yet."
+          "description": "The teams, marked (team), then the roles, marked (role), then the people the document is assigned to now, or Nobody yet."
         }
       ]
     },
@@ -58,12 +65,16 @@
           "description": "An active team, or No team. Its members as they stand at each moment: someone who joins it later is asked too, and someone who leaves is no longer listed as assigned."
         },
         {
+          "label": "Role",
+          "description": "A laboratory role (Administrator, Supervisor, Client services, Account manager or Technical staff), or No role. The people given that role on their account, as they stand at each moment: someone given it later is asked too, from that day, and someone whose role is taken away is no longer listed as assigned. Only the role itself counts: the Administrator role does not make its holders holders of the other roles here, so an administrator is asked for a document assigned to Supervisor only if also given Supervisor."
+        },
+        {
           "label": "Person",
           "description": "One active staff account with a laboratory role, chosen by name; the list searches as you type. Client portal accounts are never offered."
         },
         {
           "label": "Assign",
-          "description": "Records the assignment with you and the time, then asks everyone the document is now assigned to who has not been asked already: to read the version in effect from today, and the version due to take effect, if any, from its day. It returns to the document and confirms Assigned for reading. with how many people are asked, or Nobody new is asked to read a version now. The history records Assigned for reading with the team or person, and People asked to read with the version, how many and from which day."
+          "description": "Records the assignment with you and the time, then asks everyone the document is now assigned to who has not been asked already: to read the version in effect from today, and the version due to take effect, if any, from its day. It returns to the document and confirms Assigned for reading. with how many people are asked, or Nobody new is asked to read a version now. The history records Assigned for reading with the team, role or person, such as Technical staff (role), and People asked to read with the version, how many and from which day."
         },
         {
           "label": "Cancel",
@@ -80,7 +91,7 @@
         },
         {
           "label": "Accounts that cannot sign in",
-          "description": "A team member whose account is inactive is asked too, and shows as No longer assigned on the version's reading page until their account is active again."
+          "description": "A team member or role holder whose account is inactive is asked too, and shows as No longer assigned on the version's reading page until their account is active again."
         },
         {
           "label": "Later versions",
@@ -92,16 +103,20 @@
       "title": "Rules",
       "items": [
         {
-          "label": "Choose a team or a person, not both. / Choose a team or a person.",
-          "description": "Exactly one of Team and Person is chosen for each assignment. Assign a team and a person with two assignments."
+          "label": "Choose one of a team, a role or a person. / Choose a team, a role or a person.",
+          "description": "Exactly one of Team, Role and Person is chosen for each assignment. Assign a team and a role, for example, with two assignments."
         },
         {
-          "label": "This team is already assigned. / This person is already assigned.",
-          "description": "The document is already assigned to them. A person who belongs to an assigned team may also be assigned by name."
+          "label": "This team is already assigned. / This role is already assigned. / This person is already assigned.",
+          "description": "The document is already assigned to them. A person who belongs to an assigned team or holds an assigned role may also be assigned by name, and a team and a role may overlap; each person is asked once for each version."
         },
         {
           "label": "Choose an active team. / Choose an active staff account.",
           "description": "The team was made inactive, or the account deactivated or left without a laboratory role, after the form opened."
+        },
+        {
+          "label": "Choose a laboratory role.",
+          "description": "The role sent is not one of the laboratory roles."
         },
         {
           "label": "Stale form",
@@ -123,6 +138,7 @@
     "documents/models.py",
     "documents/services.py",
     "documents/migrations/0004_reading.py",
+    "documents/migrations/0005_reading_roles.py",
     "documents/templates/documents/reading_assign.html",
     "documents/templates/documents/document_detail.html",
     "core/form_surfaces.py",

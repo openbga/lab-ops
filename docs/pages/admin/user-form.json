@@ -19,7 +19,8 @@
     {
       "title": "Give or remove a role",
       "steps": [
-        "Move groups between Available groups and Chosen groups under [[Groups]], then select [[Save]]."
+        "Move groups between Available groups and Chosen groups under [[Groups]], then select [[Save]].",
+        "A laboratory role given asks the person to read the controlled documents assigned for reading to that role."
       ]
     },
     {
@@ -101,7 +102,7 @@
         },
         {
           "label": "Groups",
-          "description": "Optional assigned groups in Available groups and Chosen groups, with filter boxes, choose/remove controls and Choose all/Remove all. Built-in group names determine roles. Custom groups can carry explicit permissions without becoming operational roles. Removing a role or a capability waits for a change the person is saving at that moment, which is kept; a change they start afterwards no longer has that role or capability. A role or a group's Can view patient information grant can bring the account under the laboratory's second sign-in factor rule (Security settings), from its next sign-in."
+          "description": "Optional assigned groups in Available groups and Chosen groups, with filter boxes, choose/remove controls and Choose all/Remove all. Built-in group names determine roles. Custom groups can carry explicit permissions without becoming operational roles. Removing a role or a capability waits for a change the person is saving at that moment, which is kept; a change they start afterwards no longer has that role or capability. A role or a group's Can view patient information grant can bring the account under the laboratory's second sign-in factor rule (Security settings), from its next sign-in. Giving a laboratory role, here or when the account is created, asks the person in the same save to read the controlled documents assigned for reading to that role: the version in effect from that day, and a version due to take effect from its day. Only the role given counts: the Administrator role does not ask for documents assigned to the other roles. The document's history records People asked to read with you as the one who gave the role. Taking a role away keeps the person's reading requests on record; those not acknowledged show as No longer assigned unless the document is still assigned to them another way."
         },
         {
           "label": "Deactivation",
@@ -249,6 +250,7 @@
     "templates/admin/accounts/user/includes/held.html",
     "accounts/tests/test_deactivation.py",
     "desk/emergency.py",
-    "documents/services.py"
+    "documents/services.py",
+    "documents/reading.py"
   ]
 }
