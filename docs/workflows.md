@@ -264,13 +264,16 @@ Where the laboratory uses the controlled documents module, a supervisor opens **
 documents** under Quality and selects **New document**. Enter the laboratory's own **Number**, such
 as SOP-CHEM-012, the **Title**, the **Type** and the **Owner team**, and select **Create document**;
 the number and type cannot be changed later. On the document's page, select **Upload a version**,
-choose the file, check the **Version** label, describe what changed in **Change summary** and select
-**Upload version**. The version is a draft. When it is ready, select **Send for approval**. The
+choose the file, check the **Version** label, describe what changed in **Change summary**, answer
+**Do people need to read this version?** and select **Upload version**. Keep **Yes, people need to
+read it** unless the change does not change the work, such as a corrected spelling or layout; then
+choose **No new reading needed** and say so in the change summary. The answer cannot be changed
+later. The version is a draft. When it is ready, select **Send for approval**. The
 application sends no notice, so tell the approvers.
 
 An approver holds the grant for the document's type. They find the version with **Show** set to
 **In review**, open the document and select **Approve version**. Download the file from the form,
-read it, check **What you sign**, enter **Your password** and select **Sign approval**. The approval
+read it, check **What you sign**, which includes **Reading**, enter **Your password** and select **Sign approval**. The approval
 cannot be changed or taken back. A version that should not be used is withdrawn instead, with
 **Withdraw version** and a reason; a supervisor can also withdraw a draft or an approved version
 that has no effective date yet.
@@ -295,6 +298,12 @@ review found**, write a **Note** (required for a revision), enter **Your passwor
 Revision needed marks the document until a new version takes effect or a later review of the same
 version finds no change needed; a supervisor uploads the revised version as a draft and takes it
 through approval as above.
+
+For the master list, anyone with a staff role opens **Controlled documents**, searches or filters
+the list to the documents needed (or leaves it on Current) and selects **Export master list**. A CSV
+file downloads with every document of that view, sorted by number, with its version in effect,
+effective date, approver and approval day, review period, last and next review and retirement day.
+An export holds at most 10,000 documents; narrow the filters if the view lists more.
 
 ### 16. Work a CAPA
 

@@ -11,7 +11,7 @@
       "title": "Approve the version",
       "steps": [
         "Download the file with the link at the top of the form and read it.",
-        "Check [[What you sign]]: the document, the version, the file and its checksum, and the change summary.",
+        "Check [[What you sign]]: the document, the version, the file and its checksum, the change summary and whether people need to read it.",
         "Enter [[Your password]] and select [[Sign approval]]."
       ]
     },
@@ -69,6 +69,10 @@
           "description": "What changed, as written at upload."
         },
         {
+          "label": "Reading",
+          "description": "Whether people need to read this version, as the supervisor recorded it at upload: People need to read it or No new reading needed. A version uploaded before this was asked shows Not recorded: uploaded before this was asked. It cannot be changed, and your approval signs it with the version."
+        },
+        {
           "label": "Laboratory director",
           "description": "Shown when the laboratory profile records one: the director's name and title, for reference. It gives no right, and nothing is checked against it: who approves is decided by who holds the permission."
         }
@@ -83,7 +87,7 @@
         },
         {
           "label": "Sign approval",
-          "description": "Reads the document and the version again and, when they are what the form showed, approves the version in one step: a sign-off with the meaning Approved, your name, username and roles as they are now, the time by the application's clock, the document's number, title and type, the version's label and change summary, the file's checksum, size and type, and a SHA-256 checksum of all of it. It confirms Version approved. Set the day it takes effect next. and returns to the document, where the version shows as Approved and the history records Version approved and signed. The database refuses to change or delete a sign-off."
+          "description": "Reads the document and the version again and, when they are what the form showed, approves the version in one step: a sign-off with the meaning Approved, your name, username and roles as they are now, the time by the application's clock, the document's number, title and type, the version's label, change summary and whether people need to read it, the file's checksum, size and type, and a SHA-256 checksum of all of it. It confirms Version approved. Set the day it takes effect next. and returns to the document, where the version shows as Approved and the history records Version approved and signed. The database refuses to change or delete a sign-off."
         },
         {
           "label": "Cancel",
@@ -127,6 +131,8 @@
     "documents/forms.py",
     "documents/services.py",
     "documents/selectors.py",
+    "documents/models.py",
+    "documents/migrations/0003_version_needs_reading.py",
     "documents/templates/documents/version_approve.html",
     "documents/tests/test_pages.py",
     "documents/tests/test_flow.py",

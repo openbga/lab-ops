@@ -344,7 +344,6 @@ def _version_payload(version):
         "size": version.size,
         "content_type": version.content_type,
         "sha256": version.sha256,
-        "needs_reading": version.needs_reading,
     }
 
 
@@ -505,7 +504,7 @@ def add_version(
         actor=current,
         action="document.version_added",
         obj=document,
-        after=_version_payload(version),
+        after={**_version_payload(version), "needs_reading": needs_reading},
     )
     return version
 

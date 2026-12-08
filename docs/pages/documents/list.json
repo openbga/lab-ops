@@ -4,14 +4,14 @@
     "documents:list"
   ],
   "title": "Controlled documents",
-  "purpose": "Find the laboratory's procedures, policies, forms and external documents, see which version of each is in effect and when it is next reviewed, and add a new document.",
-  "summary": "The laboratory's procedures, policies, forms and external documents, with the version in effect on each. Every staff role reads them; supervisors add and manage them.",
+  "purpose": "Find the laboratory's procedures, policies, forms and external documents, see which version of each is in effect and when it is next reviewed, export the master list, and add a new document.",
+  "summary": "The laboratory's procedures, policies, forms and external documents, with the version in effect on each, exported as a master list. Every staff role reads them; supervisors add and manage them.",
   "tasks": [
     {
       "title": "Find a document",
       "steps": [
         "Type a number such as SOP-CHEM-012, or words from the title, in [[Search]] and select [[Apply]].",
-        "To narrow the list, choose a [[Type]], or open [[More filters]] and choose the [[Owner team]].",
+        "To narrow the list, choose a [[Type]], or open [[More filters]] and choose the [[Owner team]]. To include retired documents, set [[Show]] to [[Retired]] or [[All]].",
         "Select the document's number to open it and download the version in effect."
       ]
     },
@@ -36,14 +36,15 @@
       ]
     },
     {
-      "title": "Find a retired document",
+      "title": "Export the master list",
       "steps": [
-        "Set [[Show]] to [[Retired]], or to [[All]] for every document, and select [[Apply]]."
+        "Search and filter the list to the documents you need, or leave it on Current for every document in use.",
+        "Select [[Export master list]]. A CSV file downloads with every document in the view, sorted by number, not just the page shown."
       ]
     }
   ],
   "good_to_know": [
-    "The list opens on Current, which leaves out retired documents. Choose Retired or All in Show to see them.",
+    "The master list holds only what every staff role reads: the version in effect, its approval and its review. Drafts, versions in review and the history are not in it.",
     "Version and Effective from show the version in effect today. A version approved for a later day shows here only from that day.",
     "Next review is worked out on each reading from the review period and the last review. A document without a review period shows a dash and never shows Due.",
     "Drafts and versions in review are seen only by supervisors and the approvers of the document's type. Everyone else sees the version in effect.",
@@ -61,6 +62,10 @@
     {
       "title": "Search and actions",
       "items": [
+        {
+          "label": "Export master list",
+          "description": "Every staff role. Downloads the master list as a CSV file, documents-master-list-YYYYMMDD-HHMMSS.csv with the date and time in the laboratory's time zone. It lists every document this view lists, with its search, Show, Type and Owner team, not just the visible page, always sorted by Number whatever sort you chose. It holds up to 10,000 documents; a view that lists more returns here with An export holds at most 10,000 documents and this view lists more. Narrow the filters, then export again. A filter the list refuses returns here with the error and no file."
+        },
         {
           "label": "New document",
           "description": "Supervisors and the admin role only. Opens the form to add a document (see New document). Hidden from other roles; the server refuses their requests too."
@@ -94,7 +99,7 @@
     {
       "title": "Columns",
       "paragraphs": [
-        "The list is sorted by Number, A to Z, unless you sort another column. Status sorts Effective first, then No version in effect, then Retired. Sorting covers every matching document, not just the visible page. Next review sorts the earliest day first, documents without a next review last; sorted the other way, they come first."
+        "The list is sorted by Number, A to Z, unless you sort another column. Status sorts Effective first, then No version in effect, then Retired. Sorting covers every matching document, not just the visible page. Next review sorts the earliest day first, documents without a next review last; sorted the other way, they come first. Last review sorts the newest first at its first sort, documents without one last. Approved by does not sort."
       ],
       "items": [
         {
@@ -122,8 +127,16 @@
           "description": "The day the version in effect took effect, or a dash. Its first sort puts the newest first; documents with no version in effect sort as the oldest, so they come last."
         },
         {
+          "label": "Approved by",
+          "description": "Hidden until you show it in Columns. The name of whoever signed the approval of the version in effect, as they signed it, with the day they signed below it; a dash without a version in effect."
+        },
+        {
           "label": "Status",
           "description": "Worked out for today's date in the laboratory's time zone. Effective: a version is in effect. No version in effect: no version has been approved and reached its effective date yet. Retired: the document's retirement day has come. Supervisors, and approvers of the document's type, also see A version is in review below it."
+        },
+        {
+          "label": "Last review",
+          "description": "Hidden until you show it in Columns. The day of the latest review of the version in effect, with No change needed or Revision needed below it; a dash when that version has no review or none is in effect. Reviews of earlier versions do not count."
         },
         {
           "label": "Next review",
@@ -132,11 +145,48 @@
       ]
     },
     {
+      "title": "Master list",
+      "paragraphs": [
+        "The CSV file has one row per document, in UTF-8, with these columns: Number, Title, Type, Owner team, Status, Version in effect, Effective from, Approved by, Approved on, Review period (months), Last review, Last review outcome, Next review, Review status and Retired from. Dates are written as YYYY-MM-DD; an empty cell means none.",
+        "It holds only what every staff role already reads on the list and the document's page. Versions not in effect, versions in review, the history and the notes of reviews are never in it, and Status does not say that a version is in review. A cell that a spreadsheet would read as a formula (starting with =, +, - or @, a tab or a line break, also after spaces) is written with an apostrophe in front, so it shows as text."
+      ],
+      "items": [
+        {
+          "label": "Status",
+          "description": "Effective, No version in effect or Retired, as in the list, for today in the laboratory's time zone."
+        },
+        {
+          "label": "Version in effect and Effective from",
+          "description": "The label of the version in effect today and the day it took effect, or empty when none is."
+        },
+        {
+          "label": "Approved by and Approved on",
+          "description": "The approver's name as signed on the approval of the version in effect, and the laboratory's day of that signature."
+        },
+        {
+          "label": "Review period (months)",
+          "description": "The document's review period in months, or empty without one."
+        },
+        {
+          "label": "Last review and Last review outcome",
+          "description": "The day and outcome (No change needed or Revision needed) of the latest review of the version in effect, or empty."
+        },
+        {
+          "label": "Next review and Review status",
+          "description": "The day the next review falls due, worked out as in the Next review column, and Overdue, Due, Not yet due or Revision needed, or empty."
+        },
+        {
+          "label": "Retired from",
+          "description": "The document's retirement day, including one still to come, or empty."
+        }
+      ]
+    },
+    {
       "title": "Table controls",
       "items": [
         {
           "label": "Columns",
-          "description": "Show, hide or reorder columns. Number always stays. The layout is saved for your account and changes no data."
+          "description": "Show, hide or reorder columns. Number always stays. Approved by and Last review are hidden until you show them. The layout is saved for your account and changes no data. A layout saved before these two columns were added is not used: the list starts once from the default layout."
         },
         {
           "label": "Rows per page and pagination",
@@ -164,6 +214,8 @@
     "core/lists.py",
     "core/grids.py",
     "core/templatetags/navigation.py",
-    "templates/includes/grid_toolbar.html"
+    "templates/includes/grid_toolbar.html",
+    "dataimport/importing.py",
+    "static/js/grid.js"
   ]
 }

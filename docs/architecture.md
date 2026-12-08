@@ -938,6 +938,15 @@ change summary or uploader; changing a withdrawn version; going back a step (fro
 anything but withdrawn, from in review to draft); changing a step once recorded; and changing a
 file's bytes. Reversing the migration is refused while a document exists.
 
+`Version.needs_reading` records whether people need to read the version: true or false for every
+version uploaded since documents migration 0003, null for one uploaded before (shown as Not
+recorded: uploaded before this was asked; nothing is presumed for it). `services.add_version` takes
+it as a boolean, yes by default, and the upload form records yes unless No new reading needed is
+chosen, a form sent without the question included. The migration adds the column and the trigger
+`document_version_reading`, which refuses a new version without an answer and any change to the
+answer. Reversing it is refused once any version has an answer. The answer is in the
+`document.version_added` event's values and in what an approver signs.
+
 Periodic review adds `Document.review_months` (null for no review period, otherwise 1 to 60 by the
 check constraint `document_review_months`) and the `Review` model: the document, the version, the
 outcome (`no_change` or `revision_needed`), a note that the check constraint
@@ -985,7 +994,8 @@ and after; a file's name never reaches an event. Approving checks the password i
 (`signing_refusal`, so a refusal counts as a failed re-authentication), and the service refuses
 when the account as held no longer has the password hash that was checked. What an approver signs
 is `services.signed_facts`: the document's number, title and type, and the version's label, change
-summary and file checksum, size and type.
+summary, `needs_reading` (null for a version uploaded before it was asked) and file checksum, size
+and type, so the answer is part of the checksummed content of every approval signed since.
 
 Reads start from `documents.selectors`. `staff_documents` needs the module on (404 otherwise, for
 every audience) and a laboratory role (403 for a signed-in account without one). Every staff role reads every document and its version in effect; supervisors and
@@ -1001,7 +1011,27 @@ showing other facts or another signer's name than it would now (`shown_digest`),
 its password is checked; a change saved after that decision, while the password is being checked,
 is refused by the service after the check. The download serves the stored bytes as an attachment under a generated name (the
 document's number and the version's label), with the type decided at upload, `nosniff`, a sandboxing
-content security policy and no caching. Managing needs the supervisor role, which the admin role
+content security policy and no caching.
+
+The master list (`views.master_list`, `documents:master-list`, GET only, never cached) reads in one
+reading on one laboratory day, like the list, and both start from `views._listed`:
+`staff_documents` with `with_current`, `with_review` and `selectors.with_approval`, which adds the
+version in effect's approval as signed (`current_approver`, the sign-off's `signer_name`, and
+`current_approved_at`). The list's export button carries only the filter form's fields
+(`views._filter_query`), never its page, page size or sort; the export validates them with
+`DocumentFilter`, applies the list's search, filters and Show view (`views._refine`) and orders by
+number and id. A filter the form refuses redirects to the list with the same query, which shows the
+error. It reads at most `EXPORT_LIMIT` (10,000) plus one rows; more redirects to the list with an
+error message. The CSV (UTF-8 with a byte order mark) holds only what every staff role reads: the
+version in effect, its approval, the review period, the latest review's day and outcome of that
+version (never its note), the next review and its state, and the retirement day; Status never says
+a version is in review. Free-text cells that start with a character in
+`dataimport.importing.FORMULA_STARTS`, also after leading spaces, get an apostrophe in front. Approved
+on is `services.day_of` of the signature time, and the file name's stamp is the local time in the
+deployment's zone. The list shows the same approval and last review as hidden columns; the grid's
+version is 2, so layouts saved for version 1 are not applied.
+
+Managing needs the supervisor role, which the admin role
 includes (`may_manage`); approving needs a laboratory role and the type's capability
 (`may_approve`). The demonstration seed (`documents.seed`) switches the module on, gives
 `demo_technical` the four capabilities and writes five synthetic documents through the services,
