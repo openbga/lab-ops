@@ -355,6 +355,9 @@ def assign(*, actor, document, expected_revision, team=None, person=None):
     {version id: [people asked]})."""
     current = services._manager(actor)
     lock_enabled(services.MODULE)
+    if (team is None) == (person is None):
+        # Said before anything is held: one target only, never a team and a person in two orders.
+        raise ValidationError(ASSIGN_ONE if team is not None else ASSIGN_NONE)
     # Who is assigned, held before the document (see _held_team and _held_reader); decided below.
     held_team = _held_team(team) if team is not None else None
     held_reader = _held_reader(person) if person is not None else None
@@ -363,8 +366,6 @@ def assign(*, actor, document, expected_revision, team=None, person=None):
     refusal = assign_refusal(document)
     if refusal:
         raise ValidationError(refusal)
-    if (team is None) == (person is None):
-        raise ValidationError(ASSIGN_ONE if team is not None else ASSIGN_NONE)
     if team is not None:
         team = _eligible_team(held_team)
         if active_assignments(document).filter(team=team).exists():

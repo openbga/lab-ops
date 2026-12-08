@@ -380,3 +380,28 @@ def test_document_forms_name_the_section_and_its_documents_tab(
     crumbs = response.context["crumbs"]
     assert crumbs[0] == ("Controlled documents", None)
     assert crumbs[1] == ("Documents", url("list"))
+
+
+# ------------------------------------------------------------------------------ round 3
+
+
+@pytest.mark.django_db(transaction=True)
+@pytest.mark.parametrize("targets", ["both", "neither"])
+def test_a_call_naming_both_targets_or_neither_is_refused_without_waiting_for_any_lock(
+    module_on, lead, team, tech, targets
+):
+    """Refused before anything is held: a team held FOR UPDATE (a member being added) and the
+    person's account held by another change make it wait for nothing."""
+    from accounts.models import User
+
+    document = new_document(lead, team)
+    kwargs = {"team": team, "person": tech} if targets == "both" else {}
+    with ThreadPoolExecutor(1) as pool, transaction.atomic():
+        Team.objects.select_for_update().get(pk=team.pk)
+        User.objects.select_for_update(no_key=True).get(pk=tech.pk)
+        attempt = pool.submit(in_thread(lambda: assign(lead, document, **kwargs)))
+        with pytest.raises(ValidationError) as refusal:
+            attempt.result(timeout=5)
+    expected = reading.ASSIGN_ONE if targets == "both" else reading.ASSIGN_NONE
+    assert refusal.value.messages == [expected]
+    assert not ReadingAssignment.objects.exists()

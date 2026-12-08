@@ -464,10 +464,12 @@ def reading_remove(request, pk, assignment_pk):
         success="Assignment removed. Requests already made stay on record.",
         available=available,
         template="documents/reading_remove.html",
-        extra=lambda d: {
-            "assignment": assignment_of(d),
-            "shows_name": _sees_reading(request, d),
-        },
+        extra=lambda d: (
+            {"assignment": assignment_of(d), "shows_name": True}
+            if _sees_reading(request, d)
+            # Not even looked up for a reader who no longer sees the Reading panel.
+            else {"assignment": None, "shows_name": False}
+        ),
         destructive=True,
         say_unavailable=True,
         carry=_unseen_assignments(request),
