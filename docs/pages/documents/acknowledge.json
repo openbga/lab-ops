@@ -90,7 +90,7 @@
         },
         {
           "label": "Cancel",
-          "description": "Returns to To read without signing."
+          "description": "Closes the form without signing: you return to the page you opened it from, or, on the form's own page, to To read."
         }
       ]
     },

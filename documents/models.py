@@ -394,7 +394,11 @@ class ReadingAssignment(models.Model):
             ),
             models.CheckConstraint(
                 condition=Q(removed_at__isnull=True, removed_by__isnull=True, removal_reason="")
-                | Q(removed_at__isnull=False, removed_by__isnull=False) & ~Q(removal_reason=""),
+                | Q(
+                    removed_at__isnull=False,
+                    removed_by__isnull=False,
+                    removal_reason__regex=r"[^[:space:]]",
+                ),
                 name="document_reading_removal_complete",
             ),
             models.UniqueConstraint(

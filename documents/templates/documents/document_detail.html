@@ -27,7 +27,7 @@ carries status_code, status_label and status_tone. Controls a role can never use
 the server checks every change again.
 {% endcomment %}
 {% block title %}{{ document.number }} · Controlled documents · OpenBGA Lab Ops{% endblock %}
-{% block breadcrumbs %}{% url 'documents:list' as list_url %}{% breadcrumbs section="Controlled documents" section_url=list_url current=document.number %}{% endblock %}
+{% block breadcrumbs %}{% url 'documents:list' as list_url %}{% breadcrumbs section="Controlled documents" tab="Documents" tab_url=list_url current=document.number %}{% endblock %}
 {% block page_heading %}<span class="vr-break-anywhere">{{ document.number }}</span> {{ document.title }}{% endblock %}
 {% block page_meta %}{% page_meta %}
   <li>{% if retired %}{% status label="Retired" tone="neutral" %}{% elif current %}{% status label="Effective" tone="success" %}{% else %}{% status label="No version in effect" tone="warning" %}{% endif %}</li>

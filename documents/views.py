@@ -156,9 +156,15 @@ def _document_url(document):
     return reverse("documents:detail", args=[getattr(document, "pk", document)])
 
 
+# The section's tab the document pages belong to (core.templatetags.navigation, "documents"):
+# under a tabbed section the trail is Section › Tab › … (docs/ui-standards.md section 3, rule 5).
+LIST_TAB = "Documents"
+
+
 def _crumbs(document, title):
     return [
-        (LIST_TITLE, reverse("documents:list")),
+        (LIST_TITLE, None),
+        (LIST_TAB, reverse("documents:list")),
         (document.number, _document_url(document)),
         (title, None),
     ]
@@ -784,7 +790,7 @@ def document_create(request):
             "form": form,
             "submit_label": "Create document",
             "cancel_url": reverse("documents:list"),
-            "crumbs": [(LIST_TITLE, reverse("documents:list")), (title, None)],
+            "crumbs": [(LIST_TITLE, None), (LIST_TAB, reverse("documents:list")), (title, None)],
         },
     )
 

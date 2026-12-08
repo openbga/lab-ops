@@ -1106,7 +1106,8 @@ No longer assigned; Asked from a later day; otherwise Not yet acknowledged. `to_
 read tab's default view list the requests not acknowledged, of a version in effect, asked from today
 or earlier, still assigned. `version_reading` and its CSV (`version_reading_export`, the master
 list's cell guard and stamp rules) are read by those who read every version of the document
-(`reads_every_version`), 404 for anyone else; the document's page adds the reader's own request and,
+(`reads_every_version`), 404 for other staff (an account without a laboratory role or a portal
+account is refused before, by `staff_documents`); the document's page adds the reader's own request and,
 for them, the assignments and counts by status for each version with an effective date
 (`page_context`). Reading gates nothing else.
 
@@ -1129,7 +1130,8 @@ includes (`may_manage`); approving needs a laboratory role and the type's capabi
 (`may_approve`). The demonstration seed (`documents.seed`) switches the module on, gives
 `demo_technical` the four capabilities and writes five synthetic documents through the services,
 three with a review period and two reviews that found a revision needed, assigns four of them
-for reading to teams and has some people acknowledge each version; it
+for reading to teams and has some people acknowledge versions in effect, leaving the retired
+procedure's request lapsed; it
 leaves the laboratory director unnamed (the profile's own seed records contacts only on a profile
 never changed). A form refused and drawn again rereads the document, the version and the account,
 on that day's date, and says the document changed when its revision is no longer the one the form

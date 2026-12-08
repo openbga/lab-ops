@@ -10,7 +10,7 @@ the form's review is overdue.
 
 Reading: the procedures are assigned to the Technical team, the privacy policy to Client services
 and Quality, and the rejection log to Accessioning, each before its first version took effect.
-Some people acknowledged each version; the privacy policy's second version still waits for
+Some people acknowledged the versions in effect; the privacy policy's second version still waits for
 demo_client_services and demo_account_manager, whose request on its first version lapsed, and the
 retired urine culture procedure's request lapsed with it.
 

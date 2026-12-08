@@ -336,6 +336,7 @@ class AssignForm(StyledForm, forms.Form):
         empty_label="No team",
         help_text="Its members as they stand at each moment: someone who joins it later is asked "
         "too.",
+        error_messages={"invalid_choice": "Choose an active team."},
     )
     person = StaffChoiceField(
         label="Person",
@@ -343,6 +344,7 @@ class AssignForm(StyledForm, forms.Form):
         empty_label="No person",
         widget=RemoteSelect("role-holders"),
         help_text="One member of staff, by name. Choose a team or a person.",
+        error_messages={"invalid_choice": "Choose an active staff account."},
     )
     expected_revision = forms.IntegerField(widget=forms.HiddenInput, min_value=1)
 

@@ -257,15 +257,25 @@ def _ask_assigned(actor, document, people, because, today):
 
 def ask_team_member(actor, team, user):
     """Inside teams.services.add_member, once the membership is written: ask the new member to
-    read the documents assigned to the team. The module's switch is not read: while it is off its
-    pages are not shown, and the requests are there when it is switched on again."""
+    read the documents assigned to the team. The documents are held FOR SHARE first, in id order,
+    so none of them is given an effective date, retired or assigned again while the member is
+    asked, then the audience; the documents and their versions are then read as they stand under
+    those locks, so one join reads every document at one moment. The module's switch is not read:
+    while it is off its pages are not shown, and the requests are there when it is switched on
+    again."""
+
+    def assigned_to_team():
+        return ReadingAssignment.objects.filter(team=team, removed_at__isnull=True).values(
+            "document_id"
+        )
+
+    share_lock(
+        Document, Document.objects.filter(pk__in=assigned_to_team()).values_list("pk", flat=True)
+    )
     hold_audience()
     today = services.laboratory_today()
     documents = Document.objects.filter(
-        pk__in=ReadingAssignment.objects.filter(team=team, removed_at__isnull=True).values(
-            "document_id"
-        ),
-        retired_on__isnull=True,
+        pk__in=assigned_to_team(), retired_on__isnull=True
     ).order_by("pk")
     asked = {}
     for document in documents:
@@ -285,34 +295,49 @@ def assign_refusal(document):
     return ASSIGN_RETIRED if document.retired_on is not None else ""
 
 
-def _reader(person):
-    """An active staff account with a laboratory role, or a refusal."""
+def _held_reader(person):
+    """`person`'s account and roles, read and held, in this order, until the transaction ends, as
+    an assignment of a ticket holds its assignee (desk.services._held_assignee): the account FOR
+    NO KEY UPDATE, so a deactivation waits, and the role memberships FOR KEY SHARE, so removing
+    one waits. Nothing is decided here (_eligible_reader)."""
     from accounts.models import User
+    from accounts.roles import held_roles
 
     pk = getattr(person, "pk", person)
-    found = (
-        User.objects.filter(pk=pk, is_active=True, client__isnull=True, groups__name__in=ROLES)
-        .distinct()
-        .first()
-        if pk is not None
-        else None
-    )
-    if found is None:
+    if pk is None:
+        return None, set()
+    current = User.objects.select_for_update(no_key=True).filter(pk=pk).first()
+    return current, (held_roles(current, mode="key share") if current is not None else set())
+
+
+def _eligible_reader(held):
+    """The account of `held` if it is an active staff account with a laboratory role."""
+    current, roles = held
+    if (
+        current is None
+        or not current.is_active
+        or current.client_id is not None
+        or not roles.intersection(ROLES)
+    ):
         raise ValidationError({"person": "Choose an active staff account."})
-    return found
+    return current
 
 
-def _active_team(team):
-    """The team, held FOR KEY SHARE and read under that lock, if it is active. Held before
-    hold_audience: a member being added holds the team FOR UPDATE and then waits for the audience,
-    and the assignment's own reference to the team is checked only when it commits (Django's
-    foreign keys are deferred), so taking it here makes the two wait for each other before either
-    holds the audience, never after."""
+def _held_team(team):
+    """The team, held FOR SHARE and read under that lock, or None. FOR SHARE makes an edit of the
+    team (its deactivation) and a member being added wait, and waits for them; it is taken before
+    the document and hold_audience: a member being added holds the team FOR UPDATE and then waits
+    for the audience, and the assignment's own reference to the team is checked only when it
+    commits (Django's foreign keys are deferred), so the two wait for each other before either
+    holds the document or the audience, never after."""
     pk = getattr(team, "pk", team)
-    found = None
-    if pk is not None and share_lock(Team, [pk], mode="key share"):
-        found = Team.objects.filter(pk=pk, is_active=True).first()
-    if found is None:
+    if pk is None or not share_lock(Team, [pk], mode="share"):
+        return None
+    return Team.objects.filter(pk=pk).first()
+
+
+def _eligible_team(found):
+    if found is None or not found.is_active:
         raise ValidationError({"team": "Choose an active team."})
     return found
 
@@ -334,6 +359,9 @@ def assign(*, actor, document, expected_revision, team=None, person=None):
     {version id: [people asked]})."""
     current = services._manager(actor)
     lock_enabled(services.MODULE)
+    # Who is assigned, held before the document (see _held_team and _held_reader); decided below.
+    held_team = _held_team(team) if team is not None else None
+    held_reader = _held_reader(person) if person is not None else None
     document = services._locked(document)
     services._check_revision(document, expected_revision)
     refusal = assign_refusal(document)
@@ -342,7 +370,7 @@ def assign(*, actor, document, expected_revision, team=None, person=None):
     if (team is None) == (person is None):
         raise ValidationError(ASSIGN_ONE if team is not None else ASSIGN_NONE)
     if team is not None:
-        team = _active_team(team)
+        team = _eligible_team(held_team)
         if active_assignments(document).filter(team=team).exists():
             raise ValidationError({"team": ASSIGNED_TEAM})
         name = team.name
@@ -350,7 +378,7 @@ def assign(*, actor, document, expected_revision, team=None, person=None):
             document=document, team=team, added_by=current
         )
     else:
-        person = _reader(person)
+        person = _eligible_reader(held_reader)
         if active_assignments(document).filter(person=person).exists():
             raise ValidationError({"person": ASSIGNED_PERSON})
         name = signoffs.name_of(person)
@@ -564,6 +592,7 @@ def to_read(user, today):
             version__effective_from__lte=today,
             asked_on__lte=today,
             is_assigned=True,
+            can_read=True,
         )
         .select_related("version", "version__document")
     )

@@ -25,13 +25,13 @@
     "People are asked when the version is given its effective date, when the document is assigned to them or their team, and when they join an assigned team.",
     "A request not acknowledged lapses when the version stops being in effect. It stays listed as Lapsed.",
     "No longer assigned: the assignment was removed, the person left the team, or their account can no longer sign in. The request stays listed.",
-    "A version marked as needing no new reading does not ask people who acknowledged the version it replaces, so they are not listed here."
+    "A version needing no new reading does not ask those who had acknowledged the version it replaces when its date was set. Someone who acknowledged that version later stays asked, and is listed."
   ],
   "sections": [
     {
       "title": "Access",
       "paragraphs": [
-        "Supervisors (the admin role included) and staff with a laboratory role who hold the approval permission for the document's type. It opens from the version's link in the Reading panel of the document's page. Anyone else gets Not found, and so does a version of another document. While the optional controlled documents module is off it answers Not found. The page is drawn from one reading, on the laboratory's date when it opens."
+        "Supervisors (the admin role included) and staff with a laboratory role who hold the approval permission for the document's type. It opens from the version's link in the Reading panel of the document's page. Other staff get Not found, and so does a version of another document; a client portal account or an account without a laboratory role is refused. While the optional controlled documents module is off it answers Not found. The page is drawn from one reading, on the laboratory's date when it opens."
       ]
     },
     {

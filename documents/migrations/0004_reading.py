@@ -13,7 +13,8 @@ BEGIN
   IF TG_OP = 'DELETE' THEN
     RAISE EXCEPTION 'Reading assignments cannot be deleted';
   END IF;
-  IF NEW.document_id IS DISTINCT FROM OLD.document_id
+  IF NEW.id IS DISTINCT FROM OLD.id
+     OR NEW.document_id IS DISTINCT FROM OLD.document_id
      OR NEW.person_id IS DISTINCT FROM OLD.person_id
      OR NEW.team_id IS DISTINCT FROM OLD.team_id
      OR NEW.added_by_id IS DISTINCT FROM OLD.added_by_id
@@ -55,7 +56,8 @@ BEGIN
     END IF;
     RETURN NEW;
   END IF;
-  IF NEW.version_id IS DISTINCT FROM OLD.version_id
+  IF NEW.id IS DISTINCT FROM OLD.id
+     OR NEW.version_id IS DISTINCT FROM OLD.version_id
      OR NEW.person_id IS DISTINCT FROM OLD.person_id
      OR NEW.asked_on IS DISTINCT FROM OLD.asked_on
      OR NEW.created_at IS DISTINCT FROM OLD.created_at THEN
@@ -193,9 +195,9 @@ class Migration(migrations.Migration):
                                 ("removed_by__isnull", True),
                             ),
                             models.Q(
+                                ("removal_reason__regex", "[^[:space:]]"),
                                 ("removed_at__isnull", False),
                                 ("removed_by__isnull", False),
-                                models.Q(("removal_reason", ""), _negated=True),
                             ),
                             _connector="OR",
                         ),

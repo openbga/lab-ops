@@ -16,7 +16,7 @@
     {
       "title": "Assign a document to one person",
       "steps": [
-        "Start typing their name in [[Person]], choose them, leave [[Team]] empty, and select [[Assign]]."
+        "Start typing their name in [[Person]], choose them, leave [[Team]] empty, and select [[Assign]]. Finding a person this way needs the browser's script; without it, assign a team."
       ]
     }
   ],

@@ -40,6 +40,7 @@ from .forms import (
 )
 from .models import ReadingAssignment, ReadingRequest, Version, VersionState
 from .views import (
+    LIST_TITLE,
     _account_now,
     _carry_digest,
     _cell,
@@ -190,6 +191,7 @@ def acknowledge(request, pk, version_pk):
     def draw(document, version, own, signer, unavailable=""):
         _carry_digest(form, digest(document, version, signer), unavailable)
         title = f"Acknowledge version {version.label}"
+        today = services.laboratory_today()
         return _render(
             request,
             "documents/reading_acknowledge.html",
@@ -197,12 +199,17 @@ def acknowledge(request, pk, version_pk):
                 "page_title": title,
                 "form": form,
                 "document": document,
-                "version": _version_status(version, services.laboratory_today()),
+                "version": _version_status(version, today),
+                # The version's file and summary only while every staff role reads it (in
+                # effect), or for those who read every version of the document.
+                "show_facts": version.status(today) == "effective"
+                or selectors.reads_every_version(signer, document),
                 "own": own,
                 "signer": signer,
                 "submit_label": "Sign acknowledgement",
                 "cancel_url": reverse("documents:to-read"),
                 "crumbs": [
+                    (LIST_TITLE, None),
                     (TO_READ_TITLE, reverse("documents:to-read")),
                     (document.number, _document_url(document)),
                     (title, None),
@@ -383,9 +390,20 @@ def reading_assign(request, pk):
         success=success,
         available=reading.assign_refusal,
         template="documents/reading_assign.html",
-        extra=lambda d: {"assigned": assigned(d), "current": _in_effect(d)},
+        extra=lambda d: {
+            # Who it is assigned to, for those who see the Reading panel (supervisors and
+            # approvers of its type) as they stand in this reading.
+            "assigned": assigned(d) if _sees_reading(request, d) else None,
+            "current": _in_effect(d),
+        },
         say_unavailable=True,
     )
+
+
+def _sees_reading(request, document):
+    """Whether the account the page is drawn for (the request's user, as the current reading
+    read it) sees the Reading panel of `document`."""
+    return selectors.reads_every_version(request.user, document)
 
 
 def _in_effect(document):
@@ -427,7 +445,10 @@ def reading_remove(request, pk, assignment_pk):
         success="Assignment removed. Requests already made stay on record.",
         available=available,
         template="documents/reading_remove.html",
-        extra=lambda d: {"assignment": assignment_of(d)},
+        extra=lambda d: {
+            "assignment": assignment_of(d),
+            "shows_name": _sees_reading(request, d),
+        },
         destructive=True,
         say_unavailable=True,
     )
