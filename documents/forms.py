@@ -11,7 +11,7 @@ from core.lookups import RemoteSelect, role_holders
 from teams.models import Team
 
 from . import reading, services
-from .models import REVIEW_MONTHS_MOST, DocumentType, ReviewOutcome
+from .models import READING_ROLE_CHOICES, REVIEW_MONTHS_MOST, DocumentType, ReviewOutcome
 
 DATE = {"type": "date"}
 NO_PASSWORD_TO_SIGN = (
@@ -327,7 +327,8 @@ class ToReadFilter(SearchFilter):
 
 
 class AssignForm(StyledForm, forms.Form):
-    """Assign a document for reading to a team or to a person (documents.reading.assign)."""
+    """Assign a document for reading to a team, a laboratory role or a person
+    (documents.reading.assign)."""
 
     team = forms.ModelChoiceField(
         label="Team",
@@ -338,12 +339,20 @@ class AssignForm(StyledForm, forms.Form):
         "too.",
         error_messages={"invalid_choice": "Choose an active team."},
     )
+    role = forms.ChoiceField(
+        label="Role",
+        required=False,
+        choices=[("", "No role"), *READING_ROLE_CHOICES],
+        help_text="The people given this role on their account, as they stand at each moment: "
+        "someone given it later is asked too.",
+        error_messages={"invalid_choice": reading.CHOOSE_ROLE},
+    )
     person = StaffChoiceField(
         label="Person",
         required=False,
         empty_label="No person",
         widget=RemoteSelect("role-holders"),
-        help_text="One member of staff, by name. Choose a team or a person.",
+        help_text="One member of staff, by name. Choose a team, a role or a person.",
         error_messages={"invalid_choice": "Choose an active staff account."},
     )
     expected_revision = forms.IntegerField(widget=forms.HiddenInput, min_value=1)
@@ -357,10 +366,10 @@ class AssignForm(StyledForm, forms.Form):
 
     def clean(self):
         cleaned = super().clean()
-        team, person = cleaned.get("team"), cleaned.get("person")
-        if team is not None and person is not None:
+        chosen = [cleaned.get("team"), cleaned.get("role") or None, cleaned.get("person")]
+        if sum(1 for target in chosen if target is not None) > 1:
             raise forms.ValidationError(reading.ASSIGN_ONE)
-        if team is None and person is None and not self.errors:
+        if all(target is None for target in chosen) and not self.errors:
             raise forms.ValidationError(reading.ASSIGN_NONE)
         return cleaned
 

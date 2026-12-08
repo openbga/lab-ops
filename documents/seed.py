@@ -9,7 +9,9 @@ revision needed (the version in review answers it), the policy was revised after
 the form's review is overdue.
 
 Reading: the procedures are assigned to the Technical team, the privacy policy to Client services
-and Quality, and the rejection log to Accessioning, each before its first version took effect.
+and Quality, and the rejection log to Accessioning, each before its first version took effect. The
+analyser's operator's manual is assigned to the Technical staff role: nobody is asked yet, because
+no version of it is in effect.
 Some people acknowledged the versions in effect; the privacy policy's second version still waits for
 demo_client_services and demo_account_manager, whose request on its first version lapsed, and the
 retired urine culture procedure's request lapsed with it.
@@ -215,6 +217,16 @@ def _assign(manager, document, team, day):
         )
 
 
+def _assign_role(manager, document, role, day):
+    """Assign `document` for reading to the laboratory role `role` on `day`, at 11 o'clock (after
+    a document created and a version uploaded that day)."""
+    with _on(day, hour=11):
+        document = _fresh(document)
+        reading.assign(
+            actor=manager, document=document, expected_revision=document.revision, role=role
+        )
+
+
 def _acknowledge(username, document, version, day):
     """`username` acknowledges `version`, in effect on `day`, when they are asked to read it."""
     person = User.objects.filter(username=username).first()
@@ -389,6 +401,7 @@ def seed_records(ctx):
         "The manufacturer's current edition, as received.",
         uploaded=day(1),
     )
+    _assign_role(manager, manual, "technical", day(1))
 
     culture = _document(
         manager,
