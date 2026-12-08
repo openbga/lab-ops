@@ -1078,7 +1078,12 @@ the version, the people, the day and what caused it. Nothing is asked for a docu
 membership, the effective date) and before reading the other side (who is assigned, which versions
 are in effect or due). Two such changes at the same moment are then ordered by the lock, and the
 second, at READ COMMITTED, sees what the first committed, so an assignment, a member added to an
-assigned team and an effective date set together each ask the people the others add.
+assigned team and an effective date set together each ask the people the others add. Django's
+foreign keys are checked when the transaction commits, so a writer must not need, after taking the
+lock, a row another writer holds while it waits for the lock: assigning a team therefore holds the
+team's row FOR KEY SHARE before the lock, which waits for, or makes wait, a member being added, who
+holds the team FOR UPDATE until it commits. The request's own row is taken FOR UPDATE alone (`of`),
+so acknowledging never locks the document more strongly than FOR SHARE.
 
 `acknowledge` holds the acting account first, then the module's switch, then the document's row FOR
 SHARE (`jobs.locks.share_lock`), so acknowledgements go side by side while an effective date or a
