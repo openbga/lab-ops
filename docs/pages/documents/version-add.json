@@ -58,7 +58,7 @@
         },
         {
           "label": "Do people need to read this version?",
-          "description": "Yes, people need to read it (chosen when the form opens) or No new reading needed. Choose No only for a change that does not change the work, such as a corrected spelling or layout, and say so in the change summary. The answer is recorded once with the version and never changed. It is shown to the approver under What you sign, signed with the version, and shown as Reading on the document's page. A form sent without the question, such as one opened before it was asked, records Yes."
+          "description": "Yes, people need to read it (chosen when the form opens) or No new reading needed. Choose No only for a change that does not change the work, such as a corrected spelling or layout, and say so in the change summary. The answer is recorded once with the version and never changed. It is shown to the approver under What you sign, signed with the version, and shown as Reading on the document's page. A form sent without the question, such as one opened before it was asked, records Yes. When the version is given its effective date, everyone the document is assigned to for reading is asked to read it; with No new reading needed, only those who have not acknowledged the version it replaces are asked."
         },
         {
           "label": "Upload version",
@@ -111,6 +111,7 @@
     "documents/templates/documents/version_form.html",
     "attachments/forms.py",
     "attachments/inspection.py",
-    "attachments/limits.py"
+    "attachments/limits.py",
+    "documents/reading.py"
   ]
 }

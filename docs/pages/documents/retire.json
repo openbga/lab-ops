@@ -82,6 +82,10 @@
         {
           "label": "On the day",
           "description": "Nothing has to run: from the day chosen the document shows as Retired and its last version as Retired, worked out from the dates."
+        },
+        {
+          "label": "Reading",
+          "description": "From the day chosen, the version in effect is no longer acknowledged: requests to read it not yet acknowledged lapse and stay on record. From the moment it is retired or being retired, the document is not assigned for reading and nobody new is asked to read it. Its assignments stay listed and can still be removed."
         }
       ]
     }
@@ -95,6 +99,7 @@
     "documents/migrations/0001_initial.py",
     "documents/templates/documents/document_form.html",
     "documents/templates/documents/document_detail.html",
-    "documents/tests/test_flow.py"
+    "documents/tests/test_flow.py",
+    "documents/reading.py"
   ]
 }

@@ -24,7 +24,8 @@
     "The date is set once. It cannot be changed or cleared afterwards, so check it before you save.",
     "Once a date is set the version cannot be withdrawn, and the document takes no new version or retirement until it takes effect.",
     "Nothing has to run on the day: from that date the page shows the new version in effect and the one before it as Retired.",
-    "Days follow the laboratory's time zone."
+    "Days follow the laboratory's time zone.",
+    "Everyone the document is assigned to for reading is asked to read the version from its day, except, for a version needing no new reading, those who acknowledged the one before."
   ],
   "sections": [
     {
@@ -46,7 +47,7 @@
         },
         {
           "label": "Set effective date",
-          "description": "Records the day with you and the time, sets the retirement day of the version it replaces, confirms Effective date set. and returns to the document. The history records Effective date set with the version and the day. Until the day, the version shows as Approved, effective later."
+          "description": "Records the day with you and the time, sets the retirement day of the version it replaces, confirms Effective date set. and returns to the document. The history records Effective date set with the version and the day. Until the day, the version shows as Approved, effective later. When the document is assigned for reading, everyone assigned at that moment is asked to read the version from its effective date, and the history records People asked to read; a version marked as needing no new reading asks only those who have not acknowledged the version it replaces, back to the last version that needed reading. Someone assigned later is asked from the day they are assigned. A version you had not acknowledged lapses when this one takes effect."
         },
         {
           "label": "Cancel",
@@ -72,6 +73,10 @@
         {
           "label": "Stale form",
           "description": "If the document or one of its versions changed after you opened this form, it is refused with This document changed after you opened this page, nothing changes and the day you chose is kept. The form is shown again as the document now stands."
+        },
+        {
+          "label": "During an upgrade",
+          "description": "While the application is being upgraded, an effective date set by the previous release asks nobody to read the version. Someone assigned or joining an assigned team afterwards is still asked."
         }
       ]
     }
@@ -85,6 +90,7 @@
     "documents/selectors.py",
     "documents/migrations/0001_initial.py",
     "documents/templates/documents/version_action.html",
-    "documents/tests/test_pages.py"
+    "documents/tests/test_pages.py",
+    "documents/reading.py"
   ]
 }

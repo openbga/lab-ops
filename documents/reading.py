@@ -303,8 +303,15 @@ def _reader(person):
 
 
 def _active_team(team):
+    """The team, held FOR KEY SHARE and read under that lock, if it is active. Held before
+    hold_audience: a member being added holds the team FOR UPDATE and then waits for the audience,
+    and the assignment's own reference to the team is checked only when it commits (Django's
+    foreign keys are deferred), so taking it here makes the two wait for each other before either
+    holds the audience, never after."""
     pk = getattr(team, "pk", team)
-    found = Team.objects.filter(pk=pk, is_active=True).first() if pk is not None else None
+    found = None
+    if pk is not None and share_lock(Team, [pk], mode="key share"):
+        found = Team.objects.filter(pk=pk, is_active=True).first()
     if found is None:
         raise ValidationError({"team": "Choose an active team."})
     return found
@@ -379,7 +386,7 @@ def remove_assignment(*, actor, document, assignment_id, reason, expected_revisi
     document = services._locked(document)
     services._check_revision(document, expected_revision)
     assignment = (
-        ReadingAssignment.objects.select_for_update()
+        ReadingAssignment.objects.select_for_update(of=("self",))
         .filter(document=document, pk=assignment_id)
         .select_related("person", "team")
         .first()
@@ -467,7 +474,8 @@ def acknowledge(
         raise Http404("No such document.")
     document = Document.objects.get(pk=pk)
     request = (
-        ReadingRequest.objects.select_for_update()
+        # Only the request's row: the document stays held shared, as above.
+        ReadingRequest.objects.select_for_update(of=("self",))
         .filter(version__document=document, version_id=version_id, person_id=signer.pk)
         .first()
         if version_id

@@ -43,7 +43,8 @@ the server checks every change again.
 {% if on_way.can_approve %}<a class="btn btn-primary" href="{% url 'documents:version-approve' document.pk on_way.pk %}">Approve version</a>
 {% elif on_way.can_schedule %}<a class="btn btn-primary" href="{% url 'documents:version-schedule' document.pk on_way.pk %}">Set effective date</a>
 {% elif on_way.can_submit %}<a class="btn btn-primary" href="{% url 'documents:version-submit' document.pk on_way.pk %}">Send for approval</a>
-{% elif can_add_version %}<a class="btn btn-primary" href="{% url 'documents:version-add' document.pk %}">{% icon name="plus-lg" %}Upload a version</a>{% endif %}
+{% elif can_add_version %}<a class="btn btn-primary" href="{% url 'documents:version-add' document.pk %}">{% icon name="plus-lg" %}Upload a version</a>
+{% elif own_request.status == "waiting" %}<a class="btn btn-primary" href="{% url 'documents:acknowledge' document.pk current.pk %}">Read and acknowledge</a>{% endif %}
 {% endblock %}
 {% block content %}
 {% if retired %}{% notice tone="neutral" label="Retired" %}This document was retired on <time datetime="{{ document.retired_on|date:'Y-m-d' }}">{{ document.retired_on|date:"Y-m-d" }}</time>. It has no version in effect and takes no new version.{% endnotice %}

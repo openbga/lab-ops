@@ -305,6 +305,24 @@ file downloads with every document of that view, sorted by number, with its vers
 effective date, approver and approval day, review period, last and next review and retirement day.
 An export holds at most 10,000 documents; narrow the filters if the view lists more.
 
+To have people read a document, a supervisor selects **Assign for reading** in the **Reading** panel
+of the document's page, chooses a **Team** or a **Person** and selects **Assign**. Whoever that adds
+is asked to read the version in effect from that day, and each later version from the day it takes
+effect; someone who joins the team later is asked too. A version uploaded with **No new reading
+needed** asks only those who did not acknowledge the version before it. The application sends no
+notice, so tell the people assigned. Each of them opens **Controlled documents**, selects the **To
+read** tab and selects the document's number (the document's page also shows a **To read** notice
+with a link). They download and read the file, check **What you sign**, enter **Your password** and
+select **Sign acknowledgement**. The acknowledgement cannot be changed or taken back. A version not
+acknowledged lapses when the next version takes effect or the document is retired, and stays listed
+under **Lapsed**. Reading is never a condition for other work.
+
+To follow up, a supervisor or an approver of the type selects a version in the **Reading** panel.
+**Reading of version** lists everyone asked, those not yet acknowledged first with the day they were
+asked from, and **Export CSV** downloads the same rows. To stop asking a team or a person, a
+supervisor selects **Remove** in the assignment's row, gives a **Reason** and selects **Remove
+assignment**; what was asked and acknowledged stays on record.
+
 ### 16. Work a CAPA
 
 Where the nonconformance module is on, a CAPA answers one or more nonconformances, or prevents a

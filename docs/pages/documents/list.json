@@ -5,7 +5,7 @@
   ],
   "title": "Controlled documents",
   "purpose": "Find the laboratory's procedures, policies, forms and external documents, see which version of each is in effect and when it is next reviewed, export the master list, and add a new document.",
-  "summary": "The laboratory's procedures, policies, forms and external documents, with the version in effect on each, exported as a master list. Every staff role reads them; supervisors add and manage them.",
+  "summary": "The laboratory's procedures, policies, forms and external documents, with the version in effect on each, exported as a master list. Every staff role reads them; supervisors manage them. Your reading is on To read.",
   "tasks": [
     {
       "title": "Find a document",
@@ -54,7 +54,7 @@
     {
       "title": "Access",
       "paragraphs": [
-        "This page exists only while the optional controlled documents module is on. Every staff role can open it; the sidebar lists it as Controlled documents under Quality. Accounts without a staff role and client portal accounts cannot open it.",
+        "This page exists only while the optional controlled documents module is on. Every staff role can open it; the sidebar lists it as Controlled documents under Quality. Accounts without a staff role and client portal accounts cannot open it. The page has two tabs: Documents, this list, and To read, each person's own list of the versions they are asked to read (see To read).",
         "While the module is off, the menu entry is gone, this address and every document's page answer Not found, and every document is kept unchanged until the module is turned on again.",
         "Supervisors (the admin role included) add documents and take their versions through to the day they take effect. Staff who hold Can approve procedures, Can approve policies, Can approve forms or Can approve external documents approve versions of that type. A superuser gives these in the admin console, to a person or a role group; they count only for an account with a laboratory role, and nobody holds them until they are given. Supervisors also set each document's review period; the approvers of a type review its version in effect."
       ]
@@ -62,6 +62,10 @@
     {
       "title": "Search and actions",
       "items": [
+        {
+          "label": "To read",
+          "description": "The tab beside Documents. Opens your own list of the versions you are asked to read, with what you acknowledged and what lapsed. Every staff role has it."
+        },
         {
           "label": "Export master list",
           "description": "Every staff role. Downloads the master list as a CSV file, documents-master-list-YYYYMMDD-HHMMSS.csv with the date and time in the laboratory's time zone. It lists every document this view lists, with its search, Show, Type and Owner team, not just the visible page, always sorted by Number whatever sort you chose. It holds up to 10,000 documents; a view that lists more returns here with An export holds at most 10,000 documents and this view lists more. Narrow the filters, then export again. A filter the list refuses returns here with the error and no file."
@@ -216,6 +220,7 @@
     "core/templatetags/navigation.py",
     "templates/includes/grid_toolbar.html",
     "dataimport/importing.py",
-    "static/js/grid.js"
+    "static/js/grid.js",
+    "documents/templates/documents/to_read.html"
   ]
 }
