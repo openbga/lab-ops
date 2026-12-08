@@ -11,7 +11,9 @@ how staff and clients use it. This page holds only what is planned.
 
 Lab Ops records what people did and refuses steps taken out of order. It does not make a laboratory
 compliant, accredited, certified or validated, and no planned item should be read, built or
-described that way. Say what the software records or checks.
+described that way. Say what the software records or checks. The Lab eVal items record a
+laboratory's own validation of the software it uses. Whether a system is fit for its intended use
+is the laboratory's decision, signed by its people.
 
 Several items add safeguards for patient information that a laboratory subject to HIPAA can use. The
 laboratory's risk analysis, policies, workforce training, agreements, hosting, backups and physical
@@ -132,6 +134,32 @@ use daily, then the remaining quality records in the order their dependencies al
 webhooks, single sign-on and the fuller supply and pickup work matter once a laboratory uses the
 desk every day, so they come last.
 
+Lab eVal, the software validation module, was added on 2026-12-08, after a study of what rules,
+standards and
+guidance ask of a laboratory that brings software into use or changes it: a LIMS upgrade, instrument
+software, a spreadsheet, an interface or a service a supplier hosts. Five items in Next, after
+document control and ahead of the requests that wait for a decision
+([open decision](#open-decisions) 18), follow the laboratory's own sequence: a register of its software with each system's
+intended use, a plan with requirements and risks, testing with evidence, exceptions and the release
+decision, and then the history, later changes and periodic review. The first needs nothing unbuilt,
+and each of the others needs only the one before it.
+
+Four choices shape them. First, the same record serves every industry. Every text read asks for the
+same few things: the intended use stated, the laboratory's own requirements, a judgement of risk that
+sets how much is tested, the supplier's evidence accepted for the unmodified product while the
+laboratory checks its own configuration, calculations and interfaces, evidence of testing before
+use, failures recorded with what was done, a release decision by a named person, and changes
+assessed and tested again before use. The texts differ in vocabulary, in formality, in who signs,
+in review intervals and in retention, so those are the laboratory's settings and the product ships
+none. Second, the work is sized to the risk. A spreadsheet takes a page and a LIMS upgrade a full
+plan, and testing can be scripted or unscripted, because the guidance read moves away from testing
+everything to the same depth. Third, a validation does not end at release. The findings read most
+often were about what came after: an upgrade or a release pushed by the supplier with no record of
+what it affected, and systems never reviewed again. Each approved version is therefore kept, and
+the next change starts from it. Fourth, these items say what the laboratory records and decides,
+and leave the fields, pages and wording to whoever builds them. Read the sources again, look at how
+laboratories of more than one industry do the work, and choose the design then.
+
 ## Next
 
 ### Trends in complaints and tickets
@@ -188,6 +216,114 @@ desk every day, so they come last.
   told of a version.
 - **Depends on:** document review periods and the master list.
 - **Leaves out:** training records, which are their own item, quizzes, and reminders.
+
+### Lab eVal: software register and intended use
+
+- **Delivers:** a register of the software the laboratory relies on, whatever its kind: a LIMS or
+  LIS, instrument and data-system software, spreadsheets and calculations the laboratory wrote,
+  interfaces between systems, and services a supplier hosts. Each entry has its owner, its intended
+  use in the laboratory's words, the supplier, the version and configuration in use, the systems it
+  is connected to, and a risk level with the reasoning, on a scale the laboratory keeps. The
+  register shows which version of each system is approved for use, which is being validated and
+  which is retired. The first part of Lab eVal, an optional software validation module, switched on
+  by an administrator.
+- **Basis:** ISO/IEC 17025:2017 §7.11.2 (the laboratory information management system validated for
+  functionality, interfaces included, before introduction) and §6.4.13 (software and firmware
+  versions in equipment records); ISO 15189:2022 §7.6.3; and, where they apply, 21 CFR §11.10(a),
+  ISO 13485:2016 §4.1.6, EU GMP Annex 11 §4.3 (an up-to-date listing of systems), PIC/S PI 041-1 and
+  OECD GLP Advisory Document No. 17. Guidance on risk-based assurance starts from the intended use
+  of each system or function (FDA, Computer Software Assurance, 2026).
+- **Depends on:** nothing unbuilt.
+- **Leaves out:** finding software on the network; licences and asset management; the equipment
+  register, which is its own item and which an instrument's software can refer to once both exist;
+  a risk scale or a classification of software shipped as a default
+  ([open decision](#open-decisions) 4); and any statement by the product that a system is validated.
+
+### Lab eVal: validation plans, requirements and risks
+
+- **Delivers:** a validation record for a new system or for a change to one: an upgrade, a change of
+  configuration, a release the supplier applies, a new connection or a new use. For a change it
+  states what differs from the version last approved. It holds the requirements the laboratory sets,
+  each with its risk, and for each how it will be shown to be met: a test by the laboratory,
+  evidence from the supplier or from an earlier validation, attached with the reason it is accepted,
+  or no test, with the reason. How much is planned follows the risk, at a level of formality the
+  laboratory chooses. The plan is approved with a signed sign-off by the people the laboratory names
+  before testing starts, and every approved revision is kept.
+- **Basis:** ISO/IEC 17025:2017 §7.11.2, with its note that commercial software used within its
+  designed range can be considered sufficiently validated, while the laboratory's configuration and
+  modifications are validated; ISO 15189:2022 §7.6.3 (validated by the supplier and verified for
+  functionality by the laboratory); FDA, Computer Software Assurance (2026), on effort that follows
+  risk and on a supplier's records as evidence; EU GMP Annex 11 §1, §3 and §4; ISPE GAMP 5, Second
+  Edition (2022), on critical thinking and on using what the supplier has already done. Guidance,
+  except where a rule that applies to the laboratory says otherwise.
+- **Depends on:** Lab eVal: software register and intended use.
+- **Leaves out:** fixed phases or document names, since installation, operational and performance
+  qualification, verification and assurance are words a laboratory may use for its own records;
+  libraries of requirements or tests; audits of suppliers and the supplier register, which is its
+  own item; deciding what must be tested; and drafting by AI, which is [not planned](#not-planned).
+
+### Lab eVal: testing and evidence
+
+- **Delivers:** tests under an approved plan, each linked to the requirements it addresses. A test
+  is scripted, with steps and expected results, or unscripted, with what was examined and what was
+  found. Each run records the actual result, whether it passed, who ran it and when, with evidence
+  as files: screenshots, exports, logs and the output of automated tests, inspected and given a
+  checksum like other files. A recorded result is never changed, and a correction adds a record with
+  its reason. A coverage view, worked out on each reading, shows requirements with no test or
+  evidence, tests not yet run and failures still open.
+- **Basis:** ISO/IEC 17025:2017 §7.11.2 and §7.11.6 (calculations and data transfers checked); 42
+  CFR §493.1291(a) (results sent accurately from entry to final report, interfaced or entered by
+  hand); FDA, Computer Software Assurance (2026), on scripted and unscripted testing, on the record
+  of each and on records the system itself produces as evidence; EU GMP Annex 11 §4.
+- **Depends on:** Lab eVal: validation plans, requirements and risks.
+- **Leaves out:** running the tests, test automation and test environments, which stay with the
+  laboratory and its tools; and real patient information in evidence, which the forms warn against
+  ([open decision](#open-decisions) 5).
+
+### Lab eVal: exceptions and release decision
+
+- **Delivers:** an exception for a failed test or anything unexpected: what happened, its effect,
+  the correction and the retest, with the first result kept, or its acceptance with a reason and
+  any limit on use. A readiness list the laboratory keeps, such as procedures updated, people
+  trained, access set and data moved, each item answered with a note. A release decision signed by
+  the system's owner and by the quality role the laboratory names, on a form that shows the open
+  exceptions, the requirements not covered and the readiness list. The outcome is approved for use,
+  approved with stated limits or not approved, and the register shows the version approved from
+  that date.
+- **Basis:** ISO/IEC 17025:2017 §7.11.2 and §7.11.3 (system failures and their corrective actions
+  recorded); ISO 15189:2022 §7.6.3; EU GMP Annex 11 §4.2 (deviations seen during validation
+  reported); FDA, Computer Software Assurance (2026), on the issues found, their disposition and a
+  conclusion in the record. Who approves differs: a laboratory director or designee in clinical
+  accreditation checklists, the process owner and the quality unit under drug GMP, and no named
+  role in ISO/IEC 17025.
+- **Depends on:** Lab eVal: testing and evidence.
+- **Leaves out:** who must sign, which the laboratory sets as it does for controlled documents
+  ([open decision](#open-decisions) 2); installing, switching on or blocking any software; and
+  judging whether an exception is acceptable.
+
+### Lab eVal: validation history, changes and periodic review
+
+- **Delivers:** for each approved version, an evidence package a reader outside the application can
+  follow, printable and as an archive with its files: the intended use, the plan, the requirements
+  with their coverage, the tests and results, the exceptions and the sign-offs, each export
+  recorded. A change notice on a system, including a release the laboratory did not choose: what is
+  changing, what it affects among the functions the laboratory uses, and the decision, either no
+  validation needed, with the reason, or a validation started from the last approved one, whose
+  requirements and tests are carried over for the laboratory to choose what to assess again. A
+  periodic review at an interval the laboratory sets, which gathers the changes, exceptions and
+  linked nonconformances since the last one and is signed with its conclusion. Retirement of a
+  system, with the reason and where its records remain readable.
+- **Basis:** ISO/IEC 17025:2017 §7.11.2 (changes authorized, documented and validated before
+  implementation); ISO 13485:2016 §4.1.6 (validation before first use and after changes); EU GMP
+  Annex 11 §10 and §11 (change control; periodic evaluation); OECD GLP Advisory Document No. 17;
+  PIC/S PI 041-1; FDA, Computer Software Assurance (2026), on a supplier's change notices, the
+  laboratory's assessment of their effect and testing by risk. Clinical accreditation checklists
+  ask for testing after each change and set intervals for some checks.
+- **Depends on:** Lab eVal: exceptions and release decision. Review dates join reminders and due
+  lists, and a change notice can refer to a change record, where those are built.
+- **Leaves out:** a default review interval or retention period ([open decision](#open-decisions)
+  4); reading a supplier's release notes or proposing what to test again; and what is being
+  explored: checks of moved data, results sent by test tools, and instrument qualification.
 
 ### Approval steps on ticket forms
 
@@ -824,7 +960,7 @@ desk every day, so they come last.
 - **Basis:** 21 CFR §58.81(a) and §211.100(b) (changes authorized; deviations recorded and
   justified); ISO 15189:2022 §5.5 c).
 - **Depends on:** controlled documents; CAPA records, whose actions can open a change record.
-- **Leaves out:** multi-stage routing and validation plans.
+- **Leaves out:** multi-stage routing, and validation plans, which are Lab eVal, under Next.
 
 ### Declarations of impartiality and confidentiality
 
@@ -1014,6 +1150,9 @@ Not ready to build. Each waits for evidence that laboratories want it.
 - Validation records of the system and a map of requirements to the tests that check them, as
   OpenBGA QM LIMS keeps.
 - Opening supply orders and pickups from another OpenBGA product through the API.
+- For Lab eVal: a record that data moved between systems arrived complete, results of
+  automated tests sent by a test tool through the API, and qualification records of an instrument
+  with its software, beside the equipment register.
 - Records particular to one laboratory type (biorepository, environmental, food, workplace drug
   testing) beyond the presets.
 
@@ -1055,10 +1194,11 @@ Each changes the order or a design. Until the maintainers decide, the default ap
 | 15 | Whether the person working a ticket may decide an approval step on it | Yes, when the step names them: the staff who work a specimen decide most add-on tests. Only the person who raised a ticket with no client organization is refused. A laboratory that wants the two apart names approvers who do not work the tickets |
 | 16 | Whether an approval step may ever be decided by time passing | No. A step past its time stays waiting, its approvers are reminded and a supervisor is told |
 | 17 | Where requests that wait for a decision sit in the order | In Next after document control and before signatures, with approval by the client organization, signed decisions and the counts in Later. The maintainers can move them |
+| 18 | Where software validation records sit in the order, and what the module is called | Decided 2026-12-08: the module is Lab eVal, and its five items are in Next, after document control and ahead of the requests that wait for a decision. The maintainers can move them |
 
 ## Sources
 
-Regulatory texts are United States federal sources. They explain why an item exists and say nothing
+Regulatory texts are United States federal sources unless a row names another. They explain why an item exists and say nothing
 about what a particular laboratory must do. Each laboratory identifies the rules, accreditation and
 contracts that apply to it.
 
@@ -1084,3 +1224,7 @@ contracts that apply to it.
 | Procedures and forms that laboratories publish: a [model practice for changing a test menu](https://aphl.org/docs/default-source/technical/phl-model-practices-qms18-process-management.pdf?sfvrsn=f6ab6514_1) from the Association of Public Health Laboratories, the [sample submission procedures](https://www.epa.gov/sites/default/files/2019-10/documents/sample-submission-procedures-rev15.pdf) of an EPA regional laboratory, and request forms and service terms of hospital, university, core facility and commercial laboratories | 2026-12-07 | Examples of practice. Read for the fields a request asks, who reviews it, what is agreed before work starts and what happens when the work changes. The individual forms are not listed |
 | Public documentation of eight service desk products and four laboratory request and quality systems | 2026-12-07 | Read for how each records an approval, chooses approvers, handles a decline and a later change, and how much an administrator sets. Not named here, since this page describes no other product; the maintainers' research notes list them. Several pages could not be opened and were not relied on |
 | [OWASP API Security Top 10, 2023](https://api-security.owasp.org/editions/2023/en/0x11-t10), [RFC 6750](https://www.rfc-editor.org/rfc/rfc6750.html) and the Internet-Draft [draft-ietf-httpapi-idempotency-key-header-09](https://datatracker.ietf.org/doc/draft-ietf-httpapi-idempotency-key-header/) | 2026-12-01 | Recommendations and a draft that is not yet a standard. Read the draft again before building |
+| For Lab eVal: [FDA, Computer Software Assurance for Production and Quality Management System Software](https://www.fda.gov/regulatory-information/search-fda-guidance-documents/computer-software-assurance-production-and-quality-management-system-software) (final, 2026-02-03, in place of the final guidance of 2025-09-24) | 2026-12-08 | Guidance, not binding, written for medical device production and quality system software; for other laboratories an example of a risk-based approach. It replaces section 6 of General Principles of Software Validation (2002) |
+| For Lab eVal: ISO/IEC 17025:2017 §7.11 and §6.4.13, ISO 15189:2022 §7.6, ISO 13485:2016 §4.1.6, TNI 2016 Volume 1 Module 2, [42 CFR §493.1291](https://www.ecfr.gov/current/title-42/section-493.1291) and 21 CFR §11.10 | 2026-12-08 | The standards in secondary reproductions and handbooks, among them the [Eurolab Handbook](https://aphl.org/docs/default-source/food-safety/human-and-animal-food-testing/eurolab-handbook-iso-iec-17025-2017.pdf); the licensed texts were not read, so clause numbers can differ. TNI has a draft of Module 2 (2026-05-14) built on ISO/IEC 17025:2017, not adopted. The CAP checklist items on testing after changes, interfaces and autoverification were read in secondary sources from older editions, and their numbers and intervals are not relied on |
+| For Lab eVal, outside the United States: [EU GMP Annex 11](https://health.ec.europa.eu/medicinal-products/eudralex/eudralex-volume-4_en) (2011), [PIC/S PI 041-1](https://picscheme.org/docview/4234) (2021), [OECD GLP Advisory Document No. 17](https://www.oecd.org/en/topics/sub-issues/testing-of-chemicals/good-laboratory-practice-and-compliance-monitoring.html) (2016) with its supplement on cloud computing (2023), and ISPE GAMP 5, Second Edition (2022) | 2026-12-08 | Annex 11 is the 2011 text, in force; section numbers are from that text and were not read again. A revised Annex 11 and a new Annex 22 on AI were consulted on in 2025 and were not found published: a proposal, not in force. GAMP 5 is an industry guide, read in summaries only |
+| For Lab eVal, published accounts of software validation in practice: summaries of FDA warning letters and of ISO/IEC 17025 nonconformities, consultants' and suppliers' descriptions of validating releases of hosted software, the OMCL guideline on validation of computerised systems ([EDQM](https://www.edqm.eu/en/quality-management-qm-documents), 2018), and public documentation of digital validation products | 2026-12-08 | Secondary sources, read for what goes wrong and what laboratories record: unvalidated spreadsheets and instrument software, upgrades and supplier releases with no assessment, requirements with no test, no inventory and no periodic review. No ranked figures from accreditation bodies were found. The products are not named here, since this page describes no other product |
