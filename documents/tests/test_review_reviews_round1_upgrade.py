@@ -1,6 +1,7 @@
 """Round-one regression checks for an upgrade, the existing approval journey and a fresh seed."""
 
 from io import StringIO
+from types import SimpleNamespace
 from uuid import uuid4
 
 import pytest
@@ -20,6 +21,7 @@ from .test_reviews import fresh, in_effect, new_document, review, set_period, su
 
 PREVIOUS = [("documents", "0001_initial")]
 ADDED = ("documents", "0002_review_periods")
+READING = ("documents", "0003_version_needs_reading")
 
 
 @pytest.mark.django_db(transaction=True)
@@ -54,13 +56,19 @@ def test_pre_upgrade_approved_version_file_and_signature_survive_both_directions
             state="in_review",
         )
         old.get_model("documents", "VersionFile").objects.create(version=version, data=pdf.data)
+        # Adapted (master list): what an approver signed before documents 0003, when the facts
+        # did not yet say whether people need to read the version.
+        facts = services.signed_facts(
+            document, SimpleNamespace(**vars(version), pk=version.pk, needs_reading=None)
+        )
+        del facts["version"]["needs_reading"]
         with transaction.atomic():
             approval = signoffs.sign(
                 signer=director,
                 record_type="documents.version",
                 record_id=version.pk,
                 meaning="approved",
-                facts=services.signed_facts(document, version),
+                facts=facts,
             )
             OldVersion.objects.filter(pk=version.pk).update(
                 state="approved",
@@ -79,7 +87,8 @@ def test_pre_upgrade_approved_version_file_and_signature_survive_both_directions
             **old_document,
             "review_months": None,
         }
-        assert Version.objects.values().get(pk=version.pk) == old_version
+        # Adapted (master list): documents 0003 records no reading answer for an earlier version.
+        assert Version.objects.values().get(pk=version.pk) == {**old_version, "needs_reading": None}
         assert bytes(Version.objects.get(pk=version.pk).file.data) == pdf.data
         assert SignOff.objects.values().get(pk=approval.pk) == old_signature
         assert signoffs.intact(fresh(approval))
@@ -115,9 +124,13 @@ def test_refused_downgrade_leaves_migration_and_subsequent_review_usable(
     else:
         review(director, document, version, note="Initial example.")
     try:
-        with pytest.raises(DatabaseError, match="0002 cannot be reversed"):
+        # Adapted (master list): the version records whether people need to read it, so
+        # documents 0003 refuses first; test_period_alone_still_refuses_reversing_0002 keeps the
+        # refusal of 0002 itself.
+        with pytest.raises(DatabaseError, match="0003 cannot be reversed"):
             MigrationExecutor(connection).migrate(PREVIOUS)
-        assert ADDED in MigrationExecutor(connection).recorder.applied_migrations()
+        applied = MigrationExecutor(connection).recorder.applied_migrations()
+        assert ADDED in applied and READING in applied
         stored = review(director, document, version, note="Subsequent example.")
         assert signoffs.intact(stored.sign_off)
         assert fresh(document).review_months == (60 if retained == "period" else None)
@@ -130,6 +143,23 @@ def test_refused_downgrade_leaves_migration_and_subsequent_review_usable(
         assert list(notes) == expected
     finally:
         MigrationExecutor(connection).migrate(latest)
+
+
+@pytest.mark.django_db(transaction=True)
+def test_period_alone_still_refuses_reversing_0002(module_on, lead, team):
+    """A document with a review period and no version: documents 0003 reverses (no answer is
+    recorded) and 0002 refuses, leaving both migrations applied after the refused run."""
+    latest = MigrationExecutor(connection).loader.graph.leaf_nodes()
+    document = new_document(lead, team)
+    set_period(lead, document, 12)
+    try:
+        with pytest.raises(DatabaseError, match="0002 cannot be reversed"):
+            MigrationExecutor(connection).migrate(PREVIOUS)
+        assert fresh(document).review_months == 12
+    finally:
+        MigrationExecutor(connection).migrate(latest)
+    applied = MigrationExecutor(connection).recorder.applied_migrations()
+    assert ADDED in applied and READING in applied
 
 
 @pytest.mark.django_db

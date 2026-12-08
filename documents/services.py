@@ -20,8 +20,12 @@ Approving signs. The approver enters their password again at signing; the form c
 (audit_review.review_forms.signing_refusal) and the service refuses when the account as held no
 longer has the password that was checked. The sign-off (core.signoffs) records the signer, their
 roles as they stand, the meaning Approved, the time and a checksum of what was signed: the
-document's number, title and type, the version's label and change summary, and its file's
-SHA-256 checksum, size and type.
+document's number, title and type, the version's label and change summary, whether people need
+to read it, and its file's SHA-256 checksum, size and type.
+
+Reading. The supervisor who uploads a version records whether people need to read it: yes unless
+they say otherwise, as for a corrected spelling or layout. It is set once, shown to the approver
+and signed with the version.
 
 Dates. A version takes effect on a day the manager sets after approval, today or later, by the
 deployment's calendar; the version in effect before it is retired that day. A document is
@@ -134,12 +138,13 @@ def day_of(moment):
 
 
 @contextmanager
-def one_day():
+def one_day(day=None):
     """Draw a page on one laboratory day: every laboratory_today() inside answers the day it
-    started on, so a page drawn across midnight never pairs the facts of two days (the versions
-    in effect, the next review, what its forms post). Changes never run inside it: each decides
-    on the day it reads."""
-    token = _reading_day.set(laboratory_today())
+    started on (or `day`, the laboratory's day of a moment the caller read first), so a page
+    drawn across midnight never pairs the facts of two days (the versions in effect, the next
+    review, what its forms post). Changes never run inside it: each decides on the day it
+    reads."""
+    token = _reading_day.set(day or laboratory_today())
     try:
         yield
     finally:
@@ -452,9 +457,12 @@ def retire_document(*, actor, document, retired_on, reason, expected_revision):
 
 
 @transaction.atomic
-def add_version(*, actor, document, label, change_summary, upload, expected_revision):
+def add_version(
+    *, actor, document, label, change_summary, upload, expected_revision, needs_reading=True
+):
     """Upload a version as a draft. `upload` is an attachments.inspection.Inspected; its bytes
-    are inspected again here and the result is what is stored."""
+    are inspected again here and the result is what is stored. `needs_reading` records whether
+    people need to read the version (yes unless the supervisor says otherwise); it is set once."""
     current = _manager(actor)
     lock_enabled(MODULE)
     document = _locked(document)
@@ -467,6 +475,8 @@ def add_version(*, actor, document, label, change_summary, upload, expected_revi
         raise ValidationError(waiting_message(on_way))
     label = clean_label(label)
     change_summary = _text(change_summary, "change_summary", "A change summary", TEXT_LIMIT)
+    if not isinstance(needs_reading, bool):
+        raise ValidationError({"needs_reading": "Choose whether people need to read it."})
     if not isinstance(upload, Inspected):
         raise TypeError("Pass the file through attachments.inspection first.")
     upload = inspect_bytes(upload.name, bytes(upload.data))
@@ -486,6 +496,7 @@ def add_version(*, actor, document, label, change_summary, upload, expected_revi
         content_type=upload.content_type,
         size=upload.size,
         sha256=upload.sha256,
+        needs_reading=needs_reading,
         created_by=current,
     )
     VersionFile.objects.create(version=version, data=upload.data)
@@ -494,7 +505,7 @@ def add_version(*, actor, document, label, change_summary, upload, expected_revi
         actor=current,
         action="document.version_added",
         obj=document,
-        after=_version_payload(version),
+        after={**_version_payload(version), "needs_reading": needs_reading},
     )
     return version
 
@@ -542,7 +553,8 @@ def _check_shown(shown_digest, facts, signer):
 
 
 def signed_facts(document, version):
-    """What an approver signs: the document and the version as the page showed them."""
+    """What an approver signs: the document and the version as the page showed them, whether
+    people need to read it included (None for a version uploaded before that was asked)."""
     return {
         "document": {
             "id": document.pk,
@@ -554,6 +566,7 @@ def signed_facts(document, version):
             "id": version.pk,
             "label": version.label,
             "change_summary": version.change_summary,
+            "needs_reading": version.needs_reading,
             "file": {
                 "sha256": version.sha256,
                 "size": version.size,

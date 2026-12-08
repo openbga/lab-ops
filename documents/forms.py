@@ -28,6 +28,12 @@ SHOW_REVIEW = "review"
 SHOW_RETIRED = "retired"
 SHOW_ALL = "every"
 SHOW_DUE = "due"
+READING_YES = "yes"
+READING_NO = "no"
+READING_CHOICES = [
+    (READING_YES, "Yes, people need to read it"),
+    (READING_NO, "No new reading needed"),
+]
 
 
 class DocumentFilter(SearchFilter):
@@ -126,7 +132,22 @@ class VersionForm(StyledForm, forms.Form):
         widget=forms.Textarea(attrs={"rows": 3}),
         help_text="What changed from the version before, or First issue.",
     )
+    needs_reading = forms.ChoiceField(
+        label="Do people need to read this version?",
+        choices=READING_CHOICES,
+        initial=READING_YES,
+        required=False,
+        widget=forms.RadioSelect,
+        help_text="Choose No only for a change that does not change the work, such as a corrected "
+        "spelling or layout, and say so in the change summary. Shown to the approver, who signs "
+        "it with the version. It cannot be changed later.",
+    )
     expected_revision = forms.IntegerField(widget=forms.HiddenInput, min_value=1)
+
+    def clean_needs_reading(self):
+        """True unless No is chosen: a form sent without the question, such as one drawn before
+        it was asked, records yes."""
+        return self.cleaned_data.get("needs_reading") != READING_NO
 
     def clean_upload(self):
         files = self.cleaned_data.get("upload") or []

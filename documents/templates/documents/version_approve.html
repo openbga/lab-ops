@@ -25,6 +25,7 @@ None), submit_label, cancel_url, crumbs.
       {% fact label="File type" value=version.content_type %}
       {% fact label="File checksum (SHA-256)" wide=True %}<span class="vr-break-anywhere">{{ version.sha256 }}</span>{% endfact %}
       {% fact label="Change summary" wide=True value=version.change_summary|linebreaksbr %}
+      {% fact label="Reading" wide=True value=version.reading_label %}
       {% if director %}{% fact label="Laboratory director" %}{{ director.name }}{% if director.title %}, {{ director.title }}{% endif %}{% endfact %}{% endif %}
     </dl>
   </fieldset>

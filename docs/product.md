@@ -522,6 +522,14 @@ uploaded file, with its label as the document names it (3, 2.1) and a summary of
 file is checked like a ticket's attachments. A version's file, label and summary never change after
 upload, and neither do a document's number and type.
 
+The supervisor who uploads a version also records whether people need to read it: yes unless they
+choose No new reading needed, meant for a change that does not change the work, such as a corrected
+spelling or layout, which they say in the change summary. The answer is recorded once and never
+changes; the database refuses a new version without one and any change to it. Versions uploaded
+before the question was asked show Not recorded. The document's page shows it as Reading for the
+version in effect and the version on its way, and the history's Version uploaded line names it.
+Nothing uses it yet to ask anyone to read a version.
+
 Supervisors, the admin role included, add documents, change their title and owner team, upload
 versions and take each version through its steps. Approving needs one of four explicit grants, one
 for each type: Can approve procedures, Can approve policies, Can approve forms and Can approve
@@ -544,8 +552,8 @@ Statuses follow from the recorded dates, in the laboratory's time zone, so nothi
 day.
 
 The approver reads the file and the form shows what the signature covers: the document's number,
-title and type, the version's label and change summary, and the file's SHA-256 checksum, size and
-type. They sign by entering their password again. The sign-off keeps the signer's name, username and
+title and type, the version's label and change summary, whether people need to read it, and the
+file's SHA-256 checksum, size and type. They sign by entering their password again. The sign-off keeps the signer's name, username and
 roles as they stood, the meaning Approved, the time, exactly what was signed and its checksum. It
 cannot be changed or taken back. Signing is refused when the document changed after the form was
 opened. The document's page shows each approval with its signer and time, and marks one whose
@@ -586,7 +594,20 @@ withdrawn and retired versions, the list of every version, the reviews of earlie
 history are shown only to supervisors and to the approvers of the document's type. The list opens on
 current documents, shows each document's next review with Revision needed, Overdue or Due, and
 filters by type and owner team, by documents with a version in review, by documents whose review is
-due, and by retired documents. The application sends no notice
+due, and by retired documents. Its Approved by and Last review columns are hidden until shown
+(a browser without script shows them).
+
+Every staff role exports the master list from the document list as a CSV file. It lists every
+document of the list's current view (its search, Show, Type and Owner team), not one page, sorted
+by number, up to 10,000; a view with more is refused with a message to narrow the filters. Its
+columns are Number, Title, Type, Owner team, Status, Version in effect, Effective from, Approved by
+(the approver's name as signed), Approved on (the laboratory's day of the signature), Review period
+(months), Last review, Last review outcome, Next review, Review status and Retired from. It holds
+only what every staff role already reads: versions not in effect, versions in review and the
+history are not in it. A cell a spreadsheet would read as a formula starts with an apostrophe. The
+file is named documents-master-list-YYYYMMDD-HHMMSS.csv in the laboratory's time.
+
+The application sends no notice
 about documents. A document's page and the approval form show the laboratory director named on the
 laboratory profile, for reference (Security settings and contacts, below).
 

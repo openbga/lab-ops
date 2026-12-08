@@ -23,6 +23,7 @@ def path(route, view, name):
 urlpatterns = [
     path("", views.document_list, name="list"),
     path("new/", views.document_create, name="create"),
+    path("master-list/", views.master_list, name="master-list"),
     path(DOCUMENT, views.document_detail, name="detail"),
     path(DOCUMENT + "edit/", views.document_edit, name="edit"),
     path(DOCUMENT + "retire/", views.document_retire, name="retire"),

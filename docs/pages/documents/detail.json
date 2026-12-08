@@ -16,7 +16,7 @@
     {
       "title": "Put a new version in place",
       "steps": [
-        "Select [[Upload a version]], choose the file, give the [[Version]] and [[Change summary]], and select [[Upload version]].",
+        "Select [[Upload a version]], choose the file, give the [[Version]] and [[Change summary]], say whether people need to read it, and select [[Upload version]].",
         "When the draft is ready, select [[Send for approval]] and confirm.",
         "Once it is approved, select [[Set effective date]], choose the day and confirm. The version in effect before it is retired that day."
       ]
@@ -136,6 +136,10 @@
           "description": "What changed from the version before, as written at upload."
         },
         {
+          "label": "Reading",
+          "description": "Whether people need to read this version, recorded once by the supervisor who uploaded it and shown to its approver, whose approval signs it: People need to read it or No new reading needed. During an upgrade of the application, an approval by the previous release does not include People need to read it in what was signed. A version uploaded before this was asked shows Not recorded: uploaded before this was asked."
+        },
+        {
           "label": "Download version",
           "description": "Downloads the file exactly as uploaded. It is saved under a name made from the document's number and the version's label, for example SOP-CHEM-012-version-2.pdf, not under its own file name."
         },
@@ -245,7 +249,7 @@
           "description": "Who signed the approval, with their roles then, and when, once it is approved. When the document's number or title has changed since, Signed as gives them as the signer signed them."
         },
         {
-          "label": "File, Change summary and Download version",
+          "label": "File, Change summary, Reading and Download version",
           "description": "As for the version in effect. Read the file before approving it."
         },
         {
@@ -338,7 +342,7 @@
       "items": [
         {
           "label": "Event titles",
-          "description": "Document added; Details edited; Version uploaded; Version sent for approval; Version approved and signed; Version withdrawn; Effective date set, with the version and the day it takes effect; Document retired, with the day; Review period changed, with the period before and after, such as None to Every 9 months; Version reviewed and signed, with the version and the outcome, such as Version 1, no change needed. Events about a version name its label. Details edited lists the title and the owner team before and after when they changed."
+          "description": "Document added; Details edited; Version uploaded, with the version and whether people need to read it, such as Version 3, no new reading needed (nothing is added for a version uploaded before this was asked); Version sent for approval; Version approved and signed; Version withdrawn; Effective date set, with the version and the day it takes effect; Document retired, with the day; Review period changed, with the period before and after, such as None to Every 9 months; Version reviewed and signed, with the version and the outcome, such as Version 1, no change needed. Events about a version name its label. Details edited lists the title and the owner team before and after when they changed."
         }
       ]
     },
@@ -355,7 +359,7 @@
         },
         {
           "label": "Nothing deleted",
-          "description": "Documents, versions, their files and approvals are never deleted, and the database refuses to change a version's file, label, change summary or uploader, or a recorded step, once it is saved, and to change or delete a review. A withdrawn version and a retired document stay on record."
+          "description": "Documents, versions, their files and approvals are never deleted, and the database refuses to change a version's file, label, change summary, reading answer or uploader, or a recorded step, once it is saved, and to change or delete a review. A withdrawn version and a retired document stay on record."
         },
         {
           "label": "Notices",
@@ -372,6 +376,7 @@
     "documents/models.py",
     "documents/migrations/0001_initial.py",
     "documents/migrations/0002_review_periods.py",
+    "documents/migrations/0003_version_needs_reading.py",
     "documents/templates/documents/document_detail.html",
     "documents/tests/test_pages.py",
     "documents/tests/test_flow.py",

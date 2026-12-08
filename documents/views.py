@@ -12,18 +12,22 @@ sending it again applies to what it then shows. Messages are fixed text, and a s
 the document's address only.
 """
 
+import csv
+import io
 from datetime import date
 from functools import wraps
+from urllib.parse import urlencode
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import NON_FIELD_ERRORS, PermissionDenied, ValidationError
 from django.db import connection, transaction
-from django.db.models import Case, IntegerField, Value, When
+from django.db.models import Case, IntegerField, Q, Value, When
 from django.db.models.functions import Coalesce
-from django.http import Http404
+from django.http import Http404, HttpResponse
 from django.shortcuts import redirect, render
 from django.urls import reverse
+from django.utils import timezone
 from django.utils.cache import add_never_cache_headers
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET
@@ -37,9 +41,11 @@ from core.ids import whole_number
 from core.lists import list_response
 from core.models import AuditEvent
 from core.modules import ModuleOff
+from dataimport.importing import FORMULA_STARTS
 
 from . import selectors, services
 from .forms import (
+    READING_YES,
     SHOW_ALL,
     SHOW_CURRENT,
     SHOW_DUE,
@@ -56,7 +62,15 @@ from .forms import (
     VersionForm,
     WithdrawForm,
 )
-from .models import STATUS_LABELS, DocumentType, Review, ReviewOutcome, Version, VersionState
+from .models import (
+    READING_LABELS,
+    STATUS_LABELS,
+    DocumentType,
+    Review,
+    ReviewOutcome,
+    Version,
+    VersionState,
+)
 
 LIST_TITLE = "Controlled documents"
 NOT_YOURS = "You can no longer make this change to this version."
@@ -82,6 +96,8 @@ HISTORY_TITLES = {
     "document.reviewed": "Version reviewed and signed",
 }
 OUTCOME_LABELS = dict(ReviewOutcome.choices)
+# The most rows one export of the master list holds.
+EXPORT_LIMIT = 10_000
 
 
 # ------------------------------------------------------------------------------ helpers
@@ -265,8 +281,11 @@ COLUMNS = {
     "version": "current_label",
     "effective": "effective_rank",
     "status": "status_rank",
+    "last_review": "last_review_rank",
     "next_review": "review_rank",
 }
+SEARCH_FIELDS = ("number", "title")
+FILTER_FIELDS = {"doc_type": "doc_type", "owner_team": "owner_team"}
 
 
 def _refine(today, types, manages):
@@ -286,6 +305,34 @@ def _refine(today, types, manages):
     return refine
 
 
+def _listed(user, today):
+    """Every document `user` reads, with what the list and the master list show of each on
+    `today`: the version in effect, its approval as signed and its periodic review (selectors.
+    with_current, with_review and with_approval), and the ranks the list sorts by."""
+    every = selectors.staff_documents(user)
+    documents = selectors.with_approval(
+        selectors.with_review(selectors.with_current(every, today), today), today
+    )
+    return every, documents.select_related("owner_team").annotate(
+        status_rank=Case(
+            When(retired_on__lte=today, then=Value(2)),
+            When(current_id__isnull=False, then=Value(0)),
+            default=Value(1),
+            output_field=IntegerField(),
+        ),
+        # Undated documents sort as the oldest: last when the newest come first.
+        effective_rank=Coalesce("current_from", Value(date.min)),
+        last_review_rank=Coalesce("last_review_on", Value(date.min)),
+    )
+
+
+def _filter_query(request):
+    """The list's search and filters as the request sent them, without its page, page size or
+    sort: the master list export lists what this view of the list lists."""
+    names = DocumentFilter.base_fields
+    return urlencode([(k, v) for k, v in request.GET.items() if k in names and v])
+
+
 @never_cache
 @login_required
 def document_list(request):
@@ -297,29 +344,16 @@ def document_list(request):
         _, capabilities = roles_and_capabilities(user)
         types = services.approvable_types(user, capabilities)
         manages = services.may_manage(user)
-        every = selectors.staff_documents(user)
-        documents = (
-            selectors.with_review(selectors.with_current(every, today), today)
-            .select_related("owner_team")
-            .annotate(
-                status_rank=Case(
-                    When(retired_on__lte=today, then=Value(2)),
-                    When(current_id__isnull=False, then=Value(0)),
-                    default=Value(1),
-                    output_field=IntegerField(),
-                ),
-                # Undated documents sort as the oldest: last when the newest come first.
-                effective_rank=Coalesce("current_from", Value(date.min)),
-            )
-        )
+        every, documents = _listed(user, today)
+        query = _filter_query(request)
         return list_response(
             request,
             queryset=documents,
             columns=COLUMNS,
             default_sort="number",
             form_class=DocumentFilter,
-            search_fields=("number", "title"),
-            filter_fields={"doc_type": "doc_type", "owner_team": "owner_team"},
+            search_fields=SEARCH_FIELDS,
+            filter_fields=FILTER_FIELDS,
             template="documents/document_list.html",
             title=LIST_TITLE,
             inline=("show", "doc_type"),
@@ -330,6 +364,7 @@ def document_list(request):
                 "today": today,
                 "can_manage": manages,
                 "review_types": set(DocumentType.values) if manages else types,
+                "export_url": reverse("documents:master-list") + (f"?{query}" if query else ""),
                 # A view that shows none while documents exist says none match it.
                 **(
                     {
@@ -348,6 +383,140 @@ def document_list(request):
         )
 
 
+# ------------------------------------------------------------------------------ the master list
+
+
+MASTER_HEADER = (
+    "Number",
+    "Title",
+    "Type",
+    "Owner team",
+    "Status",
+    "Version in effect",
+    "Effective from",
+    "Approved by",
+    "Approved on",
+    "Review period (months)",
+    "Last review",
+    "Last review outcome",
+    "Next review",
+    "Review status",
+    "Retired from",
+)
+TYPE_LABELS = dict(DocumentType.choices)
+
+
+# What a cell may start with, also after spaces, for a spreadsheet to read it as a formula or
+# split it: the directory import's list (dataimport.importing.FORMULA_STARTS: = + - @, tab,
+# carriage return and their full-width forms) and a line feed.
+CELL_STARTS = (*FORMULA_STARTS, "\n")
+
+
+def _cell(value):
+    """A cell starting with one of CELL_STARTS, also after leading spaces or other white space
+    (any white space but a tab, carriage return or line feed, which are among CELL_STARTS), is
+    written with an apostrophe in front, which spreadsheets show as text (OWASP, CSV
+    injection)."""
+    text = "" if value is None else str(value)
+    rest = text
+    while rest and rest[0].isspace() and rest[0] not in "\t\r\n":
+        rest = rest[1:]
+    if text.startswith(CELL_STARTS) or rest.startswith(CELL_STARTS):
+        return "'" + text
+    return text
+
+
+def _day(value):
+    return value.isoformat() if value else ""
+
+
+def master_status(document, today):
+    """Where the document stands on `today`, as the list's Status column names it."""
+    if document.retired_on is not None and document.retired_on <= today:
+        return "Retired"
+    return "Effective" if document.current_id else "No version in effect"
+
+
+def _master_csv(documents, today):
+    out = io.StringIO()
+    out.write("\ufeff")  # spreadsheets then read the file as UTF-8
+    writer = csv.writer(out)
+    writer.writerow(MASTER_HEADER)
+    for document in documents:
+        writer.writerow(
+            [
+                _cell(document.number),
+                _cell(document.title),
+                TYPE_LABELS.get(document.doc_type, document.doc_type),
+                _cell(document.owner_team.name),
+                master_status(document, today),
+                _cell(document.current_label or ""),
+                _day(document.current_from),
+                _cell(document.current_approver or ""),
+                _day(document.current_approved_on),
+                document.review_months or "",
+                _day(document.last_review_on),
+                OUTCOME_LABELS.get(document.last_review_outcome, ""),
+                _day(document.next_review),
+                selectors.REVIEW_LABELS.get(document.review_code, ""),
+                _day(document.retired_on),
+            ]
+        )
+    return out.getvalue()
+
+
+@never_cache
+@login_required
+@require_GET
+def master_list(request):
+    """The master list as a CSV file: the documents the list's view sent with it lists (its
+    search and filters), every one of them, by number, with the version in effect on the
+    laboratory's day, its approval as signed and its periodic review. Drawn in one reading on one
+    laboratory day, from what every staff role reads; a filter the list refuses returns to it."""
+    # The file is named from the moment the reading starts, whose laboratory day the rows are
+    # read on: a reading that passes midnight names the day of its rows.
+    stamp = timezone.localtime(timezone.now(), timezone.get_default_timezone())
+    with one_reading(), services.one_day(stamp.date()):
+        user = reading_account(request)
+        today = services.laboratory_today()
+        _, capabilities = roles_and_capabilities(user)
+        types = services.approvable_types(user, capabilities)
+        manages = services.may_manage(user)
+        _, documents = _listed(user, today)
+        back = reverse("documents:list")
+        query = _filter_query(request)
+        data = request.GET.copy()
+        data["q"] = data.get("q", "").strip()  # as the list reads it (core.grids.GridRequest)
+        form = DocumentFilter(data)
+        if not form.is_valid():
+            return redirect(back + (f"?{query}" if query else ""))
+        cleaned = form.cleaned_data
+        q = cleaned.get("q") or ""
+        if q:
+            condition = Q()
+            for field in SEARCH_FIELDS:
+                condition |= Q(**{f"{field}__icontains": q})
+            documents = documents.filter(condition)
+        for param, field in FILTER_FIELDS.items():
+            if cleaned.get(param):
+                documents = documents.filter(**{field: cleaned[param]})
+        documents = _refine(today, types, manages)(documents, cleaned).order_by("number", "pk")
+        rows = list(documents[: EXPORT_LIMIT + 1])
+        if len(rows) > EXPORT_LIMIT:
+            messages.error(
+                request,
+                f"An export holds at most {EXPORT_LIMIT:,} documents and this view lists more. "
+                "Narrow the filters, then export again.",
+            )
+            return redirect(back + (f"?{query}" if query else ""))
+        content = _master_csv(rows, today)
+    response = HttpResponse(content, content_type="text/csv; charset=utf-8")
+    response["Content-Disposition"] = (
+        f'attachment; filename="documents-master-list-{stamp:%Y%m%d-%H%M%S}.csv"'
+    )
+    return response
+
+
 # ------------------------------------------------------------------------------ the page
 
 
@@ -359,7 +528,11 @@ def _history(document):
         .select_related("actor")
         .order_by("occurred_at")
     )
-    labels = dict(Version.objects.filter(document=document).values_list("pk", "label"))
+    labels, answers = {}, {}
+    for pk, label, answer in Version.objects.filter(document=document).values_list(
+        "pk", "label", "needs_reading"
+    ):
+        labels[pk], answers[pk] = label, answer
     items = []
     for event in events:
         after, before = event.after or {}, event.before or {}
@@ -386,6 +559,14 @@ def _history(document):
                     period_label(after.get("review_months")),
                 )
             )
+        if event.action == "document.version_added":
+            # As the event recorded it, or, for an event written without it (by the previous
+            # release, still serving during an upgrade), the version's recorded answer, which is
+            # set when the version is inserted and never changes; none for a version uploaded
+            # before the question was asked.
+            answer = after.get("needs_reading", answers.get(version))
+            if isinstance(answer, bool):
+                detail += f"{', ' if detail else ''}{READING_LABELS[answer].lower()}"
         if event.action == "document.reviewed" and after.get("outcome") in OUTCOME_LABELS:
             detail += f"{', ' if detail else ''}{OUTCOME_LABELS[after['outcome']].lower()}"
         if event.action == "document.version_scheduled" and after.get("effective_from"):
@@ -731,12 +912,21 @@ def version_add(request, pk):
             change_summary=data["change_summary"],
             upload=data["upload"],
             expected_revision=data["expected_revision"],
+            needs_reading=data["needs_reading"],
         ),
         success="Version uploaded as a draft. Send it for approval when it is ready.",
         available=_no_new_version,
         template="documents/version_form.html",
         extra=lambda d: {"current": _current(d)},
+        carry=_carry_reading,
     )
+
+
+def _carry_reading(form, document):
+    """Drawn again, the upload form shows the reading answer it records: one sent without the
+    question (a form drawn before it was asked) records yes, so Yes is chosen."""
+    if not form.data.get("needs_reading"):
+        form.data["needs_reading"] = READING_YES
 
 
 def _next_label(document):

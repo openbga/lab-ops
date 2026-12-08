@@ -58,6 +58,7 @@ the server checks every change again.
       {% fact label="Approved" %}{% if current_sign_off %}<span class="vr-break-anywhere">{{ current_sign_off.signer_name }}</span>{% if current_sign_off.signer_roles %} ({{ current_sign_off.signer_roles }}){% endif %}, <time datetime="{{ current_sign_off.signed_at|date:'c' }}">{{ current_sign_off.signed_at|date:"Y-m-d H:i" }}</time>{% if current_sign_off.signed_document %}<br><span class="vr-muted small">Signed as <span class="vr-break-anywhere">{{ current_sign_off.signed_document }}</span></span>{% endif %}{% if not current_sign_off.is_intact %} {% status label="Does not match what was signed" tone="danger" plain=True %}{% endif %}{% endif %}{% endfact %}
       {% fact label="File" %}<span class="vr-break-anywhere">{{ current.original_name }}</span><br><span class="vr-muted small">{{ current.extension|upper }}, {{ current.size|filesizeformat }}</span>{% endfact %}
       {% fact label="Change summary" wide=True value=current.change_summary|linebreaksbr %}
+      {% fact label="Reading" wide=True value=current.reading_label %}
     </dl>
     <p><a class="btn btn-outline-secondary" href="{% url 'documents:version-file' document.pk current.pk %}">{% icon name="download" %}Download version {{ current.label }}</a></p>
     {% else %}
@@ -123,6 +124,7 @@ the server checks every change again.
       {% if on_way_sign_off %}{% fact label="Approved" %}<span class="vr-break-anywhere">{{ on_way_sign_off.signer_name }}</span>{% if on_way_sign_off.signer_roles %} ({{ on_way_sign_off.signer_roles }}){% endif %}, <time datetime="{{ on_way_sign_off.signed_at|date:'c' }}">{{ on_way_sign_off.signed_at|date:"Y-m-d H:i" }}</time>{% if on_way_sign_off.signed_document %}<br><span class="vr-muted small">Signed as <span class="vr-break-anywhere">{{ on_way_sign_off.signed_document }}</span></span>{% endif %}{% if not on_way_sign_off.is_intact %} {% status label="Does not match what was signed" tone="danger" plain=True %}{% endif %}{% endfact %}{% endif %}
       {% fact label="File" %}<span class="vr-break-anywhere">{{ on_way.original_name }}</span><br><span class="vr-muted small">{{ on_way.extension|upper }}, {{ on_way.size|filesizeformat }}</span>{% endfact %}
       {% fact label="Change summary" wide=True value=on_way.change_summary|linebreaksbr %}
+      {% fact label="Reading" wide=True value=on_way.reading_label %}
     </dl>
     <p><a class="btn btn-outline-secondary" href="{% url 'documents:version-file' document.pk on_way.pk %}">{% icon name="download" %}Download version {{ on_way.label }}</a></p>
     {% if on_way.status_code == "in_review" and not on_way.can_approve %}<p class="vr-form-note">Waiting for approval by a holder of {{ approver_capability }}.</p>{% endif %}

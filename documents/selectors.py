@@ -23,7 +23,8 @@ from django.db.models import (
     Value,
     When,
 )
-from django.db.models.functions import Coalesce, Greatest
+from django.db.models.functions import Coalesce, Greatest, TruncDate
+from django.utils import timezone
 
 from accounts.roles import ROLES, require_role
 from core.modules import require_enabled
@@ -146,6 +147,21 @@ def with_review(documents, today):
             ),
             default=Value(REVIEW_NOT_DUE),
             output_field=CharField(),
+        ),
+    )
+
+
+def with_approval(documents, today):
+    """Annotate documents with the approval of their version in effect on `today` (the version
+    with_current names), as signed: the signer's name as it stood when they signed
+    (current_approver) and the laboratory's day they signed on, whatever zone a caller has
+    activated (current_approved_on); None without a version in effect."""
+    current = in_effect(today).filter(document=OuterRef("pk")).order_by("-effective_from", "-pk")
+    return documents.annotate(
+        current_approver=Subquery(current.values("approval__signer_name")[:1]),
+        current_approved_on=TruncDate(
+            Subquery(current.values("approval__signed_at")[:1]),
+            tzinfo=timezone.get_default_timezone(),
         ),
     )
 

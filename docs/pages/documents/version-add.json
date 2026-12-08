@@ -4,7 +4,7 @@
     "documents:version-add"
   ],
   "title": "Upload a version",
-  "purpose": "Upload a new version of a controlled document as a draft: one file, its version label and a change summary.",
+  "purpose": "Upload a new version of a controlled document as a draft: one file, its version label, a change summary and whether people need to read it.",
   "summary": "Upload the file of a new version with its label and what changed. It stays a draft until you send it for approval. Only supervisors and the admin role upload versions.",
   "tasks": [
     {
@@ -12,6 +12,7 @@
       "steps": [
         "Choose the file in [[File]].",
         "Check [[Version]], which suggests the next number, and describe what changed in [[Change summary]].",
+        "Under [[Do people need to read this version?]] keep [[Yes, people need to read it]], or choose [[No new reading needed]] for a change that does not change the work.",
         "Select [[Upload version]]. When the draft is ready, send it for approval from the document's page."
       ]
     },
@@ -23,7 +24,8 @@
     }
   ],
   "good_to_know": [
-    "The file, label and summary cannot be changed after upload. To correct one, withdraw the draft and upload again.",
+    "The file, label, summary and reading answer cannot be changed after upload. To correct one, withdraw the draft and upload again.",
+    "Choose No new reading needed only for a change such as a corrected spelling or layout, and say so in the change summary. The approver sees the answer and signs it.",
     "Upload one file, as it will be used. A PDF is easiest to read on a phone.",
     "A document has one version on its way at a time. Withdraw it, or let it take effect, before uploading another.",
     "After any error, choose the file again: the browser does not keep it."
@@ -55,8 +57,12 @@
           "description": "Required, up to 2,000 characters. What changed from the version before, or First issue. Approvers sign it with the file."
         },
         {
+          "label": "Do people need to read this version?",
+          "description": "Yes, people need to read it (chosen when the form opens) or No new reading needed. Choose No only for a change that does not change the work, such as a corrected spelling or layout, and say so in the change summary. The answer is recorded once with the version and never changed. It is shown to the approver under What you sign, signed with the version, and shown as Reading on the document's page. A form sent without the question, such as one opened before it was asked, records Yes."
+        },
+        {
           "label": "Upload version",
-          "description": "Stores the file and its facts as a draft, confirms Version uploaded as a draft. Send it for approval when it is ready. and returns to the document. The history records Version uploaded with the label."
+          "description": "Stores the file and its facts as a draft, confirms Version uploaded as a draft. Send it for approval when it is ready. and returns to the document. The history records Version uploaded with the label and the reading answer, such as Version 3, people need to read it."
         },
         {
           "label": "Cancel",
@@ -81,11 +87,15 @@
         },
         {
           "label": "Stale form",
-          "description": "If the document or one of its versions changed after you opened this form, the upload is refused with This document changed after you opened this page and nothing is stored. Your label and summary are kept; choose the file again."
+          "description": "If the document or one of its versions changed after you opened this form, the upload is refused with This document changed after you opened this page and nothing is stored. Your label, summary and reading answer are kept; choose the file again."
         },
         {
           "label": "Kept as uploaded",
-          "description": "The database refuses any change to a version's file, label, change summary or uploader, and any deletion. A file that has to change is a new version."
+          "description": "The database refuses any change to a version's file, label, change summary, reading answer or uploader, and any deletion. It also refuses a new version without a reading answer. A file that has to change is a new version."
+        },
+        {
+          "label": "Reading during an upgrade",
+          "description": "While the application is being upgraded, an upload handled by the previous release records People need to read it whatever you chose, and its pages do not show Reading. Once the upgrade has finished, the document's page shows the answer recorded as Reading; if it is not your choice, withdraw the draft and upload it again."
         }
       ]
     }
@@ -97,6 +107,7 @@
     "documents/services.py",
     "documents/models.py",
     "documents/migrations/0001_initial.py",
+    "documents/migrations/0003_version_needs_reading.py",
     "documents/templates/documents/version_form.html",
     "attachments/forms.py",
     "attachments/inspection.py",

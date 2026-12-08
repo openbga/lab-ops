@@ -9,17 +9,24 @@ filter_form (documents.forms.DocumentFilter: show, doc_type, owner_team), q, sor
 active_filters, the toolbar context, today, can_manage, review_types (the types whose versions in
 review the reader sees: every type for a supervisor, those they approve for an approver),
 empty_title and empty_body (what the default view says when it lists none: none match while
-documents exist, none yet otherwise); each document also carries next_review and review_code
-(documents.selectors.with_review): Revision needed, Overdue and Due are named under the date.
+documents exist, none yet otherwise), export_url (the master list export of this view's search
+and filters, documents.views.master_list); each document also carries next_review, review_code,
+last_review_on and last_review_outcome (documents.selectors.with_review: Revision needed, Overdue
+and Due are named under the date) and current_approver and current_approved_on (the approval of
+the version in effect as signed, and the laboratory's day of it, documents.selectors.with_approval). Approved by and Last review
+are hidden until the person shows them in Columns; the export always has them. The Approved by
+cell names its column itself (data-vr-label): its head cannot be sorted, so on a phone without
+script no "Sort by" chip names it (app.js labels the other cells, and leaves a labelled one). The grid's
+version is 2 since they were added: a layout saved before would otherwise show them.
 {% endcomment %}
-{% block page_actions %}{% if can_manage %}<a class="btn btn-primary" href="{% url 'documents:create' %}">{% icon name="plus-lg" %}New document</a>{% endif %}{% endblock %}
+{% block page_actions %}<a class="btn btn-outline-secondary" href="{{ export_url }}">{% icon name="download" %}Export master list</a>{% if can_manage %} <a class="btn btn-primary" href="{% url 'documents:create' %}">{% icon name="plus-lg" %}New document</a>{% endif %}{% endblock %}
 {% block content %}
 {% if can_manage %}{% url 'documents:create' as create_url %}{% endif %}
 {% panel title=page_title table=True hidden_title=True %}
   {% grid_toolbar label="Filter documents" grid="documents.list" invalid=filter_form.errors chips=active_filters sort=sort %}
   {% list_results items=page_obj noun="documents" filtered=active_filters|default:q invalid=filter_form.errors clear_url=request.path error_body="Correct the highlighted filter above: no documents are listed until it is corrected." no_results_title="No documents match" no_results_body="Nothing in this view matches. Show All to include retired documents." empty_title=empty_title empty_body=empty_body action_url=create_url action_label="New document" %}
   <div class="vr-table-wrap">
-    <table class="table table-hover vr-table" data-vr-grid="documents.list" data-vr-grid-version="1" aria-label="{{ page_title }}">
+    <table class="table table-hover vr-table" data-vr-grid="documents.list" data-vr-grid-version="2" aria-label="{{ page_title }}">
       <thead>
         <tr>
           {% sort_header label="Number" asc="number" desc="-number" col="number" locked=True %}
@@ -28,7 +35,9 @@ documents exist, none yet otherwise); each document also carries next_review and
           {% sort_header label="Owner team" asc="owner_team" desc="-owner_team" col="owner_team" priority="low" %}
           {% sort_header label="Version" asc="version" desc="-version" col="version" %}
           {% sort_header label="Effective from" asc="effective" desc="-effective" col="effective" first="desc" %}
+          <th scope="col" data-vr-col="approved_by" data-vr-col-hidden data-vr-col-label="Approved by">Approved by</th>
           {% sort_header label="Status" asc="status" desc="-status" col="status" %}
+          {% sort_header label="Last review" asc="last_review" desc="-last_review" col="last_review" first="desc" hidden=True %}
           {% sort_header label="Next review" asc="next_review" desc="-next_review" col="next_review" %}
         </tr>
       </thead>
@@ -41,7 +50,9 @@ documents exist, none yet otherwise); each document also carries next_review and
           <td>{{ document.owner_team.name }}</td>
           <td>{% if document.current_label %}{{ document.current_label }}{% else %}<span class="vr-muted">—</span>{% endif %}</td>
           <td class="vr-nowrap">{% if document.current_from %}<time datetime="{{ document.current_from|date:'Y-m-d' }}">{{ document.current_from|date:"Y-m-d" }}</time>{% else %}<span class="vr-muted">—</span>{% endif %}</td>
+          <td data-vr-label="Approved by" class="vr-wrap">{% if document.current_approver %}<span><span class="vr-break-anywhere">{{ document.current_approver }}</span><br><time class="vr-muted small" datetime="{{ document.current_approved_on|date:'Y-m-d' }}">{{ document.current_approved_on|date:"Y-m-d" }}</time></span>{% else %}<span class="vr-muted">—</span>{% endif %}</td>
           <td>{% if document.retired_on and document.retired_on <= today %}{% status label="Retired" tone="neutral" plain=True %}{% elif document.current_id %}{% status label="Effective" tone="success" plain=True %}{% else %}{% status label="No version in effect" tone="warning" plain=True %}{% endif %}{% if document.has_review and document.doc_type in review_types %}<br><span class="vr-muted small">A version is in review</span>{% endif %}</td>
+          <td class="vr-nowrap">{% if document.last_review_on %}<span><time datetime="{{ document.last_review_on|date:'Y-m-d' }}">{{ document.last_review_on|date:"Y-m-d" }}</time><br><span class="vr-muted small">{% if document.last_review_outcome == "revision_needed" %}Revision needed{% else %}No change needed{% endif %}</span></span>{% else %}<span class="vr-muted">—</span>{% endif %}</td>
           <td class="vr-nowrap"><span>{% if document.next_review %}<time datetime="{{ document.next_review|date:'Y-m-d' }}">{{ document.next_review|date:"Y-m-d" }}</time>{% else %}<span class="vr-muted">—</span>{% endif %}{% if document.review_code == "revision_needed" %}<br>{% status label="Revision needed" tone="warning" plain=True %}{% elif document.review_code == "overdue" %}<br>{% status label="Overdue" tone="danger" plain=True %}{% elif document.review_code == "due" %}<br>{% status label="Due" tone="warning" plain=True %}{% endif %}</span></td>
         </tr>
         {% endfor %}

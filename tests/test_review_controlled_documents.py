@@ -646,6 +646,8 @@ def test_the_signature_keeps_the_signed_data_and_the_signers_identity_at_the_tim
             "id": version.pk,
             "label": version.label,
             "change_summary": version.change_summary,
+            # Adapted (master list): the approver signs whether people need to read the version.
+            "needs_reading": True,
             "file": {
                 "sha256": hashlib.sha256(pdf.data).hexdigest(),
                 "size": len(pdf.data),
