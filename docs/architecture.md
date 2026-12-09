@@ -1445,8 +1445,7 @@ password change does; an update of the account's row still waits a moment for
 a change that holds that row, such as an assignment of a ticket to the person or a notice being
 sent to them; `setup_lab`, giving an existing account a role it lacks, takes the gate as the account
 page does, so each records only its own additions; a role given at that moment by a path that
-takes no gate can be recorded by `setup_lab` as its own too: the demonstration seed takes none, and
-gives roles only to the accounts it creates, which leaves code run by hand); a save on the account's page and every save of a portal account's
+takes no gate can be recorded by `setup_lab` as its own too); a save on the account's page and every save of a portal account's
 access take the gate and wait for the person's change under way. A password change, by the
 person or on the account's password page, saves the password only: a full save of the account
 as read when the request began would put back a deactivation committed meanwhile. It takes the

@@ -247,8 +247,7 @@ def test_role_lock_is_already_held_at_the_write_if_a_group_is_renamed_during_a_g
     strict=True,
     reason="Adopted, documented limit (docs/architecture.md, accounts): setup_lab and the account "
     "page each take the account's gate, so each records only its own additions; a role given at "
-    "that moment by a path that takes no gate (the demonstration seed, which gives roles only to "
-    "the accounts it creates, and code run by hand) can be recorded by setup_lab as its own too.",
+    "that moment by a path that takes no gate can be recorded by setup_lab as its own too.",
 )
 def test_setup_reports_only_roles_it_added_when_another_grant_commits_first(
     effective, lead, make_user
