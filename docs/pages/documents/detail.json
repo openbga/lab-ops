@@ -283,7 +283,7 @@
         },
         {
           "label": "Limit: during an upgrade",
-          "description": "While the application is being upgraded, an effective date set by the previous release asks the people named and the members of assigned teams to read, but not the holders of a role the document is assigned to; a role given by the previous release asks nobody; and the previous release answers with a server error on the page of a document assigned to a role and shows requests made through a role as no longer assigned."
+          "description": "While the application is being upgraded, an effective date set by the previous release asks the people named and the members of assigned teams to read, but not someone assigned only through a role; a role given by the previous release asks nobody; and the previous release answers with a server error on the page of a document assigned to a role and shows requests made through a role as no longer assigned."
         }
       ]
     },

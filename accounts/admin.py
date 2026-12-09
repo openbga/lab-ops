@@ -387,13 +387,14 @@ class AccessRules:
         self.held_reading = reading
         # A laboratory role this save gives asks the person to read the documents assigned to
         # that role, once the role is written (documents.reading.ask_role_holders), under the
-        # lock on who is asked. Taken here, after the account's row lock and before the save
-        # updates the row: a change that holds that lock and asks this person checks its
-        # requests' reference to the account when it commits, which the row's update would make
-        # wait while this save waited for the lock.
+        # lock on who is asked, which every change adding anyone to a group takes before the
+        # membership, whatever the group is called now (a name can change meanwhile). Taken here,
+        # after the account's row lock and before the save updates the row: a change that holds
+        # that lock and asks this person checks its requests' reference to the account when it
+        # commits, which the row's update would make wait while this save waited for the lock.
         held_ids = _group_ids(reading)
         if connection.in_atomic_block and any(
-            group.name in ROLES and group.pk not in held_ids for group in data.get("groups") or ()
+            group.pk not in held_ids for group in data.get("groups") or ()
         ):
             from documents.reading import hold_audience
 

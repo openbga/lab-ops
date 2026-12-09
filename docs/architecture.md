@@ -1092,7 +1092,8 @@ the version, the people, the day and what caused it (for a role given, `because:
 roles). Nothing is asked for a document with
 `retired_on` set. Each writer takes the transaction-scoped advisory lock `AUDIENCE_LOCK`
 (`hold_audience`, `pg_advisory_xact_lock`) after writing its own rows (the assignment, the
-membership, the effective date; a role given takes it before its role membership, below) and before
+membership, the effective date; a change adding anyone to a group takes it before that membership,
+below) and before
 reading the other side (who is assigned, which versions are in effect or due). Two such changes at the same moment are then ordered by the lock, and the
 second, at READ COMMITTED, sees what the first committed, so an assignment, a member added to an
 assigned team, a role given and an effective date set together each ask the people the others add. Django's
@@ -1107,16 +1108,17 @@ same order (before the team), then the team FOR UPDATE; it writes the membership
 reads each document assigned to the team in turn without holding it (`ask_team_member`): a document
 retired, an assignment removed or a version acknowledged by the member at that moment may be read
 on either side of that change, document by document, and the request then shows as it stands
-(Lapsed, No longer assigned, or asked although that acknowledgement excused them). Giving a role
-takes the lock before the role membership is written (the receiver's `pre_add`), so two changes
-giving one account one role (the account page and `setup_lab`, say) never each hold what the other
-waits for, the membership's unique entry and the lock; once the membership is written it asks for
-each document assigned to the role in turn without holding it (`ask_role_holders`), with the same
-limits as `ask_team_member`. The receiver decides whether a group is a role from the group's name as
-stored, not from the instance the caller loaded, and reads the laboratory day once for everyone the
-change names. A change
-that holds the account's row more strongly than FOR NO KEY UPDATE before giving it a role must take
-the lock first. The account administration page does: when its save gives a laboratory role, its
+(Lapsed, No longer assigned, or asked although that acknowledgement excused them). Adding anyone
+to any group takes the lock before the membership is written (the receiver's `pre_add`), whatever
+the group is called, since its name, which decides whether it is a role, can change meanwhile; so
+two changes giving one account one role (the account page and `setup_lab`, say) never each hold
+what the other waits for, the membership's unique entry and the lock. Once the membership is
+written, the receiver reads which of the groups are roles from their names as stored, not from the
+instance the caller loaded, and asks for each document assigned to those roles in turn without
+holding it (`ask_role_holders`), with the same limits as `ask_team_member`, reading the laboratory
+day once for everyone the change names. A change
+that holds the account's row more strongly than FOR NO KEY UPDATE before adding it to a group must take
+the lock first. The account administration page does: when its save adds the account to a group, its
 form check (`accounts.admin.AccessRules._check_drawn`) takes `hold_audience` right after locking the
 account's row FOR NO KEY UPDATE and before the save updates the row, because a writer holding the
 lock that asks this person checks its requests' foreign key to the account at COMMIT (FOR KEY
@@ -1165,7 +1167,7 @@ three-way (a person, a team or a role), adds `document_reading_role_once`, and r
 function so an assignment's role never changes either. Reversing 0005 is refused while any
 assignment names a role. Requests are written by this release's services, so while an upgrade runs,
 a worker of the previous release asks named people and team members as before when it gives a
-version its effective date or adds a team member, but not the holders of an assigned role (its
+version its effective date or adds a team member, but not someone assigned only through a role (its
 `assigned_people` knows no role), a role it gives asks nobody (that release has no
 `_on_roles_given`), the previous release's
 document page and assignment forms fail with a server error for a document assigned to a role (its
@@ -1442,7 +1444,9 @@ waited for (a sign-in that upgrades the stored password hash saves a new passwor
 password change does; an update of the account's row still waits a moment for
 a change that holds that row, such as an assignment of a ticket to the person or a notice being
 sent to them; `setup_lab`, giving an existing account a role it lacks, takes the gate as the account
-page does, so each records only its own additions); a save on the account's page and every save of a portal account's
+page does, so each records only its own additions; a role given at that moment by a path that
+takes no gate, which only the demonstration seeds on an empty database and code run by hand use,
+can be recorded by `setup_lab` as its own too); a save on the account's page and every save of a portal account's
 access take the gate and wait for the person's change under way. A password change, by the
 person or on the account's password page, saves the password only: a full save of the account
 as read when the request began would put back a deactivation committed meanwhile. It takes the

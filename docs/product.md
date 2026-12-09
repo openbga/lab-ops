@@ -665,8 +665,8 @@ exports the same rows as CSV. Reading is never a condition for other work, and t
 no notice or reminder about it.
 
 Known limits. While the application is being upgraded, the previous release does not know role
-assignments: it asks named people and team members as before, but the holders of an assigned role
-are not asked to read a version it gives its effective date, a role it gives asks nobody, and it
+assignments: it asks named people and team members as before, but someone assigned only through a
+role is not asked to read a version it gives its effective date, a role it gives asks nobody, and it
 answers with a server error on the page and the assignment forms of a document assigned to a role,
 and shows requests made through a role as no longer assigned, off the To read list, until the
 upgrade completes. Whether someone is asked to read a

@@ -19,10 +19,10 @@ to run on the day a version takes effect:
 A version marked as needing no new reading asks only those who have not acknowledged the version
 it replaces, or, when that one needed no new reading either, the one before it, back to the last
 version that needed reading. A request already written is not written again. These writers hold
-one lock (hold_audience) once they have written their own rows (a role given: before it writes the
-role membership) and before they read who is assigned and which versions are in effect, so an
-assignment, a member added to a team, a role given and an effective date set at the same moment
-each see the others.
+one lock (hold_audience) once they have written their own rows (a change adding anyone to a
+group: before it writes the membership) and before they read who is assigned and which versions
+are in effect, so an assignment, a member added to a team, a role given and an effective date set
+at the same moment each see the others.
 
 Acknowledging. The person opens the version in effect and acknowledges it with a sign-off (meaning
 Acknowledged, the password entered again) of the document and the version as shown, its file's
@@ -322,9 +322,9 @@ def ask_role_holders(actor, people, roles, reason="", today=None):
 
     Every change that writes a role membership through Django (the account's page, a new account,
     setup_lab, the demonstration seed) calls it (_on_roles_given), and takes the audience before
-    it writes the membership. A change that holds an account's row more strongly than FOR NO KEY
-    UPDATE before giving it a role must take the audience before that: the account's page does
-    (accounts.admin.AccessRules._check_drawn)."""
+    it writes any group membership. A change that holds an account's row more strongly than FOR NO
+    KEY UPDATE before adding it to a group must take the audience before that: the account's page
+    does (accounts.admin.AccessRules._check_drawn)."""
     from accounts.models import User
 
     roles = [role for role in ROLES if role in set(roles)]
@@ -373,22 +373,24 @@ def _given_roles(instance, reverse, pk_set):
 
 
 def _on_roles_given(sender, instance, action, reverse, model, pk_set, **kwargs):
-    """Roles given to accounts (User.groups, from either side). Before the memberships are
-    written, the audience is held: every change that gives a role then takes it before its
-    membership, as the account administration does (earlier still), so two changes giving one
-    account one role never each hold what the other waits for. Once written: ask_role_holders,
-    with one laboratory day for everyone the change names. The actor is the account's
-    `changed_by` (the account administration sets it); without one, each account given the role,
-    with a reason saying no actor was recorded (as desk.signals does)."""
+    """Roles given to accounts (User.groups, from either side). Before any membership is written,
+    whatever the group, the audience is held: whether a group is a role follows from its name,
+    which can change at any moment, so every change that adds a membership takes it before the
+    membership, as the account administration does (earlier still), and two changes giving one
+    account one role never each hold what the other waits for. Once written: the roles among the
+    groups as their names are stored now (_given_roles), and ask_role_holders, with one laboratory
+    day for everyone the change names. The actor is the account's `changed_by` (the account
+    administration sets it); without one, each account given the role, with a reason saying no
+    actor was recorded (as desk.signals does)."""
     from accounts.models import User
 
     if action not in ("pre_add", "post_add") or not pk_set:
         return
-    roles, people = _given_roles(instance, reverse, pk_set)
-    if not roles:
-        return
     hold_audience()
     if action == "pre_add":
+        return
+    roles, people = _given_roles(instance, reverse, pk_set)
+    if not roles:
         return
     today = services.laboratory_today()
     actor = getattr(instance, "changed_by", None)

@@ -109,10 +109,14 @@ def test_setup_lab_giving_an_existing_account_a_role_holds_who_is_asked_first(
 
 @pytest.mark.django_db
 @pytest.mark.parametrize("path", list(GIVING))
-def test_a_group_that_is_not_a_role_takes_no_lock_on_who_is_asked(setup, make_user, path):
+def test_a_group_that_is_not_a_role_takes_the_lock_too_and_asks_nobody(setup, make_user, path):
+    """Whether a group is a role follows from its name, which can change meanwhile: any group
+    added takes the lock before its membership (round 2), and asks nobody unless it is a role."""
+    document, v1, _ = setup
     person = make_user("joins-a-shift", "technical")
     shift = Group.objects.create(name="Night shift")
-    assert order_of(lambda: GIVING[path](person, shift)) == ["membership"]
+    assert order_of(lambda: GIVING[path](person, shift)) == ["audience", "membership"]
+    assert asked(person, v1) == 0
 
 
 def waiting_for_locks():
@@ -211,7 +215,7 @@ def test_a_role_group_loaded_before_it_was_renamed_away_asks_nobody(setup, lead,
     assign_role(lead, document, "account_manager")
     Group.objects.filter(pk=stale.pk).update(name="Former account managers")
     person = make_user("joins-the-renamed-group", "technical")
-    assert order_of(lambda: stale.user_set.add(person)) == ["membership"]
+    assert order_of(lambda: stale.user_set.add(person)) == ["audience", "membership"]
     assert person.pk not in reading.assigned_people(document)
     assert asked(person, v1) == 0
 
