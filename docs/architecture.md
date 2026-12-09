@@ -1092,8 +1092,8 @@ the version, the people, the day and what caused it (for a role given, `because:
 roles). Nothing is asked for a document with
 `retired_on` set. Each writer takes the transaction-scoped advisory lock `AUDIENCE_LOCK`
 (`hold_audience`, `pg_advisory_xact_lock`) after writing its own rows (the assignment, the
-membership, the effective date; a change adding anyone to a group takes it before that membership,
-below) and before
+membership, the effective date; a role given takes it before its role membership, below) and
+before
 reading the other side (who is assigned, which versions are in effect or due). Two such changes at the same moment are then ordered by the lock, and the
 second, at READ COMMITTED, sees what the first committed, so an assignment, a member added to an
 assigned team, a role given and an effective date set together each ask the people the others add. Django's
@@ -1108,22 +1108,32 @@ same order (before the team), then the team FOR UPDATE; it writes the membership
 reads each document assigned to the team in turn without holding it (`ask_team_member`): a document
 retired, an assignment removed or a version acknowledged by the member at that moment may be read
 on either side of that change, document by document, and the request then shows as it stands
-(Lapsed, No longer assigned, or asked although that acknowledgement excused them). Adding anyone
-to any group takes the lock before the membership is written (the receiver's `pre_add`), whatever
-the group is called, since its name, which decides whether it is a role, can change meanwhile; so
-two changes giving one account one role (the account page and `setup_lab`, say) never each hold
-what the other waits for, the membership's unique entry and the lock. Once the membership is
-written, the receiver reads which of the groups are roles from their names as stored, not from the
-instance the caller loaded, and asks for each document assigned to those roles in turn without
-holding it (`ask_role_holders`), with the same limits as `ask_team_member`, reading the laboratory
+(Lapsed, No longer assigned, or asked although that acknowledgement excused them). Giving a role
+takes the lock before the role membership is written (the receiver's `pre_add`), so two changes
+giving one account one role (the account page and `setup_lab`, say) never each hold what the other
+waits for, the membership's unique entry and the lock. Whether a group is a role is read from its
+name as stored, not from the instance the caller loaded, with the group's row held FOR SHARE until
+the change commits (`accounts.setup.held_role_names`): a rename on the role group page committed
+before is read and one started meanwhile waits, so the name cannot change between the lock and the
+request. A group that is not a role takes no lock on who is asked, so custom groups stay outside
+this order. Once the membership is written, the receiver asks for each document assigned to those
+roles in turn without holding it (`ask_role_holders`), with the same limits as `ask_team_member`,
+reading the laboratory
 day once for everyone the change names. A change
-that holds the account's row more strongly than FOR NO KEY UPDATE before adding it to a group must take
-the lock first. The account administration page does: when its save adds the account to a group, its
+that holds the account's row more strongly than FOR NO KEY UPDATE before giving it a role must take
+the lock first. The account administration page does: when its save gives a laboratory role (the
+names of the groups it adds read and held the same way), its
 form check (`accounts.admin.AccessRules._check_drawn`) takes `hold_audience` right after locking the
 account's row FOR NO KEY UPDATE and before the save updates the row, because a writer holding the
 lock that asks this person checks its requests' foreign key to the account at COMMIT (FOR KEY
 SHARE), which the row's update (FOR UPDATE strength: the save names unique columns and the table has
-an update trigger) would make wait while this save waited for the lock. The request's
+an update trigger) would make wait while this save waited for the lock. Known limit: the page
+reads which of the groups it adds are roles when its form is checked and holds no group's row
+then (a custom group must hold up no save of the role group page before the roles are recorded),
+so a group renamed to a role's name after that check, which needs the role's own group deleted
+first, is seen as a role only when its membership is written; the lock is then taken after the
+account's row was updated, and a change asking that person at that moment can end with PostgreSQL
+refusing one of the two as a deadlock, which changes nothing and can be done again. The request's
 own row is taken FOR UPDATE alone (`of`), so acknowledging never locks the document more strongly
 than FOR SHARE.
 

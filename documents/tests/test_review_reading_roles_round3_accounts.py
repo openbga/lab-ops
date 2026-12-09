@@ -28,12 +28,16 @@ from .test_reviews import approve, schedule, submit, upload
 pytestmark = pytest.mark.django_db(transaction=True)
 
 
+# Adapted after round 5: taking the lock on who is asked for every group deadlocked the account
+# page with a change that renames one of its groups and adds a membership
+# (desk/tests/test_review_decisions_read_before_a_wait_confirm.py), so only a laboratory role
+# takes it and a custom group stays outside the lock.
 @pytest.mark.parametrize(
     "keep_old,add_new",
     [(True, False), (False, False), (False, True), (True, True)],
     ids=["keep", "remove", "replace", "add"],
 )
-def test_account_update_holds_audience_only_if_a_membership_is_added(make_user, keep_old, add_new):
+def test_account_update_holds_no_audience_for_custom_groups(make_user, keep_old, add_new):
     owner = make_user("rotation-editor", is_staff=True, is_superuser=True)
     person = make_user("rotation-worker", "technical")
     old = Group.objects.create(name="Early shift")
@@ -58,7 +62,7 @@ def test_account_update_holds_audience_only_if_a_membership_is_added(make_user, 
     with connection.execute_wrapper(observe):
         response = save()
     assert response.status_code == 302
-    assert writes == [("account", add_new)] + ([("membership", True)] if add_new else [])
+    assert writes == [("account", False)] + ([("membership", False)] if add_new else [])
     person.refresh_from_db()
     assert person.first_name == "Morgan"
     assert set(person.groups.values_list("pk", flat=True)) == set(groups)

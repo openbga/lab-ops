@@ -36,6 +36,17 @@ from nonconformance.tests.test_recurrence import (
 
 pytestmark = pytest.mark.django_db
 PREVIOUS = [("nonconformance", "0009_trends")]
+# The migrations that came after 0010 (the CAPA origin for audit findings and the internal audits
+# app that depends on it) are unapplied before a race, so that the race reverses 0010 alone, as
+# when these tests were adopted: reversing them inside the race outran its deadline on a slow
+# machine.
+AFTER_0010 = [("internal_audits", None), ("nonconformance", "0010_recurrence_watch")]
+
+
+def at_0010():
+    MigrationExecutor(connection).migrate(AFTER_0010)
+
+
 HISTORY_TABLES = {RecurrenceWatch._meta.db_table, PossibleRecurrence._meta.db_table}
 
 
@@ -204,6 +215,7 @@ def test_reverse_sees_the_first_period_committed_while_it_is_waiting(ctx):  # no
             connection.close()
 
     try:
+        at_0010()
         with ThreadPoolExecutor(max_workers=1) as pool:
             with transaction.atomic():
                 set_days(ctx, 2)

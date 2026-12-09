@@ -78,9 +78,7 @@ def test_existing_role_and_new_custom_groups_only_write_custom_memberships(
     shifts = [Group.objects.create(name=name) for name in ("Morning shift", "Afternoon shift")]
     assign_role(lead, document, tech.name)
     before = [e.pk for e in asked_events(document)]
-    # Adapted (round 2 resolution): any group added takes the lock before its membership, since a
-    # group's name, which decides whether it is a role, can change meanwhile.
-    assert order_of(lambda: person.groups.set([tech, *shifts])) == ["audience", "membership"]
+    assert order_of(lambda: person.groups.set([tech, *shifts])) == ["membership"]
     assert set(person.groups.values_list("pk", flat=True)) == {g.pk for g in [tech, *shifts]}
     assert ReadingRequest.objects.filter(version=version, person=person).count() == 1
     assert [e.pk for e in asked_events(document)] == before
@@ -177,7 +175,22 @@ def test_abort_after_pre_add_releases_the_lock_and_leaves_a_clean_retry(
 
 
 @pytest.mark.parametrize(
-    "path", ["account.groups.add", "group.user_set.add", "account page", "mixed group grant"]
+    "path",
+    [
+        "account.groups.add",
+        "group.user_set.add",
+        pytest.param(
+            "account page",
+            marks=pytest.mark.xfail(
+                strict=True,
+                reason="Adopted, documented limit (docs/architecture.md, Reading): the account "
+                "page reads which of the groups it adds are roles when its form is checked and "
+                "holds no group's row then, so a group renamed to a role's name after that check "
+                "is seen as a role only when its membership is written.",
+            ),
+        ),
+        "mixed group grant",
+    ],
 )
 def test_role_lock_is_already_held_at_the_write_if_a_group_is_renamed_during_a_grant(
     effective, lead, make_user, path

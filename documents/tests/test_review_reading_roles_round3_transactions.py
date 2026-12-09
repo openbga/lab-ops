@@ -17,7 +17,7 @@ from accounts.models import User
 from accounts.setup import setup_lab
 from accounts.tests.test_admin import add_user
 from core.models import AuditEvent
-from documents import reading, services
+from documents import services
 from documents.models import ReadingRequest
 from teams.services import add_member
 
@@ -119,26 +119,21 @@ def add_custom_group(request, shift, make_user, owner):
     return work, username
 
 
-def test_custom_membership_waits_for_reading_writer_then_both_commit(
+# Adapted after round 5: taking the lock on who is asked for every group deadlocked the account
+# page with a change that renames one of its groups and adds a membership
+# (desk/tests/test_review_decisions_read_before_a_wait_confirm.py), so only a laboratory role
+# takes it and a custom group stays outside the lock.
+def test_custom_membership_does_not_wait_for_a_reading_writer(
     reading_work, add_custom_group, shift
 ):
-    """The unrelated person joins a custom group only after the reading writer commits."""
+    """The unrelated person joins a custom group while the reading writer is still open."""
     write_reading, version, reader = reading_work
     join_group, username = add_custom_group
-    announced = Queue()
     with ThreadPoolExecutor(1) as pool:
         with transaction.atomic():
             write_reading()
-            saving = pool.submit(
-                in_thread(
-                    partial(
-                        run_with_lock_observation, join_group, [reading.AUDIENCE_LOCK], announced
-                    )
-                )
-            )
-            assert_blocked_by_this_transaction(saving, announced)
-            assert not shift.user_set.filter(username=username).exists()
-        saved = saving.result(timeout=15)
+            saved = pool.submit(in_thread(join_group)).result(timeout=15)
+            assert shift.user_set.filter(username=username).exists()
     if saved is not None:
         assert saved.status_code == 302
     member = User.objects.get(username=username)
@@ -244,26 +239,21 @@ def test_setup_adds_only_laboratory_roles(shift, make_user):
     assert not ReadingRequest.objects.filter(person=person).exists()
 
 
-def test_reading_writer_waits_for_uncommitted_custom_group_membership(
+# Adapted after round 5: taking the lock on who is asked for every group deadlocked the account
+# page with a change that renames one of its groups and adds a membership
+# (desk/tests/test_review_decisions_read_before_a_wait_confirm.py), so only a laboratory role
+# takes it and a custom group stays outside the lock.
+def test_reading_writer_does_not_wait_for_an_uncommitted_custom_group_membership(
     reading_work, shift, make_user
 ):
-    """The custom group's transaction holds the audience until its membership commits."""
+    """A custom group's open transaction holds nothing a reading writer needs."""
     write_reading, version, reader = reading_work
     member = make_user("separate-shift-member", "client_services")
-    announced = Queue()
     with ThreadPoolExecutor(1) as pool:
         with transaction.atomic():
             shift.user_set.add(member)
-            writing = pool.submit(
-                in_thread(
-                    partial(
-                        run_with_lock_observation, write_reading, [reading.AUDIENCE_LOCK], announced
-                    )
-                )
-            )
-            assert_blocked_by_this_transaction(writing, announced)
-            assert not ReadingRequest.objects.filter(version=version, person=reader).exists()
-        writing.result(timeout=15)
+            pool.submit(in_thread(write_reading)).result(timeout=15)
+            one_asked(reader, version)
     assert shift.user_set.filter(pk=member.pk).exists()
     assert not ReadingRequest.objects.filter(person=member).exists()
     one_asked(reader, version)

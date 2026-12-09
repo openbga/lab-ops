@@ -201,6 +201,9 @@ def test_help_on_the_scheduling_form_explains_a_role_grant_before_the_effective_
         assert row.asked_on == effective
         assert not reading.to_read(reader, granted).exists()
         assert reading.to_read(reader, effective).get() == row
+        # Adapted: signed in again at the moved time. The session from before is over a day old
+        # at noon tomorrow whenever the test runs before noon (sessions last 24 hours).
+        client.force_login(lead)
         view = client.get(reverse("documents:version-reading", args=[document.pk, version.pk]))
         (shown,) = view.context["requests"]
         assert (shown.asked_on, shown.status) == (effective, reading.LATER)
