@@ -51,7 +51,7 @@
         },
         {
           "label": "Show",
-          "description": "To read (the default): versions you have not acknowledged that are in effect today, asked from today or earlier, of a document still assigned to you or to a team you belong to. Acknowledged: every version you acknowledged. Lapsed: versions you did not acknowledge that are no longer in effect."
+          "description": "To read (the default): versions you have not acknowledged that are in effect today, asked from today or earlier, of a document still assigned to you, to a team you belong to or to a role you hold. Acknowledged: every version you acknowledged. Lapsed: versions you did not acknowledge that are no longer in effect."
         },
         {
           "label": "Apply, Clear all and filter chips",
@@ -76,7 +76,7 @@
         },
         {
           "label": "Asked from",
-          "description": "The first day you are asked to read it: the day the version took effect, or the later day the document was assigned to you, or you joined an assigned team. The list sorts by this column by default, the earliest first."
+          "description": "The first day you are asked to read it: the day the version took effect, or the later day the document was assigned to you, you joined an assigned team or you were given an assigned role. The list sorts by this column by default, the earliest first."
         },
         {
           "label": "Status",
@@ -126,7 +126,7 @@
         },
         {
           "label": "Empty states",
-          "description": "Nothing to read when nothing waits for you, saying that each version you need to read is listed here once a supervisor assigns a document to you or your team. Nothing matches when the search or Show hides every row: show Acknowledged or Lapsed for the others. An invalid filter shows an error and no rows."
+          "description": "Nothing to read when nothing waits for you, saying that each version you need to read is listed here once a supervisor assigns a document to you, your team or a role you hold. Nothing matches when the search or Show hides every row: show Acknowledged or Lapsed for the others. An invalid filter shows an error and no rows."
         }
       ]
     }

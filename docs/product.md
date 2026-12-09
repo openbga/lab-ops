@@ -664,11 +664,12 @@ or No longer assigned), the day they are asked from and the acknowledgement's si
 exports the same rows as CSV. Reading is never a condition for other work, and the application sends
 no notice or reminder about it.
 
-Known limits. While the application is being upgraded, a version given its effective date, a
-member added to a team or a role given by the previous release asks nobody, and the previous
-release does not know role assignments: it answers with a server error on the page and the
-assignment forms of a document assigned to a role, and shows requests made through a role as no
-longer assigned, off the To read list, until the upgrade completes. Whether someone is asked to read a
+Known limits. While the application is being upgraded, the previous release does not know role
+assignments: it asks named people and team members as before, but the holders of an assigned role
+are not asked to read a version it gives its effective date, a role it gives asks nobody, and it
+answers with a server error on the page and the assignment forms of a document assigned to a role,
+and shows requests made through a role as no longer assigned, off the To read list, until the
+upgrade completes. Whether someone is asked to read a
 version marked No new reading needed is decided from what they had acknowledged when it was given
 its effective date, or when they were assigned; an acknowledgement made later does not take the
 request back. A member added to a team, or someone given a role, is asked from each assigned document as it

@@ -76,7 +76,7 @@
         },
         {
           "label": "During an upgrade",
-          "description": "While the application is being upgraded, an effective date set by the previous release asks nobody to read the version. Someone assigned or joining an assigned team afterwards is still asked."
+          "description": "While the application is being upgraded, an effective date set by the previous release asks the people named and the members of assigned teams to read the version, but not the holders of a role the document is assigned to, who are not asked to read it. Someone given that role afterwards is still asked."
         }
       ]
     }

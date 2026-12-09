@@ -15,7 +15,7 @@ today.
 {% section_tabs "documents" %}
 {% panel title=page_title table=True hidden_title=True %}
   {% grid_toolbar label="Filter what you are asked to read" grid="documents.to_read" invalid=filter_form.errors chips=active_filters sort=sort %}
-  {% list_results items=page_obj noun="documents" filtered=active_filters|default:q invalid=filter_form.errors clear_url=request.path error_body="Correct the highlighted filter above: nothing is listed until it is corrected." no_results_title="Nothing matches" no_results_body="Nothing in this view matches. Show Acknowledged or Lapsed for the others." empty_title="Nothing to read" empty_body="When a supervisor assigns a document to you or to your team, each version in effect that you need to read is listed here." %}
+  {% list_results items=page_obj noun="documents" filtered=active_filters|default:q invalid=filter_form.errors clear_url=request.path error_body="Correct the highlighted filter above: nothing is listed until it is corrected." no_results_title="Nothing matches" no_results_body="Nothing in this view matches. Show Acknowledged or Lapsed for the others." empty_title="Nothing to read" empty_body="When a supervisor assigns a document to you, to your team or to a role you hold, each version in effect that you need to read is listed here." %}
   <div class="vr-table-wrap">
     <table class="table table-hover vr-table" data-vr-grid="documents.to_read" data-vr-grid-version="1" aria-label="{{ page_title }}">
       <thead>

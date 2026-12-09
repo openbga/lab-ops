@@ -19,9 +19,10 @@ to run on the day a version takes effect:
 A version marked as needing no new reading asks only those who have not acknowledged the version
 it replaces, or, when that one needed no new reading either, the one before it, back to the last
 version that needed reading. A request already written is not written again. These writers hold
-one lock (hold_audience) once they have written their own rows and before they read who is
-assigned and which versions are in effect, so an assignment, a member added to a team, a role given
-and an effective date set at the same moment each see the others.
+one lock (hold_audience) once they have written their own rows (a role given: before it writes the
+role membership) and before they read who is assigned and which versions are in effect, so an
+assignment, a member added to a team, a role given and an effective date set at the same moment
+each see the others.
 
 Acknowledging. The person opens the version in effect and acknowledges it with a sign-off (meaning
 Acknowledged, the password entered again) of the document and the version as shown, its file's
@@ -310,18 +311,20 @@ def ask_team_member(actor, team, user):
 ROLE_GIVEN_WITHOUT_ACTOR = "Role given; no actor was recorded on the change"
 
 
-def ask_role_holders(actor, people, roles, reason=""):
+def ask_role_holders(actor, people, roles, reason="", today=None):
     """Inside a change that gives the accounts `people` (ids) the roles `roles` (group names), once
     the role memberships are written: ask the staff accounts among them to read the documents
     assigned to any of the laboratory roles among those, as ask_team_member asks a new member, and
     with the same limits: it holds the audience, so an assignment or an effective date set at the
     same moment sees the role or is seen, and reads the documents one after another without holding
-    them. The module's switch is not read. Returns {document id: {version id: [people asked]}}.
+    them. `today` is the laboratory day the change read under the audience (read here when not
+    given). The module's switch is not read. Returns {document id: {version id: [people asked]}}.
 
     Every change that writes a role membership through Django (the account's page, a new account,
-    setup_lab, the demonstration seed) calls it (_on_roles_given). A change that holds an account's
-    row more strongly than FOR NO KEY UPDATE before giving it a role must take the audience first:
-    the account's page does (accounts.admin.AccessRules._check_drawn)."""
+    setup_lab, the demonstration seed) calls it (_on_roles_given), and takes the audience before
+    it writes the membership. A change that holds an account's row more strongly than FOR NO KEY
+    UPDATE before giving it a role must take the audience before that: the account's page does
+    (accounts.admin.AccessRules._check_drawn)."""
     from accounts.models import User
 
     roles = [role for role in ROLES if role in set(roles)]
@@ -341,7 +344,7 @@ def ask_role_holders(actor, people, roles, reason=""):
         named.setdefault(document_id, []).append(role)
     if not staff or not named:
         return {}
-    today = services.laboratory_today()
+    today = today or services.laboratory_today()
     asked = {}
     for document in Document.objects.filter(pk__in=named, retired_on__isnull=True).order_by("pk"):
         found = _ask_assigned(
@@ -357,30 +360,43 @@ def ask_role_holders(actor, people, roles, reason=""):
     return asked
 
 
-def _on_roles_given(sender, instance, action, reverse, model, pk_set, **kwargs):
-    """Roles given to accounts (User.groups, from either side), once written: ask_role_holders.
-    The actor is the account's `changed_by` (the account administration sets it); without one,
-    each account given the role, with a reason saying no actor was recorded (as desk.signals
-    does)."""
+def _given_roles(instance, reverse, pk_set):
+    """The laboratory roles a change of User.groups names, by the groups' names as stored (not
+    as an instance loaded earlier has them), and the accounts it names (ids)."""
     from django.contrib.auth.models import Group
 
+    if reverse:  # group.user_set
+        groups, people = Group.objects.filter(pk=instance.pk), set(pk_set)
+    else:  # account.groups
+        groups, people = Group.objects.filter(pk__in=pk_set), {instance.pk}
+    return set(groups.values_list("name", flat=True)).intersection(ROLES), people
+
+
+def _on_roles_given(sender, instance, action, reverse, model, pk_set, **kwargs):
+    """Roles given to accounts (User.groups, from either side). Before the memberships are
+    written, the audience is held: every change that gives a role then takes it before its
+    membership, as the account administration does (earlier still), so two changes giving one
+    account one role never each hold what the other waits for. Once written: ask_role_holders,
+    with one laboratory day for everyone the change names. The actor is the account's
+    `changed_by` (the account administration sets it); without one, each account given the role,
+    with a reason saying no actor was recorded (as desk.signals does)."""
     from accounts.models import User
 
-    if action != "post_add" or not pk_set:
+    if action not in ("pre_add", "post_add") or not pk_set:
         return
-    if reverse:  # group.user_set.add(...)
-        roles, people = {instance.name}, set(pk_set)
-    else:  # account.groups.add(...)
-        roles = set(Group.objects.filter(pk__in=pk_set).values_list("name", flat=True))
-        people = {instance.pk}
-    if not roles.intersection(ROLES):
+    roles, people = _given_roles(instance, reverse, pk_set)
+    if not roles:
         return
+    hold_audience()
+    if action == "pre_add":
+        return
+    today = services.laboratory_today()
     actor = getattr(instance, "changed_by", None)
     if actor is not None:
-        ask_role_holders(actor, people, roles)
+        ask_role_holders(actor, people, roles, today=today)
         return
     for person in User.objects.filter(pk__in=people).order_by("pk"):
-        ask_role_holders(person, {person.pk}, roles, ROLE_GIVEN_WITHOUT_ACTOR)
+        ask_role_holders(person, {person.pk}, roles, ROLE_GIVEN_WITHOUT_ACTOR, today)
 
 
 def connect():

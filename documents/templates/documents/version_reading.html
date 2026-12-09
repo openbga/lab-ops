@@ -34,7 +34,7 @@ the same rows).
   </dl>
 {% endpanel %}
 {% panel title="People asked" heading_id="asked-heading" count=requests|length table=True flush=True class="mb-3" %}
-  {% list_results items=requests empty_title="Nobody asked" empty_body="People are asked when the version is given its effective date, when the document is assigned to them or their team, and when they join an assigned team." %}
+  {% list_results items=requests empty_title="Nobody asked" empty_body="People are asked when the version is given its effective date, when the document is assigned to them, their team or a role they hold, and when they join an assigned team or are given an assigned role." %}
   <div class="vr-table-wrap">
     <table class="table vr-table" aria-labelledby="asked-heading">
       <thead><tr>

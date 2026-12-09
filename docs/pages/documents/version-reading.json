@@ -84,7 +84,7 @@
         },
         {
           "label": "Asked from",
-          "description": "The first day the person is asked to read it: the day the version took effect, or the later day they were assigned or joined an assigned team."
+          "description": "The first day the person is asked to read it: the day the version took effect, or the later day they were assigned, joined an assigned team or were given an assigned role."
         },
         {
           "label": "Acknowledged",
