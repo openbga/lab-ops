@@ -1115,22 +1115,26 @@ waits for, the membership's unique entry and the lock. Whether a group is a role
 name as stored, not from the instance the caller loaded, with the group's row held FOR SHARE until
 the change commits (`accounts.setup.held_role_names`): a rename on the role group page committed
 before is read and one started meanwhile waits, so the name cannot change between the lock and the
-request. A group that is not a role takes no lock on who is asked, so custom groups stay outside
-this order. Once the membership is written, the receiver asks for each document assigned to those
+request. A group that is not a role takes no lock on who is asked. The groups' rows come before
+that lock: a change that names an account's groups (the account page, `setup_lab`) holds every
+group it names, those the account holds and those it adds, FOR SHARE in one reading in id order
+before it writes a membership, and each later reading of them in that change (the receiver's, the
+audit's) finds them held. A change that holds one group and then gives a role, or visits two
+groups in turn, then waits for that change or is waited for, never both. Once the membership is written, the receiver asks for each document assigned to those
 roles in turn without holding it (`ask_role_holders`), with the same limits as `ask_team_member`,
 reading the laboratory
 day once for everyone the change names. A change
 that holds the account's row more strongly than FOR NO KEY UPDATE before giving it a role must take
-the lock first. The account administration page does: when its save gives a laboratory role (the
-names of the groups it adds read and held the same way), its
-form check (`accounts.admin.AccessRules._check_drawn`) takes `hold_audience` right after locking the
-account's row FOR NO KEY UPDATE and before the save updates the row, because a writer holding the
+the lock first. The account administration page does: when its save gives a laboratory role, its
+form check (`accounts.admin.AccessRules._check_drawn`) holds the rows of the groups the account
+holds and the groups posted (one reading in id order) and takes `hold_audience` right after locking
+the account's row FOR NO KEY UPDATE and before the save updates the row, because a writer holding the
 lock that asks this person checks its requests' foreign key to the account at COMMIT (FOR KEY
 SHARE), which the row's update (FOR UPDATE strength: the save names unique columns and the table has
 an update trigger) would make wait while this save waited for the lock. Known limit: the page
-reads which of the groups it adds are roles when its form is checked and holds no group's row
-then (a custom group must hold up no save of the role group page before the roles are recorded),
-so a group renamed to a role's name after that check, which needs the role's own group deleted
+reads which of the groups it adds are roles when its form is checked, and holds no group's row
+then unless one of them is a role (a save adding only custom groups holds up no save of the role
+group page until it names its groups, after the account's row is updated), so a group renamed to a role's name after that check, which needs the role's own group deleted
 first, is seen as a role only when its membership is written; the lock is then taken after the
 account's row was updated, and a change asking that person at that moment can end with PostgreSQL
 refusing one of the two as a deadlock, which changes nothing and can be done again. The request's

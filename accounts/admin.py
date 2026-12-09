@@ -390,17 +390,24 @@ class AccessRules:
         # lock on who is asked. Taken here, after the account's row lock and before the save
         # updates the row: a change that holds that lock and asks this person checks its
         # requests' reference to the account when it commits, which the row's update would make
-        # wait while this save waited for the lock. The roles are those among the groups as this
-        # check read them, and no group's row is held here: a group that is not a role takes no
-        # lock, so a save of the role group page is held up only once the roles are recorded
-        # (save_related). Known limit (docs/architecture.md, Reading): a group renamed to a
-        # role's name after this check is seen as a role only when its membership is written.
+        # wait while this save waited for the lock. Before it, the rows of every group the save
+        # names (those the account holds and those posted) are held FOR SHARE in one reading in
+        # id order (held_role_names), the order every later reading of them in this save follows
+        # (save_related): a change that holds one of those groups and then gives a role, or
+        # visits two of them in turn, waits for this save or this save for it, never each for
+        # the other. Only when a laboratory role is among the groups added, as this check read
+        # them: otherwise no group's row is held here, so a save of the role group page is held
+        # up only once the save names its groups (save_related). Known limit
+        # (docs/architecture.md, Reading): a group renamed to a role's name after this check is
+        # seen as a role only when its membership is written.
         held_ids = _group_ids(reading)
+        posted = data.get("groups") or ()
         if connection.in_atomic_block and any(
-            group.name in ROLES and group.pk not in held_ids for group in data.get("groups") or ()
+            group.name in ROLES and group.pk not in held_ids for group in posted
         ):
             from documents.reading import hold_audience
 
+            held_role_names(held_ids | {group.pk for group in posted})
             hold_audience()
 
 
@@ -873,6 +880,15 @@ class AccountAdmin(SuperuserOnly, UserAdmin):
             held = dict(form.held_reading, groups=_group_ids(form.held_reading))
             before = dict(held)
             after = dict(held)
+            posted = form.cleaned_data.get("groups")
+            if posted is not None and {group.pk for group in posted} != held["groups"]:
+                # The groups this save names (those it held and those posted), held in one
+                # reading in id order before any membership is written (the form check held them
+                # already when it gives a role): the memberships' own reading
+                # (documents.reading._given_roles) and the record's below read only rows already
+                # held, so a change visiting two of them in turn never holds one this save waits
+                # for while waiting for one it holds.
+                held_role_names(held["groups"] | {group.pk for group in posted})
             for name in RELATIONS:
                 if name not in form.cleaned_data:
                     continue
