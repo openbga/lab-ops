@@ -1119,9 +1119,8 @@ request. A group that is not a role takes no lock on who is asked. The groups' r
 that lock: a change that names an account's groups (the account page, `setup_lab`) holds every
 group it names, those the account holds and those it adds, FOR SHARE in one reading in id order
 before it writes a membership, after the account's access gate when the account already exists,
-and each later reading of them in that change (the receiver's, the audit's) finds them held. The
-role group page takes its members' gates, when it takes a permission away, before its one group's
-row. Known limit: a transaction that holds a group's row for a change (a rename or a permission
+and each later reading of them in that change (the receiver's, the audit's) finds them held.
+Known limit: a transaction that holds a group's row for a change (a rename or a permission
 edit) and then takes an account's gate or gives a role, or that holds several groups' rows in
 another order, can deadlock with these; PostgreSQL then refuses one of the two, which changes
 nothing and can be done again. Once the membership is written, the receiver asks for each document
