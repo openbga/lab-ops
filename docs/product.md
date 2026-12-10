@@ -837,6 +837,59 @@ rate, target or judgement, and links the responses past their date to the findin
 them. Which figures a review needs is the laboratory's decision; the choice of these figures is
 this product's.
 
+## Dashboards
+
+The Dashboard is the page staff land on. It is a set of dashboards at one address, one for each
+kind of work, and a person who has more than one sees them as tabs. Every staff account has My
+work, the one dashboard built; the [roadmap](roadmap.md) lists the others. Client portal accounts
+are sent to their portal home.
+
+Every dashboard keeps these rules:
+
+- Each row counts what one list shows when it is opened with the filters the row names, read
+  through the same permissions as that list. The count and the list agree at the moment of
+  reading, so a restricted ticket a person may not read is never counted. A ticket can be counted
+  in more than one row.
+- A row shows only to a person who may open its list, and only while the optional module it needs
+  is on.
+- A row that counts nothing still shows, at zero. A row that cannot be counted says so, and the
+  rest of the page shows.
+- The page is counted on each visit, in one reading, and shows the time of the count. Nothing on
+  it is cached, and browsers are told not to store it.
+- Rows count tickets and quality records. They never show form answers, person-level keys or
+  patient-marked values, so no figure counts or names a patient. The only people a row can name
+  are staff, by their work.
+
+My work answers what to pick up next and what is about to go wrong for the person:
+
+| Row | What it counts | Shown to |
+| --- | --- | --- |
+| My open tickets | Tickets assigned to the person that are open or waiting, with how many have a service clock past its due time and how many are due soon. The oldest is measured from the latest assignment to the person. | Every staff role |
+| Waiting for our answer | Tickets assigned to the person, open or waiting, where the client spoke last: the latest portal reply or logged contact from the client has no reply from the laboratory, and no logged contact that reached the client, after it. A voicemail or a call with no answer is not an answer, a withdrawn reply counts for neither side, and internal notes change nothing. The oldest is measured from the client's entry. | Every staff role |
+| Unassigned in my teams | Open or waiting tickets in the person's teams with nobody assigned. | Every staff role |
+| My complaints with no decision recorded | Complaints assigned to the person, not closed, with no decision recorded on whether to investigate. | Every staff role |
+| Complaints awaiting my review | Decided complaints the person may review independently. | Supervisors |
+| Active organizations without an active contact | Active client organizations with no active contact. | Client services, account managers and administrators |
+| My corrective actions | Open actions on nonconformances assigned to the person, with the overdue part and the earliest due date. | While the nonconformance module is on |
+| My CAPA actions | Planned or open actions of CAPA plans that are the person's, with the overdue part and the earliest due date. | While the nonconformance module is on |
+| Documents to read | Versions in effect the person is asked to read and has not acknowledged, with the earliest day asked. | While the controlled documents module is on |
+| Findings with an overdue response | Open findings of audits the person is named on, as an auditor or as the manager, whose response date has passed. | While the internal audits module is on |
+| Waiting on the client too long | Tickets assigned to the person that have waited on the client for more than the laboratory's number of days, counted in whole laboratory days from the latest change to that status. | Every staff role |
+
+The ticket list has the filters these rows open it with: Our answer (Waiting for our answer),
+Waiting on client since before a date, and No decision recorded among the complaint filters. The
+findings list has Mine, response overdue.
+
+The number of days after which a ticket has waited on the client too long is the laboratory's
+setting. It starts at 7, which is a starting value and not a rule, and an administrator changes
+it to any whole number from 1 to 90, with a reason, on the Dashboard settings page. Each change
+is recorded in the audit history with the number before and after. A change saved after the form
+was opened refuses the save and keeps what was typed. The setting changes what the Dashboard
+counts and nothing else: no ticket is chased, changed or closed by it.
+
+The demonstration gives every My work row something to count for at least one of its client
+services, technical and account manager accounts.
+
 ## Roles and capabilities
 
 | Account or grant | Access |
@@ -844,7 +897,7 @@ this product's.
 | Any staff role | Read and work authorized tickets. Log contact, assign tickets, manage non-person links, fill form details and save personal views. Acknowledge the controlled documents they are asked to read. |
 | Client services or account manager | Maintain client organizations, sites, contacts and portal access. Import organization data. |
 | Supervisor | Read restricted tickets across teams, review eligible complaints, withdraw replies or files, read a ticket's audit history and who opened it, share saved views and manage team membership. Choose the owner of a nonconformance, close one they do not own with a signature, reopen one and withdraw its files. Open a CAPA and choose its owner, approve its plan with a signature, verify done actions that are not their own and that they did not mark done, grant or refuse more time asked for by someone else, close one they do not own with a signature, reopen one, and keep the CAPA lists, the recurrence watch period included. Write, change and retire trend rules and record each trend's CAPA decision. Record whether a possible recurrence of any CAPA is one (its owner can too). Manage controlled documents: add them, upload versions, send them for approval, set the day each takes effect, withdraw versions, retire documents and assign them for reading. Plan internal audits, be named as an auditor, write and approve the audit programme, keep the list of finding classes, start a CAPA from a finding, close the findings of audits they do not manage, withdraw an audit's files and see who downloaded them. |
-| Administrator role | All operational roles plus laboratory settings, security and privacy contacts, the laboratory director, the Security settings page, optional modules, teams, taxonomy, forms, catalogs, external systems, business calendars, targets and scheduled jobs. |
+| Administrator role | All operational roles plus laboratory settings, security and privacy contacts, the laboratory director, the Security settings page, optional modules, the dashboards' settings, teams, taxonomy, forms, catalogs, external systems, business calendars, targets and scheduled jobs. |
 | Superuser | Manage identities and explicit grants through the admin console, including an optional last day for a capability given directly to an account. The staff workspace still requires a role. |
 | Can view patient information | An explicit grant to a staff account or group. It permits protected person-link actions and protected form-field actions on authorized records. |
 | Can use emergency access | An explicit grant to a staff account or group, effective with a laboratory role. Nobody holds it until a superuser gives it. After giving a reason, its holder can, for 60 minutes, open one restricted ticket they cannot otherwise open, to read it without changing it, and, without Can view patient information, reveal the patient-marked answers and person-level key of one ticket they may open (Emergency access, below). |

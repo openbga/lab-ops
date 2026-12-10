@@ -64,7 +64,6 @@ from .lists import (
     COLUMNS,
     DEFAULT_SORT,
     DEFAULT_VIEW,
-    FILTER_FIELDS,
     INLINE,
     MORE,
     SAVED_FILTERS,
@@ -72,8 +71,8 @@ from .lists import (
     SYSTEM_VIEWS,
     RequestFilter,
     base_queryset,
+    list_query,
     ordered_requests,
-    refine,
     view_count,
 )
 from .models import ComplaintReview, EntryKind, RequestEntry, SavedView, ServiceRequest, Status
@@ -310,19 +309,14 @@ def request_list(request):
         shown_sort = DEFAULT_SORT  # list_response refuses the page size and draws no rows
     return list_response(
         request,
-        queryset=base_queryset(user),
+        **list_query(user),
         columns=COLUMNS,
         default_sort=DEFAULT_SORT,
-        form_class=RequestFilter,
-        search_fields=SEARCH_FIELDS,
-        filter_fields=FILTER_FIELDS,
-        date_fields=(("created", "created_at"),),
         template="desk/request_list.html",
         title=title,
         inline=INLINE,
         more=MORE,
         placeholder="Number, subject, organization, contact or reference",
-        refine=refine(user),
         extra={
             "views": views,
             "saved_views": saved,

@@ -41,7 +41,7 @@ def _shots():
     missing = ticket("Result not received for order ORD-TEST-000042")
     complaint = ticket("Results late three times this month")
     return {
-        "dashboard": ("client_services", "/", 800, None, True),
+        "dashboard": ("client_services", "/", 1000, None, True),
         "queue": ("client_services", "/requests/?view=my-teams", 900, None, False),
         "ticket": ("client_services", f"/requests/{missing}/", 900, "Conversation", False),
         "complaint": ("supervisor", f"/requests/{complaint}/", 900, "Complaint", False),

@@ -122,10 +122,16 @@ def test_staff_open_the_audit_summary_from_the_audit_list(page: Page, demo: Lab)
     expect(areas.get_by_role("rowheader", name="Client services")).to_be_visible()
     expect(areas.get_by_role("rowheader", name="Specimen reception")).to_be_visible()
 
-    # Nothing is past its response date in the demonstration: the empty state, no button.
+    # One response is past its date in the demonstration, by about ten days: the finding of the
+    # complaint handling audit, which the account manager's My work counts too.
     past = card(page, "Responses past their date")
-    expect(past.get_by_text("No responses past their date")).to_be_visible()
-    expect(past.get_by_role("link", name="Overdue findings")).to_have_count(0)
+    row = past.locator("tbody tr").filter(
+        has=page.get_by_role("rowheader", name="Minor nonconformity")
+    )
+    expect(row).to_have_count(1)
+    assert numbers(row) == [1, 0, 0, 1]  # in "1 to 30 days"
+    assert numbers(past.locator("tfoot tr")) == [1, 0, 0, 1]
+    expect(past.get_by_role("link", name="Overdue findings")).to_have_count(1)
 
     no_sideways_scroll(page, "summary desktop")
     assert page.console_errors == []
@@ -177,29 +183,33 @@ def test_a_response_past_its_date_is_counted_and_leads_to_the_findings(page: Pag
 
     page.set_viewport_size(DESKTOP)
     page.emulate_media(color_scheme="light")
-    # The service refuses a response date before today, so a seeded open finding is moved back:
-    # the same state an open finding reaches when its date passes.
-    finding = Finding.objects.filter(closed_at__isnull=True, withdrawn_at__isnull=True).first()
-    days_past = 12
-    Finding.objects.filter(pk=finding.pk).update(
-        respond_by=services.laboratory_today() - timedelta(days=days_past)
-    )
-    finding_class = finding.finding_class.strip()
+    # The demonstration has one response past its date, in "1 to 30 days". The service refuses a
+    # response date before today, so another seeded open finding is moved back, further: the
+    # same state an open finding reaches when its date passes.
+    today = services.laboratory_today()
+    open_findings = Finding.objects.filter(closed_at__isnull=True, withdrawn_at__isnull=True)
+    seeded = open_findings.get(respond_by__lt=today)
+    finding = open_findings.exclude(pk=seeded.pk).exclude(respond_by=None).first()
+    Finding.objects.filter(pk=finding.pk).update(respond_by=today - timedelta(days=40))
+    same_class = finding.finding_class.strip() == seeded.finding_class.strip()
 
     sign_in(page, "demo_technical", demo.password)
     page.goto("/audits/summary/")
     past = card(page, "Responses past their date")
-    row = past.locator("tbody tr").filter(has=page.get_by_role("rowheader", name=finding_class))
+    row = past.locator("tbody tr").filter(
+        has=page.get_by_role("rowheader", name=finding.finding_class.strip())
+    )
     expect(row).to_have_count(1)
-    assert numbers(row) == [1, 0, 0, 1]  # in "1 to 30 days"
-    assert numbers(past.locator("tfoot tr")) == [1, 0, 0, 1]
+    # The moved finding is in "31 to 90 days", beside the seeded one where their class is one.
+    assert numbers(row) == ([1, 1, 0, 2] if same_class else [0, 1, 0, 1])
+    assert numbers(past.locator("tfoot tr")) == [1, 1, 0, 2]
     page.wait_for_load_state("networkidle")
 
     past.get_by_role("link", name="Overdue findings").click()
     expect(page).to_have_url(re.compile(r"/audits/findings/\?show=overdue$"))
     expect(page.get_by_role("heading", level=1)).to_have_text("Audit findings")
     rows = page.locator("table.vr-table tbody tr")
-    expect(rows).to_have_count(1)
+    expect(rows).to_have_count(2)
     expect(rows.first).to_contain_text("Response overdue")
     page.wait_for_load_state("networkidle")
 

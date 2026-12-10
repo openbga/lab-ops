@@ -84,23 +84,31 @@ def _refine(queryset, cleaned):
     return queryset
 
 
+def list_query(user):
+    """The client list's query for `user` (every staff role reads every organization), as its
+    page passes it to list_response and a dashboard row to core.lists.list_rows."""
+    require_staff(user)
+    return {
+        "queryset": Client.objects.select_related("parent"),
+        "form_class": ClientFilter,
+        "search_fields": ("name", "account_number", "email", "phone", "city"),
+        "filter_fields": {"state": "state", "organization_type": "organization_type"},
+        "refine": _refine,
+    }
+
+
 @login_required
 def client_list(request):
-    require_staff(request.user)
     return list_response(
         request,
-        queryset=Client.objects.select_related("parent"),
+        **list_query(request.user),
         columns=CLIENT_COLUMNS,
         default_sort="name",
-        form_class=ClientFilter,
-        search_fields=("name", "account_number", "email", "phone", "city"),
-        filter_fields={"state": "state", "organization_type": "organization_type"},
         template="clients/client_list.html",
         title="Client organizations",
         placeholder="Organization, account code, email, phone or city",
         inline=("active",),
         more=("organization_type", "state", "contacts"),
-        refine=_refine,
     )
 
 

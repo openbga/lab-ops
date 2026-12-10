@@ -38,14 +38,47 @@ def states(moment=None):
     return {r.clock_state for r in annotate_clock_state(ServiceRequest.objects.all(), now=moment)}
 
 
+# The demonstration accounts that land on My work (core.dashboards).
+MY_WORK_ACCOUNTS = ("demo_client_services", "demo_technical", "demo_account_manager")
+
+
+def my_work(moment):
+    """{row: {account: count}} of My work for the accounts that land on it, counted as at
+    `moment`, with every optional module on (the seed switches them on)."""
+    from core import dashboards
+    from core.modules import MODULES
+
+    counts = {}
+    with mock.patch("django.utils.timezone.now", return_value=moment):
+        for name in MY_WORK_ACCOUNTS:
+            reading = dashboards.read(
+                User.objects.get(username=name), dict.fromkeys(MODULES, True), now=moment
+            )
+            for row in dashboards.MY_WORK.rows():
+                if row.shown_to(reading):
+                    counts.setdefault(row.key, {})[name] = dashboards.count_row(row, reading).count
+    return counts
+
+
 @pytest.mark.django_db
 @pytest.mark.parametrize("day", list(RESETS))
-def test_every_clock_state_whenever_the_reset_runs(monkeypatch, day):
+def test_every_clock_state_and_my_work_row_whenever_the_reset_runs(monkeypatch, day):
     moment = RESETS[day]
     seed(monkeypatch, moment)
     assert states(moment) >= CLOCK_STATES, day
     # Later in the day a pickup is still due soon (their due times are staggered).
     assert "due_soon" in states(moment + timedelta(hours=10)), day
+    # My work: every row counts something for at least one of the accounts that land on it,
+    # each of them has a ticket where the client spoke last, and client services, the desk's
+    # own account, has every desk row counting.
+    counts = my_work(moment)
+    assert all(any(by_account.values()) for by_account in counts.values()), (day, counts)
+    assert all(counts["waiting-for-answer"].values()), (day, counts)
+    for row in ("my-open", "unassigned", "complaints-undecided", "waiting-on-client"):
+        assert counts[row]["demo_client_services"], (day, row, counts)
+    # The same on the following days, until the next reset: nothing here depends on the hour.
+    later = my_work(moment + timedelta(hours=23))
+    assert all(any(by_account.values()) for by_account in later.values()), (day, later)
 
 
 @pytest.mark.django_db
@@ -55,8 +88,10 @@ def test_the_story_covers_what_a_visitor_should_see(monkeypatch):
     assert set(requests.values_list("status", flat=True)) == set(Status.values)
     assert set(requests.values_list("priority", flat=True)) == set(Priority.values)
     assert set(requests.values_list("channel", flat=True)) == set(Channel.values)
-    # Complaints: one awaiting its independent review, one reviewed and closed.
+    # Complaints: one awaiting its independent review, one reviewed and closed, and one
+    # received and acknowledged with no decision recorded yet.
     complaints = requests.filter(is_complaint=True)
+    assert complaints.filter(status=Status.OPEN, complaint_review__isnull=True).exists()
     assert complaints.filter(
         complaint_review__reviewed_at__isnull=True, complaint_review__decision="investigate"
     ).exists()

@@ -593,22 +593,30 @@ def _action_refine(user):
     return refine
 
 
+def action_list_query(user):
+    """The corrective actions list's query for `user`, as its page passes it to list_response and
+    a dashboard row to core.lists.list_rows."""
+    return {
+        "queryset": selectors.staff_actions(user).select_related("nonconformance", "assignee"),
+        "form_class": ActionFilter,
+        "search_fields": ("nonconformance__number", "description"),
+        "filter_fields": {"status": "status"},
+        "refine": _action_refine(user),
+    }
+
+
 @login_required
 def action_list(request):
     user = request.user
     return list_response(
         request,
-        queryset=selectors.staff_actions(user).select_related("nonconformance", "assignee"),
+        **action_list_query(user),
         columns=ACTION_COLUMNS,
         default_sort="due_on",
-        form_class=ActionFilter,
-        search_fields=("nonconformance__number", "description"),
-        filter_fields={"status": "status"},
         template="nonconformance/action_list.html",
         title=ACTIONS_TITLE,
         inline=("show", "status"),
         placeholder="Nonconformance number or action",
-        refine=_action_refine(user),
         extra={"today": timezone.localdate()},
     )
 

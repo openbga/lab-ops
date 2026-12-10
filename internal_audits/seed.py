@@ -10,8 +10,9 @@ auditor of each, as supervisors may be; no account is given Can conduct internal
   acknowledged by the client services member who manages the area, and both findings closed.
 - Reported three weeks ago: complaint handling, audited by the supervisor although they lead the
   client services team (their statement says why), with a minor nonconformity answered by the
-  seeded courier CAPA, its response due in the future, and an opportunity for improvement; the
-  report waits for the account manager to acknowledge it.
+  seeded courier CAPA, whose response was due two weeks after it was recorded and is now past
+  its date (the account manager's My work and the audit summary count it), and an opportunity
+  for improvement; the report waits for the account manager to acknowledge it.
 - In progress since two days ago: equipment records in the technical area, the glucose procedure
   and, last, the story's recollection ticket listed as examined with a refrigerator's temperature
   record as a file, the checklist half answered and one finding recorded.
@@ -171,13 +172,19 @@ def _class(name, classes):
     return next(((e, a) for e, a in classes if a == needs_action), None)
 
 
-def _record_example(*, actor, audit, expected_revision, finding_class, **values):
+def _record_example(
+    *, actor, audit, expected_revision, finding_class, respond_in_days=None, **values
+):
     """Record an example finding with a class chosen from the laboratory's list as it is held
-    now (FOR SHARE, until this step commits): a class saved meanwhile waits for it."""
+    now (FOR SHARE, until this step commits): a class saved meanwhile waits for it.
+    `respond_in_days`: its response date, counted from the laboratory's day at this step, the
+    day the finding is recorded."""
     chosen = _class(finding_class, services.classes_of(services.current_settings(share=True)))
     if chosen is None:
         return None
     name, needs_action = chosen
+    if respond_in_days is not None:
+        values["respond_by"] = services.laboratory_today() + timedelta(days=respond_in_days)
     if needs_action and values.get("respond_by") is None:
         # A class the laboratory's own list says needs corrective action needs a response date.
         values["respond_by"] = services.laboratory_today() + timedelta(days=30)
@@ -627,7 +634,9 @@ def _reported_audit(users, now, team, manager, item=None):
         finding_class="Minor nonconformity",
         requirement="SOP-CS-005 section 3: clients are told before the promised time passes.",
         evidence="Tickets of the sampled month for the clinic; courier records of the same days.",
-        respond_by=_day(now) + timedelta(days=20),
+        # Two weeks from the day it is recorded, about ten days ago at the reset: still open,
+        # so its response is overdue.
+        respond_in_days=14,
         question=questions[1],
     )
     _finding(

@@ -291,25 +291,33 @@ def _action_refine(user):
     return refine
 
 
+def action_list_query(user):
+    """The CAPA actions list's query for `user`, as its page passes it to list_response and a
+    dashboard row to core.lists.list_rows."""
+    return {
+        "queryset": capa_selectors.with_waiting_extension(
+            capa_selectors.staff_actions(user).select_related("capa", "owner")
+        ),
+        "form_class": CapaActionFilter,
+        "search_fields": ("capa__number", "description"),
+        "filter_fields": {"state": "state", "kind": "kind"},
+        "refine": _action_refine(user),
+    }
+
+
 @login_required
 def capa_action_list(request):
     user = request.user
     return list_response(
         request,
-        queryset=capa_selectors.with_waiting_extension(
-            capa_selectors.staff_actions(user).select_related("capa", "owner")
-        ),
+        **action_list_query(user),
         columns=ACTION_COLUMNS,
         default_sort="due_on",
-        form_class=CapaActionFilter,
-        search_fields=("capa__number", "description"),
-        filter_fields={"state": "state", "kind": "kind"},
         template="nonconformance/capa_action_list.html",
         title=ACTIONS_TITLE,
         inline=("show", "state"),
         more=("kind",),
         placeholder="CAPA number or action",
-        refine=_action_refine(user),
         extra={
             "today": timezone.localdate(),
             "can_open": is_supervisor(user),

@@ -1,13 +1,40 @@
+"""The Dashboard page (core.views.dashboard, core.dashboards): every staff role lands on My work,
+which rows each account sees and why, rows that count nothing still show at zero, a row that cannot
+be counted says so while the rest of the page shows (a real failing SQL statement included, and
+nothing of the database's message reaches the log), and the page is counted afresh and never stored.
+"""
+
+import logging
+import re
+
 import pytest
 from django.urls import reverse
 
 from accounts.roles import ROLES
 from clients.models import Client, ClientContact
+from clients.permissions import MANAGE_ROLES
+from core import dashboards
+from core.models import LabModule
 
 pytestmark = pytest.mark.django_db
 
-QUEUE = "Active organizations without an active contact"
-CLIENT_MANAGERS = ("account_manager", "client_services", "admin")
+NO_CONTACT = "no-contact"
+STATEMENT = b'role="status">Nothing is waiting for you right now.</p>'
+EVERYONE = {
+    "my-open",
+    "waiting-for-answer",
+    "unassigned",
+    "complaints-undecided",
+    "waiting-on-client",
+}
+MODULE_ROWS = {
+    "nonconformance": {"corrective-actions", "capa-actions"},
+    "documents": {"to-read"},
+    "internal_audits": {"findings-overdue"},
+}
+# The admin role also does every operational role's work (accounts.roles.OPERATIONAL_ROLES).
+SUPERVISORS = {"supervisor", "admin"}
+CLIENT_ROLES = set(MANAGE_ROLES) | {"admin"}
 
 
 @pytest.fixture(autouse=True)
@@ -19,19 +46,31 @@ def plain_static_storage(settings):
     }
 
 
-def labels(response, area="clients"):
-    """Queue labels of one dashboard area (the request desk adds its own area, tested in desk)."""
-    return [queue["label"] for queue in response.context["queues"] if queue["area"] == area]
+def switch_on(*keys):
+    for key in keys:
+        LabModule.objects.update_or_create(key=key, defaults={"is_enabled": True, "revision": 1})
 
 
-def queue(response, label=QUEUE):
-    return next(item for item in response.context["queues"] if item["label"] == label)
+def keys(response):
+    return [row.row.key for row in response.context["queues"]]
+
+
+def row(response, key):
+    return next(item for item in response.context["queues"] if item.row.key == key)
+
+
+def chunk(response, key):
+    """The HTML of one row's link, its text without the tags."""
+    html = response.content.decode()
+    match = re.search(rf'<a[^>]*data-row="{key}"[^>]*>(.*?)</a>', html, re.DOTALL)
+    assert match, f"row {key} is not drawn"
+    return match.group(0), " ".join(re.sub(r"<[^>]+>", " ", match.group(1)).split())
 
 
 @pytest.fixture
 def organizations(db):
     """Two organizations waiting for a contact, one complete, one inactive, one only-inactive."""
-    bare = Client.objects.create(name="Example Bare Clinic", account_number="BARE")
+    Client.objects.create(name="Example Bare Clinic", account_number="BARE")
     Client.objects.create(name="Example Second Clinic")
     done = Client.objects.create(name="Example Complete Clinic")
     ClientContact.objects.create(client=done, name="Pat Example", email="pat@example.invalid")
@@ -40,27 +79,120 @@ def organizations(db):
     ClientContact.objects.create(
         client=former, name="Former Contact", email="former@example.invalid", is_active=False
     )
-    return bare
 
 
-def test_queue_is_shown_only_to_client_manager_roles(client, staff, organizations):
-    for role in ROLES:
-        client.force_login(staff(f"scope-{role}", role))
-        response = client.get(reverse("dashboard"))
-        assert response.status_code == 200
-        expected = [QUEUE] if role in CLIENT_MANAGERS else []
-        assert labels(response) == expected, role
-        assert bool(response.context["can_manage_clients"]) == (role in CLIENT_MANAGERS)
-        assert response.context["recent_clients"]  # every staff role sees the recent panel
+@pytest.fixture
+def quiet_laboratory(db):
+    """Every organization has a contact: nothing on My work counts for a person with no tickets."""
+    done = Client.objects.create(name="Example Complete Clinic")
+    ClientContact.objects.create(client=done, name="Pat Example", email="pat@example.invalid")
+
+
+# ---------------------------------------------------------------------------- the page
+
+
+@pytest.mark.parametrize("role", ROLES)
+def test_every_staff_role_lands_on_my_work_with_no_tab_strip(client, staff, role):
+    client.force_login(staff(f"land-{role}", role))
+    response = client.get(reverse("dashboard"))
+    assert response.status_code == 200
+    assert response.context["board"].key == "my-work"
+    assert response.context["tabs"] == []
+    assert b"vr-section-tabs" not in response.content  # one dashboard: no tab strip
+    named = client.get(reverse("dashboard"), {"dashboard": "my-work"})
+    assert named.status_code == 200
+    assert named.context["board"].key == "my-work"
+    assert keys(named) == keys(response)
+
+
+def test_an_unknown_dashboard_is_not_found(client, staff):
+    client.force_login(staff("dash-unknown", "supervisor"))
+    assert client.get(reverse("dashboard"), {"dashboard": "no-such-board"}).status_code == 404
+
+
+def test_portal_accounts_are_redirected_to_their_home(client, client_org, portal_user):
+    client.force_login(portal_user(client_org))
+    response = client.get(reverse("dashboard"))
+    assert response.status_code == 302 and response.url == reverse("portal:home")
+
+
+def test_anonymous_visitors_are_sent_to_sign_in(client, db):
+    response = client.get(reverse("dashboard"))
+    assert response.status_code == 302 and reverse("account_login") in response.url
+
+
+def test_the_page_is_never_cached_and_shows_when_it_was_counted(client, staff):
+    client.force_login(staff("dash-cache", "technical"))
+    response = client.get(reverse("dashboard"))
+    assert "no-store" in response["Cache-Control"] and "no-cache" in response["Cache-Control"]
+    assert b"Counted at" in response.content
+    assert response.context["counted_at"] is not None
+
+
+# ---------------------------------------------------------------------------- who sees which row
+
+
+@pytest.mark.parametrize("role", ROLES)
+def test_rows_follow_the_account_s_roles_with_every_module_off(client, staff, role):
+    client.force_login(staff(f"rows-{role}", role))
+    response = client.get(reverse("dashboard"))
+    expected = set(EVERYONE)
+    if role in SUPERVISORS:
+        expected.add("complaints-review")
+    if role in CLIENT_ROLES:
+        expected.add(NO_CONTACT)
+    assert set(keys(response)) == expected, role
+    assert len(keys(response)) == len(expected)
+    for hidden in MODULE_ROWS.values():
+        assert not hidden & set(keys(response))  # a module that is off has no row
+
+
+@pytest.mark.parametrize("module", MODULE_ROWS)
+def test_a_module_s_rows_show_only_while_that_module_is_on(client, staff, module):
+    client.force_login(staff("rows-module", "technical"))
+    assert not MODULE_ROWS[module] & set(keys(client.get(reverse("dashboard"))))
+    switch_on(module)
+    on = client.get(reverse("dashboard"))
+    assert MODULE_ROWS[module] <= set(keys(on))
+    others = set().union(*(rows for key, rows in MODULE_ROWS.items() if key != module))
+    assert not others & set(keys(on))  # the other modules are still off
+    LabModule.objects.filter(key=module).update(is_enabled=False)
+    assert not MODULE_ROWS[module] & set(keys(client.get(reverse("dashboard"))))
+
+
+def test_a_row_that_counts_nothing_shows_at_zero_without_a_warning_tone(
+    client, staff, quiet_laboratory
+):
+    client.force_login(staff("dash-zero", "client_services"))
+    response = client.get(reverse("dashboard"))
+    assert row(response, NO_CONTACT).count == 0
+    html, text = chunk(response, NO_CONTACT)
+    assert 'data-tone="neutral"' in html and "0" in text.split()
+    for item in response.context["queues"]:
+        assert item.count == 0 and item.tone == "neutral"
+        assert f'data-row="{item.row.key}"' in response.content.decode()
+
+
+def test_the_empty_statement_shows_only_while_every_row_is_zero(client, staff, quiet_laboratory):
+    client.force_login(staff("dash-empty", "client_services"))
+    empty = client.get(reverse("dashboard"))
+    assert empty.context["queues_clear"] is True
+    assert STATEMENT in empty.content
+    Client.objects.create(name="Example Bare Clinic")  # one row now counts something
+    busy = client.get(reverse("dashboard"))
+    assert busy.context["queues_clear"] is False
+    assert row(busy, NO_CONTACT).count == 1
+    assert (
+        STATEMENT not in busy.content
+    )  # the page help names the sentence; the status is not drawn
 
 
 def test_count_matches_the_list_it_links_to(client, staff, organizations):
     client.force_login(staff("dash-manager", "account_manager"))
     response = client.get(reverse("dashboard"))
-    item = queue(response)
+    item = row(response, NO_CONTACT)
     # Two without any contact, one whose only contact is inactive; inactive organizations out.
     assert item["count"] == 3
-    assert b"3 waiting" not in response.content  # organization and ticket counts stay separate
     assert item["url"] == f"{reverse('clients:client-list')}?active=yes&contacts=none"
     assert f'href="{item["url"].replace("&", "&amp;")}"'.encode() in response.content
     target = client.get(item["url"])
@@ -75,74 +207,92 @@ def test_count_matches_the_list_it_links_to(client, staff, organizations):
     assert item["oldest_at"] is None and item["status"] == "Incomplete"
 
 
-def test_all_clear_and_the_queue_still_shows_at_zero(client, staff, db):
-    done = Client.objects.create(name="Example Complete Clinic")
-    ClientContact.objects.create(client=done, name="Pat Example", email="pat@example.invalid")
-    client.force_login(staff("dash-empty", "client_services"))
+def test_recently_added_organizations_is_gone_from_the_page(client, staff, organizations):
+    client.force_login(staff("dash-recent", "account_manager"))
     response = client.get(reverse("dashboard"))
-    assert response.context["queues_clear"] is True
-    assert b"Nothing is waiting for you right now." in response.content
-    assert queue(response)["count"] == 0
-    assert b'aria-label="Service desk queues"' in response.content
-    for item in response.context["queues"]:
-        assert f'href="{item["url"].replace("&", "&amp;")}"'.encode() in response.content
+    # The page help says where they went; no panel, heading or region carries the name.
+    assert not re.search(r">\s*Recently added organizations\s*<", response.content.decode())
+    assert 'aria-label="Recently added organizations"' not in response.content.decode()
+    assert "recent_clients" not in response.context
+    assert b"Example Complete Clinic" not in response.content  # no organization is named
 
 
-def test_staff_without_client_queues_still_get_the_dashboard(client, staff, db):
-    client.force_login(staff("dash-technical", "technical"))
-    response = client.get(reverse("dashboard"))
-    assert response.status_code == 200
-    assert labels(response) == []
-    families = {line["family"] for line in response.context["queue_groups"]}
-    assert families == {"desk"}  # the request desk's queues, for every staff role
+def test_a_counted_row_reads_as_a_mapping(staff, organizations):
+    reading = dashboards.read(staff("dash-map", "account_manager"), {})
+    counted = dashboards.count_row(dashboards.NO_CONTACT, reading)
+    assert counted["count"] == 3
+    assert (
+        counted["url"]
+        == counted.url
+        == dashboards.list_url("clients:client-list", {"active": "yes", "contacts": "none"})
+    )
+    with pytest.raises(KeyError):
+        counted["no_such_name"]
 
 
-def test_recent_organizations_panel_shows_the_newest_first_and_links_to_each(client, staff, db):
-    for number in range(10):
-        Client.objects.create(name=f"Example Clinic {number:02}", account_number=f"EX{number:02}")
-    newest = Client.objects.get(name="Example Clinic 09")
-    client.force_login(staff("dash-recent", "technical"))
-    response = client.get(reverse("dashboard"))
-    recent = list(response.context["recent_clients"])
-    assert len(recent) == 8 and recent[0] == newest
-    assert [c.name for c in recent] == [f"Example Clinic {n:02}" for n in range(9, 1, -1)]
-    html = response.content.decode()
-    assert "Recently added organizations" in html
-    assert f'href="{reverse("clients:client-detail", args=[newest.pk])}"' in html
-    assert "Example Clinic 01" not in html and "Example Clinic 00" not in html
-    assert f'href="{reverse("clients:client-list")}"' in html  # All client organizations
-    create = f'href="{reverse("clients:client-create")}"'.encode()
-    assert create not in response.content  # a technical account cannot add one
+# ---------------------------------------------------------------------------- each row on its own
 
 
-def test_recent_panel_offers_creation_to_managers_and_an_empty_state(client, staff, db):
-    client.force_login(staff("dash-new", "account_manager"))
-    response = client.get(reverse("dashboard"))
-    assert not response.context["recent_clients"]
-    assert b"No client organizations yet" in response.content
-    assert f'href="{reverse("clients:client-create")}"'.encode() in response.content
+def divide_by_zero(unassigned_only=True):
+    """A stand-in for core.dashboards.list_rows whose queryset for the Unassigned row fails when
+    it runs, in the database (a division by zero), not in Python."""
+    real = dashboards.list_rows
+
+    def failing(params, **query):
+        rows = real(params, **query)
+        if params.get("view") == "unassigned":
+            rows = rows.extra(where=["1 / (%s) = 1"], params=[0])
+        return rows
+
+    return failing
 
 
-def test_portal_accounts_are_redirected_to_their_home(client, client_org, portal_user):
-    client.force_login(portal_user(client_org))
-    response = client.get(reverse("dashboard"))
-    assert response.status_code == 302 and response.url == reverse("portal:home")
-
-
-def test_anonymous_visitors_are_sent_to_sign_in(client, db):
-    response = client.get(reverse("dashboard"))
-    assert response.status_code == 302 and reverse("account_login") in response.url
-
-
-def test_dashboard_query_count_is_bounded_with_more_rows_than_one_page(
-    client, staff, django_assert_max_num_queries
+@pytest.mark.django_db(transaction=True)
+def test_a_row_whose_sql_fails_is_not_counted_and_the_rest_of_the_page_shows(
+    client, staff, organizations, monkeypatch, caplog
 ):
-    Client.objects.bulk_create(Client(name=f"Example Clinic {n:03}") for n in range(60))
-    manager = staff("dash-bound", "account_manager")
-    client.force_login(manager)
-    client.get(reverse("dashboard"))  # warm content-type/permission caches
-    with django_assert_max_num_queries(25):
+    client.force_login(staff("dash-sql", "account_manager"))
+    monkeypatch.setattr(dashboards, "list_rows", divide_by_zero())
+    with caplog.at_level(logging.WARNING, logger="core.dashboards"):
         response = client.get(reverse("dashboard"))
     assert response.status_code == 200
-    assert queue(response)["count"] == 60  # one aggregate counts every row, not just a page
-    assert len(response.context["recent_clients"]) == 8
+    failed = row(response, "unassigned")
+    assert failed.count is None and failed.failed
+    html, text = chunk(response, "unassigned")
+    assert "Could not be counted" in text
+    assert not re.search(r"\d", text)  # no number, not even a zero
+    # The rows counted before and after it still have their figures: its savepoint was rolled
+    # back and the page's reading went on.
+    assert row(response, "my-open").count == 0
+    assert row(response, NO_CONTACT).count == 3
+    assert [item.row.key for item in response.context["queues"] if item.failed] == ["unassigned"]
+    records = [r for r in caplog.records if r.name == "core.dashboards"]
+    assert len(records) == 1
+    message = records[0].getMessage()
+    assert "unassigned" in message and "DataError" in message
+    assert "division by zero" not in message and "zero" not in message.lower()
+    assert records[0].exc_info is None  # nothing of the exception's own text is kept
+
+
+def test_a_row_that_raises_in_python_is_not_counted_and_the_log_keeps_only_its_class(
+    client, staff, organizations, monkeypatch, caplog
+):
+    real = dashboards.list_rows
+
+    def raising(params, **query):
+        if params.get("view") == "unassigned":
+            raise RuntimeError("secret value Example Patient")
+        return real(params, **query)
+
+    client.force_login(staff("dash-python", "account_manager"))
+    monkeypatch.setattr(dashboards, "list_rows", raising)
+    with caplog.at_level(logging.WARNING, logger="core.dashboards"):
+        response = client.get(reverse("dashboard"))
+    assert response.status_code == 200
+    assert row(response, "unassigned").count is None
+    assert "Could not be counted" in chunk(response, "unassigned")[1]
+    assert row(response, NO_CONTACT).count == 3
+    [record] = [r for r in caplog.records if r.name == "core.dashboards"]
+    assert "unassigned" in record.getMessage() and "RuntimeError" in record.getMessage()
+    assert "secret" not in record.getMessage() and "Patient" not in record.getMessage()
+    assert "secret" not in response.content.decode()

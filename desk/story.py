@@ -90,6 +90,13 @@ STORY = (
                 "We are re-sending the result for ORD-TEST-000042 and checking the interface.",
             ),
             ("note", 600, AGENT, "Interfaces team confirms a queue backlog on the clinic's feed."),
+            (  # the client spoke last: waiting for our answer
+                "contact",
+                700,
+                AGENT,
+                "Office manager called back: the re-sent result has still not arrived.",
+                ("from_client", "phone", "Office manager", "spoke_with"),
+            ),
         ),
     },
     {
@@ -393,7 +400,9 @@ STORY = (
         "body": "Faxed requisition for accession ACC-TEST-000512 has no ordering provider.",
         "team": "accessioning",
         "assignee": AGENT,
-        "age": 500,  # waiting on the client: paused
+        # Waiting on the client, paused, for about two weeks (ten business days): longer than
+        # the dashboards' starting setting of 7 days, so My work counts it as waiting too long.
+        "age": 7200,
         "steps": (
             (
                 "contact",
@@ -683,6 +692,12 @@ STORY = (
             ("note", 100, TECH, "Dilution factor 5; the elevated limit applies."),
             ("correct", 110, TECH, {"needs-consult": False}, ""),
             ("reply", 150, TECH, "The reporting limit is multiplied by the dilution factor (5)."),
+            (  # the client spoke last: waiting for our answer
+                "client_reply",
+                200,
+                WATER_PORTAL,
+                "Thank you. Does the same limit apply to the duplicate, SMP-TEST-0021-4?",
+            ),
         ),
     },
     {
@@ -711,7 +726,16 @@ STORY = (
         "team": "client-services",
         "assignee": MANAGER,
         "age": 400,  # normal: on track
-        "steps": (("reply", 120, MANAGER, "Thank you; we will add them as a contact."),),
+        "steps": (
+            ("reply", 120, MANAGER, "Thank you; we will add them as a contact."),
+            (  # the client spoke last: waiting for our answer
+                "contact",
+                200,
+                MANAGER,
+                "The institute's office called: the new coordinator starts two weeks early.",
+                ("from_client", "phone", "Institute office", "spoke_with"),
+            ),
+        ),
     },
     # Requests raised with request forms besides those above.
     {
@@ -808,6 +832,30 @@ STORY = (
         "assignee": AGENT,
         "age": 90,  # answered on the call; details still missing
         "steps": (("correct", 20, AGENT, {"checked-in-system": True}, ""),),
+    },
+    # Last, so the requests above keep their numbers: a complaint received and acknowledged,
+    # with no decision recorded yet on whether to investigate (My work counts it).
+    {
+        "key": "complaint-new",
+        "org": "EXGEN",
+        "contact": "liaison@hospital.example.invalid",
+        "category": "complaint",
+        "channel": "email",
+        "subject": "Specimen bag left at the loading dock",
+        "body": "The laboratory liaison complains that the courier left a specimen bag at the "
+        "loading dock instead of the laboratory's reception.",
+        "team": "client-services",
+        "assignee": AGENT,
+        "age": 240,  # normal: on track; acknowledged, not decided
+        "steps": (
+            (
+                "reply",
+                45,
+                AGENT,
+                "We have received your complaint and are looking into what happened. "
+                "We will write to you again within two working days.",
+            ),
+        ),
     },
 )
 

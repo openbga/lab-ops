@@ -1070,6 +1070,7 @@ def test_every_form_surface_opens_as_a_dialog_and_cancel_leaves_it(page: Page, s
         "lab-certificate-create": reverse("lab-certificate-create"),
         "lab-certificate-edit": reverse("lab-certificate-edit", args=[certificate.pk]),
         "jobs:settings-edit": reverse("jobs:settings-edit"),
+        "dashboard-settings": reverse("dashboard-settings"),
         "lab-contact-edit": reverse("lab-contact-edit", args=["privacy"]),
         "session-limits-edit": reverse("session-limits-edit", args=["portal"]),
         "second-factor-edit": reverse("second-factor-edit"),

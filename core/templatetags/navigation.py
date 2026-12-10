@@ -49,7 +49,7 @@ class TabSet:
 
 
 STAFF_NAV = (
-    NavItem("dashboard", "Dashboard", "dashboard", "house"),
+    NavItem("dashboard", "Dashboard", "dashboard", "house", ("dashboard-settings",)),
     # Desk
     NavItem(
         "requests",

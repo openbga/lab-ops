@@ -1,67 +1,52 @@
 {% extends "base.html" %}
 {% load announcements ui %}
-{% block page_dateline %}{% include "includes/dateline.html" %}{% endblock %}
-{% block page_actions %}{% if can_manage_clients %}<a class="btn btn-primary" href="{% url 'clients:client-create' %}">{% icon name="plus-lg" %}New organization</a>{% endif %}{% endblock %}
+{% comment %}
+A dashboard (core.dashboards, core.views.dashboard): its sections as panels, work first, each with
+its rows in area groups; every row is one link to the list it counts, with its count, its parts
+(overdue, due soon) and the age of its oldest. Tabs when the account sees more than one dashboard.
+Counted on each visit; the dateline gives the time of the count. Context: board, tabs, sections,
+queues (every counted row), queues_clear, counted_at, settings, can_change_settings.
+{% endcomment %}
+{% block page_dateline %}{% include "includes/dateline.html" with counted_at=counted_at %}{% endblock %}
+{% block page_actions %}{% if can_change_settings %}<a class="btn btn-outline-secondary" href="{% url 'dashboard-settings' %}">{% icon name="sliders" %}Dashboard settings</a>{% endif %}{% endblock %}
 {% block content %}
+{% if tabs %}{% include "includes/section_tabs.html" with tabs=tabs label="Dashboards" %}{% endif %}
 {% announcements %}
 <div class="vr-dashboard">
   <div class="vr-dashboard-panels">
-    {% if queue_groups %}
-    {% panel title="Your work queues" heading_id="queues-heading" flush=True %}
-      {% fill title %}{% if queue_groups|length == 1 %}<span class="vr-dashboard-area" data-family="{{ queue_groups.0.family }}" aria-hidden="true">{{ queue_groups.0.name }}</span>{% endif %}Your work queues{% endfill %}
-      {% fill actions %}<button type="button" class="btn btn-link vr-btn-icon" data-bs-toggle="offcanvas" data-bs-target="#queue-definitions" aria-controls="queue-definitions" aria-expanded="false" title="Queue definitions" aria-label="Queue definitions">{% icon name="info-circle" %}</button>{% endfill %}
+    {% for section in sections %}
+    {% panel title=section.title heading_id=section.key|add:"-heading" flush=True %}
+      {% fill actions %}{% if forloop.first %}<button type="button" class="btn btn-link vr-btn-icon" data-bs-toggle="offcanvas" data-bs-target="#dashboard-definitions" aria-controls="dashboard-definitions" aria-expanded="false" aria-label="Definitions">{% icon name="info-circle" %}</button>{% endif %}{% endfill %}
       <div class="vr-dashboard-queues">
-        {% for group in queue_groups %}
-          {% if queue_groups|length > 1 %}<h3 class="vr-dashboard-area" data-family="{{ group.family }}">{{ group.name }}</h3>{% endif %}
-          <ul class="vr-queue-list" aria-label="{{ group.name }} queues">
-            {% for queue in group.queues %}
+        {% for group in section.groups %}
+          <h3 class="vr-dashboard-area" data-family="{{ group.family }}">{{ group.name }}</h3>
+          <ul class="vr-queue-list" aria-label="{{ group.name }}: {{ section.title }}">
+            {% for row in group.rows %}
             <li>
-              <a class="vr-queue-link" data-tone="{% if queue.count %}{{ queue.tone }}{% else %}neutral{% endif %}" href="{{ queue.url }}">
-                <span class="vr-queue-icon">{% icon name=queue.icon %}</span>
+              <a class="vr-queue-link" data-tone="{{ row.tone }}" data-row="{{ row.row.key }}" href="{{ row.url }}">
+                <span class="vr-queue-icon">{% icon name=row.row.icon %}</span>
                 <span class="vr-queue-copy">
-                  <strong>{{ queue.label }}</strong>
-                  {% if queue.oldest_at %}<small>Oldest <time datetime="{{ queue.oldest_at|date:'c' }}" title="{{ queue.oldest_at|date:'Y-m-d H:i T' }}">{{ queue.oldest_at|timesince }}</time></small>{% elif queue.count %}<small>{{ queue.status }}</small>{% endif %}
+                  <strong>{{ row.label }}</strong>
+                  {% if row.details %}<small>{% for item in row.details %}{% if item.part %}<span class="vr-queue-part" data-tone="{{ item.part.tone }}">{{ item.part.count|floatformat:"0g" }} {{ item.part.label }}</span>{% elif item.oldest %}{{ row.row.oldest_label }} {% if row.oldest_is_date %}<time datetime="{{ row.oldest_at|date:'Y-m-d' }}">{{ row.oldest_at|date:"Y-m-d" }}</time>{% else %}<time datetime="{{ row.oldest_at|date:'c' }}">{{ row.oldest_at|timesince:counted_at }}</time> ago{% endif %}{% else %}{{ item.text }}{% endif %}{% if not forloop.last %} · {% endif %}{% endfor %}</small>{% endif %}
                 </span>
-                <span class="vr-queue-count">{{ queue.count|floatformat:"0g" }}<span class="visually-hidden">{% if group.family == "desk" %} ticket{{ queue.count|pluralize }}{% else %} organization{{ queue.count|pluralize }}{% endif %}</span></span>
+                <span class="vr-queue-count">{% if row.failed %}<span aria-hidden="true">–</span><span class="visually-hidden">not counted</span>{% else %}{{ row.count|floatformat:"0g" }}<span class="visually-hidden"> {{ row.unit }}</span>{% endif %}</span>
                 {% icon name="chevron-right" class="vr-queue-chevron" %}
               </a>
             </li>
             {% endfor %}
           </ul>
         {% endfor %}
-        {% if queues_clear %}<p class="vr-form-note" role="status">Nothing is waiting for you right now.</p>{% endif %}
+        {% if forloop.first and queues_clear %}<p class="vr-form-note" role="status">{{ board.empty }}</p>{% endif %}
       </div>
     {% endpanel %}
-    {% endif %}
-
-    {% if can_manage_clients %}{% url 'clients:client-create' as create_url %}{% endif %}
-    {% panel title="Recently added organizations" heading_id="recent-heading" table=True class="vr-dashboard-recent" %}
-      {% fill title %}<span class="vr-dashboard-area" data-family="clients" aria-hidden="true">Clients</span>Recently added organizations{% endfill %}
-      {% fill actions %}{% if recent_clients %}<a class="btn btn-link btn-sm" href="{% url 'clients:client-list' %}" aria-label="All client organizations">All organizations {% icon name="arrow-right" %}</a>{% endif %}{% endfill %}
-      {% list_results items=recent_clients empty_title="No client organizations yet" empty_body="Organizations appear here once they are added." action_url=create_url action_label="New organization" %}
-        <div class="vr-table-wrap">
-          {# Keep native columns on phones. Location moves beside the code so the table fits its panel. #}
-          <table class="table table-hover vr-table vr-table-scroll vr-dashboard-directory">
-            <thead><tr><th scope="col">Organization</th><th class="vr-directory-location" scope="col">Location</th><th class="text-end" scope="col">Status</th></tr></thead>
-            <tbody>{% for client in recent_clients %}
-              <tr>
-                <th scope="row" class="vr-wrap"><a class="vr-row-link" href="{% url 'clients:client-detail' client.pk %}" aria-labelledby="org-{{ client.pk }}" aria-describedby="org-meta-{{ client.pk }}"><span id="org-{{ client.pk }}">{{ client.name }}</span><small id="org-meta-{{ client.pk }}"><span class="visually-hidden">Account code </span>{{ client.account_number|default:"—" }}<span class="vr-directory-inline-location"> · {{ client.city }}{% if client.city and client.state %}, {% endif %}{{ client.state }}{% if not client.city and not client.state %}—{% endif %}</span></small></a></th>
-                <td class="vr-directory-location">{{ client.city }}{% if client.city and client.state %}, {% endif %}{{ client.state }}{% if not client.city and not client.state %}—{% endif %}</td>
-                <td class="text-end">{% if client.is_active %}{% status label="Active" tone="success" %}{% else %}{% status label="Inactive" tone="neutral" %}{% endif %}</td>
-              </tr>
-            {% endfor %}</tbody>
-          </table>
-        </div>
-      {% endlist_results %}
-    {% endpanel %}
+    {% endfor %}
   </div>
 </div>
-{% if queues %}
-{% sheet id="queue-definitions" title="Queue definitions" %}
-  <p>A ticket can appear in more than one queue.</p>
-  <dl class="vr-dashboard-definitions">{% for group in queue_groups %}{% for queue in group.queues %}
-    {% fact label=queue.label %}{% if queue.count %}{{ queue.status }}. {% endif %}{{ queue.note }}{% if queue.oldest_at %} Oldest ticket logged <time datetime="{{ queue.oldest_at|date:'c' }}">{{ queue.oldest_at|date:"Y-m-d H:i T" }}</time>.{% endif %}{% endfact %}
-  {% endfor %}{% endfor %}</dl>
+{% sheet id="dashboard-definitions" title="Definitions" %}
+  <p>Each figure counts what its list shows when you open it, read through the same permissions. A ticket can be counted in more than one row. Counted at <time datetime="{{ counted_at|date:'c' }}">{{ counted_at|date:"Y-m-d H:i T" }}</time>; open the page again to count again.</p>
+  <dl class="vr-dashboard-definitions">{% for row in queues %}
+    {% fact label=row.label %}{{ row.definition }}{% if row.failed %} It could not be counted this time.{% elif row.oldest_at %} {{ row.row.oldest_label }}: {% if row.oldest_is_date %}<time datetime="{{ row.oldest_at|date:'Y-m-d' }}">{{ row.oldest_at|date:"Y-m-d" }}</time>{% else %}<time datetime="{{ row.oldest_at|date:'c' }}">{{ row.oldest_at|date:"Y-m-d H:i T" }}</time>{% endif %}.{% endif %}{% endfact %}
+  {% endfor %}</dl>
+  {% if can_change_settings %}<p class="mb-0"><a href="{% url 'dashboard-settings' %}">Change the number of days in Dashboard settings</a></p>{% endif %}
 {% endsheet %}
-{% endif %}
 {% endblock %}
