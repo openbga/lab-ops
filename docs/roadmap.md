@@ -128,6 +128,22 @@ passing never decides. No laboratory in the accounts read treats silence as appr
 answers, the work stays stopped. A step past its time is shown, its approvers are reminded and a
 supervisor is told.
 
+Dashboards for each role were added on 2026-12-09, after a study of what each role signs in to
+do. Every staff role landed on the same page, with four desk queues and a list of recently added
+organizations, so a supervisor, an account owner, a quality approver, an administrator and a
+reviewer of access records found none of their own work there, and the quality modules added
+nothing to it. Six items in Next build them, after document control, which is built, and before
+Lab eVal ([open decision](#open-decisions) 19). They need nothing
+unbuilt, each is small, and every item after them adds work that people will look for on their
+dashboard. The first builds My work together with what every dashboard rests on: how a dashboard
+is declared, how each row is counted through the same scope and query as the list it opens, and
+the tests of both, so the frame is proven by the role that uses the desk most. Desk oversight
+comes next because supervisors decide where tickets go and review complaints; then the portal
+home, which clients see first; then client accounts, quality work, and laboratory setup with
+records review. Each page counts and links. The monthly reports, the service report and
+management review stay where they are in Later, and the dashboards name the figures they share
+with them. Approval steps, tasks and the due lists say which row of a dashboard they add.
+
 Later starts with time worked on a ticket, which needs nothing unbuilt, then the desk features staff
 use daily, then the remaining quality records in the order their dependencies allow. Outbound
 webhooks, single sign-on and the fuller supply and pickup work matter once a laboratory uses the
@@ -165,7 +181,8 @@ laboratories of more than one industry do the work, and choose the design then.
 
 - **Delivers:** trend rules, like those on nonconformances, that count complaints and tickets of
   chosen categories, by category or client organization, over a period of laboratory days and at or
-  above a threshold, each trend reached waiting for a supervisor's CAPA decision.
+  above a threshold, each trend reached waiting for a supervisor's CAPA decision and counted in
+  the Quality work dashboard's row of trends waiting for a decision.
 - **Basis:** ICH Q10 §3.2.2 (trends as a source of corrective and preventive action); FDA, Quality
   Systems Approach (2006) §IV.D.1 (trending as often as risk warrants); TNI 2016 Volume 1 Module 2
   §4.12 (trend and risk analysis as sources of preventive action).
@@ -174,6 +191,200 @@ laboratories of more than one industry do the work, and choose the design then.
   measurements, which stay in the laboratory's LIS or LIMS.
 - **Skip until:** the maintainers decide who may see counts of tickets in restricted categories
   ([open decision](#open-decisions) 14).
+
+### Dashboards: My work, and what every dashboard is built on
+
+- **Delivers:** the Dashboard becomes a set of pages at the same address, one for each kind of work,
+  shown as tabs to a person who has more than one. Each staff account has My work. The items after
+  this one add Desk oversight, Client accounts, Quality work, Laboratory setup and Records review. A
+  supervisor lands on Desk oversight and everyone else on My work, with their other dashboards as
+  tabs beside it. Every dashboard is declared once in the code: who sees it, the modules it needs,
+  and its rows in order, work first, then what is at risk, then how the work is going where the
+  person manages it. Each row names the list it opens and the filters it opens it with, and its
+  figures come from the same query that list runs, read through the same scope helpers
+  (`staff_requests`, `portal_requests` and each module's own), so the count on the dashboard and on
+  the list agree at the moment of reading; one test walks every declared row and checks this. A row
+  that counts nothing still shows, at zero, with no warning tone. Each row is counted on its own: a
+  row that fails says it could not be counted, and the rest of the page shows. The page shows the
+  time it was counted. Nothing on it is cached, and it is counted again on each visit. A module that
+  is off has no row, and a person who may not open a list has no row for it. Rows count tickets and
+  quality records and never show form answers, person-level keys or patient-marked values, so no
+  figure counts or names a patient; the only people named are staff, by their work. The page is
+  drawn on the server in one response, so it has no loading state. My work answers what to pick up
+  next and what is about to go wrong for the person, in up to seven rows, each a count with its
+  overdue part where it has one, the age of the oldest and a link:
+  my open tickets, with how many have a service clock past its due time and how many are due soon
+  (the ticket list's own clock states), the oldest measured from the latest assignment to me;
+  waiting for our answer, meaning tickets assigned to me, open or waiting, whose latest
+  client-visible entry is a portal reply or a logged contact from the client with no reply or
+  logged contact to the client after it, the oldest measured from that entry; unassigned in my
+  teams, as today; my complaints with no decision recorded; waiting on the client too long,
+  meaning my tickets waiting on the client since the latest change to that status for longer than
+  the laboratory's setting (7 days until an administrator changes it, from 1 to 90, with a
+  reason); for client services and account managers, active organizations without an active
+  contact, as today; and, for each quality module that is on, one group of the person's dated
+  quality work, each opening that module's list: nonconformance actions and CAPA actions that are
+  theirs, with the overdue part, documents to read, and findings of audits they are named on whose
+  response is overdue. The ticket list gains the filters these rows need: Waiting for our answer,
+  and Waiting on client since before a date. Recently added organizations leaves the dashboard;
+  the client list keeps them. An empty My work says that nothing is waiting for the person. A test
+  fixes the most database queries each dashboard may run with more records than one page of each
+  list, as the present test does, each row counting with one aggregate query. The page works at
+  phone and desktop widths in both themes, its tables turn into stacked rows on a phone as lists
+  do, a chart has its table beside it, its rows are links that keep their text when color is not
+  seen, and the page help and the definitions sheet give each figure's definition in the words
+  above. The demonstration seed gives each My work row something to count for the demonstration
+  client services, technical and account manager accounts. The website's pictures of the dashboard
+  and their alternative text are replaced with the new page in the same change.
+- **Basis:** ISO/IEC 17025:2017 §7.9.5 and ISO 15189:2022 §7.7.2 c) (the complainant told that the
+  complaint was received, given progress reports and the outcome), which is why a ticket waiting for
+  our answer and a complaint with no decision are work for the person who holds the ticket.
+- **Depends on:** nothing unbuilt.
+- **Leaves out:** a dashboard builder, tiles each person arranges, figures pushed to the page as
+  they change, export to business-intelligence tools, comparison between laboratories and forecasts;
+  dated work from the due lists, approval decisions and tasks, which join My work with those items;
+  and first-contact resolution, which the desk does not record.
+
+### Dashboards: desk oversight for supervisors and team leads
+
+- **Delivers:** a Desk oversight dashboard for supervisors, over every team, and for team leads,
+  over the teams they lead. It answers where work is piling up and who should take it, what will
+  miss its time, and whether the desk keeps its targets. Work first: complaints awaiting my review,
+  as today; complaints with no decision recorded more than a number of days after they were logged
+  (5 until an administrator changes it, from 1 to 60); and a table of teams with, for each, open
+  tickets, unassigned, overdue, due soon and waiting for our answer, each cell opening the ticket
+  list for that team and filter. At risk: open tickets by age since they were logged, 0 to 1 day, 2
+  to 7 days, 8 to 30 days and over 30 days, by team, each cell opening the list with those creation
+  dates; and the members of a chosen team with their open tickets and how many are overdue, each
+  opening the list for that person. How the desk is doing, over the last eight complete weeks,
+  Monday to Sunday in the laboratory's time zone, with the share for each week as a line and as a
+  table, and the last four weeks against the four before them as two figures: first response on
+  time, the tickets whose first-response due time fell in the week, and of them those answered by
+  that time; resolution on time, the tickets resolved in the week that had a resolution clock, and
+  of them those resolved by its due time, counted at their latest resolution; and reopened, the
+  changes from Resolved back to Open or Waiting in the week, out of the changes to Resolved in the
+  same week. All three come from the stored clocks and status events, leave out tickets with no
+  target and tickets in restricted categories, and show their numerator and denominator, each
+  opening the ticket list with the matching filter, which the list gains: first response met or
+  missed, resolution met or missed, resolved between two dates and reopened between two dates. No
+  target line is drawn; the targets are those set per category and priority. A week with no ticket
+  shows no share rather than zero. The figures are counted on each visit and not stored. A team lead
+  sees only the teams they lead, and the work rows count only what that person's lists show. The
+  query test covers twelve teams and their members with a fixed number of queries, each figure
+  counted for every team at once. The demonstration seed names a team lead and gives each row and
+  each week something to show.
+- **Basis:** ISO/IEC 17025:2017 §7.9.6 and ISO 15189:2022 §7.7.3 (the outcome made or reviewed by
+  people not involved); ISO/IEC 17025:2017 §8.9.2 h) and j) and ISO 15189:2022 §8.9 (changes in the
+  volume of work and complaints as inputs to management review); ISO 10002:2018 §8.4 (complaints
+  handling measured against criteria set in advance, such as the time taken to respond); the service
+  desk measures of backlog age and reopened tickets in HDI's published definitions
+  ([Sources](#sources)).
+- **Depends on:** dashboards: My work, and what every dashboard is built on.
+- **Leaves out:** monthly counts by team, category and organization and their export, which are desk
+  reports and list export; complaint counts in restricted categories, which wait for [open
+  decision](#open-decisions) 14; a comparison between people beyond their open and overdue tickets;
+  client satisfaction, which is being explored; and decisions past their time and tasks done late,
+  which join this page with approval targets and reminders and tasks on a ticket.
+
+### Dashboards: the client portal home
+
+- **Delivers:** the portal home answers, for one portal account, what the laboratory needs from it,
+  what the laboratory has told it and how to ask for something. Waiting for you, as today; new
+  replies from the laboratory, meaning tickets in the account's scope with a reply from the
+  laboratory after the account last opened that ticket, as its access records show, or never opened
+  since the reply, listed as the five most recent with their number, subject, the team that replied
+  and when, and opening the portal's ticket list with a New replies filter it gains; the service
+  menu, as today; open tickets, as today; resolved tickets, with the day each will close where the
+  laboratory closes resolved tickets after a period, and a sentence that a reply reopens one; and
+  the organization's details, its contacts on file and the laboratory's contact details in one panel
+  at the end. A notice tells the account, and only the account, when its own portal access ends
+  within 30 days. Every figure reads `portal_requests`, so a site-limited account counts only its
+  sites and the tickets it raised, and a restricted ticket only if it raised it. The page shows no
+  internal note, assignee, priority, service clock or complaint record, as the portal does today.
+  The query test covers an account with more tickets than one page, and the demonstration portal
+  accounts see each part.
+- **Basis:** ISO/IEC 17025:2017 §7.9.5 and ISO 15189:2022 §7.7.2 c) (progress reports and the
+  outcome given to the complainant); ISO 10002:2018 §7.3 (the status available to the complainant on
+  request and at set points).
+- **Depends on:** dashboards: My work, and what every dashboard is built on.
+- **Leaves out:** counts across the organization beyond the account's scope, results and reports,
+  which stay in the laboratory's systems, notices of approval decisions, which come with approval by
+  the client organization, and a rating of the service, which is being explored.
+
+### Dashboards: client accounts
+
+- **Delivers:** a Client accounts dashboard for each staff member named account owner of an active
+  organization and for the account manager role. It answers which of my organizations needs
+  something now, which is at risk, and how each has been served. Work first: open tickets of my
+  organizations, with the overdue part and the waiting-for-our-answer part; and their open
+  complaints, with those that have no decision yet. At risk: the five tickets of my organizations
+  that have waited longest for the laboratory, open and not waiting on the client, measured from
+  their latest client-visible entry; portal accounts of my organizations whose access ends within 30
+  days; and my active organizations without an active contact. How each is served: a table of my
+  organizations with open tickets, tickets logged and complaints received in the last 90 days, of
+  the tickets resolved in those 90 days the number resolved after their resolution clock's due time,
+  and the date of the latest client-visible entry or logged contact, sorted by open tickets, ten at
+  a time. The 90-day figures leave out tickets in restricted categories. Every figure opens the
+  ticket or client list with the filters it gains: account owner (me or a chosen person) on both
+  lists, and portal access ending before a date on the client list. An account manager who owns no
+  organization sees that none is theirs and how an organization's account owner is chosen. The query
+  test covers forty organizations. The demonstration seed makes the demonstration account manager
+  the owner of several organizations with tickets.
+- **Basis:** ISO 15189:2022 §6.7.1 (agreements with users reviewed, and users told of changes that
+  affect them); ISO/IEC 17025:2017 §7.1 (requests reviewed with the customer) and §8.6 (feedback
+  from customers used to improve).
+- **Depends on:** dashboards: My work, and what every dashboard is built on.
+- **Leaves out:** monthly counts by organization and the service report, which are desk reports and
+  management review and service report; sales figures, volumes of testing and revenue, which stay in
+  other systems; and counts by site, which come with sample and requisition problem reasons.
+
+### Dashboards: quality work
+
+- **Delivers:** a Quality work dashboard for supervisors and the holders of Can approve procedures,
+  policies, forms or external documents and of Can conduct internal audits, shown while at least one
+  quality module is on. It answers which decision is waiting for me, what is overdue in the quality
+  records, and where the period counts are. Decisions waiting, each a count with the oldest and only
+  where the person may take the decision: nonconformances with no owner; CAPA plans waiting for
+  approval; CAPA actions to verify and requests for more time, as those lists show them; trends
+  waiting for a CAPA decision and possible recurrences to record; document versions in review of the
+  types the person may approve, which the document list gains as a filter; and audits the person is
+  named on that are not closed. Overdue, one group with a line for each module that is on, each with
+  its count, the days past due of the oldest and a link to the list's overdue view: nonconformance
+  actions, CAPA actions, finding responses and document reviews, with document reviews due within
+  the period the documents module already uses shown beside them. For the period, links to the
+  quality summary and the audit summary, which are built; the page repeats none of their counts.
+  Quality records never hold a patient, so no count can name one. The query test switches all three
+  modules on. The demonstration seed gives the demonstration supervisor, approver and auditor a
+  decision of each kind.
+- **Basis:** ISO/IEC 17025:2017 §8.7 and §8.8 and ISO 15189:2022 §8.7 and §8.8 (corrective actions
+  and internal audits followed to completion); ISO/IEC 17025:2017 §8.3 and ISO 15189:2022 §8.3
+  (documents reviewed and approved).
+- **Depends on:** dashboards: My work, and what every dashboard is built on.
+- **Leaves out:** targets for closing times; charts, which stay in the summaries; read
+  acknowledgement figures by version, which the version's own page has; trends in complaints and
+  tickets, whose decisions join the trends row when that item is built; and Lab eVal, whose register
+  and reviews join this page with those items.
+
+### Dashboards: laboratory setup and records review
+
+- **Delivers:** two small dashboards. Laboratory setup, for the administrator role, answers whether
+  every ticket can be routed and timed and whether anything the laboratory relies on is ending: when
+  the scheduled jobs last ran and how many email notices need attention, opening the scheduled jobs
+  page, which on the public demonstration says that no run is recorded; active teams with no active
+  member, with how many open tickets they hold; active ticket categories that no service target
+  applies to, by the order targets are chosen in; and laboratory certificates that end within 90
+  days or have ended. Records review, for holders of Can review access and audit records, answers
+  which review is due: the next audit review's due date with its overdue part, or that no interval
+  is set; uses of emergency access waiting for review, with the oldest; and accounts unused for the
+  laboratory's period. Each row opens the list or page it counts, which gains the filter it needs.
+  The query test covers both. The demonstration seed gives each row something to show.
+- **Basis:** 45 CFR §164.308(a)(1)(ii)(D) (information system activity review),
+  §164.308(a)(3)(ii)(C) (access ended when it is no longer needed) and §164.312(a)(2)(ii) (emergency
+  access procedure), for the review rows.
+- **Depends on:** dashboards: My work, and what every dashboard is built on.
+- **Leaves out:** counts of sign-ins and changes by person, which the audit review workspace has; a
+  due date for access reviews, which have no interval today; and the health of the hosting, which
+  belongs to whoever deploys.
 
 ### Lab eVal: software register and intended use
 
@@ -278,7 +489,8 @@ laboratories of more than one industry do the work, and choose the design then.
   laboratory's assessment of their effect and testing by risk. Clinical accreditation checklists
   ask for testing after each change and set intervals for some checks.
 - **Depends on:** Lab eVal: exceptions and release decision. Review dates join reminders and due
-  lists, and a change notice can refer to a change record, where those are built.
+  lists and the overdue group of the Quality work dashboard, and a change notice can refer to a
+  change record, where those are built.
 - **Leaves out:** a default review interval or retention period ([open decision](#open-decisions)
   4); reading a supplier's release notes or proposing what to test again; and what is being
   explored: checks of moved data, results sent by test tools, and instrument qualification.
@@ -290,19 +502,20 @@ laboratories of more than one industry do the work, and choose the design then.
   any one of whom decides. A ticket raised with the form, on the desk or in the portal, waits for
   the decision from that moment. The wait is shown beside the ticket's status and is not a status of
   its own, so a ticket can wait for a decision and wait on the client while the approver asks a
-  question. Each approver has a To decide list and gets an email notice with no ticket content. The
-  decision is approved, approved with changes or declined, with a reason for the last two and an
-  optional reply to the client, and is kept with the form answers as they stood, never changed
-  afterwards. A ticket is not resolved while a step waits. The assignee or a supervisor records that
-  the request was withdrawn, with a reason, which ends the step. One of the step's approvers or a
-  supervisor asks for a decided step to be decided again, with a reason, for an appeal or a change
-  in what was asked, and every decision is kept. A correction of a form answer after the decision
-  marks the decision as made before the change. The person who raised a ticket that has no client
-  organization never decides it. In the portal the client sees waiting for a decision, approved or
-  declined, and is told by the notice sent today. The ticket list filters by approval state. A step
-  none of whose approvers is active is marked on the ticket and on the form's page, for supervisors
-  and administrators to act on. A step added or changed applies to tickets raised afterwards. For a
-  restricted category the approvers are chosen among the people who can open its tickets.
+  question. Each approver has a To decide list, which is a row of their My work dashboard, and gets
+  an email notice with no ticket content. The decision is approved, approved with changes or
+  declined, with a reason for the last two and an optional reply to the client, and is kept with the
+  form answers as they stood, never changed afterwards. A ticket is not resolved while a step waits.
+  The assignee or a supervisor records that the request was withdrawn, with a reason, which ends the
+  step. One of the step's approvers or a supervisor asks for a decided step to be decided again,
+  with a reason, for an appeal or a change in what was asked, and every decision is kept. A
+  correction of a form answer after the decision marks the decision as made before the change. The
+  person who raised a ticket that has no client organization never decides it. In the portal the
+  client sees waiting for a decision, approved or declined, and is told by the notice sent today.
+  The ticket list filters by approval state. A step none of whose approvers is active is marked on
+  the ticket and on the form's page, for supervisors and administrators to act on. A step added or
+  changed applies to tickets raised afterwards. For a restricted category the approvers are chosen
+  among the people who can open its tickets.
 - **Basis:** 42 CFR §493.1242(a) and (c) (written policies for specimen referral; referral only to a
   CLIA-certified laboratory or an equivalent); ISO 15189:2022 §6.8.2 (referral laboratories and
   consultants) and §7.2.3 (requests, oral requests confirmed within a given time); ISO/IEC
@@ -350,7 +563,8 @@ laboratories of more than one industry do the work, and choose the design then.
 
 - **Delivers:** an optional time for each approval step, in hours on one of the laboratory's
   business calendars or around the clock, counted from the moment the step is asked; the To decide
-  list and the ticket show when each decision is due and which are past it; reminders to a step's
+  list and the ticket show when each decision is due and which are past it, and the Desk oversight
+  dashboard counts the decisions past their time by team; reminders to a step's
   approvers at an interval the laboratory sets, and one notice to supervisors when a step passes its
   time, through the outbox and with no ticket content; a setting on each service target for whether
   the resolution clock pauses while a decision waits, as it has for waiting on a third party, off by
@@ -372,7 +586,8 @@ laboratories of more than one industry do the work, and choose the design then.
   note, added by the assignee, a member of the ticket's team or a supervisor; marked done with what
   was done, by its person, a member of its team or a supervisor, or cancelled with a reason, and
   never deleted; a task list on a ticket form, created with each ticket raised with it; My tasks
-  and team task lists with overdue first, and an email notice of a task given to a person, with no
+  and team task lists with overdue first, My tasks as a row of My work and overdue tasks by team
+  on Desk oversight, and an email notice of a task given to a person, with no
   content; a ticket is resolved only when each task is done or cancelled; tasks are for staff and
   never shown to clients; on a ticket in a restricted category a task goes only to people who can
   open it. Each change to a task is a change to the ticket, recorded in its timeline.
@@ -688,7 +903,9 @@ laboratories of more than one industry do the work, and choose the design then.
   checks, planned audits and responses to findings, document reviews, acknowledgements, training
   that expires, access reviews, privacy requests and laboratory certificates nearing their end date;
   reminders through the outbox at intervals the laboratory sets, and one notice to a supervisor when
-  something passes its date. Each later item with a due date joins the same page.
+  something passes its date. Each later item with a due date joins the same page. The My work
+  dashboard's group of dated quality work becomes one row that opens the person's Due page, with
+  its overdue part and the oldest.
 - **Depends on:** scheduled jobs and the notification outbox.
 - **Leaves out:** escalation chains, calendar feeds and text messages.
 
@@ -791,7 +1008,9 @@ laboratories of more than one industry do the work, and choose the design then.
   first-response and resolution targets met and missed; time to first response and to resolution;
   time worked on tickets by person, team, category and client organization; complaints opened and
   closed; each report and the ticket list exported as CSV within the reader's scope, without
-  patient-marked values or person-level keys, and with each export recorded.
+  patient-marked values or person-level keys, and with each export recorded. The figures of the
+  Desk oversight dashboard keep their definitions here, so a week there and a month here count
+  the same way.
 - **Basis:** 42 CFR §493.1239 (ongoing quality assessment, documented); ISO 15189:2022 §5.5 d)
   (indicators such as turnaround achieved).
 - **Depends on:** access records for sensitive reads, which record the exports; time worked on a
@@ -1153,6 +1372,7 @@ Each changes the order or a design. Until the maintainers decide, the default ap
 | 16 | Whether an approval step may ever be decided by time passing | No. A step past its time stays waiting, its approvers are reminded and a supervisor is told |
 | 17 | Where requests that wait for a decision sit in the order | In Next after document control and before signatures, with approval by the client organization, signed decisions and the counts in Later. The maintainers can move them |
 | 18 | Where software validation records sit in the order, and what the module is called | Decided 2026-12-08: the module is Lab eVal, and its five items are in Next, after document control and ahead of the requests that wait for a decision. The maintainers can move them |
+| 19 | Where the role dashboards sit in the order | In Next after document control, which is built, and before Lab eVal, which moves back by six items. The maintainers can move them after Lab eVal and before the requests that wait for a decision |
 
 ## Sources
 
@@ -1186,3 +1406,7 @@ contracts that apply to it.
 | For Lab eVal: ISO/IEC 17025:2017 §7.11 and §6.4.13, ISO 15189:2022 §7.6, ISO 13485:2016 §4.1.6, TNI 2016 Volume 1 Module 2, [42 CFR §493.1291](https://www.ecfr.gov/current/title-42/section-493.1291) and 21 CFR §11.10 | 2026-12-08 | The standards in secondary reproductions and handbooks, among them the [Eurolab Handbook](https://aphl.org/docs/default-source/food-safety/human-and-animal-food-testing/eurolab-handbook-iso-iec-17025-2017.pdf); the licensed texts were not read, so clause numbers can differ. TNI has a draft of Module 2 (2026-05-14) built on ISO/IEC 17025:2017, not adopted. The CAP checklist items on testing after changes, interfaces and autoverification were read in secondary sources from older editions, and their numbers and intervals are not relied on |
 | For Lab eVal, outside the United States: [EU GMP Annex 11](https://health.ec.europa.eu/medicinal-products/eudralex/eudralex-volume-4_en) (2011), [PIC/S PI 041-1](https://picscheme.org/docview/4234) (2021), [OECD GLP Advisory Document No. 17](https://www.oecd.org/en/topics/sub-issues/testing-of-chemicals/good-laboratory-practice-and-compliance-monitoring.html) (2016) with its supplement on cloud computing (2023), and ISPE GAMP 5, Second Edition (2022) | 2026-12-08 | Annex 11 is the 2011 text, in force; section numbers are from that text and were not read again. A revised Annex 11 and a new Annex 22 on AI were consulted on in 2025 and were not found published: a proposal, not in force. GAMP 5 is an industry guide, read in summaries only |
 | For Lab eVal, published accounts of software validation in practice: summaries of FDA warning letters and of ISO/IEC 17025 nonconformities, consultants' and suppliers' descriptions of validating releases of hosted software, the OMCL guideline on validation of computerised systems ([EDQM](https://www.edqm.eu/en/quality-management-qm-documents), 2018), and public documentation of digital validation products | 2026-12-08 | Secondary sources, read for what goes wrong and what laboratories record: unvalidated spreadsheets and instrument software, upgrades and supplier releases with no assessment, requirements with no test, no inventory and no periodic review. No ranked figures from accreditation bodies were found. The products are not named here, since this page describes no other product |
+| For the dashboards: ISO/IEC 17025:2017 §7.9, §8.3, §8.7, §8.8 and §8.9.2, and ISO 15189:2022 §7.7, §8.3, §8.7, §8.8 and §8.9 | 2026-12-09 | Read in the [PJLA working document](https://www.pjlabs.com/downloads/LF-56-17025-2017.pdf) for ISO/IEC 17025:2017 and the [NATA worksheet](https://nata.com.au/files/2023/06/15189-Assessment-Worksheet-2022.pdf) for ISO 15189:2022. The licensed texts were not read, so clause numbers can differ |
+| For the dashboards: ISO 10002:2018, Guidelines for complaints handling in organizations, §7.3 and §8.4 and its annex on performance | 2026-12-09 | Read in the [public sample](https://cdn.standards.iteh.ai/samples/71580/6db527fdda0a42ac8f597ffd406e3509/ISO-10002-2018.pdf) and in secondary summaries; the licensed text was not read. Guidance, not a requirement |
+| For the dashboards: HDI SupportWorld, [Why Most Service Desk Metrics Fail](https://www.thinkhdi.com/library/supportworld/2026/why-most-service-desk-metrics-fail) (2026) and [Metrics Matter for IT Support](https://www.thinkhdi.com/library/supportworld/2023/metrics-matter-for-it-support) (2023) | 2026-12-09 | Practitioners' definitions of backlog age, reopened tickets and first-contact resolution, read in excerpts. No targets are taken from them |
+| For the dashboards: public documentation of service desk and quality management products | 2026-12-09 | Read for what each shows a person on signing in: their own work, unassigned and overdue work, tickets with no reply, the age of open work, and decisions and overdue actions in quality records. Not named here, since this page describes no other product |
