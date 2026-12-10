@@ -52,8 +52,7 @@ def exact_time(moment):
     local = timezone.localtime(moment, timezone.get_default_timezone())
     text = f"{local:%Y-%m-%d %H:%M} {local.tzname()}"
     if local.replace(fold=0).utcoffset() != local.replace(fold=1).utcoffset():
-        offset = local.strftime("%z")
-        text += f" (UTC{offset[:3]}:{offset[3:5]})"
+        text += f" (UTC{local:%:z})"  # the offset as the zone gives it, seconds included
     return text
 
 
