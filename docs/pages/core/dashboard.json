@@ -31,7 +31,7 @@
       "title": "Check what a row counts",
       "steps": [
         "Select the information button beside [[Your work]] to open [[Definitions]].",
-        "Each row's definition is followed by the exact date, or date and time, of its oldest."
+        "A definition is followed by the exact date, or date and time, of the row's oldest item where the row has one."
       ]
     },
     {
@@ -67,7 +67,7 @@
         },
         {
           "label": "Your work",
-          "description": "The work waiting for you, grouped by area: Service desk, Clients, then a group for each optional module that is on (Quality, Controlled documents, Internal audits). Each row is one link to one list, so a module's work shows as one row for each of its lists. A row shows only to a person who may open its list, and a module's rows only while that module is on. Rows keep their order whatever their counts."
+          "description": "The work waiting for you, grouped by area: Service desk, Clients, then a group for each optional module that is on (Quality, Controlled documents, Internal audits). Each row is one link to one list, so a module's work shows as one row for each of its lists. A row shows only to a person who may open its list, and a module's rows only while that module is on; a row whose audience could not be worked out is left out. Rows keep their order whatever their counts."
         },
         {
           "label": "At risk",
@@ -75,7 +75,7 @@
         },
         {
           "label": "Definitions",
-          "description": "The information button beside Your work. Opens a sheet with what each row on the page counts and the exact date, or the laboratory's date and time, of its oldest. It repeats the time of the count."
+          "description": "The information button beside Your work. Opens a sheet with what each row on the page counts and, for a row that has an oldest item, its exact date, or its date and time in the laboratory's time zone with the zone's abbreviation. A row with no oldest (organizations, or a row at zero) has its definition alone. It repeats the time of the count."
         },
         {
           "label": "Dashboard settings",

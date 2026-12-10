@@ -271,7 +271,7 @@ ACTION_COLUMNS = {
 }
 
 
-def _action_refine(user):
+def _action_refine(user, today=None):
     def refine(queryset, cleaned):
         show = cleaned.get("show") or SHOW_OPEN
         if show == SHOW_OPEN:
@@ -281,7 +281,7 @@ def _action_refine(user):
                 state__in=(CapaActionState.PLANNED, CapaActionState.OPEN), owner=user
             )
         if show == SHOW_OVERDUE:
-            return capa_selectors.overdue_actions(queryset)
+            return capa_selectors.overdue_actions(queryset, today)
         if show == SHOW_TO_VERIFY:
             return capa_selectors.to_verify(queryset)
         if show == SHOW_EXTENSION:
@@ -291,9 +291,10 @@ def _action_refine(user):
     return refine
 
 
-def action_list_query(user):
+def action_list_query(user, today=None):
     """The CAPA actions list's query for `user`, as its page passes it to list_response and a
-    dashboard row to core.lists.list_rows."""
+    dashboard row to core.lists.list_rows. `today`: the laboratory's day its Overdue view counts
+    by, the one the page's due pills are drawn with."""
     return {
         "queryset": capa_selectors.with_waiting_extension(
             capa_selectors.staff_actions(user).select_related("capa", "owner")
@@ -301,16 +302,17 @@ def action_list_query(user):
         "form_class": CapaActionFilter,
         "search_fields": ("capa__number", "description"),
         "filter_fields": {"state": "state", "kind": "kind"},
-        "refine": _action_refine(user),
+        "refine": _action_refine(user, today),
     }
 
 
 @login_required
 def capa_action_list(request):
     user = request.user
+    today = selectors.laboratory_today()  # one day for the Overdue view and the due pills
     return list_response(
         request,
-        **action_list_query(user),
+        **action_list_query(user, today),
         columns=ACTION_COLUMNS,
         default_sort="due_on",
         template="nonconformance/capa_action_list.html",
@@ -319,7 +321,7 @@ def capa_action_list(request):
         more=("kind",),
         placeholder="CAPA number or action",
         extra={
-            "today": selectors.laboratory_today(),
+            "today": today,
             "can_open": is_supervisor(user),
             "has_any": capa_selectors.staff_actions(user).exists(),
         },

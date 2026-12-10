@@ -46,9 +46,9 @@ from the context processor (New organization, the page's primary action for thos
   </div>
 </div>
 {% sheet id="dashboard-definitions" title="Definitions" %}
-  <p>Each figure counts what its list shows when you open it, read through the same permissions. A ticket can be counted in more than one row. Counted at <time datetime="{{ counted_at|date:'c' }}">{{ counted_at|date:"Y-m-d H:i T" }}</time>; open the page again to count again.</p>
+  <p>Each figure counts what its list shows when you open it, read through the same permissions. A ticket can be counted in more than one row. Counted at <time datetime="{{ counted_at|date:'c' }}">{{ counted_at|exact_time }}</time>; open the page again to count again.</p>
   <dl class="vr-dashboard-definitions">{% for row in queues %}
-    {% fact label=row.label %}{{ row.definition }}{% if row.failed %} It could not be counted this time.{% elif row.oldest_at %} {{ row.row.oldest_label }}: {% if row.oldest_is_date %}<time datetime="{{ row.oldest_at|date:'Y-m-d' }}">{{ row.oldest_at|date:"Y-m-d" }}</time>{% else %}<time datetime="{{ row.oldest_at|date:'c' }}">{{ row.oldest_at|date:"Y-m-d H:i T" }}</time>{% endif %}.{% endif %}{% endfact %}
+    {% fact label=row.label %}{{ row.definition }}{% if row.failed %} It could not be counted this time.{% elif row.oldest_at %} {{ row.row.oldest_label }}: {% if row.oldest_is_date %}<time datetime="{{ row.oldest_at|date:'Y-m-d' }}">{{ row.oldest_at|date:"Y-m-d" }}</time>{% else %}<time datetime="{{ row.oldest_at|date:'c' }}">{{ row.oldest_at|exact_time }}</time>{% endif %}.{% endif %}{% endfact %}
   {% endfor %}</dl>
 {% endsheet %}
 {% endblock %}

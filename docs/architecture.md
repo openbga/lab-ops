@@ -909,9 +909,14 @@ helpers' own reads of the account's roles and of the module's switch. The page i
 reading (`one_reading`, `reading_account`) as at one moment, the one it shows: the ticket rows
 read their service clocks at it (`desk.lists.list_query(user, now=...)`), the dated rows count by
 the laboratory's day of it, and the page is drawn in the laboratory's time zone whatever zone is
-active. Each row is counted inside a savepoint: a row that fails, in what it declares or in its
-query, is rolled back alone and shown as not counted, and the log keeps the row's key and the
-error's class, never the database's message. Nothing is cached, and the response is marked not to be
+active. Each row is counted inside a savepoint: a row that fails, in what it declares to count
+or in its query, is rolled back alone and shown as not counted, and the log keeps the row's key
+and the error's class, never the database's message. A row or a dashboard whose audience check
+fails is left out, logged the same way: nobody is shown a row on a guess, and an address that
+names a dashboard left out, or the Dashboard of an account left with none, answers Not found. A list's own page
+likewise reads one moment, or one laboratory day, for everything on it that depends on the time:
+the ticket list for its view picker's counts and its table, the two action lists for their
+Overdue view and their due pills. Nothing is cached, and the response is marked not to be
 stored. A worker of an earlier release, still serving during a deployment or after a code
 rollback, draws its own dashboard and does not know the filters this one opens its lists with
 (Our answer, Waiting on client since before, No decision recorded, Mine, response overdue): a

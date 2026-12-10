@@ -461,12 +461,14 @@ def list_query(user, now=None):
     }
 
 
-def view_queryset(user, params):
+def view_queryset(user, params, now=None):
     """The requests a list opened with `params` (a dict of filters) shows this user, unordered:
-    the view picker's counts and the dashboard's rows count exactly what the list shows."""
-    return list_rows(params, **list_query(user))
+    the view picker's counts and the dashboard's rows count exactly what the list shows. `now`:
+    the moment the conditions that read the time are read at (refine)."""
+    return list_rows(params, **list_query(user, now=now))
 
 
-def view_count(user, key):
-    """How many requests a system view shows this user (the view picker)."""
-    return view_queryset(user, {"view": key}).count()
+def view_count(user, key, now=None):
+    """How many requests a system view shows this user (the view picker), as at `now`, the
+    moment the list's page reads its table at."""
+    return view_queryset(user, {"view": key}, now=now).count()

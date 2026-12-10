@@ -579,7 +579,7 @@ ACTION_COLUMNS = {
 }
 
 
-def _action_refine(user):
+def _action_refine(user, today=None):
     def refine(queryset, cleaned):
         show = cleaned.get("show") or SHOW_OPEN
         if show == SHOW_OPEN:
@@ -587,37 +587,39 @@ def _action_refine(user):
         if show == SHOW_MINE:
             return queryset.filter(status=ActionStatus.OPEN, assignee=user)
         if show == SHOW_OVERDUE:
-            return selectors.overdue(queryset)
+            return selectors.overdue(queryset, today)
         return queryset
 
     return refine
 
 
-def action_list_query(user):
+def action_list_query(user, today=None):
     """The corrective actions list's query for `user`, as its page passes it to list_response and
-    a dashboard row to core.lists.list_rows."""
+    a dashboard row to core.lists.list_rows. `today`: the laboratory's day its Overdue view counts
+    by, the one the page's due pills are drawn with."""
     return {
         "queryset": selectors.staff_actions(user).select_related("nonconformance", "assignee"),
         "form_class": ActionFilter,
         "search_fields": ("nonconformance__number", "description"),
         "filter_fields": {"status": "status"},
-        "refine": _action_refine(user),
+        "refine": _action_refine(user, today),
     }
 
 
 @login_required
 def action_list(request):
     user = request.user
+    today = selectors.laboratory_today()  # one day for the Overdue view and the due pills
     return list_response(
         request,
-        **action_list_query(user),
+        **action_list_query(user, today),
         columns=ACTION_COLUMNS,
         default_sort="due_on",
         template="nonconformance/action_list.html",
         title=ACTIONS_TITLE,
         inline=("show", "status"),
         placeholder="Nonconformance number or action",
-        extra={"today": selectors.laboratory_today()},
+        extra={"today": today},
     )
 
 

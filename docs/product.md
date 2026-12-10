@@ -853,7 +853,7 @@ Every dashboard keeps these rules:
 - A row shows only to a person who may open its list, and only while the optional module it needs
   is on.
 - A row that counts nothing still shows, at zero. A row that cannot be counted says so, and the
-  rest of the page shows.
+  rest of the page shows. A row whose audience cannot be worked out is left out.
 - The page is counted on each visit, in one reading, and shows the time of the count in the
   laboratory's time zone. Every figure is counted as at that moment: service clocks are read at
   it, and days are the laboratory's. Nothing on it is cached, and browsers are told not to store

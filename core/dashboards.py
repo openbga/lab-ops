@@ -17,10 +17,10 @@ its count, its parts and its oldest come from one aggregate query.
 A row shows only to a person who may open its list (its `audience`) and only while every module
 it needs is on, in the request's one reading of the switches. A row that counts nothing shows at
 zero, with no warning tone. Each row is counted on its own: one that fails says that it could not
-be counted, and the rest of the page shows. The page is counted in one reading
-(core.concurrency.one_reading) on each visit; nothing on it is cached. Rows count tickets and
-quality records and never show form answers, person-level keys or patient-marked values, so no
-figure counts or names a patient.
+be counted, and the rest of the page shows; one whose audience cannot be decided is left out.
+The page is counted in one reading (core.concurrency.one_reading) on each visit; nothing on it
+is cached. Rows count tickets and quality records and never show form answers, person-level
+keys or patient-marked values, so no figure counts or names a patient.
 """
 
 import logging
@@ -277,9 +277,23 @@ def read(request_user, modules, now=None):
     )
 
 
+def _shown(declared, reading):
+    """Whether a dashboard or a row is shown to this reading's account. One whose audience
+    cannot be decided (its check fails) is left out, and the rest of the page shows: nobody is
+    shown a row on a guess."""
+    try:
+        return declared.shown_to(reading)
+    except Exception as exc:
+        # The key and the class of the error only, as for a row that cannot be counted.
+        logger.warning(
+            "Dashboard audience of %s could not be decided (%s)", declared.key, type(exc).__name__
+        )
+        return False
+
+
 def visible(reading):
     """The dashboards this reading's account sees, in declared order."""
-    return [board for board in DASHBOARDS if board.shown_to(reading)]
+    return [board for board in DASHBOARDS if _shown(board, reading)]
 
 
 def landing(boards, reading):
@@ -295,7 +309,7 @@ def draw(board, reading):
     """The board's sections, each with its rows in area groups, counted for `reading`."""
     sections = []
     for section in board.sections:
-        counted = [count_row(row, reading) for row in section.rows if row.shown_to(reading)]
+        counted = [count_row(row, reading) for row in section.rows if _shown(row, reading)]
         if not counted:
             continue
         groups = []
@@ -329,13 +343,13 @@ def _organizations(reading):
 def _corrective_actions(reading):
     from nonconformance.views import action_list_query
 
-    return action_list_query(reading.user)
+    return action_list_query(reading.user, reading.today)
 
 
 def _capa_actions(reading):
     from nonconformance.capa_views import action_list_query
 
-    return action_list_query(reading.user)
+    return action_list_query(reading.user, reading.today)
 
 
 def _to_read(reading):

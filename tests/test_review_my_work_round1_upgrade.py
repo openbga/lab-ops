@@ -209,6 +209,12 @@ def test_previous_release_serves_its_dashboard_and_the_new_workers_links(tmp_pat
     from accounts.models import User
     from core.dashboard_settings import save_settings
 
+    # Adopted: the base commit is absent from a shallow clone (as in CI); skip there.
+    present = subprocess.run(
+        ["git", "cat-file", "-e", f"{BASE}^{{commit}}"], cwd=ROOT, capture_output=True
+    )
+    if present.returncode != 0:
+        pytest.skip(f"The release before ({BASE}) is not in this clone's history.")
     seed()
     save_settings(
         actor=User.objects.get(username="demo_admin"),
