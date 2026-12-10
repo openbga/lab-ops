@@ -11,7 +11,7 @@
   <link rel="canonical" href="https://openbga.github.io/lab-ops/">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="OpenBGA Lab Ops">
-  <meta property="og:title" content="OpenBGA Lab Ops: every ticket, in good order">
+  <meta property="og:title" content="OpenBGA Lab Ops: a client service desk for laboratories">
   <meta property="og:description" content="A free, open-source client service desk and client portal for US laboratories.">
   <meta property="og:url" content="https://openbga.github.io/lab-ops/">
   <meta property="og:image" content="https://openbga.github.io/lab-ops/assets/og.png">
@@ -53,7 +53,7 @@
     </a>
     <nav class="site-nav" aria-label="Main navigation">
       <a href="#workflow">Workflow</a>
-      <a href="#record">Record</a>
+      <a href="#record">History</a>
       <a href="#closer-look">Screens</a>
       <a href="#features">Features</a>
       <a href="#free">Free to use</a>
@@ -68,9 +68,9 @@
       <div class="wrap">
         <div class="hero-inner">
           <div class="hero-description">
-            <h1 id="intro-title">Every ticket.<br>In good order.</h1>
+            <h1 id="intro-title">A client service desk<br>for laboratories.</h1>
             <p>OpenBGA Lab Ops is a free, open-source client service desk for US laboratories.</p>
-            <p>Staff track questions, complaints, pickups and supply orders from intake to resolution. Clients open tickets, reply to their laboratory and follow the work in their own portal.</p>
+            <p>Staff track questions, complaints, pickups and supply orders from intake to resolution. Clients open tickets, reply to the laboratory and follow the work in their own portal.</p>
             <div class="actions">
               <a class="button" href="https://openbga-lab-ops.onrender.com/">Try the public demo</a>
               <a class="button button-quiet" href="#start">Run it yourself</a>
@@ -92,7 +92,7 @@
                srcset="assets/shots/dashboard-1440.webp 1440w, assets/shots/dashboard-2880.webp 2880w"
                sizes="(min-width: 1280px) 1184px, 92vw"
                width="1440" height="1000"
-               alt="My work, the dashboard of a client services account, counted at the time shown under the title, with a New organization button beside it. Under Your work: seven open tickets, one overdue and one due soon; one ticket waiting for our answer; one unassigned in the account's teams; one complaint with no decision recorded; two active organizations without an active contact; and the account's corrective actions, CAPA actions, documents to read and audit findings with an overdue response, two of them at zero. Under At risk: one ticket waiting on the client for more than seven days. The ticket rows give the age of their oldest item, the CAPA and document rows a date, the organizations row says Incomplete, and the rows at zero give nothing more."></picture></div>
+               alt="My work, the dashboard of a client services account, counted at the time shown under the title, with a New organization button beside it. Under Your work: seven open tickets, one overdue and one due soon; one ticket waiting for our answer; one unassigned in the account's teams; one complaint with no decision recorded; two active organizations without an active contact; and rows for the account's corrective actions, CAPA actions, documents to read and audit findings with an overdue response, two of them at zero. Under At risk: one ticket waiting on the client for more than seven days. The ticket rows give the age of their oldest item, the CAPA and document rows a date, and the organizations row says Incomplete. The rows at zero show nothing more."></picture></div>
           <figcaption>My work, the dashboard each staff account lands on. Every screen on this page shows synthetic demo data.</figcaption>
         </figure>
       </div>
@@ -101,7 +101,7 @@
     <section class="section" id="workflow" aria-labelledby="workflow-title">
       <div class="wrap">
         <div class="section-intro">
-          <h2 id="workflow-title">From the first call<br>to closure.</h2>
+          <h2 id="workflow-title">How a ticket moves<br>from call to closure.</h2>
           <p>One ticket carries the whole exchange: who asked, who answered, what was decided and when.</p>
         </div>
         <ol class="workflow">
@@ -113,19 +113,19 @@
         <div class="support planned">
           <div>
             <h3>Planned: requests that wait for a decision</h3>
-            <p>A referred test that needs review, an add-on, a new test for the menu, an amended report, a request for analysis or rush work. A ticket form will name who approves, for which tickets and in what order. The decision is recorded as approved, approved with changes or declined, and the client follows it in the portal.</p>
+            <p>Some requests need a decision before work starts: a referred test that needs review, an add-on, a new test for the menu, an amended report, a request for analysis or rush work. A ticket form will name who approves, for which tickets and in what order. The decision is recorded as approved, approved with changes or declined, and the client follows it in the portal.</p>
             <p><a href="roadmap/#approval-steps-on-ticket-forms">Approval steps on the roadmap</a></p>
           </div>
           <div>
             <h3>Planned: the work after the decision</h3>
-            <p>Tasks on a ticket for the teams that each do a part, time targets and reminders for decisions that wait, and request forms to load for clinical, environmental, food and manufacturing laboratories. The laboratory names its own approvers, amounts and times.</p>
+            <p>An approved request can become tasks on a ticket for the teams that each do a part. Decisions that wait will get time targets and reminders, and clinical, environmental, food and manufacturing laboratories will be able to load ready-made request forms. The laboratory names its own approvers, amounts and times.</p>
             <p><a href="roadmap/#tasks-on-a-ticket">Tasks and request forms on the roadmap</a></p>
           </div>
         </div>
         <div class="support planned">
           <div>
             <h3>Planned: a dashboard for each role</h3>
-            <p>Staff already land on their own work: tickets where the client spoke last and nobody has answered, tickets waiting on the client too long, and their quality actions. Next, supervisors and team leads will see where work piles up by team, and whether first responses and resolutions met their targets week by week. Account owners, quality approvers, administrators and reviewers of access records get a page each. Every number opens the list it counts.</p>
+            <p>Staff already land on their own work: tickets where the client spoke last and nobody has answered, tickets waiting on the client too long, and their quality actions. Next, supervisors and team leads will see where work piles up by team, and whether first responses and resolutions met their targets week by week. Account owners, quality approvers, administrators and reviewers of access records will each get a page. Every number opens the list it counts.</p>
             <p><a href="roadmap/#dashboards-desk-oversight-for-supervisors-and-team-leads">Dashboards on the roadmap</a></p>
           </div>
           <div>
@@ -140,16 +140,16 @@
     <section class="section band" id="record" aria-labelledby="record-title">
       <div class="wrap">
         <div class="section-intro">
-          <h2 id="record-title">A history that stays<br>as it happened.</h2>
-          <p>A laboratory's service desk holds sensitive conversations. OpenBGA Lab Ops checks access on the server and keeps each ticket's history as it was recorded.</p>
+          <h2 id="record-title">A ticket's history<br>and who can see it.</h2>
+          <p>Service desk conversations can be sensitive. OpenBGA Lab Ops checks access on the server and keeps each ticket's history as it was recorded.</p>
         </div>
         <dl class="principles">
           <div><dt><svg class="icon" aria-hidden="true" focusable="false"><use href="assets/icons.svg#i-clock-history"></use></svg>Nothing is overwritten</dt><dd>Entries keep their original text. A correction adds a record with its reason, and every change carries who made it and when.</dd></div>
           <div><dt><svg class="icon" aria-hidden="true" focusable="false"><use href="assets/icons.svg#i-eye"></use></svg>Clients see their own</dt><dd>A portal account reads the tickets of its organization or of its listed sites. Internal notes and logged calls stay with staff.</dd></div>
-          <div><dt><svg class="icon" aria-hidden="true" focusable="false"><use href="assets/icons.svg#i-lock"></use></svg>Patient information behind a grant</dt><dd>Person-level links are masked and marked form answers are protected. Staff need an explicit grant, and each reveal is audited.</dd></div>
+          <div><dt><svg class="icon" aria-hidden="true" focusable="false"><use href="assets/icons.svg#i-lock"></use></svg>Patient information needs a grant</dt><dd>Person-level links are masked and marked form answers are protected. Staff need an explicit grant, and each reveal is audited.</dd></div>
           <div><dt><svg class="icon" aria-hidden="true" focusable="false"><use href="assets/icons.svg#i-list-check"></use></svg>Independent complaint review</dt><dd>A complaint closes after review by a supervisor who never held the ticket and never recorded its investigation decision.</dd></div>
-          <div><dt><svg class="icon" aria-hidden="true" focusable="false"><use href="assets/icons.svg#i-calendar3"></use></svg>Clocks on your calendar</dt><dd>First-response and resolution targets run on the laboratory's business hours and holidays. The resolution clock pauses while the laboratory waits on the client.</dd></div>
-          <div><dt><svg class="icon" aria-hidden="true" focusable="false"><use href="assets/icons.svg#i-file-earmark-text"></use></svg>References, not results</dt><dd>A ticket links to an order, sample, report or invoice in your systems. Testing, result reporting and billing stay where they are.</dd></div>
+          <div><dt><svg class="icon" aria-hidden="true" focusable="false"><use href="assets/icons.svg#i-calendar3"></use></svg>Clocks follow your calendar</dt><dd>First-response and resolution targets run on the laboratory's business hours and holidays. The resolution clock pauses while the laboratory waits on the client.</dd></div>
+          <div><dt><svg class="icon" aria-hidden="true" focusable="false"><use href="assets/icons.svg#i-file-earmark-text"></use></svg>Links to your other systems</dt><dd>A ticket links to an order, sample, report or invoice in your systems. Testing, result reporting and billing stay where they are.</dd></div>
         </dl>
       </div>
     </section>
@@ -157,8 +157,8 @@
     <section class="section" id="closer-look" aria-labelledby="closer-title">
       <div class="wrap">
         <div class="section-intro">
-          <h2 id="closer-title">A closer look.</h2>
-          <p>Five moments from the demo laboratory that ships with the project: a team queue, a conversation, a complaint, the client portal and a client's record.</p>
+          <h2 id="closer-title">Screens from the demo.</h2>
+          <p>Five screens from the demo laboratory that ships with the project: a team queue, a conversation, a complaint, the client portal and a client's record.</p>
         </div>
 
         <div class="features">
@@ -166,7 +166,7 @@
           <div class="feature-text">
             <p class="eyebrow">Service desk</p>
             <h3>A team queue for the laboratory help desk.</h3>
-            <p>Staff use the lab ticketing system to track requests from calls, email, fax, visits and the portal. Filter the queue by status, assignee, organization or service clock, save the view, and assign several tickets at once.</p>
+            <p>Staff track requests from calls, email, fax, visits and the portal. Filter the queue by status, assignee, organization or service clock, save the view, and assign several tickets at once.</p>
           </div>
           <figure class="shot">
             <div class="window"><picture>
@@ -195,7 +195,7 @@
         <div class="feature">
           <div class="feature-text">
             <p class="eyebrow">Complaints</p>
-            <h3>A decision, then a second look.</h3>
+            <h3>A recorded decision, then an independent review.</h3>
             <p>Mark a ticket as a complaint and record whether to investigate and why, then the findings, the actions and what the client was told. With the optional quality module, the complaint opens a nonconformance for its corrective action. Closing waits for an independent supervisor's review.</p>
           </div>
           <figure class="shot">
@@ -210,7 +210,7 @@
         <div class="feature">
           <div class="feature-text">
             <p class="eyebrow">Client portal</p>
-            <h3>Clients ask once and follow along.</h3>
+            <h3>Clients request and follow their work.</h3>
             <p>From a phone or a desktop, clients request a pickup, order supplies or ask about a result on the forms your laboratory offers. They see what the laboratory is working on and what is waiting for them.</p>
           </div>
           <figure class="shot">
@@ -225,7 +225,7 @@
         <div class="feature">
           <div class="feature-text">
             <p class="eyebrow">Client records</p>
-            <h3>Know who is calling.</h3>
+            <h3>See a client's whole record.</h3>
             <p>Each organization brings together its sites, contacts, portal accounts, open tickets and identifiers in your other systems. Import a directory from CSV files and check the preview before anything is saved.</p>
           </div>
           <figure class="shot">
@@ -243,7 +243,7 @@
     <section class="section band" id="features" aria-labelledby="features-title">
       <div class="wrap">
         <div class="section-intro">
-          <h2 id="features-title">What the release<br>covers.</h2>
+          <h2 id="features-title">What the current<br>release does.</h2>
           <p>One deployment serves one laboratory and its client organizations, with a desk for staff and a portal for clients. Compare <a href="#service-workflows">laboratory service workflows</a> or see the <a href="roadmap/">roadmap</a> for planned work.</p>
         </div>
         <div class="table-scroll">
@@ -264,12 +264,12 @@
         <div class="support planned">
           <div>
             <h3>Planned: Lab eVal, validating the software your laboratory uses</h3>
-            <p>A LIMS upgrade, instrument software, a spreadsheet, an interface or a hosted service. The laboratory will state the intended use, plan the work by risk, record tests with their evidence, resolve what failed and sign the release decision. The same record serves testing, clinical, environmental, food and regulated laboratories, at the level of formality each one sets.</p>
+            <p>Lab eVal will cover a LIMS upgrade, instrument software, a spreadsheet, an interface or a hosted service. The laboratory will state the intended use, plan the work by risk, record tests with their evidence, resolve what failed and sign the release decision. The same record serves testing, clinical, environmental, food and regulated laboratories, at the level of formality each one sets.</p>
             <p><a href="roadmap/#lab-eval-software-register-and-intended-use">Lab eVal on the roadmap</a></p>
           </div>
           <div>
             <h3>Planned: after the release decision</h3>
-            <p>An evidence package for each approved version that a reader outside the application can follow. At the next change, a supplier's release or a periodic review, the laboratory starts from what was approved before and chooses what to assess again. The decision that software is fit for use stays with the laboratory.</p>
+            <p>Each approved version will have an evidence package that a reader outside the application can follow. At the next change, a supplier's release or a periodic review, the laboratory starts from what was approved before and chooses what to assess again. The laboratory decides whether software is fit for use.</p>
             <p><a href="roadmap/#lab-eval-validation-history-changes-and-periodic-review">Changes and periodic review on the roadmap</a></p>
           </div>
         </div>
@@ -280,7 +280,7 @@
       <div class="wrap">
         <div class="section-intro">
           <h2 id="service-workflows-title">Which laboratory service workflows does OpenBGA Lab Ops support?</h2>
-          <p>Service management, request management and customer portal software all describe the client service desk. The broader categories fit specific tasks, such as taking an add-on request or investigating a complaint.</p>
+          <p>Service management, request management and customer portal software all describe a client service desk. Each category names the tasks OpenBGA Lab Ops handles and where other systems take over.</p>
         </div>
         <div class="table-scroll">
           <table aria-labelledby="service-workflows-title">
@@ -327,7 +327,7 @@
     <section class="section" id="free" aria-labelledby="free-title">
       <div class="wrap">
         <div class="section-intro">
-          <h2 id="free-title">Free to use.<br>Open to change.</h2>
+          <h2 id="free-title">Free software<br>under the AGPL.</h2>
           <p>OpenBGA Lab Ops is licensed under the GNU Affero General Public License, version 3 only. There is no licence fee.</p>
         </div>
         <ul class="terms">
@@ -359,9 +359,9 @@
       <div class="wrap">
       <div class="start-inner">
         <div>
-          <h2 id="start-title">Try it in<br>a few minutes.</h2>
+          <h2 id="start-title">Try the demo<br>or run it yourself.</h2>
           <p>The <a href="https://openbga-lab-ops.onrender.com/">public demo</a> has example records for a reference laboratory. Its sign-in page lists shared accounts and a password, and it resets daily.</p>
-          <p>To run it on your own machine with Docker Compose, use the commands here. The trial listens only on your machine and is meant for evaluation. Use synthetic data in both.</p>
+          <p>To run it on your own machine with Docker Compose, use the commands here. The trial listens only on your machine and is for evaluation. Use synthetic data in both.</p>
           <ul class="next-steps">
             <li><a href="https://github.com/openbga/lab-ops/blob/main/README.md#local-development">Develop locally without Docker<svg class="icon" aria-hidden="true" focusable="false"><use href="assets/icons.svg#i-arrow-right"></use></svg></a></li>
             <li><a href="https://github.com/openbga/lab-ops/blob/main/README.md#set-up-your-laboratory">Set up your laboratory<svg class="icon" aria-hidden="true" focusable="false"><use href="assets/icons.svg#i-arrow-right"></use></svg></a></li>
@@ -388,7 +388,7 @@ unset DEMO_PASSWORD</code></pre>
 
     <section class="section" id="project" aria-labelledby="project-title">
       <div class="wrap project">
-        <h2 id="project-title">Meet the project.</h2>
+        <h2 id="project-title">About the project.</h2>
         <p>OpenBGA Lab Ops is maintained in <a href="https://github.com/openbga/lab-ops">openbga/lab-ops</a>. It uses Django and PostgreSQL, with a browser-based desk for laboratory staff and a portal for clients. It is part of <a href="https://github.com/openbga">OpenBGA</a>, the open-source projects of <a href="https://bgasoft.com">BGASoft</a>.</p>
         <p>The software records what people did and when. It does not make a laboratory compliant, accredited or certified. The laboratory that deploys it sets its own policies, service targets and retention.</p>
         <p class="links">
