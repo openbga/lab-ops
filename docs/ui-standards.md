@@ -544,3 +544,62 @@ at {desktop 1366, phone 390} x {light, dark}). There must be no horizontal page 
 control under 44 px outside running text, also inside an open sheet. `e2e/test_phone_layout.py`
 holds the phone sweep: add a new list to its `LISTS`, and its first row must start in the first
 screen.
+
+## 14. Workspace pages and the context column
+
+No page uses these rules yet. The roadmap items "Staff shell: a darker rail and a column for
+navigation within a page" and "Tickets workspace: queues, the list and a ticket beside it" build
+the first ones. The change that ships each part moves its rules into sections 2, 3, 5, 6 and 12 and
+adds their tests to section 11. Until then those sections describe the pages as built, and a page
+built today follows them.
+
+**Context column.** A second column for finding your way inside one sidebar item.
+
+1. From 1200px a staff page may have one context column between the sidebar and the content. It
+   holds navigation inside the current sidebar item and nothing else: the queues of a workspace, or
+   a record's "On this page" anchors (section 3, rule 3). No actions, filters, facts or help.
+2. What the column shows appears nowhere else at that width (section 3, rule 1). Queues in the
+   column replace the Views menu, and anchors in the column replace the list above the first panel.
+   Section tabs stay under the page header.
+3. Below 1200px there is no column. Its content opens from one button in the page header, in a
+   `{% sheet %}` on a phone (section 13).
+4. The current item is marked as the sidebar marks its own, with `aria-current="page"` on a queue
+   and `aria-current="location"` on the anchor of the section being read. A count is text beside
+   its label, belongs to that item alone and is read as the list it opens reads its rows, so the two
+   agree.
+5. The column is one shared component, declared in `COMPONENTS`. A page passes it items and never
+   writes its markup. A page with nothing to put there has no column.
+
+**Workspace.** A list whose records can be read and worked beside it. It becomes the eighth page
+type of section 2: no breadcrumbs, and the primary action is the list's `New <thing>`. The staff
+ticket list is the only one planned.
+
+1. A workspace is a list first. Section 5 applies whole: the server sorts, filters and paginates,
+   there is one toolbar, the same states, and layouts saved per user on the server.
+2. The record beside the list is a choice saved per user on the server (section 5, rule 2), off
+   until chosen and offered from 1200px only. Below that width, and without script, a record opens
+   on its own page.
+3. The identifier link stays the only way a row opens (section 5, rule 3). With the choice on, it
+   opens the record in the pane. There is no whole-row click.
+4. The pane shows the record's own page: the same view, the same authorization and the same access
+   record, with the header of section 4 and the content order of section 6. A record never has a
+   second layout written for the pane. The pane adds Previous, Next, a link to the record's page
+   and Close.
+5. The open record is in the address. Reloading, going back and a copied link return to the same
+   list with the same record open. Closing the pane returns to the list's address.
+6. Every form in the pane carries the revision of what the pane shows. A refused change is drawn in
+   the pane with the entered values kept (section 7, rule 4). After a change the list reads the
+   record again. An action that needs input opens the shared form dialog (section 7); the record's
+   most frequent entry, the one the side column launches today (section 6, rule 5), stays in the
+   pane.
+7. The list and the pane are labelled regions that scroll separately, each with a visible
+   scrollbar. Opening a record moves focus to the pane's heading. Close and Escape return focus to
+   the row's identifier link.
+8. Shortcuts made of a single character are a setting saved per user, off until chosen. They never
+   act while focus is in a field, a select, a menu or a dialog, each one also has a visible
+   control, and the page's help lists them (WCAG 2.2, success criterion 2.1.4). Moving the
+   highlight with a shortcut opens no record.
+9. The bulk action bar shows while rows are selected. Selection is otherwise section 5, rule 5.
+10. While the pane reads a record it shows a loading state (section 10). A failed read says so in
+    the pane and leaves the list usable.
+11. A phone has no pane: the list and the record are separate pages, as section 13 describes.
