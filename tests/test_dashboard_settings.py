@@ -5,7 +5,7 @@ out of range; the page redraws a stale or refused form with what was typed; and 
 Waiting on the client row follows the number of days.
 """
 
-from datetime import timedelta
+from datetime import UTC, datetime, timedelta
 from urllib.parse import parse_qs, urlsplit
 
 import pytest
@@ -18,6 +18,7 @@ from accounts.models import User
 from accounts.roles import ROLES
 from core.dashboard_settings import ACTION, STALE, current, history, save_settings
 from core.models import AuditEvent, DashboardSettings
+from desk.story import happened_at
 from tests.conftest import PASSWORD
 
 pytestmark = pytest.mark.django_db
@@ -398,3 +399,28 @@ def test_the_waiting_row_follows_the_number_of_days(client, admin):
     save(admin, days=1, revision=1)
     one = row_of(client.get(reverse("dashboard")))
     assert one.note == "More than 1 day" and "more than 1 day," in one.definition
+
+
+def test_the_history_gives_the_laboratory_s_time_whatever_zone_is_active(client, admin, settings):
+    """The form is drawn in the laboratory's time zone, as the Dashboard is (review round 1, the
+    case beside its dateline finding)."""
+    settings.TIME_ZONE = "America/New_York"
+    with happened_at(datetime(2026, 12, 8, 4, 59, tzinfo=UTC)):  # 23:59 on the 7th in New York
+        save(admin, days=10, revision=0)
+    client.force_login(admin)
+    with timezone.override("Asia/Tokyo"):
+        page = client.get(reverse(URL)).content.decode()
+    assert "2026-12-07 23:59" in page and "2026-12-08 13:59" not in page
+
+
+def test_the_history_s_caption_counts_every_change_and_lists_the_newest_twenty(client, admin):
+    for revision in range(22):
+        save(admin, days=revision + 1, revision=revision, reason=f"Example change {revision + 1}")
+    client.force_login(admin)
+    response = client.get(reverse(URL))
+    assert response.context["changes"] == 22 and len(response.context["history"]) == 20
+    page = response.content.decode()
+    assert "Changes to the settings (22)" in page
+    assert "The 20 newest of 22 changes are listed." in page
+    assert "Example change 22" in page and "Example change 3<" in page
+    assert "Example change 2<" not in page and "Example change 1<" not in page

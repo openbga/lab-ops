@@ -319,7 +319,7 @@ def capa_action_list(request):
         more=("kind",),
         placeholder="CAPA number or action",
         extra={
-            "today": timezone.localdate(),
+            "today": selectors.laboratory_today(),
             "can_open": is_supervisor(user),
             "has_any": capa_selectors.staff_actions(user).exists(),
         },

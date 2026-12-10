@@ -4,11 +4,14 @@
 A dashboard (core.dashboards, core.views.dashboard): its sections as panels, work first, each with
 its rows in area groups; every row is one link to the list it counts, with its count, its parts
 (overdue, due soon) and the age of its oldest. Tabs when the account sees more than one dashboard.
-Counted on each visit; the dateline gives the time of the count. Context: board, tabs, sections,
-queues (every counted row), queues_clear, counted_at, settings, can_change_settings.
+Counted on each visit; the dateline gives the time of the count. The view draws the page in the
+laboratory's time zone. Context: board, tabs, sections, queues (every counted row), queues_clear,
+counted_at, settings, can_change_settings (the Dashboard settings button; the Definitions sheet
+carries no link to that form, which would open a dialog over the sheet), and can_manage_clients
+from the context processor (New organization, the page's primary action for those who add them).
 {% endcomment %}
 {% block page_dateline %}{% include "includes/dateline.html" with counted_at=counted_at %}{% endblock %}
-{% block page_actions %}{% if can_change_settings %}<a class="btn btn-outline-secondary" href="{% url 'dashboard-settings' %}">{% icon name="sliders" %}Dashboard settings</a>{% endif %}{% endblock %}
+{% block page_actions %}{% if can_change_settings %}<a class="btn btn-outline-secondary" href="{% url 'dashboard-settings' %}">{% icon name="sliders" %}Dashboard settings</a>{% endif %}{% if can_manage_clients %}<a class="btn btn-primary" href="{% url 'clients:client-create' %}">{% icon name="plus-lg" %}New organization</a>{% endif %}{% endblock %}
 {% block content %}
 {% if tabs %}{% include "includes/section_tabs.html" with tabs=tabs label="Dashboards" %}{% endif %}
 {% announcements %}
@@ -47,6 +50,5 @@ queues (every counted row), queues_clear, counted_at, settings, can_change_setti
   <dl class="vr-dashboard-definitions">{% for row in queues %}
     {% fact label=row.label %}{{ row.definition }}{% if row.failed %} It could not be counted this time.{% elif row.oldest_at %} {{ row.row.oldest_label }}: {% if row.oldest_is_date %}<time datetime="{{ row.oldest_at|date:'Y-m-d' }}">{{ row.oldest_at|date:"Y-m-d" }}</time>{% else %}<time datetime="{{ row.oldest_at|date:'c' }}">{{ row.oldest_at|date:"Y-m-d H:i T" }}</time>{% endif %}.{% endif %}{% endfact %}
   {% endfor %}</dl>
-  {% if can_change_settings %}<p class="mb-0"><a href="{% url 'dashboard-settings' %}">Change the number of days in Dashboard settings</a></p>{% endif %}
 {% endsheet %}
 {% endblock %}

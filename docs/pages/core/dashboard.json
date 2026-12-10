@@ -55,7 +55,7 @@
       "items": [
         {
           "label": "Counted at",
-          "description": "Under the title: the date and week of the count and the time it was counted, in the laboratory's time zone. Every figure on the page was counted at that moment. Nothing on the page is cached; opening or reloading the page counts again."
+          "description": "Under the title: the date and week of the count and the time it was counted, in the laboratory's time zone. Every figure on the page was counted as at that moment: the service clocks behind overdue and due soon are read at it, and days are the laboratory's days of it. Nothing on the page is cached; opening or reloading the page counts again."
         },
         {
           "label": "Dashboards (tabs)",
@@ -67,7 +67,7 @@
         },
         {
           "label": "Your work",
-          "description": "The work waiting for you, grouped by area: Service desk, Clients, then a group for each optional module that is on (Quality, Controlled documents, Internal audits). A row shows only to a person who may open its list, and a module's rows only while that module is on. Rows keep their order whatever their counts."
+          "description": "The work waiting for you, grouped by area: Service desk, Clients, then a group for each optional module that is on (Quality, Controlled documents, Internal audits). Each row is one link to one list, so a module's work shows as one row for each of its lists. A row shows only to a person who may open its list, and a module's rows only while that module is on. Rows keep their order whatever their counts."
         },
         {
           "label": "At risk",
@@ -75,11 +75,15 @@
         },
         {
           "label": "Definitions",
-          "description": "The information icon beside Your work. Opens a sheet with what each row on the page counts and the exact date, or local date and time, of its oldest. It repeats the time of the count. For the admin role it ends with a link to Dashboard settings."
+          "description": "The information button beside Your work. Opens a sheet with what each row on the page counts and the exact date, or the laboratory's date and time, of its oldest. It repeats the time of the count."
         },
         {
           "label": "Dashboard settings",
           "description": "Shown to the admin role only. Opens the form that sets after how many days a ticket waiting on the client counts as waiting too long, with a reason."
+        },
+        {
+          "label": "New organization",
+          "description": "Opens the form for a new client organization. Offered to account managers and client services staff, including the admin role's operational access; other roles do not see it, and the server refuses them the form."
         },
         {
           "label": "Nothing is waiting for you right now.",
@@ -108,7 +112,7 @@
         },
         {
           "label": "Could not be counted",
-          "description": "The row's count failed. It shows a dash instead of a number, and Definitions says it could not be counted this time. The rest of the page is counted and shown. Open the page again to retry."
+          "description": "The row could not be counted, whatever failed. It shows a dash instead of a number, still links to its list, and Definitions says it could not be counted this time. The rest of the page is counted and shown. Open the page again to retry."
         }
       ]
     },

@@ -226,22 +226,24 @@ def list_url(route, params):
 
 
 def count_row(row, reading):
-    """Count `row` for `reading` with one aggregate query over the rows its list shows."""
-    params = row.params(reading)
-    counted = Counted(
-        row=row,
-        url=list_url(row.route, params),
-        params=params,
-        definition=row.definition(reading),
-        note=row.note(reading) if row.note else "",
-    )
-    totals = {"count": Count("pk", distinct=True)}
-    for part in row.parts:
-        totals[f"part_{part.key}"] = Count("pk", distinct=True, filter=part.condition(reading))
-    if row.oldest is not None:
-        totals["oldest"] = Min(row.oldest(reading))
+    """Count `row` for `reading` with one aggregate query over the rows its list shows. Whatever
+    fails, in what the row declares or in its query, leaves the row not counted: it still shows,
+    with a link to its list, and the rest of the page is counted."""
+    counted = Counted(row=row, url=reverse(row.route), params={})
     try:
         with _on_its_own():
+            params = row.params(reading)
+            counted.params = params
+            counted.url = list_url(row.route, params)
+            counted.definition = row.definition(reading)
+            counted.note = row.note(reading) if row.note else ""
+            totals = {"count": Count("pk", distinct=True)}
+            for part in row.parts:
+                totals[f"part_{part.key}"] = Count(
+                    "pk", distinct=True, filter=part.condition(reading)
+                )
+            if row.oldest is not None:
+                totals["oldest"] = Min(row.oldest(reading))
             figures = list_rows(params, **row.query(reading)).aggregate(**totals)
     except Exception as exc:  # each row on its own: the rest of the page still shows
         # The row and the class of the error only: a database message can quote values.
@@ -314,7 +316,8 @@ def draw(board, reading):
 def _tickets(reading):
     from desk.lists import list_query
 
-    return list_query(reading.user)
+    # The service clocks are read at the moment of the count, the one the page shows.
+    return list_query(reading.user, now=reading.now)
 
 
 def _organizations(reading):

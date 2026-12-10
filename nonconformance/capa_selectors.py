@@ -57,8 +57,10 @@ def active(capas):
 
 
 def overdue_actions(actions, today=None):
-    """Open actions whose due date has passed (laboratory dates)."""
-    today = today or timezone.localdate()
+    """Open actions whose due date has passed (laboratory dates, selectors.laboratory_today)."""
+    from .selectors import laboratory_today
+
+    today = today or laboratory_today()
     return actions.filter(state=CapaActionState.OPEN, due_on__lt=today)
 
 

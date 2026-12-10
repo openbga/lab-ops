@@ -6,6 +6,7 @@ from django.contrib.auth.decorators import login_required
 from django.core.exceptions import ValidationError
 from django.shortcuts import redirect, render
 from django.urls import reverse
+from django.utils import timezone
 from django.utils.cache import add_never_cache_headers
 
 from accounts.roles import require_role
@@ -27,10 +28,15 @@ def _errors(form, exc):
 
 
 def _reading():
-    """The settings and their history in one reading (core.concurrency.one_reading), so the
-    revision the form carries and the changes it lists are of the same moment."""
+    """The settings, their newest changes and how many changes there are, in one reading
+    (core.concurrency.one_reading): the revision the form carries and the changes it lists are
+    of the same moment."""
     with one_reading():
-        return dashboard_settings.current(), list(dashboard_settings.history())
+        return (
+            dashboard_settings.current(),
+            list(dashboard_settings.history()),
+            dashboard_settings.history_count(),
+        )
 
 
 @login_required
@@ -43,10 +49,10 @@ def dashboard_settings_edit(request):
     if request.method == "POST":
         # Decided by the service, which holds the account and takes the settings' lock; read
         # for the page only if it is drawn again.
-        current = history = None
+        current = history = changes = None
         form = DashboardSettingsForm(request.POST)
     else:
-        current, history = _reading()
+        current, history, changes = _reading()
         form = DashboardSettingsForm(
             initial={
                 "waiting_on_client_days": current.waiting_on_client_days,
@@ -72,21 +78,24 @@ def dashboard_settings_edit(request):
     if current is None:
         # A refused form: drawn again with the settings as they stand now and their revision,
         # read together, so what it shows and what it sends agree.
-        current, history = _reading()
+        current, history, changes = _reading()
         form.data = form.data.copy()
         form.data["expected_revision"] = str(current.revision)
         if form.errors.pop("expected_revision", None) and not form.errors:
             form.add_error(None, REDRAWN)
-    response = render(
-        request,
-        "core/dashboard_settings_form.html",
-        {
-            "page_title": TITLE,
-            "form": form,
-            "current": current,
-            "history": history,
-            "cancel_url": reverse("dashboard"),
-        },
-    )
+    # Drawn in the laboratory's time zone, as the Dashboard is: the times of the changes it lists.
+    with timezone.override(timezone.get_default_timezone()):
+        response = render(
+            request,
+            "core/dashboard_settings_form.html",
+            {
+                "page_title": TITLE,
+                "form": form,
+                "current": current,
+                "history": history,
+                "changes": changes,
+                "cancel_url": reverse("dashboard"),
+            },
+        )
     add_never_cache_headers(response)  # a refused page shows what was typed again
     return response

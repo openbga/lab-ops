@@ -43,14 +43,15 @@ MY_WORK_ACCOUNTS = ("demo_client_services", "demo_technical", "demo_account_mana
 
 
 def my_work(moment):
-    """{row: {account: count}} of My work for the accounts that land on it, counted as at
-    `moment`, with every optional module on (the seed switches them on)."""
+    """{row: {account: count}} of My work for the accounts that land on it and for the
+    supervisor, counted as at `moment`, with every optional module on (the seed switches them
+    on)."""
     from core import dashboards
     from core.modules import MODULES
 
     counts = {}
     with mock.patch("django.utils.timezone.now", return_value=moment):
-        for name in MY_WORK_ACCOUNTS:
+        for name in (*MY_WORK_ACCOUNTS, "demo_supervisor"):
             reading = dashboards.read(
                 User.objects.get(username=name), dict.fromkeys(MODULES, True), now=moment
             )
@@ -58,6 +59,17 @@ def my_work(moment):
                 if row.shown_to(reading):
                     counts.setdefault(row.key, {})[name] = dashboards.count_row(row, reading).count
     return counts
+
+
+def nothing_to_count(counts):
+    """The rows of `counts` (my_work) that count nothing where they should: for every one of the
+    three accounts that see them, or, where none of the three does, for the supervisor."""
+    missing = []
+    for row, by_account in counts.items():
+        workers = {name: n for name, n in by_account.items() if name in MY_WORK_ACCOUNTS}
+        if not any((workers or by_account).values()):
+            missing.append(row)
+    return missing
 
 
 @pytest.mark.django_db
@@ -68,17 +80,17 @@ def test_every_clock_state_and_my_work_row_whenever_the_reset_runs(monkeypatch, 
     assert states(moment) >= CLOCK_STATES, day
     # Later in the day a pickup is still due soon (their due times are staggered).
     assert "due_soon" in states(moment + timedelta(hours=10)), day
-    # My work: every row counts something for at least one of the accounts that land on it,
-    # each of them has a ticket where the client spoke last, and client services, the desk's
-    # own account, has every desk row counting.
+    # My work: every row counts something for at least one of the accounts that land on it
+    # (a row only supervisors see, for the supervisor), each of the three has a ticket where the
+    # client spoke last, and client services, the desk's own account, has every desk row counting.
     counts = my_work(moment)
-    assert all(any(by_account.values()) for by_account in counts.values()), (day, counts)
-    assert all(counts["waiting-for-answer"].values()), (day, counts)
+    assert not nothing_to_count(counts), (day, counts)
+    assert all(counts["waiting-for-answer"][name] for name in MY_WORK_ACCOUNTS), (day, counts)
     for row in ("my-open", "unassigned", "complaints-undecided", "waiting-on-client"):
         assert counts[row]["demo_client_services"], (day, row, counts)
     # The same on the following days, until the next reset: nothing here depends on the hour.
     later = my_work(moment + timedelta(hours=23))
-    assert all(any(by_account.values()) for by_account in later.values()), (day, later)
+    assert not nothing_to_count(later), (day, later)
 
 
 @pytest.mark.django_db

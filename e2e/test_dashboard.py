@@ -47,7 +47,8 @@ def test_my_work_counts_what_its_lists_show(page: Page, demo, view: View):
     expect(rows.locator("strong")).to_have_text(CLIENT_SERVICES_WORK)
     expect(risk.locator(".vr-queue-link strong")).to_have_text(["Waiting on the client too long"])
     expect(page.get_by_text("Recently added organizations")).to_have_count(0)
-    expect(page.get_by_role("tablist")).to_have_count(0)  # one dashboard: no tabs
+    # One dashboard: no tabs.
+    expect(page.get_by_role("navigation", name="Dashboards")).to_have_count(0)
     # The time of the count, under the title.
     expect(page.locator(".vr-dateline")).to_contain_text(re.compile(r"Counted at \d\d:\d\d"))
 

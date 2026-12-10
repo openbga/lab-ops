@@ -215,8 +215,8 @@ def complaint_undecided():
     )
 
 
-def _view_conditions(user):
-    now = timezone.now()
+def _view_conditions(user, now=None):
+    now = now or timezone.now()
     return {
         "my-open": Q(assignee=user, status__in=ACTIVE),
         "unassigned": Q(team__in=my_teams(user), assignee__isnull=True, status__in=ACTIVE),
@@ -372,14 +372,18 @@ def base_queryset(user):
     )
 
 
-def refine(user):
-    """list_response's refine for this user: the system view and the non-trivial filters."""
+def refine(user, now=None):
+    """list_response's refine for this user: the system view and the non-trivial filters. Every
+    condition that reads the time (the service clocks, Recently closed) reads one moment: `now`
+    where the caller counts at a moment of its own (a dashboard's reading), else the moment the
+    filters are applied."""
 
     def apply(queryset, cleaned):
+        moment = now or timezone.now()
         view = cleaned.get("view") or DEFAULT_VIEW
-        queryset = queryset.filter(_view_conditions(user)[view])
+        queryset = queryset.filter(_view_conditions(user, moment)[view])
         if view == "overdue":
-            queryset = filter_clock_state(queryset, "overdue")
+            queryset = filter_clock_state(queryset, "overdue", moment)
         status = cleaned.get("status")
         if status == "active":
             queryset = queryset.filter(status__in=ACTIVE)
@@ -403,12 +407,12 @@ def refine(user):
         elif complaint == "review":
             queryset = queryset.filter(awaiting_review_by(user))
         if cleaned.get("clock"):
-            queryset = filter_clock_state(queryset, cleaned["clock"])
+            queryset = filter_clock_state(queryset, cleaned["clock"], moment)
         if cleaned.get("answer") == "waiting":
             queryset = waiting_for_answer(queryset)
         if cleaned.get("waiting_before"):
             queryset = waiting_on_client_before(queryset, cleaned["waiting_before"])
-        return annotate_clock_state(queryset)
+        return annotate_clock_state(queryset, moment)
 
     return apply
 
@@ -443,16 +447,17 @@ def ordered_requests(user, params):
     return queryset.order_by(("-" if grid.sort.startswith("-") else "") + field, "pk")
 
 
-def list_query(user):
+def list_query(user, now=None):
     """The ticket list's query for `user`, as its page (desk.views.request_list) passes it to
-    core.lists.list_response and a dashboard row to core.lists.list_rows."""
+    core.lists.list_response and a dashboard row to core.lists.list_rows. `now`: the moment the
+    service clocks are read at (refine); a dashboard gives the moment of its count."""
     return {
         "queryset": base_queryset(user),
         "form_class": RequestFilter,
         "search_fields": SEARCH_FIELDS,
         "filter_fields": FILTER_FIELDS,
         "date_fields": (("created", "created_at"),),
-        "refine": refine(user),
+        "refine": refine(user, now),
     }
 
 

@@ -99,12 +99,18 @@ def test_every_declared_row_counts_what_its_list_shows(client, demonstration):
 
 
 def test_each_my_work_row_counts_something_for_the_accounts_that_do_that_work(demonstration):
-    readings = {name: reading_for(demonstration[name]) for name in WORKERS}
+    """Every declared row counts something in the demonstration: for at least one of the three
+    accounts that land on My work where any of them sees the row, and for the supervisor account
+    where only supervisors see it (docs/product.md, "Dashboards")."""
+    readings = {name: reading_for(user) for name, user in demonstration.items()}
     empty = []
     for row in dashboards.MY_WORK.rows():
-        shown_to = [name for name, reading in readings.items() if row.shown_to(reading)]
+        shown_to = [name for name in WORKERS if row.shown_to(readings[name])] or [
+            name for name in ACCOUNTS if row.shown_to(readings[name])
+        ]
         if not shown_to:
-            continue  # a row for supervisors only: not the demonstration's accounts above
+            empty.append(f"{row.key}: shown to no demonstration account")
+            continue
         figures = {name: dashboards.count_row(row, readings[name]).count for name in shown_to}
         if not any(figures.values()):
             empty.append(f"{row.key}: {figures}")

@@ -366,9 +366,16 @@ def test_shared_views_clocks_and_find_use_current_reader(
     assert hidden.number.encode() not in page.content
     for key in lists.SYSTEM_VIEWS:
         assert not lists.view_queryset(agent, {"view": key}).filter(pk=hidden.pk).exists(), key
+    # The Overdue view, which the dashboard no longer repeats, lists only what the reader may
+    # read, and so does every ticket row of the dashboard, each counting what its list shows.
+    assert [row.pk for row in lists.view_queryset(agent, {"view": "overdue"})] == [open_row.pk]
     dashboard = client.get(reverse("dashboard")).context
-    overdue = next(q for q in dashboard["queues"] if q["label"] == "Overdue tickets")
-    assert overdue["count"] == 1 and overdue["oldest_at"] == open_row.created_at
+    ticket_rows = [row for row in dashboard["queues"] if row.row.route == "desk:request-list"]
+    assert ticket_rows
+    for row in ticket_rows:
+        listed = client.get(row.url).context["page_obj"]
+        assert row.count == listed.paginator.count, row.row.key
+        assert hidden.pk not in {ticket.pk for ticket in listed}, row.row.key
     for term in (identifier, hidden.number, hidden.subject):
         result = client.get(reverse("desk:request-find"), {"q": term})
         assert result.status_code == 200 and not list(result.context["results"])

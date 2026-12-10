@@ -617,7 +617,7 @@ def action_list(request):
         title=ACTIONS_TITLE,
         inline=("show", "status"),
         placeholder="Nonconformance number or action",
-        extra={"today": timezone.localdate()},
+        extra={"today": selectors.laboratory_today()},
     )
 
 

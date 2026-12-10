@@ -113,10 +113,10 @@ def to_read(request):
     and those that lapsed. Drawn in one reading on one laboratory day."""
     with one_reading(), services.one_day():
         user = reading_account(request)
-        selectors.staff_documents(user)  # 404 while the module is off, 403 for non-staff
         today = services.laboratory_today()
         return list_response(
             request,
+            # Authorized there: 404 while the module is off, 403 for non-staff.
             **to_read_query(user, today),
             columns=TO_READ_COLUMNS,
             default_sort="asked",

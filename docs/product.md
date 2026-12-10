@@ -854,13 +854,17 @@ Every dashboard keeps these rules:
   is on.
 - A row that counts nothing still shows, at zero. A row that cannot be counted says so, and the
   rest of the page shows.
-- The page is counted on each visit, in one reading, and shows the time of the count. Nothing on
-  it is cached, and browsers are told not to store it.
+- The page is counted on each visit, in one reading, and shows the time of the count in the
+  laboratory's time zone. Every figure is counted as at that moment: service clocks are read at
+  it, and days are the laboratory's. Nothing on it is cached, and browsers are told not to store
+  it.
 - Rows count tickets and quality records. They never show form answers, person-level keys or
   patient-marked values, so no figure counts or names a patient. The only people a row can name
   are staff, by their work.
 
-My work answers what to pick up next and what is about to go wrong for the person:
+My work answers what to pick up next and what is about to go wrong for the person. A row is one
+link to one list, so the dated quality work of a module that is on shows as a group with one row
+for each of its lists:
 
 | Row | What it counts | Shown to |
 | --- | --- | --- |
@@ -887,8 +891,9 @@ is recorded in the audit history with the number before and after. A change save
 was opened refuses the save and keeps what was typed. The setting changes what the Dashboard
 counts and nothing else: no ticket is chased, changed or closed by it.
 
-The demonstration gives every My work row something to count for at least one of its client
-services, technical and account manager accounts.
+The demonstration gives every My work row something to count: each row those accounts see for
+at least one of its client services, technical and account manager accounts, and Complaints
+awaiting my review, which only supervisors see, for its supervisor account.
 
 ## Roles and capabilities
 

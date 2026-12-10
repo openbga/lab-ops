@@ -906,9 +906,12 @@ and that list's own query (the `*_query` function the list's page passes to
 the narrowing the list's page runs, so a figure cannot be scoped or filtered differently from its
 list. Its count, its parts and its oldest come from one aggregate statement, after the scope
 helpers' own reads of the account's roles and of the module's switch. The page is counted in one
-reading (`one_reading`, `reading_account`), each row inside a savepoint: a row whose query fails
-is rolled back alone and shown as not counted, and the log keeps the row's key and the error's
-class, never the database's message. Nothing is cached, and the response is marked not to be
+reading (`one_reading`, `reading_account`) as at one moment, the one it shows: the ticket rows
+read their service clocks at it (`desk.lists.list_query(user, now=...)`), the dated rows count by
+the laboratory's day of it, and the page is drawn in the laboratory's time zone whatever zone is
+active. Each row is counted inside a savepoint: a row that fails, in what it declares or in its
+query, is rolled back alone and shown as not counted, and the log keeps the row's key and the
+error's class, never the database's message. Nothing is cached, and the response is marked not to be
 stored. A worker of an earlier release, still serving during a deployment or after a code
 rollback, draws its own dashboard and does not know the filters this one opens its lists with
 (Our answer, Waiting on client since before, No decision recorded, Mine, response overdue): a

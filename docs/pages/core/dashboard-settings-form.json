@@ -38,7 +38,7 @@
     {
       "title": "Access",
       "paragraphs": [
-        "Only the admin role may open this form and save it; other staff roles and client portal accounts are refused, whatever the address. It opens from Dashboard settings on the Dashboard, or from the link at the end of Definitions there, as a dialog or a full page, and returns to the Dashboard. Your role is checked again as your account stands when you save, so a role removed, or an account deactivated, after the form opened refuses the save."
+        "Only the admin role may open this form and save it; other staff roles and client portal accounts are refused, whatever the address. It opens from Dashboard settings on the Dashboard, as a dialog or a full page, and returns to the Dashboard. Your role is checked again as your account stands when you save, so a role removed, or an account deactivated, after the form opened refuses the save."
       ]
     },
     {
@@ -50,7 +50,7 @@
         },
         {
           "label": "Changes to the settings",
-          "description": "Shown once the settings have been changed, with the number of changes: the 20 newest, newest first, each with its date and time, who saved it, the days after and before, and the reason."
+          "description": "Shown once the settings have been changed, with the number of changes in all. The 20 newest are listed, newest first, each with its date and time, who saved it, the days after and before, and the reason. When there are more than 20, a line under the list says how many are listed."
         },
         {
           "label": "Waiting on the client too long after (days)",

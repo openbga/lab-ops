@@ -6,6 +6,7 @@ from django.db import IntegrityError, connection
 from django.http import Http404, JsonResponse
 from django.shortcuts import redirect, render
 from django.urls import NoReverseMatch, reverse
+from django.utils import timezone
 from django.utils.cache import add_never_cache_headers
 
 from accounts.roles import has_role, require_staff
@@ -49,21 +50,24 @@ def dashboard(request):
         }
         for other in boards
     ]
-    response = render(
-        request,
-        "core/dashboard.html",
-        {
-            "page_title": "Dashboard",
-            "board": board,
-            "tabs": tabs if len(tabs) > 1 else [],
-            "sections": sections,
-            "queues": rows,
-            "queues_clear": all(row.count == 0 for row in rows),
-            "counted_at": reading.now,
-            "settings": reading.settings,
-            "can_change_settings": can_change_settings,
-        },
-    )
+    # Drawn in the laboratory's time zone (settings.TIME_ZONE), whatever zone is active: the time
+    # of the count and the days it counted by are the laboratory's.
+    with timezone.override(timezone.get_default_timezone()):
+        response = render(
+            request,
+            "core/dashboard.html",
+            {
+                "page_title": "Dashboard",
+                "board": board,
+                "tabs": tabs if len(tabs) > 1 else [],
+                "sections": sections,
+                "queues": rows,
+                "queues_clear": all(row.count == 0 for row in rows),
+                "counted_at": reading.now,
+                "settings": reading.settings,
+                "can_change_settings": can_change_settings,
+            },
+        )
     add_never_cache_headers(response)  # counted again on each visit, never stored
     return response
 

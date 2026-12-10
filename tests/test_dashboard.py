@@ -217,6 +217,15 @@ def test_recently_added_organizations_is_gone_from_the_page(client, staff, organ
     assert b"Example Complete Clinic" not in response.content  # no organization is named
 
 
+@pytest.mark.parametrize("role", ROLES)
+def test_new_organization_stays_the_primary_action_for_those_who_add_them(client, staff, role):
+    """Recently added organizations left the page; the action that adds one did not."""
+    client.force_login(staff(f"new-{role}", role))
+    html = client.get(reverse("dashboard")).content.decode()
+    create = f'href="{reverse("clients:client-create")}"'
+    assert (create in html) == (role in CLIENT_ROLES), role
+
+
 def test_a_counted_row_reads_as_a_mapping(staff, organizations):
     reading = dashboards.read(staff("dash-map", "account_manager"), {})
     counted = dashboards.count_row(dashboards.NO_CONTACT, reading)

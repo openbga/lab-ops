@@ -95,10 +95,18 @@ def save_settings(*, actor, waiting_on_client_days, expected_revision, reason):
     return stored, True
 
 
-def history(limit=20):
+HISTORY_SHOWN = 20
+
+
+def history(limit=HISTORY_SHOWN):
     """The newest changes to the settings, newest first."""
     return (
         AuditEvent.objects.filter(action=ACTION)
         .select_related("actor")
         .order_by("-occurred_at", "-id")[:limit]
     )
+
+
+def history_count():
+    """How many times the settings were changed."""
+    return AuditEvent.objects.filter(action=ACTION).count()
