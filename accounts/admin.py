@@ -392,14 +392,12 @@ class AccessRules:
         # requests' reference to the account when it commits, which the row's update would make
         # wait while this save waited for the lock. Before it, the rows of every group the save
         # names (those the account holds and those posted) are held FOR SHARE in one reading in
-        # id order (held_role_names), the order every later reading of them in this save follows
-        # (save_related): a change that holds one of those groups and then gives a role, or
-        # visits two of them in turn, waits for this save or this save for it, never each for
-        # the other. Only when a laboratory role is among the groups added, as this check read
-        # them: otherwise no group's row is held here, so a save of the role group page is held
-        # up only once the save names its groups (save_related). Known limit
-        # (docs/architecture.md, Reading): a group renamed to a role's name after this check is
-        # seen as a role only when its membership is written.
+        # id order (held_role_names), and later readings of them in this save (save_related)
+        # find them held. Only when a laboratory role is among the groups added, as this check
+        # read them: otherwise no group's row is held here, and the save holds them once it
+        # names its groups (save_related). Known limit (docs/architecture.md, Reading): a group
+        # renamed to a role's name after this check is seen as a role only when its membership
+        # is written.
         held_ids = _group_ids(reading)
         posted = data.get("groups") or ()
         if connection.in_atomic_block and any(
@@ -886,8 +884,7 @@ class AccountAdmin(SuperuserOnly, UserAdmin):
                 # reading in id order before any membership is written (the form check held them
                 # already when it gives a role): the memberships' own reading
                 # (documents.reading._given_roles) and the record's below read only rows already
-                # held, so a change visiting two of them in turn never holds one this save waits
-                # for while waiting for one it holds.
+                # held (docs/architecture.md, Reading).
                 held_role_names(held["groups"] | {group.pk for group in posted})
             for name in RELATIONS:
                 if name not in form.cleaned_data:
@@ -909,8 +906,8 @@ class AccountAdmin(SuperuserOnly, UserAdmin):
             # One reading of the names for both, so a role renamed on the role group page
             # (recorded there) does not show as a change of this account. When the save changes
             # the account's roles, read as it records the change and held (held_role_names), so
-            # the event names each role as it is named then; otherwise a plain reading, so an
-            # edit of a name or an address holds up no save of the role group page. Known limit:
+            # the event names each role as it is named then; otherwise a plain reading that holds
+            # no group's row. Known limit:
             # such a save names the roles as read, so a rename committed while it saves can leave
             # the earlier name in its event (the roles it records are unchanged before and after).
             ids = set(before["groups"]) | set(after["groups"])

@@ -254,8 +254,7 @@ def setup_lab(
         if added:
             # Read and held before the roles are written, in one reading in id order: the
             # memberships' own reading (documents.reading._given_roles) then reads only rows
-            # held, so a change visiting two of these groups in turn never holds one this setup
-            # waits for while waiting for one it holds.
+            # held (docs/architecture.md, Reading).
             names = {**held, **added, **held_role_names([*held, *added])}
             actor.groups.add(*added)
             before = {**account_snapshot(actor), "groups": sorted(names[pk] for pk in held)}
