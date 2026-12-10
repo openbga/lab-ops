@@ -15,7 +15,9 @@ part, due soon) narrow the same rows by the condition the list applies for the m
 its count, its parts and its oldest come from one aggregate query.
 
 A row shows only to a person who may open its list (its `audience`) and only while every module
-it needs is on, in the request's one reading of the switches. A row that counts nothing shows at
+it needs is on, in the request's one reading of the switches. Audiences are decided from the
+page's reading alone, never by a query of their own (a fact an audience needs is read into the
+Reading, once for the page). A row that counts nothing shows at
 zero, with no warning tone. Each row is counted on its own: one that fails says that it could not
 be counted, and the rest of the page shows; one whose audience cannot be decided is left out.
 The page is counted in one reading (core.concurrency.one_reading) on each visit; nothing on it
@@ -277,12 +279,24 @@ def read(request_user, modules, now=None):
     )
 
 
+class AudienceQueried(RuntimeError):
+    """An audience check tried to read the database."""
+
+
+def _no_queries(execute, sql, params, many, context):
+    raise AudienceQueried("An audience is decided from the page's reading alone.")
+
+
 def _shown(declared, reading):
-    """Whether a dashboard or a row is shown to this reading's account. One whose audience
-    cannot be decided (its check fails) is left out, and the rest of the page shows: nobody is
-    shown a row on a guess."""
+    """Whether a dashboard or a row is shown to this reading's account. An audience is decided
+    from the reading alone (the account's roles, the modules' switches, whatever read() adds):
+    a check that tries to query is refused before its statement is sent, so nothing in it can
+    fail in the database and leave the page's reading unusable for the rows after it. One whose
+    audience cannot be decided (its check fails) is left out, and the rest of the page shows:
+    nobody is shown a row on a guess."""
     try:
-        return declared.shown_to(reading)
+        with connection.execute_wrapper(_no_queries):
+            return declared.shown_to(reading)
     except Exception as exc:
         # The key and the class of the error only, as for a row that cannot be counted.
         logger.warning(

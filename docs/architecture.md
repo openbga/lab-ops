@@ -911,8 +911,11 @@ read their service clocks at it (`desk.lists.list_query(user, now=...)`), the da
 the laboratory's day of it, and the page is drawn in the laboratory's time zone whatever zone is
 active. Each row is counted inside a savepoint: a row that fails, in what it declares to count
 or in its query, is rolled back alone and shown as not counted, and the log keeps the row's key
-and the error's class, never the database's message. A row or a dashboard whose audience check
-fails is left out, logged the same way: nobody is shown a row on a guess, and an address that
+and the error's class, never the database's message. A row's or a dashboard's audience is
+decided from the page's reading alone (the account's roles, the switches): a check that tries to
+query is refused before its statement is sent, so it cannot fail in the database and spoil the
+reading for the rows after it. One whose check fails is left out, logged the same way: nobody is
+shown a row on a guess, and an address that
 names a dashboard left out, or the Dashboard of an account left with none, answers Not found. A list's own page
 likewise reads one moment, or one laboratory day, for everything on it that depends on the time:
 the ticket list for its view picker's counts and its table, the two action lists for their

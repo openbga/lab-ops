@@ -75,7 +75,7 @@
         },
         {
           "label": "Definitions",
-          "description": "The information button beside Your work. Opens a sheet with what each row on the page counts and, for a row that has an oldest item, its exact date, or its date and time in the laboratory's time zone with the zone's abbreviation. A row with no oldest (organizations, or a row at zero) has its definition alone. It repeats the time of the count."
+          "description": "The information button beside Your work. Opens a sheet with what each row on the page counts and, for a row that has an oldest item, its exact date, or its date and time in the laboratory's time zone with the zone's abbreviation (and its offset from UTC during an hour that a clock change repeats). A row with no oldest (organizations, or a row at zero) has its definition alone. It repeats the time of the count."
         },
         {
           "label": "Dashboard settings",

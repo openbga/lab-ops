@@ -42,14 +42,19 @@ register = template.Library()
 @register.filter
 def exact_time(moment):
     """A moment as date, time and zone abbreviation in the laboratory's time zone
-    (settings.TIME_ZONE): "2026-11-01 01:57 EDT". Django's date format leaves the zone out during
-    the hour a clock change repeats, where the zone is what tells its two passes apart."""
+    (settings.TIME_ZONE): "2026-12-10 08:28 EST". During the hour a clock change repeats, its
+    offset from UTC follows, "2026-11-01 01:57 EDT (UTC-04:00)": Django's date format leaves the
+    zone out there, and an abbreviation alone can be the same on both passes of that hour."""
     from django.utils import timezone
 
     if not moment:
         return ""
     local = timezone.localtime(moment, timezone.get_default_timezone())
-    return f"{local:%Y-%m-%d %H:%M} {local.tzname()}"
+    text = f"{local:%Y-%m-%d %H:%M} {local.tzname()}"
+    if local.replace(fold=0).utcoffset() != local.replace(fold=1).utcoffset():
+        offset = local.strftime("%z")
+        text += f" (UTC{offset[:3]}:{offset[3:5]})"
+    return text
 
 
 # The one mapping from a status tone (includes/status.html) to a Bootstrap alert variant and the

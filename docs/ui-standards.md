@@ -463,7 +463,8 @@ own count and, on a second line, its parts in words (2 overdue, 1 due soon), the
 its oldest item and a short note; a part's colour repeats what its words say. A row at zero
 takes the neutral tone, and a row that could not be counted shows a dash and says so. The
 Definitions sheet gives each row's definition and, where the row has an oldest item, its exact
-date or time with the zone's abbreviation. The dateline
+date or time with the zone's abbreviation, and with its offset from UTC during an hour that a
+clock change repeats. The dateline
 under the title gives the time of the count. Tabs appear only for a person with more than one
 dashboard.
 The dashboard's group stubs use the same area colours as the sidebar. A record that moves
