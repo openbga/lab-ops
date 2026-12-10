@@ -144,6 +144,20 @@ records review. Each page counts and links. The monthly reports, the service rep
 management review stay where they are in Later, and the dashboards name the figures they share
 with them. Approval steps, tasks and the due lists say which row of a dashboard they add.
 
+A workspace for the ticket queue was added on 2026-12-10, after five layouts for the desk were
+drawn on the demonstration data, compared, and one chosen. Working a queue today means opening a
+ticket, going back to the list and opening the next, and the views sit in a menu that shows no
+counts. Three items in Next change that, after the role dashboards and before Lab eVal
+([open decision](#open-decisions) 23). The staff shell comes first, because the column it adds
+between the sidebar and the page is where the queues and a record's sections go. The tickets
+workspace follows it. The nonconformance record needs only the shell. They follow the dashboards
+because a dashboard row opens a queue, and the first dashboard item settles how a count and the
+list it opens are read through the same scope, which the queue counts reuse. None of the three
+changes what is recorded, who may read a ticket or how a change is checked: the ticket shown beside
+the list is the ticket's own page, read by the same view. Each is a person's choice where it
+changes how they work, and a person who chooses nothing sees the desk as today
+([open decision](#open-decisions) 25).
+
 Later starts with time worked on a ticket, which needs nothing unbuilt, then the desk features staff
 use daily, then the remaining quality records in the order their dependencies allow. Outbound
 webhooks, single sign-on and the fuller supply and pickup work matter once a laboratory uses the
@@ -385,6 +399,86 @@ laboratories of more than one industry do the work, and choose the design then.
 - **Leaves out:** counts of sign-ins and changes by person, which the audit review workspace has; a
   due date for access reviews, which have no interval today; and the health of the hosting, which
   belongs to whoever deploys.
+
+### Staff shell: a darker rail and a column for navigation within a page
+
+- **Delivers:** two changes to the shell of every staff page. Its colours: the sidebar, expanded or
+  folded to its icon rail, becomes the darkest surface of the page, a deep plum in the light theme,
+  and the top bar and the ground behind the panels a neutral tint, so navigation and work are told
+  apart at a glance; panels, tables and dialogs keep their surfaces, the dark theme keeps the rail
+  darkest, and print keeps its own palette. Text, controls, focus rings and the current item meet
+  the contrast the interface standards set on every surface in both themes, and the sidebar's
+  folded state, its saved choice and its labels stay as they are. Its layout: from 1200 px a page
+  can have a context column between the sidebar and the content, for navigation inside the current
+  sidebar item and nothing else, by the rules in section 14 of the
+  [interface standards](ui-standards.md). Record pages with an "On this page" list are its first
+  use: the anchors move into the column, stay in view while the record scrolls and mark the section
+  being read; below 1200 px they open from one button, in a sheet on a phone. A page with no such
+  navigation has no column. The standards' sections on navigation and visual language change in the
+  same change, the token, navigation and phone layout tests cover it, and the website's pictures
+  are taken again.
+- **Depends on:** nothing unbuilt.
+- **Leaves out:** the client portal, the sign-in page and the admin console, which keep their
+  colours until the maintainers decide; a choice of colour themes; and section tabs in the column,
+  which stay under the page header.
+
+### Tickets workspace: queues, the list and a ticket beside it
+
+- **Delivers:** the ticket list becomes a place to work a queue without leaving it, in four parts
+  that each ship alone. Queues: the views a person may open, the system views and their own saved
+  views, are listed in the context column with the number of tickets in each, every count read
+  through the same scope and filters as the list its view opens, all of them in one query, so a
+  count and its list agree at the moment of reading; the Views menu stays below 1200 px, where
+  there is no column. A ticket beside the list: a person can choose, as a setting saved for their
+  account, to open tickets beside the list instead of on a page of their own. The list narrows to
+  rows of two lines, a ticket's identifier link opens it in a pane, and the pane is the ticket's
+  own page, drawn by the same view with the same authorization, the same single reading and the
+  same access record ([open decision](#open-decisions) 24). Every form in it carries the revision
+  it shows, and a change refused because the ticket changed meanwhile is shown in the pane with
+  what was typed kept. The open ticket is in the address, so reloading, going back and a copied
+  link return to it; Previous and Next follow the queue's order as they do today; after a change
+  the list shows the ticket as it then stands. Without script, below 1200 px and on a phone the
+  link opens the ticket's page, as today. The entry form: in the pane it sits directly above the
+  latest-first conversation and opens from one line, so a new entry appears beside where it was
+  typed, and what a person was typing is kept as on the ticket's page. Rows for triage: sorted by
+  service clock, the list is grouped as overdue, due soon, on track, then paused, met or missed,
+  each group named in words; and the actions on several tickets appear when a ticket is selected.
+  Keyboard: single keys move a highlight through the list, open the highlighted ticket, select it
+  and start a reply, a note or a logged contact. They are a setting saved for the account, off
+  until chosen, never act while a field has focus, and are listed in the page help; moving the
+  highlight opens nothing and records nothing. Tests cover the count query with more views than
+  the product ships, one access record for each ticket opened in the pane and none for the
+  highlight, a change refused after another person's change, focus on opening and closing the
+  pane, and the journey at desktop and phone widths in both themes. The help of the ticket list
+  and of the ticket say what changed, and the interface standards take the workspace as a page
+  type in the change that ships the pane.
+- **Basis:** WCAG 2.2 success criterion 2.1.4, Character Key Shortcuts (a shortcut of a single
+  character can be turned off or remapped, or is active only while its control has focus), which
+  is why the single keys are a setting and off until chosen.
+- **Depends on:** staff shell: a darker rail and a column for navigation within a page.
+- **Leaves out:** counts and service clocks that change while the page is open, which stay as read,
+  with the time of reading shown; the conversation oldest first with the entry form fixed under it,
+  and the split as what a new account starts with, which wait for the maintainers
+  ([open decision](#open-decisions) 25); opening a ticket by clicking anywhere on its row; the same
+  layout for other lists, which waits until laboratories have used this one; a pane on a phone; and
+  assigning by dragging.
+
+### Nonconformance record: progress and what stops the next step
+
+- **Delivers:** on a nonconformance's page, a strip under the header shows its five statuses in
+  order with the date each was reached, the current one named in words, and under it the one thing
+  that stops the next step, in the words the page uses for it today, such as an action past its
+  due date or that the record must move to Verification first. A
+  summary panel beside the details repeats what a reader checks first, each line a link to its
+  section: the decision on reported results, actions done and overdue, the CAPA and the
+  effectiveness result. A section with nothing in it takes one line. On the list each status says
+  which of the five steps it is, in text as well as in the drawing, and the list gains the two
+  filters the quality work dashboard opens it with, where that item has not added them: no owner
+  yet, and an action past its due date. Nothing recorded changes and no action moves.
+- **Depends on:** staff shell: a darker rail and a column for navigation within a page, for the
+  section list beside the record.
+- **Leaves out:** the same strip on CAPA, audit and document records, which have their own statuses
+  and wait until this one has been used; and changing a status from the strip.
 
 ### Lab eVal: software register and intended use
 
@@ -1373,6 +1467,9 @@ Each changes the order or a design. Until the maintainers decide, the default ap
 | 17 | Where requests that wait for a decision sit in the order | In Next after document control and before signatures, with approval by the client organization, signed decisions and the counts in Later. The maintainers can move them |
 | 18 | Where software validation records sit in the order, and what the module is called | Decided 2026-12-08: the module is Lab eVal, and its five items are in Next, after document control and ahead of the requests that wait for a decision. The maintainers can move them |
 | 19 | Where the role dashboards sit in the order | In Next after document control, which is built, and before Lab eVal, which moves back by six items. The maintainers can move them after Lab eVal and before the requests that wait for a decision |
+| 23 | Where the staff shell, the tickets workspace and the nonconformance record's progress strip sit in the order | In Next after the role dashboards and before Lab eVal, which moves back by three items. The maintainers can move them |
+| 24 | Whether a ticket shown beside the list is recorded as opened | Yes. The pane is the ticket's page, read by the same view, and writes the same access record. Moving the highlight through the list records nothing, as decision 8 has it for the rows of a list |
+| 25 | What the tickets workspace changes for a person who has chosen nothing | Nothing. Tickets open on their own page, the single-key shortcuts are off, the list keeps the person's saved sort and the conversation stays latest first. The ticket beside the list and the shortcuts are settings each person saves. The maintainers can make the split what a new account starts with, or show the conversation oldest first with the entry form under it, once laboratories have used the workspace |
 
 ## Sources
 
@@ -1410,3 +1507,5 @@ contracts that apply to it.
 | For the dashboards: ISO 10002:2018, Guidelines for complaints handling in organizations, §7.3 and §8.4 and its annex on performance | 2026-12-09 | Read in the [public sample](https://cdn.standards.iteh.ai/samples/71580/6db527fdda0a42ac8f597ffd406e3509/ISO-10002-2018.pdf) and in secondary summaries; the licensed text was not read. Guidance, not a requirement |
 | For the dashboards: HDI SupportWorld, [Why Most Service Desk Metrics Fail](https://www.thinkhdi.com/library/supportworld/2026/why-most-service-desk-metrics-fail) (2026) and [Metrics Matter for IT Support](https://www.thinkhdi.com/library/supportworld/2023/metrics-matter-for-it-support) (2023) | 2026-12-09 | Practitioners' definitions of backlog age, reopened tickets and first-contact resolution, read in excerpts. No targets are taken from them |
 | For the dashboards: public documentation of service desk and quality management products | 2026-12-09 | Read for what each shows a person on signing in: their own work, unassigned and overdue work, tickets with no reply, the age of open work, and decisions and overdue actions in quality records. Not named here, since this page describes no other product |
+| For the tickets workspace: [WCAG 2.2, Understanding success criterion 2.1.4, Character Key Shortcuts](https://www.w3.org/WAI/WCAG22/Understanding/character-key-shortcuts.html) (Level A) | 2026-12-10 | The criterion's text and intent. It is why single-key shortcuts are a setting that is off until chosen |
+| For the tickets workspace and the nonconformance record: screens of service desk and issue-tracking products, seen in a library of interface screenshots | 2026-12-10 | Read for how the queues, the list, the open ticket and the reply box are arranged, and where a record's sections and properties sit. Not named here, since this page describes no other product |
