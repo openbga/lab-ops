@@ -9,6 +9,7 @@ from django.views.decorators.cache import never_cache
 from accounts import compromised, enrolment, session_views
 from core import (
     announcement_views,
+    dashboard_settings_views,
     lab_profile_views,
     lookups,
     preferences,
@@ -39,6 +40,11 @@ admin.site.login = admin_login
 
 urlpatterns = [
     path("", views.dashboard, name="dashboard"),
+    path(
+        "dashboard/settings/",
+        dashboard_settings_views.dashboard_settings_edit,
+        name="dashboard-settings",
+    ),
     path("health/", views.health, name="health"),
     path("whats-new/", views.whats_new, name="whats-new"),
     path("account/notices/", email_notices, name="email-notices"),

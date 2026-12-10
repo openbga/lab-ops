@@ -56,6 +56,7 @@ from .forms import (
     SHOW_ALL,
     SHOW_CLOSED,
     SHOW_MINE,
+    SHOW_MINE_OVERDUE,
     SHOW_OVERDUE,
     AnswerForm,
     AuditCreateForm,
@@ -269,8 +270,10 @@ def _finding_refine(user, today):
         show = cleaned.get("show") or ""
         if show == SHOW_OVERDUE:
             return selectors.overdue_findings(queryset, today)
-        if show == SHOW_MINE:
+        if show in (SHOW_MINE, SHOW_MINE_OVERDUE):
             mine = selectors.mine(selectors.staff_audits(user), user)
+            if show == SHOW_MINE_OVERDUE:
+                return selectors.overdue_findings(queryset, today).filter(audit__in=mine)
             return selectors.open_findings(queryset).filter(audit__in=mine)
         if show == SHOW_ALL:
             return queryset
@@ -279,10 +282,9 @@ def _finding_refine(user, today):
     return refine
 
 
-@login_required
-def finding_list(request):
-    user = request.user
-    today = services.laboratory_today()
+def finding_list_query(user, today):
+    """The findings list's query for `user` on the laboratory day `today`, as its page passes it
+    to list_response and a dashboard row to core.lists.list_rows."""
     findings = (
         selectors.staff_findings(user)
         .select_related("audit")
@@ -296,19 +298,28 @@ def finding_list(request):
             link_count=Count("links", filter=Q(links__removed_at__isnull=True), distinct=True),
         )
     )
+    return {
+        "queryset": findings,
+        "form_class": FindingFilter,
+        "search_fields": ("audit__number", "audit__title", "statement", "finding_class"),
+        "filter_fields": {},
+        "refine": _finding_refine(user, today),
+    }
+
+
+@login_required
+def finding_list(request):
+    user = request.user
+    today = services.laboratory_today()
     return list_response(
         request,
-        queryset=findings,
+        **finding_list_query(user, today),
         columns=FINDING_COLUMNS,
         default_sort="respond_by",
-        form_class=FindingFilter,
-        search_fields=("audit__number", "audit__title", "statement", "finding_class"),
-        filter_fields={},
         template="internal_audits/finding_list.html",
         title=FINDINGS_TITLE,
         inline=("show",),
         placeholder="Audit number, title, finding or class",
-        refine=_finding_refine(user, today),
         extra={"has_any": selectors.staff_findings(user).exists(), "today": today},
     )
 

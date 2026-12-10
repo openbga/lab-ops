@@ -54,7 +54,7 @@ Every page is one of these. The type fixes its header, layout and navigation beh
 | Form | Create or edit one record in a dialog | Fallback page only | The submit button, in the form's action row | New client organization, Edit contact |
 | Action form | One audited change in a dialog | Fallback page only | The submit button, in the form's action row | A single state change that needs a reason |
 | Entry grid | Enter many values in a wide, maximizable dialog | Fallback page only | The save button, in a sticky action row | — |
-| Overview | Work queues and counts that link to filtered lists | No | None, or the one most frequent start | Dashboard |
+| Overview | Counts of work that link to the lists they count | No | None, or the one most frequent start | Dashboard |
 | Document | A preview of something issued or exported | Yes | The decision about the document, in the header | — |
 
 ## 3. Navigation
@@ -145,7 +145,7 @@ hides and reorders columns. One list is one `section.card.vr-table-card`.
      an identifier always leads to the record it names, on every list where it appears.
    - Where a record has no page of its own (a client contact), the identifier links to the edit
      form for users who may edit, and is plain text for everyone else.
-   - A dashboard queue row is one link to its filtered list, including its count. Each count belongs to that queue alone.
+   - A dashboard row is one link to the list it counts, including its count. Each count belongs to that row alone.
 4. Row actions. Only for something done to the row that is not opening it. At most one inline
    button (`btn btn-sm btn-outline-secondary`), the next step for that row's state. Two or more
    go in an `Actions` dropdown. A destructive row action is a button that asks for confirmation,
@@ -456,11 +456,17 @@ fields, panels, menus and dialogs.
   quiet at rest and fades in on hover or focus (no fade under reduced motion). Tables and panels
   keep a visible scrollbar, so overflow is never silent.
 
-**Dashboard and area colours.** Dashboard queues are grouped by area in short, linked rows.
-Each row shows its own count and, for tickets, the age of the oldest item. Queue definitions
-give the role-specific descriptions. The recent organization list shares the row with the
-queue panel when the available content width permits. In a narrow panel each organization
-keeps its name, code, status and location together in a compact row.
+**Dashboard and area colours.** A dashboard's sections are panels, work first and then what is
+at risk, side by side when the content width permits and stacked otherwise. Rows are grouped by
+area in short, linked rows, in their declared order whatever their counts. Each row shows its
+own count and, on a second line, its parts in words (2 overdue, 1 due soon), the age or date of
+its oldest item and a short note; a part's colour repeats what its words say. A row at zero
+takes the neutral tone, and a row that could not be counted shows a dash and says so. The
+Definitions sheet gives each row's definition and, where the row has an oldest item, its exact
+date or time with the zone's abbreviation, and with its offset from UTC during an hour that a
+clock change repeats. The dateline
+under the title gives the time of the count. Tabs appear only for a person with more than one
+dashboard.
 The dashboard's group stubs use the same area colours as the sidebar. A record that moves
 through stages can show a route with filled completed stops, a ringed current stop and muted
 pending stops. These stubs and stops are the diagram shapes permitted by section 1.

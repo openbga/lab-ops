@@ -130,7 +130,10 @@ def test_plan_and_response_dates_follow_laboratory_midnight_in_the_seed(
     complaint = Audit.objects.get(title=COMPLAINT)
     late = complaint.findings.get(finding_class="Minor nonconformity")
     improvement = complaint.findings.get(finding_class="Opportunity for improvement")
-    assert late.respond_by == as_of + timedelta(days=20)
+    # Two weeks from the laboratory's day it was recorded on, which has passed by the seed's day:
+    # the demonstration's one response past its date.
+    assert late.respond_by == late.recorded_at.astimezone(laboratory).date() + timedelta(days=14)
+    assert late.respond_by < as_of and late.closed_at is None
     assert improvement.respond_by == (
         improvement.recorded_at.astimezone(laboratory).date() + timedelta(days=30)
     )

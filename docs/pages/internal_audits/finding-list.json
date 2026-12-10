@@ -57,7 +57,7 @@
         },
         {
           "label": "Show",
-          "description": "Open (the default): findings neither withdrawn nor closed. Response overdue: open findings whose response date is before today's date in the laboratory. Mine: open findings of the audits on which you are named now as an auditor or as the manager, whatever the audit's status. All: every finding, withdrawn and closed ones included."
+          "description": "Open (the default): findings neither withdrawn nor closed. Response overdue: open findings whose response date is before today's date in the laboratory. Mine: open findings of the audits on which you are named now as an auditor or as the manager, whatever the audit's status. Mine, response overdue: the findings of Mine whose response date is before today's date in the laboratory; the Dashboard's Findings with an overdue response opens it. All: every finding, withdrawn and closed ones included."
         },
         {
           "label": "Finding",

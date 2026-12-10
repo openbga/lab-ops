@@ -3,156 +3,73 @@ from urllib.parse import urlencode
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
 from django.db import IntegrityError, connection
-from django.db.models import Count, Min
-from django.http import JsonResponse
+from django.http import Http404, JsonResponse
 from django.shortcuts import redirect, render
 from django.urls import NoReverseMatch, reverse
+from django.utils import timezone
 from django.utils.cache import add_never_cache_headers
 
-from accounts.roles import effective_roles, has_role, require_staff
-from clients.models import Client
-from clients.permissions import MANAGE_ROLES as CLIENT_ROLES
+from accounts.roles import has_role, require_staff
 
-from . import changelog, preferences
+from . import changelog, dashboard_settings, dashboards, preferences
+from .concurrency import one_reading, reading_account
 from .models import AuditEvent, Lab
+from .modules import states_for
 from .templatetags.navigation import ITEMS, ROUTE_ITEMS, visible_staff_items
-
-# Each area counts its own records. A ticket can appear in several desk queues.
-QUEUE_AREAS = (("desk", "Service desk"), ("clients", "Clients"))
-QUEUE_STATUS = {
-    "hold": "Needs a decision",
-    "info": "Waiting",
-    "progress": "In review",
-    "warning": "Needs attention",
-    "danger": "Overdue",
-}
-RECENT_CLIENTS = 8
-
-
-def _queue(label, rows, url, params, *, area, icon, oldest=None, tone="info", note="", status=""):
-    """One dashboard queue. `rows` is the same queryset the linked list builds for `params`, so
-    the count here is the count there. A single aggregate query gives count and oldest item."""
-    totals = {"count": Count("pk", distinct=True)}
-    if oldest:
-        totals["oldest"] = Min(oldest)
-    totals = rows.aggregate(**totals)
-    return {
-        "label": label,
-        "count": totals["count"],
-        "url": f"{reverse(url)}?{urlencode(params)}" if params else reverse(url),
-        "oldest_at": totals.get("oldest"),
-        "tone": tone,
-        "icon": icon,
-        "note": note,
-        "area": area,
-        "status": status or QUEUE_STATUS[tone],
-    }
-
-
-def _queue_groups(queues):
-    groups = []
-    for family, name in QUEUE_AREAS:
-        rows = [queue for queue in queues if queue["area"] == family]
-        if rows:
-            # Stable order within each group, with empty queues after those carrying work.
-            rows.sort(key=lambda queue: not queue["count"])
-            groups.append({"family": family, "name": name, "queues": rows})
-    return groups
-
-
-# Priority order within the service desk. The list itself enforces the operator's scope.
-DESK_QUEUES = (
-    (
-        "Overdue tickets",
-        {"view": "overdue"},
-        "danger",
-        "exclamation-circle-fill",
-        "A service clock is past due.",
-        None,
-    ),
-    (
-        "Unassigned in my teams",
-        {"view": "unassigned"},
-        "warning",
-        "inbox",
-        "Take one or assign it.",
-        None,
-    ),
-    (
-        "Complaints awaiting my review",
-        {"view": "complaints-review", "complaint": "review"},
-        "progress",
-        "list-check",
-        "Decided complaints you may review independently.",
-        ("supervisor",),
-    ),
-    ("My open tickets", {"view": "my-open"}, "info", "person-circle", "Assigned to you.", None),
-)
-
-
-def _desk_queues(user, roles):
-    from desk.lists import view_queryset
-
-    queues = []
-    for label, params, tone, icon, note, needs in DESK_QUEUES:
-        if needs and not roles.intersection(needs):
-            continue
-        queues.append(
-            _queue(
-                label,
-                view_queryset(user, params),
-                "desk:request-list",
-                params,
-                area="desk",
-                icon=icon,
-                oldest="created_at",
-                tone=tone,
-                note=note,
-            )
-        )
-    return queues
-
-
-def _work_queues(user):
-    """Work waiting for this user. Each queue is shown to the roles that do that work (and may
-    open its list); the lists themselves still authorize every request. Feature apps add their
-    queues here, in navigation order."""
-    roles = effective_roles(user)
-    queues = _desk_queues(user, roles)
-    if roles & set(CLIENT_ROLES):
-        queues.append(
-            _queue(
-                "Active organizations without an active contact",
-                Client.objects.filter(is_active=True).exclude(contacts__is_active=True),
-                "clients:client-list",
-                {"active": "yes", "contacts": "none"},
-                area="clients",
-                icon="building",
-                tone="warning",
-                status="Incomplete",
-                note="Add the people the laboratory deals with there.",
-            )
-        )
-    return queues
 
 
 @login_required
 def dashboard(request):
+    """The dashboard the account lands on, or the one `?dashboard=` names among those it sees
+    (core.dashboards), counted in one reading on each visit and never stored."""
     if request.user.client_id:
         return redirect("portal:home")
     require_staff(request.user)
-    queues = _work_queues(request.user)
-    return render(
-        request,
-        "core/dashboard.html",
+    with one_reading():
+        user = reading_account(request)  # the account as it stands in this reading
+        require_staff(user)
+        reading = dashboards.read(user, states_for(request))
+        boards = dashboards.visible(reading)
+        chosen = request.GET.get("dashboard")
+        board = (
+            next((board for board in boards if board.key == chosen), None)
+            if chosen
+            else dashboards.landing(boards, reading)
+        )
+        if board is None:
+            raise Http404("No such dashboard.")
+        sections = dashboards.draw(board, reading)
+        # From the roles read in this reading, as the rows are: the link and the page agree.
+        can_change_settings = bool(reading.roles.intersection(dashboard_settings.MANAGER_ROLES))
+    rows = [row for section in sections for row in section["rows"]]
+    tabs = [
         {
-            "page_title": "Dashboard",
-            "queues": queues,
-            "queue_groups": _queue_groups(queues),
-            "queues_clear": not any(queue["count"] for queue in queues),
-            "recent_clients": Client.objects.order_by("-pk")[:RECENT_CLIENTS],
-        },
-    )
+            "label": other.title,
+            "url": f"{reverse('dashboard')}?{urlencode({'dashboard': other.key})}",
+            "current": other.key == board.key,
+        }
+        for other in boards
+    ]
+    # Drawn in the laboratory's time zone (settings.TIME_ZONE), whatever zone is active: the time
+    # of the count and the days it counted by are the laboratory's.
+    with timezone.override(timezone.get_default_timezone()):
+        response = render(
+            request,
+            "core/dashboard.html",
+            {
+                "page_title": "Dashboard",
+                "board": board,
+                "tabs": tabs if len(tabs) > 1 else [],
+                "sections": sections,
+                "queues": rows,
+                "queues_clear": all(row.count == 0 for row in rows),
+                "counted_at": reading.now,
+                "settings": reading.settings,
+                "can_change_settings": can_change_settings,
+            },
+        )
+    add_never_cache_headers(response)  # counted again on each visit, never stored
+    return response
 
 
 def health(request):

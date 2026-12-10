@@ -22,6 +22,7 @@ FORM_SURFACES = {
     "lab-certificate-create": "lg",
     "lab-certificate-edit": "lg",
     "jobs:settings-edit": "lg",
+    "dashboard-settings": "lg",
     "lab-contact-edit": "lg",
     "session-limits-edit": "lg",
     "second-factor-edit": "lg",
