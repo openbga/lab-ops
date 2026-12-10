@@ -22,9 +22,9 @@
     }
   ],
   "good_to_know": [
-    "People are asked when the version is given its effective date, when the document is assigned to them or their team, and when they join an assigned team.",
+    "People are asked when the version is given its effective date, when the document is assigned to them, their team or their role, and when they join an assigned team or are given an assigned role.",
     "A request not acknowledged lapses when the version stops being in effect. It stays listed as Lapsed.",
-    "No longer assigned: the assignment was removed, the person left the team, or their account can no longer sign in. The request stays listed.",
+    "No longer assigned: the assignment was removed, the person left the team or lost the role, or their account can no longer sign in. The request stays listed.",
     "Who is asked to read a version needing no new reading is decided from what each person had acknowledged when its date was set or they were assigned. A later acknowledgement takes no request back."
   ],
   "sections": [
@@ -84,7 +84,7 @@
         },
         {
           "label": "Asked from",
-          "description": "The first day the person is asked to read it: the day the version took effect, or the later day they were assigned or joined an assigned team."
+          "description": "The first day the person is asked to read it: the day the version took effect, or the later day they were assigned, joined an assigned team or were given an assigned role."
         },
         {
           "label": "Acknowledged",
@@ -112,7 +112,7 @@
         },
         {
           "label": "No longer assigned",
-          "description": "Not acknowledged, and the document is no longer assigned to the person by name or through a team they belong to, or their account is inactive, has no laboratory role or is not a staff account. If they are assigned again, or their account is restored, the same request waits again."
+          "description": "Not acknowledged, and the document is no longer assigned to the person by name, through a team they belong to or through a role they hold, or their account is inactive, has no laboratory role or is not a staff account. If they are assigned again, or their account is restored, the same request waits again."
         },
         {
           "label": "Asked from a later day",

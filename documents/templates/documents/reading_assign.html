@@ -1,12 +1,12 @@
 {% extends "base.html" %}
 {% load ui %}
 {% comment %}
-Assign for reading (documents.reading_views.reading_assign), for supervisors: a team or a person
-who is asked to read the document's versions (documents.reading.assign). In the shared form dialog
+Assign for reading (documents.reading_views.reading_assign), for supervisors: a team, a laboratory
+role or a person who is asked to read the document's versions (documents.reading.assign). In the shared form dialog
 (core.form_surfaces), a full page without script. The hidden expected_revision is the revision of
 the document the page read; a stale save is refused with the input kept and the form drawn again
 with the document as it now stands. Context: page_title, form (documents.forms.AssignForm),
-document, assigned (the assignments in effect, each with name; None for a reader who does not
+document, assigned (the assignments in effect, each with name and kind; None for a reader who does not
 see the document's Reading panel, as on a form drawn again after they lost the role), current (the version in effect, or
 None), submit_label, cancel_url, crumbs, unavailable (why the document can no longer be assigned,
 after a refusal: no submit is offered).
@@ -17,11 +17,12 @@ after a refusal: no submit is offered).
   <dl class="vr-facts">
     {% fact label="Document" %}<span class="vr-break-anywhere">{{ document.number }}</span> {{ document.title }}{% endfact %}
     {% fact label="Version in effect" empty="None yet" %}{% if current %}{{ current.label }}, {{ current.reading_label|lower }}{% endif %}{% endfact %}
-    {% if assigned is not None %}{% fact label="Assigned now" wide=True empty="Nobody yet" %}{% for assignment in assigned %}<span class="vr-break-anywhere">{{ assignment.name }}</span>{% if assignment.team_id %} (team){% endif %}{% if not forloop.last %}, {% endif %}{% endfor %}{% endfact %}{% endif %}
+    {% if assigned is not None %}{% fact label="Assigned now" wide=True empty="Nobody yet" %}{% for assignment in assigned %}<span class="vr-break-anywhere">{{ assignment.name }}</span>{% if assignment.kind != "person" %} ({{ assignment.kind }}){% endif %}{% if not forloop.last %}, {% endif %}{% endfor %}{% endfact %}{% endif %}
   </dl>
   <p class="vr-form-note">Whoever this adds is asked to read the version in effect from today, and a version due to take effect from its day. A version marked as needing no new reading asks only those who have not acknowledged the version before it.</p>
   <fieldset class="vr-form-section">
     {{ form.team.as_field_group }}
+    {{ form.role.as_field_group }}
     {{ form.person.as_field_group }}
   </fieldset>
   {% for field in form.hidden_fields %}{{ field }}{% endfor %}

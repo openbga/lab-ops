@@ -1,23 +1,28 @@
 """Reading of controlled documents: who is asked to read each version, and their acknowledgements
 (docs/product.md "Controlled documents", Reading).
 
-Assigning. A supervisor assigns a document for reading to people and to teams, and removes an
-assignment with a reason. A team's members are those it has at each moment: a person who joins it
-later is asked too. Nothing is asked for a document that is retired or being retired, and reading
-is never a condition for other work.
+Assigning. A supervisor assigns a document for reading to people, to teams and to laboratory
+roles, and removes an assignment with a reason. A team's members are those it has at each moment,
+and a role's holders the accounts given that role at each moment: a person who joins the team, or is
+given the role, later is asked too. Only the role itself counts: the Administrator role, which also
+does the operational roles' work elsewhere, does not make its holders holders of those roles here.
+Nothing is asked for a document that is retired or being retired, and reading is never a condition
+for other work.
 
 Who is asked, and from when. A reading request asks one person to read one version, from a
 laboratory day (`asked_on`). Requests are written at the moments that decide them, so nothing has
 to run on the day a version takes effect:
 - when a version is given its effective date, everyone assigned then is asked from that day;
-- when a document is assigned, or someone joins an assigned team, each person assigned is asked
-  to read the version in effect, from that day, and the version due to take effect, from its day.
+- when a document is assigned, someone joins an assigned team or someone is given an assigned role,
+  each person that adds is asked to read the version in effect, from that day, and the version due
+  to take effect, from its day.
 A version marked as needing no new reading asks only those who have not acknowledged the version
 it replaces, or, when that one needed no new reading either, the one before it, back to the last
 version that needed reading. A request already written is not written again. These writers hold
-one lock (hold_audience) once they have written their own rows and before they read who is
-assigned and which versions are in effect, so an assignment, a member added to a team and an
-effective date set at the same moment each see the others.
+one lock (hold_audience) once they have written their own rows (a role given: before it writes
+the role membership) and before they read who is assigned and which versions are in effect, so an
+assignment, a member added to a team, a role given and an effective date set at the same moment
+each see the others.
 
 Acknowledging. The person opens the version in effect and acknowledges it with a sign-off (meaning
 Acknowledged, the password entered again) of the document and the version as shown, its file's
@@ -25,20 +30,21 @@ checksum included. A request not acknowledged lapses, and stays on record, when 
 longer in effect: the next version took effect or the document was retired.
 
 Who is asked now. A request is on its person's To read list while its version is in effect, from
-its day, until it is acknowledged, and while the document is still assigned to the person or to a
-team they belong to. A person removed from a team, or a removed assignment, leaves the requests
-written as they were; the pages then show them as no longer assigned.
+its day, until it is acknowledged, and while the document is still assigned to the person, to a
+team they belong to or to a role they hold. A person removed from a team, a role taken away, or a
+removed assignment, leaves the requests written as they were; the pages then show them as no longer
+assigned.
 """
 
 from datetime import timedelta
 
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import connection, transaction
-from django.db.models import Exists, OuterRef, Q
+from django.db.models import Exists, F, OuterRef, Q
 from django.http import Http404
 
 from accounts.acting import hold_actor
-from accounts.roles import ROLES, has_role
+from accounts.roles import ROLE_LABELS, ROLES, has_role
 from core import signoffs
 from core.audit import record_event
 from core.models import SignOffMeaning
@@ -55,10 +61,12 @@ SIGNED_RECORD = "documents.reading"
 AUDIENCE_LOCK = 5503788312949843047
 
 ASSIGN_RETIRED = "This document is retired or being retired: it is not assigned for reading."
-ASSIGN_ONE = "Choose a team or a person, not both."
-ASSIGN_NONE = "Choose a team or a person."
+ASSIGN_ONE = "Choose one of a team, a role or a person."
+ASSIGN_NONE = "Choose a team, a role or a person."
 ASSIGNED_TEAM = "This team is already assigned."
+ASSIGNED_ROLE = "This role is already assigned."
 ASSIGNED_PERSON = "This person is already assigned."
+CHOOSE_ROLE = "Choose a laboratory role."
 ALREADY_REMOVED = "This assignment was removed already."
 ACKNOWLEDGED = "You have acknowledged this version already."
 LAPSED = "This version is no longer in effect: it is not acknowledged now."
@@ -107,10 +115,17 @@ def active_assignments(document):
     return ReadingAssignment.objects.filter(document=document, removed_at__isnull=True)
 
 
+def _role_holders(roles):
+    """The ids of the accounts given any of these roles (role names, or a query of them)."""
+    from accounts.models import User
+
+    return User.groups.through.objects.filter(group__name__in=roles).values("user_id")
+
+
 def assigned_people(document):
-    """The ids of the staff accounts `document` is assigned to now: named, or members of an
-    assigned team. Accounts that cannot sign in now are included, so that one able to again is
-    already asked; the pages decide from the account as it stands."""
+    """The ids of the staff accounts `document` is assigned to now: named, members of an assigned
+    team, or holders of an assigned role. Accounts that cannot sign in now are included, so that
+    one able to again is already asked; the pages decide from the account as it stands."""
     from accounts.models import User
 
     assignments = active_assignments(document)
@@ -118,19 +133,28 @@ def assigned_people(document):
     members = TeamMembership.objects.filter(
         team_id__in=assignments.filter(team__isnull=False).values("team_id")
     ).values("user_id")
+    holders = _role_holders(assignments.exclude(role="").values("role"))
     return set(
         User.objects.filter(client__isnull=True)
-        .filter(Q(pk__in=named) | Q(pk__in=members))
+        .filter(Q(pk__in=named) | Q(pk__in=members) | Q(pk__in=holders))
         .values_list("pk", flat=True)
     )
 
 
 def assigned_now(document_ref, person_ref):
-    """Whether the document is assigned now to the person, by name or through a team they belong
-    to (an expression over outer references)."""
+    """Whether the document is assigned now to the person, by name, through a team they belong to
+    or through a role they hold (an expression over outer references)."""
+    from django.contrib.auth.models import Group
+
     assignments = ReadingAssignment.objects.filter(document=document_ref, removed_at__isnull=True)
-    return Exists(assignments.filter(person=person_ref)) | Exists(
-        assignments.filter(team__memberships__user=person_ref)
+    # The person's roles are read inside the assignments' subquery: an outer reference reaches
+    # one level further out.
+    deeper = OuterRef(person_ref) if isinstance(person_ref, F) else person_ref
+    held = Group.objects.filter(user=deeper).values("name")
+    return (
+        Exists(assignments.filter(person=person_ref))
+        | Exists(assignments.filter(team__memberships__user=person_ref))
+        | Exists(assignments.filter(role__in=held))
     )
 
 
@@ -182,9 +206,9 @@ def _excused(document, version, people):
     )
 
 
-def _ask(actor, document, version, people, asked_on, because):
+def _ask(actor, document, version, people, asked_on, because, reason=""):
     """Ask `people` to read `version` from `asked_on`, except those excused and those asked
-    already, and record whom. Returns the ids of the people asked."""
+    already, and record whom (with `reason`, when given). Returns the ids of the people asked."""
     people = set(people) - _excused(document, version, people)
     people -= set(
         ReadingRequest.objects.filter(version=version, person_id__in=people).values_list(
@@ -208,6 +232,7 @@ def _ask(actor, document, version, people, asked_on, because):
             "asked_on": asked_on.isoformat(),
             **because,
         },
+        reason=reason,
     )
     return asked
 
@@ -241,7 +266,7 @@ def ask_on_schedule(actor, document, version):
     )
 
 
-def _ask_assigned(actor, document, people, because, today):
+def _ask_assigned(actor, document, people, because, today, reason=""):
     """Ask `people` (assigned to `document`) to read the version in effect, from `today`, and the
     version due to take effect, from its day. Returns {version id: [people asked]}."""
     asked = {}
@@ -249,7 +274,7 @@ def _ask_assigned(actor, document, people, because, today):
         return asked
     for version in _versions_to_ask(document, today):
         day = max(today, version.effective_from)
-        found = _ask(actor, document, version, people, day, because)
+        found = _ask(actor, document, version, people, day, because, reason)
         if found:
             asked[version.pk] = found
     return asked
@@ -283,7 +308,125 @@ def ask_team_member(actor, team, user):
     return asked
 
 
+ROLE_GIVEN_WITHOUT_ACTOR = "Role given; no actor was recorded on the change"
+
+
+def ask_role_holders(actor, people, roles, reason="", today=None):
+    """Inside a change that gives the accounts `people` (ids) the roles `roles` (group names), once
+    the role memberships are written: ask the staff accounts among them to read the documents
+    assigned to any of the laboratory roles among those, as ask_team_member asks a new member, and
+    with the same limits: it holds the audience, so an assignment or an effective date set at the
+    same moment sees the role or is seen, and reads the documents one after another without holding
+    them. `today` is the laboratory day the change read under the audience (read here when not
+    given). The module's switch is not read. Returns {document id: {version id: [people asked]}}.
+
+    Every change that writes a role membership through Django (the account's page, a new account,
+    setup_lab, the demonstration seed) calls it (_on_roles_given), and takes the audience before
+    it writes the membership. A change that holds an account's row more strongly than FOR NO KEY
+    UPDATE before giving it a role must take the audience before that: the account's page does
+    (accounts.admin.AccessRules._check_drawn)."""
+    from accounts.models import User
+
+    roles = [role for role in ROLES if role in set(roles)]
+    people = set(people)
+    if not roles or not people:
+        return {}
+    hold_audience()
+    staff = set(
+        User.objects.filter(pk__in=people, client__isnull=True).values_list("pk", flat=True)
+    )
+    named = {}
+    for document_id, role in (
+        ReadingAssignment.objects.filter(role__in=roles, removed_at__isnull=True)
+        .order_by("document_id", "pk")
+        .values_list("document_id", "role")
+    ):
+        named.setdefault(document_id, []).append(role)
+    if not staff or not named:
+        return {}
+    today = today or services.laboratory_today()
+    asked = {}
+    for document in Document.objects.filter(pk__in=named, retired_on__isnull=True).order_by("pk"):
+        found = _ask_assigned(
+            actor,
+            document,
+            staff,
+            {"because": "role", "roles": named[document.pk]},
+            today,
+            reason,
+        )
+        if found:
+            asked[document.pk] = found
+    return asked
+
+
+def _given_roles(instance, reverse, pk_set):
+    """The laboratory roles a change of User.groups names and the accounts it names (ids). The
+    groups' names are read as stored, not as an instance loaded earlier has them, and their rows
+    are held FOR SHARE until the transaction ends (accounts.setup.held_role_names): a rename on
+    the role group page committed before is read, and one started now waits for this change, so
+    whether a group is a role cannot change between the lock on who is asked and the request."""
+    from accounts.setup import held_role_names
+
+    if reverse:  # group.user_set
+        groups, people = [instance.pk], set(pk_set)
+    else:  # account.groups
+        groups, people = list(pk_set), {instance.pk}
+    return set(held_role_names(groups).values()).intersection(ROLES), people
+
+
+def _on_roles_given(sender, instance, action, reverse, model, pk_set, **kwargs):
+    """Roles given to accounts (User.groups, from either side). Before the memberships are
+    written, the audience is held when a laboratory role is among the groups (_given_roles holds
+    their names): every change that gives a role then takes it before its membership, as the
+    account administration does (earlier still), so two changes giving one account one role never
+    each hold what the other waits for. A group that is not a role takes no lock on who is asked.
+    Once written: ask_role_holders, with one laboratory day for everyone the change names. The
+    actor is the account's `changed_by` (the account administration sets it); without one, each
+    account given the role, with a reason saying no actor was recorded (as desk.signals does)."""
+    from accounts.models import User
+
+    if action not in ("pre_add", "post_add") or not pk_set:
+        return
+    roles, people = _given_roles(instance, reverse, pk_set)
+    if not roles:
+        return
+    hold_audience()
+    if action == "pre_add":
+        return
+    today = services.laboratory_today()
+    actor = getattr(instance, "changed_by", None)
+    if actor is not None:
+        ask_role_holders(actor, people, roles, today=today)
+        return
+    for person in User.objects.filter(pk__in=people).order_by("pk"):
+        ask_role_holders(person, {person.pk}, roles, ROLE_GIVEN_WITHOUT_ACTOR, today)
+
+
+def connect():
+    from django.db.models.signals import m2m_changed
+
+    from accounts.models import User
+
+    m2m_changed.connect(_on_roles_given, sender=User.groups.through, dispatch_uid="documents-roles")
+
+
 # ------------------------------------------------------------------------------ assignments
+
+
+def target_name(assignment):
+    """Who an assignment names, as the pages and the history show it now: the team's name, the
+    role's label or the person's name."""
+    if assignment.team_id:
+        return assignment.team.name
+    if assignment.role:
+        return ROLE_LABELS.get(assignment.role, assignment.role)
+    return signoffs.name_of(assignment.person)
+
+
+def target_kind(assignment):
+    """ "team", "role" or "person"."""
+    return "team" if assignment.team_id else ("role" if assignment.role else "person")
 
 
 def assign_refusal(document):
@@ -339,28 +482,37 @@ def _eligible_team(found):
 
 
 def _assignment_payload(assignment, name):
-    return {
+    payload = {
         "assignment": assignment.pk,
         "person": assignment.person_id,
         "team": assignment.team_id,
         # As named at the change: the history shows it, whatever it is called later.
         "name": name,
     }
+    if assignment.role:
+        payload["role"] = assignment.role
+    return payload
 
 
 @transaction.atomic
-def assign(*, actor, document, expected_revision, team=None, person=None):
-    """Assign `document` for reading to a team or to a person (one of them), and ask whoever that
-    adds to read the version in effect and the version due to take effect. Returns (assignment,
-    {version id: [people asked]})."""
+def assign(*, actor, document, expected_revision, team=None, person=None, role=""):
+    """Assign `document` for reading to a team, a laboratory role or a person (one of them), and
+    ask whoever that adds to read the version in effect and the version due to take effect.
+    Returns (assignment, {version id: [people asked]})."""
     current = services._manager(actor)
     lock_enabled(services.MODULE)
-    if (team is None) == (person is None):
+    role = role or ""
+    chosen = sum(1 for target in (team, person, role or None) if target is not None)
+    if chosen != 1:
         # Said before the targets, the document or the audience are held (only the acting account
         # and the module's switch are held by now): one target, never a team and a person in two
         # orders.
-        raise ValidationError(ASSIGN_ONE if team is not None else ASSIGN_NONE)
+        raise ValidationError(ASSIGN_ONE if chosen else ASSIGN_NONE)
+    if role and role not in ROLES:
+        raise ValidationError({"role": CHOOSE_ROLE})
     # Who is assigned, held before the document (see _held_team and _held_reader); decided below.
+    # A role holds nothing: its name never changes, and someone given it at the same moment is
+    # seen by the audience (ask_role_holders).
     held_team = _held_team(team) if team is not None else None
     held_reader = _held_reader(person) if person is not None else None
     document = services._locked(document)
@@ -375,6 +527,13 @@ def assign(*, actor, document, expected_revision, team=None, person=None):
         name = team.name
         assignment = ReadingAssignment.objects.create(
             document=document, team=team, added_by=current
+        )
+    elif role:
+        if active_assignments(document).filter(role=role).exists():
+            raise ValidationError({"role": ASSIGNED_ROLE})
+        name = ROLE_LABELS[role]
+        assignment = ReadingAssignment.objects.create(
+            document=document, role=role, added_by=current
         )
     else:
         person = _eligible_reader(held_reader)
@@ -430,7 +589,7 @@ def remove_assignment(*, actor, document, assignment_id, reason, expected_revisi
     assignment.removal_reason = reason
     assignment.save(update_fields=["removed_at", "removed_by", "removal_reason"])
     services._advance(document)
-    name = assignment.team.name if assignment.team_id else signoffs.name_of(assignment.person)
+    name = target_name(assignment)
     record_event(
         actor=current,
         action="document.reading_unassigned",

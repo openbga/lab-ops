@@ -613,9 +613,14 @@ laboratory profile, for reference (Security settings and contacts, below).
 
 #### Reading
 
-A supervisor assigns a document for reading to teams and to people by name, and removes an
-assignment with a reason. A team counts its members as they stand at each moment, so someone who
-joins it later is asked too. Assignments are never deleted: a removed one stays in the history with
+A supervisor assigns a document for reading to teams, to laboratory roles (Administrator,
+Supervisor, Client services, Account manager, Technical staff) and to people by name, one of them
+for each assignment, and removes an assignment with a reason. A team counts its members as they
+stand at each moment, and a role the people given it on their account (the account administration
+page's Laboratory roles) at each moment, so someone who joins the team, or is given the role,
+later is asked too. Only the role itself counts: the Administrator role, which also does the
+operational roles' work elsewhere, does not make its holders holders of those roles here, so an
+administrator is asked for a document assigned to Supervisor only if also given Supervisor. Assignments are never deleted: a removed one stays in the history with
 who removed it, when and why. Nothing is assigned or asked for a retired document, or one with a
 retirement day to come.
 
@@ -624,8 +629,15 @@ at the moments that decide them, so nothing has to run on the day a version take
 
 - when a supervisor gives a version its effective date, everyone the document is assigned to then
   is asked to read it from that day;
-- when a document is assigned, or someone joins an assigned team, each person assigned is asked to
-  read the version in effect, from that day, and a version due to take effect, from its day.
+- when a document is assigned, someone joins an assigned team or someone is given an assigned role
+  (on the account administration page, when an account is created with it, by `setup_lab` or by
+  any other change that gives it), each person that adds is asked to read the version in effect,
+  from that day, and a version due to take effect, from its day.
+
+People asked because they were given a role are recorded in the document's history as People asked
+to read, with the person who gave the role, or, when no one was recorded on the change (the setup
+command or other code), with the account given the role and the reason "Role given; no
+actor was recorded on the change".
 
 A version marked No new reading needed asks only those who have not acknowledged the version it
 replaces, or, when that one needed no new reading either, the one before it, back to the last
@@ -634,32 +646,36 @@ person is asked to read a version once.
 
 Each staff member has a To read tab beside Documents, listing only their own requests: To read (the
 version is in effect, asked from today or earlier, not acknowledged, and the document still assigned
-to them or to a team they belong to), Acknowledged and Lapsed. The document's page shows a To read
+to them, to a team they belong to or to a role they hold), Acknowledged and Lapsed. The document's page shows a To read
 notice to the person asked. They open the version in effect, read its file and acknowledge it by
 entering their password again. The sign-off has the meaning Acknowledged and covers the document's
 number, title and type and the version's label, effective date and file checksum, size and type, as
 the form showed them; it cannot be changed or taken back. A request not acknowledged lapses when its
 version is no longer in effect, because the next version took effect or the document was retired,
-and stays on record as Lapsed. A removed assignment, or a person who left an assigned team, leaves
-the requests already written as they were; they leave the person's To read list and show as No
+and stays on record as Lapsed. A removed assignment, a person who left an assigned team, or a role
+taken away, leaves the requests already written as they were; they leave the person's To read list and show as No
 longer assigned, unless the document is still assigned to them another way.
 
 Supervisors and the approvers of the type see a Reading panel on the document's page: who the
-document is assigned to, and for each version given an effective date how many people are asked,
+document is assigned to (teams, marked (team), then roles, marked (role), then people), and for each version given an effective date how many people are asked,
 have acknowledged, have not yet and lapsed. Each version opens a Reading of version page listing
 everyone asked, with their status (Not yet acknowledged, Asked from a later day, Acknowledged, Lapsed
 or No longer assigned), the day they are asked from and the acknowledgement's signer and time, and
 exports the same rows as CSV. Reading is never a condition for other work, and the application sends
 no notice or reminder about it.
 
-Known limits. While the application is being upgraded, a version given its effective date, or a
-member added to a team, by the previous release asks nobody. Whether someone is asked to read a
+Known limits. While the application is being upgraded, the previous release does not know role
+assignments: it asks named people and team members as before, but someone assigned only through a
+role is not asked to read a version it gives its effective date, a role it gives asks nobody, and it
+answers with a server error on the page and the assignment forms of a document assigned to a role,
+and shows requests made through a role as no longer assigned, off the To read list, until the
+upgrade completes. Whether someone is asked to read a
 version marked No new reading needed is decided from what they had acknowledged when it was given
 its effective date, or when they were assigned; an acknowledgement made later does not take the
-request back. A member added to a team is asked from each assigned document as it stands when it
-is read, one after another, so a document retired or a version acknowledged at that same moment
-can leave a request that shows as Lapsed, or one the acknowledgement would have excused. Assigning a document to the holders of a role
-is not built yet.
+request back. A member added to a team, or someone given a role, is asked from each assigned document as it
+stands when it is read, one after another, so a document retired or a version acknowledged at that
+same moment can leave a request that shows as Lapsed, or one the acknowledgement would have
+excused.
 
 ### Internal audits
 

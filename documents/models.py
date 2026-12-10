@@ -17,6 +17,7 @@ from django.db import models
 from django.db.models import F, Q
 from django.db.models.functions import Lower
 
+from accounts.roles import ROLE_LABELS, ROLES
 from attachments.limits import CEILING_BYTES
 
 
@@ -362,12 +363,16 @@ class Review(models.Model):
 # A character that is not white space as Python's str.isspace() counts it (what the services strip
 # from a reason), spelled out: PostgreSQL's [:space:] class depends on the database's locale.
 NOT_BLANK = r"[^\t\n\v\f\r\x1c-\x1f \u0085\u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000]"
+# The roles a document can be assigned for reading to (ReadingAssignment.role), as the account
+# administration names them.
+READING_ROLE_CHOICES = [(role, ROLE_LABELS[role]) for role in ROLES]
 
 
 class ReadingAssignment(models.Model):
-    """A document assigned for reading to one person or to one team (its members as they stand):
-    added by a supervisor and removed with a reason, never deleted and otherwise never changed
-    (migration 0004). Who is asked to read each version follows from these (documents.reading)."""
+    """A document assigned for reading to one person, one team (its members as they stand) or one
+    laboratory role (the people given it as they stand): added by a supervisor and removed with a
+    reason, never deleted and otherwise never changed (migrations 0004 and 0005). Who is asked to
+    read each version follows from these (documents.reading)."""
 
     document = models.ForeignKey(
         Document, on_delete=models.PROTECT, related_name="reading_assignments"
@@ -377,6 +382,12 @@ class ReadingAssignment(models.Model):
     )
     team = models.ForeignKey(
         "teams.Team", null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )
+    # A laboratory role (accounts.roles.ROLES), by its fixed name; "" when a person or a team is
+    # named. The database default is for an instance of the previous release still serving during
+    # an upgrade, which does not write the column.
+    role = models.CharField(
+        max_length=20, blank=True, default="", db_default="", choices=READING_ROLE_CHOICES
     )
     added_by = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+"
@@ -393,8 +404,9 @@ class ReadingAssignment(models.Model):
         verbose_name = "reading assignment"
         constraints = [
             models.CheckConstraint(
-                condition=Q(person__isnull=False, team__isnull=True)
-                | Q(person__isnull=True, team__isnull=False),
+                condition=Q(person__isnull=False, team__isnull=True, role="")
+                | Q(person__isnull=True, team__isnull=False, role="")
+                | Q(person__isnull=True, team__isnull=True, role__in=ROLES),
                 name="document_reading_one_target",
             ),
             models.CheckConstraint(
@@ -417,6 +429,12 @@ class ReadingAssignment(models.Model):
                 condition=Q(removed_at__isnull=True, team__isnull=False),
                 name="document_reading_team_once",
                 violation_error_message="This team is already assigned.",
+            ),
+            models.UniqueConstraint(
+                fields=["document", "role"],
+                condition=Q(removed_at__isnull=True) & ~Q(role=""),
+                name="document_reading_role_once",
+                violation_error_message="This role is already assigned.",
             ),
         ]
 

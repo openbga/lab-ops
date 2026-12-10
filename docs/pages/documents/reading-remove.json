@@ -4,8 +4,8 @@
     "documents:reading-remove"
   ],
   "title": "Remove assignment",
-  "purpose": "Stop asking a team or a person to read a controlled document, with a reason, keeping what they were asked and acknowledged on record.",
-  "summary": "Stop assigning this document for reading to a team or a person, with a reason. What they were asked and acknowledged stays on record. Only supervisors and the admin role remove an assignment.",
+  "purpose": "Stop asking a team, a laboratory role or a person to read a controlled document, with a reason, keeping what they were asked and acknowledged on record.",
+  "summary": "Stop assigning this document for reading to a team, a role or a person, with a reason. What they were asked and acknowledged stays on record. Only supervisors and the admin role remove an assignment.",
   "tasks": [
     {
       "title": "Remove an assignment",
@@ -16,13 +16,13 @@
     {
       "title": "Change who a document is assigned to",
       "steps": [
-        "Remove the assignment here, then select [[Assign for reading]] on the document's page and choose the team or person."
+        "Remove the assignment here, then select [[Assign for reading]] on the document's page and choose the team, role or person."
       ]
     }
   ],
   "good_to_know": [
     "Nobody is asked through this assignment from now on, for any version.",
-    "Requests not yet acknowledged show as No longer assigned and leave people's To read lists, unless the document is still assigned to them another way.",
+    "Requests not yet acknowledged show as No longer assigned and leave people's To read lists, unless the document is still assigned to them another way: a team, a role they hold or by name.",
     "Acknowledgements already signed are kept, and the assignment stays in the history with your reason."
   ],
   "sections": [
@@ -41,7 +41,7 @@
         },
         {
           "label": "Assigned to",
-          "description": "The team, marked (team), or the person the assignment names."
+          "description": "The team, marked (team), the laboratory role, marked (role), such as Technical staff (role), or the person the assignment names."
         },
         {
           "label": "Reason",
@@ -49,7 +49,7 @@
         },
         {
           "label": "Remove assignment",
-          "description": "Records the removal with you, the time and the reason, returns to the document and confirms Assignment removed. Requests already made stay on record. The history records Assignment for reading removed with the team or person as named then, and the reason."
+          "description": "Records the removal with you, the time and the reason, returns to the document and confirms Assignment removed. Requests already made stay on record. The history records Assignment for reading removed with the team, role or person as named then, and the reason."
         },
         {
           "label": "Cancel",
@@ -74,7 +74,7 @@
         },
         {
           "label": "Assigning again",
-          "description": "Assigning the same team or person again asks them only for versions they were not asked to read before. A request that was waiting before the removal waits again, while its version is in effect."
+          "description": "Assigning the same team, role or person again asks them only for versions they were not asked to read before. A request that was waiting before the removal waits again, while its version is in effect."
         }
       ]
     }
@@ -87,6 +87,7 @@
     "documents/forms.py",
     "documents/models.py",
     "documents/migrations/0004_reading.py",
+    "documents/migrations/0005_reading_roles.py",
     "documents/templates/documents/reading_remove.html",
     "documents/templates/documents/document_detail.html",
     "core/form_surfaces.py"

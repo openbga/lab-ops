@@ -23,7 +23,7 @@ from nonconformance.tests.test_recurrence import (
 )
 from nonconformance.tests.test_recurrence_round1_fixes import raw_reopen
 from nonconformance.tests.test_review_recurrence_round1_concurrency import submit
-from nonconformance.tests.test_review_recurrence_round1_upgrade import PREVIOUS
+from nonconformance.tests.test_review_recurrence_round1_upgrade import PREVIOUS, at_0010
 from nonconformance.tests.test_review_recurrence_round2_transactions import (
     wait_until_finished_or_blocked,
 )
@@ -42,14 +42,8 @@ REVERSAL_LIVE = (
 )
 
 
-# The migrations that came after 0010 (the CAPA origin for audit findings and the internal audits
-# app that depends on it) are unapplied before each race below, so that the race reverses 0010
-# alone, as when these tests were adopted.
-AFTER_0010 = [("internal_audits", None), ("nonconformance", "0010_recurrence_watch")]
-
-
-def at_0010():
-    MigrationExecutor(connection).migrate(AFTER_0010)
+# The migrations that came after 0010 are unapplied before each race below (at_0010), so that the
+# race reverses 0010 alone, as when these tests were adopted.
 
 
 def pending_relations(pid):

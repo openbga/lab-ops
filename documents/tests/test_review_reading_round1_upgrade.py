@@ -36,6 +36,15 @@ from .test_reviews import approve, fresh, in_effect, new_document, submit, uploa
 BASE = "1064499dbf153beb14a62163404db7a930c82abe"
 BEFORE = ("documents", "0003_version_needs_reading")
 AFTER = ("documents", "0004_reading")
+
+
+def restore_latest():
+    """Adapted (reading roles): every app back at its latest migration, documents 0005 included,
+    so the services of this release run on its schema after a test that went back."""
+    executor = MigrationExecutor(connection)
+    executor.migrate(executor.loader.graph.leaf_nodes())
+
+
 READING_TABLES = {"documents_readingassignment", "documents_readingrequest"}
 
 # The child imports the full base commit, opens its own GET form and posts its hidden and
@@ -174,7 +183,7 @@ def test_base_signed_records_survive_forward_reverse_and_reapplication(
             else:
                 assert READING_TABLES.isdisjoint(tables)
     finally:
-        MigrationExecutor(connection).migrate([AFTER])
+        restore_latest()
     assign(lead, document, person=tech)
     assert ReadingRequest.objects.get(person=tech, version=version).asked_on == today
 
@@ -198,16 +207,30 @@ def test_reversal_refused_without_erasing_or_unrecording_history(
                 assignment_id=assignment.pk,
                 reason="Synthetic reassignment.",
             )
-    assignments = list(ReadingAssignment.objects.values())
+    # Adapted (reading roles): the columns migration 0004 made. Going back reverses 0005 first,
+    # which this history allows (no assignment names a role), so the role column is gone when
+    # 0004 refuses.
+    columns = [
+        "id",
+        "document_id",
+        "person_id",
+        "team_id",
+        "added_by_id",
+        "added_at",
+        "removed_by_id",
+        "removed_at",
+        "removal_reason",
+    ]
+    assignments = list(ReadingAssignment.objects.values(*columns))
     requests = list(ReadingRequest.objects.values())
     try:
         with pytest.raises(DatabaseError, match="0004 cannot be reversed"):
             MigrationExecutor(connection).migrate([BEFORE])
         assert AFTER in MigrationExecutor(connection).loader.applied_migrations
-        assert list(ReadingAssignment.objects.values()) == assignments
+        assert list(ReadingAssignment.objects.values(*columns)) == assignments
         assert list(ReadingRequest.objects.values()) == requests
     finally:
-        MigrationExecutor(connection).migrate([AFTER])
+        restore_latest()
 
 
 @pytest.mark.django_db(transaction=True)
@@ -262,7 +285,12 @@ def test_fresh_demo_creates_the_assigned_teams_waiting_readers_and_preserved_his
         ("POL-PRIV-001", "client-services"),
         ("POL-PRIV-001", "quality"),
     }
-    assert set(ReadingAssignment.objects.values_list("document__number", "team__slug")) == expected
+    # Adapted (reading roles): the seed also assigns the analyser manual to Technical staff.
+    teams = ReadingAssignment.objects.filter(team__isnull=False)
+    assert set(teams.values_list("document__number", "team__slug")) == expected
+    assert set(
+        ReadingAssignment.objects.filter(team__isnull=True).values_list("document__number", "role")
+    ) == {("EXT-ANA-002", "technical")}
     assert Document.objects.count() == 5
     for version in Version.objects.filter(effective_from__isnull=False):
         people = reading.assigned_people(version.document)

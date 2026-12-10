@@ -29,11 +29,11 @@
     }
   ],
   "good_to_know": [
-    "A supervisor assigns documents to you or to a team you belong to. Each version that needs reading is listed from the day it takes effect, or from the day you were assigned.",
+    "A supervisor assigns documents to you, to a team you belong to or to a role on your account. Each version that needs reading is listed from the day it takes effect, or from the day you were assigned.",
     "Whether a version needing no new reading is listed is decided from what you had acknowledged when its date was set or you were assigned. Acknowledging an earlier version later does not take it off.",
     "When a newer version takes effect, or the document is retired, a version you had not acknowledged lapses. It stays under Lapsed.",
     "Reading is never a condition for other work. The application sends no notice or reminder: check this list.",
-    "If the document is no longer assigned to you or your team, its version leaves this list."
+    "If the document is no longer assigned to you, your team or your role, its version leaves this list."
   ],
   "sections": [
     {
@@ -51,7 +51,7 @@
         },
         {
           "label": "Show",
-          "description": "To read (the default): versions you have not acknowledged that are in effect today, asked from today or earlier, of a document still assigned to you or to a team you belong to. Acknowledged: every version you acknowledged. Lapsed: versions you did not acknowledge that are no longer in effect."
+          "description": "To read (the default): versions you have not acknowledged that are in effect today, asked from today or earlier, of a document still assigned to you, to a team you belong to or to a role you hold. Acknowledged: every version you acknowledged. Lapsed: versions you did not acknowledge that are no longer in effect."
         },
         {
           "label": "Apply, Clear all and filter chips",
@@ -76,7 +76,7 @@
         },
         {
           "label": "Asked from",
-          "description": "The first day you are asked to read it: the day the version took effect, or the later day the document was assigned to you, or you joined an assigned team. The list sorts by this column by default, the earliest first."
+          "description": "The first day you are asked to read it: the day the version took effect, or the later day the document was assigned to you, you joined an assigned team or you were given an assigned role. The list sorts by this column by default, the earliest first."
         },
         {
           "label": "Status",
@@ -89,11 +89,11 @@
       "items": [
         {
           "label": "Assignments",
-          "description": "A supervisor assigns a document for reading to people by name and to teams. A team's members are those it has at each moment, so someone who joins the team later is asked too."
+          "description": "A supervisor assigns a document for reading to people by name, to teams and to laboratory roles. A team's members are those it has at each moment, and a role's holders the people given it on their account at each moment, so someone who joins the team or is given the role later is asked too. Only the role itself counts: the Administrator role does not count as holding the other roles here."
         },
         {
           "label": "When you are asked",
-          "description": "When a version is given its effective date, everyone assigned then is asked to read it from that day. When a document is assigned to you, or you join an assigned team, you are asked to read the version in effect from that day, and a version due to take effect from its day."
+          "description": "When a version is given its effective date, everyone assigned then is asked to read it from that day. When a document is assigned to you, you join an assigned team or you are given an assigned role, you are asked to read the version in effect from that day, and a version due to take effect from its day."
         },
         {
           "label": "No new reading needed",
@@ -105,7 +105,7 @@
         },
         {
           "label": "No longer assigned",
-          "description": "When an assignment is removed, or you leave an assigned team, versions you had not acknowledged leave the To read view, unless the document is still assigned to you another way. What you acknowledged stays under Acknowledged."
+          "description": "When an assignment is removed, you leave an assigned team or an assigned role is taken away from you, versions you had not acknowledged leave the To read view, unless the document is still assigned to you another way. What you acknowledged stays under Acknowledged."
         },
         {
           "label": "No condition for other work",
@@ -126,7 +126,7 @@
         },
         {
           "label": "Empty states",
-          "description": "Nothing to read when nothing waits for you, saying that each version you need to read is listed here once a supervisor assigns a document to you or your team. Nothing matches when the search or Show hides every row: show Acknowledged or Lapsed for the others. An invalid filter shows an error and no rows."
+          "description": "Nothing to read when nothing waits for you, saying that each version you need to read is listed here once a supervisor assigns a document to you, your team or a role you hold. Nothing matches when the search or Show hides every row: show Acknowledged or Lapsed for the others. An invalid filter shows an error and no rows."
         }
       ]
     }

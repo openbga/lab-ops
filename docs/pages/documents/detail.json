@@ -40,7 +40,7 @@
     {
       "title": "Assign the document for reading",
       "steps": [
-        "Supervisors: in the Reading panel, select [[Assign for reading]], choose a [[Team]] or a [[Person]] and select [[Assign]].",
+        "Supervisors: in the Reading panel, select [[Assign for reading]], choose a [[Team]], a [[Role]] or a [[Person]] and select [[Assign]].",
         "To see who has read a version, select the version's link in the Reading panel."
       ]
     }
@@ -57,7 +57,7 @@
       "title": "Access",
       "paragraphs": [
         "Every staff role opens every document while the optional controlled documents module is on. While it is off, this page answers Not found and the document is kept unchanged. Accounts without a staff role and client portal accounts cannot open it. Controls a role can never use are not shown, and a step that is not possible in the document's current state is not offered; the server checks every change again.",
-        "Who does what: supervisors (the admin role included) add a document, edit its title and owner team, upload a version, send it for approval, set the day it takes effect, withdraw a version and retire the document, and assign it for reading to teams and people and remove those assignments. Staff with a laboratory role who hold the approval permission for the document's type (Can approve procedures, Can approve policies, Can approve forms or Can approve external documents) approve a version in review, and may withdraw it instead; they also review the version in effect. Supervisors set how often it is reviewed. A superuser gives those permissions in the admin console. The person who uploaded or sent a version may also approve it when they hold the permission: the application does not require a different approver.",
+        "Who does what: supervisors (the admin role included) add a document, edit its title and owner team, upload a version, send it for approval, set the day it takes effect, withdraw a version and retire the document, and assign it for reading to teams, laboratory roles and people and remove those assignments. Staff with a laboratory role who hold the approval permission for the document's type (Can approve procedures, Can approve policies, Can approve forms or Can approve external documents) approve a version in review, and may withdraw it instead; they also review the version in effect. Supervisors set how often it is reviewed. A superuser gives those permissions in the admin console. The person who uploaded or sent a version may also approve it when they hold the permission: the application does not require a different approver.",
         "What each reader sees: every staff role sees the details, the version in effect, with its file and its approval, and the Periodic review panel with the reviews of the version in effect. Supervisors and the approvers of this document's type also see Reading, Version on its way, All versions, the reviews of every version and History. Someone asked to read the version in effect sees the To read notice, and once they acknowledge it, when they did. Anyone else cannot open or download a draft, a version in review, a withdrawn or retired version or one not in effect yet: those answer Not found."
       ]
     },
@@ -235,11 +235,11 @@
       "items": [
         {
           "label": "Assign for reading",
-          "description": "Supervisors only, while the document is neither retired nor being retired. Opens the form to assign the document to a team or a person (see Assign for reading)."
+          "description": "Supervisors only, while the document is neither retired nor being retired. Opens the form to assign the document to a team, a laboratory role or a person (see Assign for reading)."
         },
         {
           "label": "Assigned to",
-          "description": "The teams, marked (team), then the people the document is assigned to now. A team counts its members as they stand at each moment, so someone who joins it later is asked too."
+          "description": "The teams, marked (team), then the laboratory roles, marked (role), such as Technical staff (role), then the people the document is assigned to now. A team counts its members, and a role the people given it on their account, as they stand at each moment, so someone who joins the team or is given the role later is asked too. Only the role itself counts: the Administrator role does not count as holding the other roles here."
         },
         {
           "label": "Since",
@@ -251,7 +251,7 @@
         },
         {
           "label": "Not assigned for reading.",
-          "description": "Shown when the document is assigned to nobody; supervisors are invited to assign it to the teams or people who need to read it."
+          "description": "Shown when the document is assigned to nobody; supervisors are invited to assign it to the teams, roles or people who need to read it."
         },
         {
           "label": "Version",
@@ -275,7 +275,7 @@
         },
         {
           "label": "Who is asked",
-          "description": "When a version is given its effective date, everyone assigned then is asked from that day. When the document is assigned, or someone joins an assigned team, they are asked to read the version in effect from that day and a version due to take effect from its day. A version marked as needing no new reading asks only those who have not acknowledged the version it replaces, back to the last version that needed reading. Nothing is asked for a retired or retiring document."
+          "description": "When a version is given its effective date, everyone assigned then is asked from that day. When the document is assigned, someone joins an assigned team or someone is given an assigned role on their account, they are asked to read the version in effect from that day and a version due to take effect from its day. A version marked as needing no new reading asks only those who have not acknowledged the version it replaces, back to the last version that needed reading. Nothing is asked for a retired or retiring document."
         },
         {
           "label": "Limit: an acknowledgement after a later date was set",
@@ -283,7 +283,7 @@
         },
         {
           "label": "Limit: during an upgrade",
-          "description": "While the application is being upgraded, an effective date set, or a member added to a team, by the previous release asks nobody to read."
+          "description": "While the application is being upgraded, an effective date set by the previous release asks the people named and the members of assigned teams to read, but not someone assigned only through a role; a role given by the previous release asks nobody; and the previous release answers with a server error on the page of a document assigned to a role and shows requests made through a role as no longer assigned."
         }
       ]
     },
@@ -411,7 +411,7 @@
       "items": [
         {
           "label": "Event titles",
-          "description": "Document added; Details edited; Version uploaded, with the version and whether people need to read it, such as Version 3, no new reading needed (nothing is added for a version uploaded before this was asked); Version sent for approval; Version approved and signed; Version withdrawn; Effective date set, with the version and the day it takes effect; Document retired, with the day; Review period changed, with the period before and after, such as None to Every 9 months; Version reviewed and signed, with the version and the outcome, such as Version 1, no change needed; Assigned for reading and Assignment for reading removed, with the team or person as named then, and for a removal the reason; People asked to read, with the version, how many people and the day they are asked from, such as Version 3, 4 people, from 2026-12-08. Events about a version name its label. Details edited lists the title and the owner team before and after when they changed."
+          "description": "Document added; Details edited; Version uploaded, with the version and whether people need to read it, such as Version 3, no new reading needed (nothing is added for a version uploaded before this was asked); Version sent for approval; Version approved and signed; Version withdrawn; Effective date set, with the version and the day it takes effect; Document retired, with the day; Review period changed, with the period before and after, such as None to Every 9 months; Version reviewed and signed, with the version and the outcome, such as Version 1, no change needed; Assigned for reading and Assignment for reading removed, with the team, role or person as named then, such as Technical staff (role), and for a removal the reason; People asked to read, with the version, how many people and the day they are asked from, such as Version 3, 4 people, from 2026-12-08. When people are asked because they were given an assigned role, People asked to read names the person who gave the role, or, when no one was recorded on the change, the account given it, with the reason Role given; no actor was recorded on the change. Events about a version name its label. Details edited lists the title and the owner team before and after when they changed."
         }
       ]
     },
@@ -449,6 +449,7 @@
     "documents/reading.py",
     "documents/reading_views.py",
     "documents/migrations/0004_reading.py",
+    "documents/migrations/0005_reading_roles.py",
     "documents/templates/documents/document_detail.html",
     "documents/tests/test_pages.py",
     "documents/tests/test_flow.py",
