@@ -172,7 +172,9 @@ def test_list_actions_help_sidebar_and_overdue_destination(page, demo, account, 
     page.get_by_role("link", name="Overdue findings").click()
     expect(page).to_have_url(re.compile(r"/findings/\?show=overdue$"))
     expect(page.locator("select[name=show]")).to_have_value("overdue")
-    expect(page.get_by_role("table", name="Audit findings").locator("tbody tr")).to_have_count(1)
+    # Adapted (My work dashboard): the demonstration now has one response past its date, the
+    # complaint handling audit's, beside the one this journey adds.
+    expect(page.get_by_role("table", name="Audit findings").locator("tbody tr")).to_have_count(2)
     expect(
         page.get_by_role("link", name=f"{finding.audit.number}-F{finding.number}")
     ).to_be_visible()
