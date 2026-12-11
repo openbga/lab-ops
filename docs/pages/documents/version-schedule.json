@@ -47,7 +47,7 @@
         },
         {
           "label": "Set effective date",
-          "description": "Records the day with you and the time, sets the retirement day of the version it replaces, confirms Effective date set. and returns to the document. The history records Effective date set with the version and the day. Until the day, the version shows as Approved, effective later. When the document is assigned for reading, everyone assigned at that moment is asked to read the version from its effective date, and the history records People asked to read; a version marked as needing no new reading asks only those who have not acknowledged the version it replaces, back to the last version that needed reading. Someone assigned later is asked from the day they are assigned. A version you had not acknowledged lapses when this one takes effect."
+          "description": "Records the day with you and the time, sets the retirement day of the version it replaces, confirms Effective date set. and returns to the document. The history records Effective date set with the version and the day. Until the day, the version shows as Approved, effective later. When the document is assigned for reading, everyone assigned at that moment is asked to read the version from its effective date, and the history records People asked to read; a version marked as needing no new reading asks only those who have not acknowledged the version it replaces, back to the last version that needed reading. Someone assigned later, joining an assigned team or given an assigned role is asked from that day, or from the effective date when that is later. A version you had not acknowledged lapses when this one takes effect."
         },
         {
           "label": "Cancel",
@@ -76,7 +76,7 @@
         },
         {
           "label": "During an upgrade",
-          "description": "While the application is being upgraded, an effective date set by the previous release asks nobody to read the version. Someone assigned or joining an assigned team afterwards is still asked."
+          "description": "While the application is being upgraded, an effective date set by the previous release asks the people named and the members of assigned teams to read the version, but not someone assigned only through a role. Someone given that role afterwards by the upgraded application is asked; a role given by the previous release asks nobody."
         }
       ]
     }

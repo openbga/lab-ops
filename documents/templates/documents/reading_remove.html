@@ -2,10 +2,10 @@
 {% load ui %}
 {% comment %}
 Remove assignment (documents.reading_views.reading_remove), for supervisors: the document is no
-longer assigned for reading to this team or person, with a reason (documents.reading.
+longer assigned for reading to this team, role or person, with a reason (documents.reading.
 remove_assignment). Requests already made stay on record. In the shared form dialog
 (core.form_surfaces), a full page without script. Context: page_title, form
-(documents.forms.RemoveAssignmentForm), document, assignment (with name; None, not looked up,
+(documents.forms.RemoveAssignmentForm), document, assignment (with name and kind; None, not looked up,
 for a reader who does not see the Reading panel), shows_name (the reader
 sees the document's Reading panel: otherwise the name is left out), submit_label,
 destructive, cancel_url, crumbs, unavailable (why the assignment can no longer be removed, after a
@@ -16,7 +16,7 @@ refusal: no submit is offered).
 {% form_page form=form cancel_url=cancel_url submit_label=submit_label no_submit=unavailable destructive=destructive %}
   <dl class="vr-facts">
     {% fact label="Document" %}<span class="vr-break-anywhere">{{ document.number }}</span> {{ document.title }}{% endfact %}
-    {% if shows_name %}{% fact label="Assigned to" %}<span class="vr-break-anywhere">{{ assignment.name }}</span>{% if assignment.team_id %} (team){% endif %}{% endfact %}{% endif %}
+    {% if shows_name %}{% fact label="Assigned to" %}<span class="vr-break-anywhere">{{ assignment.name }}</span>{% if assignment.kind != "person" %} ({{ assignment.kind }}){% endif %}{% endfact %}{% endif %}
   </dl>
   <p class="vr-form-note">Nobody is asked through this assignment from now on. What people were asked, and what they acknowledged, stays on record; requests not yet acknowledged are shown as no longer assigned, unless the document is still assigned to the person another way.</p>
   <fieldset class="vr-form-section">

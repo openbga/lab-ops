@@ -20,6 +20,7 @@ from django.db.models import OuterRef, Q, Subquery
 from django.http import Http404, HttpResponseBadRequest, QueryDict
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
+from django.utils import timezone
 from django.utils.cache import add_never_cache_headers, patch_cache_control
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.cache import never_cache
@@ -64,7 +65,6 @@ from .lists import (
     COLUMNS,
     DEFAULT_SORT,
     DEFAULT_VIEW,
-    FILTER_FIELDS,
     INLINE,
     MORE,
     SAVED_FILTERS,
@@ -72,8 +72,8 @@ from .lists import (
     SYSTEM_VIEWS,
     RequestFilter,
     base_queryset,
+    list_query,
     ordered_requests,
-    refine,
     view_count,
 )
 from .models import ComplaintReview, EntryKind, RequestEntry, SavedView, ServiceRequest, Status
@@ -214,12 +214,13 @@ def _queue_url(list_query):
 # ------------------------------------------------------------------------------ the list
 
 
-def _view_picker(user, current_view, current_saved):
+def _view_picker(user, current_view, current_saved, now=None):
+    """The system views with their counts as at `now`, and the saved views."""
     views = [
         {
             "label": label,
             "url": f"{reverse('desk:request-list')}?view={key}",
-            "count": view_count(user, key),
+            "count": view_count(user, key, now),
             "current": not current_saved and key == current_view,
         }
         for key, (label, _) in SYSTEM_VIEWS.items()
@@ -280,7 +281,10 @@ def request_list(request):
     # name, order and Clear all as they stand after it, like the rows (a view renamed or deleted
     # meanwhile included).
     current_saved = request.GET.get("saved", "")
-    views, saved = _view_picker(user, current_view, current_saved)
+    # One moment for everything on the page that reads the time (the service clocks, Recently
+    # closed): the picker's counts and the table agree where no ticket changed meanwhile.
+    now = timezone.now()
+    views, saved = _view_picker(user, current_view, current_saved, now)
     active_view = next((item for item in saved if item["current"]), None)
     named = active_view["view"].sort if active_view else ""
     if named.removeprefix("-") not in COLUMNS:
@@ -310,19 +314,14 @@ def request_list(request):
         shown_sort = DEFAULT_SORT  # list_response refuses the page size and draws no rows
     return list_response(
         request,
-        queryset=base_queryset(user),
+        **list_query(user, now=now),
         columns=COLUMNS,
         default_sort=DEFAULT_SORT,
-        form_class=RequestFilter,
-        search_fields=SEARCH_FIELDS,
-        filter_fields=FILTER_FIELDS,
-        date_fields=(("created", "created_at"),),
         template="desk/request_list.html",
         title=title,
         inline=INLINE,
         more=MORE,
         placeholder="Number, subject, organization, contact or reference",
-        refine=refine(user),
         extra={
             "views": views,
             "saved_views": saved,

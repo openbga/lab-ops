@@ -1,164 +1,192 @@
 # OpenBGA Lab Ops roadmap
 
-This roadmap is the one list of planned work. It lists what is built, what comes Next and Later in
-the order the project intends to take it, and what is only being explored. It carries no dates, and
-the order can change as laboratories use the software. Reviewed 2026-12-01.
+Built covers the current release. Next and Later give the planned order. Exploring covers ideas
+still under consideration. Timing is open, and priorities can change as laboratories use Lab Ops.
+Reviewed 2026-12-01.
 
-[Product scope](product.md) describes what the application does today and [workflows](workflows.md)
-how staff and clients use it. This page holds only what is planned.
+See the [product scope](product.md) for current features and [workflows](workflows.md) for how
+staff and clients use them.
 
 ## What the planned work claims
 
-Lab Ops records what people did and refuses steps taken out of order. It does not make a laboratory
-compliant, accredited, certified or validated, and no planned item should be read, built or
-described that way. Say what the software records or checks. The Lab eVal items record a
-laboratory's own validation of the software it uses. Whether a system is fit for its intended use
-is the laboratory's decision, signed by its people.
+Lab Ops records actions and blocks steps taken out of order. Laboratory staff decide and sign
+whether their software is fit for its intended use. Lab eVal records that work. Accreditation,
+certification, compliance and validation are the laboratory's responsibility.
 
-Several items add safeguards for patient information that a laboratory subject to HIPAA can use. The
-laboratory's risk analysis, policies, workforce training, agreements, hosting, backups and physical
-safeguards remain its own, and hosting and deployment are outside this roadmap. Intervals,
-approvers, deadlines and retention periods are the laboratory's settings. The product ships no legal
-deadline as a default. A proposal, or a rule that is not yet in force, is named as such.
+For laboratories subject to HIPAA, the roadmap includes safeguards for patient information.
+Laboratories are responsible for risk analysis, policies, training, agreements, hosting, backups
+and physical safeguards. Hosting and deployment fall outside this roadmap.
 
-Quality and privacy records are optional modules. A laboratory chooses which to switch on. A module
-that is off shows no page, menu entry or link, and keeps the records it holds. The desk works with
-every module off.
+The laboratory sets intervals, approvers, deadlines and retention periods. Legal deadlines have
+no default. Each proposal or rule still awaiting its effective date is identified.
+
+The service desk works with all quality and privacy modules off. Switching a module off hides
+its pages, menu entries and links and keeps its records.
 
 ## How work is taken from this list
 
-Each item says what it delivers, what it depends on and what it deliberately leaves out. Where a
-rule, a standard or a published recommendation is the reason for an item, a Basis line names it, and
-[Sources](#sources) gives the texts and the dates they were read. Read the cited text again before
-building, because rules change.
+Take the first ready item in Next, then Later. An item is ready when its dependencies are built
+and it has no "Skip until" line. Those conditions need a maintainer or laboratory decision,
+real-world input, new spending or access. If only part is waiting, "Leaves out" names that part and
+its condition. Build the rest. Use the stated defaults in [open decisions](#open-decisions).
 
-An item is ready when everything under "Depends on" is built and it carries no "Skip until" line.
-Take the first ready item in Next, then in Later, and never an Exploring item. A "Skip until" line
-means the whole item waits for something only the maintainers or a real laboratory can supply: a
-policy decision, real-world input, new spending or new access. Skip it and go on to the next ready
-one. Where only a part of an item waits, that part is listed under "Leaves out" with what it waits
-for, and the rest is built. Where an [open decision](#open-decisions) has a default, build to the
-default.
+A Basis line names the rule, standard or guidance behind an item. Check the text again before
+building. [Sources](#sources) gives references and the dates they were read.
 
-An item is done when what it delivers works on the public demonstration with synthetic data, with
-page help, tests and a changelog entry. Where an item says the demonstration lacks something it
-needs, such as a scheduler or a mail route, the tests stand in for it. Things under "Leaves out" are
-not part of it. A large item can ship as more than one change. Each change must be useful on its
-own, and the item stays in place, with what remains stated, until the last one ships. When an item
-ships, move it to Built in the same change.
+Work is done when it runs in the public demo with synthetic data and has page help, tests and a
+changelog entry. Use tests for unavailable demo dependencies such as a scheduler or mail route.
+Large items can ship in useful parts. Keep the item in place with its remaining work until the
+last part ships, then move it to Built in that same change.
 
 ## Built
 
 | Area | What is in place |
 | --- | --- |
-| Client organizations | Organizations with sites and contacts, their identifiers in other systems, a per-client timeline, and import from CSV files with a preview; an import takes turns with new organizations, with changes of an organization's name or code or of the group it is placed in, and with changes of a site's code, instead of failing; an organization's account owner is checked as the person stands when the save or import is made |
-| Client-services desk | Tickets logged from a call, email, fax or visit, or raised in the portal; teams and assignment; client-visible replies, internal notes and logged contacts, with files; statuses, priorities and assignment of several tickets at once, where an assignment or a client's reply and the assignee's deactivation or removal from the team at the same moment wait for each other instead of failing; each change holds the acting account until it commits, so ending a person's access (deactivation, a role, a capability, a team or a portal site) waits for what they are saving and refuses what they start afterwards; a ticket's page is read at one moment, so every form on it matches what it shows; saved views and Find; a ticket opened from the queue keeps the order the queue showed for Previous, Next and a view saved from it, while its way back, and the return after a change to several tickets, send only what the person chose, so the queue opens with their saved sort and page size as they stand; a saved view opens in its own order without changing the person's saved sort; restricted categories; complaints with a recorded decision and an independent supervisor's review |
-| Ticket forms | Forms per category with client, shared and staff-only fields and an optional patient field behind a capability; corrections with a reason; a service menu in the portal and "Request again"; supply orders from the laboratory's catalog and one-time pickups |
-| Links | Typed references to orders, samples, reports and other records in the laboratory's systems, and optional, masked person-level links; attaching, removing, showing or hiding a ticket's link is a change to the ticket, so a change sent from a page of the ticket opened before it, its link pages included, is refused (a correction of form details checks the fields it changes) |
-| Service clocks | First-response and resolution targets by category and priority on the laboratory's calendars, paused while waiting on the client |
-| Client portal | Each portal account raises, follows and replies to tickets for its organization or its sites; a reply refused because the laboratory closed the ticket meanwhile is shown again to copy into a follow-up; a ticket's page is read at one moment, so its reply form always matches the conversation it shows |
-| Notifications | Email notices of replies, status changes and assignments that carry no ticket content; staff can turn off their own; email notices to the account holder, which cannot be turned off, when a superuser marks their password as compromised or removes their authenticator app or recovery codes, or when an authenticator app is added, new recovery codes are issued or the app is removed on their own two-factor pages, naming what changed, when and the laboratory's security contact, with no code, address or ticket content |
-| Safeguards | Roles and explicit capabilities for patient information, for access and audit review and for emergency access, checked on the server; attributed, append-only change history; masked person-level keys and audited reveals; an access record each time a staff or client portal account opens a ticket, its audit history, its form details or its complaint forms, downloads a file, is shown a patient-marked answer or a person-level key, or is shown its entries on a client organization's timeline, with who, when, in which capacity, which record and the request identifier and never what was shown, append-only and kept apart from the change history, which supervisors read on the ticket's Who opened it page, and change events that keep the request identifier; an Audit review workspace where holders of the review capability filter the change history, the access records and every account's sign-in history by person, ticket, client organization, action, dates and activity outside a business calendar's hours and export them, without values, reasons or what was shown, and count by person over a period each account's sign-ins, failed or refused sign-ins, tickets opened, files downloaded, patient information shown, changes and how many fell outside business hours, each count opening the rows it counted, each page shown and each export recorded, append-only, and a signed review record of each period reviewed, with what was examined, the findings and follow-up, the reviewer's password entered again at signing and a checksum of what was signed, never changed and corrected by notes, with the next review due at the interval the laboratory sets; an access report of every account with who gave each role and capability, the list of accounts unused for a period the laboratory sets, and a signed access review of each grant, kept or to be removed; an optional last day on a capability given directly and on portal access, after which the grant gives nothing at every check; emergency access for staff the laboratory names, who after giving a reason reveal the patient information on one ticket, or open one restricted ticket outside their team to read it without changing it, for 60 minutes, with a banner, email notices to supervisors and reviewers, access records that name the use and a review of each use by someone else; a record of what an account held each time the application deactivates it, with who deactivated it, when and, from the Deactivate page, the reason, which the database refuses to change; authenticator sign-in with recovery codes, which an administrator can require of every staff account, chosen roles, holders of the patient-information capability, admin console accounts or portal accounts, an account the rule covers setting one up at its next sign-in before anything else; passwords of at least 15 characters, or 8 where a second factor is required, refused when common or expected (a common password or a name of the laboratory, the application or the account with only digits, symbols, spaces or letter case changed, a repeat or a run), with no composition rules and no periodic change, and each password form stating the rule for its account; a superuser marks a password someone else may know as compromised, with a reason, which ends the account's sessions, stops the password signing in on its own and holds a sign-in that also gave a second factor or an emailed code to choosing a new password, any new password lifting the mark and the marked one refused; limits on failed sign-ins, counted in the database so that every server process counts the same attempts; file inspection and checksums; HTTPS, a content security policy and logs that carry no ticket content; sign-out after a period without activity and after a longest session, set by an administrator for staff and for portal accounts, with a warning and Stay signed in; what a person was typing in a ticket's reply, note or logged contact, a new ticket logged by staff (with its category, organization and ticket form), a portal reply, a new portal ticket or a nonconformance form kept for 24 hours when a limit signs them out, and given back in that form when they sign in again in the same browser, a form typed in the form dialog on its own page; a nonconformance form keeps the revision it was typed against, so its save is refused, with the typing kept, when the record changed since; deactivation and a new password end sessions at once; a page where each person sees where they are signed in, with the browser and address each session reported, and signs out the others; each account's sign-ins, sign-outs and failed or refused sign-in attempts kept in the database, append-only, with a Sign-in history page where each person reads their own; an email notice to the person when their password is marked as compromised or an authenticator app or recovery codes are added, replaced or removed, and audit events for the changes they make on their own two-factor pages; a superuser ends a person's sessions from the account administration, with a reason; the password, and the second factor where the account has one, asked for again before a change to an account, a role, the session limits, the second-factor rule or the confirmation before revealing, unless given in the last 5 minutes, and, where an administrator turns it on, before the first reveal of patient information in each session; signed-in pages marked not to be stored by the browser; an account page that refuses a save when the account changed after the page was opened, and password changes that save only the password; a Security settings page that lists what protects sign-in, sessions and patient information and who sets it; the laboratory's security and privacy contacts on its profile; and a [safeguards reference](safeguards.md) of what the application does for each safeguard this page cites |
-| Platform | Page help on every page, announcements, laboratory certificates and a retention statement, What's new, and a synthetic demonstration; each person's list layouts, page sizes, sidebar state and What's new visits are saved for their account and read for each page, so a change in one tab or on one workstation shows on the next page in the others, and the limit of 300 saved preferences holds when two are added at the same moment |
-| Quality records | An optional nonconformance and corrective action module, switched on by an administrator: records with source, severity, area and owner, five statuses, containment, root cause, the decision on reported results and the client notice, actions with a person and a due date, an effectiveness check, closing signed by a supervisor who is not the owner (meaning Approved, the password entered again) and reopening with a reason that keeps every signed closing; opened from a complaint or linked to tickets; lists of open, mine and overdue work and monthly counts by source and area. An optional controlled documents module, also switched on by an administrator: procedures, policies, forms and external documents under the laboratory's own numbers, each version uploaded as a file with a change summary, sent for approval and approved with a signed sign-off by holders of the grant for its type, then given an effective date that retires the version before it; withdrawal and retirement with a reason, nothing deleted; every staff role reads the current list and downloads the version in effect, and the laboratory director named on the profile is shown beside approvals; an optional review period for each document, set by a supervisor with a reason; reviews of the version in effect signed by an approver of its type (meaning Reviewed, the password entered again), as no change needed or revision needed with a note; the next review worked out from the version's effective date and its last review that found no change needed; a Review due view on the document list; a master list exported as CSV by every staff role, of the documents the list's view shows, with each one's version in effect, effective date, approver and day of approval as signed, review period, last and next review, owner team and retirement day; and, on each new version, whether people need to read it, recorded once by the supervisor who uploads it, yes unless they say otherwise, shown to the approver and signed with the version; documents assigned for reading to teams and people by a supervisor, and assignments removed with a reason; each version asked of everyone assigned from the day it takes effect, one needing no new reading only of those who did not acknowledge the version before, and someone assigned or joining an assigned team later asked too; each person's To read list, a version acknowledged with a signed sign-off (meaning Acknowledged, the password entered again) over its file's checksum, and a request not acknowledged lapsing, kept on record, when its version is no longer in effect; and for each version who has acknowledged, who has not and since when, exported as CSV, reading never a condition for other work. An optional internal audits module, also switched on by an administrator: audits (`AUD-000123`) with their scope as text, criteria, dates, the team responsible and its manager, and a lead auditor and auditors chosen from supervisors and holders of Can conduct internal audits, never the manager; each auditor's statement that they do not audit their own work, with the reason of one who belongs to the team responsible; a checklist for each audit, each question answered conforming, finding, observation or not examined with a note; findings (`AUD-000123-F2`) with a class from the laboratory's own lists, the requirement, the evidence and a date for the response, withdrawn before the report with a reason; Planned, In progress, Reported and Closed; a report signed by the lead auditor (meaning Approved, the password entered again), after which the audit, its checklist and its findings no longer change, and acknowledged by the manager with a signed sign-off (meaning Acknowledged); a nonconformance raised or a CAPA started from a finding, or an existing one linked, listed on both records; each finding closed by an auditor or a supervisor who is not the manager, with what was carried out and how it was checked, a finding whose class needs corrective action only with a record linked; what each audit examined, listed by its auditors while it is in progress, each with a note and removed with a reason: tickets they may open, shown only to readers who may open them, nonconformances, CAPAs, controlled documents with the version in effect that day, and records in other systems, never a patient, participant or donor, each such record's own page listing the audits that examined it; files of what was examined, inspected and given a checksum, never changed or deleted, withdrawn by a supervisor with a reason at any time, each download recorded and listed for supervisors; the report signing what was examined and the files; lists of audits and of open, mine and overdue findings; an audit programme (`PRG-000123`) for a period of up to three years the laboratory sets, with its approach and its items, the areas, processes and requirements it covers, each with how many audits fall due in the period, what that frequency takes into account and the reason, removed with a reason and never deleted; the programme approved by a supervisor with a signed sign-off (meaning Approved, the password entered again), each approved revision kept with what it signed, and any later change marking it changed since approval; audits planned from approved items, the plan opened from an item with its scope filled in; and the programme's coverage, worked out on each reading: each item's parts of the period as audited, in progress, overdue, planned, due or not yet due, with the open findings of the audits planned from it; and an audit summary of the last twelve months for management review, read by every staff role: each programme's items by the state of their parts, audits started and reports signed by month, split by whether the audit was planned from the programme, the findings of those reports by class and by the area of the items their audit was planned from, closed or open, and open findings past their response date by class and by how long ago, counts only, with no target. Files on a nonconformance: added with a description by its owner or a supervisor while it is open, inspected and given a checksum, never changed or deleted, withdrawn by a supervisor with a reason, downloaded by every staff role (a withdrawn file by supervisors only), each download recorded and listed for supervisors on the record. Linked records on a nonconformance: the orders, samples, reports, lots and other records a nonconformance concerns or that were reviewed for it, linked as typed references to records in the laboratory's systems, shared with the tickets that carry them, each marked involved, reviewed and not affected, reviewed and affected, or corrected or replacement, added by its owner or a supervisor while it is open and removed with a reason; never a patient, participant or donor, which the application and the database refuse; the text on what was reviewed now says how the results were reviewed and the conclusion, and text written before stays as written. Links between nonconformances, as related or as a recurrence of an earlier one, listed and recorded on both records. The list's search finds a record by a linked record's identifier. CAPA records (`CAPA-000123`) in the nonconformance module: opened by a supervisor for a nonconformance, a complaint, an audit finding, a trend, a problem that has not happened yet or another reason, or started from an open nonconformance by its owner or a supervisor; linked to the nonconformances they answer, closed ones included, or to none; a CAPA for a complaint is linked to the nonconformance opened from that complaint, not to the ticket; the extent, the risk on the laboratory's own scale with the reasoning, and the root cause with the method used, from risk levels and methods that supervisors keep and the product does not ship; a plan of corrections, corrective actions and preventive actions, each with a person, a due date and what will show it is done, approved by a supervisor with a signed sign-off (meaning Approved, the password entered again) before its actions open, every change to an approved plan approved again and every approved revision kept with what it signed; Open, Investigating, Plan approval, Implementing, Effectiveness check and Closed; actions marked done with what was done and what shows it, then verified, or returned with a reason, by the CAPA's owner or a supervisor who is neither the action's person nor whoever marked it done; more time for an open action asked for with a reason and a new date and granted or refused by a supervisor who did not ask and is not the action's person, without a new approval of the plan, the first due date and every extension kept and counted; evidence on an action, open or waiting for verification, added by its person, the CAPA's owner or a supervisor: files, inspected and given a checksum, never changed or deleted, withdrawn by a supervisor with a reason, each download recorded and listed for supervisors, and records in the laboratory's systems linked as typed references and removed with a reason, never a patient, participant or donor; shown on the Mark done and Verify forms and signed with the closing; an effectiveness check planned with the plan, what will be checked and the first day it can be done, approved and signed with it, a plan sent and approved only with its check planned; the check recorded as effective or not effective once every action is verified or removed and not before that day, not effective returning the CAPA to Implementing for a new revision of its plan whose next check is planned on a later day, every check kept and never changed, a closing signing the planned check and the checks before the one it closes on; closing signed by a supervisor who is not the owner and reopening with a reason, every signed closing kept; lists of open, mine and overdue CAPAs and of open, mine, overdue and to-verify actions and requests for more time. A nonconformance records, before it closes, whether a CAPA is needed, with the CAPA linked or the reason none is. Trend rules on nonconformances, written by a supervisor: the sources counted, all together or by area, source or both, over a period of laboratory days that includes today, at or above a threshold; counted by a scheduled job and whenever a rule is saved, each record counted once per rule and one trend per rule and group waiting at a time; what a rule counts fixed once written, its name, period and threshold changed and the rule retired with a reason, never deleted; each trend reached (`TRD-000123`) keeping the rule as it stood and the records it counted, read by every staff role, its supervisors told by an email notice with no content, and its CAPA decision recorded once by a supervisor: a CAPA opened for the trend, a CAPA that is not closed linked, or no CAPA with the reason. A recurrence watch after each signed CAPA closing, for a period of 1 to 730 days a supervisor sets (none by default), over the areas and sources of the nonconformances linked to the CAPA, signed with the closing and ended by a reopening; a nonconformance raised during it with one of those areas and sources, or corrected to one, marked on both records as a possible recurrence, listed under Recurrences, its CAPA's owner told by an email notice with no content, and recorded once, with a note, as a recurrence or not by the CAPA's owner or a supervisor; watches and marks never deleted. A quality summary of the last twelve months for management review, read by every staff role: nonconformances raised by month and source and by area; CAPAs opened and signed closings by month, with the median and longest days from opening to each closing and the effectiveness checks recorded, effective or not, and by what they were opened for and by the area of their linked nonconformances; the actions of approved plans by the month they fall due, done on time, done late, overdue or not yet due, and how many were given more time; and requests for more time by the month asked, granted, refused, lapsed or waiting; counts only, with no target. Not built: trend rules that count complaints and tickets, which wait for a decision on who may see counts of restricted categories (under Next); files on other kinds of record, which come with the items that build those records; a preview of files in the page; checking that a linked record exists in the other system; the downloads of a quality record's files in the Audit review workspace, which lists the access records of tickets; an action's verification signed with the meaning Verified, which comes with signatures at the level of OpenBGA QM LIMS; refusing a supervisor who approves the plan of a CAPA they own, which comes with signatures at the level of OpenBGA QM LIMS ([open decision](#open-decisions) 11); a preset risk scale ([open decision](#open-decisions) 4); a default review period for documents, an editor inside the application, line-by-line comparison of versions, parallel review routing and control of printed copies; checklist libraries and scoring for internal audits, a default frequency for an audit programme's items, audits of suppliers, audits by clients and cancelling a planned audit; and recalls, field corrections, reports to authorities and requests for corrective action sent to suppliers, which stay in the laboratory's or manufacturer's own quality system. Assigning documents for reading to roles, the rest of read acknowledgement of documents, is planned under Next |
-| Scheduled jobs | One management command, run by a scheduler every few minutes, that sends email notices from a durable outbox with retries, tells the people responsible, as they stand when it decides, when a service clock passes its due time and, when an administrator sets a period, closes resolved tickets; an administrators' page shows the jobs' last runs and notices that need attention. The jobs act as an account of their own, named with a random suffix nobody can know in advance, so a person's account registered at the same moment under its old name, in any letter case, neither delays its first use nor ends up differing from it only in case. The public demonstration has no scheduler and keeps email off |
-| Release checks | On every pull request and weekly: static analysis of the application code and its workflows, an audit of the locked and vendored dependencies for known vulnerabilities, a scan of the history for committed secrets and a scan of the container image; a software bill of materials of the image for each run and each published release; the security policy says what is checked and what is not. Penetration testing, a bug bounty and scanning of anyone's deployment are left out |
+| Client organizations | Organizations with sites and contacts, their identifiers in other systems, and a timeline for each client. Directories import from CSV files with a preview. An import takes its turn with other saves instead of failing: new organizations, changes to an organization's name, code or group, and changes to a site's code. An organization's account owner is checked as the person stands when the save or import is made |
+| Client-services desk | Tickets are logged from a call, email, fax or visit, or raised in the portal. Teams, assignment, statuses and priorities, restricted categories, saved views and Find. Staff send client-visible replies, keep internal notes and log contacts, with files, and can assign several tickets at once. Complaints have a recorded decision and an independent supervisor's review. When an assignment, or a client's reply, happens at the same moment as the assignee's deactivation or removal from the team, the two wait for each other instead of failing. Each change holds the acting account until it commits, so ending a person's access (deactivation, a role, a capability, a team or a portal site) waits for what they are saving and refuses what they start afterwards. A ticket's page is read at one moment, so every form on it matches what it shows |
+| Desk queue | A ticket opened from the queue keeps the order the queue showed for Previous, Next and a view saved from it. The way back to the queue, and the return after a change to several tickets, send only what the person chose, so the queue opens with their saved sort and page size as they stand. A saved view opens in its own order without changing the person's saved sort |
+| Ticket forms | Forms per category with client, shared and staff-only fields, and an optional patient field behind a capability. Corrections take a reason. The portal has a service menu and "Request again". Supply orders come from the laboratory's catalog, and pickups are one-time |
+| Links | Typed references to orders, samples, reports and other records in the laboratory's systems, and optional, masked person-level links. Attaching, removing, showing or hiding a ticket's link is a change to the ticket. A change sent from a page of the ticket opened before it, its link pages included, is refused. A correction of form details checks the fields it changes |
+| Service clocks | First-response and resolution targets by category and priority, on the laboratory's calendars. The clocks pause while the laboratory waits on the client |
+| Client portal | Each portal account raises, follows and replies to tickets for its organization or its sites. A reply refused because the laboratory closed the ticket meanwhile is shown again to copy into a follow-up. A ticket's page is read at one moment, so its reply form always matches the conversation it shows |
+| Notifications | Email notices of replies, status changes and assignments carry no ticket content, and staff can turn off their own. The account holder always gets a notice when a superuser marks their password as compromised or removes their authenticator app or recovery codes, and when an authenticator app is added, new recovery codes are issued or the app is removed on their own two-factor pages. Each names what changed, when and the laboratory's security contact, and carries no code, address or ticket content |
+| Safeguards: access control and history | Roles and explicit capabilities for patient information, for access and audit review and for emergency access, checked on the server. Change history is attributed and append-only, and change events keep the request identifier. Person-level keys are masked, and each reveal is audited. Files are inspected and given checksums. The application uses HTTPS and a content security policy, and its logs carry no ticket content. Signed-in pages are marked not to be stored by the browser. A Security settings page lists what protects sign-in, sessions and patient information and who sets it. The laboratory's security and privacy contacts are on its profile. A [safeguards reference](safeguards.md) describes what the application does for each safeguard this page cites |
+| Safeguards: access records and audit review | The application writes an access record each time a staff or client portal account opens a ticket, its audit history, its form details or its complaint forms, downloads a file, is shown a patient-marked answer or a person-level key, or is shown its entries on a client organization's timeline. The record has who, when, in which capacity, which record and the request identifier, and never what was shown. Access records are append-only and kept apart from the change history. Supervisors read them on the ticket's Who opened it page. An Audit review workspace is for holders of the review capability. They filter the change history, the access records and every account's sign-in history by person, ticket, client organization, action, dates and activity outside a business calendar's hours, and export them without values, reasons or what was shown. They also count, by person over a period, each account's sign-ins, failed or refused sign-ins, tickets opened, files downloaded, patient information shown, changes and how many fell outside business hours. Each count opens the rows it counted. Each page shown and each export is recorded, append-only. A signed review record covers each period reviewed: what was examined, the findings and follow-up, the reviewer's password entered again at signing, and a checksum of what was signed. It is never changed and is corrected by notes. The next review falls due at the interval the laboratory sets. An access report lists every account with who gave each role and capability, and the accounts unused for a period the laboratory sets. A signed access review records each grant as kept or to be removed. A capability given directly, and portal access, can have an optional last day, after which the grant gives nothing at every check. When the application deactivates an account, it records what the account held, who deactivated it, when and, from the Deactivate page, the reason. The database refuses to change that record |
+| Safeguards: emergency access | Staff the laboratory names can, after giving a reason, reveal the patient information on one ticket, or open one restricted ticket outside their team to read it without changing it, for 60 minutes. A banner shows while it lasts. Supervisors and reviewers get email notices, the access records name the use, and someone else reviews each use |
+| Safeguards: sign-in, passwords and sessions | Sign-in uses an authenticator app with recovery codes. An administrator can require it of every staff account, of chosen roles, of holders of the patient-information capability, of admin console accounts or of portal accounts. An account the rule covers sets one up at its next sign-in, before anything else. Passwords have at least 15 characters, or 8 where a second factor is required. Common or expected passwords are refused: a common password, a name of the laboratory, the application or the account with only digits, symbols, spaces or letter case changed, a repeat or a run. There are no composition rules and no periodic change, and each password form states the rule for its account. A superuser can mark a password someone else may know as compromised, with a reason. That ends the account's sessions and stops the password signing in on its own. A sign-in that also gave a second factor or an emailed code is held to choosing a new password. Any new password lifts the mark, and the marked one is refused. Failed sign-ins are limited, counted in the database so that every server process counts the same attempts. An administrator sets sign-out after a period without activity and after a longest session, for staff and for portal accounts, with a warning and Stay signed in. Deactivation and a new password end sessions at once, and a superuser can end a person's sessions from the account administration, with a reason. Each person sees on one page where they are signed in, with the browser and address each session reported, and can sign out the others. Each account's sign-ins, sign-outs and failed or refused sign-in attempts are kept in the database, append-only, and each person reads their own on a Sign-in history page. The password, and the second factor where the account has one, is asked for again before a change to an account, a role, the session limits, the second-factor rule or the confirmation before revealing, unless given in the last 5 minutes. Where an administrator turns it on, it is also asked before the first reveal of patient information in each session. The changes a person makes on their own two-factor pages produce audit events |
+| Safeguards: typed text and stale saves | When a limit signs a person out, what they were typing is kept for 24 hours and given back in the same form when they sign in again in the same browser. This covers a ticket's reply, note or logged contact, a new ticket logged by staff (with its category, organization and ticket form), a portal reply, a new portal ticket, and a nonconformance form, including a form typed in the form dialog on its own page. A nonconformance form keeps the revision it was typed against, so its save is refused, with the typing kept, when the record changed since. An account page refuses a save when the account changed after the page was opened, and password changes save only the password |
+| Platform | Page help on every page, announcements, laboratory certificates and a retention statement, What's new, and a synthetic demonstration. Each person's list layouts, page sizes, sidebar state and What's new visits are saved for their account and read for each page, so a change in one tab or on one workstation shows on the next page in the others. The limit of 300 saved preferences holds when two are added at the same moment |
+| Dashboards: framework | The Dashboard is a set of dashboards at one address, one for each kind of work. A person who has more than one sees them as tabs. Each is declared once in the code with who sees it, the modules it needs and its rows in order, work first and then what is at risk. Each row names the list it opens and the filters it opens it with. A row is counted with one query over what that list shows, read through the same scope helpers, so the count on the dashboard and on the list agree at the moment of reading. One test checks this for every declared row, and another fixes the most database queries the dashboard may run. A row at zero is still shown, with no warning tone. A row that fails says it could not be counted while the rest of the page shows. The page is counted on each visit in one reading, never cached, and drawn on the server in one response. It shows the time of the count in the laboratory's time zone, and every figure is counted as at that moment. A module that is off has no row, and a person who may not open a list has no row for it. Rows count tickets and quality records and never show form answers, person-level keys or patient-marked values. Not built: the other dashboards (under Next); a chart, which no row of My work needs; dated work from the due lists, approval decisions and tasks, which join My work with those items; a dashboard builder, tiles each person arranges, figures pushed to the page as they change, export to business-intelligence tools, comparison between laboratories, forecasts, and first-contact resolution, which the desk does not record |
+| Dashboards: My work | My work is the first dashboard, for every staff account. Its work rows are: my open tickets, with the overdue and due soon parts, the oldest measured from the latest assignment; waiting for our answer, where the client spoke last in a portal reply or a logged contact and the laboratory has neither replied nor reached the client since; unassigned in my teams; and my complaints with no decision recorded. Supervisors also see complaints awaiting their review, until Desk oversight takes it. Client services and account managers also see active organizations without an active contact. For each quality module that is on, a person sees their nonconformance actions and CAPA actions with the overdue part, documents to read, and findings of audits they are named on whose response is overdue. Each is its own row, so a person with every module on sees more than seven rows. At risk, tickets waiting on the client for more than the laboratory's number of days are listed (7 until an administrator changes it, from 1 to 90, with a reason, each change audited). The ticket list gained the filters Waiting for our answer, Waiting on client since before a date and complaints with no decision recorded. The findings list gained Mine, response overdue. Recently added organizations left the dashboard, and the client list keeps them. On the demonstration, each row that client services, technical and account manager accounts see has something to count for at least one of those accounts, and the supervisor account has complaints awaiting review |
+| Quality records: nonconformances | An optional nonconformance and corrective action module, switched on by an administrator. A record has a source, severity, area and owner, five statuses, containment, root cause, the decision on reported results and the client notice, actions with a person and a due date, and an effectiveness check. A supervisor who is not the owner signs the closing (meaning Approved, with the password entered again). Reopening takes a reason and keeps every signed closing. A record can be opened from a complaint or linked to tickets. Lists show open, mine and overdue work, with monthly counts by source and area. Files: the owner or a supervisor adds a file with a description while the record is open. Files are inspected and given a checksum, never changed or deleted, and withdrawn by a supervisor with a reason. Every staff role downloads files (a withdrawn file, supervisors only). Each download is recorded and listed for supervisors on the record. Linked records: a nonconformance links the orders, samples, reports, lots and other records it concerns or that were reviewed for it, as typed references to records in the laboratory's systems, shared with the tickets that carry them. Each is marked involved, reviewed and not affected, reviewed and affected, or corrected or replacement. The owner or a supervisor adds them while the record is open and removes them with a reason. A patient, participant or donor is never linked, and the application and the database refuse it. The text on what was reviewed now says how the results were reviewed and the conclusion, and text written before stays as written. Nonconformances can be linked as related or as a recurrence of an earlier one, and the link is listed and recorded on both records. The list's search finds a record by a linked record's identifier. Not built: files on other kinds of record, which come with the items that build those records; a preview of files in the page; checking that a linked record exists in the other system; and the downloads of a quality record's files in the Audit review workspace, which lists the access records of tickets. Recalls, field corrections, reports to authorities and requests for corrective action sent to suppliers stay in the laboratory's or manufacturer's own quality system |
+| Quality records: controlled documents | An optional controlled documents module, also switched on by an administrator. Procedures, policies, forms and external documents sit under the laboratory's own numbers. Each version is uploaded as a file with a change summary, sent for approval and approved with a signed sign-off by holders of the grant for its type. The approved version is given an effective date, which retires the version before it. Withdrawal and retirement take a reason, and nothing is deleted. Every staff role reads the current list and downloads the version in effect, and the laboratory director named on the profile is shown beside approvals. Review periods: a supervisor sets an optional review period for each document, with a reason. An approver of the document's type signs a review of the version in effect (meaning Reviewed, with the password entered again) as no change needed or revision needed, with a note. The next review is worked out from the version's effective date and its last review that found no change needed. A Review due view is on the document list. Every staff role can export a master list as CSV, of the documents the list's view shows, with each one's version in effect, effective date, approver and day of approval as signed, review period, last and next review, owner team and retirement day. Reading: for each new version, the supervisor who uploads it records once whether people need to read it (yes unless they say otherwise). The approver sees the answer and signs it with the version. A supervisor assigns documents for reading to teams, roles and people, and removes assignments with a reason. Each version is asked of everyone assigned from the day it takes effect. A version that needs no new reading is asked only of those who did not acknowledge the version before. Someone assigned later, joining an assigned team or given an assigned role later is asked too. Each person has a To read list. A version is acknowledged with a signed sign-off (meaning Acknowledged, with the password entered again) over its file's checksum. A request not acknowledged lapses, and is kept on record, when its version is no longer in effect. For each version, who has acknowledged, who has not and since when can be exported as CSV. Reading is never a condition for other work. Not built: a default review period for documents, an editor inside the application, line-by-line comparison of versions, parallel review routing and control of printed copies |
+| Quality records: internal audits | An optional internal audits module, also switched on by an administrator. Audits (`AUD-000123`) have a scope as text, criteria, dates, the team responsible and its manager, and a lead auditor and auditors chosen from supervisors and holders of Can conduct internal audits, never the manager. Each auditor states that they do not audit their own work, with the reason where they belong to the team responsible. Each audit has a checklist. Each question is answered conforming, finding, observation or not examined, with a note. The statuses are Planned, In progress, Reported and Closed. Findings (`AUD-000123-F2`) have a class from the laboratory's own lists, the requirement, the evidence and a date for the response. A finding can be withdrawn before the report, with a reason. A nonconformance can be raised or a CAPA started from a finding, or an existing one linked, and it is listed on both records. An auditor or a supervisor who is not the manager closes each finding, recording what was carried out and how it was checked. A finding whose class needs corrective action closes only with a record linked. What was examined: while an audit is in progress, its auditors list what it examined, each with a note, and remove entries with a reason. The list covers tickets they may open (shown only to readers who may open them), nonconformances, CAPAs, controlled documents with the version in effect that day, and records in other systems, never a patient, participant or donor. Each such record's own page lists the audits that examined it. Files of what was examined are inspected and given a checksum, never changed or deleted. A supervisor can withdraw one with a reason at any time. Each download is recorded and listed for supervisors. Report: the lead auditor signs a report (meaning Approved, with the password entered again) that covers what was examined and the files. After that, the audit, its checklist and its findings no longer change. The manager acknowledges the report with a signed sign-off (meaning Acknowledged). Lists show audits and open, mine and overdue findings. Not built: checklist libraries and scoring for internal audits, audits of suppliers, audits by clients and cancelling a planned audit |
+| Quality records: audit programme | An audit programme (`PRG-000123`) covers a period of up to three years that the laboratory sets, with its approach and its items. Items are the areas, processes and requirements it covers, each with how many audits fall due in the period, what that frequency takes into account and the reason. An item is removed with a reason and never deleted. A supervisor approves the programme with a signed sign-off (meaning Approved, the password entered again). Each approved revision is kept with what it signed, and any later change marks the programme as changed since approval. Audits are planned from approved items, and the plan opens from an item with its scope filled in. Coverage is worked out on each reading: each item's parts of the period as audited, in progress, overdue, planned, due or not yet due, with the open findings of the audits planned from it. An audit summary of the last twelve months for management review is read by every staff role. It shows each programme's items by the state of their parts; audits started and reports signed by month, split by whether the audit was planned from the programme; the findings of those reports by class and by the area of the items their audit was planned from, closed or open; and open findings past their response date by class and by how long ago. Counts only, with no target. Not built: a default frequency for an audit programme's items |
+| Quality records: CAPA plans | CAPA records (`CAPA-000123`) are part of the nonconformance module. A supervisor opens one for a nonconformance, a complaint, an audit finding, a trend, a problem that has not happened yet or another reason. The owner or a supervisor can also start one from an open nonconformance. A CAPA is linked to the nonconformances it answers, closed ones included, or to none. A CAPA for a complaint is linked to the nonconformance opened from that complaint, not to the ticket. A nonconformance records, before it closes, whether a CAPA is needed, with the CAPA linked or the reason none is. A CAPA holds the extent, the risk on the laboratory's own scale with the reasoning, and the root cause with the method used. Supervisors keep the risk levels and methods, and the product ships neither. The plan lists corrections, corrective actions and preventive actions, each with a person, a due date and what will show it is done. A supervisor approves the plan with a signed sign-off (meaning Approved, the password entered again) before its actions open. Every change to an approved plan is approved again, and every approved revision is kept with what it signed. The statuses are Open, Investigating, Plan approval, Implementing, Effectiveness check and Closed. Not built: refusing a supervisor who approves the plan of a CAPA they own, which comes with signatures at the level of OpenBGA QM LIMS ([open decision](#open-decisions) 11); and a preset risk scale ([open decision](#open-decisions) 4) |
+| Quality records: CAPA actions, evidence and closing | An action is marked done with what was done and what shows it. The CAPA's owner, or a supervisor who is neither the action's person nor whoever marked it done, then verifies it or returns it with a reason. More time for an open action is asked for with a reason and a new date, without a new approval of the plan. A supervisor who did not ask and is not the action's person grants or refuses it. The first due date and every extension are kept and counted. Evidence on an action, open or waiting for verification, is added by its person, the CAPA's owner or a supervisor. It can be files, inspected and given a checksum, never changed or deleted, and withdrawn by a supervisor with a reason, with each download recorded and listed for supervisors. It can also be records in the laboratory's systems, linked as typed references and removed with a reason, never a patient, participant or donor. Evidence shows on the Mark done and Verify forms and is signed with the closing. Effectiveness check: the check is planned with the plan, with what will be checked and the first day it can be done, and approved and signed with it. A plan is sent and approved only with its check planned. The check is recorded as effective or not effective once every action is verified or removed, and not before that day. Not effective returns the CAPA to Implementing for a new revision of its plan, whose next check is planned on a later day. Every check is kept and never changed. A closing signs the planned check and the checks before the one it closes on. A supervisor who is not the owner signs the closing. Reopening takes a reason, and every signed closing is kept. Lists show open, mine and overdue CAPAs, and open, mine, overdue and to-verify actions and requests for more time. Not built: an action's verification signed with the meaning Verified, which comes with signatures at the level of OpenBGA QM LIMS |
+| Quality records: trends, recurrence and the quality summary | Trend rules on nonconformances are written by a supervisor. A rule names the sources counted, all together or by area, source or both, over a period of laboratory days that includes today, at or above a threshold. A scheduled job counts them, and a rule is counted again whenever it is saved. Each record is counted once per rule, and one trend per rule and group waits at a time. What a rule counts is fixed once written. Its name, period and threshold can change, and the rule is retired with a reason, never deleted. Each trend reached (`TRD-000123`) keeps the rule as it stood and the records it counted. Every staff role reads it, and its supervisors are told by an email notice with no content. A supervisor records its CAPA decision once: a CAPA opened for the trend, a CAPA that is not closed linked, or no CAPA with the reason. A recurrence watch follows each signed CAPA closing, for a period of 1 to 730 days that a supervisor sets (none by default), over the areas and sources of the nonconformances linked to the CAPA. It is signed with the closing and ended by a reopening. A nonconformance raised during the watch with one of those areas and sources, or corrected to one, is marked on both records as a possible recurrence and listed under Recurrences. Its CAPA's owner is told by an email notice with no content. The CAPA's owner or a supervisor records once, with a note, whether it is a recurrence. Watches and marks are never deleted. A quality summary of the last twelve months for management review is read by every staff role. It shows nonconformances raised by month and source and by area; CAPAs opened and signed closings by month, with the median and longest days from opening to each closing and the effectiveness checks recorded, effective or not, and by what they were opened for and by the area of their linked nonconformances; the actions of approved plans by the month they fall due, done on time, done late, overdue or not yet due, and how many were given more time; and requests for more time by the month asked, granted, refused, lapsed or waiting. Counts only, with no target. Not built: trend rules that count complaints and tickets, which wait for a decision on who may see counts of restricted categories (under Next) |
+| Scheduled jobs | One management command, run by a scheduler every few minutes, sends email notices from a durable outbox with retries. It tells the people responsible, as they stand when it decides, when a service clock passes its due time, and when an administrator sets a period, it closes resolved tickets. An administrators' page shows the jobs' last runs and the notices that need attention. The jobs act as an account of their own, named with a random suffix nobody can know in advance, so a person's account registered at the same moment under its old name, in any letter case, neither delays its first use nor ends up differing from it only in case. The public demonstration has no scheduler and keeps email off |
+| Release checks | On every pull request and weekly: static analysis of the application code and its workflows, an audit of the locked and vendored dependencies for known vulnerabilities, a scan of the history for committed secrets and a scan of the container image. A software bill of materials of the image is made for each run and each published release. The security policy says what is checked and what is not. Penetration testing, a bug bounty and scanning of anyone's deployment are left out |
 
 ## Why this order
 
-The maintainers have chosen to take the quality records further ([open decision](#open-decisions)
-1). Five pieces of work lead Next, in this order: full corrective and preventive action (CAPA);
-internal audits whose findings feed it; document control completed with review periods, the
-master list and read acknowledgement; signatures and record history brought to the level OpenBGA QM LIMS keeps; and an
-inbound API through which the other OpenBGA products open and follow quality records and read
-supply orders and pickups.
+The maintainers prioritized quality records ([open decision](#open-decisions) 1):
 
-Each of the five is split into parts that are useful on their own. CAPA started with files and linked
-records, because a plan's evidence, a verification and an audit finding all need them, and then the
-CAPA record with its approved plan. CAPA is now built, its trends and the counts a management review
-reads included, apart from trends in complaints and tickets, which wait for a decision on who may
-see counts of restricted categories. Audits follow the CAPA record, so that a finding can open or join
-one; audits, findings and their CAPA, what each audit examined, the audit programme and its summary for management review are built. Document review periods, signed reviews and the master list are built, and so is read acknowledgement
-for teams and people, which uses each new version's record of whether it must be read again to decide who is asked; assignment to roles remains. Signatures and
-record history come fourth: they change every signature and history built before them, CAPA closings,
-audit reports and acknowledgements included, so building them after those means one pass over all of
-them. The API comes last of the five because what it reports, a nonconformance's status and its
-CAPAs, must exist first. Training records come after the five, since none of them needs training
-records, and before the competency records that do.
+1. Corrective and preventive action (CAPA) is built, including trends and management review counts.
+   Trends for complaints and tickets await a decision on who may see counts for restricted categories.
+2. Internal audits are built, including the work examined, the audit programme and its management
+   review summary. Findings can open or join a CAPA.
+3. Document control is built, including review periods, the master list and read acknowledgement.
+   Each version records whether people need to read it again.
+4. Bring signatures and record history to the level OpenBGA QM LIMS keeps.
+5. Add an inbound API for other OpenBGA products to open and follow quality records and read
+   supply orders and pickups.
 
-The privacy records, staff access by team, encryption inside the application and tamper-evident
-audit records complete the safeguards. They keep their order among themselves and now follow the
-quality work: none of them needs it, and it needs none of them. The incident record reuses the
-corrective actions and the CAPAs that are built; the audit seal needs the
-scheduled job, which is built, and also covers the fuller history and the sign-offs the fourth item
-writes. Email comes after the outbox it depends on, and
-reminders and due lists gather the dates that every module above sets.
+CAPA began with files and linked records for evidence, verification and audit findings. Building
+signatures fourth brings CAPA closings, audit reports and acknowledgements up to date in one pass.
+The API needs nonconformance status and its CAPAs. The five areas have useful parts that can
+ship independently. Training follows them and supplies the records needed for competency.
 
-Sign-in, sessions, re-authentication, access records for sensitive reads, the audit review
-workspace, the access report and signed access review, end dates on grants, the record of what a
-deactivated account held and emergency access are built, which a laboratory that handles
-patient-linked tickets needs before real use. Each answers a safeguard the HIPAA Security Rule
-names.
+The privacy work and quality work are independent. Staff access by team, privacy records,
+application encryption and tamper-evident audit records follow the quality work in their listed
+order. Incident records reuse existing corrective actions and CAPAs. Audit sealing uses the
+scheduled job and covers the fuller history and sign-offs from item 4. Email uses the outbox,
+and reminders and due lists draw on dates set by each module.
 
-Requests that wait for someone's decision were added on 2026-12-07, after a study of how
-laboratories handle them: a referred (send-out) test, an add-on test, a new test for the menu or an
-amended report in a clinical laboratory, and a request for analysis, rush work, a retest or
-technical support in an industrial, contract or research laboratory. Five items in Next build them
-on the desk, after document control, so that read acknowledgement is not
-interrupted, and before signatures, the API and the privacy records, because they are desk work
-that needs nothing unbuilt. Approval steps come first and are useful alone. Conditions and ordered
-steps, then time targets and reminders, refine them. Tasks need none of the three. The presets come
-last of the five because their forms use all four. Approval by the client organization, signed
-decisions and the counts are in Later, each after what it depends on.
+The safeguards under Built came first for laboratories handling patient-linked tickets. Sign-in,
+sessions, re-authentication, sensitive-read records, the audit review workspace, access reports and
+signed reviews, grant end dates, deactivation records and emergency access address safeguards
+named in the HIPAA Security Rule.
 
-Three choices shape those items, and the study is the reason for each. First, who approves, what
-makes a request need approval, in what order and within what time are the laboratory's settings on
-each ticket form, and the product ships none of them. In the published accounts read, the approver
-of a referred test was a pathologist in training, a pathologist, the laboratory director, a genetic
-counselor, a named specialist or a committee; the trigger was a list of tests, a cost, every
-unlisted order or the expected date of the result; and an add-on test was decided by the staff who
-work the specimen. Second, an approval is a record beside the ticket's status, with the outcomes
-approved, approved with changes and declined, and not a new status or a workflow the laboratory
-draws. A reviewer often has to ask the requester a question while the decision waits, so a ticket
-can be waiting for a decision and waiting on the client at once. The laboratory request systems
-whose public documentation was read ship one fixed sequence with a few settings, and the
-documentation of the service desk products that let an administrator draw workflows describes
-approvals that wait for ever, an approver who has left and is not replaced, and rules that must run
-in a set order. A configurable workflow engine stays [not planned](#not-planned). Third, time
-passing never decides. No laboratory in the accounts read treats silence as approval; where nobody
-answers, the work stays stopped. A step past its time is shown, its approvers are reminded and a
-supervisor is told.
+The 2026-12-07 request study added five items in Next after document control and before signatures,
+the API and privacy records. Approval steps work on their own. Conditions and ordered steps come
+next, then time targets and reminders. Tasks are independent. Presets use all four. Approval by
+a client organization, signed decisions and counts come in Later after their dependencies. Example
+requests include clinical send-outs, add-ons, new tests and amended reports, and industrial, contract
+or research requests for analysis, rush work, retests and technical support.
 
-Later starts with time worked on a ticket, which needs nothing unbuilt, then the desk features staff
-use daily, then the remaining quality records in the order their dependencies allow. Outbound
-webhooks, single sign-on and the fuller supply and pickup work matter once a laboratory uses the
-desk every day, so they come last.
+- Each laboratory sets who approves, the triggers, the sequence and the deadline on each form.
+  The research found send-outs approved by pathologists, trainees, directors, genetic counselors,
+  named specialists or committees. Some laboratories reviewed every unlisted order. Staff working on a
+  specimen decided on add-ons.
+- A ticket keeps its status while a separate approval records approved, approved with changes or
+  declined. It can wait for both a decision and a client's answer. Lab request systems studied
+  offer a fixed sequence with settings. In configurable service desks, the study found approvals
+  that waited indefinitely, approvers who left without replacement and rules that had to run in
+  order. A workflow engine with drawn statuses, transitions or scripts is
+  [not planned](#not-planned). The rules added on 2026-12-11 choose among fixed parts.
+- The work waits for a decision. In the published accounts, silence never counted as approval.
+  Overdue steps are flagged, approvers get reminders and a supervisor is told.
 
-Lab eVal, the software validation module, was added on 2026-12-08, after a study of what rules,
-standards and
-guidance ask of a laboratory that brings software into use or changes it: a LIMS upgrade, instrument
-software, a spreadsheet, an interface or a service a supplier hosts. Five items in Next, after
-document control and ahead of the requests that wait for a decision
-([open decision](#open-decisions) 18), follow the laboratory's own sequence: a register of its software with each system's
-intended use, a plan with requirements and risks, testing with evidence, exceptions and the release
-decision, and then the history, later changes and periodic review. The first needs nothing unbuilt,
-and each of the others needs only the one before it.
+The 2026-12-09 dashboard study found every role landed on four desk queues and recently added
+organizations. Supervisors, account owners, quality approvers, administrators and access
+reviewers needed their own work there. Quality modules added no rows. Six small dashboard
+items fit after document control and before Lab eVal ([open decision](#open-decisions) 19).
+They need nothing unbuilt outside the dashboard work. Later items add work to them.
 
-Four choices shape them. First, the same record serves every industry. Every text read asks for the
-same few things: the intended use stated, the laboratory's own requirements, a judgement of risk that
-sets how much is tested, the supplier's evidence accepted for the unmodified product while the
-laboratory checks its own configuration, calculations and interfaces, evidence of testing before
-use, failures recorded with what was done, a release decision by a named person, and changes
-assessed and tested again before use. The texts differ in vocabulary, in formality, in who signs,
-in review intervals and in retention, so those are the laboratory's settings and the product ships
-none. Second, the work is sized to the risk. A spreadsheet takes a page and a LIMS upgrade a full
-plan, and testing can be scripted or unscripted, because the guidance read moves away from testing
-everything to the same depth. Third, a validation does not end at release. The findings read most
-often were about what came after: an upgrade or a release pushed by the supplier with no record of
-what it affected, and systems never reviewed again. Each approved version is therefore kept, and
-the next change starts from it. Fourth, these items say what the laboratory records and decides,
-and leave the fields, pages and wording to whoever builds them. Read the sources again, look at how
-laboratories of more than one industry do the work, and choose the design then.
+My work is built, with declarations, shared count and list scope, and tests. Next, in order, are
+Desk oversight for ticket assignment and complaint review, the client portal home, client
+accounts, quality work, then laboratory setup and records review. Each page links to the list
+behind its counts. Monthly reports, service reports and management review stay in Later. Approval
+steps, tasks and due lists name the dashboard rows they add.
+
+The 2026-12-10 queue study compared five layouts with demo data and picked one. Staff now open
+a ticket, go back and open the next. Views are in a menu without counts. Next are the staff shell,
+the tickets workspace and the nonconformance progress strip, after role dashboards and before
+Lab eVal ([open decision](#open-decisions) 23). The shell gives queues and record sections a
+column. The workspace follows it, and the progress strip needs only the shell. Queue counts
+reuse the dashboard's scope and open the same ticket page with the same access and change
+checks. The default stays the current desk ([open decision](#open-decisions) 25).
+
+Rules for routing were added on 2026-12-11, after a laboratory asked for tickets to reach the right
+team by what they are about and who raised them. Today a new ticket goes to its category's default
+team, or to the default team, and staff move it by hand. Three items in Next follow the tickets
+workspace and come before Lab eVal ([open decision](#open-decisions) 26): routing rules for new
+tickets, lookup tables for rules, and rules on ticket changes and elapsed time. The first is ready
+to build, and the other two need only the first. A fourth, approvers by rule and table, follows
+approval steps by condition and in order, which it extends.
+
+- A rule is an event, conditions and actions, each chosen from a fixed list. The service desk
+  products whose documentation could be read work this way. The laboratory writes no script and
+  draws no status, and a rule changes a ticket only through the checks a person's change goes
+  through.
+- A rule's change never causes another rule to run. Each event is one pass over the rules in their
+  order, and each rule applies at most once. In the documentation read, one product starts its list
+  again whenever a rule changes the ticket, one keeps rules from starting each other unless a
+  setting allows it and then stops a chain after ten, and one never lets a rule start another. The
+  research on such rules gives methods to check
+  that a set of them ends and reaches one result, because not every set does.
+- A decision with thousands of combinations is a table that a rule reads. One row may match a
+  ticket, and an import with two rows that could match the same ticket is refused. Order then
+  decides nothing inside a table, and the laboratory keeps the table as a file.
+- Every rule that ran is recorded with what it did, and a rule can be tried against sample values
+  before it is used. The 2026-12-07 study found rules that had to run in a set order and approvals
+  that waited for ever. The order is shown, and decision 16 stands: a rule never approves, declines
+  or closes.
+
+Later starts with time worked on a ticket, which is ready to build, then daily desk features and
+remaining quality records in dependency order. Outbound webhooks, single sign-on and fuller
+supplies and pickups come last because they matter to laboratories using the desk every day.
+
+Lab eVal came from a 2026-12-08 study of software validation in laboratories, covering LIMS
+upgrades, instrument software, spreadsheets, interfaces and hosted services. Its five Next items
+follow document control and come before request approvals ([open decision](#open-decisions) 18).
+They cover a register and intended use, requirements and risk, tests and evidence, exceptions and
+release, then history, changes and periodic review. The first is ready, and each later item needs
+only the one before it.
+
+- One record serves all industries. The sources call for intended use, the laboratory's own
+  requirements, testing sized to risk, supplier evidence for unchanged software and local checks
+  of configuration, calculations and interfaces. Laboratories keep pre-use test evidence,
+  record failures and their resolution, name a release signer and reassess and test changes
+  before use. The laboratory chooses terminology, formality, signers, review intervals and
+  retention. The product supplies none by default.
+- A spreadsheet may need a page and a LIMS upgrade a full plan. Testing may be scripted or
+  unscripted. The guidance calls for depth to match risk.
+- The findings most often concerned a supplier change whose effects went unrecorded or a system
+  that was never reviewed again. Keep every approved version and start the next change from it.
+- The items specify the records and decisions. Choose fields, pages and wording after rereading
+  the sources and examining how multiple industries do the work.
 
 ## Next
 
@@ -166,7 +194,8 @@ laboratories of more than one industry do the work, and choose the design then.
 
 - **Delivers:** trend rules, like those on nonconformances, that count complaints and tickets of
   chosen categories, by category or client organization, over a period of laboratory days and at or
-  above a threshold, each trend reached waiting for a supervisor's CAPA decision.
+  above a threshold. Each trend reached waits for a supervisor's CAPA decision and is counted in the
+  Quality work dashboard's row of trends waiting for a decision.
 - **Basis:** ICH Q10 §3.2.2 (trends as a source of corrective and preventive action); FDA, Quality
   Systems Approach (2006) §IV.D.1 (trending as often as risk warrants); TNI 2016 Volume 1 Module 2
   §4.12 (trend and risk analysis as sources of preventive action).
@@ -176,33 +205,348 @@ laboratories of more than one industry do the work, and choose the design then.
 - **Skip until:** the maintainers decide who may see counts of tickets in restricted categories
   ([open decision](#open-decisions) 14).
 
-### Read acknowledgement of documents
+### Dashboards: desk oversight for supervisors and team leads
 
-- **Delivers:** a document assigned for reading to roles: the holders of a role are asked to read
-  the version in effect and each version that needs reading, as for a team, including someone given
-  the role later, and an assignment to a role is removed with a reason and shown with the others.
-  Assignment to teams and people, the requests written when a version takes effect, the To read
-  list, the signed acknowledgement, lapsing, and for each version who has acknowledged, who has not
-  and since when, exported as CSV, are built.
-- **Basis:** 42 CFR §493.1251(a) (procedures available to and followed by personnel); 21 CFR
-  §211.25(a) (training in the written procedures, on a continuing basis); ISO/IEC 17025:2017 §6.2.5
-  and ISO 15189:2022 §6.2 (training and authorization recorded). No rule text read asks each person
-  to read and sign each procedure. An acknowledgement is one way a laboratory shows that people were
-  told of a version.
-- **Depends on:** nothing unbuilt. It uses the record on each version of whether people need to
-  read it.
-- **Leaves out:** training records, which are their own item, quizzes, and reminders.
+- **Delivers:** a Desk oversight dashboard for supervisors, over every team, and for team leads,
+  over the teams they lead. A supervisor lands on it, with My work as a tab beside it. Everyone else
+  still lands on My work. It answers where work is piling up and who should take it, what will miss
+  its time, and whether the desk keeps its targets. A team lead sees only the teams they lead, and
+  the work rows count only what that person's lists show.
+- **Work first:** complaints awaiting my review, which moves here from My work; complaints with no
+  decision recorded more than a number of days after they were logged (5 until an administrator
+  changes it, from 1 to 60); and a table of teams with, for each, open tickets, unassigned, overdue,
+  due soon and waiting for our answer. Each cell opens the ticket list for that team and filter.
+- **At risk:** open tickets by age since they were logged (0 to 1 day, 2 to 7 days, 8 to 30 days and
+  over 30 days), by team, each cell opening the list with those creation dates; and the members of
+  a chosen team with their open tickets and how many are overdue, each opening the list for that
+  person.
+- **How the desk is doing:** the last eight complete weeks, Monday to Sunday in the laboratory's
+  time zone, with the share for each week as a line and as a table, and the last four weeks against
+  the four before them as two figures.
+- **First response on time:** of the tickets whose first-response due time fell in the week, those
+  answered by that time.
+- **Resolution on time:** of the tickets resolved in the week that had a resolution clock, those
+  resolved by its due time, counted at their latest resolution.
+- **Reopened:** the changes from Resolved back to Open or Waiting in the week, out of the changes to
+  Resolved in the same week.
+- **For all three measures:** they come from the stored clocks and status events and leave out
+  tickets with no target and tickets in restricted categories. Each shows its numerator and
+  denominator and opens the ticket list with the matching filter, which the list gains: first
+  response met or missed, resolution met or missed, resolved between two dates and reopened between
+  two dates. No target line is drawn; the targets are those set per category and priority. A week
+  with no ticket shows no share rather than zero. The figures are counted on each visit and not
+  stored.
+- **Tests and demonstration:** the query test covers twelve teams and their members with a fixed
+  number of queries, each figure counted for every team at once. The demonstration seed names a
+  team lead and gives each row and each week something to show.
+- **Basis:** ISO/IEC 17025:2017 §7.9.6 and ISO 15189:2022 §7.7.3 (the outcome made or reviewed by
+  people not involved); ISO/IEC 17025:2017 §8.9.2 h) and j) and ISO 15189:2022 §8.9 (changes in the
+  volume of work and complaints as inputs to management review); ISO 10002:2018 §8.4 (complaints
+  handling measured against criteria set in advance, such as the time taken to respond); the service
+  desk measures of backlog age and reopened tickets in HDI's published definitions
+  ([Sources](#sources)).
+- **Depends on:** nothing unbuilt. It is declared and counted as My work is.
+- **Leaves out:** monthly counts by team, category and organization and their export, which are desk
+  reports and list export; complaint counts in restricted categories, which wait for [open
+  decision](#open-decisions) 14; a comparison between people beyond their open and overdue tickets;
+  client satisfaction, which is being explored; and decisions past their time and tasks done late,
+  which join this page with approval targets and reminders and tasks on a ticket.
+
+### Dashboards: the client portal home
+
+- **Delivers:** a portal home that shows a portal account what the laboratory needs from it, what
+  the laboratory has told it and how to ask for something, in this order: waiting for you, new
+  replies from the laboratory, the service menu, open tickets, resolved tickets and the
+  organization's details. Waiting for you, the service menu and open tickets are as today. A notice
+  tells the account, and only the account, when its own portal access ends within 30 days. The page
+  shows no internal note, assignee, priority, service clock or complaint record, as the portal does
+  today.
+- **New replies:** tickets in the account's scope with a reply from the laboratory after the account
+  last opened that ticket, as its access records show, or never opened since the reply. The five
+  most recent are listed with their number, subject, the team that replied and when. They open the
+  portal's ticket list with a New replies filter it gains.
+- **Resolved tickets and the organization panel:** resolved tickets show the day each will close,
+  where the laboratory closes them after a period, and a sentence that a reply reopens one. A panel
+  at the end holds the organization's details, its contacts on file and the laboratory's contact
+  details.
+- **Scope:** every figure reads `portal_requests`, so a site-limited account counts only its sites
+  and the tickets it raised, and a restricted ticket only if it raised it.
+- **Tests and demonstration:** the query test covers an account with more tickets than one page, and
+  the demonstration portal accounts see each part.
+- **Basis:** ISO/IEC 17025:2017 §7.9.5 and ISO 15189:2022 §7.7.2 c) (progress reports and the
+  outcome given to the complainant); ISO 10002:2018 §7.3 (the status available to the complainant on
+  request and at set points).
+- **Depends on:** nothing unbuilt. It is declared and counted as My work is.
+- **Leaves out:** counts across the organization beyond the account's scope; results and reports,
+  which stay in the laboratory's systems; notices of approval decisions, which come with approval by
+  the client organization; and a rating of the service, which is being explored.
+
+### Dashboards: client accounts
+
+- **Delivers:** a Client accounts dashboard for each staff member named account owner of an active
+  organization and for the account manager role. It answers which of my organizations needs
+  something now, which is at risk, and how each has been served. An account manager who owns no
+  organization sees that none is theirs and how an organization's account owner is chosen.
+- **Work first:** open tickets of my organizations, with the overdue part and the
+  waiting-for-our-answer part; and their open complaints, with those that have no decision yet.
+- **At risk:** the five tickets of my organizations that have waited longest for the laboratory,
+  open and not waiting on the client, measured from their latest client-visible entry; portal
+  accounts of my organizations whose access ends within 30 days; and my active organizations without
+  an active contact.
+- **How each is served:** a table of my organizations, sorted by open tickets, ten at a time. For
+  each it gives open tickets, tickets logged and complaints received in the last 90 days, how many
+  of the tickets resolved in those 90 days were resolved after their resolution clock's due time,
+  and the date of the latest client-visible entry or logged contact. The 90-day figures leave out
+  tickets in restricted categories.
+- **Filters:** every figure opens the ticket or client list with the filters it gains: account
+  owner (me or a chosen person) on both lists, and portal access ending before a date on the client
+  list.
+- **Tests and demonstration:** the query test covers forty organizations. The demonstration seed
+  makes the demonstration account manager the owner of several organizations with tickets.
+- **Basis:** ISO 15189:2022 §6.7.1 (agreements with users reviewed, and users told of changes that
+  affect them); ISO/IEC 17025:2017 §7.1 (requests reviewed with the customer) and §8.6 (feedback
+  from customers used to improve).
+- **Depends on:** nothing unbuilt. It is declared and counted as My work is.
+- **Leaves out:** monthly counts by organization and the service report, which are desk reports and
+  management review and service report; sales figures, volumes of testing and revenue, which stay in
+  other systems; and counts by site, which come with sample and requisition problem reasons.
+
+### Dashboards: quality work
+
+- **Delivers:** a Quality work dashboard for supervisors and the holders of Can approve procedures,
+  policies, forms or external documents and of Can conduct internal audits, shown while at least one
+  quality module is on. It answers which decision is waiting for me, what is overdue in the quality
+  records, and where the period counts are. Quality records never hold a patient, so no count can
+  name one.
+- **Decisions waiting:** each is a count with the oldest, shown only where the person may take the
+  decision. These are nonconformances with no owner; CAPA plans waiting for approval; CAPA actions to
+  verify and requests for more time, as those lists show them; trends waiting for a CAPA decision
+  and possible recurrences to record; document versions in review of the types the person may
+  approve, which the document list gains as a filter; and audits the person is named on that are not
+  closed.
+- **Overdue:** one group with a line for each module that is on, each with its count, the days past
+  due of the oldest and a link to the list's overdue view. The lines are nonconformance actions,
+  CAPA actions, finding responses and document reviews, with document reviews due within the period
+  the documents module already uses shown beside them.
+- **Period counts:** links to the built quality summary and audit summary. The page repeats none of
+  their counts.
+- **Tests and demonstration:** the query test switches all three modules on. The demonstration seed
+  gives the demonstration supervisor, approver and auditor a decision of each kind.
+- **Basis:** ISO/IEC 17025:2017 §8.7 and §8.8 and ISO 15189:2022 §8.7 and §8.8 (corrective actions
+  and internal audits followed to completion); ISO/IEC 17025:2017 §8.3 and ISO 15189:2022 §8.3
+  (documents reviewed and approved).
+- **Depends on:** nothing unbuilt. It is declared and counted as My work is.
+- **Leaves out:** targets for closing times; charts, which stay in the summaries; read
+  acknowledgement figures by version, which the version's own page has; trends in complaints and
+  tickets, whose decisions join the trends row when that item is built; and Lab eVal, whose register
+  and reviews join this page with those items.
+
+### Dashboards: laboratory setup and records review
+
+- **Delivers:** two small dashboards. Each row opens the list or page it counts, which gains the
+  filter it needs.
+- **Laboratory setup:** for the administrator role. It answers whether every ticket can be routed
+  and timed and whether anything the laboratory relies on is ending. Rows: when the
+  scheduled jobs last ran and how many email notices need attention, opening the scheduled jobs
+  page, which on the public demonstration says that no run is recorded; active teams with no active
+  member, with how many open tickets they hold; active ticket categories that no service target
+  applies to, by the order targets are chosen in; and laboratory certificates that end within 90
+  days or have ended.
+- **Records review:** for holders of Can review access and audit records. It answers which review is
+  due. Rows: the next audit review's due date with its overdue part, or that no interval is
+  set; uses of emergency access waiting for review, with the oldest; and accounts unused for the
+  laboratory's period.
+- **Tests and demonstration:** the query test covers both. The demonstration seed gives each row
+  something to show.
+- **Basis:** 45 CFR §164.308(a)(1)(ii)(D) (information system activity review),
+  §164.308(a)(3)(ii)(C) (access ended when it is no longer needed) and §164.312(a)(2)(ii) (emergency
+  access procedure), for the review rows.
+- **Depends on:** nothing unbuilt. It is declared and counted as My work is.
+- **Leaves out:** counts of sign-ins and changes by person, which the audit review workspace has; a
+  due date for access reviews, which have no interval today; and the health of the hosting, which
+  belongs to whoever deploys.
+
+### Staff shell: a darker rail and a column for navigation within a page
+
+- **Delivers:** two changes to the shell of every staff page, in colour and in layout.
+- **Colours:** the sidebar, expanded or folded to its icon rail, becomes the darkest surface of the
+  page, a deep plum in the light theme. The top bar and the background behind the panels become a
+  neutral tint, so navigation and work are told apart at a glance. Panels, tables and dialogs keep
+  their surfaces, the dark theme keeps the rail darkest, and print keeps its own palette. Text,
+  controls, focus rings and the current item meet the contrast the interface standards set on every
+  surface in both themes. The sidebar's folded state, its saved choice and its labels stay as they
+  are.
+- **Layout:** from 1200 px a page can have a context column between the sidebar and the content, for
+  navigation inside the current sidebar item and nothing else, by the rules in section 14 of the
+  [interface standards](ui-standards.md). Record pages with an "On this page" list are its first
+  use: the anchors move into the column, stay in view while the record scrolls and mark the section
+  being read. Below 1200 px they open from one button, in a sheet on a phone. A page with no such
+  navigation has no column.
+- **Tests and documentation:** the standards' sections on navigation and visual language change in
+  the same change, the token, navigation and phone layout tests cover it, and the website's pictures
+  are taken again.
+- **Depends on:** nothing unbuilt.
+- **Leaves out:** the client portal, the sign-in page and the admin console, which keep their
+  colours until the maintainers decide; a choice of colour themes; and section tabs in the column,
+  which stay under the page header.
+
+### Tickets workspace: queues, the list and a ticket beside it
+
+- **Delivers:** a ticket list that is a place to work a queue without leaving it, in four parts that
+  each ship alone: queues, a ticket beside the list, rows for triage and keyboard shortcuts.
+- **Queues:** the views a person may open, the system views and their own saved views, are listed in
+  the context column with the number of tickets in each. Every count is read through the same scope
+  and filters as the list its view opens, all of them in one query, so a count and its list agree at
+  the moment of reading. The Views menu stays below 1200 px, where there is no column.
+- **A ticket beside the list:** a person can choose, as a setting saved for their account, to open
+  tickets beside the list instead of on a page of their own. The list narrows to rows of two lines,
+  and a ticket's identifier link opens it in a pane. The pane is the ticket's own page, drawn by the
+  same view with the same authorization, the same single reading and the same access record
+  ([open decision](#open-decisions) 24). Every form in it carries the revision it shows, and a change
+  refused because the ticket changed meanwhile is shown in the pane with what was typed kept. The
+  open ticket is in the address, so reloading, going back and a copied link return to it. Previous
+  and Next follow the queue's order as they do today. After a change the list shows the ticket as it
+  then stands. Without script, below 1200 px and on a phone the link opens the ticket's page, as
+  today. In the pane the entry form sits directly above the latest-first conversation and opens from
+  one line, so a new entry appears beside where it was typed. What a person was typing is kept as on
+  the ticket's page.
+- **Rows for triage:** sorted by service clock, the list is grouped as overdue, due soon, on track,
+  then paused, met or missed, each group named in words. The actions on several tickets appear when
+  a ticket is selected.
+- **Keyboard:** single keys move a highlight through the list, open the highlighted ticket, select
+  it and start a reply, a note or a logged contact. They are a setting saved for the account, off
+  until chosen, and never act while a field has focus. They are listed in the page help. Moving the
+  highlight opens nothing and records nothing.
+- **Tests and documentation:** tests cover the count query with more views than the product ships,
+  one access record for each ticket opened in the pane and none for the highlight, a change refused
+  after another person's change, focus on opening and closing the pane, and the journey at desktop
+  and phone widths in both themes. The help of the ticket list and of the ticket say what changed,
+  and the interface standards take the workspace as a page type in the change that ships the pane.
+- **Basis:** WCAG 2.2 success criterion 2.1.4, Character Key Shortcuts (a shortcut of a single
+  character can be turned off or remapped, or is active only while its control has focus), which
+  is why the single keys are a setting and off until chosen.
+- **Depends on:** staff shell: a darker rail and a column for navigation within a page.
+- **Leaves out:** counts and service clocks that change while the page is open, which stay as read,
+  with the time of reading shown; the conversation oldest first with the entry form fixed under it,
+  and the split as what a new account starts with, which wait for the maintainers
+  ([open decision](#open-decisions) 25); opening a ticket by clicking anywhere on its row; the same
+  layout for other lists, which waits until laboratories have used this one; a pane on a phone; and
+  assigning by dragging.
+
+### Nonconformance record: progress and what stops the next step
+
+- **Delivers:** a strip on a nonconformance's page, under the header. It shows its five statuses in
+  order with the date each was reached, and names the current one in words. Under it is the one
+  thing that stops the next step, in the words the page uses for it today, such as an action past
+  its due date or that the record must move to Verification first. Nothing recorded changes and no
+  action moves.
+- **Summary panel:** a panel beside the details repeats what a reader checks first, each line a link
+  to its section: the decision on reported results, actions done and overdue, the CAPA and the
+  effectiveness result. A section with nothing in it takes one line.
+- **List:** each status says which of the five steps it is, in text as well as in the drawing. The
+  list gains the two filters the quality work dashboard opens it with, where that item has not added
+  them: no owner yet, and an action past its due date.
+- **Depends on:** staff shell: a darker rail and a column for navigation within a page, for the
+  section list beside the record.
+- **Leaves out:** the same strip on CAPA, audit and document records, which have their own statuses
+  and wait until this one has been used; and changing a status from the strip.
+
+### Routing rules for new tickets
+
+- **Delivers:** rules, written by an administrator, that decide where a new ticket goes. A rule has
+  a name, conditions and actions, and a place in one ordered list. When a ticket is raised, on the
+  desk or in the portal, the rules in use are read once, in order, in the same save. A rule whose
+  conditions hold sets the ticket's team, its priority or both. Where no rule holds, the category's
+  default team and priority apply as today, and a team that staff chose while logging the ticket is
+  kept.
+- **Conditions:** groups of tests of which all must hold, or any one, with one group inside another
+  at most. A test reads one of a fixed list: the category and its group, the channel, the priority
+  asked for, the client organization, its type and its parent, the site and its kind, the state of
+  the organization or the site, the ticket form, and a form answer that is a choice, a number, a
+  yes or no, a confirmation or a catalog item. A test never reads a patient-marked answer or free
+  text. Approval steps by condition and in order uses the same tests, and they are built once.
+- **Order:** every rule reads the ticket as it was raised, not as an earlier rule left it. Each
+  rule that holds applies, in order, and where two set the same value the later one decides. A rule
+  can be marked to end the pass ([open decision](#open-decisions) 27). No rule causes another to
+  run.
+- **Records:** the ticket's timeline and audit history name the rule, and its revision, behind each
+  value a rule set. Each rule has a run list for administrators and supervisors: when it was read,
+  for which ticket, whether its conditions held and what it set, in identifiers and codes with no
+  answer or ticket text. A row for a ticket is shown only to someone who can open that ticket.
+- **Writing rules:** a rule is added, changed, moved and retired with a reason, every revision is
+  kept and none is deleted. A change applies to tickets raised afterwards. The rules page says each
+  rule in words and tries the list against sample values, showing which rules hold and the team and
+  priority that result. A rule that names an inactive team is marked on the page, sets nothing and
+  is recorded as such. Rules that can move a ticket of a restricted category are marked, because
+  the team decides who reads those tickets.
+- **Basis:** a laboratory's request on 2026-12-11. Public documentation of service desk products,
+  read for their events, conditions, actions, order and loop limits, and published research on
+  rules of this kind ([Sources](#sources)).
+- **Depends on:** nothing unbuilt.
+- **Leaves out:** assigning to a person, which needs a design that keeps the order in which a save
+  locks a person's rows before the ticket; sharing tickets evenly, by workload or by skill; rules
+  that set a status, a category or the complaint mark; conditions written as formulas or scripts,
+  or that search text; a region or a country, which no record holds today, and routing to another
+  laboratory ([open decision](#open-decisions) 28); and rules on records other than tickets.
+
+### Lookup tables for rules
+
+- **Delivers:** a table the laboratory keeps as a file, for a decision with too many combinations
+  to write as rules, such as organization type, state and category giving a team. An administrator
+  names its columns: the columns matched, each one of the things a condition reads, and the columns
+  returned, a team and a priority. A rule's action can be "look up in table": the row that matches
+  the ticket sets the values, and where no row matches the rule sets nothing and the run list says
+  so.
+- **Rows:** a cell matches one value, any value when empty, or a number within a range. Exactly one
+  row may match a ticket. An import in which two rows could match the same ticket is refused, with
+  both rows named, and so is a row that names a team or a value that does not exist.
+- **Import:** a CSV file with a preview of what would change, as for client organizations. Each
+  import is a version, kept with who imported it, when and why, and any version can be exported. A
+  new version applies to tickets raised afterwards. The run list names the table's version and the
+  row, and the try page shows the row found.
+- **Size:** tested with 10,000 rows, each lookup one indexed query.
+- **Basis:** the same request. One of the products read keeps such a matrix as rows of data that a rule
+  looks up, and asks that its rows not overlap. The decision table standard calls this the unique hit
+  policy ([Sources](#sources)).
+- **Depends on:** routing rules for new tickets.
+- **Leaves out:** tables where the first row that matches wins, or that return several rows;
+  formulas in cells; changing single rows on a page; tables read from another system; and columns
+  that return approvers, which come with approvers by rule and table.
+
+### Rules on ticket changes and elapsed time
+
+- **Delivers:** rules for what happens after a ticket is raised. Events: the ticket was assigned or
+  moved to a team, its status changed, its priority or category changed, the client replied, a form
+  answer was corrected, a service target was passed, and a time the laboratory sets has passed in a
+  state, such as four business hours with nobody assigned. A rule for a change can also test what a
+  value changed from and to.
+- **Actions:** set the team or the priority, add an internal note with text the administrator
+  wrote, and tell people. Telling sends the notice of today, with the ticket number and no content,
+  to the assignee, the team's members or leads, the organization's account owner or named staff.
+  Each recipient is checked again when it is sent, as for every notice. Once tasks on a ticket is
+  built, a rule can add a task.
+- **How they run:** a rule for a change runs in the save that made the change, once, after the
+  change's own checks. Its changes name an account of their own, "Automation rules", like the one
+  the scheduled jobs use, with the rule and its revision. They pass the checks of a person's
+  change, so a closed ticket stays unchanged and a team must be active. A rule's change is not an
+  event for any rule. Rules for elapsed time run in the scheduled job, once for each time a ticket
+  enters the state.
+- **Depends on:** routing rules for new tickets; scheduled jobs and the notification outbox.
+- **Leaves out:** email that carries ticket content or goes to an address that is not an account
+  ([open decision](#open-decisions) 29), which is the email channel's to settle; calls to other
+  systems, which are outbound webhooks; rules that set a status, resolve or close; chains of
+  escalation; and a scheduler on the public demonstration, where tests stand in for elapsed time.
 
 ### Lab eVal: software register and intended use
 
 - **Delivers:** a register of the software the laboratory relies on, whatever its kind: a LIMS or
   LIS, instrument and data-system software, spreadsheets and calculations the laboratory wrote,
-  interfaces between systems, and services a supplier hosts. Each entry has its owner, its intended
-  use in the laboratory's words, the supplier, the version and configuration in use, the systems it
-  is connected to, and a risk level with the reasoning, on a scale the laboratory keeps. The
-  register shows which version of each system is approved for use, which is being validated and
-  which is retired. The first part of Lab eVal, an optional software validation module, switched on
-  by an administrator.
+  interfaces between systems, and services a supplier hosts. It is the first part of Lab eVal, an
+  optional software validation module that an administrator switches on.
+- **What each entry holds:** its owner, its intended use in the laboratory's words, the supplier, the
+  version and configuration in use, the systems it is connected to, and a risk level with the
+  reasoning, on a scale the laboratory keeps. The register shows which version of each system is
+  approved for use, which is being validated and which is retired.
 - **Basis:** ISO/IEC 17025:2017 §7.11.2 (the laboratory information management system validated for
   functionality, interfaces included, before introduction) and §6.4.13 (software and firmware
   versions in equipment records); ISO 15189:2022 §7.6.3; and, where they apply, 21 CFR §11.10(a),
@@ -219,12 +563,14 @@ laboratories of more than one industry do the work, and choose the design then.
 
 - **Delivers:** a validation record for a new system or for a change to one: an upgrade, a change of
   configuration, a release the supplier applies, a new connection or a new use. For a change it
-  states what differs from the version last approved. It holds the requirements the laboratory sets,
-  each with its risk, and for each how it will be shown to be met: a test by the laboratory,
-  evidence from the supplier or from an earlier validation, attached with the reason it is accepted,
-  or no test, with the reason. How much is planned follows the risk, at a level of formality the
-  laboratory chooses. The plan is approved with a signed sign-off by the people the laboratory names
-  before testing starts, and every approved revision is kept.
+  states what differs from the version last approved.
+- **Requirements:** the record holds the requirements the laboratory sets, each with its risk. For
+  each it says how the requirement will be shown to be met: a test by the laboratory; evidence from
+  the supplier or from an earlier validation, attached with the reason it is accepted; or no test,
+  with the reason. How much is planned follows the risk, at a level of formality the laboratory
+  chooses.
+- **Approval:** the people the laboratory names approve the plan with a signed sign-off before
+  testing starts, and every approved revision is kept.
 - **Basis:** ISO/IEC 17025:2017 §7.11.2, with its note that commercial software used within its
   designed range can be considered sufficiently validated, while the laboratory's configuration and
   modifications are validated; ISO 15189:2022 §7.6.3 (validated by the supplier and verified for
@@ -242,10 +588,12 @@ laboratories of more than one industry do the work, and choose the design then.
 
 - **Delivers:** tests under an approved plan, each linked to the requirements it addresses. A test
   is scripted, with steps and expected results, or unscripted, with what was examined and what was
-  found. Each run records the actual result, whether it passed, who ran it and when, with evidence
-  as files: screenshots, exports, logs and the output of automated tests, inspected and given a
-  checksum like other files. A recorded result is never changed, and a correction adds a record with
-  its reason. A coverage view, worked out on each reading, shows requirements with no test or
+  found.
+- **Runs and evidence:** each run records the actual result, whether it passed, who ran it and when.
+  Evidence is attached as files: screenshots, exports, logs and the output of automated tests,
+  inspected and given a checksum like other files. A recorded result is never changed, and a
+  correction adds a record with its reason.
+- **Coverage:** a coverage view, worked out on each reading, shows requirements with no test or
   evidence, tests not yet run and failures still open.
 - **Basis:** ISO/IEC 17025:2017 §7.11.2 and §7.11.6 (calculations and data transfers checked); 42
   CFR §493.1291(a) (results sent accurately from entry to final report, interfaced or entered by
@@ -258,14 +606,15 @@ laboratories of more than one industry do the work, and choose the design then.
 
 ### Lab eVal: exceptions and release decision
 
-- **Delivers:** an exception for a failed test or anything unexpected: what happened, its effect,
-  the correction and the retest, with the first result kept, or its acceptance with a reason and
-  any limit on use. A readiness list the laboratory keeps, such as procedures updated, people
-  trained, access set and data moved, each item answered with a note. A release decision signed by
-  the system's owner and by the quality role the laboratory names, on a form that shows the open
-  exceptions, the requirements not covered and the readiness list. The outcome is approved for use,
-  approved with stated limits or not approved, and the register shows the version approved from
-  that date.
+- **Delivers:** an exception record for a failed test or anything unexpected: what happened, its
+  effect, the correction and the retest, with the first result kept, or its acceptance with a reason
+  and any limit on use.
+- **Readiness list:** a list the laboratory keeps, such as procedures updated, people trained,
+  access set and data moved, each item answered with a note.
+- **Release decision:** signed by the system's owner and by the quality role the laboratory names,
+  on a form that shows the open exceptions, the requirements not covered and the readiness list. The
+  outcome is approved for use, approved with stated limits or not approved, and the register shows
+  the version approved from that date.
 - **Basis:** ISO/IEC 17025:2017 §7.11.2 and §7.11.3 (system failures and their corrective actions
   recorded); ISO 15189:2022 §7.6.3; EU GMP Annex 11 §4.2 (deviations seen during validation
   reported); FDA, Computer Software Assurance (2026), on the issues found, their disposition and a
@@ -280,15 +629,17 @@ laboratories of more than one industry do the work, and choose the design then.
 ### Lab eVal: validation history, changes and periodic review
 
 - **Delivers:** for each approved version, an evidence package a reader outside the application can
-  follow, printable and as an archive with its files: the intended use, the plan, the requirements
-  with their coverage, the tests and results, the exceptions and the sign-offs, each export
-  recorded. A change notice on a system, including a release the laboratory did not choose: what is
-  changing, what it affects among the functions the laboratory uses, and the decision, either no
-  validation needed, with the reason, or a validation started from the last approved one, whose
-  requirements and tests are carried over for the laboratory to choose what to assess again. A
-  periodic review at an interval the laboratory sets, which gathers the changes, exceptions and
-  linked nonconformances since the last one and is signed with its conclusion. Retirement of a
-  system, with the reason and where its records remain readable.
+  follow, printable and as an archive with its files. It holds the intended use, the plan, the
+  requirements with their coverage, the tests and results, the exceptions and the sign-offs. Each
+  export is recorded.
+- **Change notice:** a notice on a system, including a release the laboratory did not choose. It
+  records what is changing, what it affects among the functions the laboratory uses, and the
+  decision. The decision is either no validation needed, with the reason, or a validation started
+  from the last approved one, whose requirements and tests are carried over for the laboratory to
+  choose what to assess again.
+- **Periodic review:** at an interval the laboratory sets. It gathers the changes, exceptions and
+  linked nonconformances since the last one and is signed with its conclusion.
+- **Retirement:** a system is retired with the reason and where its records remain readable.
 - **Basis:** ISO/IEC 17025:2017 §7.11.2 (changes authorized, documented and validated before
   implementation); ISO 13485:2016 §4.1.6 (validation before first use and after changes); EU GMP
   Annex 11 §10 and §11 (change control; periodic evaluation); OECD GLP Advisory Document No. 17;
@@ -296,31 +647,36 @@ laboratories of more than one industry do the work, and choose the design then.
   laboratory's assessment of their effect and testing by risk. Clinical accreditation checklists
   ask for testing after each change and set intervals for some checks.
 - **Depends on:** Lab eVal: exceptions and release decision. Review dates join reminders and due
-  lists, and a change notice can refer to a change record, where those are built.
+  lists and the overdue group of the Quality work dashboard, and a change notice can refer to a
+  change record, where those are built.
 - **Leaves out:** a default review interval or retention period ([open decision](#open-decisions)
   4); reading a supplier's release notes or proposing what to test again; and what is being
   explored: checks of moved data, results sent by test tools, and instrument qualification.
 
 ### Approval steps on ticket forms
 
-- **Delivers:** an approval step on a ticket form, set by an administrator: its name, what the
-  approver is asked to check, and its approvers, who are named staff, the members of a team or both,
-  any one of whom decides. A ticket raised with the form, on the desk or in the portal, waits for
-  the decision from that moment. The wait is shown beside the ticket's status and is not a status of
-  its own, so a ticket can wait for a decision and wait on the client while the approver asks a
-  question. Each approver has a To decide list and gets an email notice with no ticket content. The
-  decision is approved, approved with changes or declined, with a reason for the last two and an
-  optional reply to the client, and is kept with the form answers as they stood, never changed
-  afterwards. A ticket is not resolved while a step waits. The assignee or a supervisor records that
-  the request was withdrawn, with a reason, which ends the step. One of the step's approvers or a
-  supervisor asks for a decided step to be decided again, with a reason, for an appeal or a change
-  in what was asked, and every decision is kept. A correction of a form answer after the decision
-  marks the decision as made before the change. The person who raised a ticket that has no client
-  organization never decides it. In the portal the client sees waiting for a decision, approved or
-  declined, and is told by the notice sent today. The ticket list filters by approval state. A step
-  none of whose approvers is active is marked on the ticket and on the form's page, for supervisors
-  and administrators to act on. A step added or changed applies to tickets raised afterwards. For a
+- **Delivers:** an approval step on a ticket form, set by an administrator. A step has a name, what
+  the approver is asked to check, and its approvers: named staff, the members of a team or both, any
+  one of whom decides. A ticket raised with the form, on the desk or in the portal, waits for the
+  decision from that moment. A step added or changed applies to tickets raised afterwards. For a
   restricted category the approvers are chosen among the people who can open its tickets.
+- **The wait:** it is shown beside the ticket's status and is not a status of its own, so a ticket
+  can wait for a decision and wait on the client while the approver asks a question. A ticket is not
+  resolved while a step waits. The ticket list filters by approval state.
+- **Approvers:** each approver has a To decide list, which is a row of their My work dashboard, and
+  gets an email notice with no ticket content. The person who raised a ticket that has no client
+  organization never decides it. A step none of whose approvers is active is marked on the ticket and
+  on the form's page, for supervisors and administrators to act on.
+- **The decision:** approved, approved with changes or declined, with a reason for the last two and
+  an optional reply to the client. It is kept with the form answers as they stood, never changed
+  afterwards. A correction of a form answer after the decision marks the decision as made before the
+  change.
+- **Withdrawing and deciding again:** the assignee or a supervisor records that the request was
+  withdrawn, with a reason, which ends the step. One of the step's approvers or a supervisor asks for
+  a decided step to be decided again, with a reason, for an appeal or a change in what was asked.
+  Every decision is kept.
+- **In the portal:** the client sees waiting for a decision, approved or declined, and is told by the
+  notice sent today.
 - **Basis:** 42 CFR §493.1242(a) and (c) (written policies for specimen referral; referral only to a
   CLIA-certified laboratory or an equivalent); ISO 15189:2022 §6.8.2 (referral laboratories and
   consultants) and §7.2.3 (requests, oral requests confirmed within a given time); ISO/IEC
@@ -344,39 +700,68 @@ laboratories of more than one industry do the work, and choose the design then.
 ### Approval steps by condition and in order
 
 - **Delivers:** up to three approval steps on a ticket form, decided in the order the administrator
-  gives, each asked only once the step before it is approved, and a decline ending the steps after
-  it; a condition on a step, so that it applies only to some tickets: a choice answered with one of
-  the listed values, a number at or above a value the laboratory enters, a confirmation ticked, a
-  catalog item ordered, or the ticket's priority, with up to three such tests that must all hold; a
-  step whose condition does not hold is recorded as not needed, with the answers that made it so;
-  while a step waits or has not started, a correction of an answer its condition reads works the
-  condition out again, and after its decision the correction marks it as for the first item; the
-  form's page shows each step with its condition in words, and can be tried against sample answers.
+  gives. Each is asked only once the step before it is approved, and a decline ends the steps after
+  it.
+- **Conditions:** a condition on a step makes it apply only to some tickets. A condition can be a
+  choice answered with one of the listed values, a number at or above a value the laboratory enters,
+  a confirmation ticked, a catalog item ordered, or the ticket's priority. Up to three such tests
+  can be set, and all must hold. A step whose condition does not hold is recorded as not needed,
+  with the answers that made it so. While a step waits or has not started, a correction of an answer
+  its condition reads works the condition out again. After the step's decision, the correction marks
+  it as made before the change, as it does under approval steps on ticket forms.
+- **The form's page:** it shows each step with its condition in words, and the form can be tried
+  against sample answers.
 - **Basis:** the same as approval steps on ticket forms. In the accounts read, review applied to
-  some requests only: tests on a restricted list, a cost at or above an amount, a result not
-  expected before discharge, rush work, hazardous samples, or work to be subcontracted; and where
-  there was more than one level they followed one another, such as the laboratory, then the person
-  who pays, then the department. ISO/IEC 17025:2017 §7.1.1 c) (the customer told of work an external
+  some requests only: tests on a restricted list, every unlisted order, a cost at or above an amount, a result not
+  expected before discharge, rush work, hazardous samples, or work to be subcontracted. Where there
+  was more than one level they followed one another, such as the laboratory, then the person who
+  pays, then the department. ISO/IEC 17025:2017 §7.1.1 c) (the customer told of work an external
   provider will do, and approving it).
 - **Depends on:** approval steps on ticket forms.
-- **Leaves out:** conditions written as formulas or scripts, conditions over the client
-  organization, its type or its site, steps that run side by side, a step that sends a ticket back
+- **Leaves out:** conditions written as formulas or scripts; conditions over the client
+  organization, its type or its site, which come with approvers by rule and table; steps that run
+  side by side, a step that sends a ticket back
   to an earlier one, amounts or lists shipped as defaults ([open decision](#open-decisions) 4), and
   looking up a test's price or its place on a formulary in another system.
+
+### Approvers by rule and table
+
+- **Delivers:** an approval step can take its condition and its approvers from the rules. Its
+  condition can use the groups and the tests of routing rules, the client organization, its type
+  and its site included. Its approvers can come from a lookup table: the row that matches the
+  ticket names staff, a team or both, in place of the list on the step.
+- **Skipping a step:** which steps a ticket needs is worked out before the first is asked. A step
+  that no condition or table row asks for is recorded as not needed, with the rule or the row that
+  made it so. While a step waits or has not started, a correction of an answer works it out again,
+  as approval steps by condition and in order has it. A step already decided is never skipped.
+- **Events:** a decision recorded on a step becomes an event for rules on ticket changes, so a rule
+  can move an approved ticket to a team or tell people.
+- **Checks:** a row whose approvers are all inactive marks the step as one with no active approver,
+  as today. For a restricted category a row may name only people who can open its tickets, checked
+  at import and again when the step is asked.
+- **Basis:** the same as approval steps by condition and in order. In the accounts read, who
+  approved depended on the test, its cost and who asked. No action that skips an approval was found in the products
+  read: a request that needs none does not reach the step.
+- **Depends on:** approval steps by condition and in order; lookup tables for rules.
+- **Leaves out:** a rule that approves or declines ([open decision](#open-decisions) 16); skipping
+  a step that waits; more than three steps; steps that run side by side; and approvers taken from a
+  personnel directory.
 
 ### Approval targets and reminders
 
 - **Delivers:** an optional time for each approval step, in hours on one of the laboratory's
-  business calendars or around the clock, counted from the moment the step is asked; the To decide
-  list and the ticket show when each decision is due and which are past it; reminders to a step's
-  approvers at an interval the laboratory sets, and one notice to supervisors when a step passes its
-  time, through the outbox and with no ticket content; a setting on each service target for whether
-  the resolution clock pauses while a decision waits, as it has for waiting on a third party, off by
-  default. A step past its time stays waiting: nothing is approved, declined or closed by time.
-- **Basis:** the times found were the laboratories' own and differed: review within one business
-  day in one policy, two hours for a signature in another, a committee that meets monthly in a
-  third. Reviews that take long can outlast a specimen's stability, which is why a waiting decision
-  is shown and chased. ISO 15189:2022 §7.2.7.2 (time limits for requesting additional examinations).
+  business calendars or around the clock, counted from the moment the step is asked. A step past its
+  time stays waiting: nothing is approved, declined or closed by time.
+- **Showing and counting:** the To decide list and the ticket show when each decision is due and
+  which are past it. The Desk oversight dashboard counts the decisions past their time by team.
+- **Reminders:** reminders go to a step's approvers at an interval the laboratory sets, and one
+  notice goes to supervisors when a step passes its time. Both go through the outbox with no ticket
+  content.
+- **Service targets:** a setting on each service target says whether the resolution clock pauses
+  while a decision waits, as it has for waiting on a third party. It is off by default.
+- **Basis:** the laboratories' own times differed: one business day for review in one policy, two
+  hours for a signature in another, a monthly committee in a third. Long reviews can outlast a
+  specimen's stability, so a waiting decision is shown and chased. ISO 15189:2022 §7.2.7.2 (time limits for requesting additional examinations).
 - **Depends on:** approval steps on ticket forms; scheduled jobs and the notification outbox.
 - **Leaves out:** a default time ([open decision](#open-decisions) 4); a decision made by time
   passing ([open decision](#open-decisions) 16); passing a step to another approver on a schedule;
@@ -386,14 +771,17 @@ laboratories of more than one industry do the work, and choose the design then.
 ### Tasks on a ticket
 
 - **Delivers:** tasks on a ticket, for work that several people or teams do before it can be
-  resolved: each with a title, a team, an optional person on that team, an optional due date and a
-  note, added by the assignee, a member of the ticket's team or a supervisor; marked done with what
-  was done, by its person, a member of its team or a supervisor, or cancelled with a reason, and
-  never deleted; a task list on a ticket form, created with each ticket raised with it; My tasks
-  and team task lists with overdue first, and an email notice of a task given to a person, with no
-  content; a ticket is resolved only when each task is done or cancelled; tasks are for staff and
-  never shown to clients; on a ticket in a restricted category a task goes only to people who can
-  open it. Each change to a task is a change to the ticket, recorded in its timeline.
+  resolved. A ticket is resolved only when each task is done or cancelled. Tasks are for staff and
+  are never shown to clients. On a ticket in a restricted category a task goes only to people who
+  can open it.
+- **A task:** it has a title, a team, an optional person on that team, an optional due date and a
+  note. The assignee, a member of the ticket's team or a supervisor adds it. Its person, a member of
+  its team or a supervisor marks it done with what was done, or cancels it with a reason. A task is
+  never deleted. Each change to a task is a change to the ticket, recorded in its timeline.
+- **Lists and notices:** a ticket form can have a task list, created with each ticket raised with
+  it. My tasks and team task lists show overdue first. My tasks is a row of My work, and overdue
+  tasks by team appear on Desk oversight. A person given a task gets an email notice with no
+  content.
 - **Basis:** a request approved is often work for several teams: in the accounts read, a new test
   for the menu needed a contract, set-up in the laboratory's systems, billing codes and notice to
   users over weeks or months, and a published model practice for changing a test menu lists the
@@ -407,20 +795,21 @@ laboratories of more than one industry do the work, and choose the design then.
 ### Request presets with approval steps
 
 - **Delivers:** ticket forms that an administrator loads with the presets, in the categories the
-  presets already have or add. For every laboratory: an add-on to work already received, a rush or
-  priority request, a retest or re-analysis, an amended or reissued report, and keeping, returning
-  or releasing samples. For clinical laboratories: a referred (send-out) test that needs review, a
-  new test for the menu, and acceptance of a specimen that cannot be collected again. For
-  environmental, food and manufacturing laboratories: a request for analysis, with the samples and
-  their count, the tests or the problem to solve, the date needed, hazards, and what to do with the
-  samples afterwards, and work to be subcontracted. For internal requesters of any laboratory: a
-  change to a test, a client or a report in the laboratory's systems, and technical support. Each
-  form has its fields, its steps by name with their conditions left for the laboratory to fill, and
-  its task list. A step with no approver asks nothing, so loading a preset changes no ticket until
-  the laboratory names its approvers. A form's task list can be created when its last step is
-  approved, not when the ticket is raised. Forms refer to orders, samples and reports by number, as
-  links. A laboratory's own departments or project teams are client organizations, so their people
-  ask through the portal.
+  presets already have or add. Each form has its fields, its steps by name with their conditions
+  left for the laboratory to fill, and its task list. A step with no approver asks nothing, so
+  loading a preset changes no ticket until the laboratory names its approvers. A form's task list can
+  be created when its last step is approved, not when the ticket is raised. Forms refer to orders,
+  samples and reports by number, as links. A laboratory's own departments or project teams are
+  client organizations, so their people ask through the portal.
+- **For every laboratory:** an add-on to work already received, a rush or priority request, a retest
+  or re-analysis, an amended or reissued report, and keeping, returning or releasing samples.
+- **For clinical laboratories:** a referred (send-out) test that needs review, a new test for the
+  menu, and acceptance of a specimen that cannot be collected again.
+- **For environmental, food and manufacturing laboratories:** a request for analysis, with the
+  samples and their count, the tests or the problem to solve, the date needed, hazards, and what to
+  do with the samples afterwards; and work to be subcontracted.
+- **For internal requesters of any laboratory:** a change to a test, a client or a report in the
+  laboratory's systems, and technical support.
 - **Basis:** the fields come from request forms and procedures that laboratories publish, and the
   rule each concerns is named in its help: 42 CFR §493.1241(b) (an oral request followed by a
   written or electronic authorization asked for within 30 days) for add-ons; §493.1242(c) and
@@ -437,23 +826,27 @@ laboratories of more than one industry do the work, and choose the design then.
 
 ### Signatures at the level of OpenBGA QM LIMS
 
-- **Delivers:** one sign-off record for every signature, which audit reviews and access reviews also
-  use from then on, while the reviews already signed stay as signed; at each signing the username
-  and the password typed again, and a code from the authenticator app where the laboratory requires
-  it for signing; a limit on failed signings for each account, kept apart from the sign-in limit,
-  after which signing is refused for a period the laboratory sets; each refused signing recorded as
-  a change event as well as in the sign-in history, so audit review lists it; on each sign-off, the
-  factors given, how the session signed in and the revision of the record signed, signing refused
-  when the record changed after the form opened, as for documents today; the meanings Approved,
-  Reviewed, Acknowledged, Verified and Rejected, a CAPA action's verification signed with the
-  meaning Verified, and a signed rejection where a step can be refused, such as a document version
-  returned or a CAPA plan not approved; a laboratory setting for each kind of signature that
-  refuses a signer who wrote or did the work signed, on by default for
-  document approval, CAPA plan approval and closing, action verification and audit reports, and
-  turned off only with a reason ([open decision](#open-decisions) 11); the signer's printed name,
-  the meaning, and the date and time with the time zone on each signed record's page, its printable
-  view and each export of it; a command, a line on Security settings and the scheduled job that take
-  every sign-off's checksum again and report any that no longer matches.
+- **Delivers:** one sign-off record for every signature. Audit reviews and access reviews also use
+  it from then on, while the reviews already signed stay as signed. A command, a line on Security
+  settings and the scheduled job take every sign-off's checksum again and report any that no longer
+  matches.
+- **At each signing:** the username and the password typed again, and a code from the authenticator
+  app where the laboratory requires it for signing. Failed signings are limited for each account,
+  apart from the sign-in limit, and after the limit signing is refused for a period the laboratory
+  sets. Each refused signing is recorded as a change event as well as in the sign-in history, so
+  audit review lists it.
+- **What a sign-off holds:** the factors given, how the session signed in and the revision of the
+  record signed. Signing is refused when the record changed after the form opened, as for documents
+  today.
+- **Meanings:** Approved, Reviewed, Acknowledged, Verified and Rejected. A CAPA action's verification
+  is signed with the meaning Verified. A rejection can be signed where a step can be refused, such as
+  a document version returned or a CAPA plan not approved.
+- **Signer who did the work:** a laboratory setting for each kind of signature refuses a signer who
+  wrote or did the work signed. It is on by default for document approval, CAPA plan approval and
+  closing, action verification and audit reports, and is turned off only with a reason
+  ([open decision](#open-decisions) 11).
+- **Display:** the signer's printed name, the meaning, and the date and time with the time zone
+  appear on each signed record's page, its printable view and each export of it.
 - **Basis:** where Part 11 applies, 21 CFR §11.10(g) (authority checks), §11.50 (the printed name,
   date and time and meaning in every human readable form of a signed record), §11.70 (signatures
   linked so they cannot be copied to falsify another record), §11.100(a) (a signature unique to one
@@ -470,15 +863,17 @@ laboratories of more than one industry do the work, and choose the design then.
 ### Record history at the level of OpenBGA QM LIMS
 
 - **Delivers:** a reason for every change to a quality record, its actions and the laboratory's
-  quality settings after the first save, chosen from a list the laboratory keeps or typed, and the
-  change refused without one; each record's history shown field by field, with the value before and
-  after, the person, the time and the reason, on nonconformances, CAPAs, audits, documents and
-  ticket form details, and two revisions of a record compared side by side; a record's printable
-  view and export that carry its history and its signatures, in a readable and a CSV form, each
-  export recorded; on the form that signs an approval, a closing or a review, the record's history
-  since its last signature; a test that fails when a service that changes a stored record writes no
-  change event; and a check, by command and on Security settings, that the database triggers that
-  keep history append-only are present and enabled.
+  quality settings after the first save, chosen from a list the laboratory keeps or typed. A change
+  without one is refused.
+- **History view:** each record's history is shown field by field, with the value before and after,
+  the person, the time and the reason, on nonconformances, CAPAs, audits, documents and ticket form
+  details. Two revisions of a record can be compared side by side. On the form that signs an
+  approval, a closing or a review, the record's history since its last signature is shown.
+- **Export:** a record's printable view and export carry its history and its signatures, in a
+  readable and a CSV form, and each export is recorded.
+- **Checks:** a test fails when a service that changes a stored record writes no change event. A
+  check, by command and on Security settings, confirms that the database triggers that keep history
+  append-only are present and enabled.
 - **Basis:** where Part 11 applies, 21 CFR §11.10(b) (accurate and complete copies in human readable
   and electronic form) and §11.10(e) (secure, computer-generated, time-stamped audit trails of the
   entries and actions that create, modify or delete records, where a change does not obscure what
@@ -497,32 +892,36 @@ laboratories of more than one industry do the work, and choose the design then.
 ### Inbound API, part 1: tokens and nonconformances
 
 - **Delivers:** a versioned JSON API over HTTPS for systems the laboratory connects, the OpenBGA
-  products first. An administrator registers each connected system, as an external system of kind
-  OpenBGA product or other, and issues it tokens: each shown once and stored only as a digest, with
-  its scopes and an expiry of at most 366 days, revoked with a reason, and two at a time so one can
-  replace the other without a gap. A token's calls act as an account of the system's own, which
-  holds no role and no staff capability. With the scope to open, a system opens a nonconformance
-  with a title, what happened, a source, a proposed severity, an area, a reference to its own record
-  (record type, identifier and address) and the name of the person who raised it there, as text; the
-  record arrives Open for a supervisor to choose its owner, like one raised by staff, and shows
-  which system and record it came from; the answer gives its number, status and the address of its
-  page in Lab Ops. With the scope to read, the system reads back, for records it opened or that
-  carry its reference, the number, status, whether reported results were affected, the CAPAs linked
-  with their numbers and statuses, the closing date, the effectiveness result and the address of the
-  record's page, which staff of the calling product follow after signing in to Lab Ops, and never
-  the record's other text, its people, files or tickets. With the scope to link, it adds a reference
-  to another of its records, such as an impact assessment, which the CAPAs linked to that
-  nonconformance show. Each call that changes something carries an idempotency key: the same key
-  with the same body returns the first answer, and the same key with another body is refused. Each
-  such call writes a change event naming the system, the token by its identifier (never its secret),
-  the key and the request identifier; each read writes an access record, append-only, with the
-  token, the scope, the record and the result, never what was returned; both are listed in the audit
-  review workspace. Calls are limited per token and in size. With the nonconformance module off, its
-  calls answer as not found and keep nothing. Any valid token can read what it may do at that
-  moment: its scopes, its expiry, and whether each module its scopes cover is switched on, so a
-  caller tells a module switched off from a wrong address or a record not found; this read is
-  recorded like the others. A field the API does not list, a person-level link and a patient-marked
-  value are refused.
+  products first. Calls are limited per token and in size. With the nonconformance module off, its
+  calls answer as not found and keep nothing.
+- **Connected systems and tokens:** an administrator registers each connected system, as an external
+  system of kind OpenBGA product or other, and issues it tokens. Each token is shown once and stored
+  only as a digest, with its scopes and an expiry of at most 366 days. It is revoked with a reason.
+  Two can be valid at a time, so one can replace the other without a gap. A token's calls act as an
+  account of the system's own, which holds no role and no staff capability.
+- **Scope to open:** a system opens a nonconformance with a title, what happened, a source, a
+  proposed severity, an area, a reference to its own record (record type, identifier and address)
+  and the name of the person who raised it there, as text. The record arrives Open for a supervisor
+  to choose its owner, like one raised by staff, and shows which system and record it came from. The
+  answer gives its number, status and the address of its page in Lab Ops.
+- **Scope to read:** the system reads back, for records it opened or that carry its reference, the
+  number, status, whether reported results were affected, the CAPAs linked with their numbers and
+  statuses, the closing date, the effectiveness result and the address of the record's page. Staff
+  of the calling product follow that address after signing in to Lab Ops. The API never returns the
+  record's other text, its people, files or tickets.
+- **Scope to link:** the system adds a reference to another of its records, such as an impact
+  assessment, which the CAPAs linked to that nonconformance show.
+- **Safe retries:** each call that changes something carries an idempotency key. The same key with
+  the same body returns the first answer, and the same key with another body is refused.
+- **Audit trail:** each call that changes something writes a change event naming the system, the
+  token by its identifier (never its secret), the key and the request identifier. Each read writes an
+  access record, append-only, with the token, the scope, the record and the result, never what was
+  returned. Both are listed in the audit review workspace.
+- **Checking what a token may do:** any valid token can read what it may do at that moment: its
+  scopes, its expiry, and whether each module its scopes cover is switched on. A caller can then
+  tell a module switched off from a wrong address or a record not found. This read is recorded like
+  the others.
+- **Refused:** a field the API does not list, a person-level link and a patient-marked value.
 - **Basis:** 45 CFR §164.312(b) (audit controls), §164.312(d) (person or entity authentication),
   §164.502(b) and §164.514(d) (minimum necessary); OWASP API Security Top 10 (2023), API1 to API5
   (authorization checked for each object, each property and each function on every call;
@@ -531,14 +930,14 @@ laboratories of more than one industry do the work, and choose the design then.
   these tokens exceed, so each is scoped to one system, expires, and is revoked or replaced by the
   administrator); the Internet-Draft draft-ietf-httpapi-idempotency-key-header-09, not yet a
   standard (one key for one request body; a key reused with another body refused).
-- **Depends on:** nothing unbuilt. Nothing in the other products: the API works with no system
-  connected, and Lab Ops calls no other product in this part. The caller it is designed for is
-  OpenBGA QM LIMS, which is expected to open a nonconformance from an out-of-specification
-  investigation or an impact assessment with a token the laboratory's Lab Ops administrator issues,
-  keep the number it gets back in that record's quality reference, and show the status it reads;
-  where Lab Ops is not installed or does not answer, it keeps its reference as text and tries again
-  with the same key. Which product keeps deviations and CAPA for work done in QM LIMS is [open
-  decision](#open-decisions) 12.
+- **Depends on:** nothing unbuilt, and nothing in the other products. The API works with no system
+  connected, and Lab Ops calls no other product in this part.
+- **Expected caller:** OpenBGA QM LIMS, which is expected to open a nonconformance from an
+  out-of-specification investigation or an impact assessment, with a token the laboratory's Lab Ops
+  administrator issues. It keeps the number it gets back in that record's quality reference and
+  shows the status it reads. Where Lab Ops is not installed or does not answer, it keeps its
+  reference as text and tries again with the same key. Which product keeps deviations and CAPA for
+  work done in QM LIMS is [open decision](#open-decisions) 12.
 - **Leaves out:** calls from Lab Ops to other products and notices of changes, which are outbound
   webhooks; opening or changing CAPAs through the API; single sign-on between products; and patient
   information in either direction ([open decision](#open-decisions) 5).
@@ -546,12 +945,13 @@ laboratories of more than one industry do the work, and choose the design then.
 ### Inbound API, part 2: ticket links
 
 - **Delivers:** with a links scope, a system creates or updates typed links to its records on
-  tickets one at a time and in bulk, finds the tickets that carry a link to one of its records, and
-  sends optional snapshots of fields the administrator allows, which expire; so a laboratory system
-  can push the links staff now enter by hand. Tickets in restricted categories are never found,
-  returned or linked, and patient-marked values are refused. Person-level links are accepted only
-  from a system the administrator allows to send them ([open decision](#open-decisions) 5), masked
-  like those staff enter, and never returned. Each call is recorded as in part 1.
+  tickets, one at a time and in bulk, and finds the tickets that carry a link to one of its records.
+  It can also send optional snapshots of fields the administrator allows, which expire. A laboratory
+  system can then push the links staff now enter by hand. Each call is recorded as in part 1.
+- **What is refused:** tickets in restricted categories are never found, returned or linked, and
+  patient-marked values are refused. Person-level links are accepted only from a system the
+  administrator allows to send them ([open decision](#open-decisions) 5). They are masked like those
+  staff enter, and never returned.
 - **Depends on:** inbound API, part 1.
 - **Leaves out:** reading from a laboratory system on demand, and HL7 or file parsing.
 
@@ -559,33 +959,34 @@ laboratories of more than one industry do the work, and choose the design then.
 
 - **Delivers:** with an orders scope, a system reads the supply orders and pickups, meaning tickets
   in the categories the administrator lists for it, of the client organizations whose account codes
-  it gives, by ticket number or by its own reference, and lists those changed since a given time:
-  the ticket number and status, the organization's account code, the site, the items with their
-  catalog codes and quantities, and the answers to the fields the administrator lists for it (in the
-  presets, the deliver-by date the client asked for, shipped on and tracking number of a bottle kit
-  order, and the ready time, container count, courier and picked up at of a pickup); never internal
-  notes, other staff-only fields, patient-marked values, contacts' details or the conversation, and
-  never a ticket in a restricted category. With a link scope it attaches a reference to its own
-  record, such as a chain-of-custody form or a sample receipt, to the ticket as a typed link that
-  staff see. An organization is matched only by the account code the laboratory gives it in both
+  it gives. It reads them by ticket number or by its own reference, and lists those changed since a
+  given time. An organization is matched only by the account code the laboratory gives it in both
   products, and a code that matches none is refused.
+- **What it reads:** the ticket number and status, the organization's account code, the site, the
+  items with their catalog codes and quantities, and the answers to the fields the administrator
+  lists for it. In the presets those fields are the deliver-by date the client asked for, shipped on
+  and tracking number of a bottle kit order, and the ready time, container count, courier and picked
+  up at of a pickup. It never reads internal notes, other staff-only fields, patient-marked values,
+  contacts' details or the conversation, and never a ticket in a restricted category.
+- **Links:** with a link scope, the system attaches a reference to its own record, such as a
+  chain-of-custody form or a sample receipt, to the ticket as a typed link that staff see.
 - **Basis:** 45 CFR §164.502(b) (minimum necessary); OWASP API Security Top 10 (2023), API3 (only
   the properties a caller needs returned).
-- **Depends on:** inbound API, part 1. Nothing in the other products. The caller it is designed for
-  is OpenBGA Environmental LIMS, which is expected to read a client's orders and pickups and link
-  its chain-of-custody and sample receipt records to them; where Lab Ops is not installed or does
-  not answer, its receipt works as it does today, with the order number typed by hand. Which product
-  takes bottle kit orders is [open decision](#open-decisions) 13.
+- **Depends on:** inbound API, part 1, and nothing in the other products.
+- **Expected caller:** OpenBGA Environmental LIMS, which is expected to read a client's orders and
+  pickups and link its chain-of-custody and sample receipt records to them. Where Lab Ops is not
+  installed or does not answer, its receipt works as it does today, with the order number typed by
+  hand. Which product takes bottle kit orders is [open decision](#open-decisions) 13.
 - **Leaves out:** opening or changing orders and pickups through the API, fulfilment status beyond
   the ticket's status, which comes with the fuller supply orders, and stock.
 
 ### Training records
 
 - **Delivers:** training records with a topic or document version, date, method, trainer, attendees
-  and an optional expiry or repeat interval the laboratory sets; optional record types that carry
-  the fields their rules name, for bloodborne pathogens, hazardous-materials shipping, and privacy
-  and security training; the reviewer of a training record is never the person trained; a person's
-  acknowledgements and training on one list.
+  and an optional expiry or repeat interval the laboratory sets. Optional record types carry the
+  fields their rules name, for bloodborne pathogens, hazardous-materials shipping, and privacy and
+  security training. The reviewer of a training record is never the person trained. A person's
+  acknowledgements and training appear on one list.
 - **Basis:** 21 CFR §211.25(a); 29 CFR §1910.1030(g)(2), (h)(2); 49 CFR §172.704(c)(2), (d); 45 CFR
   §164.530(b) and §164.308(a)(5)(i); ISO/IEC 17025:2017 §6.2.5.
 - **Depends on:** read acknowledgement of documents.
@@ -593,12 +994,12 @@ laboratories of more than one industry do the work, and choose the design then.
 
 ### Staff access by team
 
-- **Delivers:** a laboratory setting that limits each staff account to the tickets of its own teams,
-  with supervisors reading across teams as they do now and an explicit grant for staff who work
-  every team; off by default, so a small laboratory sees no change; every list, search, count,
-  timeline and notice follows the same scope; where approval steps and tasks are built, a person
-  asked to decide a ticket or holding a task on it opens that ticket, in a category that is not
-  restricted, while the step or task is theirs.
+- **Delivers:** a laboratory setting that limits each staff account to the tickets of its own teams.
+  Supervisors read across teams as they do now, and an explicit grant covers staff who work every
+  team. It is off by default, so a small laboratory sees no change. Every list, search, count,
+  timeline and notice follows the same scope. Where approval steps and tasks are built, a person
+  asked to decide a ticket, or holding a task on it, opens that ticket while the step or task is
+  theirs, in a category that is not restricted.
 - **Basis:** 45 CFR §164.502(b) and §164.514(d)(2) (minimum necessary: which classes of people need
   access, and to what).
 - **Depends on:** nothing unbuilt.
@@ -608,12 +1009,12 @@ laboratories of more than one industry do the work, and choose the design then.
 ### Privacy requests and identity verification
 
 - **Delivers:** a restricted Privacy requests group of categories, available to every laboratory
-  type, with forms for a request for access to records, an amendment, a restriction or confidential
-  communication, an accounting of disclosures and a privacy complaint; the date received, a due date
-  from a period the laboratory sets, one recorded extension with its reason, the decision, who made
-  it and when the person was told; on any logged contact or ticket, a record of how the requester's
-  identity and authority were checked, from options the laboratory lists. Part of an optional
-  privacy records module.
+  type. Its forms cover a request for access to records, an amendment, a restriction or confidential
+  communication, an accounting of disclosures and a privacy complaint. Each request records the date
+  received, a due date from a period the laboratory sets, one extension with its reason, the
+  decision, who made it and when the person was told. On any logged contact or ticket, a record shows
+  how the requester's identity and authority were checked, from options the laboratory lists. It is
+  part of an optional privacy records module.
 - **Basis:** 45 CFR §164.524, §164.526, §164.522, §164.528, §164.530(d) and §164.514(h). The period
   for access is 30 days today. A final rule filed for publication on 2026-11-19 (FR Doc. 2026-23429)
   shortens it to 15 calendar days, with compliance due 240 days after publication. The product ships
@@ -625,11 +1026,11 @@ laboratories of more than one industry do the work, and choose the design then.
 
 ### Disclosure log
 
-- **Delivers:** a disclosure record on a ticket or a person-level link with the date, who received
+- **Delivers:** a disclosure record on a ticket or a person-level link, with the date, who received
   the information and their address if known, a short description of what was disclosed, and its
-  purpose or a reference to the request; visible only with the patient-information capability; an
-  accounting for one person over a chosen period, exported for the laboratory to send. Part of the
-  privacy records module.
+  purpose or a reference to the request. It is visible only with the patient-information capability.
+  An accounting for one person over a chosen period is exported for the laboratory to send. It is
+  part of the privacy records module.
 - **Basis:** 45 CFR §164.528(a)(1), (b)(2), (d) (what an accounting holds, for the six years before
   the request). Which disclosures must be accounted for is the laboratory's decision, and the rule
   excludes many.
@@ -639,13 +1040,13 @@ laboratories of more than one industry do the work, and choose the design then.
 
 ### Security incident and breach assessment records
 
-- **Delivers:** a restricted incident record (`INC-000123`) with what happened, when and how it was
-  discovered, the records and systems involved as links, containment and mitigation with dates, and
-  the outcome; an assessment section with the four factors the rule lists, the conclusion, who
-  reached it and when; the dates of notice to individuals, the Secretary of Health and Human
-  Services and the media where given; corrective actions through a linked nonconformance or a CAPA;
-  a yearly list of incidents for the laboratory's own reporting. The product
-  records the assessment and decides nothing. Part of the privacy records module.
+- **Delivers:** a restricted incident record (`INC-000123`). It holds what happened, when and how it
+  was discovered, the records and systems involved as links, containment and mitigation with dates,
+  and the outcome. An assessment section holds the four factors the rule lists, the conclusion, who
+  reached it and when. The record also holds the dates of notice to individuals, the Secretary of
+  Health and Human Services and the media where given, and corrective actions through a linked
+  nonconformance or a CAPA. A yearly list of incidents serves the laboratory's own reporting. The
+  product records the assessment and decides nothing. It is part of the privacy records module.
 - **Basis:** 45 CFR §164.308(a)(6)(ii) (document security incidents and their outcomes, required);
   §164.402 (the risk assessment and its four factors); §164.404, §164.406, §164.408 and §164.410
   (notice without unreasonable delay and within 60 calendar days of discovery; a log of breaches
@@ -657,10 +1058,10 @@ laboratories of more than one industry do the work, and choose the design then.
 
 - **Delivers:** authenticator secrets, recovery codes, person-level link keys and patient-marked
   answers stored encrypted with a key the deployment supplies outside the database, so that a
-  database dump holds ciphertext; exact-key search keeps working through a keyed digest; a key
-  identifier on each value and a command to rotate the key and re-encrypt; the security settings
-  page reports whether a key is set. Existing values are converted by a new migration that respects
-  the triggers protecting history.
+  database dump holds ciphertext. Exact-key search keeps working through a keyed digest. Each value
+  carries a key identifier, and a command rotates the key and re-encrypts. The security settings
+  page reports whether a key is set. A new migration converts existing values and respects the
+  triggers protecting history.
 - **Basis:** 45 CFR §164.312(a)(2)(iv) (encryption and decryption, addressable). Proposed and not in
   force: encryption of all patient information at rest and in transit (90 FR 898, proposed
   §164.312(b)(2)).
@@ -671,9 +1072,9 @@ laboratories of more than one industry do the work, and choose the design then.
 ### Tamper-evident audit records
 
 - **Delivers:** change events, access records, sign-in history and sign-offs sealed in batches by
-  the scheduled job, each seal carrying a hash of its records and of the seal before it; a command,
-  and a line on the security settings page, that verify the chain and report any gap or alteration;
-  a signed copy of the latest seal that an operator can keep outside the database.
+  the scheduled job. Each seal carries a hash of its records and of the seal before it. A command,
+  and a line on the security settings page, verify the chain and report any gap or alteration. An
+  operator can keep a signed copy of the latest seal outside the database.
 - **Basis:** 45 CFR §164.312(c)(1), (c)(2) (integrity, and a mechanism to corroborate that
   information has not been altered, addressable). Today whoever controls the database can disable
   the triggers that protect history.
@@ -683,13 +1084,14 @@ laboratories of more than one industry do the work, and choose the design then.
 
 ### Email channel: replies out, inbound by webhook
 
-- **Delivers:** staff replies reach a ticket's contact by email as well as the portal, by default as
-  the notice sent today with no ticket content, and with the reply text only where the laboratory
-  allows it for a category, never for a restricted category or a patient-marked value; inbound email
-  through a provider webhook with a verified signature, threaded by message headers and then a
-  signed reply address, with loop and sender checks; mail from an unverified sender is held for
-  review, and a new message from a known contact can open a ticket; files that arrive are inspected
-  like uploads.
+- **Delivers:** staff replies reach a ticket's contact by email as well as the portal. By default
+  the email is the notice sent today, with no ticket content. It carries the reply text only where
+  the laboratory allows it for a category, and never for a restricted category or a patient-marked
+  value.
+- **Inbound email:** it arrives through a provider webhook with a verified signature, threaded by
+  message headers and then a signed reply address, with loop and sender checks. Mail from an
+  unverified sender is held for review, and a new message from a known contact can open a ticket.
+  Files that arrive are inspected like uploads.
 - **Basis:** 45 CFR §164.312(e) (transmission security; encryption addressable). What an email may
   carry is the laboratory's decision.
 - **Depends on:** scheduled jobs and the notification outbox.
@@ -701,12 +1103,14 @@ laboratories of more than one industry do the work, and choose the design then.
 ### Reminders and due lists
 
 - **Delivers:** a Due page for each person and team that gathers dated work from every module
-  switched on: approval decisions and tasks on tickets, nonconformance and CAPA actions,
-  extensions waiting for a decision, effectiveness
-  checks, planned audits and responses to findings, document reviews, acknowledgements, training
-  that expires, access reviews, privacy requests and laboratory certificates nearing their end date;
-  reminders through the outbox at intervals the laboratory sets, and one notice to a supervisor when
-  something passes its date. Each later item with a due date joins the same page.
+  switched on: approval decisions and tasks on tickets, nonconformance and CAPA actions, extensions
+  waiting for a decision, effectiveness checks, planned audits and responses to findings, document
+  reviews, acknowledgements, training that expires, access reviews, privacy requests and laboratory
+  certificates nearing their end date. Reminders go through the outbox at intervals the laboratory
+  sets, and one notice goes to a supervisor when something passes its date. Each later item with a
+  due date joins the same page.
+- **My work:** the My work dashboard's group of dated quality work becomes one row that opens the
+  person's Due page, with its overdue part and the oldest.
 - **Depends on:** scheduled jobs and the notification outbox.
 - **Leaves out:** escalation chains, calendar feeds and text messages.
 
@@ -715,29 +1119,30 @@ laboratories of more than one industry do the work, and choose the design then.
 ### Time worked on a ticket
 
 - **Delivers:** staff record the time they worked on a ticket: the person, the date, the minutes and
-  an optional note of what was done, entered on its own or together with a reply, a note or a logged
-  contact; the ticket shows the total time worked, the time by person, and the elapsed time from
-  opening to resolution; a laboratory setting can ask for time before a ticket is resolved, for all
-  categories or for chosen ones, off by default; a time entry is corrected with a reason and never
-  edited; time is for staff and is never shown to clients; the ticket list gains a column and a
-  filter for time worked.
+  an optional note of what was done. They can enter it on its own or together with a reply, a note
+  or a logged contact. The ticket shows the total time worked, the time by person, and the elapsed
+  time from opening to resolution. A laboratory setting can ask for time before a ticket is
+  resolved, for all categories or for chosen ones. It is off by default. A time entry is corrected
+  with a reason and never edited. Time is for staff and is never shown to clients. The ticket list
+  gains a column and a filter for time worked.
 - **Depends on:** nothing unbuilt.
 - **Leaves out:** a running timer, billing from time, payroll timesheets, and time on records other
   than tickets.
 
 ### Approval by the client organization
 
-- **Delivers:** an approval step that the client decides: a staff member who manages portal access
+- **Delivers:** an approval step that the client decides. A staff member who manages portal access
   marks portal accounts as approvers for their organization or for some of its sites, and a step on
-  a ticket form can be set to ask them; the step is asked when a ticket is raised in the portal or
-  logged by staff for that organization, any one approver decides it in the portal, approved or
+  a ticket form can be set to ask them. The step is asked when a ticket is raised in the portal or
+  logged by staff for that organization. Any one approver decides it in the portal, approved or
   declined with a reason, and never the account that raised the ticket unless the laboratory allows
-  it for that organization; a number field the form names as the amount approved, and, where the
-  laboratory sets a margin, the step asked again when a correction takes the amount beyond it; an
-  organization with no approver is shown to staff on the ticket, who record the approval they
-  received another way, with how and from whom; and a step staff start on an open ticket to ask the
-  client's approver to agree to a change, such as work to be subcontracted or a departure from what
-  was asked.
+  it for that organization.
+- **Amounts:** a number field the form names as the amount approved. Where the laboratory sets a
+  margin, the step is asked again when a correction takes the amount beyond it.
+- **No approver:** an organization with no approver is shown to staff on the ticket. They record the
+  approval they received another way, with how and from whom.
+- **Changes:** staff can start a step on an open ticket to ask the client's approver to agree to a
+  change, such as work to be subcontracted or a departure from what was asked.
 - **Basis:** in the accounts read, a request for analysis in an institutional or research laboratory
   is often approved by whoever pays, a principal investigator, a manager or a budget holder, before
   the laboratory starts, sometimes only above an amount, and again when the cost grows past what
@@ -751,11 +1156,10 @@ laboratories of more than one industry do the work, and choose the design then.
 
 ### Signed approval decisions
 
-- **Delivers:** a setting on an approval step that makes its decision a signature: the approver
-  signs as signatures at the level of OpenBGA QM LIMS ask, with the meaning Approved, or Rejected
-  for a decline, over the form
-  answers and the step as shown; the sign-off is listed on the ticket and in its export, and its
-  checksum is taken again with the others. Off by default.
+- **Delivers:** a setting on an approval step that makes its decision a signature. The approver signs
+  as signatures at the level of OpenBGA QM LIMS ask, with the meaning Approved, or Rejected for a
+  decline, over the form answers and the step as shown. The sign-off is listed on the ticket and in
+  its export, and its checksum is taken again with the others. The setting is off by default.
 - **Basis:** where a laboratory's own rules ask for a signed approval, such as the quality unit's
   approval of a retest under drug CGMP or a director's approval of a change to a test. Where Part
   11 applies, 21 CFR §11.50 and §11.70, as for signatures at the level of OpenBGA QM LIMS.
@@ -764,10 +1168,11 @@ laboratories of more than one industry do the work, and choose the design then.
 
 ### Competency and task authorization
 
-- **Delivers:** a competency assessment per person and area with the elements the laboratory lists,
+- **Delivers:** a competency assessment per person and area, with the elements the laboratory lists,
   each with a date and method, the assessor and their role, the outcome, and the next due date from
-  an interval the laboratory sets; task authorizations (person, test or area, authorized by, date,
-  withdrawn on). Information only, never a gate on other work.
+  an interval the laboratory sets. Task authorizations record the person, test or area, who
+  authorized it, the date and when it was withdrawn. The records are information only, never a gate
+  on other work.
 - **Basis:** 42 CFR §493.1413(b)(8)-(9), §493.1451(b)(8)-(9) and §493.1407(e)(14); ISO 15189:2022
   §6.2; ISO/IEC 17025:2017 §6.2. Training and performance reviews are not competency assessments
   (CMS, May 2025).
@@ -780,8 +1185,8 @@ laboratories of more than one industry do the work, and choose the design then.
 ### Client instructions library
 
 - **Delivers:** a document type "instruction for clients" (collection, packaging, shipping,
-  requisition help) shown in the portal from its approved effective version only, and linked from
-  ticket forms.
+  requisition help). The portal shows it from its approved effective version only, and ticket forms
+  link to it.
 - **Basis:** 42 CFR §493.1242(a), (d); ISO 15189:2022 §7.2.
 - **Depends on:** controlled documents.
 - **Leaves out:** search ranking, article feedback and templates.
@@ -789,15 +1194,15 @@ laboratories of more than one industry do the work, and choose the design then.
 ### Reply templates
 
 - **Delivers:** reply and note templates the laboratory writes, for one team or for all staff, with
-  placeholders for the ticket number, the client's name and the laboratory's name; chosen in the
-  composer and edited before sending; a retired template stays on record.
+  placeholders for the ticket number, the client's name and the laboratory's name. Staff choose a
+  template in the composer and edit it before sending. A retired template stays on record.
 - **Depends on:** nothing unbuilt.
 - **Leaves out:** automatic replies, and templates that pull data from other systems.
 
 ### Ticket tags, followers and mentions
 
-- **Delivers:** tags from a list the laboratory keeps, usable in filters and saved views; staff can
-  follow a ticket to receive its notices; naming a colleague in an internal note notifies them,
+- **Delivers:** tags from a list the laboratory keeps, usable in filters and saved views. Staff can
+  follow a ticket to receive its notices. Naming a colleague in an internal note notifies them,
   within what they are allowed to read.
 - **Depends on:** nothing unbuilt.
 - **Leaves out:** tags that clients can see or set, and following by portal accounts beyond today's
@@ -807,9 +1212,12 @@ laboratories of more than one industry do the work, and choose the design then.
 
 - **Delivers:** monthly counts of tickets by team, category, client organization and channel;
   first-response and resolution targets met and missed; time to first response and to resolution;
-  time worked on tickets by person, team, category and client organization; complaints opened and
-  closed; each report and the ticket list exported as CSV within the reader's scope, without
-  patient-marked values or person-level keys, and with each export recorded.
+  time worked on tickets by person, team, category and client organization; and complaints opened
+  and closed.
+- **Export:** each report and the ticket list can be exported as CSV within the reader's scope,
+  without patient-marked values or person-level keys. Each export is recorded.
+- **Shared definitions:** the figures of the Desk oversight dashboard keep their definitions here, so
+  a week there and a month here count the same way.
 - **Basis:** 42 CFR §493.1239 (ongoing quality assessment, documented); ISO 15189:2022 §5.5 d)
   (indicators such as turnaround achieved).
 - **Depends on:** access records for sensitive reads, which record the exports; time worked on a
@@ -818,13 +1226,14 @@ laboratories of more than one industry do the work, and choose the design then.
 
 ### Request and approval counts
 
-- **Delivers:** for each ticket form with an approval step, by month: tickets raised, each step's
-  decisions as approved, approved with changes, declined, withdrawn or not needed, the median and
-  longest time from asked to decided, and how many passed their time; decisions by client
-  organization; open tasks and tasks done late by team; and, where the form names one number field
-  for it, the total of that field by outcome, so a laboratory can see what the requests it declined
-  or changed would have amounted to; counts only, with no target, exported as CSV with each export
-  recorded, and tickets in restricted categories left out.
+- **Delivers:** for each ticket form with an approval step, by month: tickets raised; each step's
+  decisions as approved, approved with changes, declined, withdrawn or not needed; the median and
+  longest time from asked to decided; and how many passed their time.
+- **Also counted:** decisions by client organization; open tasks and tasks done late by team; and,
+  where the form names one number field for it, the total of that field by outcome, so a laboratory
+  can see what the requests it declined or changed would have amounted to.
+- **Rules:** counts only, with no target. They are exported as CSV with each export recorded, and
+  tickets in restricted categories are left out.
 - **Basis:** 42 CFR §493.1239 (ongoing quality assessment, documented); ISO 15189:2022 §5.5 d). The
   published accounts of referred test review report these same counts: requests reviewed, the share
   cancelled or changed, and the cost they stood for.
@@ -835,9 +1244,9 @@ laboratories of more than one industry do the work, and choose the design then.
 ### Sample and requisition problem reasons
 
 - **Delivers:** a reason list the laboratory keeps (labelling, volume, container, transport,
-  requisition and others) on tickets in the sample problem and requisition categories; counts per
-  client organization, site and reason by month, in desk reports and on the client's record, so that
-  repeated problems from one site are visible.
+  requisition and others) on tickets in the sample problem and requisition categories. Counts per
+  client organization, site and reason by month appear in desk reports and on the client's record, so
+  that repeated problems from one site are visible.
 - **Basis:** 42 CFR §493.1249(a)-(c) (preanalytic problems monitored, the effect of corrective
   actions reviewed, and the activity documented); §493.1242(a) (policies for specimen acceptability
   and rejection).
@@ -848,9 +1257,9 @@ laboratories of more than one industry do the work, and choose the design then.
 ### Accessibility conformance
 
 - **Delivers:** an automated accessibility check of every staff and portal page at phone and desktop
-  widths in both themes, run with the browser journeys; a review of the main journeys with a
-  keyboard and a screen reader, with what fails fixed; an accessibility statement in `docs/` that
-  lists what was checked, against which criteria, and the known gaps.
+  widths in both themes, run with the browser journeys. The main journeys are reviewed with a
+  keyboard and a screen reader, and what fails is fixed. An accessibility statement in `docs/` lists
+  what was checked, against which criteria, and the known gaps.
 - **Basis:** 45 CFR §84.84(b) (web content of recipients of HHS funding meets WCAG 2.1 Level A and
   AA from 2027-05-11 for recipients with fifteen or more employees and from 2028-05-10 for smaller
   ones). Whether a laboratory is a recipient is its own question.
@@ -860,9 +1269,9 @@ laboratories of more than one industry do the work, and choose the design then.
 ### Client notices with acknowledgement
 
 - **Delivers:** a notice to chosen client organizations, sites or organization types, with a title,
-  text, effective dates and whether an acknowledgement is asked for; shown in the portal and
-  announced through the outbox with no content in the email; a list of who has acknowledged and who
-  has not, from which staff can open follow-up tickets; a nonconformance can link a notice as the
+  text, effective dates and whether an acknowledgement is asked for. The portal shows it, and the
+  outbox announces it with no content in the email. A list shows who has acknowledged and who has
+  not, and staff can open follow-up tickets from it. A nonconformance can link a notice as the
   record that clients were told.
 - **Basis:** 42 CFR §493.1291(k) (prompt notice of reporting errors) and §493.1234 (communication
   problems identified and documented); ISO 15189:2022 §6.7.1 (users told of changes that affect
@@ -873,11 +1282,12 @@ laboratories of more than one industry do the work, and choose the design then.
 ### External assessments, licences and certificates
 
 - **Delivers:** the certificates already kept in the laboratory profile extended to licences and
-  accreditations, each with its issuing body, number, scope, dates, an owner and a file, and an end
-  date that appears in the due lists; an assessment record for an inspection or accreditation visit
-  with its date, the body and its findings, recorded like the findings of an internal audit, each
-  with its reference, due date, owner and plan of correction, opening a nonconformance or a CAPA for
-  the corrective action.
+  accreditations, each with its issuing body, number, scope, dates, an owner and a file. An end date
+  appears in the due lists.
+- **Assessments:** an assessment record for an inspection or accreditation visit holds its date, the
+  body and its findings, recorded like the findings of an internal audit. Each finding has its
+  reference, due date, owner and plan of correction, and can open a nonconformance or a CAPA for the
+  corrective action.
 - **Basis:** 42 CFR §493.1816(a)-(b) (a plan of correction acceptable in content and time frames;
   deficiencies corrected within 12 months) and §493.1773 (records available to inspectors).
 - **Depends on:** internal audits, part 1; controlled documents.
@@ -887,7 +1297,7 @@ laboratories of more than one industry do the work, and choose the design then.
 ### Proficiency testing
 
 - **Delivers:** a proficiency testing event with its program, due date, analyst, attestation
-  sign-offs by the analyst and the director, score, acceptable or not, and evaluation; an
+  sign-offs by the analyst and the director, score, acceptable or not, and evaluation. An
   unacceptable result opens a nonconformance.
 - **Basis:** 42 CFR §493.801(b), §493.803 and §493.1236.
 - **Depends on:** nonconformance and corrective action; controlled documents.
@@ -896,9 +1306,9 @@ laboratories of more than one industry do the work, and choose the design then.
 ### Quality indicators
 
 - **Delivers:** indicators the laboratory defines, each with a name, what it counts, a target, an
-  owner and a review interval; values calculated monthly from tickets, service clocks, complaints,
-  sample problem reasons and nonconformances, or entered by hand with a note for figures held
-  elsewhere; a review record per period with the action decided.
+  owner and a review interval. Values are calculated monthly from tickets, service clocks,
+  complaints, sample problem reasons and nonconformances, or entered by hand with a note for figures
+  held elsewhere. A review record for each period holds the action decided.
 - **Basis:** 42 CFR §493.1239, §493.1249, §493.1289 and §493.1299 (quality assessment of each phase,
   documented); ISO 15189:2022 §5.5 d) and §8.8.2.
 - **Depends on:** desk reports and list export; nonconformance and corrective action.
@@ -907,7 +1317,7 @@ laboratories of more than one industry do the work, and choose the design then.
 ### Management review and service report
 
 - **Delivers:** a review record with minutes, decisions and action items, and a summary of counts
-  from the other modules; a service report of tickets, targets met and complaints by client
+  from the other modules. A service report shows tickets, targets met and complaints by client
   organization and month.
 - **Basis:** ISO/IEC 17025:2017 §8.9; ISO 15189:2022 §8.9.
 - **Depends on:** full CAPA, part 4; internal audits, part 2; proficiency testing; quality
@@ -917,10 +1327,10 @@ laboratories of more than one industry do the work, and choose the design then.
 ### Personnel credentials and position descriptions
 
 - **Delivers:** the part of a personnel record a laboratory holds itself, on one page per staff
-  member: credentials (licence, certification, degree or other) with the issuer, number, dates and a
-  file, a position description linked to a controlled document, and the training, competency and
-  authorization records already kept; end dates join the due lists. Visible to the person, their
-  supervisor and administrators.
+  member. It has credentials (licence, certification, degree or other) with the issuer, number,
+  dates and a file; a position description linked to a controlled document; and the training,
+  competency and authorization records already kept. End dates join the due lists. The page is
+  visible to the person, their supervisor and administrators.
 - **Basis:** 42 CFR Part 493 Subpart M (personnel qualifications); ISO 15189:2022 §6.2.5; 21 CFR
   §58.29(b).
 - **Depends on:** training records; competency and task authorization.
@@ -930,8 +1340,8 @@ laboratories of more than one industry do the work, and choose the design then.
 ### Change control and planned deviations
 
 - **Delivers:** a change record with its description, reason, assessment of effect, approver,
-  effective date, and the documents and training it touches, closed when those are done; a planned
-  deviation as the same record marked as a departure, with its justification, its limit in time or
+  effective date, and the documents and training it touches. It closes when those are done. A planned
+  deviation is the same record marked as a departure, with its justification, its limit in time or
   scope, and its approver.
 - **Basis:** 21 CFR §58.81(a) and §211.100(b) (changes authorized; deviations recorded and
   justified); ISO 15189:2022 §5.5 c).
@@ -942,18 +1352,18 @@ laboratories of more than one industry do the work, and choose the design then.
 
 - **Delivers:** a declaration the laboratory words (confidentiality, impartiality, interests to
   disclose, data integrity), assigned to staff at a repeat interval it sets and signed with a
-  sign-off; a disclosed interest is reviewed by a supervisor.
+  sign-off. A supervisor reviews a disclosed interest.
 - **Basis:** ISO 15189:2022 §4.1 and §4.2.3; ISO/IEC 17025:2017 §4.1 and §4.2.
 - **Depends on:** read acknowledgement of documents.
 - **Leaves out:** monitoring of relationships.
 
 ### Recurring checklists
 
-- **Delivers:** checklist templates with items, an interval and an assignee or team; dated runs
-  created by the scheduled job; each item marked done, failed or not applicable with a comment, and
-  the run signed; overdue runs in the due lists; a failed item can open a ticket or a
-  nonconformance. For daily, weekly and monthly maintenance, storage checks, safety rounds and
-  opening or closing duties.
+- **Delivers:** checklist templates with items, an interval and an assignee or team, for daily,
+  weekly and monthly maintenance, storage checks, safety rounds and opening or closing duties. The
+  scheduled job creates dated runs. Each item is marked done, failed or not applicable with a
+  comment, and the run is signed. Overdue runs appear in the due lists, and a failed item can open a
+  ticket or a nonconformance.
 - **Basis:** 42 CFR §493.1254(a) (maintenance and function checks performed and documented) and
   §493.1252(b) (storage conditions monitored and documented).
 - **Depends on:** scheduled jobs and the notification outbox; controlled documents.
@@ -963,14 +1373,14 @@ laboratories of more than one industry do the work, and choose the design then.
 
 - **Delivers:** a checklist run against a client organization when an account is set up or changes,
   with the steps the laboratory lists (requisitions, supplies, courier schedule, portal accounts,
-  agreement review), each with an assignee and a date, shown on the client's record.
+  agreement review). Each step has an assignee and a date, and the run shows on the client's record.
 - **Depends on:** recurring checklists.
 - **Leaves out:** steps performed in other systems.
 
 ### Equipment register
 
 - **Delivers:** an asset register with calibration and maintenance events and a next-due date the
-  laboratory enters, in the due lists and linkable from a nonconformance.
+  laboratory enters. Dates appear in the due lists, and a nonconformance can link to an item.
 - **Basis:** 42 CFR §493.1254 and §493.1255; ISO/IEC 17025:2017 §6.4.13; ISO 15189:2022 §6.4.7.
 - **Depends on:** nonconformance and corrective action.
 - **Leaves out:** intervals proposed by the product.
@@ -988,16 +1398,16 @@ laboratories of more than one industry do the work, and choose the design then.
 ### Client agreements and their review
 
 - **Delivers:** on a client organization, its agreements with a title, term, review date, reviewer,
-  outcome and a file, and a history of reviews; review dates in the due lists.
+  outcome and a file, and a history of reviews. Review dates appear in the due lists.
 - **Basis:** ISO 15189:2022 §6.7.1; ISO/IEC 17025:2017 §7.1.
 - **Depends on:** controlled documents.
 - **Leaves out:** quotes, prices and contract templates.
 
 ### Service disruption log
 
-- **Delivers:** a disruption record for an outage or limited service with its start, end, what was
-  affected and what was done, linked to the client notice that announced it; a record of each
-  exercise of the laboratory's continuity plan with its date, scenario and lessons.
+- **Delivers:** a disruption record for an outage or limited service, with its start, end, what was
+  affected and what was done, linked to the client notice that announced it. A second record covers
+  each exercise of the laboratory's continuity plan, with its date, scenario and lessons.
 - **Basis:** ISO 15189:2022 §7.8 and §7.6.4.
 - **Depends on:** client notices with acknowledgement.
 - **Leaves out:** monitoring of systems, and the continuity plan itself, which is a controlled
@@ -1014,7 +1424,7 @@ laboratories of more than one industry do the work, and choose the design then.
 ### Merging duplicate tickets
 
 - **Delivers:** a staff member marks a ticket as a duplicate of another in the same client
-  organization; the duplicate closes with a link, its entries and files stay where they are and can
+  organization. The duplicate closes with a link, its entries and files stay where they are and can
   be read from the ticket that continues, and whoever raised it is told which ticket continues.
   Nothing is moved or deleted.
 - **Depends on:** nothing unbuilt.
@@ -1023,9 +1433,9 @@ laboratories of more than one industry do the work, and choose the design then.
 ### Ticket record export
 
 - **Delivers:** one ticket with its conversation, form answers, file list and history as a printable
-  document, and with its files as an archive, for a records request or an inspection; patient-marked
-  values and person-level keys appear only for staff with the capability and only when asked for;
-  the output names who produced it and when, and each export is recorded.
+  document, and with its files as an archive, for a records request or an inspection.
+  Patient-marked values and person-level keys appear only for staff with the capability and only
+  when asked for. The output names who produced it and when, and each export is recorded.
 - **Basis:** 42 CFR §493.1773 (records retrievable for inspection); 45 CFR §164.524 (copies for an
   access request, where the laboratory decides the ticket is in scope).
 - **Depends on:** access records for sensitive reads.
@@ -1034,18 +1444,17 @@ laboratories of more than one industry do the work, and choose the design then.
 ### Outbound webhooks
 
 - **Delivers:** signed notices of ticket events (opened, status changed, closed) to addresses the
-  laboratory registers, sent through the outbox with retries, carrying the ticket number and the
-  event and no ticket content; and notices to a connected system when a nonconformance it opened, or
-  a CAPA linked to it, changes status, so that OpenBGA QM LIMS need not ask again.
+  laboratory registers. They are sent through the outbox with retries and carry the ticket number
+  and the event, with no ticket content. A connected system also gets a notice when a nonconformance
+  it opened, or a CAPA linked to it, changes status, so that OpenBGA QM LIMS need not ask again.
 - **Depends on:** scheduled jobs and the notification outbox; inbound API, part 1.
 - **Leaves out:** payloads with conversation text or patient information.
 
 ### Single sign-on for staff
 
 - **Delivers:** staff sign-in with OpenID Connect, linked to existing accounts by issuer and
-  subject, with local sign-in kept for the first administrator and for portal accounts; the
-  laboratory chooses whether a sign-in through its identity provider satisfies its second-factor
-  rule.
+  subject. Local sign-in is kept for the first administrator and for portal accounts. The laboratory
+  chooses whether a sign-in through its identity provider satisfies its second-factor rule.
 - **Depends on:** required two-factor sign-in and password rules.
 - **Leaves out:** SAML, accounts or roles created from the identity provider, and single sign-on for
   portal accounts.
@@ -1059,8 +1468,8 @@ laboratories of more than one industry do the work, and choose the design then.
 
 ### Attachment scanning
 
-- **Delivers:** a connection to a malware scanner the deployment runs; a file is held until scanned,
-  a file that fails is quarantined with a reason, and the "not scanned" state stays visible where no
+- **Delivers:** a connection to a malware scanner the deployment runs. A file is held until scanned,
+  and a file that fails is quarantined with a reason. The "not scanned" state stays visible where no
   scanner is set.
 - **Basis:** 45 CFR §164.308(a)(5)(ii)(B) (protection from malicious software, addressable).
 - **Depends on:** nothing unbuilt.
@@ -1071,9 +1480,9 @@ laboratories of more than one industry do the work, and choose the design then.
 ### Retention schedule and review list
 
 - **Delivers:** a retention period the laboratory sets for each class of record (tickets, files,
-  quality records, privacy records, audit and access records); a hold that keeps named records
-  regardless of period; a list of records past their period, for the laboratory to review. The
-  application still deletes nothing.
+  quality records, privacy records, audit and access records). A hold keeps named records regardless
+  of period. A list shows records past their period, for the laboratory to review. The application
+  still deletes nothing.
 - **Basis:** 42 CFR §493.1105 (minimum periods by record type); 45 CFR §164.316(b)(2)(i) and
   §164.530(j)(2) (six years for the documentation those rules require). The periods are the
   laboratory's to set.
@@ -1126,9 +1535,9 @@ Not ready to build. Each waits for evidence that laboratories want it.
 - Validation records of the system and a map of requirements to the tests that check them, as
   OpenBGA QM LIMS keeps.
 - Opening supply orders and pickups from another OpenBGA product through the API.
-- For Lab eVal: a record that data moved between systems arrived complete, results of
-  automated tests sent by a test tool through the API, and qualification records of an instrument
-  with its software, beside the equipment register.
+- For Lab eVal: a record that data moved between systems arrived complete, results of automated
+  tests sent by a test tool through the API, and qualification records of an instrument with its
+  software, beside the equipment register.
 - Records particular to one laboratory type (biorepository, environmental, food, workplace drug
   testing) beyond the presets.
 
@@ -1143,8 +1552,8 @@ Not ready to build. Each waits for evidence that laboratories want it.
 | HL7 or FHIR interfaces | The desk references records. The inbound API receives links and quality records, and gives the status of nonconformances and of supply orders and pickups, to the OpenBGA products and to a relay the laboratory runs |
 | Sales pipeline and quotes, invoicing and payments, payroll timesheets | A laboratory's work with its clients is service to existing accounts, and billing and payroll stay in their own systems. Time worked on a ticket is a Later item |
 | Telephony and text messages | Calls are logged by hand. Automated texts raise consent rules that need their own design |
-| AI features | Not asked for by evidence, and they add a data processor |
-| A configurable workflow engine | Each record type has the few statuses its rules need. Approval steps on ticket forms are one fixed mechanism: the laboratory sets who decides, for which tickets, in what order and within what time, and draws no statuses, transitions or scripts |
+| AI features | Evidence does not ask for them, and they add a data processor |
+| A workflow engine with drawn statuses, transitions or scripts | Each record type has the few statuses its rules need. Routing rules and approval steps are fixed mechanisms: the laboratory chooses among the events, tests and actions the product has, sets who decides, for which tickets, in what order and within what time, and draws no statuses, transitions or scripts. A rule's change starts no other rule |
 | Hosting, backups, network controls and physical safeguards | They belong to whoever deploys. See [operations](operations.md) |
 
 ## Open decisions
@@ -1155,7 +1564,7 @@ Each changes the order or a design. Until the maintainers decide, the default ap
 | --- | --- | --- |
 | 1 | How far the product goes into quality records for the whole laboratory, beyond those that touch clients | Decided 2026-12-01: further. Full CAPA, internal audits, document control with read acknowledgement, signatures and record history at the level of OpenBGA QM LIMS, and an inbound API for the other OpenBGA products lead Next. The other quality records keep the order on this page |
 | 2 | Who approves controlled documents | An approver designation per document type and a laboratory director setting. The product never judges who qualifies |
-| 3 | What a sign-off asks for, and what the product says about signatures | The password entered again at each signing today. Once signatures reach the level of OpenBGA QM LIMS: the username and the password typed at each signing, and an authenticator code where the laboratory requires one for signing. A signing PIN apart from the password, as OpenBGA QM LIMS uses, is not planned unless the maintainers choose it. The wording under that item, read by counsel before a stable release |
+| 3 | What a sign-off asks for, and what the product says about signatures | The password entered again at each signing today. Once signatures reach the level of OpenBGA QM LIMS: the username and the password typed at each signing, and an authenticator code where the laboratory requires one for signing. A signing PIN apart from the password, as OpenBGA QM LIMS uses, is not planned unless the maintainers choose it. Counsel reads the wording under that item before a stable release |
 | 4 | Whether a preset may carry a rule's elements or periods when it names its source (competency elements and timing, privacy request periods, training intervals) | No. The laboratory enters them |
 | 5 | Patient information in quality and privacy records, and through the API | Reference an order or a ticket and warn on the form. Privacy and incident records are restricted. Quality records refuse person-level links. The API returns no patient-marked value or person-level key, and accepts person-level links on tickets only from a system the administrator allows |
 | 6 | Whether the application ever disposes of records | Nothing is deleted. The retention item lists and holds only |
@@ -1171,12 +1580,20 @@ Each changes the order or a design. Until the maintainers decide, the default ap
 | 16 | Whether an approval step may ever be decided by time passing | No. A step past its time stays waiting, its approvers are reminded and a supervisor is told |
 | 17 | Where requests that wait for a decision sit in the order | In Next after document control and before signatures, with approval by the client organization, signed decisions and the counts in Later. The maintainers can move them |
 | 18 | Where software validation records sit in the order, and what the module is called | Decided 2026-12-08: the module is Lab eVal, and its five items are in Next, after document control and ahead of the requests that wait for a decision. The maintainers can move them |
+| 19 | Where the role dashboards sit in the order | In Next after document control, which is built, and before Lab eVal, which moves back by six items. The maintainers can move them after Lab eVal and before the requests that wait for a decision |
+| 23 | Where the staff shell, the tickets workspace and the nonconformance record's progress strip sit in the order | In Next after the role dashboards and before Lab eVal, which moves back by three items. The maintainers can move them |
+| 24 | Whether a ticket shown beside the list is recorded as opened | Yes. The pane is the ticket's page, read by the same view, and writes the same access record. Moving the highlight through the list records nothing, as decision 8 has it for the rows of a list |
+| 25 | What the tickets workspace changes for a person who has chosen nothing | Nothing. Tickets open on their own page, the single-key shortcuts are off, the list keeps the person's saved sort and the conversation stays latest first. The ticket beside the list and the shortcuts are settings each person saves. The maintainers can make the split what a new account starts with, or show the conversation oldest first with the entry form under it, once laboratories have used the workspace |
+| 26 | Where the rules sit in the order | Decided 2026-12-11: before Lab eVal. Routing rules for new tickets, lookup tables for rules, and rules on ticket changes and elapsed time are in Next after the tickets workspace and before Lab eVal, which moves back by three items, because a laboratory asked for them. Approvers by rule and table follows approval steps by condition and in order. |
+| 27 | What happens when several routing rules hold for one ticket | Decided 2026-12-11: each applies in order and the later one decides a value two of them set; a rule can be marked to end the pass. A lookup table always allows one row |
+| 28 | What routing to a region or to another laboratory means | One deployment serves one laboratory, so a rule routes to a team, and a laboratory with several locations keeps a team for each. Organizations and sites record a state and no region or country: a lookup table can group states, organizations or sites into the teams that serve them. A region or country field, and passing a ticket to another deployment, wait for a laboratory that needs them |
+| 29 | Whether a rule's notice may carry ticket content or go to an address that is not an account | No. A rule sends the notice of today, with the ticket number and no content, to accounts that can open the ticket. The email channel decides what an email may carry, by category |
 
 ## Sources
 
-Regulatory texts are United States federal sources unless a row names another. They explain why an item exists and say nothing
-about what a particular laboratory must do. Each laboratory identifies the rules, accreditation and
-contracts that apply to it.
+Regulatory texts are United States federal sources unless a row names another. They explain why an
+item exists. They do not say what a particular laboratory must do. Each laboratory identifies the
+rules, accreditation and contracts that apply to it.
 
 | Source | Read | Note |
 | --- | --- | --- |
@@ -1204,3 +1621,13 @@ contracts that apply to it.
 | For Lab eVal: ISO/IEC 17025:2017 §7.11 and §6.4.13, ISO 15189:2022 §7.6, ISO 13485:2016 §4.1.6, TNI 2016 Volume 1 Module 2, [42 CFR §493.1291](https://www.ecfr.gov/current/title-42/section-493.1291) and 21 CFR §11.10 | 2026-12-08 | The standards in secondary reproductions and handbooks, among them the [Eurolab Handbook](https://aphl.org/docs/default-source/food-safety/human-and-animal-food-testing/eurolab-handbook-iso-iec-17025-2017.pdf); the licensed texts were not read, so clause numbers can differ. TNI has a draft of Module 2 (2026-05-14) built on ISO/IEC 17025:2017, not adopted. The CAP checklist items on testing after changes, interfaces and autoverification were read in secondary sources from older editions, and their numbers and intervals are not relied on |
 | For Lab eVal, outside the United States: [EU GMP Annex 11](https://health.ec.europa.eu/medicinal-products/eudralex/eudralex-volume-4_en) (2011), [PIC/S PI 041-1](https://picscheme.org/docview/4234) (2021), [OECD GLP Advisory Document No. 17](https://www.oecd.org/en/topics/sub-issues/testing-of-chemicals/good-laboratory-practice-and-compliance-monitoring.html) (2016) with its supplement on cloud computing (2023), and ISPE GAMP 5, Second Edition (2022) | 2026-12-08 | Annex 11 is the 2011 text, in force; section numbers are from that text and were not read again. A revised Annex 11 and a new Annex 22 on AI were consulted on in 2025 and were not found published: a proposal, not in force. GAMP 5 is an industry guide, read in summaries only |
 | For Lab eVal, published accounts of software validation in practice: summaries of FDA warning letters and of ISO/IEC 17025 nonconformities, consultants' and suppliers' descriptions of validating releases of hosted software, the OMCL guideline on validation of computerised systems ([EDQM](https://www.edqm.eu/en/quality-management-qm-documents), 2018), and public documentation of digital validation products | 2026-12-08 | Secondary sources, read for what goes wrong and what laboratories record: unvalidated spreadsheets and instrument software, upgrades and supplier releases with no assessment, requirements with no test, no inventory and no periodic review. No ranked figures from accreditation bodies were found. The products are not named here, since this page describes no other product |
+| For the dashboards: ISO/IEC 17025:2017 §7.9, §8.3, §8.7, §8.8 and §8.9.2, and ISO 15189:2022 §7.7, §8.3, §8.7, §8.8 and §8.9 | 2026-12-09 | Read in the [PJLA working document](https://www.pjlabs.com/downloads/LF-56-17025-2017.pdf) for ISO/IEC 17025:2017 and the [NATA worksheet](https://nata.com.au/files/2023/06/15189-Assessment-Worksheet-2022.pdf) for ISO 15189:2022. The licensed texts were not read, so clause numbers can differ |
+| For the dashboards: ISO 10002:2018, Guidelines for complaints handling in organizations, §7.3 and §8.4 and its annex on performance | 2026-12-09 | Read in the [public sample](https://cdn.standards.iteh.ai/samples/71580/6db527fdda0a42ac8f597ffd406e3509/ISO-10002-2018.pdf) and in secondary summaries; the licensed text was not read. Guidance, not a requirement |
+| For the dashboards: HDI SupportWorld, [Why Most Service Desk Metrics Fail](https://www.thinkhdi.com/library/supportworld/2026/why-most-service-desk-metrics-fail) (2026) and [Metrics Matter for IT Support](https://www.thinkhdi.com/library/supportworld/2023/metrics-matter-for-it-support) (2023) | 2026-12-09 | Practitioners' definitions of backlog age, reopened tickets and first-contact resolution, read in excerpts. No targets are taken from them |
+| For the dashboards: public documentation of service desk and quality management products | 2026-12-09 | Read for what each shows a person on signing in: their own work, unassigned and overdue work, tickets with no reply, the age of open work, and decisions and overdue actions in quality records. Not named here, since this page describes no other product |
+| For the tickets workspace: [WCAG 2.2, Understanding success criterion 2.1.4, Character Key Shortcuts](https://www.w3.org/WAI/WCAG22/Understanding/character-key-shortcuts.html) (Level A) | 2026-12-10 | The criterion's text and intent. It is why single-key shortcuts are a setting that is off until chosen |
+| For the tickets workspace and the nonconformance record: screens of service desk and issue-tracking products, seen in a library of interface screenshots | 2026-12-10 | Read for how the queues, the list, the open ticket and the reply box are arranged, and where a record's sections and properties sit. Not named here, since this page describes no other product |
+| For the rules: public documentation of five service desk products on automation rules, assignment and approvals | 2026-12-11 | Read for their events, how conditions are grouped, the order rules run in, whether one rule starts another, loop limits, run logs, approval actions and how a large matrix is kept. Not named here, since this page describes no other product; the maintainers' research notes list them. The pages were read through summaries, and one product's pages and parts of another's could not be opened and were not relied on |
+| For the rules: Aiken, Widom and Hellerstein, [Behavior of Database Production Rules: Termination, Confluence, and Observable Determinism](https://dl.acm.org/doi/10.1145/130283.130296), ACM SIGMOD 1992; Huang, Chaki, Bouguettaya and Lam, [A Survey on Conflict Detection in IoT-based Smart Homes](https://arxiv.org/abs/2310.04447) (2023) | 2026-12-11 | Research, not rules. The first gives conservative methods to check that a set of rules ends, reaches one final state and acts in one order; the second sorts the conflicts between trigger-action rules and how they are detected. Both read in their abstracts only |
+| For the rules: hit policies of decision tables in the Object Management Group's [Decision Model and Notation](https://www.omg.org/spec/DMN) | 2026-12-11 | Read in two published summaries, not in the specification. Unique means at most one row matches and an overlap is an error; First takes the first row that matches, so the order of rows decides |
+| For the rules: package index and repository pages of open-source rule and expression libraries for Python | 2026-12-11 | Read for licence, last release and whether each has nested condition groups and decision tables that refuse overlapping rows. None of those read had both, so the items plan an evaluator of the product's own. Not named here; the research notes list them |

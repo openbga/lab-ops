@@ -252,8 +252,11 @@ def setup_lab(
         # event records them (held_role_names), so a rename meanwhile is recorded after it.
         held, added = _roles_to_add(actor, roles, gated)
         if added:
-            actor.groups.add(*added)
+            # Read and held before the roles are written, in one reading in id order: the
+            # memberships' own reading (documents.reading._given_roles) then reads only rows
+            # held (docs/architecture.md, Reading).
             names = {**held, **added, **held_role_names([*held, *added])}
+            actor.groups.add(*added)
             before = {**account_snapshot(actor), "groups": sorted(names[pk] for pk in held)}
             after = {**before, "groups": sorted(names[pk] for pk in (*held, *added))}
             names = [role for role in roles if role in added.values()]

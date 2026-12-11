@@ -4,9 +4,19 @@
 
 Changes to OpenBGA Lab Ops, grouped by month and impact.
 
-## December 2026 (2026-12-01 to 2026-12-08)
+## December 2026 (2026-12-01 to 2026-12-10)
 
 ### High impact
+
+- **Changed:** The Dashboard shows your own work (2026-12-10, Dashboard)
+
+  The Dashboard now counts your own work: tickets waiting for our answer or on the client too long, undecided complaints and your quality actions, each row opening its list.
+
+  <details><summary>Technical notes</summary>
+
+  Migration core 0013 adds the table of the dashboards' settings. It writes no row and can be reversed. No deployment setting, environment variable or scheduled job is added. The Overdue tickets queue and Recently added organizations are no longer on the Dashboard: the Overdue view of Tickets and Client organizations show them. Each row counts what its list shows through the same permissions, on each visit; nothing is cached. An administrator sets after how many days a ticket has waited on the client too long on Dashboard settings (7 until changed, from 1 to 90), with a reason, recorded in the audit history as `lab.dashboard_settings_changed`. The demonstration's seed changes with its next daily reset.
+
+  </details>
 
 - **Added:** Ask staff to read and acknowledge documents (2026-12-08, Controlled documents)
 
@@ -129,6 +139,26 @@ Changes to OpenBGA Lab Ops, grouped by month and impact.
   </details>
 
 ### Medium impact
+
+- **Added:** Filter tickets waiting for our answer (2026-12-10, Tickets)
+
+  Under More filters, Tickets finds those where the client spoke last, those waiting on the client since before a date, and complaints with no decision recorded.
+
+  <details><summary>Technical notes</summary>
+
+  Audit findings gains Mine, response overdue under Show. No migration or setting.
+
+  </details>
+
+- **Added:** Assign documents for reading to roles (2026-12-08, Controlled documents)
+
+  Assign a document for reading to a laboratory role; everyone given that role, now or later, is asked to read it.
+
+  <details><summary>Technical notes</summary>
+
+  Migration documents 0005 adds the role column to reading assignments, with a database default so that an instance of the previous release still serving during the upgrade adds team and person assignments as before. An assignment names exactly one of a team, a role or a person, one active assignment is allowed per document and role, and the trigger of migration 0004 now also refuses changing an assignment's role. It cannot be reversed while any assignment names a role. While the upgrade runs, a role given by a worker of the previous release asks nobody to read, an effective date it sets asks named people and team members but not someone assigned only through a role, and the previous release answers with a server error on the page and the assignment forms of a document assigned to a role, and shows requests made through a role as no longer assigned, off the To read list. Roles given after the upgrade ask as usual. No setting or scheduled job is added.
+
+  </details>
 
 - **Added:** Export the master list of controlled documents (2026-12-08, Controlled documents)
 

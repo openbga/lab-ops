@@ -580,9 +580,12 @@ def _history(document):
             detail += f"{', ' if detail else ''}{OUTCOME_LABELS[after['outcome']].lower()}"
         if event.action in ("document.reading_assigned", "document.reading_unassigned"):
             # The name the event recorded: a team or a person renamed later does not change it.
-            named = (after if event.action == "document.reading_assigned" else before).get("name")
+            recorded = after if event.action == "document.reading_assigned" else before
+            named = recorded.get("name")
             if named:
-                detail = f"{named}{' (team)' if (after or before).get('team') else ''}"
+                kind = " (team)" if recorded.get("team") else ""
+                kind = " (role)" if recorded.get("role") else kind
+                detail = f"{named}{kind}"
         if event.action == "document.reading_asked":
             people = after.get("people") or []
             count = len(people) if isinstance(people, list) else 0

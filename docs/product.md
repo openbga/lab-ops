@@ -613,9 +613,14 @@ laboratory profile, for reference (Security settings and contacts, below).
 
 #### Reading
 
-A supervisor assigns a document for reading to teams and to people by name, and removes an
-assignment with a reason. A team counts its members as they stand at each moment, so someone who
-joins it later is asked too. Assignments are never deleted: a removed one stays in the history with
+A supervisor assigns a document for reading to teams, to laboratory roles (Administrator,
+Supervisor, Client services, Account manager, Technical staff) and to people by name, one of them
+for each assignment, and removes an assignment with a reason. A team counts its members as they
+stand at each moment, and a role the people given it on their account (the account administration
+page's Laboratory roles) at each moment, so someone who joins the team, or is given the role,
+later is asked too. Only the role itself counts: the Administrator role, which also does the
+operational roles' work elsewhere, does not make its holders holders of those roles here, so an
+administrator is asked for a document assigned to Supervisor only if also given Supervisor. Assignments are never deleted: a removed one stays in the history with
 who removed it, when and why. Nothing is assigned or asked for a retired document, or one with a
 retirement day to come.
 
@@ -624,8 +629,15 @@ at the moments that decide them, so nothing has to run on the day a version take
 
 - when a supervisor gives a version its effective date, everyone the document is assigned to then
   is asked to read it from that day;
-- when a document is assigned, or someone joins an assigned team, each person assigned is asked to
-  read the version in effect, from that day, and a version due to take effect, from its day.
+- when a document is assigned, someone joins an assigned team or someone is given an assigned role
+  (on the account administration page, when an account is created with it, by `setup_lab` or by
+  any other change that gives it), each person that adds is asked to read the version in effect,
+  from that day, and a version due to take effect, from its day.
+
+People asked because they were given a role are recorded in the document's history as People asked
+to read, with the person who gave the role, or, when no one was recorded on the change (the setup
+command or other code), with the account given the role and the reason "Role given; no
+actor was recorded on the change".
 
 A version marked No new reading needed asks only those who have not acknowledged the version it
 replaces, or, when that one needed no new reading either, the one before it, back to the last
@@ -634,32 +646,36 @@ person is asked to read a version once.
 
 Each staff member has a To read tab beside Documents, listing only their own requests: To read (the
 version is in effect, asked from today or earlier, not acknowledged, and the document still assigned
-to them or to a team they belong to), Acknowledged and Lapsed. The document's page shows a To read
+to them, to a team they belong to or to a role they hold), Acknowledged and Lapsed. The document's page shows a To read
 notice to the person asked. They open the version in effect, read its file and acknowledge it by
 entering their password again. The sign-off has the meaning Acknowledged and covers the document's
 number, title and type and the version's label, effective date and file checksum, size and type, as
 the form showed them; it cannot be changed or taken back. A request not acknowledged lapses when its
 version is no longer in effect, because the next version took effect or the document was retired,
-and stays on record as Lapsed. A removed assignment, or a person who left an assigned team, leaves
-the requests already written as they were; they leave the person's To read list and show as No
+and stays on record as Lapsed. A removed assignment, a person who left an assigned team, or a role
+taken away, leaves the requests already written as they were; they leave the person's To read list and show as No
 longer assigned, unless the document is still assigned to them another way.
 
 Supervisors and the approvers of the type see a Reading panel on the document's page: who the
-document is assigned to, and for each version given an effective date how many people are asked,
+document is assigned to (teams, marked (team), then roles, marked (role), then people), and for each version given an effective date how many people are asked,
 have acknowledged, have not yet and lapsed. Each version opens a Reading of version page listing
 everyone asked, with their status (Not yet acknowledged, Asked from a later day, Acknowledged, Lapsed
 or No longer assigned), the day they are asked from and the acknowledgement's signer and time, and
 exports the same rows as CSV. Reading is never a condition for other work, and the application sends
 no notice or reminder about it.
 
-Known limits. While the application is being upgraded, a version given its effective date, or a
-member added to a team, by the previous release asks nobody. Whether someone is asked to read a
+Known limits. While the application is being upgraded, the previous release does not know role
+assignments: it asks named people and team members as before, but someone assigned only through a
+role is not asked to read a version it gives its effective date, a role it gives asks nobody, and it
+answers with a server error on the page and the assignment forms of a document assigned to a role,
+and shows requests made through a role as no longer assigned, off the To read list, until the
+upgrade completes. Whether someone is asked to read a
 version marked No new reading needed is decided from what they had acknowledged when it was given
 its effective date, or when they were assigned; an acknowledgement made later does not take the
-request back. A member added to a team is asked from each assigned document as it stands when it
-is read, one after another, so a document retired or a version acknowledged at that same moment
-can leave a request that shows as Lapsed, or one the acknowledgement would have excused. Assigning a document to the holders of a role
-is not built yet.
+request back. A member added to a team, or someone given a role, is asked from each assigned document as it
+stands when it is read, one after another, so a document retired or a version acknowledged at that
+same moment can leave a request that shows as Lapsed, or one the acknowledgement would have
+excused.
 
 ### Internal audits
 
@@ -821,6 +837,64 @@ rate, target or judgement, and links the responses past their date to the findin
 them. Which figures a review needs is the laboratory's decision; the choice of these figures is
 this product's.
 
+## Dashboards
+
+The Dashboard is the page staff land on. It is a set of dashboards at one address, one for each
+kind of work, and a person who has more than one sees them as tabs. Every staff account has My
+work, the one dashboard built; the [roadmap](roadmap.md) lists the others. Client portal accounts
+are sent to their portal home.
+
+Every dashboard keeps these rules:
+
+- Each row counts what one list shows when it is opened with the filters the row names, read
+  through the same permissions as that list. The count and the list agree at the moment of
+  reading, so a restricted ticket a person may not read is never counted. A ticket can be counted
+  in more than one row.
+- A row shows only to a person who may open its list, and only while the optional module it needs
+  is on.
+- A row that counts nothing still shows, at zero. A row that cannot be counted says so, and the
+  rest of the page shows. A row whose audience cannot be worked out is left out.
+- The page is counted on each visit, in one reading, and shows the time of the count in the
+  laboratory's time zone. Every figure is counted as at that moment: service clocks are read at
+  it, and days are the laboratory's. Nothing on it is cached, and browsers are told not to store
+  it.
+- Rows count tickets and quality records. They never show form answers, person-level keys or
+  patient-marked values, so no figure counts or names a patient. The only people a row can name
+  are staff, by their work.
+
+My work answers what to pick up next and what is about to go wrong for the person. A row is one
+link to one list, so the dated quality work of a module that is on shows as a group with one row
+for each of its lists:
+
+| Row | What it counts | Shown to |
+| --- | --- | --- |
+| My open tickets | Tickets assigned to the person that are open or waiting, with how many have a service clock past its due time and how many are due soon. The oldest is measured from the latest assignment to the person. | Every staff role |
+| Waiting for our answer | Tickets assigned to the person, open or waiting, where the client spoke last: the latest portal reply or logged contact from the client has no reply from the laboratory, and no logged contact that reached the client, after it. A voicemail or a call with no answer is not an answer, a withdrawn reply counts for neither side, and internal notes change nothing. The oldest is measured from the client's entry. | Every staff role |
+| Unassigned in my teams | Open or waiting tickets in the person's teams with nobody assigned. | Every staff role |
+| My complaints with no decision recorded | Complaints assigned to the person, not closed, with no decision recorded on whether to investigate. | Every staff role |
+| Complaints awaiting my review | Decided complaints the person may review independently. | Supervisors |
+| Active organizations without an active contact | Active client organizations with no active contact. | Client services, account managers and administrators |
+| My corrective actions | Open actions on nonconformances assigned to the person, with the overdue part and the earliest due date. | While the nonconformance module is on |
+| My CAPA actions | Planned or open actions of CAPA plans that are the person's, with the overdue part and the earliest due date. | While the nonconformance module is on |
+| Documents to read | Versions in effect the person is asked to read and has not acknowledged, with the earliest day asked. | While the controlled documents module is on |
+| Findings with an overdue response | Open findings of audits the person is named on, as an auditor or as the manager, whose response date has passed. | While the internal audits module is on |
+| Waiting on the client too long | Tickets assigned to the person that have waited on the client for more than the laboratory's number of days, counted in whole laboratory days from the latest change to that status. | Every staff role |
+
+The ticket list has the filters these rows open it with: Our answer (Waiting for our answer),
+Waiting on client since before a date, and No decision recorded among the complaint filters. The
+findings list has Mine, response overdue.
+
+The number of days after which a ticket has waited on the client too long is the laboratory's
+setting. It starts at 7, which is a starting value and not a rule, and an administrator changes
+it to any whole number from 1 to 90, with a reason, on the Dashboard settings page. Each change
+is recorded in the audit history with the number before and after. A change saved after the form
+was opened refuses the save and keeps what was typed. The setting changes what the Dashboard
+counts and nothing else: no ticket is chased, changed or closed by it.
+
+The demonstration gives every My work row something to count: each row those accounts see for
+at least one of its client services, technical and account manager accounts, and Complaints
+awaiting my review, which only supervisors see, for its supervisor account.
+
 ## Roles and capabilities
 
 | Account or grant | Access |
@@ -828,7 +902,7 @@ this product's.
 | Any staff role | Read and work authorized tickets. Log contact, assign tickets, manage non-person links, fill form details and save personal views. Acknowledge the controlled documents they are asked to read. |
 | Client services or account manager | Maintain client organizations, sites, contacts and portal access. Import organization data. |
 | Supervisor | Read restricted tickets across teams, review eligible complaints, withdraw replies or files, read a ticket's audit history and who opened it, share saved views and manage team membership. Choose the owner of a nonconformance, close one they do not own with a signature, reopen one and withdraw its files. Open a CAPA and choose its owner, approve its plan with a signature, verify done actions that are not their own and that they did not mark done, grant or refuse more time asked for by someone else, close one they do not own with a signature, reopen one, and keep the CAPA lists, the recurrence watch period included. Write, change and retire trend rules and record each trend's CAPA decision. Record whether a possible recurrence of any CAPA is one (its owner can too). Manage controlled documents: add them, upload versions, send them for approval, set the day each takes effect, withdraw versions, retire documents and assign them for reading. Plan internal audits, be named as an auditor, write and approve the audit programme, keep the list of finding classes, start a CAPA from a finding, close the findings of audits they do not manage, withdraw an audit's files and see who downloaded them. |
-| Administrator role | All operational roles plus laboratory settings, security and privacy contacts, the laboratory director, the Security settings page, optional modules, teams, taxonomy, forms, catalogs, external systems, business calendars, targets and scheduled jobs. |
+| Administrator role | All operational roles plus laboratory settings, security and privacy contacts, the laboratory director, the Security settings page, optional modules, the dashboards' settings, teams, taxonomy, forms, catalogs, external systems, business calendars, targets and scheduled jobs. |
 | Superuser | Manage identities and explicit grants through the admin console, including an optional last day for a capability given directly to an account. The staff workspace still requires a role. |
 | Can view patient information | An explicit grant to a staff account or group. It permits protected person-link actions and protected form-field actions on authorized records. |
 | Can use emergency access | An explicit grant to a staff account or group, effective with a laboratory role. Nobody holds it until a superuser gives it. After giving a reason, its holder can, for 60 minutes, open one restricted ticket they cannot otherwise open, to read it without changing it, and, without Can view patient information, reveal the patient-marked answers and person-level key of one ticket they may open (Emergency access, below). |

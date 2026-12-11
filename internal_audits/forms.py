@@ -22,7 +22,7 @@ from teams.models import Team
 from .models import Answer, AuditStatus
 
 SHOW_ACTIVE, SHOW_MINE, SHOW_CLOSED, SHOW_ALL = "", "mine", "closed", "any"
-SHOW_OPEN, SHOW_OVERDUE = "", "overdue"
+SHOW_OPEN, SHOW_OVERDUE, SHOW_MINE_OVERDUE = "", "overdue", "mine-overdue"
 NO_PASSWORD_TO_SIGN = (
     "Your account has no password to sign with, so this cannot be signed. Set a password on "
     "Change password first."
@@ -87,6 +87,7 @@ class FindingFilter(SearchFilter):
             (SHOW_OPEN, "Open"),
             (SHOW_OVERDUE, "Response overdue"),
             (SHOW_MINE, "Mine"),
+            (SHOW_MINE_OVERDUE, "Mine, response overdue"),
             (SHOW_ALL, "All"),
         ],
     )

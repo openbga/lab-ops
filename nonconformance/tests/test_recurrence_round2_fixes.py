@@ -43,7 +43,7 @@ from nonconformance.tests.test_recurrence_round1_fixes import (
     raw_reopen,
 )
 from nonconformance.tests.test_review_recurrence_round1_concurrency import submit
-from nonconformance.tests.test_review_recurrence_round1_upgrade import PREVIOUS
+from nonconformance.tests.test_review_recurrence_round1_upgrade import PREVIOUS, at_0010
 from nonconformance.tests.test_review_recurrence_round2_transactions import (
     wait_until_finished_or_blocked,
 )
@@ -122,6 +122,7 @@ def reverse_schema(errors):
 def test_the_reversal_waits_for_a_holder_of_the_watches_lock_and_then_finishes(ctx, leaves):
     errors = {}
     try:
+        at_0010()
         with ThreadPoolExecutor(1) as pool:
             with transaction.atomic():
                 recurrence.hold_watches(exclusive=False)
@@ -142,6 +143,7 @@ def test_the_reversal_waits_for_a_reopening_in_flight_and_both_finish(ctx, leave
     assert not RecurrenceWatch.objects.exists()
     errors = {}
     try:
+        at_0010()
         with ThreadPoolExecutor(1) as pool:
             try:
                 with transaction.atomic():
@@ -163,6 +165,7 @@ def test_the_reversal_waits_for_a_reopening_in_flight_and_both_finish(ctx, leave
 def test_the_reversal_beside_a_status_change_between_open_statuses_both_finish(ctx, leaves):
     errors = {}
     try:
+        at_0010()
         with ThreadPoolExecutor(1) as pool:
             try:
                 with transaction.atomic():

@@ -15,7 +15,7 @@ import io
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied, ValidationError
-from django.db.models import F, Q
+from django.db.models import Q
 from django.forms.utils import ErrorDict
 from django.http import Http404, HttpResponse
 from django.shortcuts import redirect
@@ -25,7 +25,6 @@ from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET
 
 from accounts import confirmation
-from core import signoffs
 from core.concurrency import one_reading, reading_account
 from core.lists import list_response
 from core.modules import ModuleOff
@@ -91,6 +90,22 @@ def _show(today):
     return refine
 
 
+def to_read_query(user, today):
+    """The To read list's query for `user` on the laboratory day `today`, as its page passes it to
+    list_response and a dashboard row to core.lists.list_rows: the person's own reading
+    requests."""
+    selectors.staff_documents(user)  # 404 while the module is off, 403 for non-staff
+    return {
+        "queryset": reading.with_standing(
+            ReadingRequest.objects.filter(person=user)
+        ).select_related("version", "version__document"),
+        "form_class": ToReadFilter,
+        "search_fields": ("version__document__number", "version__document__title"),
+        "filter_fields": {},
+        "refine": _show(today),
+    }
+
+
 @never_cache
 @login_required
 def to_read(request):
@@ -98,24 +113,17 @@ def to_read(request):
     and those that lapsed. Drawn in one reading on one laboratory day."""
     with one_reading(), services.one_day():
         user = reading_account(request)
-        selectors.staff_documents(user)  # 404 while the module is off, 403 for non-staff
         today = services.laboratory_today()
-        requests = reading.with_standing(ReadingRequest.objects.filter(person=user)).select_related(
-            "version", "version__document"
-        )
         return list_response(
             request,
-            queryset=requests,
+            # Authorized there: 404 while the module is off, 403 for non-staff.
+            **to_read_query(user, today),
             columns=TO_READ_COLUMNS,
             default_sort="asked",
-            form_class=ToReadFilter,
-            search_fields=("version__document__number", "version__document__title"),
-            filter_fields={},
             template="documents/to_read.html",
             title=TO_READ_TITLE,
             inline=("show",),
             placeholder="Number or title",
-            refine=_show(today),
             extra={"today": today},
         )
 
@@ -346,21 +354,25 @@ def version_reading_export(request, pk, version_pk):
 # ------------------------------------------------------------------------------ assignments
 
 
-def assignment_name(assignment):
-    if assignment.team_id:
-        return assignment.team.name
-    return signoffs.name_of(assignment.person)
+def _named(assignment):
+    assignment.name = reading.target_name(assignment)
+    assignment.kind = reading.target_kind(assignment)
+    return assignment
+
+
+KIND_ORDER = ("team", "role", "person")
 
 
 def assigned(document):
-    """The document's assignments in effect, teams first, each with its name."""
-    found = list(
-        reading.active_assignments(document)
-        .select_related("team", "person", "added_by")
-        .order_by(F("team").asc(nulls_last=True), "pk")
-    )
-    for assignment in found:
-        assignment.name = assignment_name(assignment)
+    """The document's assignments in effect, teams first, then roles, then people, each with its
+    name and kind."""
+    found = [
+        _named(assignment)
+        for assignment in reading.active_assignments(document).select_related(
+            "team", "person", "added_by"
+        )
+    ]
+    found.sort(key=lambda assignment: (KIND_ORDER.index(assignment.kind), assignment.pk))
     return found
 
 
@@ -388,6 +400,7 @@ def reading_assign(request, pk):
             expected_revision=data["expected_revision"],
             team=data.get("team"),
             person=data.get("person"),
+            role=data.get("role") or "",
         ),
         success=success,
         available=reading.assign_refusal,
@@ -437,8 +450,7 @@ def reading_remove(request, pk, assignment_pk):
         )
         if found is None:
             raise Http404("No such assignment.")
-        found.name = assignment_name(found)
-        return found
+        return _named(found)
 
     def available(document):
         # Whether it was removed already is a fact of the Reading panel: a reader who no longer
