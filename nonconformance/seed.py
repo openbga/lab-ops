@@ -439,11 +439,11 @@ def seed_records(ctx):
     if late is not None and closed is not None:
         _related(users, now, late, closed)
     _unowned(users, now)
-    new_capas = not Capa.objects.exists()
+    seed_dashboard_example = ctx.fresh_demo and not Capa.objects.exists()
     seed_capas(users, now)
     seed_trends(users, now)
     seed_recurrence(users, now)
-    if new_capas:
+    if seed_dashboard_example:
         from core.quality_seed import seed_decisions
 
         seed_decisions(users, now)

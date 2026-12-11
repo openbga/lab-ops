@@ -472,7 +472,7 @@ def test_complaint_days_start_at_five_and_share_one_revision_and_audit_event(cli
     assert event.after == {"waiting_on_client_days": 14, "complaint_days": 1}
     data.update(expected_revision="1", complaint_days="60")
     assert client.post(reverse(URL), data).status_code == 302
-    event = events().latest("pk")
+    event = events().exclude(pk=event.pk).get()
     assert event.before == {"complaint_days": 1}
     assert event.after == {"complaint_days": 60}
     assert stored().revision == 2 and stored().complaint_days == 60

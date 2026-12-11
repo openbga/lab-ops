@@ -45,6 +45,8 @@ class SeedContext:
     # The seed's day, read once for the run (accounts.grant_ends.later_today): the ends it sets
     # count from it, so a run that crosses midnight gives them one day. None: read when needed.
     day: Any = None
+    # Only the command that found a clean database can introduce demonstration policy.
+    fresh_demo: bool = False
 
 
 def run_seed(ctx):
@@ -54,7 +56,7 @@ def run_seed(ctx):
 
     # These dashboard examples need the desk's grant and ticket records. Only add
     # them to the newly seeded story, never to a demonstration somebody has edited.
-    if ctx.created.get("requests"):
+    if ctx.fresh_demo and ctx.created.get("requests"):
         from . import setup_seed
 
         setup_seed.seed_records(ctx)

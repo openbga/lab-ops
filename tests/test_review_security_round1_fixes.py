@@ -182,8 +182,8 @@ def test_profile_panels_and_history_agree_when_a_second_connection_changes_it(
     original = lab_profile.certificates_with_state
     done = []
 
-    def change_after_first_read(on):
-        rows = original(on)
+    def change_after_first_read(on, queryset=None):
+        rows = original(on, queryset)
         done.append(concurrent_change(changes[change]))
         return rows
 
