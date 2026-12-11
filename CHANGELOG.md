@@ -22,6 +22,16 @@ Changes to OpenBGA Lab Ops, grouped by month and impact.
 
   Administrators can check routing, certificates and scheduled jobs. Reviewers can see when audit reviews are due and follow up on emergency access and unused accounts.
 
+- **Added:** Choose the performing laboratory for new tickets (2026-12-11, Ticket rules)
+
+  Administrators can route new tickets by country, region, category or a choice on a form. Try an example or preview a CSV file before saving. Placement rules show which team will take the ticket and which rules need review.
+
+  <details><summary>Technical notes</summary>
+
+  Apply routing migration 0003 with the location and ticket migrations. Existing tickets stay with their recorded laboratory. Reversal is blocked after a placement rule or a placement review has been recorded.
+
+  </details>
+
 - **Added:** Follow decisions on Quality work (2026-12-11, Dashboard)
 
   Supervisors, document approvers and internal auditors can open pending decisions, overdue work and period summaries from the Dashboard.

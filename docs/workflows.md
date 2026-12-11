@@ -17,8 +17,10 @@ account has an authenticator app, unless they confirmed in that browser in the l
 
 ## Roles and capabilities
 
-Staff can work tickets within their scope. Supervisors can work across restricted teams and
-review eligible complaints. Client portal accounts belong to one organization. The separate
+Staff can work tickets within their scope. With **Region access** on, that scope covers their
+granted regions and any performing laboratory where they belong to a team. Supervisors can
+work across restricted teams within that scope and review eligible complaints. A ticket
+without a region requires access through its laboratory or an **Every region** grant. Client portal accounts belong to one organization. The separate
 **Can view patient information** grant controls staff access to person-level links and marked
 form answers. The **Can use emergency access** grant lets staff, in an emergency and for 60
 minutes, reveal the marked answers and person-level key of one ticket when they lack that grant, or
@@ -29,7 +31,7 @@ narrow it by person, organization, action, ticket number, days or **Outside the 
 business calendar, and select **Export CSV** to keep what was reviewed. **People** counts each
 account's sign-ins, failed sign-ins, tickets opened, files downloaded, patient information shown
 and changes over a period, with how much fell outside business hours; select a count to open the
-rows behind it. **Reviews** keeps the signed record of each review (journey 13). Each page opened
+rows behind it. Ticket and organization activity follows the reviewer's current scope. **Reviews** keeps the signed record of each review (journey 13). Each page opened
 there and each export is itself recorded. The same grant opens **Access review**: **Accounts** lists every
 account with its roles and capabilities and who gave them, **Unused accounts** lists active
 accounts with no sign-in for the laboratory's period, **Reviews** keeps the signed access
@@ -54,10 +56,13 @@ and review work. Your role, assignments and grants determine the tabs you see.
 
 In **Tickets**, choose **New ticket**. To start with an organization filled in, use **New ticket
 for this organization** from its record. Choose a category to see its guidance, proposed team and
-priority. Choose a ticket form if one fits the call.
+priority. Choose a ticket form if one fits the call. With locations configured, the team and
+performing laboratory are assigned when you save.
 
 Enter a subject and what the caller asked. Choose the caller's organization, site or contact if
-known. Put an order or sample number in **Reference given**. Staff intake defaults to an internal
+known. The selected site's country comes first, then the organization's. If neither supplies
+a country and the country field is shown, choose the country if known. Put an order or
+sample number in **Reference given**. Staff intake defaults to an internal
 note. Choose a reply if the client should see it. If a form asks for a required detail the caller
 cannot give, select **Some required details are not known yet**. Choose **Log ticket** and give the
 caller the ticket number. It will look like `REQ-000123`.
@@ -66,7 +71,8 @@ caller the ticket number. It will look like `REQ-000123`.
 
 Open **Tickets** and select a queue such as **My open**, **Unassigned in my teams** or **Waiting on
 client**. Apply filters for status, assignee, organization, dates or service clock. On a phone
-**Filter and sort** opens the list controls. Use **Find** to search by ticket number, organization,
+**Filter and sort** opens the list controls. Where locations are configured, filter or group by
+region or performing laboratory. Use **Find** to search by ticket number, organization,
 contact, subject or a linked record identifier. For an exact patient, participant or donor key,
 use the separate patient-information search. The application audits that search.
 
@@ -93,7 +99,10 @@ who can read the ticket. A notice on the composer tells you if it will reach nob
 Attach files to a reply or note before posting. To correct a posted message, add a new entry.
 A supervisor can withdraw a reply or attachment from client view with a reason. To update an
 answer on a ticket form, use **Edit form details**. Give a reason when replacing or clearing a
-value. A protected answer requires the patient-information grant.
+value. A protected answer requires the patient-information grant. Use **More > Correct country**
+to change the country and update the ticket's recorded region. Enter a reason. A country
+correction leaves the work at its current team and laboratory. Check **Review placement**
+on the ticket after a routing input changes.
 
 Opening a ticket or its form details, downloading a file and revealing a protected answer are
 each recorded with the person and the time, never what they saw; so is a client portal account
@@ -104,8 +113,12 @@ opened it**, and the changes under **Audit history**.
 
 Choose **Take it** to assign a ticket to yourself if you belong to its team. **Assign** lists
 teams and their active members. Select the team alone to leave the ticket in its unassigned
-queue, or select a person under that team. The change appears in the ticket history. The ticket
-list also supports assignment of several selected tickets.
+queue, or select a person under that team who will be able to read the ticket. A supervisor or
+current team lead can transfer work to another laboratory or override the original placement.
+Choose the destination team and give a reason. The history keeps the old and new laboratory
+when the work moves and the original rule revision when there is a placement exception.
+The move can take the ticket out of your scope. The ticket list also supports assignment of
+several selected tickets.
 
 ### 5. Change status, resolve, close or reopen
 
@@ -180,11 +193,14 @@ nonconformances that carry it.
 
 Find the organization by name or account code. Its page brings together open tickets, contact
 details, sites, portal access and links to other systems. Use **Timeline** to review recent
-activity across the organization. Staff see only tickets within their scope.
+activity across the organization. Staff see only tickets within their scope. With region access
+on, you can open the organization if its own address or an active site is in a region you hold,
+or if you can read one of its tickets.
 
 ### 10. Maintain organizations, sites and portal access
 
-Account managers and client services staff can create or update these records. From an organization
+Account managers and client services staff can create or update these records within their
+scope. Record the country on organization and site addresses when known. From an organization
 add a site or contact, or use **Set access** beside a portal account to choose its linked contact
 and its organization-wide or site-specific scope. For access needed only for a while, set
 **Last day of this access (optional)** to today or a later day; after that day ends, in the
@@ -210,9 +226,29 @@ load standard forms for the categories in use. Configure catalogs, form fields a
 may use each form. Set business calendars and service targets where a clock is needed. Register
 external systems before using their identifiers in links or imports.
 
+#### Set up regions, laboratories and placement
+
+In **Regions and laboratories**, add named regions and assign their countries. Add performing
+laboratories, set their time zones and coverage, and put each team in one laboratory.
+
+Open **Placement rules** to choose a destination team for new tickets. Set the country or
+region, the category or group, and a choice answer when those conditions apply. **Any**
+covers the remaining values. Use **Try placement** to test an invented ticket. The first
+matching rule with an active destination wins. A country rule is tried ahead of a region rule;
+within the same place precedence, an exact category comes before a category group, then an
+answer condition comes before a rule without one. Use **Import placement rules** to preview many rules
+at once. Retire unused rules with a reason. Earlier tickets keep their placement history.
+
+To limit staff access, use **Region access** to give each person a named region or **Every region**,
+or ensure they belong to a team where they work. A grant can have a last day. Check the list
+of staff who still need access before switching on the policy with a reason. Review grants in
+**Access review**. Create local business calendars and choose the intended laboratory and
+region when setting service targets.
+
 #### Set up and check a ticket rule
 
-In **Ticket rules**, choose **New ticket rule**. Choose the event, then select which conditions
+For other events and for intake that matches no placement rule, open **Ticket rules** and
+choose **New ticket rule**. Choose the event, then select which conditions
 must hold. For example, choose **Ticket raised**, the client portal channel and a pickup
 category. Select a team or priority, give a reason and choose **Preview rule**. Check who
 would see a restricted ticket after a team change before saving. Use **Try rules** with
@@ -438,12 +474,14 @@ again.
 
 For repeat complaints, set **Count** to complaints, choose **Categories** and group by client
 organization or category. Choose tickets to watch all tickets in those categories instead.
-Restricted tickets never count. Open **Quality work** or **Trends** for decisions. If the
-records behind a trend have changed, review the list again before deciding.
+Restricted tickets never count for any role. A ticket or complaint trend appears only while
+enough eligible tickets in your scope meet the rule's threshold. Open **Quality work** or
+**Trends** for decisions. If the records behind a trend have changed, review the list again
+before deciding.
 
 When a group's records not yet counted by the rule reach the threshold within the period,
-the rule reaches a trend, such as TRD-000012, and the other supervisors get an email notice with its
-number only. **Trends** opens on the trends waiting for a decision. The supervisor opens one, reads
+the rule reaches a trend, such as TRD-000012. Other eligible supervisors who can open it
+get an email notice with its number. **Trends** opens on the trends waiting for a decision. The supervisor opens one, reads
 **What was reached** and the records counted, and decides whether a CAPA is needed:
 **Start a CAPA**, with the title and problem statement offered from the trend, then **Link a
 nonconformance** on the new CAPA for each record it answers; or **Link a CAPA or record no CAPA**,
@@ -565,15 +603,24 @@ follow-up ticket**. The new record links back to the closed one.
 
 ## Time zones and notifications
 
-Forms and pages use the deployment's time zone. Its business calendars use the same zone.
-The laboratory profile records the zone selected at setup. An administrator can synchronize the
-profile copy with `setup_lab --sync-timezone`.
+Once the organization has added a second performing laboratory, staff can choose **Time zone**
+from the account menu. Automatic uses the zone shared by their active teams' laboratories,
+or the deployment time zone when those teams have different zones or the staff member has none.
+Portal accounts use the deployment time zone. Enter dates and times in the zone named by the
+form.
+
+Ticket age, waits and automatic closing use the performing laboratory's calendar day when
+there are several laboratories. Service targets count opening hours and holidays in the
+business calendar's own time zone. A transfer applies the destination calendar to the time
+left when a target applies there. Organization dates, including access grant last days and
+quality reporting periods, use the deployment time zone. The laboratory profile records that
+zone. An administrator can synchronize the profile copy with `setup_lab --sync-timezone`.
 
 When email is configured, a notice identifies the ticket and directs the recipient to sign in.
 Read the message and download files inside the application. Staff can change their own email
 notice preference. The assignee and the team's leads also get a notice when a ticket passes a
-service target. Supervisors get a notice, naming only the trend's number, when a trend rule reaches
-a trend (journey 17), and a CAPA's owner, naming only the two numbers, when a new nonconformance may
+service target. Eligible supervisors get a notice when a trend rule reaches a trend they can
+open (journey 17), and a CAPA's owner, naming only the two numbers, when a new nonconformance may
 be a recurrence of its problem (journey 18). The demonstration sends no email.
 
 ## Laboratory information

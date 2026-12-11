@@ -88,7 +88,7 @@
         },
         {
           "label": "A capability given directly",
-          "description": "Can view patient information, Can review access and audit records, Can use emergency access, Can approve procedures, Can approve policies, Can approve forms or Can approve external documents granted to the account itself, with Given directly below, or Given directly, last day YYYY-MM-DD when it has a last day. One whose last day has passed by the database's clock gives nothing and is not listed. A capability held only through a group is part of that group's grant."
+          "description": "Can view patient information, Can review access and audit records, Can use emergency access, Can approve procedures, Can approve policies, Can approve forms, Can approve external documents, or Can conduct internal audits granted to the account itself, with Given directly below, or Given directly, last day YYYY-MM-DD when it has a last day. One whose last day has passed by the database's clock gives nothing and is not listed. A capability held only through a group is part of that group's grant."
         },
         {
           "label": "Region access",

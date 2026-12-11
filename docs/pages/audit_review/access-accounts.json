@@ -72,7 +72,7 @@
         },
         {
           "label": "Capabilities",
-          "description": "Can view patient information, Can review access and audit records, Can use emergency access, Can approve procedures, Can approve policies, Can approve forms and Can approve external documents, each once for every way the account holds it. Directly: granted to the account, with who gave it; with a last day it reads Directly, last day YYYY-MM-DD. A capability given directly whose last day has passed by the database's clock is listed as the name followed by (ended), for example Can view patient information (ended), with Directly, ended after YYYY-MM-DD, gives nothing: it stays on the account until it is removed or a later day is set. A capability given through a role or group has no last day. Through a role or a group: granted to that role or group, with who granted it to the role or group and who gave the account the role or group. None when it holds none of them."
+          "description": "Can view patient information, Can review access and audit records, Can use emergency access, Can approve procedures, Can approve policies, Can approve forms, Can approve external documents, and Can conduct internal audits, each once for every way the account holds it. Directly: granted to the account, with who gave it; with a last day it reads Directly, last day YYYY-MM-DD. A capability given directly whose last day has passed by the database's clock is listed as the name followed by (ended), for example Can view patient information (ended), with Directly, ended after YYYY-MM-DD, gives nothing: it stays on the account until it is removed or a later day is set. A capability given through a role or group has no last day. Through a role or a group: granted to that role or group, with who granted it to the role or group and who gave the account the role or group. None when it holds none of them."
         },
         {
           "label": "Region access",
@@ -130,7 +130,7 @@
         },
         {
           "label": "Status",
-          "description": "Any status, Active or Deactivated. The two automated accounts are never listed as Deactivated."
+          "description": "Any status, Active or Deactivated. The two automated accounts appear only with Any status."
         },
         {
           "label": "Role",
@@ -142,7 +142,7 @@
         },
         {
           "label": "Person",
-          "description": "Under More filters: one account, staff or client portal, active or not. Type part of a name, username or email address."
+          "description": "Under More filters: one staff, client portal, or automated account. Type part of a name, username or email address."
         },
         {
           "label": "Team",

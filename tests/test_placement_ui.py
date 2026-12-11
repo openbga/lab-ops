@@ -190,6 +190,7 @@ def test_unavailable_answer_hidden_on_edit_trial_history_and_preview(client, edi
         page = client.post(path, dict(draft, expected_revision=1, answer=answer))
         assert b"Special: A" not in page.content
         assert "answer" in page.context["form"].errors
+        assert page.context["form"]["answer"].value() == "unavailable"
     post = dict(draft, expected_revision=1, name="Correction", answer="unavailable")
     assert "answer" in client.post(change, post).context["form"].errors
     blocked = client.post(url("import"), {"step": "confirm", "token": token})

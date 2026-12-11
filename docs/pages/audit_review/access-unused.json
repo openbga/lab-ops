@@ -114,7 +114,7 @@
         },
         {
           "label": "No unused accounts",
-          "description": "Every active account was used or created within the period. Automated accounts are excluded."
+          "description": "The list checks active staff and client portal accounts you can review. Each signed in within the period or was created within it and has never signed in."
         }
       ]
     },
