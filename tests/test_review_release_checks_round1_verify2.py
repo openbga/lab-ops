@@ -58,9 +58,7 @@ REUSABLE_V274 = (
     "@f1d9eac96bc37a19b81a465ef221f14195a8b974 # v2.7.4"
 )
 CHECKOUT_PIN = "3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1"
-SETUP_UV_LINE = (
-    "      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3\n"
-)
+SETUP_UV_STEP = "      - uses: astral-sh/setup-uv@"
 
 
 def _load(name, relative):
@@ -150,9 +148,9 @@ def add_composite_action(copy, uses_lines):
     )
     checks_yml = copy / ".github/workflows/checks.yml"
     text = checks_yml.read_text()
-    assert SETUP_UV_LINE in text
+    assert SETUP_UV_STEP in text
     checks_yml.write_text(
-        text.replace(SETUP_UV_LINE, SETUP_UV_LINE + "      - uses: ./.github/actions/fetch\n", 1)
+        text.replace(SETUP_UV_STEP, "      - uses: ./.github/actions/fetch\n" + SETUP_UV_STEP, 1)
     )
 
 
@@ -565,10 +563,11 @@ def test_sound_a_uses_key_the_pin_script_cannot_see_fails_the_candidate_tests(
     copy = repository_copy(tmp_path)
     workflow = copy / ".github/workflows/checks.yml"
     text = workflow.read_text()
+    assert SETUP_UV_STEP in text
     workflow.write_text(
         text.replace(
-            SETUP_UV_LINE,
-            SETUP_UV_LINE + f"      - ? uses\n        : {DOWNLOAD_V411} # v4.1.8\n",
+            SETUP_UV_STEP,
+            f"      - ? uses\n        : {DOWNLOAD_V411} # v4.1.8\n" + SETUP_UV_STEP,
             1,
         )
     )
