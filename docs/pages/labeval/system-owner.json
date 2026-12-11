@@ -1,0 +1,72 @@
+{
+  "id": "labeval-system-owner",
+  "routes": [
+    "labeval:system-owner"
+  ],
+  "title": "Change owner",
+  "purpose": "Transfer responsibility for an active system to another staff member.",
+  "summary": "Transfer responsibility for an active system to another staff member. Supervisors and administrators can make this change.",
+  "tasks": [
+    {
+      "title": "Choose a new owner",
+      "steps": [
+        "Check the system and current owner above the form.",
+        "Search in [[Owner]] and choose the new person."
+      ]
+    },
+    {
+      "title": "Record a handover",
+      "steps": [
+        "Explain the handover in [[Reason]].",
+        "Select [[Change owner]]."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "The new owner needs an active account and a laboratory role.",
+    "You cannot select the same owner again.",
+    "The change applies to the whole system, including work under way."
+  ],
+  "sections": [
+    {
+      "title": "Access",
+      "paragraphs": [
+        "Only supervisors and administrators can make this change while Lab eVal is on. Retired systems keep their final owner."
+      ]
+    },
+    {
+      "title": "Fields and actions",
+      "items": [
+        {
+          "label": "System and current owner",
+          "description": "Check the existing owner and any approved or proposed version before saving."
+        },
+        {
+          "label": "Owner",
+          "description": "Required. Search for an active staff member with a laboratory role. Only supervisors and administrators can change the owner later."
+        },
+        {
+          "label": "Reason",
+          "description": "Required, up to 2,000 characters. Explain why responsibility is changing."
+        },
+        {
+          "label": "Change owner",
+          "description": "Records both owners and your reason, then opens the system. If someone changes this system while the form is open, saving stops. Review the current details and your entries before trying again."
+        },
+        {
+          "label": "Cancel",
+          "description": "Returns without saving. The history records successful changes with the person, time and any reason given."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "labeval/urls.py",
+    "labeval/register_views.py",
+    "labeval/register_forms.py",
+    "labeval/register.py",
+    "labeval/common.py",
+    "labeval/models/register.py",
+    "labeval/templates/labeval/register_form.html"
+  ]
+}

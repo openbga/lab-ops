@@ -1,0 +1,113 @@
+{
+  "id": "labeval-system-detail",
+  "routes": [
+    "labeval:system-detail"
+  ],
+  "title": "Software system",
+  "purpose": "Check the intended use, configuration and risk for each version of this system before relying on an approval.",
+  "summary": "Check the intended use, configuration and risk for each version of this system before relying on an approval.",
+  "tasks": [
+    {
+      "title": "Check the version in use",
+      "steps": [
+        "Read [[Approved for use]] under [[Details]].",
+        "Check the matching version’s intended use, connected systems, approval date and any limits."
+      ]
+    },
+    {
+      "title": "Review a proposal",
+      "steps": [
+        "Find the version under validation.",
+        "Open [[Validation plans]] to read the requirements and check the plan’s status."
+      ]
+    },
+    {
+      "title": "Correct the facts of a proposal",
+      "steps": [
+        "Choose [[Withdraw version]] and explain why.",
+        "Select [[Add version]] and record the corrected details and what changed."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Check the version and configuration together. A supplier may keep the same version label after a change.",
+    "An approved version can remain in use while another version is under validation.",
+    "The owner or a supervisor can withdraw a proposal. Earlier approvals stay on file."
+  ],
+  "sections": [
+    {
+      "title": "Access",
+      "paragraphs": [
+        "Anyone with a laboratory role can read the register. Client accounts cannot. An administrator switches Lab eVal on or off in the laboratory profile. Switching it off hides these pages and keeps the records."
+      ]
+    },
+    {
+      "title": "Fields and actions",
+      "items": [
+        {
+          "label": "Details",
+          "description": "The name identifies the system. The current owner and registration time and person appear here. A retired system shows who retired it, when, why and where the records remain readable."
+        },
+        {
+          "label": "Approved for use",
+          "description": "The currently approved version, if any. Approved with limits means the laboratory has restricted use. Read Limits on use before relying on that version. Approved from gives the approval date."
+        },
+        {
+          "label": "Under validation",
+          "description": "One proposal may be open. The laboratory’s release decision determines whether it can replace the approved version."
+        },
+        {
+          "label": "Versions",
+          "description": "Each heading shows status and version. Read intended use, supplier, configuration, connected systems, the laboratory’s risk level and reasoning, what changed and who recorded it when. The risk level opens the scale."
+        },
+        {
+          "label": "Retired and Withdrawn",
+          "description": "Expand a heading to read a past version. Retirement preserves earlier approval dates and limits. A withdrawn proposal was never approved. Retired on is the date it left active work."
+        },
+        {
+          "label": "Changes and reviews",
+          "description": "Open the system’s change notices, review interval, periodic reviews, evidence packages and retirement record. Review by gives the next review date when one is scheduled."
+        },
+        {
+          "label": "Evidence package",
+          "description": "Open the list of packages to print or download the evidence for an approved version."
+        },
+        {
+          "label": "Exceptions and release",
+          "description": "Read this version’s exceptions, readiness checks and signed release decisions. A rejection does not approve the version."
+        },
+        {
+          "label": "Validation plans",
+          "description": "Open the plans for the indicated version. The header link opens the version under validation."
+        },
+        {
+          "label": "Change owner",
+          "description": "Supervisors and administrators can transfer an active system to another staff member with a reason."
+        },
+        {
+          "label": "Add version",
+          "description": "The owner, supervisors and administrators can propose a version when the system is active, no proposal remains open and an active risk level exists."
+        },
+        {
+          "label": "Withdraw version",
+          "description": "The owner, supervisors and administrators can end work on the proposed version with a reason. The current approval stays unchanged."
+        },
+        {
+          "label": "History",
+          "description": "Changes in time order, with the person, date and any recorded reason. Interval changes show both values in months. Each evidence export shows the version, format and number of files checked."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "labeval/urls.py",
+    "labeval/register_views.py",
+    "labeval/register_forms.py",
+    "labeval/register.py",
+    "labeval/common.py",
+    "labeval/models/register.py",
+    "labeval/templates/labeval/system_detail.html",
+    "labeval/history.py",
+    "labeval/packages.py"
+  ]
+}

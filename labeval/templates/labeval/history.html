@@ -1,0 +1,127 @@
+{% extends "base.html" %}
+{% load ui desk %}
+{% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
+{% block page_meta %}{% page_meta %}
+  <li>{% if system.is_retired %}{% status label="Retired" tone="neutral" %}{% elif approved.limits %}{% status label="Approved with limits" tone="warning" %}{% elif approved %}{% status label="Approved for use" tone="success" %}{% else %}{% status label="No approved version" tone="warning" %}{% endif %}</li>
+  <li>{{ system.name }}</li>
+  <li>Owner {{ system.owner|person }}</li>
+  {% if due_on %}<li>Review due <time datetime="{{ due_on|date:'Y-m-d' }}">{{ due_on|date:"Y-m-d" }}</time> {% due_pill due=due_on %}</li>{% endif %}
+{% endpage_meta %}{% endblock %}
+{% block page_actions %}
+  {% if can_manage %}<a class="btn btn-outline-danger" href="{% url 'labeval:system-retire' system.pk %}">Retire system</a>{% endif %}
+  {% if can_work %}
+    {% if approved %}<a class="btn btn-outline-secondary" href="{% url 'labeval:review-sign' system.pk %}">Sign review</a>{% endif %}
+    <a class="btn btn-primary" href="{% url 'labeval:change-add' system.pk %}">{% icon name="plus-lg" %}Record change</a>
+  {% endif %}
+{% endblock %}
+{% block content %}
+{% page_toc items=toc %}
+{% if system.is_retired %}{% notice tone="info" label="Read-only" %}This system was retired on {{ system.retired_on|date:"Y-m-d" }}. Approved versions remain available for export.{% endnotice %}{% endif %}
+{% record_layout %}
+  {% fill lead %}
+    {% panel title="Periodic review" heading_id="schedule" %}
+      {% fill actions %}{% if can_manage %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'labeval:review-interval' system.pk %}">Set review interval</a>{% endif %}{% endfill %}
+      <dl class="vr-facts">
+        {% fact label="System" %}<a href="{% url 'labeval:system-detail' system.pk %}">{{ system.name }}</a>{% endfact %}
+        {% if system.is_retired %}
+          {% fact label="Reason" value=system.retirement_reason|linebreaksbr wide=True %}
+          {% fact label="Records location" value=system.records_location|linebreaksbr wide=True %}
+        {% else %}
+          {% fact label="Approved version" value=approved.label empty="None" %}
+          {% if approved.limits %}{% fact label="Limits on use" value=approved.limits|linebreaksbr wide=True %}{% endif %}
+          {% fact label="Review interval" %}{% if system.review_months %}{{ system.review_months }} month{{ system.review_months|pluralize }}{% else %}Not set{% endif %}{% endfact %}
+          {% fact label="Next review" %}{% if due_on %}<time datetime="{{ due_on|date:'Y-m-d' }}">{{ due_on|date:"Y-m-d" }}</time> {% due_pill due=due_on %}{% elif not approved %}Reviews start after the first approval.{% else %}No date scheduled.{% endif %}{% endfact %}
+        {% endif %}
+      </dl>
+    {% endpanel %}
+  {% endfill %}
+  {% panel title="Change notices" heading_id="notices" count=notices|length table=True class="mb-3" %}
+    {% list_results items=notices empty_title="No changes recorded" empty_body="Include supplier releases, even when the laboratory cannot defer them." %}
+      <div class="vr-table-wrap">
+        <table class="table vr-table" aria-label="Change notices">
+          <thead><tr><th scope="col">Change</th><th scope="col">Effect on use</th><th scope="col">Decision</th><th scope="col">Validation</th></tr></thead>
+          <tbody>
+          {% for row in notices %}
+            <tr>
+              <th scope="row" class="vr-wrap"><span class="vr-break-anywhere">{{ row.changes|linebreaksbr }}{% if row.supplier_release %}<br>Supplier release{% endif %}<br><span class="vr-muted"><time datetime="{{ row.created_at|date:'c' }}">{{ row.created_at|exact_time }}</time> · {{ row.created_by|person }}</span></span></th>
+              <td class="vr-wrap"><span class="vr-break-anywhere">{{ row.effect|linebreaksbr }}</span></td>
+              <td class="vr-wrap">
+                {% if row.decision %}
+                  <span class="vr-break-anywhere">{% if row.decision.version_id %}Validation started{% else %}No validation needed{% endif %}<br>{{ row.decision.reason|linebreaksbr }}<br><span class="vr-muted"><time datetime="{{ row.decision.created_at|date:'c' }}">{{ row.decision.created_at|exact_time }}</time> · {{ row.decision.created_by|person }}</span></span>
+                {% elif can_work %}<span>{% status label="Awaiting decision" tone="warning" plain=True %}<br><a href="{% url 'labeval:change-waive' system.pk row.pk %}">No validation needed</a></span>
+                {% else %}No decision recorded{% endif %}
+              </td>
+              <td class="vr-wrap">
+                {% if row.decision.version_id %}<a href="{% url 'labeval:plan-list' system.pk row.decision.version_id %}">Version {{ row.decision.version.label }}</a>
+                {% elif row.decision or not can_work %}—{% elif can_start %}<a href="{% url 'labeval:change-validate' system.pk row.pk %}">Start validation</a>
+                {% elif not approved %}Requires an approved version.{% else %}Finish the current validation first.{% endif %}
+              </td>
+            </tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% endlist_results %}
+  {% endpanel %}
+  {% panel title="Linked records" heading_id="linked" table=True class="mb-3" %}
+    {% fill actions %}{% if nc and can_work %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'labeval:record-link' system.pk %}">Link nonconformance</a>{% endif %}{% endfill %}
+    {% list_results items=links empty_title="No linked records" empty_body="Links to this system appear in its periodic reviews." %}
+      <div class="vr-table-wrap">
+        <table class="table vr-table" aria-label="Linked records">
+          <thead><tr><th scope="col">Record</th><th scope="col">Connection to the system</th><th scope="col">Linked</th><th scope="col">Status</th></tr></thead>
+          <tbody>
+          {% for link in links %}
+            <tr>
+              <th scope="row">{% if nc %}<a class="vr-row-link" href="{% url 'nonconformance:detail' link.nonconformance_id %}">{{ link.number }}</a>{% else %}{{ link.number }}{% endif %}</th>
+              <td class="vr-wrap"><span class="vr-break-anywhere">{{ link.note|linebreaksbr }}</span></td>
+              <td class="vr-wrap"><span><time datetime="{{ link.created_at|date:'c' }}">{{ link.created_at|exact_time }}</time> · {{ link.created_by|person }}</span></td>
+              <td class="vr-wrap">{% if link.removal %}<span class="vr-break-anywhere">Removed <time datetime="{{ link.removal.created_at|date:'c' }}">{{ link.removal.created_at|exact_time }}</time> · {{ link.removal.created_by|person }}<br>{{ link.removal.reason|linebreaksbr }}</span>{% elif nc and can_work %}<a href="{% url 'labeval:record-unlink' system.pk link.pk %}">Remove link</a>{% else %}Linked{% endif %}</td>
+            </tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% endlist_results %}
+  {% endpanel %}
+  {% panel title="Signed reviews" heading_id="reviews" table=True count=reviews|length class="mb-3" %}
+    {% list_results items=reviews empty_title="No signed reviews" empty_body="Each review keeps the conclusion and what the signer saw." %}
+      <div class="vr-table-wrap">
+        <table class="table vr-table" aria-label="Signed reviews">
+          <thead><tr><th scope="col">Signed</th><th scope="col">Reviewer</th><th scope="col">Conclusion</th></tr></thead>
+          <tbody>
+          {% for review in reviews %}
+            <tr>
+              <th scope="row"><a class="vr-row-link" href="{% url 'labeval:review-detail' system.pk review.pk %}"><time datetime="{{ review.sign_off.signed_at|date:'c' }}">{{ review.sign_off.signed_at|exact_time }}</time></a></th>
+              <td class="vr-wrap">{{ review.sign_off.signer_name }}</td>
+              <td class="vr-wrap">{% if review.facts %}<span class="vr-break-anywhere">{{ review.facts.conclusion|linebreaksbr }}</span>{% else %}{% status label="Cannot verify" tone="danger" plain=True %}{% endif %}</td>
+            </tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% endlist_results %}
+  {% endpanel %}
+  {% panel title="Evidence packages" heading_id="packages" count=versions|length table=True %}
+    {% list_results items=versions empty_title="No approved versions" empty_body="Packages are available after both release signatures approve a version." %}
+      <div class="vr-table-wrap">
+        <table class="table vr-table" aria-label="Evidence packages">
+          <thead><tr><th scope="col">Version</th><th scope="col">Approved from</th><th scope="col">Retired</th><th scope="col">Report</th><th scope="col">Report and files</th></tr></thead>
+          <tbody>
+          {% for version in versions %}
+            <tr>
+              <th scope="row" class="vr-wrap"><a class="vr-row-link" href="{% url 'labeval:release-detail' system.pk version.pk %}">{{ version.label }} · Record {{ version.pk }}</a></th>
+              <td><time datetime="{{ version.approved_on|date:'Y-m-d' }}">{{ version.approved_on|date:"Y-m-d" }}</time></td>
+              <td>{% if version.retired_on %}<time datetime="{{ version.retired_on|date:'Y-m-d' }}">{{ version.retired_on|date:"Y-m-d" }}</time>{% else %}—{% endif %}</td>
+              <td><a href="{% url 'labeval:package-print' system.pk version.pk %}">Printable HTML<span class="visually-hidden"> for {{ version.label }}</span></a></td>
+              <td><a href="{% url 'labeval:package-archive' system.pk version.pk %}">Download ZIP<span class="visually-hidden"> for {{ version.label }}</span></a></td>
+            </tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% endlist_results %}
+    {% fill footer %}{% if versions %}Every export is recorded. Scan files before opening them.{% endif %}{% endfill %}
+  {% endpanel %}
+{% endrecord_layout %}
+{% endblock %}
+{% block record_foot %}{% record_foot identifier=system.name %}{% endblock %}

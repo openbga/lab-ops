@@ -1,0 +1,29 @@
+{% load ui %}
+<div class="vr-table-wrap">
+  <table class="table vr-table" aria-label="Requirements">
+    <thead><tr>
+      <th scope="col">Requirement</th><th scope="col">Risk level</th><th scope="col">How to check it</th><th scope="col">Reason or test notes</th><th scope="col">Evidence file</th>
+      {% if can_edit %}<th scope="col">Remove</th>{% endif %}
+    </tr></thead>
+    <tbody>
+      {% for item in items %}
+      <tr>
+        <th scope="row" class="vr-wrap"><span class="vr-break-anywhere">{{ item.description|linebreaksbr }}</span>
+          {% if can_edit and has_risk %}<div><a class="btn btn-sm btn-outline-secondary" href="{% url 'labeval:requirement-edit' version.system_id version.pk plan.pk item.pk %}">Edit requirement<span class="visually-hidden"> {{ forloop.counter }}</span></a></div>{% endif %}
+        </th>
+        <td class="text-wrap vr-break-anywhere">{{ item.risk_level }}</td>
+        <td class="text-wrap">{{ item.get_method_display }}</td>
+        <td class="vr-wrap"><span class="vr-break-anywhere">{{ item.rationale|default:"—"|linebreaksbr }}</span></td>
+        <td class="vr-wrap">
+          {% if item.evidence_id %}
+            <div><a href="{% url 'labeval:requirement-evidence' version.system_id version.pk plan.pk item.pk %}" download><span class="vr-break-anywhere">{{ item.evidence.original_name }}</span></a>
+            <div class="vr-muted vr-break-anywhere">{{ item.evidence.size }} bytes · {{ item.evidence.content_type }} · Not scanned</div>
+            <div class="vr-muted vr-break-anywhere">SHA-256 {{ item.evidence.sha256 }}</div></div>
+          {% else %}—{% endif %}
+        </td>
+        {% if can_edit %}<td><a class="btn btn-sm btn-outline-danger" href="{% url 'labeval:requirement-remove' version.system_id version.pk plan.pk item.pk %}">Remove<span class="visually-hidden"> requirement {{ forloop.counter }}</span></a></td>{% endif %}
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>

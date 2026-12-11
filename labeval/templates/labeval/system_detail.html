@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{% load ui desk %}
+{% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
+{% block page_meta %}
+{% page_meta %}
+  <li>
+    {% if system.is_retired %}{% status label="Retired" tone="neutral" %}
+    {% elif approved.limits %}{% status label="Approved with limits" tone="warning" %}
+    {% elif approved %}{% status label="Approved for use" tone="success" %}
+    {% elif candidate %}{% status label="Under validation" tone="progress" %}
+    {% else %}{% status label="No approved version" tone="warning" %}{% endif %}
+  </li>
+  {% if approved %}<li>Version {{ approved.label }}</li>{% endif %}
+  {% if approved and candidate %}<li>{{ candidate.label }} under validation</li>{% endif %}
+  <li>Owner {{ system.owner|person }}</li>
+  {% if review_due %}<li>Review by <time datetime="{{ review_due|date:'Y-m-d' }}">{{ review_due|date:"Y-m-d" }}</time> {% due_pill due=review_due %}</li>{% endif %}
+{% endpage_meta %}
+{% endblock %}
+{% block page_actions %}
+  {% if candidate and can_work %}<a class="btn btn-outline-danger" href="{% url 'labeval:version-withdraw' system.pk candidate.pk %}">Withdraw version</a>{% endif %}
+  {% if can_manage %}<a class="btn btn-outline-secondary" href="{% url 'labeval:system-owner' system.pk %}">Change owner</a>{% endif %}
+  <a class="btn btn-outline-secondary" href="{% url 'labeval:history' system.pk %}">Changes and reviews</a>
+  {% if candidate %}
+    <a class="btn btn-primary" href="{% url 'labeval:plan-list' system.pk candidate.pk %}">Validation plans</a>
+  {% elif can_work and has_risk %}<a class="btn btn-primary" href="{% url 'labeval:version-add' system.pk %}">{% icon name="plus-lg" %}Add version</a>{% endif %}
+{% endblock %}
+{% block content %}
+{% if toc|length >= 4 %}{% page_toc items=toc %}{% endif %}
+{% if approved.limits %}{% notice label="Limits on use" tone="warning" %}{{ approved.limits|linebreaksbr }}{% endnotice %}
+{% elif not approved and not system.is_retired %}{% notice label="No approved version" tone="warning" %}The laboratory has not approved a version of this system for use.{% endnotice %}{% endif %}
+{% if can_work and not candidate and not has_risk %}{% notice label="No active risk levels" tone="info" %}A supervisor needs to add a level to the <a href="{% url 'labeval:risk-list' %}">risk scale</a> before you can add a version.{% endnotice %}{% endif %}
+{% record_layout %}
+  {% fill lead %}
+    {% panel title="Details" heading_id="details-heading" %}
+    <dl class="vr-facts">
+      {% fact label="Owner" value=system.owner|person %}
+      {% fact label="Registered" %}<time datetime="{% reader_time system.created_at "c" %}">{% reader_time system.created_at %}</time> by {{ system.created_by|person }}{% endfact %}
+      {% if system.is_retired %}
+        {% fact label="Retired" %}<time datetime="{{ system.retired_on|date:'Y-m-d' }}">{{ system.retired_on|date:"Y-m-d" }}</time> by {{ system.retired_by|person }}{% endfact %}
+        {% fact label="Reason" value=system.retirement_reason|linebreaksbr wide=True %}
+        {% fact label="Records location" value=system.records_location|linebreaksbr wide=True %}
+      {% else %}
+        {% fact label="Approved for use" value=approved.label empty="None" %}
+        {% fact label="Under validation" value=candidate.label empty="None" %}
+      {% endif %}
+    </dl>
+    {% endpanel %}
+  {% endfill %}
+  {% for version in versions %}
+    {% panel title=version.heading heading_id=version.anchor class="mb-3" collapsible=version.retired %}
+      {% fill title %}<span class="vr-break-anywhere">{{ version.heading }}</span>{% endfill %}
+      <dl class="vr-facts">
+        {% fact label="Intended use" wide=True value=version.intended_use|linebreaksbr %}
+        {% if version.changes %}{% fact label="What changed" wide=True value=version.changes|linebreaksbr %}{% endif %}
+        {% fact label="Supplier" value=version.supplier %}
+        {% fact label="Configuration" wide=True value=version.configuration|linebreaksbr %}
+        {% fact label="Connected systems" wide=True value=version.connections|linebreaksbr empty="None recorded" %}
+        {% fact label="Risk level" %}<a href="{% url 'labeval:risk-list' %}">{{ version.risk_level }}</a>{% endfact %}
+        {% fact label="Reason for risk level" value=version.risk_reason|linebreaksbr wide=True %}
+        {% fact label="Recorded" %}<time datetime="{% reader_time version.created_at "c" %}">{% reader_time version.created_at %}</time> by {{ version.created_by|person }}{% endfact %}
+        {% if version.approved_on %}{% fact label="Approved from" %}<time datetime="{{ version.approved_on|date:'Y-m-d' }}">{{ version.approved_on|date:"Y-m-d" }}</time>{% endfact %}{% endif %}
+        {% if version.limits %}{% fact label="Limits on use" value=version.limits|linebreaksbr wide=True %}{% endif %}
+        {% if version.retired_on %}{% fact label="Retired on" %}<time datetime="{{ version.retired_on|date:'Y-m-d' }}">{{ version.retired_on|date:"Y-m-d" }}</time>{% endfact %}{% endif %}
+      </dl>
+      <div class="d-flex flex-wrap gap-2">
+        <a class="btn btn-outline-secondary" href="{% url 'labeval:plan-list' system.pk version.pk %}">Validation plans<span class="visually-hidden"> for {{ version.label }}</span></a>
+        <a class="btn btn-outline-secondary" href="{% url 'labeval:release-detail' system.pk version.pk %}">Exceptions and release<span class="visually-hidden"> for {{ version.label }}</span></a>
+        {% if version.approved_on %}<a class="btn btn-outline-secondary" href="{% url 'labeval:history' system.pk %}#packages">Evidence package<span class="visually-hidden"> for {{ version.label }}</span></a>{% endif %}
+      </div>
+    {% endpanel %}
+  {% endfor %}
+  {% history_panel events=history heading_id="history-heading" %}
+    {% for entry in history %}{% history_item title=entry.title actor=entry.actor at=entry.occurred_at reason=entry.reason changes=entry.changes detail=entry.detail %}{% endfor %}
+  {% endhistory_panel %}
+{% endrecord_layout %}
+{% endblock %}
+{% block record_foot %}{% record_foot identifier=system.name %}{% endblock %}

@@ -1,0 +1,22 @@
+{% load ui %}
+{% list_results items=rows empty_title="No approved plans" %}
+<div class="vr-table-wrap">
+  <table class="table vr-table" aria-label="Coverage by approved plan">
+    <thead><tr><th scope="col">Approved plan</th><th scope="col">Needs a test</th><th scope="col">Tests not run</th><th scope="col">Open failures</th></tr></thead>
+    <tbody>
+      {% for row in rows %}
+        <tr>
+          <th scope="row" class="vr-wrap"><a class="vr-row-link" href="{% url 'labeval:coverage' version.system_id version.pk row.plan.plan_id %}">Plan {{ row.plan.number }}</a></th>
+          <td class="text-wrap"><div>{% for requirement in row.uncovered %}<div class="vr-break-anywhere">{{ requirement.description }}</div>{% empty %}None{% endfor %}</div></td>
+          <td class="text-wrap"><div>{% for test in row.untested %}<div class="vr-break-anywhere">{{ test.title }}</div>{% empty %}None{% endfor %}</div></td>
+          <td class="text-wrap"><div>
+            {% for test, run, issue in row.failures %}
+              <div class="vr-break-anywhere"><strong>Run {{ run.id }} · {{ test.title }}</strong><br>{{ run.actual|linebreaksbr }}<br>{% if issue %}{{ issue }}{% else %}No exception recorded{% endif %}</div>
+            {% empty %}None{% endfor %}
+          </div></td>
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endlist_results %}

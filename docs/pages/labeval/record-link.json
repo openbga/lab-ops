@@ -1,0 +1,76 @@
+{
+  "id": "labeval-record-link",
+  "routes": [
+    "labeval:record-link"
+  ],
+  "title": "Link nonconformance",
+  "purpose": "Include a related nonconformance in the system’s review record.",
+  "summary": "The owner or a supervisor can connect a nonconformance to this system for the next review.",
+  "tasks": [
+    {
+      "title": "Identify the record",
+      "steps": [
+        "Check the system.",
+        "Enter the complete [[Nonconformance number]]."
+      ]
+    },
+    {
+      "title": "Explain the link",
+      "steps": [
+        "Describe the issue in [[Connection to the system]].",
+        "Choose [[Link nonconformance]]."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Use an existing number. The same active link cannot be added twice.",
+    "The connection stays in the review history even if the other module is turned off.",
+    "Leave out patient information."
+  ],
+  "sections": [
+    {
+      "title": "Access",
+      "paragraphs": [
+        "The system owner, a supervisor or an administrator can do this while Lab eVal is on and the system is active. Nonconformance must also be on.",
+        "If another change intervenes, saving stops. Check the current record and what you typed before trying again."
+      ]
+    },
+    {
+      "title": "Fields and actions",
+      "items": [
+        {
+          "label": "System and approved version",
+          "description": "Check the system name and, when present, the version currently approved for use."
+        },
+        {
+          "label": "Nonconformance number",
+          "description": "Required, up to 20 characters. Enter the full number, such as NC-000123. The record must exist. The same number may be linked again after removal."
+        },
+        {
+          "label": "Connection to the system",
+          "description": "Required, up to 2,000 characters. Explain why the issue matters for this system."
+        },
+        {
+          "label": "Link nonconformance",
+          "description": "Records the number, note, your account and time for periodic review. The nonconformance itself is unchanged."
+        },
+        {
+          "label": "Cancel",
+          "description": "Returns to Changes and reviews without saving."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "labeval/history_urls.py",
+    "labeval/history_views.py",
+    "labeval/history.py",
+    "labeval/common.py",
+    "labeval/models/history.py",
+    "labeval/models/register.py",
+    "labeval/tests/test_history.py",
+    "labeval/history_forms.py",
+    "labeval/register_forms.py",
+    "labeval/templates/labeval/history_form.html"
+  ]
+}

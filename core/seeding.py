@@ -31,6 +31,7 @@ SEED_APPS = (
     "documents",
     # After nonconformance, whose records two of its findings link.
     "internal_audits",
+    "labeval",
     # The setup dashboard examples need existing teams, grants and tickets.
     "core",
     # Publish example rules after the story. They apply only to work raised subsequently.

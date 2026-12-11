@@ -1,0 +1,76 @@
+{
+  "id": "labeval-review-interval",
+  "routes": [
+    "labeval:review-interval"
+  ],
+  "title": "Set review interval",
+  "purpose": "Set or clear a periodic review schedule for this system.",
+  "summary": "Supervisors and administrators choose how many whole months to allow between reviews. Leave the interval blank to stop scheduling.",
+  "tasks": [
+    {
+      "title": "Schedule reviews",
+      "steps": [
+        "Enter a whole number of months in [[Review interval]].",
+        "Enter the [[Reason]] and choose [[Save interval]]."
+      ]
+    },
+    {
+      "title": "Stop scheduling",
+      "steps": [
+        "Clear [[Review interval]].",
+        "Explain the change in [[Reason]] and choose [[Save interval]]."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "The first date runs from the first approval. After that, the latest review sets the starting date.",
+    "An interval change can make a review immediately overdue.",
+    "Clearing the interval leaves previous reviews on file."
+  ],
+  "sections": [
+    {
+      "title": "Access",
+      "paragraphs": [
+        "Supervisors and administrators can do this while Lab eVal is on and the system is active.",
+        "If another change intervenes, saving stops. Check the current record and what you typed before trying again."
+      ]
+    },
+    {
+      "title": "Fields and actions",
+      "items": [
+        {
+          "label": "System and approved version",
+          "description": "Check the system name and, when present, the version currently approved for use."
+        },
+        {
+          "label": "Review interval",
+          "description": "Optional. Enter 1 to 32767 whole months or clear the current value. A shorter month uses its last day if necessary. There is no default. A schedule set before approval starts on the first approval date."
+        },
+        {
+          "label": "Reason",
+          "description": "Required, up to 2,000 characters. Explain the schedule or why it changed."
+        },
+        {
+          "label": "Save interval",
+          "description": "Records the previous and new values and reason. The value must change. A new release leaves the review cycle in place. Signing a review starts the next interval. Clearing the interval removes the system from the schedule but staff can still sign reviews."
+        },
+        {
+          "label": "Cancel",
+          "description": "Returns to Changes and reviews without saving."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "labeval/history_urls.py",
+    "labeval/history_views.py",
+    "labeval/history.py",
+    "labeval/common.py",
+    "labeval/models/history.py",
+    "labeval/models/register.py",
+    "labeval/tests/test_history.py",
+    "labeval/history_forms.py",
+    "labeval/register_forms.py",
+    "labeval/templates/labeval/history_form.html"
+  ]
+}

@@ -1,0 +1,19 @@
+{% load ui %}
+<dl class="vr-facts">
+  {% fact label="System" value=version.system.name %}
+  {% fact label="Version" value=version.label %}
+  {% if version.previous_id %}{% fact label="Previous version" value=version.previous.label %}{% endif %}
+  {% if version.changes %}{% fact label="What changed" wide=True value=version.changes|linebreaksbr %}{% endif %}
+  {% fact label="Supplier" value=version.supplier %}
+  {% fact label="Intended use" wide=True value=version.intended_use|linebreaksbr %}
+  {% fact label="Configuration" wide=True value=version.configuration|linebreaksbr %}
+  {% fact label="Connected systems" wide=True value=version.connections|linebreaksbr empty="None recorded" %}
+  {% fact label="Risk level" value=version.risk_level %}
+  {% fact label="Reason for risk level" wide=True value=version.risk_reason|linebreaksbr %}
+  {% if plan %}
+    {% fact label="Revision" value=plan.number %}
+    {% if plan.source_id %}{% fact label="Based on" %}<a href="{% url 'labeval:plan-detail' version.system_id plan.source.version_id plan.source_id %}">Revision {{ plan.source.number }} for version {{ plan.source.version.label }}</a>{% endfact %}{% endif %}
+    {% if plan.reason %}{% fact label="Reason" wide=True value=plan.reason|linebreaksbr %}{% endif %}
+    {% fact label="Testing approach" wide=True value=plan.approach|linebreaksbr empty="See individual requirements" %}
+  {% endif %}
+</dl>

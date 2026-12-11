@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% load ui desk %}
+{% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
+{% block content %}
+{% form_page form=form cancel_url=cancel_url submit_label=submit_label destructive=destructive no_submit=blocked %}
+  {% if blocked %}{% notice tone="warning" label="Cannot save" blocking=True %}{{ blocked }}{% endnotice %}{% endif %}
+  <dl class="vr-facts">
+    {% fact label="System" value=system.name %}
+    {% if system.approved %}{% fact label="Approved version" value=system.approved.label %}{% endif %}
+    {% if notice %}
+      {% fact label="What is changing" value=notice.changes|linebreaksbr wide=True %}
+      {% fact label="Effect on use" value=notice.effect|linebreaksbr wide=True %}
+      {% if notice.supplier_release %}{% fact label="Source" value="Supplier release" %}{% endif %}
+    {% endif %}
+    {% if link %}
+      {% fact label="Record" value=link.number %}
+      {% fact label="Connection to the system" value=link.note|linebreaksbr wide=True %}
+    {% endif %}
+  </dl>
+  {% if retiring %}{% notice label="Permanent retirement" tone="warning" %}This retires all active versions now and ends the review schedule. The system and its history remain readable.{% endnotice %}{% endif %}
+  {% if validating and not blocked %}{% notice label="Based on the last approval" tone="info" %}Update the version details. You can edit the copied requirements in the draft and choose which tests to repeat after approval. Previous results stay with their version.{% endnotice %}{% endif %}
+  {% if form.grouped %}
+    {% include "includes/grouped_fields.html" with form=form only %}
+  {% else %}
+    <fieldset class="vr-form-section">
+      {% for field in form.visible_fields %}{{ field.as_field_group }}{% endfor %}
+    </fieldset>
+    {% for field in form.hidden_fields %}{{ field }}{% endfor %}
+  {% endif %}
+{% endform_page %}
+{% endblock %}

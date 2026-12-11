@@ -1,0 +1,76 @@
+{
+  "id": "labeval-record-unlink",
+  "routes": [
+    "labeval:record-unlink"
+  ],
+  "title": "Remove link",
+  "purpose": "Explain why a nonconformance no longer belongs on this system.",
+  "summary": "As the system owner or a supervisor, remove an incorrect link and keep the reason with the original connection.",
+  "tasks": [
+    {
+      "title": "Check the connection",
+      "steps": [
+        "Compare [[Record]] with [[Connection to the system]].",
+        "Choose [[Cancel]] if it belongs here."
+      ]
+    },
+    {
+      "title": "Correct an association",
+      "steps": [
+        "Enter the [[Reason]] and choose [[Remove link]].",
+        "Use [[Link nonconformance]] on the system to add the correct record if needed."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Removing the link leaves the nonconformance unchanged.",
+    "The next review includes your reason.",
+    "Earlier signed reviews retain their original information."
+  ],
+  "sections": [
+    {
+      "title": "Access",
+      "paragraphs": [
+        "The system owner, a supervisor or an administrator can do this while Lab eVal is on and the system is active. Nonconformance must also be on.",
+        "If another change intervenes, saving stops. Check the current record and what you typed before trying again."
+      ]
+    },
+    {
+      "title": "Fields and actions",
+      "items": [
+        {
+          "label": "System and approved version",
+          "description": "Check the system name and, when present, the version currently approved for use."
+        },
+        {
+          "label": "Record and Connection to the system",
+          "description": "Check the number and the original note before removing the link."
+        },
+        {
+          "label": "Reason",
+          "description": "Required, up to 2,000 characters. Explain the error or change."
+        },
+        {
+          "label": "Remove link",
+          "description": "Records your account, the time and reason beside the existing link. The number and earlier reviews stay readable. A second removal is refused."
+        },
+        {
+          "label": "Cancel",
+          "description": "Returns to Changes and reviews without saving."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "labeval/history_urls.py",
+    "labeval/history_views.py",
+    "labeval/history.py",
+    "labeval/common.py",
+    "labeval/models/history.py",
+    "labeval/models/register.py",
+    "labeval/tests/test_history.py",
+    "labeval/history_forms.py",
+    "labeval/register_forms.py",
+    "labeval/templates/labeval/history_form.html"
+  ]
+}

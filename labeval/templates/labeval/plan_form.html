@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
+{% block content %}
+{% form_page form=form cancel_url=cancel_url submit_label=submit_label destructive=destructive multipart=form.is_multipart no_submit=blocked %}
+  {% if blocked %}{% notice tone="warning" label="Cannot save" blocking=True %}{{ blocked }}{% endnotice %}{% endif %}
+  <dl class="vr-facts">
+    {% fact label="System" value=version.system.name %}
+    {% fact label="Version" value=version.label %}
+    {% if plan %}{% fact label="Revision" value=plan.number %}{% endif %}
+    {% if destructive %}{% fact label="Requirement" wide=True value=item.description|linebreaksbr %}{% endif %}
+    {% if item.evidence_id %}{% fact label="Current file" wide=True %}<a href="{% url 'labeval:requirement-evidence' version.system_id version.pk plan.pk item.pk %}" download><span class="vr-break-anywhere">{{ item.evidence.original_name }}</span></a>{% endfact %}{% endif %}
+  </dl>
+  {% if latest and not plan %}<p class="vr-form-note">This starts a draft from revision {{ latest.number }}, including its requirements and evidence. Testing pauses until the new plan is approved. Earlier approvals and test results stay on record.</p>{% endif %}
+  <fieldset class="vr-form-section">
+    {% for field in form.visible_fields %}{{ field.as_field_group }}{% endfor %}
+    {% for field in form.hidden_fields %}{{ field }}{% endfor %}
+  </fieldset>
+{% endform_page %}
+{% endblock %}

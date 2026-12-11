@@ -1,0 +1,104 @@
+{
+  "id": "labeval-exception-resolve",
+  "routes": [
+    "labeval:exception-resolve"
+  ],
+  "title": "Resolve exception",
+  "purpose": "Record a correction and retest or a reasoned acceptance.",
+  "summary": "Explain how the laboratory dealt with this exception. The original result and notes stay visible.",
+  "tasks": [
+    {
+      "title": "Record a successful correction",
+      "steps": [
+        "Choose [[Corrected and retested]] in [[Resolution]]. Enter the [[Correction]].",
+        "For a failed test, choose a [[Passing retest]]. For another event, describe the check and result in [[Retest notes]].",
+        "Select [[Resolve exception]]."
+      ]
+    },
+    {
+      "title": "Accept an exception",
+      "steps": [
+        "Choose [[Accepted]] in [[Resolution]].",
+        "Enter the [[Reason for acceptance]] and any [[Limits on use]]. Select [[Resolve exception]]."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "A retest needs its own recorded run. A correction to an earlier entry does not turn it into a retest.",
+    "An accepted exception with limits requires approval with limits. Include every restriction that should appear in the register.",
+    "You can resolve an exception only once. Review the run and your notes before saving."
+  ],
+  "sections": [
+    {
+      "title": "Access",
+      "paragraphs": [
+        "Every staff role can read the record with Lab eVal on. The system owner or a supervisor can add exceptions and readiness items, resolve exceptions and answer items while this version is under validation."
+      ]
+    },
+    {
+      "title": "Fields and actions",
+      "items": [
+        {
+          "label": "System and Version",
+          "description": "Check which registered software and version the entry concerns."
+        },
+        {
+          "label": "Exception",
+          "description": "Check its number, the failed run and actual result when linked, What happened and Effect on use."
+        },
+        {
+          "label": "Resolution",
+          "description": "Choose Corrected and retested or Accepted. Fill in only the fields for that choice."
+        },
+        {
+          "label": "Correction",
+          "description": "Required for a correction. Explain what changed."
+        },
+        {
+          "label": "Passing retest",
+          "description": "For a failed test, choose a later passing run of the same test or a revision carried over on this version. When a result has a correction, the original run must be later than the failed run. Record missing retests on the test page first."
+        },
+        {
+          "label": "Retest notes",
+          "description": "Required for a correction to an event with no failed run. Describe the retest and its result. Optional for a linked run."
+        },
+        {
+          "label": "Reason for acceptance",
+          "description": "Required when accepting. Explain why the laboratory accepts this outcome."
+        },
+        {
+          "label": "Limits on use",
+          "description": "Optional when accepting. State the restrictions the laboratory wants to apply."
+        },
+        {
+          "label": "Resolve exception",
+          "description": "Records who resolved it and when. Clears the open exception and any linked failure from outstanding work. The failed result and linked retest stay fixed."
+        },
+        {
+          "label": "Cancel",
+          "description": "Return to Exceptions and release without saving."
+        }
+      ]
+    },
+    {
+      "title": "Before you save",
+      "paragraphs": [
+        "Each note allows 2,000 characters. The laboratory judges acceptance. Resolving the exception does not approve the version.",
+        "Keep patient information, passwords and keys out of the record.",
+        "If the record changes before you save, compare the latest details with your entry and try again."
+      ]
+    }
+  ],
+  "sources": [
+    "labeval/release_urls.py",
+    "labeval/release_views.py",
+    "labeval/release.py",
+    "labeval/exceptions.py",
+    "labeval/models/release.py",
+    "labeval/common.py",
+    "labeval/tests/test_release.py",
+    "labeval/templates/labeval/release_form.html",
+    "labeval/release_forms.py",
+    "labeval/register_forms.py"
+  ]
+}

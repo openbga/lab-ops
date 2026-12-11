@@ -59,6 +59,7 @@ INSTALLED_APPS = [
     "audit_review",
     "documents",
     "internal_audits",
+    "labeval",
 ]
 MIDDLEWARE = [
     # Outermost: marks every answer to a signed-in session not to be stored, whichever layer drew

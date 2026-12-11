@@ -1,0 +1,86 @@
+{
+  "id": "labeval-readiness-answer",
+  "routes": [
+    "labeval:readiness-answer"
+  ],
+  "title": "Record answer or correct answer",
+  "purpose": "Explain what a readiness check found.",
+  "summary": "Record an answer to one readiness item or correct an earlier note with a reason.",
+  "tasks": [
+    {
+      "title": "Answer a check",
+      "steps": [
+        "Review the [[Readiness item]].",
+        "Enter your note in [[Answer]] and choose [[Record answer]]."
+      ]
+    },
+    {
+      "title": "Correct an earlier answer",
+      "steps": [
+        "Read the [[Current answer]].",
+        "Change [[Answer]], give a [[Reason for correction]] and choose [[Correct answer]]."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "The laboratory decides what an answer means for release.",
+    "Earlier answers stay in the history, newest first.",
+    "Updating a note after a first signature requires a new decision."
+  ],
+  "sections": [
+    {
+      "title": "Access",
+      "paragraphs": [
+        "Every staff role can read the record with Lab eVal on. The system owner or a supervisor can add exceptions and readiness items, resolve exceptions and answer items while this version is under validation."
+      ]
+    },
+    {
+      "title": "Fields and actions",
+      "items": [
+        {
+          "label": "System and Version",
+          "description": "Check which registered software and version the entry concerns."
+        },
+        {
+          "label": "Readiness item",
+          "description": "The question this note answers. For a correction, Current answer shows the latest note separately."
+        },
+        {
+          "label": "Answer",
+          "description": "Required. Describe what was checked and the result in up to 2,000 characters. A correction starts with the previous note and must change it."
+        },
+        {
+          "label": "Reason for correction",
+          "description": "Required only for a correction. Give the reason in up to 2,000 characters."
+        },
+        {
+          "label": "Record answer or Correct answer",
+          "description": "Adds a dated note under your name. The latest answer appears first. All earlier answers and correction reasons remain."
+        },
+        {
+          "label": "Cancel",
+          "description": "Return to Exceptions and release without saving."
+        }
+      ]
+    },
+    {
+      "title": "Before you save",
+      "paragraphs": [
+        "Keep patient information, passwords and keys out of the record.",
+        "If the record changes before you save, compare the latest details with your entry and try again."
+      ]
+    }
+  ],
+  "sources": [
+    "labeval/release_urls.py",
+    "labeval/release_views.py",
+    "labeval/release.py",
+    "labeval/exceptions.py",
+    "labeval/models/release.py",
+    "labeval/common.py",
+    "labeval/tests/test_release.py",
+    "labeval/templates/labeval/release_form.html",
+    "labeval/release_forms.py",
+    "labeval/register_forms.py"
+  ]
+}

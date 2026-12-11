@@ -28,6 +28,7 @@
 !audit_review/**/*.py
 !documents/**/*.py
 !internal_audits/**/*.py
+!labeval/**/*.py
 !request_forms/**/*.py
 !service_levels/**/*.py
 !taxonomy/**/*.py

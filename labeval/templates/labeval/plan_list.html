@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% load ui desk %}
+{% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
+{% block page_meta %}
+{% page_meta %}
+  <li>{% status label=version.get_status_display tone="neutral" %}</li>
+  <li>{{ version.system.name }}</li>
+  <li>Version {{ version.label }}</li>
+{% endpage_meta %}
+{% endblock %}
+{% block page_actions %}
+  {% if can_start %}<a class="btn btn-primary" href="{% url 'labeval:plan-create' version.system_id version.pk %}">{% icon name="plus-lg" %}{% if latest %}Start new revision{% else %}New validation plan{% endif %}</a>
+  {% elif latest and not latest.is_approved and version.status == "validating" %}<a class="btn btn-primary" href="{% url 'labeval:plan-detail' version.system_id version.pk latest.pk %}">Current draft</a>{% endif %}
+{% endblock %}
+{% block content %}
+{% if latest and not latest.is_approved and version.status == "validating" %}{% notice label="Draft" tone="info" %}Testing waits for approval of the latest plan.{% endnotice %}{% endif %}
+{% record_layout %}
+  {% fill lead %}
+    {% panel title="Version and use" %}
+      {% include "labeval/plan_facts.html" with version=version only %}
+    {% endpanel %}
+  {% endfill %}
+  {% panel title="Revisions" count=rows|length table=True %}
+    {% if rows %}
+      <div class="vr-table-wrap">
+        <table class="table vr-table" aria-label="Plan revisions">
+          <thead><tr><th scope="col">Plan</th><th scope="col">Status</th><th scope="col">Started</th><th scope="col">Approved by</th><th scope="col" class="text-end">Requirements</th></tr></thead>
+          <tbody>
+            {% for row in rows %}
+            <tr>
+              <th scope="row"><a class="vr-row-link" href="{% url 'labeval:plan-detail' version.system_id version.pk row.pk %}">Revision {{ row.number }}</a></th>
+              <td>{% if row.intact %}{% status label="Approved" tone="success" plain=True %}{% elif row.is_approved %}{% status label="Cannot verify" tone="danger" plain=True %}{% else %}{% status label="Draft" tone="progress" plain=True %}{% endif %}</td>
+              <td class="vr-wrap"><span><time datetime="{{ row.created_at|date:'c' }}">{{ row.created_at|exact_time }}</time> by {{ row.created_by|person }}</span></td>
+              <td class="vr-wrap">{{ row.sign_off.signer_name|default:"—" }}</td>
+              <td class="text-end">{{ row.requirements.all|length }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      {% empty_state kind="empty" title="No plan for this version" body="The owner or a supervisor starts a plan while a version is under validation." %}
+    {% endif %}
+  {% endpanel %}
+{% endrecord_layout %}
+{% endblock %}
+{% block record_foot %}{% record_foot identifier=version.system.name %}{% endblock %}

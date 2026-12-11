@@ -26,6 +26,8 @@ STAFF = [
     "/setup/locations/",
     "/setup/region-access/",
     "/lab/profile/",
+    "/validation/",
+    "/validation/reviews/",
     "/lab/profile/edit/",
     "/lab/profile/logo/",
     "/lab/profile/certificates/new/",
@@ -124,6 +126,8 @@ def test_frame_pages_fit_a_phone_with_44px_targets(page: Page, demo: Lab, phone)
 
 # Every list page of the frame (one with a filter toolbar). Add a list here when you add one.
 LISTS = [
+    "/validation/",
+    "/validation/reviews/",
     "/clients/",
     "/teams/",
     "/setup/categories/",

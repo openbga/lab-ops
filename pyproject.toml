@@ -53,6 +53,7 @@ testpaths = [
     "audit_review/tests",
     "documents/tests",
     "internal_audits/tests",
+    "labeval/tests",
 ]
 markers = [
     "confirmation: runs Confirm it is you (accounts.confirmation) for real instead of as confirmed",

@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ version.name }} · {{ version.label }} · Validation record</title>
+</head>
+<body>
+<header>
+  <p>OpenBGA Lab Ops · Lab eVal · System {{ version.system_id }} · Version record {{ version.version_id }}</p>
+  <h1>{{ version.name }} · {{ version.label }}</h1>
+  <p><strong>{{ decision.get_outcome_display }}</strong> from {{ approved_on|date:"Y-m-d" }}{% if retired_on %}. <strong>Retired {{ retired_on|date:"Y-m-d" }}</strong>{% endif %}</p>
+  {% if record.limits %}<p><strong>Limits on use</strong><br>{{ record.limits|linebreaksbr }}</p>{% endif %}
+  <p>Decision {{ decision.pk }} · {{ record.reason|linebreaksbr }}</p>
+  <p>Exported {{ exported }}. The laboratory’s signatures cover the records described below. Retirement and the account directory reflect the register at export.</p>
+  <nav aria-label="Contents">
+    <a href="#use">Intended use</a> · <a href="#plans">Plans, coverage and results</a> · <a href="#exceptions">Exceptions</a> · <a href="#readiness">Readiness</a> · <a href="#signatures">Sign-offs</a> · <a href="#files">Evidence</a> · <a href="#accounts">Accounts</a>
+  </nav>
+</header>
+<main>
+  <h2 id="use">Intended use</h2>
+  <p>{{ version.intended_use|linebreaksbr }}</p>
+  <p><strong>Supplier</strong> {{ version.supplier }}</p>
+  <p><strong>Configuration</strong><br>{{ version.configuration|linebreaksbr }}</p>
+  <p><strong>Connected systems</strong><br>{{ version.connections|default:"None recorded"|linebreaksbr }}</p>
+  <p><strong>Risk level</strong> {{ version.risk_level }}<br>{{ version.risk_reason|linebreaksbr }}</p>
+  {% if version.changes %}<p><strong>Changes{% if version.previous_id %} since version record {{ version.previous_id }}{% endif %}</strong><br>{{ version.changes|linebreaksbr }}</p>{% endif %}
+  <h2 id="plans">Plans, coverage and results</h2>
+  {% for plan in record.plans %}
+    <hr>
+    <h3>Revision {{ plan.number }} · {% if forloop.first %}Plan at release{% else %}Superseded{% endif %}</h3>
+    <p>Plan {{ plan.plan_id }} · <a href="#signature-{{ plan.sign_off }}">Sign-off {{ plan.sign_off }}</a>{% if plan.source_id %} · From plan {{ plan.source_id }}{% endif %}</p>
+    {% if plan.reason %}<p><strong>Reason</strong><br>{{ plan.reason|linebreaksbr }}</p>{% endif %}
+    {% if plan.approach %}<p><strong>Approach</strong><br>{{ plan.approach|linebreaksbr }}</p>{% endif %}
+    <h4>Requirements and coverage</h4>
+    {% for req in plan.requirements %}
+      <p id="req-{{ req.id }}"><strong>Requirement {{ req.id }} · {{ req.risk_level }} · {{ req.method_label }}</strong>{% if req.source_id %} · From requirement {{ req.source_id }}{% endif %}<br>{{ req.description|linebreaksbr }}
+      {% if req.rationale %}<br>{{ req.rationale|linebreaksbr }}{% endif %}
+      {% if req.evidence %}<br><a href="#evidence-{{ req.evidence.id }}">Evidence {{ req.evidence.id }}</a>{% endif %}
+      {% if req.method == "test" %}<br>{% for id in req.tests %}<a href="#test-{{ id }}">Test {{ id }}</a> {% empty %}No test assigned{% endfor %}{% endif %}</p>
+    {% endfor %}
+    <h4>Tests and results</h4>
+    {% for test in plan.testing.tests %}
+      <h5 id="test-{{ test.id }}">Test {{ test.id }} · {{ test.title }} · {{ test.kind|capfirst }}</h5>
+      <p>Account {{ test.created_by }} · {{ test.created_at }}{% if test.source %} · From test {{ test.source }}{% endif %}<br>
+        {% for id in test.requirements %}<a href="#req-{{ id }}">Requirement {{ id }}</a> {% endfor %}</p>
+      {% if test.scope %}<p><strong>Scope</strong><br>{{ test.scope|linebreaksbr }}</p>
+      {% else %}<p><strong>Steps</strong><br>{{ test.steps|linebreaksbr }}</p><p><strong>Expected</strong><br>{{ test.expected|linebreaksbr }}</p>{% endif %}
+      {% for run in test.runs %}
+        <p id="run-{{ run.id }}"><strong>Run {{ run.id }} · {{ run.passed|yesno:"Passed,Failed" }}</strong> · Account {{ run.ran_by }} · {{ run.ran_at }}
+        {% if run.corrected_by %}<br>Superseded by <a href="#run-{{ run.corrected_by }}">run {{ run.corrected_by }}</a>{% endif %}
+        {% if run.corrects %}<br>Corrects <a href="#run-{{ run.corrects }}">run {{ run.corrects }}</a> · {{ run.reason|linebreaksbr }}{% endif %}
+        <br>{{ run.actual|linebreaksbr }}
+        {% for file in run.evidence %}<br><a href="#evidence-{{ file.id }}">Evidence {{ file.id }}</a>{% endfor %}</p>
+      {% empty %}<p>No runs recorded.</p>{% endfor %}
+    {% empty %}<p>No laboratory tests recorded.</p>{% endfor %}
+  {% endfor %}
+  <h2 id="exceptions">Exceptions</h2>
+  {% for issue in record.exceptions %}
+    <h3>Exception {{ issue.id }} · {{ issue.resolution.outcome|capfirst }}</h3>
+    <p>Account {{ issue.created_by }} · {{ issue.created_at }}{% if issue.failure %} · <a href="#run-{{ issue.failure }}">Failed run {{ issue.failure }}</a>{% endif %}</p>
+    <p>{{ issue.happened|linebreaksbr }}</p><p><strong>Effect</strong><br>{{ issue.effect|linebreaksbr }}</p>
+    {% with result=issue.resolution %}
+      <p>Decision by account {{ result.created_by }} · {{ result.created_at }}</p>
+      {% if result.reason %}<p><strong>Reason</strong><br>{{ result.reason|linebreaksbr }}</p>{% endif %}
+      {% if result.limits %}<p><strong>Limits</strong><br>{{ result.limits|linebreaksbr }}</p>{% endif %}
+      {% if result.correction %}<p><strong>Correction</strong><br>{{ result.correction|linebreaksbr }}</p>{% endif %}
+      {% if result.retest %}<p><a href="#run-{{ result.retest }}">Retest run {{ result.retest }}</a></p>{% endif %}
+      {% if result.retest_note %}<p><strong>Retest</strong><br>{{ result.retest_note|linebreaksbr }}</p>{% endif %}
+    {% endwith %}
+  {% empty %}<p>No exceptions recorded.</p>{% endfor %}
+  <h2 id="readiness">Readiness</h2>
+  {% for item in record.readiness %}
+    <h3>{{ item.question }}</h3>
+    <p>Account {{ item.created_by }} · {{ item.created_at }}</p>
+    {% for answer in item.answers %}
+      <p><strong>{% if forloop.first %}At release{% else %}Earlier answer{% endif %}</strong> · Account {{ answer.created_by }} · {{ answer.created_at }}<br>{{ answer.note|linebreaksbr }}{% if answer.reason %}<br>Reason for change · {{ answer.reason|linebreaksbr }}{% endif %}</p>
+    {% endfor %}
+  {% empty %}<p>No readiness items recorded.</p>{% endfor %}
+  <h2 id="signatures">Sign-offs</h2>
+  <p>Decision {{ decision.pk }} released this version. An incomplete decision gives no authority to use it. Each SHA-256 checksum covers the exact signed JSON record in the archive.</p>
+  {% for label, signature in signatures %}
+    <p id="signature-{{ signature.pk }}"><strong>{{ label }}</strong><br>
+    {{ signature.get_meaning_display }} by {{ signature.signer_name }} ({{ signature.signer_username }}, account {{ signature.signed_by_id }}) · {{ signature.signer_roles }} · {{ signature.signed_at|date:"c" }}<br>
+    signatures/{{ signature.pk }}.json<br><code>{{ signature.checksum|slice:":32" }}<wbr>{{ signature.checksum|slice:"32:" }}</code></p>
+  {% endfor %}
+  <h2 id="files">Evidence</h2>
+  {% if files %}<p>The ZIP includes these files. Check them with SHA256SUMS and scan them before opening.</p>{% endif %}
+  {% for id, path, size, checksum in files %}
+    <p id="evidence-{{ id }}"><strong>Evidence {{ id }}</strong> · {{ path }} · {{ size }} bytes<br>SHA-256<br><code>{{ checksum|slice:":32" }}<wbr>{{ checksum|slice:"32:" }}</code></p>
+  {% empty %}<p>No files recorded.</p>{% endfor %}
+  <h2 id="accounts">Account directory at export</h2>
+  <p>The signed records identify contributors by account number. Display names and usernames may change.</p>
+  <ul>{% for account in accounts %}<li>Account {{ account.pk }} · {{ account.get_full_name|default:account.username }} ({{ account.username }})</li>{% endfor %}</ul>
+</main>
+</body>
+</html>

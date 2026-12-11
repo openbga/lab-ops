@@ -1,0 +1,7 @@
+{% load ui %}
+{% if entry.limits %}<div>Limits on use · {{ entry.limits|linebreaksbr }}</div>{% endif %}
+{% if not entry.intact %}{% status label="Cannot verify signatures" tone="danger" %}{% endif %}
+{% for label, signature in entry.signatures %}
+  <div>{{ label }} · {{ signature.signer_name }} ({{ signature.signer_username }}) · {{ signature.signer_roles }} · {{ signature.get_meaning_display }} · <time datetime="{{ signature.signed_at|date:'c' }}">{{ signature.signed_at|exact_time }}</time></div>
+  <div class="vr-break-anywhere">SHA-256 {{ signature.checksum }}</div>
+{% endfor %}

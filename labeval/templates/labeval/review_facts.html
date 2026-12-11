@@ -1,0 +1,42 @@
+{% load ui %}
+<dl class="vr-facts">
+  {% fact label="System" value=facts.name %}
+  {% fact label="Since" %}{% if facts.previous %}Sign-off {{ facts.previous }}{% else %}Registration{% endif %} · {{ facts.since }}{% endfact %}
+  {% fact label="Review interval" %}{% if facts.review_months %}{{ facts.review_months }} month{{ facts.review_months|pluralize }}{% else %}Not set{% endif %}{% endfact %}
+  {% fact label="Due at review" value=facts.due_on empty="Not scheduled" %}
+  {% fact label="Laboratory time zone" value=facts.zone %}
+</dl>
+<p class="vr-break-anywhere"><strong>Versions at review</strong></p>
+{% for version in facts.versions %}
+  <p class="vr-break-anywhere">Version {{ version.label }} · Record {{ version.id }} · {{ version.status }}{% if version.approved_on %} · Approved from {{ version.approved_on }}{% endif %}{% if version.retired_on %} · Retired {{ version.retired_on }}{% endif %}
+    {% if version.changes %}<br>{{ version.changes|linebreaksbr }}{% endif %}
+    {% if version.limits %}<br><strong>Limits on use</strong> {{ version.limits|linebreaksbr }}{% endif %}</p>
+{% endfor %}
+<p><strong>Changes in this period</strong></p>
+{% for notice in facts.notices %}
+  <p class="vr-break-anywhere">Change {{ notice.id }}{% if notice.supplier_release %} · Supplier release{% endif %} · Account {{ notice.created_by }} · {{ notice.created_at }}<br>
+    {{ notice.changes|linebreaksbr }}<br><strong>Effect on use</strong> {{ notice.effect|linebreaksbr }}<br>
+    {% if notice.decision %}{% if notice.decision.version_id %}Validation started for version record {{ notice.decision.version_id }}{% else %}No validation needed{% endif %} · Account {{ notice.decision.created_by }} · {{ notice.decision.created_at }}<br>{{ notice.decision.reason|linebreaksbr }}{% else %}Awaiting decision{% endif %}
+  </p>
+{% empty %}<p>No new notices or decisions.</p>{% endfor %}
+<p><strong>Exceptions in this period</strong></p>
+{% for issue in facts.exceptions %}
+  <p class="vr-break-anywhere">Exception {{ issue.id }} · Version record {{ issue.version_id }}{% if issue.failure %} · Failed run {{ issue.failure }}{% endif %} · Account {{ issue.created_by }} · {{ issue.created_at }}<br>
+    {{ issue.happened|linebreaksbr }}<br><strong>Effect</strong> {{ issue.effect|linebreaksbr }}<br>
+    {% with result=issue.resolution %}
+      {% if result %}{{ result.outcome|capfirst }} · Account {{ result.created_by }} · {{ result.created_at }}
+        {% if result.reason %}<br>{{ result.reason|linebreaksbr }}{% endif %}
+        {% if result.limits %}<br><strong>Limits</strong> {{ result.limits|linebreaksbr }}{% endif %}
+        {% if result.correction %}<br><strong>Correction</strong> {{ result.correction|linebreaksbr }}{% endif %}
+        {% if result.retest %}<br>Retest run {{ result.retest }}{% endif %}
+        {% if result.retest_note %}<br><strong>Retest</strong> {{ result.retest_note|linebreaksbr }}{% endif %}
+      {% else %}Open{% endif %}
+    {% endwith %}
+  </p>
+{% empty %}<p>No new exceptions or resolutions.</p>{% endfor %}
+<p><strong>Linked records in this period</strong></p>
+{% for link in facts.links %}
+  <p class="vr-break-anywhere">{{ link.number }} · Account {{ link.created_by }} · {{ link.created_at }}<br>{{ link.note|linebreaksbr }}
+    {% if link.removal %}<br>Removed · Account {{ link.removal.created_by }} · {{ link.removal.created_at }}<br>{{ link.removal.reason|linebreaksbr }}{% endif %}
+  </p>
+{% empty %}<p>No new links or removals.</p>{% endfor %}

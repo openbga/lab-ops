@@ -19,6 +19,10 @@ from core.page_docs import (
 # Actions/downloads are explained on their invoking page, not a second endpoint.
 NON_PAGE_ROUTES = {
     "decision_tables:version-export": "CSV download of a decision table version",
+    "labeval:package-archive": "Software evidence archive with inspected files",
+    "labeval:package-print": "Printable signed software evidence package",
+    "labeval:run-evidence": "Binary evidence recorded with a software test result",
+    "labeval:requirement-evidence": "Binary evidence accepted for a software requirement",
     "attachments:download": "Binary file download from a ticket entry's file list",
     "documents:version-file": "Binary file download of a controlled document's version",
     "documents:master-list": "CSV download of the controlled documents' master list",

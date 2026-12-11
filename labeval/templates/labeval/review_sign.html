@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
+{% block content %}
+{% form_page form=form cancel_url=cancel_url submit_label="Sign review" no_submit=blocked %}
+  {% if blocked %}
+    {% notice tone="warning" label="Cannot sign" blocking=True %}{{ blocked }}{% endnotice %}
+  {% else %}
+    <fieldset class="vr-form-section">
+      <legend>What you sign</legend>
+      {% include "labeval/review_facts.html" with facts=facts only %}
+    </fieldset>
+    <fieldset class="vr-form-section">
+      <legend>Sign-off</legend>
+      {{ form.conclusion.as_field_group }}
+      <p class="vr-form-note">By entering your password you sign this review as {{ signer.get_full_name|default:signer.username }} ({{ signer.username }}), {{ roles }}. This keeps your conclusion, the record above and its checksum permanently. Any next review date runs from today.</p>
+      {{ form.password.as_field_group }}
+    </fieldset>
+  {% endif %}
+  {% for hidden in form.hidden_fields %}{{ hidden }}{% endfor %}
+{% endform_page %}
+{% endblock %}

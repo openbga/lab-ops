@@ -42,10 +42,14 @@ CAPABILITIES = {
     # recording checklists and findings, as supervisors do. Nobody holds it until the laboratory
     # names its auditors.
     "conduct_internal_audits": "Can conduct internal audits",
+    "approve_validation_plans": "Can approve software validation plans",
+    "approve_software_releases": "Can sign software releases for quality",
 }
 REVIEW_CAPABILITY = "review_audit_records"
 EMERGENCY_CAPABILITY = "use_emergency_access"
 AUDIT_CAPABILITY = "conduct_internal_audits"
+VALIDATION_PLAN_CAPABILITY = "approve_validation_plans"
+SOFTWARE_RELEASE_CAPABILITY = "approve_software_releases"
 
 
 def effective_roles(user):

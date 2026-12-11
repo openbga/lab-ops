@@ -1,0 +1,72 @@
+{
+  "id": "labeval-risk-add",
+  "routes": [
+    "labeval:risk-add"
+  ],
+  "title": "Add risk level",
+  "purpose": "Add a choice to the laboratory’s risk scale.",
+  "summary": "Add a choice to the laboratory’s risk scale. Supervisors and administrators maintain this scale.",
+  "tasks": [
+    {
+      "title": "Place the level on the scale",
+      "steps": [
+        "Enter a unique [[Name]].",
+        "Choose an unused [[Rank]] to set its position."
+      ]
+    },
+    {
+      "title": "Explain when it applies",
+      "steps": [
+        "Enter the laboratory’s guidance in [[Description]].",
+        "Select [[Add risk level]]."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Lower rank numbers appear first.",
+    "Leave gaps between ranks if you expect to add levels later.",
+    "The name, rank and description are permanent. To correct a mistake, retire the level and add a new one."
+  ],
+  "sections": [
+    {
+      "title": "Access",
+      "paragraphs": [
+        "Only supervisors and administrators can make this change while Lab eVal is on."
+      ]
+    },
+    {
+      "title": "Fields and actions",
+      "items": [
+        {
+          "label": "Name",
+          "description": "Required, up to 80 characters. Names must differ even from retired levels. Letter case and extra spaces do not distinguish names."
+        },
+        {
+          "label": "Rank",
+          "description": "Required whole number from 1 to 32767. An active level cannot share another active level’s rank."
+        },
+        {
+          "label": "Description",
+          "description": "Optional, up to 2,000 characters. Explain how staff should choose this level."
+        },
+        {
+          "label": "Add risk level",
+          "description": "Saves an active level and opens Risk scale. Correct any duplicate name or rank before saving."
+        },
+        {
+          "label": "Cancel",
+          "description": "Returns without saving. The history records successful changes with the person, time and any reason given."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "labeval/urls.py",
+    "labeval/register_views.py",
+    "labeval/register_forms.py",
+    "labeval/register.py",
+    "labeval/common.py",
+    "labeval/models/register.py",
+    "labeval/templates/labeval/register_form.html"
+  ]
+}

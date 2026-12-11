@@ -1,0 +1,76 @@
+{
+  "id": "labeval-risk-list",
+  "routes": [
+    "labeval:risk-list"
+  ],
+  "title": "Risk scale",
+  "purpose": "Read the laboratory’s own risk levels and definitions.",
+  "summary": "Read the laboratory’s own risk levels and definitions. Supervisors and administrators maintain this scale.",
+  "tasks": [
+    {
+      "title": "Check a level",
+      "steps": [
+        "Find its [[Name]] and [[Description]].",
+        "Check [[Status]] to see whether you can select the level for new work."
+      ]
+    },
+    {
+      "title": "Replace a definition",
+      "steps": [
+        "As a supervisor, choose [[Retire risk level]] on the old level and give a reason.",
+        "Select [[Add risk level]] to record the new definition under a different name."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "There are no preset levels. A supervisor adds the first one before registering software.",
+    "Ranks determine display order. The laboratory defines what they mean.",
+    "Retiring a level preserves its meaning on existing records."
+  ],
+  "sections": [
+    {
+      "title": "Access",
+      "paragraphs": [
+        "Anyone with a laboratory role can read the register. Client accounts cannot. An administrator switches Lab eVal on or off in the laboratory profile. Switching it off hides these pages and keeps the records."
+      ]
+    },
+    {
+      "title": "Fields and actions",
+      "items": [
+        {
+          "label": "Name and Description",
+          "description": "The unique name and any guidance for when to use it. Both are permanent."
+        },
+        {
+          "label": "Rank",
+          "description": "Lower numbers appear first. Active levels have distinct ranks."
+        },
+        {
+          "label": "Status",
+          "description": "Active levels can be selected. Retired levels remain visible for earlier records."
+        },
+        {
+          "label": "Add risk level",
+          "description": "A supervisor or administrator can add a permanent level, even to an empty scale."
+        },
+        {
+          "label": "Retire risk level",
+          "description": "A supervisor or administrator ends new use of a level with a reason. Its rank becomes available again."
+        },
+        {
+          "label": "History",
+          "description": "The level, actor, time and any retirement reason for changes in time order."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "labeval/urls.py",
+    "labeval/register_views.py",
+    "labeval/register_forms.py",
+    "labeval/register.py",
+    "labeval/common.py",
+    "labeval/models/register.py",
+    "labeval/templates/labeval/risk_list.html"
+  ]
+}

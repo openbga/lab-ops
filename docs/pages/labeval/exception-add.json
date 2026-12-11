@@ -1,0 +1,87 @@
+{
+  "id": "labeval-exception-add",
+  "routes": [
+    "labeval:exception-add"
+  ],
+  "title": "Add exception",
+  "purpose": "Record a failed test or other unexpected event and its effect.",
+  "summary": "Link a failure to its first result or record another unexpected event. The exception stays open until you record how the laboratory dealt with it.",
+  "tasks": [
+    {
+      "title": "Record a test failure",
+      "steps": [
+        "Choose the run in [[Failed run]].",
+        "Describe [[What happened]] and the [[Effect on use]]. Choose [[Add exception]]."
+      ]
+    },
+    {
+      "title": "Report an unexpected event",
+      "steps": [
+        "Leave [[Failed run]] set to [[Other unexpected event]].",
+        "Complete both notes and choose [[Add exception]]."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "A passing retest by itself leaves a failed run open.",
+    "You can link a failure only once. The linked result stays fixed.",
+    "Keep patient information, passwords and keys out of the record."
+  ],
+  "sections": [
+    {
+      "title": "Access",
+      "paragraphs": [
+        "Every staff role can read the record with Lab eVal on. The system owner or a supervisor can add exceptions and readiness items, resolve exceptions and answer items while this version is under validation."
+      ]
+    },
+    {
+      "title": "Fields and actions",
+      "items": [
+        {
+          "label": "System and Version",
+          "description": "Check which registered software and version the entry concerns."
+        },
+        {
+          "label": "Failed run",
+          "description": "Optional. Choose an uncorrected failed run without an exception on any approved plan for this version. The number, test and plan identify the result. Use Other unexpected event for an issue outside a recorded run."
+        },
+        {
+          "label": "What happened",
+          "description": "Describe the failure or event in up to 2,000 characters."
+        },
+        {
+          "label": "Effect on use",
+          "description": "Describe what the problem changes for the work that relies on this software. Up to 2,000 characters."
+        },
+        {
+          "label": "Add exception",
+          "description": "Save both notes and the run reference with your name and the time. Use Resolve exception later to record the outcome."
+        },
+        {
+          "label": "Cancel",
+          "description": "Return to Exceptions and release without saving."
+        }
+      ]
+    },
+    {
+      "title": "Before you save",
+      "paragraphs": [
+        "Once linked, the result cannot be corrected in place or replaced by a correction. Check the run number before saving.",
+        "Keep patient information, passwords and keys out of the record.",
+        "If the record changes before you save, compare the latest details with your entry and try again."
+      ]
+    }
+  ],
+  "sources": [
+    "labeval/release_urls.py",
+    "labeval/release_views.py",
+    "labeval/release.py",
+    "labeval/exceptions.py",
+    "labeval/models/release.py",
+    "labeval/common.py",
+    "labeval/tests/test_release.py",
+    "labeval/templates/labeval/release_form.html",
+    "labeval/release_forms.py",
+    "labeval/register_forms.py"
+  ]
+}

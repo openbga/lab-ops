@@ -1,0 +1,68 @@
+{
+  "id": "labeval-version-withdraw",
+  "routes": [
+    "labeval:version-withdraw"
+  ],
+  "title": "Withdraw version",
+  "purpose": "Stop work on a proposal without changing the version approved for use.",
+  "summary": "Stop work on a proposal without changing the version approved for use. The owner or a supervisor can withdraw it.",
+  "tasks": [
+    {
+      "title": "Check the proposal",
+      "steps": [
+        "Read the system name, [[Version]], [[Status]] and [[Intended use]].",
+        "Choose [[Cancel]] if this is the wrong proposal."
+      ]
+    },
+    {
+      "title": "End work on the proposal",
+      "steps": [
+        "Explain the decision in [[Reason]].",
+        "Select [[Withdraw version]]."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Only a version under validation can be withdrawn.",
+    "The version remains readable. You cannot reopen it.",
+    "Use [[Add version]] on the system page to record a replacement."
+  ],
+  "sections": [
+    {
+      "title": "Access",
+      "paragraphs": [
+        "The current system owner with a laboratory role, a supervisor or an administrator can do this while Lab eVal is on. Retired systems are read-only."
+      ]
+    },
+    {
+      "title": "Fields and actions",
+      "items": [
+        {
+          "label": "System and Version",
+          "description": "Check the owner, any approved version, proposal label, status and intended use. You can only withdraw the proposal on this system."
+        },
+        {
+          "label": "Reason",
+          "description": "Required, up to 2,000 characters. State why work is stopping."
+        },
+        {
+          "label": "Withdraw version",
+          "description": "Records the date and reason and returns to the system. The system itself remains active. If someone changes this system while the form is open, saving stops. Review the current details and your entries before trying again."
+        },
+        {
+          "label": "Cancel",
+          "description": "Returns without saving. The history records successful changes with the person, time and any reason given."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "labeval/urls.py",
+    "labeval/register_views.py",
+    "labeval/register_forms.py",
+    "labeval/register.py",
+    "labeval/common.py",
+    "labeval/models/register.py",
+    "labeval/templates/labeval/register_form.html"
+  ]
+}

@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% load ui desk %}
+{% block page_intro %}Software register, intended uses and release decisions.{% endblock %}
+{% block page_actions %}
+<a class="btn btn-outline-secondary" href="{% url 'labeval:review-list' %}">Review schedule</a>
+<a class="btn btn-outline-secondary" href="{% url 'labeval:risk-list' %}">Risk scale</a>
+{% if can_manage %}
+  {% if has_risk %}<a class="btn btn-primary" href="{% url 'labeval:system-create' %}">{% icon name="plus-lg" %}New system</a>
+  {% else %}<a class="btn btn-primary" href="{% url 'labeval:risk-add' %}">{% icon name="plus-lg" %}Add risk level</a>{% endif %}
+{% endif %}
+{% endblock %}
+{% block content %}
+{% if not has_risk %}{% notice tone="info" label="Set up the risk scale" %}A supervisor needs to add a risk level before anyone can register a system or add a version.{% endnotice %}{% endif %}
+{% if can_manage and has_risk %}{% url 'labeval:system-create' as create_url %}{% endif %}
+{% panel title=page_title table=True hidden_title=True %}
+  {% grid_toolbar label="Filter systems" grid="labeval-systems" invalid=filter_form.errors chips=active_filters sort=sort %}
+  {% list_results items=page_obj noun="systems" filtered=active_filters|default:q invalid=filter_form.errors clear_url=request.path error_body="Correct the highlighted filter to see systems." no_results_title="No systems match" no_results_body="Try another version, supplier or use." empty_title="No systems yet" empty_body="Supervisors register software, including spreadsheets, interfaces and hosted services, with its first version." action_url=create_url action_label="New system" %}
+  <div class="vr-table-wrap">
+    <table class="table table-hover vr-table" data-vr-grid="labeval-systems" data-vr-grid-version="1" aria-label="Software register">
+      <thead><tr>
+        {% sort_header label="System" asc="name" desc="-name" col="name" locked=True %}
+        <th scope="col" data-vr-col="approved">Approved for use</th>
+        <th scope="col" data-vr-col="validating">Under validation</th>
+        {% sort_header label="Owner" asc="owner" desc="-owner" col="owner" %}
+        <th scope="col" data-vr-col="retired">Retired versions</th>
+        {% sort_header label="Registered" asc="added" desc="-added" col="added" priority="low" first="desc" %}
+      </tr></thead>
+      <tbody>
+        {% for system in page_obj %}
+        <tr>
+          <th scope="row" class="vr-wrap">
+            <a class="vr-row-link vr-break-anywhere" href="{% url 'labeval:system-detail' system.pk %}">{{ system.name }}</a>
+            {% if system.is_retired %}{% status tone="neutral" label="Retired" plain=True %}{% endif %}
+          </th>
+          <td class="vr-wrap" data-vr-label="Approved for use">
+            {% if system.approved %}<span class="vr-break-anywhere">{{ system.approved.label }} · {{ system.approved.risk_level }}<br><time datetime="{{ system.approved.approved_on|date:'Y-m-d' }}">{{ system.approved.approved_on|date:"Y-m-d" }}</time>
+              {% if system.approved.limits %}<br>{% status tone="warning" label="With limits" plain=True %}{% endif %}</span>
+            {% else %}<span class="vr-muted">None</span>{% endif %}
+          </td>
+          <td class="vr-wrap" data-vr-label="Under validation">
+            {% if system.candidate %}<span class="vr-break-anywhere">{{ system.candidate.label }} · {{ system.candidate.risk_level }}</span>{% else %}<span class="vr-muted">—</span>{% endif %}
+          </td>
+          <td class="vr-wrap">{{ system.owner|person }}</td>
+          <td class="vr-wrap" data-vr-label="Retired versions"><span class="vr-break-anywhere">{% for old in system.retired_versions %}{{ old.label }}{% if not old.approved_on %} (withdrawn){% endif %}{% if not forloop.last %}, {% endif %}{% empty %}<span class="vr-muted">—</span>{% endfor %}</span></td>
+          <td><time datetime="{{ system.created_at|date:'c' }}">{{ system.created_at|date:"Y-m-d" }}</time></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% endlist_results %}
+{% endpanel %}
+{% endblock %}

@@ -1,0 +1,83 @@
+{
+  "id": "labeval-review-list",
+  "routes": [
+    "labeval:review-list"
+  ],
+  "title": "Review schedule",
+  "purpose": "Find periodic reviews due for active software.",
+  "summary": "Find a software review by system, date or owner. Select a system to read its changes and previous reviews.",
+  "tasks": [
+    {
+      "title": "Find a review due soon",
+      "steps": [
+        "Choose [[Today or next 30 days]] in [[Due date]] and select [[Apply]].",
+        "Select the system name for its review record."
+      ]
+    },
+    {
+      "title": "Find your overdue reviews",
+      "steps": [
+        "Set [[Owner]] to [[Owned by me]].",
+        "Choose [[Overdue]] in [[Due date]] and select [[Apply]]."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "The list starts with the earliest date.",
+    "Only systems with a first approval and a review interval appear here.",
+    "A new release leaves the schedule in place."
+  ],
+  "sections": [
+    {
+      "title": "Access",
+      "paragraphs": [
+        "All staff with a laboratory role can read this page while Lab eVal is on."
+      ]
+    },
+    {
+      "title": "Fields and actions",
+      "items": [
+        {
+          "label": "Search",
+          "description": "Search for part of a system name, up to 200 characters. Apply combines the search with both filters. Clear filters to see every active system with an approval and a review interval."
+        },
+        {
+          "label": "Due date",
+          "description": "All dates by default. Overdue means before today in the laboratory. Today or next 30 days includes both endpoints."
+        },
+        {
+          "label": "Owner",
+          "description": "Any owner by default. Owned by me restricts the list to systems assigned to your account."
+        },
+        {
+          "label": "System",
+          "description": "Opens Changes and reviews, with the system’s schedule, notices, linked records, signatures and exports."
+        },
+        {
+          "label": "Next review",
+          "description": "The last signed review or first approval plus the interval in calendar months, using month end where necessary. Dates within 30 days and overdue dates have labels."
+        },
+        {
+          "label": "Last review and Interval (months)",
+          "description": "The latest signing day, or None, and the interval a supervisor set. A new release does not restart it."
+        },
+        {
+          "label": "Sort and page",
+          "description": "All five columns sort the full list, initially by earliest review. Use Columns for visibility and the page controls for longer lists. Invalid filters show no rows until corrected. Clear filters if no systems match. An empty schedule means no active system has both an interval and an approval."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "labeval/history_urls.py",
+    "labeval/history_views.py",
+    "labeval/history.py",
+    "labeval/common.py",
+    "labeval/models/history.py",
+    "labeval/models/register.py",
+    "labeval/tests/test_history.py",
+    "labeval/history_forms.py",
+    "labeval/register_forms.py",
+    "labeval/templates/labeval/review_list.html"
+  ]
+}

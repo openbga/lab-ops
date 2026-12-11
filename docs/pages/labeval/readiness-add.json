@@ -1,0 +1,78 @@
+{
+  "id": "labeval-readiness-add",
+  "routes": [
+    "labeval:readiness-add"
+  ],
+  "title": "Add readiness item",
+  "purpose": "Add one of the laboratory’s checks for this version.",
+  "summary": "Record what your laboratory wants to check before using this version. Answer each item separately.",
+  "tasks": [
+    {
+      "title": "Add a check",
+      "steps": [
+        "Enter one [[Readiness item]], such as “Have the updated instructions reached the team?”",
+        "Choose [[Add readiness item]]."
+      ]
+    },
+    {
+      "title": "Complete a check",
+      "steps": [
+        "Return to [[Exceptions and release]].",
+        "In [[Readiness]], choose [[Record answer]] for the item."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "The list starts empty for each version.",
+    "You cannot remove an item. Explain any change in its answer.",
+    "Each item needs an answer before an approval can be signed."
+  ],
+  "sections": [
+    {
+      "title": "Access",
+      "paragraphs": [
+        "Every staff role can read the record with Lab eVal on. The system owner or a supervisor can add exceptions and readiness items, resolve exceptions and answer items while this version is under validation."
+      ]
+    },
+    {
+      "title": "Fields and actions",
+      "items": [
+        {
+          "label": "System and Version",
+          "description": "Check which registered software and version the entry concerns."
+        },
+        {
+          "label": "Readiness item",
+          "description": "Enter a question or check of up to 300 characters. Use a different entry for each check. An exact duplicate on this version is refused."
+        },
+        {
+          "label": "Add readiness item",
+          "description": "Records the item, your name and the time. It appears as Unanswered until someone records a note."
+        },
+        {
+          "label": "Cancel",
+          "description": "Return to Exceptions and release without saving."
+        }
+      ]
+    },
+    {
+      "title": "Before you save",
+      "paragraphs": [
+        "The laboratory chooses the list. Adding an item after a first signature requires a new release decision.",
+        "If the record changes before you save, compare the latest details with your entry and try again."
+      ]
+    }
+  ],
+  "sources": [
+    "labeval/release_urls.py",
+    "labeval/release_views.py",
+    "labeval/release.py",
+    "labeval/exceptions.py",
+    "labeval/models/release.py",
+    "labeval/common.py",
+    "labeval/tests/test_release.py",
+    "labeval/templates/labeval/release_form.html",
+    "labeval/release_forms.py",
+    "labeval/register_forms.py"
+  ]
+}

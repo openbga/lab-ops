@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% load ui desk %}
+{% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
+{% block page_meta %}
+{% page_meta %}
+  <li>{% if failures %}{% status label="Open failure" tone="danger" %}
+    {% elif runs %}{% status label="No open failures" tone="neutral" %}
+    {% else %}{% status label="Not run" tone="warning" %}{% endif %}</li>
+  <li>{{ system.name }}</li><li>Version {{ version.label }}</li><li>{{ plan }}</li>
+{% endpage_meta %}
+{% endblock %}
+{% block page_actions %}
+  {% url 'labeval:release-detail' system.pk version.pk as release_url %}
+  {% if release_url %}<a class="btn btn-outline-secondary" href="{{ release_url }}">Exceptions and release</a>{% endif %}
+  <a class="btn btn-outline-secondary" href="{% url 'labeval:coverage' system.pk version.pk plan.pk %}">Coverage</a>
+  {% if can_work %}<a class="btn btn-primary" href="{% url 'labeval:run-add' system.pk version.pk plan.pk test.pk %}">Record run</a>{% endif %}
+{% endblock %}
+{% block content %}
+{% if not current %}{% notice label="Read only" tone="info" %}Testing is limited to the latest approved plan of a version under validation.{% endnotice %}{% endif %}
+{% record_layout %}
+  {% fill lead %}
+    {% panel title="Test details" %}
+    <dl class="vr-facts">
+      {% fact label="Test type" value=test.get_kind_display %}
+      {% fact label="Added" %}<time datetime="{{ test.created_at|date:'c' }}">{{ test.created_at|exact_time }}</time> by {{ test.created_by|person }}{% endfact %}
+      {% if test.source_id %}{% fact label="Earlier test" %}<a href="{% url 'labeval:test-detail' system.pk test.source.plan.version_id test.source.plan_id test.source_id %}">{{ test.source.title }}</a>{% endfact %}{% endif %}
+      {% fact label="Requirements" wide=True %}{% for req in test.requirements.all %}{{ req.description }}{% if not forloop.last %}<br>{% endif %}{% endfor %}{% endfact %}
+      {% if test.scope %}
+        {% fact label="What you examine" value=test.scope|linebreaksbr wide=True %}
+      {% else %}
+        {% fact label="Steps" value=test.steps|linebreaksbr wide=True %}
+        {% fact label="Expected results" value=test.expected|linebreaksbr wide=True %}
+      {% endif %}
+    </dl>
+    {% endpanel %}
+  {% endfill %}
+  {% history_panel events=runs title="Run history" count=runs|length empty_title="No runs recorded" %}
+    {% for run in runs %}{% history_item title=run.heading at=run.ran_at actor=run.ran_by reason=run.actual detail=run.reason extra="labeval/run_links.html" %}{% endfor %}
+  {% endhistory_panel %}
+{% endrecord_layout %}
+{% endblock %}

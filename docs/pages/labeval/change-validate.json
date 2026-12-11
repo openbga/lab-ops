@@ -1,0 +1,109 @@
+{
+  "id": "labeval-change-validate",
+  "routes": [
+    "labeval:change-validate"
+  ],
+  "title": "Start validation",
+  "purpose": "Start a new version and plan from the last approval.",
+  "summary": "The owner or a supervisor can start a new validation from a change notice. Update the copied version details and review the draft requirements.",
+  "tasks": [
+    {
+      "title": "Describe the new version",
+      "steps": [
+        "Check the notice and explain the need for validation in [[Reason]].",
+        "Update [[Version]], [[Supplier]], [[Intended use]], [[Configuration]] and any [[Connected systems]]."
+      ]
+    },
+    {
+      "title": "Carry forward the earlier work",
+      "steps": [
+        "Choose [[Risk level]] and write the [[Reason for risk level]].",
+        "Choose [[Start validation]] and review the draft requirements.",
+        "After plan approval, choose tests to repeat on [[Coverage]]."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Finish a validation already under way before starting another.",
+    "The approved version remains in use until another version is approved.",
+    "Earlier results and signatures stay with their version."
+  ],
+  "sections": [
+    {
+      "title": "Access",
+      "paragraphs": [
+        "The system owner, a supervisor or an administrator can do this while Lab eVal is on and the system is active.",
+        "If another change intervenes, saving stops. Check the current record and what you typed before trying again."
+      ]
+    },
+    {
+      "title": "Fields and actions",
+      "items": [
+        {
+          "label": "System and approved version",
+          "description": "Check the system name and, when present, the version currently approved for use."
+        },
+        {
+          "label": "What is changing, Effect on use and Source",
+          "description": "The notice identifies the change and affected functions. A supplier release is marked when the supplier applied it."
+        },
+        {
+          "label": "Reason",
+          "description": "Required, up to 2,000 characters. Explain the decision. This also identifies why the plan was copied."
+        },
+        {
+          "label": "Version",
+          "description": "Required, up to 100 characters. Use the new label or keep the same one for a configuration change."
+        },
+        {
+          "label": "Supplier",
+          "description": "Required, up to 200 characters. Name the provider or internal team."
+        },
+        {
+          "label": "Intended use",
+          "description": "Required, up to 2,000 characters. State what the laboratory will use this version for."
+        },
+        {
+          "label": "Configuration",
+          "description": "Required, up to 2,000 characters. Describe relevant settings without credentials."
+        },
+        {
+          "label": "Connected systems",
+          "description": "Optional, up to 2,000 characters. Name the interfaces and exchanges."
+        },
+        {
+          "label": "Risk level",
+          "description": "Required. Choose an active level. If none exist, a supervisor must add one to the risk scale."
+        },
+        {
+          "label": "Reason for risk level",
+          "description": "Required, up to 2,000 characters. Describe the consequences of failure."
+        },
+        {
+          "label": "Start validation",
+          "description": "Requires an undecided notice, no other proposal and a verifiable release. Version details start from that release. Its approach, requirements, risk and attached evidence carry into a new draft. Edit as needed before plan approval. Earlier tests then become choices, each needing a new run."
+        },
+        {
+          "label": "Cancel",
+          "description": "Returns to Changes and reviews without saving."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "labeval/history_urls.py",
+    "labeval/history_views.py",
+    "labeval/history.py",
+    "labeval/common.py",
+    "labeval/models/history.py",
+    "labeval/models/register.py",
+    "labeval/tests/test_history.py",
+    "labeval/history_forms.py",
+    "labeval/register_forms.py",
+    "labeval/templates/labeval/history_form.html",
+    "labeval/register.py",
+    "labeval/plans.py",
+    "labeval/testing.py",
+    "labeval/release.py"
+  ]
+}
