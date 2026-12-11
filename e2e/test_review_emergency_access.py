@@ -66,6 +66,7 @@ def test_emergency_dialog_keeps_explanation_and_confirms_before_start(page, demo
 def test_reviewer_filters_and_reviews_an_ended_use_with_other_uses_in_force(page, demo, view):
     row = hidden_patient_row()
     ticket = row.filled_form.request
+    existing = list(EmergencyAccess.objects.order_by("-pk"))
     past = ended_use(row)
     current = emergency.start(
         actor=User.objects.get(username=AGENT),
@@ -76,14 +77,16 @@ def test_reviewer_filters_and_reviews_an_ended_use_with_other_uses_in_force(page
     sign_in(page, REVIEWER, demo.password)
     page.goto(reverse("access_review:emergency"))
     table = page.get_by_role("table", name="Uses of emergency access")
-    expect(table.get_by_role("link")).to_have_text([current.number, past.number])
+    expect(table.get_by_role("link")).to_have_text(
+        [current.number, past.number, *(use.number for use in existing)]
+    )
     expect(table).not_to_contain_text(current.explanation)
     expect(table).not_to_contain_text(past.explanation)
     check_layout(page, view)
 
     pick(field(page, "Status"), label="Waiting for review")
     page.get_by_role("button", name="Show", exact=True).click()
-    expect(table.get_by_role("link")).to_have_text([past.number])
+    expect(table.get_by_role("link")).to_have_text([past.number, *(use.number for use in existing)])
     table.get_by_role("link", name=past.number).click()
     expect(page.get_by_text(past.explanation, exact=True)).to_be_visible()
     expect(
@@ -120,7 +123,9 @@ def test_invalid_review_status_shows_a_filter_error_and_no_rows(page, demo):
     expect(page.get_by_text("These filters cannot be applied", exact=True)).to_be_visible()
 
 
-def test_filter_before_the_first_use_shows_the_documented_empty_queue(page, demo):
+def test_filter_before_the_first_use_shows_the_documented_empty_queue(page, monkeypatch, request):
+    monkeypatch.setattr("core.setup_seed._seed_emergency_review_queue", lambda admin: None)
+    demo = request.getfixturevalue("demo")
     assert not EmergencyAccess.objects.exists()
     sign_in(page, REVIEWER, demo.password)
     page.goto(reverse("access_review:emergency"))

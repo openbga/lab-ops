@@ -1,5 +1,5 @@
 import os
-from datetime import date
+from datetime import date, timedelta
 from pathlib import Path
 
 from django.contrib.auth.models import Group
@@ -70,7 +70,7 @@ ANNOUNCED_ACCOUNTS = (
     ("demo_account_manager", "account manager: organizations, sites, contacts, portal access"),
     (
         "demo_technical",
-        "technical staff: technical questions, approves controlled documents; restricted "
+        "technical team lead: technical questions, approves controlled documents; restricted "
         "tickets stay hidden",
     ),
     ("demo_client", "client portal of a clinic, whole organization"),
@@ -255,7 +255,14 @@ class Command(BaseCommand):
                 reason="Demonstration laboratory created by seed_demo",
             )
         self._seed_profile()
-        run_seed(SeedContext(password=password, stdout=self.stdout, day=later_today()))
+        run_seed(
+            SeedContext(
+                password=password,
+                stdout=self.stdout,
+                day=later_today(),
+                fresh_demo=created and not leftovers,
+            )
+        )
         if options.get("announce_accounts"):
             posted = self._announce_accounts(password)
             self.stdout.write(
@@ -292,7 +299,7 @@ class Command(BaseCommand):
             actor=admin,
             uploaded=SimpleUploadedFile(DEMO_LAB_LOGO.name, DEMO_LAB_LOGO.read_bytes()),
         )
-        year = timezone.localdate().year
+        today = timezone.localdate()
         for position, (authority, program, number, dated) in enumerate(DEMO_LAB_CERTIFICATES, 1):
             lab_profile.save_certificate(
                 actor=admin,
@@ -300,8 +307,8 @@ class Command(BaseCommand):
                     authority=authority,
                     program=program,
                     number=number,
-                    valid_from=date(year, 1, 1) if dated else None,
-                    valid_until=date(year + 1, 12, 31) if dated else None,
+                    valid_from=date(today.year, 1, 1) if dated else None,
+                    valid_until=today + timedelta(days=45) if dated else None,
                     position=position,
                 ),
             )

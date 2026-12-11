@@ -17,6 +17,7 @@ def test_definitions_and_the_two_dashboard_actions_keep_their_own_keyboard_focus
     from core.models import DashboardSettings
 
     sign_in(page, "demo_admin", demo.password)
+    page.get_by_role("navigation", name="Dashboards").get_by_text("My work", exact=True).click()
     expect(page.locator("html")).to_have_attribute("data-bs-theme", view.theme)
     trigger = page.get_by_role("button", name="Definitions")
     trigger.press("Enter")
@@ -147,7 +148,7 @@ def test_published_dashboard_hero_loads_in_both_densities_and_describes_its_cont
                 "new organization",
                 "seven open tickets",
                 "one overdue",
-                "one due soon",
+                "one ticket is waiting for our answer",
                 "two of them at zero",
                 "the organizations row says incomplete",
             ):

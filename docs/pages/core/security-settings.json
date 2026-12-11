@@ -55,6 +55,12 @@
       "title": "Access",
       "paragraphs": [
         "Only the admin laboratory role can open this page, and the Setup menu lists it only for that role. Other staff roles, client portal accounts and a superuser without a laboratory role are refused. Every staff role reads the contacts on the laboratory profile instead."
+      ],
+      "items": [
+        {
+          "label": "On this page",
+          "description": "Jump to the contacts, a rule, a group of settings, About this page or History. On smaller screens, select On this page to see the links."
+        }
       ]
     },
     {
@@ -194,6 +200,9 @@
     "core/reveal_confirmation.py",
     "templates/core/_reveal_confirmation_panel.html",
     "tests/test_reveal_confirmation_rule.py",
-    "desk/emergency.py"
+    "desk/emergency.py",
+    "templates/layouts/document.html",
+    "templates/includes/context_nav.html",
+    "static/js/sidebar.js"
   ]
 }

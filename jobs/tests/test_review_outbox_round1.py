@@ -26,9 +26,10 @@ from accounts.models import User
 from clients.models import Client, ClientSite, PortalAccess
 from core import demo
 from core.models import AuditEvent, Lab
+from desk import emergency, notifications, services
 from desk import jobs as close_job
-from desk import notifications, services
-from desk.models import ServiceRequest, Status
+from desk.models import EmergencyAccess, ServiceRequest, Status
+from desk.portal_seed import DEMO_AUTO_CLOSE_DAYS
 from desk.tests.test_auto_close import resolve, set_period
 from desk.tests.test_contract import new_request
 from jobs import outbox, runner, selectors
@@ -830,7 +831,23 @@ def test_empty_upgrade_and_demo_reset_with_real_commit_callbacks(monkeypatch, se
 
     def seeded_notice_counts():
         assert demo.is_sealed(Lab.objects.get())
-        notices = Notice.objects.all()
+        use = EmergencyAccess.objects.get()
+        failures = Notice.objects.filter(
+            topic=emergency.TOPIC, object_id=use.pk, reference=use.ticket.number
+        )
+        assert set(failures.values_list("recipient__username", flat=True)) == {
+            "demo_admin",
+            "demo_supervisor",
+        }
+        assert failures.count() == 2
+        assert not failures.exclude(
+            status=NoticeStatus.FAILED,
+            attempts=outbox.MAX_ATTEMPTS,
+            last_error="TimeoutError",
+            sent_at__isnull=True,
+            recipient__email__endswith="@example.invalid",
+        ).exists()
+        notices = Notice.objects.exclude(pk__in=failures)
         assert notices.exists()
         assert not notices.exclude(
             status=NoticeStatus.NOT_SENT, not_sent_reason=NotSentReason.MAIL_OFF, attempts=0
@@ -840,13 +857,24 @@ def test_empty_upgrade_and_demo_reset_with_real_commit_callbacks(monkeypatch, se
     call_command("seed_demo", announce_accounts=True, stdout=io.StringIO())
     initial = seeded_notice_counts()
     actor = system_account()
+    update_settings(
+        actor=User.objects.get(username="demo_admin"),
+        expected_revision=JobSettings.objects.get().revision,
+        close_resolved_after_days=5,
+    )
     JobState.objects.create(name="review_before_reset")
     call_command("reset_demo", interactive=False, announce_accounts=True, stdout=io.StringIO())
     assert seeded_notice_counts() == initial
     assert not User.objects.filter(username=actor.username).exists()
-    assert not JobSettings.objects.exists() and not JobState.objects.exists()
+    seeded_settings = JobSettings.objects.get()
+    assert seeded_settings.close_resolved_after_days == DEMO_AUTO_CLOSE_DAYS
+    assert seeded_settings.system_account_id is None
+    assert not JobState.objects.exists()
     settings.EMAIL_BACKEND = LOCMEM
-    assert outbox.deliver_due(now=timezone.now() + timedelta(days=30))["sent"] == 0
+    later = timezone.now() + timedelta(days=30)
+    assert outbox.deliver_due(now=later)["sent"] == 0
+    for failed_id in Notice.objects.filter(status=NoticeStatus.FAILED).values_list("pk", flat=True):
+        assert outbox.attempt(failed_id, now=later) == "skipped"
     assert mail.outbox == []
 
 

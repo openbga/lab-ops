@@ -5,7 +5,7 @@
   ],
   "title": "Tickets",
   "purpose": "Find the tickets your account can see, open first, and open one to follow it or reply to the laboratory.",
-  "summary": "Your tickets to the laboratory, open ones first. Find one by number, subject or your own reference, filter by status, and open it to read the conversation or reply.",
+  "summary": "Find tickets by number, subject or your reference, and filter by status or new replies from the laboratory.",
   "tasks": [
     {
       "title": "Find a ticket",
@@ -18,6 +18,13 @@
       "title": "See what waits for you",
       "steps": [
         "Choose [[Waiting for you]] in [[Status]] and select [[Apply]]."
+      ]
+    },
+    {
+      "title": "Find new replies from the laboratory",
+      "steps": [
+        "Choose [[New replies]] in [[Replies]] and select [[Apply]].",
+        "Select a ticket number to read the conversation."
       ]
     },
     {
@@ -37,7 +44,8 @@
     "The list holds the tickets your account may see: the ones it raised, plus your organization's or your sites' tickets when the laboratory gave it that access.",
     "Open tickets come first, then resolved ones, then closed ones. Within each group the most recently updated comes first.",
     "Not yet resolved means With the laboratory, Waiting for you and With a third party together.",
-    "Search looks only at the ticket number, the subject and your reference, not at messages."
+    "Search looks only at the ticket number, the subject and your reference, not at messages.",
+    "Opening a ticket clears it from New replies for your account until the laboratory sends another visible reply."
   ],
   "sections": [
     {
@@ -50,6 +58,10 @@
         {
           "label": "Status",
           "description": "Any status; Not yet resolved, which keeps With the laboratory, Waiting for you and With a third party; or one status: With the laboratory, Waiting for you, With a third party, Resolved or Closed. These are the client wording of the laboratory's statuses."
+        },
+        {
+          "label": "Replies",
+          "description": "Any replies keeps all tickets that meet the other filters. New replies keeps tickets with a visible laboratory reply after you last opened them, including tickets you have never opened. Replies withdrawn by the laboratory do not count."
         },
         {
           "label": "New ticket",
@@ -98,7 +110,7 @@
       "items": [
         {
           "label": "Apply",
-          "description": "Combines the search and the status filter across all your tickets and returns to page 1."
+          "description": "Combines the search, status and replies filters across all your tickets and returns to page 1."
         },
         {
           "label": "Clear all / filter chips",
@@ -127,6 +139,7 @@
     "desk/portal_scope.py",
     "desk/templates/desk/portal/request_list.html",
     "desk/tests/test_portal.py",
-    "core/lists.py"
+    "core/lists.py",
+    "desk/portal_dashboard.py"
   ]
 }

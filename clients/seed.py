@@ -281,7 +281,7 @@ DEMO_PORTAL_ACCOUNTS = (
 
 # Portal accounts whose access has a last day, so many days after the seed's day
 # (core.seeding.SeedContext.day): the demonstration, reset each day, shows an end to come.
-PORTAL_LAST_DAYS = {"demo_client_water": 90}
+PORTAL_LAST_DAYS = {"demo_client_water": 21}
 
 
 def seed_setup(ctx):

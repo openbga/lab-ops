@@ -19,6 +19,7 @@ WEBSITE = Path(__file__).resolve().parents[1] / "website" / "index.html"
 
 def test_keyboard_journey_through_definitions_and_settings(page, demo, view):
     sign_in(page, "demo_admin", demo.password)
+    page.get_by_role("link", name="My work", exact=True).click()
     expect(page.locator("html")).to_have_attribute("data-bs-theme", view.theme)
     work = page.get_by_role("region", name="Your work")
     risk = page.get_by_role("region", name="At risk")

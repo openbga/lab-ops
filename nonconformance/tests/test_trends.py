@@ -1132,18 +1132,20 @@ def test_the_rules_page_offers_change_and_retire_only_to_supervisors(client, lea
 # ------------------------------------------------------------------------------ demonstration data
 
 
-def test_the_demonstration_data_has_the_rules_and_two_trends(monkeypatch):
+def test_the_demonstration_data_has_the_rules_and_three_trends(monkeypatch):
     monkeypatch.setenv("DEMO_PASSWORD", "synthetic-test-password-only")
     monkeypatch.delenv("DEMO_ADMIN_PASSWORD", raising=False)
     call_command("seed_demo", verbosity=0)
-    assert TrendRule.objects.count() == 3
+    assert TrendRule.objects.count() == 4
     decided = Trend.objects.get(rule__name="Complaints about delivering results")
     assert decided.decision == "no_capa" and decided.decision_note
     assert decided.rule_name == "Complaints about delivering results"
     waiting_trend = Trend.objects.get(rule__name="Four or more nonconformances in two weeks")
     assert waiting_trend.is_waiting
     assert waiting_trend.rule_name == "Four or more nonconformances in two weeks"
-    assert Trend.objects.count() == 2
+    ticket_trend = Trend.objects.get(rule__ticket_kind="complaint")
+    assert ticket_trend.count == 3 and ticket_trend.decision == "no_capa"
+    assert Trend.objects.count() == 3
 
     snapshot = (
         TrendRule.objects.count(),

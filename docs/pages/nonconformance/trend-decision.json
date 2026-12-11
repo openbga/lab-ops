@@ -43,7 +43,8 @@
     {
       "title": "Fields and actions",
       "paragraphs": [
-        "The form names the trend, for example Trend TRD-000002 Four or more nonconformances in two weeks: 4 counted together, and says: Link the open CAPA that answers this trend, or say why no CAPA is needed. To open a new CAPA, use Start a CAPA instead. The decision is recorded once."
+        "The form names the trend, for example Trend TRD-000002 Four or more nonconformances in two weeks: 4 counted together, and says: Link the open CAPA that answers this trend, or say why no CAPA is needed. To open a new CAPA, use Start a CAPA instead. The decision is recorded once.",
+        "Ticket totals exclude restricted tickets. Keep ticket details out of CAPA text and reasons because every staff role can read them."
       ],
       "items": [
         {
@@ -90,6 +91,10 @@
         {
           "label": "Signed out by a time limit",
           "description": "When a time limit signs you out, what you typed here is kept for 24 hours, for you in that browser only, and comes back on this page when you sign in again there (a form open in a dialog opens again on its own page). It keeps the version of the trend you typed against: if the trend changed since, saving is refused with your typing on the form."
+        },
+        {
+          "label": "Changed ticket access",
+          "description": "A change to which tickets are unrestricted after the form opens prevents saving. Reopen the trend and review it. If too few tickets remain, the trend and form return Not found."
         }
       ]
     }
@@ -107,6 +112,7 @@
     "nonconformance/templates/nonconformance/trend_form.html",
     "nonconformance/tests/test_trends.py",
     "accounts/kept.py",
-    "templates/includes/kept_notice.html"
+    "templates/includes/kept_notice.html",
+    "nonconformance/tests/test_ticket_trends.py"
   ]
 }

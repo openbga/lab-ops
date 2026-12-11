@@ -2,13 +2,14 @@
 (function () {
   "use strict";
 
-  var composer = document.querySelector("form.vr-composer");
-  if (!composer) {
-    return;
+  // The workspace can replace the composer in this document. Never keep the previous entry.
+  function composer() {
+    return document.querySelector("form.vr-composer");
   }
 
   function hasDraft() {
-    return Array.from(composer.elements).some(function (field) {
+    var form = composer();
+    return form && Array.from(form.elements).some(function (field) {
       return /^(body|files|files-previous|contact_direction|contact_channel|contact_with|contact_outcome|new_status)$/.test(field.name) && Boolean(field.value);
     });
   }
@@ -16,6 +17,12 @@
   function allowDiscard() {
     return window.confirm("Discard the unsent ticket entry and its selected files to continue?");
   }
+
+  function mayLeave() {
+    return !hasDraft() || allowDiscard();
+  }
+
+  window.vrTicketDraft = { mayLeave: mayLeave, hasDraft: hasDraft };
 
   var leaving = false;
   window.addEventListener("beforeunload", function (event) {
@@ -30,7 +37,7 @@
   // Only when the composer's own typing is among what was kept.
   document.addEventListener("vr:typing-kept", function (event) {
     var forms = event.detail && event.detail.forms;
-    if (Array.isArray(forms) && forms.indexOf(composer) !== -1) {
+    if (Array.isArray(forms) && forms.indexOf(composer()) !== -1) {
       leaving = true;
     }
   });
@@ -45,7 +52,7 @@
   // marks the form busy. Declining keeps both the draft and the action button usable.
   document.addEventListener("submit", function (event) {
     var form = event.target;
-    if (form !== composer && nativePost(form) && hasDraft() && !allowDiscard()) {
+    if (form !== composer() && nativePost(form) && !mayLeave()) {
       event.preventDefault();
       event.stopPropagation();
     }
@@ -61,10 +68,11 @@
   var confirmed = new WeakSet();
   document.addEventListener("htmx:beforeRequest", function (event) {
     var request = event.detail;
-    if (request.target.id !== "vr-form-content" || request.requestConfig.verb !== "post" || !hasDraft()) {
+    if (request.requestConfig.verb !== "post" ||
+        (request.target.id !== "vr-form-content" && request.target.id !== "ticket-content")) {
       return;
     }
-    if (allowDiscard()) {
+    if (request.elt === composer() || mayLeave()) {
       confirmed.add(request.xhr);
     } else {
       event.preventDefault();

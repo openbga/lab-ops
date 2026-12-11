@@ -68,13 +68,17 @@ def uses(status=""):
         ),
         reviewed=reviewed,
     ).select_related("ticket", "review")
+    return filter_uses(rows, status).order_by("-pk")
+
+
+def filter_uses(rows, status):
     if status == Status.IN_FORCE:
-        rows = rows.filter(ends_at__gt=TransactionTime())
-    elif status == Status.WAITING:
-        rows = rows.filter(ends_at__lte=TransactionTime()).exclude(reviewed)
-    elif status == Status.REVIEWED:
-        rows = rows.filter(reviewed)
-    return rows.order_by("-pk")
+        return rows.filter(in_force=True)
+    if status == Status.WAITING:
+        return rows.filter(in_force=False, reviewed=False)
+    if status == Status.REVIEWED:
+        return rows.filter(reviewed=True)
+    return rows
 
 
 def status_of(use):

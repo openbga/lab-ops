@@ -27,7 +27,6 @@ Contacts have no page of their own: the name links to the edit form for those wh
 {% if not client.is_active %}
 {% notice tone="neutral" label="Inactive" %}{{ inactive_notice }}{% endnotice %}
 {% endif %}
-{% page_toc items=toc %}
 {% record_layout %}
   {% fill lead %}
   {% panel title="Organization" heading_id="organization-heading" class="h-100" %}

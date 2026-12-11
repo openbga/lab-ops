@@ -18,14 +18,14 @@
     {
       "title": "Link the nonconformances the CAPA answers",
       "steps": [
-        "On the new CAPA's page select [[Link a nonconformance]] for each record it answers. The problem statement lists the numbers counted."
+        "On the new CAPA's page select [[Link a nonconformance]] for each record it answers. Ticket trends link no individual tickets."
       ]
     }
   ],
   "good_to_know": [
     "The decision is recorded once. After opening the CAPA, the trend cannot be decided again.",
     "Opening the CAPA links no nonconformance. Link the ones it answers on its page.",
-    "Refer to an order, sample or ticket number. Do not enter patient names or identifiers: every staff role reads every CAPA.",
+    "All staff can read the CAPA. Keep patient identifiers and ticket details out of it.",
     "To answer the trend with a CAPA already open, use Link a CAPA or record no CAPA instead."
   ],
   "sections": [
@@ -38,16 +38,17 @@
     {
       "title": "Fields and actions",
       "paragraphs": [
-        "The form names the trend, for example Trend TRD-000002 Four or more nonconformances in two weeks: 4 counted together, and says: Refer to an order, sample or ticket number. Do not enter patient names or identifiers. The CAPA is opened for a trend and TRD-000002 records it."
+        "For nonconformance trends the form names the trend, for example Trend TRD-000002 Four or more nonconformances in two weeks: 4 counted together, and says: Refer to an order, sample or ticket number. Do not enter patient names or identifiers. The CAPA is opened for a trend and TRD-000002 records it.",
+        "Ticket totals exclude restricted tickets. Keep ticket details out of CAPA text and reasons because every staff role can read them."
       ],
       "items": [
         {
           "label": "Title",
-          "description": "Required, up to 160 characters. Offered as the rule's name and the group, for example Repeated problems in one area: Accessioning."
+          "description": "Required, up to 160 characters. Offered as the rule's name and the group, for example Repeated problems in one area: Accessioning. For ticket trends the form offers only the rule name."
         },
         {
           "label": "Problem statement",
-          "description": "Required, up to 4,000 characters. Offered as what was reached and the numbers of the records counted, never their text, for example: Trend TRD-000002: 4 nonconformances from 2026-11-21 to 2026-12-04, at or above the threshold of 4 in 14 days set by the trend rule \"Four or more nonconformances in two weeks\". Counted: NC-000001, NC-000002, NC-000003, NC-000004. A trend of more than 50 records lists the first 50 and how many more are listed on the trend. Change it to state the problem as your procedure asks."
+          "description": "For a ticket trend the form suggests reviewing tickets or complaints for the trend number. It omits ticket numbers, counts and group details. For a nonconformance trend the form lists the first 50 numbers and how many more there are. Describe the problem in up to 4,000 characters. This field is required."
         },
         {
           "label": "Owner",
@@ -77,6 +78,10 @@
         {
           "label": "Signed out by a time limit",
           "description": "When a time limit signs you out, what you typed here is kept for 24 hours, for you in that browser only, and comes back on this page when you sign in again there (a form open in a dialog opens again on its own page). It keeps the version of the trend you typed against: if the trend changed since, saving is refused with your typing on the form."
+        },
+        {
+          "label": "Changed ticket access",
+          "description": "A change to which tickets are unrestricted after the form opens prevents saving. Reopen the trend and review it. If too few tickets remain, the trend and form return Not found."
         }
       ]
     }
@@ -93,6 +98,7 @@
     "nonconformance/templates/nonconformance/trend_form.html",
     "nonconformance/tests/test_trends.py",
     "accounts/kept.py",
-    "templates/includes/kept_notice.html"
+    "templates/includes/kept_notice.html",
+    "nonconformance/tests/test_ticket_trends.py"
   ]
 }

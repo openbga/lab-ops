@@ -56,7 +56,7 @@
     {
       "title": "Fields and actions",
       "paragraphs": [
-        "The heading shows the number and title, then the status, the team responsible, the planned dates and the lead auditor. The contents list jumps to Details, Auditors, Checklist, Examined, Files, Findings, Report and History. The page and every form opened from it are read at one moment, so a form saved after the audit changed is refused with your input kept."
+        "The heading shows the number and title, then the status, the team responsible, the planned dates and the lead auditor. Use On this page to jump to Details, Auditors, Checklist, Examined, Files, Findings, Report and History. The page and every form opened from it are read at one moment, so a form saved after the audit changed is refused with your input kept."
       ],
       "items": [
         {
@@ -199,6 +199,9 @@
     "internal_audits/templates/internal_audits/includes/examined_record.html",
     "internal_audits/migrations/0002_examined.py",
     "desk/selectors.py",
-    "internal_audits/migrations/0003_programme.py"
+    "internal_audits/migrations/0003_programme.py",
+    "templates/layouts/document.html",
+    "templates/includes/context_nav.html",
+    "static/js/sidebar.js"
   ]
 }

@@ -97,7 +97,9 @@ def test_website_shots(page: Page, demo, browser, browser_context_args, request)
                 if owner != role:
                     continue
                 shot.set_viewport_size({"width": WIDTH, "height": height})
-                shot.goto(address)
+                response = shot.goto(address)
+                assert response is not None and response.status == 200, (name, response)
+                assert shot.url == response.url and response.request.redirected_from is None, name
                 shot.wait_for_load_state("networkidle")
                 if heading:
                     shot.evaluate(SCROLL_TO_PANEL, heading)

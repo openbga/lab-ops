@@ -1,0 +1,305 @@
+// A ticket is one ordinary, authorized read of its own page. The address holds only the
+// queue and ticket ID. Never copy a record, a revealed value or a draft into browser history.
+(function () {
+  "use strict";
+
+  var workspace = document.getElementById("ticket-workspace");
+  if (!workspace || !window.htmx || !window.vrPreferences || !window.vrTicketDraft) return;
+
+  var wide = window.matchMedia("(min-width: 1200px)");
+  var settings = document.getElementById("ticket-display");
+  var list = document.getElementById("ticket-list");
+  var filter = list.querySelector(".vr-filter-button");
+  var pane = document.getElementById("ticket-pane");
+  var content = document.getElementById("ticket-content");
+  var tools = pane.querySelector(".vr-ticket-tools");
+  var fullPage = tools.querySelector("a");
+  var loading = pane.querySelector("[data-vr-loading]");
+  var choose = pane.querySelector("[data-vr-choose]");
+  var readError = document.getElementById("ticket-read-error");
+  var saveError = document.getElementById("ticket-save-error");
+  var queue = new URL(window.location.href);
+  queue.searchParams.delete("ticket");
+  queue.hash = "";
+  var active = "";
+  var entry = "";
+  var pending = null;
+
+  function split() {
+    return wide.matches && window.vrPreferences.get("desk.split") === true;
+  }
+
+  function ticketAtAddress() {
+    var id = new URL(window.location.href).searchParams.get("ticket");
+    return /^[1-9][0-9]{0,18}$/.test(id) ? id : "";
+  }
+
+  function address(id) {
+    var url = new URL(queue);
+    if (id) url.searchParams.set("ticket", id);
+    return url;
+  }
+
+  function record(id) {
+    var url = new URL(id + "/", queue);
+    url.searchParams.set("list", workspace.dataset.vrListQuery);
+    return url;
+  }
+
+  function row(id) {
+    return id && list.querySelector('th[scope=row] .vr-row-link[href^="' + record(id).pathname + '?"]');
+  }
+
+  function mayChange() {
+    return !content.inert && !workspace.closest("[inert]") && window.vrTicketDraft.mayLeave();
+  }
+
+  function change(id, mode, kind) {
+    entry = kind || "";
+    var previous = row(active);
+    if (previous) previous.removeAttribute("aria-current");
+    if (mode) window.history[mode](null, "", address(id));
+    if (pending) {
+      var old = pending;
+      pending = null;
+      old.abort();
+      content.removeAttribute("aria-busy");
+    }
+    window.htmx.swap(content, "", { swapStyle: "innerHTML", settleDelay: 0 });
+    var pager = tools.querySelector(".vr-record-pager");
+    if (pager) pager.remove();
+    readError.hidden = saveError.hidden = true;
+    loading.hidden = tools.hidden = !id;
+    choose.hidden = Boolean(id);
+    active = id;
+    if (!id) {
+      (previous || list).focus();
+      return;
+    }
+    var link = row(id);
+    if (link) {
+      link.setAttribute("aria-current", "true");
+      link.scrollIntoView({ block: "nearest" });
+    }
+    pane.scrollTop = 0;
+    fullPage.href = record(id);
+    window.htmx.ajax("GET", fullPage.href, {
+      source: content, target: content, swap: "innerHTML",
+      headers: { "X-VR-Ticket-Pane": "1" },
+    }).catch(function () { /* The failure notice is shown on htmx:afterRequest. */ });
+  }
+
+  // Only the ticket's own content belongs here. Even a 200 response can be a sign-in
+  // page, or be for a different account if someone signed in again on this workstation.
+  content.addEventListener("htmx:beforeSwap", function (event) {
+    var result = event.detail;
+    if (result.target !== content) return;
+    var page = new DOMParser().parseFromString(result.serverResponse, "text/html");
+    var main = page.querySelector("#main");
+    var ticket = main && main.querySelector(".vr-ticket-header [data-vr-ticket]");
+    var status = result.xhr.status;
+    result.isError = false;
+    result.shouldSwap = Boolean(ticket && ticket.dataset.vrTicket === active &&
+      page.body.dataset.vrUser === document.body.dataset.vrUser &&
+      (status === 200 || (status === 400 && main.querySelector(".vr-composer .alert-danger"))));
+    if (!result.shouldSwap) {
+      failure();
+      return;
+    }
+    main.querySelector(".vr-app-foot").remove();
+    var heading = main.querySelector("h1");
+    var title = page.createElement("h2");
+    title.className = heading.className;
+    title.tabIndex = -1;
+    title.append(...heading.childNodes);
+    heading.replaceWith(title);
+
+    // Entry, Take it and link visibility stay in the pane. Other actions keep their dialog,
+    // reveal or download behaviour. X-VR-Form preserves the redirect before the
+    // browser can follow it and open the ticket a second time (core.form_dialog).
+    main.querySelectorAll('form[method="post"]:not([hx-post])').forEach(function (form) {
+      if (form.matches(".vr-composer")) form.dataset.vrKeptPage = fullPage.href;
+      form.setAttribute("hx-post", form.getAttribute("action"));
+      form.setAttribute("hx-target", "#ticket-content");
+      form.setAttribute("hx-headers", '{"X-VR-Ticket-Pane":"1","X-VR-Form":"1"}');
+      form.setAttribute("hx-sync", "this:drop");
+      if (form.enctype === "multipart/form-data") form.setAttribute("hx-encoding", form.enctype);
+    });
+    result.serverResponse = main.innerHTML;
+  });
+
+  function focus(node) {
+    if (!node) return;
+    if (node.tagName === "FIELDSET") node = node.querySelector("input, select, textarea");
+    if (node.tomselect) node = node.tomselect.focus_node;
+    if (node.tabIndex < 0) node.tabIndex = -1;
+    node.focus();
+  }
+
+  content.addEventListener("htmx:afterSettle", function (event) {
+    if (event.detail.target !== content || !content.querySelector(".vr-ticket-header")) return;
+    loading.hidden = true;
+    var pager = content.querySelector(".vr-record-pager");
+    var old = tools.querySelector(".vr-record-pager");
+    if (old) old.remove();
+    if (pager) tools.prepend(pager);
+
+    var invalid = content.querySelector("[aria-invalid=true], .is-invalid") ||
+      content.querySelector(".vr-composer .alert-danger");
+    var sent = window.location.hash === "#conversation-heading";
+    if (sent) window.history.replaceState(null, "", address(active));
+    focus(invalid || (sent && content.querySelector("#conversation-heading")) ||
+      content.querySelector(".vr-page-title"));
+    pane.dispatchEvent(new CustomEvent("vr:ticket-opened", { bubbles: true, detail: { entry: entry } }));
+    entry = "";
+  });
+
+  function failure() {
+    loading.hidden = true;
+    var notice = content.querySelector(".vr-ticket-header") ? saveError : readError;
+    notice.hidden = false;
+    notice.focus();
+  }
+
+  document.addEventListener("htmx:beforeSend", function (event) {
+    if (event.detail.target !== content) return;
+    pending = event.detail.xhr;
+    saveError.hidden = true;
+    content.inert = event.detail.requestConfig.verb === "post";
+    content.setAttribute("aria-busy", "true");
+  });
+  document.addEventListener("htmx:afterRequest", function (event) {
+    if (event.detail.xhr !== pending) return;
+    pending = null;
+    content.inert = false;
+    content.removeAttribute("aria-busy");
+    if (event.detail.failed) failure();
+  });
+
+  // A dialog opened later must not silently upgrade a stale reading of the ticket.
+  var ticketAction = false;
+  document.getElementById("vr-form-dialog").addEventListener("show.bs.modal", function (event) {
+    ticketAction = content.contains(event.relatedTarget);
+  });
+  document.addEventListener("htmx:configRequest", function (event) {
+    var request = event.detail;
+    var ticket = content.querySelector("[data-vr-ticket]");
+    if (ticketAction && ticket && request.target.id === "vr-form-content" && request.verb === "get") {
+      request.headers["X-VR-Ticket-Revision"] = ticket.dataset.vrRevision;
+    }
+  });
+
+  // The server, not the old list, decides whether this ticket still belongs to the queue.
+  // A change that sends us elsewhere (e.g. out of scope) keeps the server's destination.
+  document.addEventListener("htmx:beforeOnLoad", function (event) {
+    var result = event.detail;
+    var redirect = result.xhr.getResponseHeader("HX-Redirect");
+    if (!active || !redirect || result.xhr.status !== 204 || result.requestConfig.verb !== "post" ||
+        (result.target !== content && result.target.id !== "vr-form-content")) return;
+    var destination = new URL(redirect, queue);
+    if (destination.origin !== queue.origin || destination.pathname !== fullPage.pathname) return;
+    event.preventDefault();
+    if (result.elt.matches(".vr-composer")) {
+      window.history.replaceState(null, "", address(active) + "#conversation-heading");
+    }
+    window.location.reload();
+  });
+
+  function close() {
+    if (active && mayChange()) change("", "pushState");
+  }
+
+  workspace.addEventListener("click", function (event) {
+    if (!split() || event.defaultPrevented || event.button || event.ctrlKey ||
+        event.metaKey || event.shiftKey || event.altKey) return;
+    var link = event.target.closest("a[href]");
+    if (!link) return;
+    if (link.matches('.vr-ticket-header a[href="#composer"]')) {
+      event.preventDefault();
+      var composer = content.querySelector("#composer");
+      composer.open = true;
+      composer.querySelector("textarea").focus();
+      return;
+    }
+    if (!link.matches("#ticket-list th[scope=row] .vr-row-link, .vr-record-pager a")) return;
+    var id = link.pathname.split("/").at(-2);
+    if (!/^[1-9][0-9]{0,18}$/.test(id)) return;
+    event.preventDefault();
+    if (!mayChange()) return;
+    change(id, id === active ? "replaceState" : "pushState", link.dataset.vrEntry);
+  });
+  tools.querySelector("[data-vr-close]").addEventListener("click", close);
+  document.addEventListener("keydown", function (event) {
+    if (event.key === "Escape" && !event.defaultPrevented && active &&
+        !document.querySelector(".modal.show, .offcanvas.show, .dropdown-menu.show, .dropdown-active")) {
+      event.preventDefault();
+      close();
+    }
+  });
+
+  function display() {
+    var on = split();
+    workspace.classList.toggle("is-split", on);
+    pane.hidden = !on;
+    if (on) {
+      list.setAttribute("role", "region");
+      list.setAttribute("aria-label", "Ticket list");
+      list.tabIndex = 0;
+      filter.removeAttribute("data-bs-toggle");
+    } else {
+      list.removeAttribute("role");
+      list.removeAttribute("aria-label");
+      list.removeAttribute("tabindex");
+      filter.setAttribute("data-bs-toggle", "offcanvas");
+    }
+  }
+
+  filter.addEventListener("click", function () {
+    if (!split()) return;
+    var shown = list.classList.toggle("show-filters");
+    filter.setAttribute("aria-expanded", String(shown));
+  });
+  if (list.querySelector(".vr-grid-toolbar [aria-invalid=true]")) {
+    list.classList.add("show-filters");
+    filter.setAttribute("aria-expanded", "true");
+  }
+  settings.querySelectorAll("[data-vr-setting]").forEach(function (button) {
+    var key = button.dataset.vrSetting;
+    function label() {
+      var enabled = window.vrPreferences.get(key) === true;
+      button.setAttribute("aria-pressed", String(enabled));
+      button.querySelector("span").textContent = enabled ? "On" : "Off";
+    }
+    label();
+    button.addEventListener("click", function () {
+      if (key === "desk.split" && active) {
+        if (!mayChange()) return;
+        change("", "replaceState");
+      }
+      window.vrPreferences.set(key, !window.vrPreferences.get(key));
+      label();
+      display();
+      document.getElementById("ticket-display-menu").focus();
+    });
+  });
+  settings.hidden = false;
+  display();
+
+  function restore() {
+    var id = ticketAtAddress();
+    if (id === active) return;
+    if (!mayChange()) {
+      window.history.pushState(null, "", address(active));
+    } else if (id && !split()) {
+      window.location.replace(record(id));
+    } else {
+      change(id);
+    }
+  }
+  window.addEventListener("popstate", restore);
+  wide.addEventListener("change", function () {
+    if (active && !wide.matches) window.location.replace(fullPage.href);
+    else display();
+  });
+  restore();
+})();

@@ -32,12 +32,12 @@ Block tags end with `{% end<name> %}`. Parts are filled with `{% fill <part> %}â
 | Time running out | `due_pill` | `due`, `soon_days` (30 by default), `plain` in cells; rule in `core.due` |
 | Icon | `icon` | `name` = Bootstrap Icons name present in `static/img/icons.svg` |
 | Breadcrumbs | `breadcrumbs` | Records, forms, actions and documents only |
-| On-this-page anchors | `page_toc` | Pages with four or more sections |
+| Context column | `context_nav` | The layout takes `toc` (ordered heading id and label pairs) for On this page, or `context_items` for queues. Below 1200px the header opens the section links in a sheet and queues use the Views menu. |
 | One-button POST action | `post_button` | `action`, `label`, `variant`, `fields` |
 | Destructive yes/no | `confirm_dialog` | Compact confirmation; use the form dialog when input is needed |
 | Empty, no results, invalid filter | `empty_state` | Through `list_results` on lists |
 | Toolbar, chips, columns | `grid_toolbar`, `filter_chips`, `grid_columns_button`, `grid_search` | One toolbar per list; `grid` = the table's `data-vr-grid`. On a phone it is one "Filter and sort" button (count of active filters, one-line summary of filters and sort) opening a `sheet` with the toolbar and the table's sort links; chips are hidden there |
-| Bottom sheet | `sheet` (block) | `id`, `title` (its accessible name), `below="sm"` (a sheet below 576px only, inline from 576px; omit for a sheet at every width), `class`; part `footer` (sticky action row). Open it with `<button data-bs-toggle="offcanvas" data-bs-target="#id" aria-controls="id" aria-expanded="false">`; Close, Escape, focus return and `aria-expanded` come with it. Phone choices only; editing a record uses the form dialog |
+| Bottom sheet | `sheet` (block) | `id`, `title` (its accessible name), `below="sm"` (a sheet below 576px only, inline from 576px) or `below="xl"` (switch at 1200px; omit for a sheet at every width), `class`; part `footer` (sticky action row). Open it with `<button data-bs-toggle="offcanvas" data-bs-target="#id" aria-controls="id" aria-expanded="false">`; Close, Escape, focus return and `aria-expanded` come with it. Phone choices only; editing a record uses the form dialog |
 | Sortable column header | `sort_header` | `col`, `locked`, `hidden`, `priority="low"` |
 | Pagination | `pagination` | Count, rows per page (25/50/100), pager |
 | Row selection | `select_all`, `row_select` | Page-bounded; disabled rows show the reason |

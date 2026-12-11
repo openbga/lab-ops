@@ -97,6 +97,15 @@ def test_frame_pages_fit_a_phone_with_44px_targets(page: Page, demo: Lab, phone)
     check(page, "page help", problems)
     page.get_by_role("button", name="Close documentation").click()
     page.goto(f"/clients/{clinic}/")
+    sections = page.get_by_role("button", name="On this page", exact=True)
+    sections.press("Enter")
+    sheet = page.get_by_role("dialog", name="On this page")
+    expect(sheet).to_be_focused()
+    check(page, "section sheet", problems)
+    expect(sections).to_have_attribute("aria-expanded", "true")
+    page.keyboard.press("Escape")
+    expect(sections).to_be_focused()
+    expect(sections).to_have_attribute("aria-expanded", "false")
     page.get_by_role("link", name="Edit organization").click()
     page.get_by_role("dialog").get_by_role("button", name="Save changes").wait_for()
     check(page, "form dialog", problems)
@@ -112,6 +121,8 @@ def test_frame_pages_fit_a_phone_with_44px_targets(page: Page, demo: Lab, phone)
 # Every list page of the frame (one with a filter toolbar). Add a list here when you add one.
 LISTS = [
     "/clients/",
+    "/teams/",
+    "/setup/categories/",
     "/lab/announcements/",
     "/quality/nonconformances/",
     "/quality/actions/",
@@ -126,8 +137,8 @@ LISTS = [
 # Lists opened by another account than demo_admin: the audit review needs its capability, which
 # the demonstration gives demo_supervisor. They have no search box, and only People sorts.
 LIST_ACCOUNTS = {url: "demo_supervisor" for url in LISTS if url.startswith("/audit-review/")}
-UNSORTED = set(LIST_ACCOUNTS) - {"/audit-review/people/"}
-NO_SEARCH = set(LIST_ACCOUNTS)
+UNSORTED = (set(LIST_ACCOUNTS) - {"/audit-review/people/"}) | {"/teams/", "/setup/categories/"}
+NO_SEARCH = set(LIST_ACCOUNTS) | {"/setup/categories/"}
 # To read lists the signed-in person's own requests: client services is asked to read the privacy
 # policy. It has a search box and sorts like the others.
 LIST_ACCOUNTS["/documents/to-read/"] = "demo_client_services"

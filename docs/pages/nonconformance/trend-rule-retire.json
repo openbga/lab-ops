@@ -36,7 +36,8 @@
     {
       "title": "Fields and actions",
       "paragraphs": [
-        "The form names the rule and what it counts, for example Rule Four or more nonconformances in two weeks: Every nonconformance, all together, 4 or more in 14 days. It then says: A retired rule counts no more and cannot be used again. The trends it reached stay, and one waiting for a decision still waits."
+        "The form names the rule and what it counts, for example Rule Four or more nonconformances in two weeks: Every nonconformance, all together, 4 or more in 14 days. It then says: A retired rule counts no more and cannot be used again. The trends it reached stay, and one waiting for a decision still waits.",
+        "For ticket rules the form shows Tickets or Complaints only and the selected categories. These choices and the grouping are permanent."
       ],
       "items": [
         {
@@ -71,6 +72,10 @@
         {
           "label": "Signed out by a time limit",
           "description": "When a time limit signs you out, what you typed here is kept for 24 hours, for you in that browser only, and comes back on this page when you sign in again there (a form open in a dialog opens again on its own page). It keeps the version of the rule you typed against: if the rule changed since, saving is refused with your typing on the form."
+        },
+        {
+          "label": "Ticket restrictions",
+          "description": "Restricted tickets never count, including for supervisors and team members. A restriction on either the original category or the current one removes the ticket from displayed totals and links. If fewer unrestricted tickets remain than the original threshold, the trend disappears from the list and no decision is due. Counting the rule again withdraws such a pending trend. A new trend then needs tickets the rule has never counted."
         }
       ]
     }
@@ -87,6 +92,7 @@
     "nonconformance/templates/nonconformance/trend_rules.html",
     "nonconformance/tests/test_trends.py",
     "accounts/kept.py",
-    "templates/includes/kept_notice.html"
+    "templates/includes/kept_notice.html",
+    "nonconformance/tests/test_ticket_trends.py"
   ]
 }

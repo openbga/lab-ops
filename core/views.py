@@ -25,7 +25,7 @@ def dashboard(request):
     if request.user.client_id:
         return redirect("portal:home")
     require_staff(request.user)
-    with one_reading():
+    with one_reading(), timezone.override(timezone.get_default_timezone()):
         user = reading_account(request)  # the account as it stands in this reading
         require_staff(user)
         reading = dashboards.read(user, states_for(request))
@@ -41,18 +41,15 @@ def dashboard(request):
         sections = dashboards.draw(board, reading)
         # From the roles read in this reading, as the rows are: the link and the page agree.
         can_change_settings = bool(reading.roles.intersection(dashboard_settings.MANAGER_ROLES))
-    rows = [row for section in sections for row in section["rows"]]
-    tabs = [
-        {
-            "label": other.title,
-            "url": f"{reverse('dashboard')}?{urlencode({'dashboard': other.key})}",
-            "current": other.key == board.key,
-        }
-        for other in boards
-    ]
-    # Drawn in the laboratory's time zone (settings.TIME_ZONE), whatever zone is active: the time
-    # of the count and the days it counted by are the laboratory's.
-    with timezone.override(timezone.get_default_timezone()):
+        rows = [row for section in sections for row in section["rows"]]
+        tabs = [
+            {
+                "label": other.title,
+                "url": f"{reverse('dashboard')}?{urlencode({'dashboard': other.key})}",
+                "current": other.key == board.key,
+            }
+            for other in boards
+        ]
         response = render(
             request,
             "core/dashboard.html",
@@ -62,7 +59,8 @@ def dashboard(request):
                 "tabs": tabs if len(tabs) > 1 else [],
                 "sections": sections,
                 "queues": rows,
-                "queues_clear": all(row.count == 0 for row in rows),
+                "queues_clear": bool(rows) and all(row.count == 0 for row in rows),
+                "details": dashboards.board_details(board, reading, request.GET),
                 "counted_at": reading.now,
                 "settings": reading.settings,
                 "can_change_settings": can_change_settings,

@@ -19,7 +19,8 @@ def test_admin_edits_the_settings_in_the_dialog(page: Page, sign_in_as):
     expect(page.get_by_role("heading", level=1)).to_have_text("Scheduled jobs")
     main = page.get_by_role("main")
     expect(main).to_contain_text("The scheduled jobs have never run on this deployment.")
-    expect(main).to_contain_text("Never (tickets stay resolved until someone closes them)")
+    expect(main).to_contain_text("21 days")
+    previous = AuditEvent.objects.filter(action="jobs.settings_changed").count()
 
     main.get_by_role("link", name="Edit settings", exact=True).click()
     dialog = page.locator("#vr-form-dialog")
@@ -37,7 +38,7 @@ def test_admin_edits_the_settings_in_the_dialog(page: Page, sign_in_as):
     expect(dialog).to_be_hidden()
     expect(main).to_contain_text("30 days")
     assert JobSettings.objects.get(pk=1).close_resolved_after_days == 30
-    assert AuditEvent.objects.filter(action="jobs.settings_changed").count() == 1
+    assert AuditEvent.objects.filter(action="jobs.settings_changed").count() == previous + 1
     assert page.console_errors == []
 
 

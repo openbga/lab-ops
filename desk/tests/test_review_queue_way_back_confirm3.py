@@ -563,11 +563,14 @@ def test_empty_notice_and_bulk_form_do_not_both_appear_after_last_row_leaves(
         refused = client.post(
             bulk_url(opened), {"action": "status", "requests": f"{ticket.pk}:{expected}"}
         )
-    assert refused.status_code == 200 and not row_ids(refused)
+    # The redraw sees the counted row and shows just the form error. The next reading
+    # sees the move and shows just the empty-list notice.
+    assert refused.status_code == 200 and row_ids(refused) == [ticket.pk]
     assert refused.context["bulk_form"].errors["status"] == ["Choose a status."]
-    assert not (
-        "Choose a status." in _not_changed_body(refused) and b'id="bulk-form"' in refused.content
-    ), "The empty-list notice repeats the field error above a bulk form with zero ticket rows."
+    assert not _not_changed_body(refused) and b'id="bulk-form"' in refused.content
+    fresh = client.post(url, {"action": "status", "requests": f"{ticket.pk}:{expected}"})
+    assert fresh.status_code == 200 and not row_ids(fresh)
+    assert "Choose a status." in _not_changed_body(fresh) and b'id="bulk-form"' not in fresh.content
 
 
 @pytest.mark.django_db(transaction=True)

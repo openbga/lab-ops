@@ -24,21 +24,47 @@
       "steps": [
         "Select [[New team]] (admin role only), name it and save."
       ]
+    },
+    {
+      "title": "Find teams that need active members",
+      "steps": [
+        "Set [[Status]] to [[Active]] and [[Staffing]] to [[No active staff member]]. Select [[Apply]]."
+      ]
     }
   ],
   "good_to_know": [
     "Every staff role can read this page. Only the admin role creates and edits teams; admins and supervisors manage members on the team's page.",
     "Inactive teams stay in the list, after the active ones. They take no new tickets, and their records and history stay.",
     "The default team receives tickets whose category names no team.",
-    "The count in Open or waiting tickets includes restricted tickets you may not read. The list it opens shows only those you may."
+    "Open or waiting tickets counts the same tickets you can open from the linked list."
   ],
   "sections": [
     {
       "title": "Table and actions",
       "paragraphs": [
-        "Teams are listed with active teams first, then by name. There is no search, sorting or paging. Teams are deactivated, never deleted."
+        "Teams are listed with active teams first, then by name. All matching teams are shown without paging. Teams are deactivated and their history stays available."
       ],
       "items": [
+        {
+          "label": "Search",
+          "description": "Finds teams by any part of the name."
+        },
+        {
+          "label": "Status",
+          "description": "Limits the list to Active or Inactive teams."
+        },
+        {
+          "label": "Staffing",
+          "description": "No active staff member shows teams with nobody who has both an active staff account and a laboratory role. Combine it with Status to check active teams."
+        },
+        {
+          "label": "Apply / Clear all",
+          "description": "Apply uses the selected filters. Clear all restores all teams. If no team matches, remove a filter. Invalid filters show no teams."
+        },
+        {
+          "label": "Columns",
+          "description": "Choose which columns to show. Your choices are saved for your account."
+        },
         {
           "label": "New team",
           "description": "Opens the form for a new team. Shown to the admin role only; the server refuses everyone else."
@@ -57,7 +83,7 @@
         },
         {
           "label": "Open or waiting tickets",
-          "description": "How many of the team's tickets have status Open, Waiting on client or Waiting on third party. The number links to the Tickets list filtered to that team and those statuses, in the All tickets view."
+          "description": "How many tickets you may read in this team with status Open, Waiting on client or Waiting on third party. Follow the number to open the filtered Tickets list."
         },
         {
           "label": "No teams yet",
@@ -71,6 +97,8 @@
     "teams/views.py",
     "teams/services.py",
     "teams/models.py",
-    "teams/templates/teams/team_list.html"
+    "teams/templates/teams/team_list.html",
+    "teams/forms.py",
+    "desk/selectors.py"
   ]
 }

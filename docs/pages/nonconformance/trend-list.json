@@ -5,7 +5,7 @@
   ],
   "title": "Trends",
   "purpose": "Find the trends the laboratory's trend rules have reached, see which wait for a supervisor's CAPA decision, and open one.",
-  "summary": "Each trend a trend rule has reached: enough nonconformances in one group within the rule's period. The list opens on the trends waiting for a supervisor's CAPA decision.",
+  "summary": "Find repeated nonconformances, complaints or tickets. The list opens on trends waiting for a supervisor's CAPA decision.",
   "tasks": [
     {
       "title": "See what waits for a decision",
@@ -17,7 +17,7 @@
     {
       "title": "Find a trend",
       "steps": [
-        "Type a number such as TRD-000012, words from the rule's name or an area in [[Search]] and select [[Apply]].",
+        "In [[Search]], enter a trend number, part of a rule name, area, category or organization and select [[Apply]].",
         "To include decided trends, set [[Show]] to [[All]] or [[Decided]] first."
       ]
     },
@@ -35,7 +35,7 @@
     }
   ],
   "good_to_know": [
-    "A trend is reached when a rule counts its threshold or more nonconformances in one group within its period. Each record is counted by each rule once.",
+    "Restricted tickets never count for anyone. If a new restriction takes a trend below its threshold, it disappears and no decision is due.",
     "While a trend of a rule and group waits for its decision, that group reaches no other trend of the rule.",
     "Every staff role reads the trends. Only a supervisor records the CAPA decision.",
     "Rules are counted by the scheduled job and each time a rule is saved. Without a scheduler, nothing new is counted between saves.",
@@ -47,7 +47,8 @@
       "paragraphs": [
         "This page exists only while the optional nonconformance module is on; otherwise it answers Not found and every rule and trend is kept unchanged. Every staff role can open it. Accounts without a staff role and client portal accounts are refused.",
         "It is the Trends tab, reached from Nonconformances under Quality in the sidebar. The tabs are Nonconformances, Corrective actions, CAPAs, CAPA actions, Trends (this list), Recurrences and Summary.",
-        "When no trend rule is in use, a notice above the list says No rules in use: nothing new is counted, and a supervisor writes the rules under Trend rules."
+        "When no trend rule is in use, a notice above the list says No rules in use: nothing new is counted, and a supervisor writes the rules under Trend rules.",
+        "Restricted tickets never count, including for supervisors and team members. A restriction on either the original category or the current one removes the ticket from displayed totals and links. If fewer unrestricted tickets remain than the original threshold, the trend disappears from the list and no decision is due. Counting the rule again withdraws such a pending trend. A new trend then needs tickets the rule has never counted."
       ]
     },
     {
@@ -59,7 +60,7 @@
         },
         {
           "label": "Search",
-          "description": "Placeholder: Number, rule or area. Finds the trends whose number, rule name as it stood when the trend was reached, or group's area contains what you type, ignoring case. It does not search the nonconformances counted. The search goes into the page address, so it can be bookmarked."
+          "description": "Finds part of a trend number, rule name, area, grouped category or grouped client organization as recorded when the trend was reached, ignoring case. The search does not look inside individual records."
         },
         {
           "label": "Show",
@@ -95,15 +96,15 @@
         },
         {
           "label": "Rule",
-          "description": "The rule's name as it stood when the trend was reached. A rule renamed since keeps this name on its earlier trends."
+          "description": "The rule's name as it stood when the trend was reached. A rule renamed since keeps this name on its earlier trends. Ticket rules also show Tickets or Complaints only."
         },
         {
           "label": "Group",
-          "description": "The group the trend counted: an area, a source, an area and a source, or All counted together, depending on the rule's grouping. An area is shown as written on the oldest record counted, without spaces at either end."
+          "description": "The group the trend counted: an area, a source, an area and a source, or All counted together, depending on the rule's grouping. An area is shown as written on the oldest record counted, without spaces at either end. Ticket rules show the category or client organization as named when the trend was reached."
         },
         {
           "label": "Records",
-          "description": "How many nonconformances the trend counted and the rule's period, for example 4 in 14 days."
+          "description": "Number of records and the period in laboratory days, for example 4 in 14 days. For ticket trends the displayed count and sort include only tickets whose original and current categories are both unrestricted."
         },
         {
           "label": "Reached",
@@ -128,7 +129,7 @@
         },
         {
           "label": "Empty states",
-          "description": "No trends reached yet when no rule has reached a trend at all, whatever the search and filters. Once any trend exists, a view that shows none, the default view included, says No trends match; Show All includes trends already decided. An invalid filter shows an error and no rows, and says the list shows no trends until it is corrected."
+          "description": "No trends reached yet means there are no visible trends. No trends match means a filter or the default waiting view excludes the others. Choose All to include decided trends. A filter error leaves the list empty until corrected."
         }
       ]
     }
@@ -146,6 +147,7 @@
     "core/modules.py",
     "core/lists.py",
     "core/templatetags/navigation.py",
-    "templates/includes/grid_toolbar.html"
+    "templates/includes/grid_toolbar.html",
+    "nonconformance/tests/test_ticket_trends.py"
   ]
 }

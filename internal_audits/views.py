@@ -222,10 +222,7 @@ def _audit_refine(user):
     return refine
 
 
-@login_required
-def audit_list(request):
-    user = request.user
-    today = services.laboratory_today()
+def audit_list_query(user, today):
     leads = AuditAuditor.objects.filter(is_lead=True, removed_at__isnull=True).select_related(
         "user"
     )
@@ -235,19 +232,28 @@ def audit_list(request):
         .prefetch_related(Prefetch("auditors", queryset=leads, to_attr="lead_rows"))
         .annotate(status_rank=_rank("status", STATUS_ORDER))
     )
+    return {
+        "queryset": audits,
+        "form_class": AuditFilter,
+        "search_fields": ("number", "title", "areas"),
+        "filter_fields": {"status": "status"},
+        "refine": _audit_refine(user),
+    }
+
+
+@login_required
+def audit_list(request):
+    user = request.user
+    today = services.laboratory_today()
     return list_response(
         request,
-        queryset=audits,
+        **audit_list_query(user, today),
         columns=AUDIT_COLUMNS,
         default_sort="-planned_from",
-        form_class=AuditFilter,
-        search_fields=("number", "title", "areas"),
-        filter_fields={"status": "status"},
         template="internal_audits/audit_list.html",
         title=LIST_TITLE,
         inline=("show", "status"),
         placeholder="Number, title or area",
-        refine=_audit_refine(user),
         extra={
             "can_plan": services.can_conduct(user),
             "has_any": selectors.staff_audits(user).exists(),

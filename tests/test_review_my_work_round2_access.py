@@ -74,7 +74,7 @@ def test_new_organization_action_and_destination(client, staff, portal_user, cli
         assert form.context["page_title"] == "New client organization"
         assert submitted.status_code == 302
         assert submitted.url == reverse("clients:client-detail", args=[created.get().pk])
-        rows = client.get(dashboard_url).context["queues"]
+        rows = client.get(dashboard_url, {"dashboard": "my-work"}).context["queues"]
         no_contact = next(row for row in rows if row.row.key == "no-contact")
         assert {item.pk for item in client.get(no_contact.url).context["page_obj"]} == {
             client_org.pk,
@@ -104,12 +104,18 @@ def test_two_roles_in_an_existing_session_control_each_action_independently(clie
     ):
         if removed:
             user.groups.remove(removed)
-        assert_actions(client.get(reverse("dashboard")), can_create=create, can_configure=configure)
+        assert_actions(
+            client.get(reverse("dashboard"), {"dashboard": "my-work"}),
+            can_create=create,
+            can_configure=configure,
+        )
+        assert_actions(client.get(reverse("dashboard")), can_create=False, can_configure=configure)
         opened = client.head(url)
         unchanged = client.post(
             url,
             {
                 "expected_revision": "0",
+                "complaint_days": "5",
                 "waiting_on_client_days": "7",
                 "reason": "Keep the laboratory's current interval.",
             },

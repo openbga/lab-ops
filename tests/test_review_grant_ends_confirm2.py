@@ -381,7 +381,7 @@ CENTURY_BEHIND_LIMIT = (
 )
 
 
-def expected_demo_end_from_database(ahead=0):
+def expected_demo_end_from_database(ahead=0, days=90):
     """Use a laboratory whose calendar date differs from UTC at this transaction's start. `ahead`:
     the days the application's clock is ahead of the database's, which the seed's day follows."""
     with connection.cursor() as cursor:
@@ -391,10 +391,10 @@ def expected_demo_end_from_database(ahead=0):
             if instant.astimezone(ZoneInfo(zone)).date() != instant.astimezone(UTC).date():
                 break
         cursor.execute(
-            "SELECT (transaction_timestamp() AT TIME ZONE %s)::date + 90 + %s,"
-            " ((transaction_timestamp() AT TIME ZONE %s)::date + 91 + %s)::timestamp"
+            "SELECT (transaction_timestamp() AT TIME ZONE %s)::date + %s + %s,"
+            " ((transaction_timestamp() AT TIME ZONE %s)::date + %s + %s)::timestamp"
             " AT TIME ZONE %s",
-            [zone, ahead, zone, ahead, zone],
+            [zone, days, ahead, zone, days + 1, ahead, zone],
         )
         last_day, end = cursor.fetchone()
     return instant, zone, last_day, end
@@ -410,6 +410,7 @@ def test_seeded_ends_use_the_database_calendar_and_agree_on_the_account_report_a
     monkeypatch.delenv("DEMO_ADMIN_PASSWORD", raising=False)
     ahead = max(clock_delta, 0)
     instant, zone, last_day, end = expected_demo_end_from_database(ahead)
+    _, _, portal_day, portal_end = expected_demo_end_from_database(ahead, days=21)
     app_time = instant + timedelta(days=clock_delta)
     code = "view_patient_information"
     with override_settings(TIME_ZONE=zone):
@@ -426,7 +427,7 @@ def test_seeded_ends_use_the_database_calendar_and_agree_on_the_account_report_a
         direct = CapabilityEnd.objects.get(user=supervisor, permission__codename=code)
         access = current_access(portal)
         assert access is not None and not access.whole_organization
-        assert direct.ends_at == access.ends_at == end
+        assert direct.ends_at == end and access.ends_at == portal_end
         site = access.sites.get()
         assert site.code == "NORTH"
         assert (
@@ -437,7 +438,7 @@ def test_seeded_ends_use_the_database_calendar_and_agree_on_the_account_report_a
             AuditEvent.objects.get(action="portal_access.set", object_id=str(access.pk)).after[
                 "ends_at"
             ]
-            == end.isoformat()
+            == portal_end.isoformat()
         )
         seeded_review = AccessReview.objects.get(scope=AccessScope.STAFF)
         item = seeded_review.items.get(account_id=supervisor.pk, code=code)
@@ -455,7 +456,7 @@ def test_seeded_ends_use_the_database_calendar_and_agree_on_the_account_report_a
             reverse("clients:portal-access-edit", args=[portal.client_id, portal.pk])
         )
         assert set_access.status_code == 200
-        assert set_access.context["form"]["last_day"].value() == last_day
+        assert set_access.context["form"]["last_day"].value() == portal_day
 
         client.force_login(supervisor)
         report = client.get(reverse("access_review:accounts"))
@@ -469,11 +470,11 @@ def test_seeded_ends_use_the_database_calendar_and_agree_on_the_account_report_a
         assert f"Directly, last day {last_day}" in patient.note
         assert (
             rows[portal.username].portal
-            == f"Tickets of {site.name}, and those it raised, last day {last_day}"
+            == f"Tickets of {site.name}, and those it raised, last day {portal_day}"
         )
-        for scope, holder, words in (
-            (AccessScope.STAFF, supervisor, item.detail),
-            (AccessScope.PORTAL, portal, rows[portal.username].portal),
+        for scope, holder, words, expected_end in (
+            (AccessScope.STAFF, supervisor, item.detail, end),
+            (AccessScope.PORTAL, portal, rows[portal.username].portal, portal_end),
         ):
             review_form = client.get(reverse("access_review:review-create"), {"scope": scope})
             assert review_form.status_code == 200
@@ -482,7 +483,7 @@ def test_seeded_ends_use_the_database_calendar_and_agree_on_the_account_report_a
                 for grant in review_form.context["reading"].grants
                 if grant.account_id == holder.pk and grant.detail == words
             ]
-            assert len(held) == 1 and held[0].ends == end.isoformat()
+            assert len(held) == 1 and held[0].ends == expected_end.isoformat()
 
 
 @pytest.mark.django_db
@@ -509,6 +510,7 @@ def test_demo_commands_can_write_the_database_schedule_with_a_shifted_applicatio
     monkeypatch.setenv("ALLOW_DEMO_RESET", "true")
     output = StringIO()
     instant, zone, _last_day, end = expected_demo_end_from_database(max(offset_days, 0))
+    _, _, _, portal_end = expected_demo_end_from_database(max(offset_days, 0), days=21)
     with override_settings(TIME_ZONE=zone):
         if command == "reset_demo":
             call_command("seed_demo", stdout=output, stderr=output)
@@ -533,7 +535,7 @@ def test_demo_commands_can_write_the_database_schedule_with_a_shifted_applicatio
                     f"{command} refused the DB-derived demonstration date: {error}"
                 ) from error
     assert CapabilityEnd.objects.get(user__username="demo_supervisor").ends_at == end
-    assert PortalAccess.objects.get(user__username="demo_client_water").ends_at == end
+    assert PortalAccess.objects.get(user__username="demo_client_water").ends_at == portal_end
 
 
 @pytest.mark.django_db

@@ -1,0 +1,168 @@
+"""Keyboard triage acts only on opt-in and opens the same tickets as the number links."""
+
+import pytest
+from conftest import View
+from helpers import field
+from playwright.sync_api import Page, expect
+
+pytestmark = pytest.mark.django_db(transaction=True)
+
+
+def toggle(page, name):
+    page.get_by_role("button", name="Display", exact=True).click()
+    with page.expect_response("**/preferences/") as saved:
+        page.get_by_role("button", name=name, exact=True).click()
+    assert saved.value.status == 204
+
+
+def test_keyboard_triage(page: Page, view: View, sign_in_as):
+    from core.models import AccessKind, AccessRecord
+
+    sign_in_as("client_services")
+    page.goto("/requests/?view=all&status=open&sort=clock")
+    links = page.locator("#ticket-list .vr-row-link")
+    boxes = page.locator('input[name="requests"]')
+    selected = page.locator(".vr-bulk-trigger" if view.phone else ".vr-bulkbar")
+    reads = AccessRecord.objects.filter(kind=AccessKind.TICKET)
+    before = reads.count()
+    expect(page.locator(".vr-ticket-group").first).to_be_visible()
+    assert page.locator("#ticket-list .vr-table-wrap").evaluate(
+        "el => el.scrollWidth <= el.clientWidth"
+    )
+    expect(selected).to_be_hidden()
+    page.keyboard.press("j")
+    page.keyboard.press("x")
+    expect(page.locator(".vr-ticket-highlight")).to_have_count(0)
+    expect(boxes.first).not_to_be_checked()
+
+    toggle(page, "Keyboard shortcuts")
+    page.reload()
+    page.get_by_role("button", name="Help", exact=True).click()
+    page.keyboard.press("j")
+    expect(page.locator(".vr-ticket-highlight")).to_have_count(0)
+    page.get_by_role("button", name="Close documentation").click()
+    for key in ("Shift+j", "Control+j", "Alt+j", "Meta+j"):
+        page.keyboard.press(key)
+    expect(page.locator(".vr-ticket-highlight")).to_have_count(0)
+    page.keyboard.press("j")
+    expect(links.first).to_be_focused()
+    page.keyboard.press("j")
+    expect(links.nth(1)).to_be_focused()
+    page.keyboard.press("k")
+    expect(links.first).to_be_focused()
+    page.keyboard.press("x")
+    expect(boxes.first).to_be_checked()
+    expect(selected).to_be_visible()
+    page.keyboard.press("x")
+    expect(selected).to_be_hidden()
+    assert reads.count() == before
+
+    if view.phone:
+        page.get_by_role("button", name="Filter and sort").click()
+    search = page.locator('#ticket-list input[name="q"]')
+    search.press_sequentially("jkoxrnl")
+    expect(search).to_have_value("jkoxrnl")
+    if view.phone:
+        page.keyboard.press("Escape")
+        expect(page.get_by_role("dialog")).to_have_count(0)
+    expect(boxes.first).not_to_be_checked()
+    assert reads.count() == before
+
+    links.first.focus()
+    page.keyboard.press("n")
+    composer = page.locator("#composer")
+    message = field(composer, "Message")
+    expect(message).to_be_focused()
+    expect(composer.get_by_label("Note", exact=True)).to_be_checked()
+    assert reads.count() == before + 1
+    message.press_sequentially("jknrolx")
+    expect(message).to_have_value("jknrolx")
+    expect(composer.get_by_label("Note", exact=True)).to_be_checked()
+    page.locator("#main").focus()
+    page.keyboard.press("r")
+    expect(message).to_be_focused()
+    expect(composer.get_by_label("Note", exact=True)).to_be_checked()
+    message.fill("")
+    for key, mode in [("r", "Reply"), ("l", "Log contact")]:
+        page.locator("#main").focus()
+        page.keyboard.press(key)
+        expect(message).to_be_focused()
+        expect(composer.get_by_label(mode, exact=True)).to_be_checked()
+    page.goto("/requests/?view=all&status=open")
+    toggle(page, "Keyboard shortcuts")
+    page.keyboard.press("j")
+    expect(page.locator(".vr-ticket-highlight")).to_have_count(0)
+    assert not page.console_errors
+
+
+def test_pane_shortcuts_follow_focus_without_extra_reads(page: Page, sign_in_as):
+    from core.models import AccessKind, AccessRecord
+
+    sign_in_as("client_services")
+    page.goto("/requests/?view=all&status=open")
+    toggle(page, "Split view")
+    toggle(page, "Keyboard shortcuts")
+    reads = AccessRecord.objects.filter(kind=AccessKind.TICKET)
+    before = reads.count()
+    links = page.locator("#ticket-list .vr-row-link")
+    page.keyboard.press("j")
+    expect(links.first).to_be_focused()
+    assert reads.count() == before
+    page.keyboard.press("o")
+    expect(page.locator("#ticket-content .vr-page-title")).to_be_focused()
+    assert reads.count() == before + 1
+    page.keyboard.press("j")
+    expect(links.nth(1)).to_be_focused()
+    assert reads.count() == before + 1
+    page.keyboard.press("l")
+    composer = page.locator("#ticket-content #composer")
+    expect(field(composer, "Message")).to_be_focused()
+    expect(composer.get_by_label("Log contact", exact=True)).to_be_checked()
+    expect(links.nth(1)).to_have_attribute("aria-current", "true")
+    assert reads.count() == before + 2
+    page.locator("#ticket-pane").focus()
+    page.keyboard.press("n")
+    expect(composer.get_by_label("Note", exact=True)).to_be_checked()
+    assert reads.count() == before + 2
+    assert not page.console_errors
+
+
+@pytest.mark.browser_context_args(java_script_enabled=False)
+def test_bulk_form_without_script(page: Page, sign_in_as):
+    sign_in_as("client_services")
+    page.goto("/requests/?view=all")
+    choice = page.locator('tbody input[name="requests"]').first
+    apply = page.get_by_role("button", name="Apply to selected")
+    for width in (1280, 360):
+        page.set_viewport_size({"width": width, "height": 800})
+        expect(page.get_by_role("link", name="Find", exact=True)).to_be_visible()
+        expect(apply).to_be_hidden()
+        choice.check()
+        expect(apply).to_be_visible()
+        choice.uncheck()
+    choice.check()
+    apply.click()
+    expect(page.get_by_text("Choose a team or a person.")).to_be_visible()
+    expect(choice).to_be_checked()
+
+
+@pytest.mark.browser_context_args(has_touch=True, viewport={"width": 820, "height": 1180})
+def test_tablet_shows_names_in_full_and_honours_chosen_columns(page: Page, sign_in_as):
+    from accounts.models import User
+    from core.models import UserPreference
+
+    sign_in_as("client_services")
+    page.goto("/requests/?view=all")
+    expect(page.locator('[data-vr-col="updated_at"]')).to_have_count(0)
+    expect(page.locator('[data-vr-col="assignee"]')).to_have_count(0)
+    UserPreference.objects.create(
+        user=User.objects.get(username="demo_client_services"),
+        key="grid:desk.requests:v3",
+        value={"order": [], "hidden": []},
+    )
+    page.reload()
+    expect(page.locator('[data-vr-col="updated_at"]')).to_be_visible()
+    expect(page.locator('[data-vr-col="assignee"]')).to_be_visible()
+    assert page.locator("#ticket-list .vr-clip > span").evaluate_all(
+        "cells => cells.length && cells.every(cell => cell.scrollWidth <= cell.clientWidth + 1)"
+    )

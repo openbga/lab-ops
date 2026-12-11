@@ -5,7 +5,7 @@ checks again)."""
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import ValidationError
-from django.db.models import Count
+from django.db.models import Count, Exists, OuterRef
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils.text import Truncator
@@ -18,6 +18,7 @@ from core.grids import active_filters
 from core.lists import list_response, return_list_params, toolbar_context
 from core.models import AccessKind, AuditEvent
 
+from .account_filters import ending_before, filter_owner
 from .forms import (
     ClientEditForm,
     ClientFilter,
@@ -78,7 +79,11 @@ def _history(model_label, pk, limit=None):
     return events[:limit] if limit else events
 
 
-def _refine(queryset, cleaned):
+def _refine(queryset, cleaned, user):
+    queryset = filter_owner(queryset, cleaned, user)
+    if day := cleaned.get("portal_before"):
+        expiring = ending_before(day).filter(client_id=OuterRef("pk"))
+        queryset = queryset.filter(Exists(expiring))
     if cleaned.get("contacts") == "none":
         queryset = queryset.exclude(contacts__is_active=True)
     return queryset
@@ -93,7 +98,7 @@ def list_query(user):
         "form_class": ClientFilter,
         "search_fields": ("name", "account_number", "email", "phone", "city"),
         "filter_fields": {"state": "state", "organization_type": "organization_type"},
-        "refine": _refine,
+        "refine": lambda queryset, cleaned: _refine(queryset, cleaned, user),
     }
 
 
@@ -108,7 +113,14 @@ def client_list(request):
         title="Client organizations",
         placeholder="Organization, account code, email, phone or city",
         inline=("active",),
-        more=("organization_type", "state", "contacts"),
+        more=(
+            "organization_type",
+            "state",
+            "contacts",
+            "account_owner",
+            "owner_person",
+            "portal_before",
+        ),
     )
 
 

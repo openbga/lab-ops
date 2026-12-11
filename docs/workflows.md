@@ -44,6 +44,12 @@ programme.
 
 ## Staff journeys
 
+On the Dashboard, choose **My work** to see what needs your attention. If you supervise
+the desk, start on **Desk oversight**. Select a team to see its members and a number to open
+the tickets behind it. Use **Client accounts** to check the organizations you own. **Quality
+work** groups decisions and deadlines. **Laboratory setup** and **Records review** show setup
+and review work. Your role, assignments and grants determine the tabs you see.
+
 ### 1. Log a ticket from a phone call
 
 In **Tickets**, choose **New ticket**. To start with an organization filled in, use **New ticket
@@ -63,6 +69,19 @@ client**. Apply filters for status, assignee, organization, dates or service clo
 **Filter and sort** opens the list controls. Use **Find** to search by ticket number, organization,
 contact, subject or a linked record identifier. For an exact patient, participant or donor key,
 use the separate patient-information search. The application audits that search.
+
+On a wide screen the queues and counts appear beside the list. On a smaller screen choose
+**Views**. Sort by **Service clock** to work through the overdue tickets first. Select a
+ticket to show actions on several tickets.
+
+To work through a queue without leaving the list, choose **Display** and turn on **Split
+view**. Open a ticket number. **Previous** and **Next** follow the queue order. Close the
+ticket or press Escape to return to its number. After a save the list refreshes and a
+ticket that no longer meets the filters may leave the queue.
+
+**Keyboard shortcuts** is another choice in **Display**. With focus outside the controls,
+J and K move the highlight, O opens the ticket and X selects it. R, N and L start a reply,
+note or contact log. Read the entry and use its usual button to save it.
 
 ### 3. Read and answer a ticket
 
@@ -109,6 +128,9 @@ awaiting review** queue helps supervisors find this work. With the nonconformanc
 as a nonconformance from the complaint's record instead of typing a reference.
 
 ### 7. Record a nonconformance
+
+Check the current step and the dates under the heading. The line below tells you the first
+thing still needed to close the record. Use **Summary** to go straight to that section.
 
 When the laboratory uses the nonconformance module, open **Nonconformances** and choose **New
 nonconformance**, or choose **Open nonconformance** in a complaint's record. Describe what happened
@@ -397,10 +419,15 @@ grouping are fixed once saved: to count something else, write a new rule and **R
 with a reason. **Change** adjusts the name, period or threshold, with a reason, and counts the rule
 again.
 
-When a group's nonconformances not yet counted by the rule reach the threshold within the period,
+For repeat complaints, set **Count** to complaints, choose **Categories** and group by client
+organization or category. Choose tickets to watch all tickets in those categories instead.
+Restricted tickets never count. Open **Quality work** or **Trends** for decisions. If the
+records behind a trend have changed, review the list again before deciding.
+
+When a group's records not yet counted by the rule reach the threshold within the period,
 the rule reaches a trend, such as TRD-000012, and the other supervisors get an email notice with its
 number only. **Trends** opens on the trends waiting for a decision. The supervisor opens one, reads
-**What was reached** and the **Nonconformances counted**, and decides whether a CAPA is needed:
+**What was reached** and the records counted, and decides whether a CAPA is needed:
 **Start a CAPA**, with the title and problem statement offered from the trend, then **Link a
 nonconformance** on the new CAPA for each record it answers; or **Link a CAPA or record no CAPA**,
 choosing **Link an open CAPA** with its **CAPA number**, or **No CAPA is needed** with **Why no CAPA
@@ -497,8 +524,11 @@ the open findings past their response date, which **Overdue findings** lists on 
 
 ### 20. Sign in and see open tickets
 
-The portal home offers services and lists open tickets, including those waiting for you. Choose
-**Tickets** for the fuller list. Access depends on the organization and sites assigned to your
+Check **Waiting for you** and **New replies from the laboratory**. Opening the ticket
+clears it from your new replies until the next laboratory reply. Other accounts keep their own
+lists. Choose a service to raise a ticket or **Tickets** for the full list. Check the resolved
+tickets for any closing dates, and your organization and laboratory details at the foot of
+the page. If your access is ending, contact the laboratory before the day shown. Access depends on the organization and sites assigned to your
 account. A restricted ticket appears only to the client account that raised it.
 
 ### 21. Raise a ticket

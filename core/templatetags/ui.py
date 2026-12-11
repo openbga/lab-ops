@@ -239,8 +239,8 @@ def form_actions_values(values, body, slots, has_body):
 
 def sheet_values(values, body, slots, has_body):
     below = values["below"]
-    if below not in ("", "sm"):
-        raise template.TemplateSyntaxError('{% sheet %} below must be "sm" or empty')
+    if below not in ("", "sm", "xl"):
+        raise template.TemplateSyntaxError('{% sheet %} below must be "sm", "xl" or empty')
     return {"below": below}
 
 
@@ -395,7 +395,7 @@ COMPONENTS = {
         ("title", "at", "actor", "by", "reason", "changes", "detail", "extra"),
         caller_templates=("extra",),
     ),
-    "page_toc": Component(I + "page_toc.html", ("items", "label")),
+    "context_nav": Component(I + "context_nav.html", ("anchors", "items", "label")),
     "record_foot": Component(I + "record_foot.html", ("identifier",)),
     "source_footer": Component(I + "source_footer.html", ("css",)),
 }  # fmt: skip

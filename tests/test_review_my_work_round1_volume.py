@@ -136,7 +136,7 @@ def test_page_budget_with_two_pages_in_every_linked_list(client, staff, record_p
     for key in MODULES:
         LabModule.objects.create(key=key, is_enabled=True, revision=1)
 
-    url = reverse("dashboard")
+    url = reverse("dashboard", query={"dashboard": "my-work"})
     client.force_login(reader)
     assert client.get(url).status_code == 200
     with CaptureQueriesContext(connection) as empty:
@@ -159,7 +159,10 @@ def test_page_budget_with_two_pages_in_every_linked_list(client, staff, record_p
     record_property("populated_queries", len(full))
     assert len(empty) == len(full) <= PAGE_QUERY_BOUND
     rows = response.context["queues"]
-    assert len(rows) == 11
+    assert len(rows) == 10
+    oversight = client.get(reverse("dashboard")).context["queues"]
+    review = next(item for item in oversight if item.row.key == "complaints-review")
+    rows = [*rows, review]
     for row in rows:
         assert row.count == RECORDS, row.label
         listed = client.get(row.url)

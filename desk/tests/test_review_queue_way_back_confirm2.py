@@ -1,8 +1,8 @@
 """Second confirmation of the ticket queue return path. All records are synthetic.
 
 Adopted from the reviewer's file (archived in the review history as
-test_queue_way_back_round1_confirm2_original.py). Three cases are adapted to the behaviour the
-resolution documents (findings 3, 5 and 6), each marked at its assertion.
+test_queue_way_back_round1_confirm2_original.py). The queue now reads its counts and rows in
+one snapshot (finding 3). Findings 5 and 6 are adapted at their assertions.
 """
 
 import json
@@ -183,17 +183,15 @@ def test_refused_queue_count_matches_its_rows_after_a_status_change(
     assert refused.status_code == 200
     ctx = post_context(refused)
     assert ctx["bulk_form"].errors
-    assert {t.pk for t in ctx["page_obj"]} == {first.pk, second.pk}
+    assert {t.pk for t in ctx["page_obj"]} == {first.pk}
     fresh = client.get(url)
+    assert {t.pk for t in fresh.context["page_obj"]} == {first.pk, second.pk}
 
     def current_count(ctx):
         return next(item["count"] for item in ctx["views"] if item["current"])
 
     assert current_count(fresh.context) == fresh.context["page_obj"].paginator.count == 2
-    # Adapted (finding 3, documented bound in the queue help's Views): a view's count is read as
-    # the page is drawn, so a ticket changed at that moment is in the table only, until the next
-    # page.
-    assert current_count(ctx) == 1
+    assert current_count(ctx) == ctx["page_obj"].paginator.count == 1
 
 
 @pytest.mark.django_db(transaction=True)

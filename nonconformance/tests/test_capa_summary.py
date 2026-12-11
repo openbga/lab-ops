@@ -433,7 +433,10 @@ def test_every_staff_role_reads_the_capa_counts(client, module_on, request, who)
         "Requests for more time by month asked",
     ):
         assert f">{title}</h2>" in text
-    assert '<nav class="vr-page-toc"' in text
+    context = response.content.decode().split("<main", 1)[0]
+    assert '<nav class="vr-page-toc"' in context
+    assert 'href="#capa-months-heading"' in context
+    assert 'aria-controls="vr-context"' in text
     assert "No CAPAs opened, closed or checked in the last twelve months" in text
 
 

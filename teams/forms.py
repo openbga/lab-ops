@@ -1,6 +1,6 @@
 from django import forms
 
-from core.forms import REASON_HELP, GroupedForm, StaffChoiceField, StyledForm
+from core.forms import REASON_HELP, ActiveFilter, GroupedForm, StaffChoiceField, StyledForm
 
 from .models import Team
 
@@ -45,3 +45,11 @@ class TeamEditForm(TeamForm):
 class MemberForm(StyledForm, forms.Form):
     user = StaffChoiceField(label="Person", empty_label="Choose a person")
     is_lead = forms.BooleanField(required=False, label="Team lead")
+
+
+class TeamFilter(ActiveFilter):
+    staffing = forms.ChoiceField(
+        label="Staffing",
+        required=False,
+        choices=[("", "Any staffing"), ("no-active-member", "No active staff member")],
+    )

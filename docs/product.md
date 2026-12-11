@@ -51,6 +51,19 @@ rules as closing by hand, so a complaint stays resolved until its review counts.
 names the "Scheduled jobs" account and the period, and a page of the ticket opened before the
 close can no longer save.
 
+### Working from a queue
+
+Tickets shows the queues available to the reader. Each count covers the tickets that would
+open in that queue at the time shown. Sorting by service clock groups tickets by clock state.
+The counts and clocks update on the next reading. A person's saved filters, order and page
+size still apply when they return.
+
+Staff can turn on Split view and Keyboard shortcuts independently. Both start off. With
+JavaScript on a screen at least 1,200 pixels wide, Split view opens a ticket alongside the
+queue. A smaller screen opens the full page. Both use the same access checks, record the
+opening and reject saves to a ticket changed in the meantime. Moving a highlight with the
+keyboard records no opening. A shortcut can start an entry. The writer still sends it.
+
 ### Entries and visibility
 
 A staff reply appears in the client conversation. Internal notes and logs of calls and other
@@ -138,6 +151,11 @@ module off. A new installation starts with every module off. The optional module
 nonconformance and corrective action (with CAPA), controlled documents and internal audits.
 
 ### Nonconformance and corrective action
+
+The list shows which of the five steps each record has reached. The record gives the last
+date it reached each status, leaving a dash for a step with no recorded date. It shows what
+still needs attention before closing. The summary links to the decisions, actions, CAPA
+and effectiveness check. Progress follows the recorded changes and cannot change the status.
 
 A nonconformance records a problem in the laboratory's work. It has a permanent number such as
 `NC-000123`, a title, what happened, a source (a complaint, an internal finding, an audit finding,
@@ -373,11 +391,22 @@ orders, samples and tickets by their numbers and do not enter patient names or i
 
 #### Trends
 
-A trend rule counts nonconformances to show a problem that keeps coming back. A supervisor writes
-it: a name, the sources it counts (none chosen counts every source), how the records are grouped
-(all together, by area, by source, or by area and source), a period of 1 to 365 days and a
-threshold of 2 to 999. Two rules in use cannot share a name, whatever its letter case, spacing or the form its characters are written in. The period is
-counted in laboratory days with today included: a period of 14 days counts the nonconformances
+A supervisor can watch for repeated nonconformances, tickets or complaints. For
+nonconformances, they choose sources (none means all) and count them together, by area, by
+source or by area and source. For tickets and complaints they choose one or more categories
+and group by category or client organization. A ticket without an organization is left out of a
+count by organization. A complaint must be marked as such. Each rule has a name, a period of
+1 to 365 days and a threshold of 2 to 999.
+
+Restricted tickets never count, including for supervisors. A ticket must still be unrestricted
+in both the category where it counted and its current category. If fewer than the threshold
+remain, staff no longer see the trend in lists, the decision queue or notices. The next count
+of an active rule withdraws such a pending trend and records why. The historical count stays
+intact and a CAPA already opened stays in place. A decision made against a changed set of
+tickets is refused until the supervisor reviews the new list.
+
+Two rules in use cannot share a name, whatever its letter case, spacing or the form its characters are written in. The period is
+counted in laboratory days with today included: a period of 14 days counts records
 raised from the start of the day 13 days before today, in the laboratory's time zone, up to the
 moment of counting. Every status counts, since a closed record still happened. Areas are compared
 with runs of spaces made one, letter case ignored and characters in their usual form, and a record with no area is not counted by a
@@ -388,20 +417,21 @@ was reached and the records it counted. Each record is counted by each rule at m
 rule's next trend needs records it has not counted, and while a trend of a rule and group waits for
 its decision that group reaches no other trend of the rule. Another rule can count the same record.
 
-What a rule counts, its sources and grouping, is fixed when it is written. A supervisor changes its
+What a rule counts, including its sources or categories and grouping, is fixed when it is written. A supervisor changes its
 name, period or threshold with a reason, and retires it with a reason. A retired rule counts no more
 and does not change; its trends stay, and one waiting for its decision still waits. A rule is never
 deleted, and a trend never changes what it counted. The scheduled jobs count every rule in use at
 each run, and writing or changing a rule counts it at once. The demonstration has no scheduler, so
-its rules are counted only when they are saved: its seed writes three rules, one whose trend a
-supervisor decided needed no CAPA, one whose trend waits for its decision and one not reached.
+its rules are counted only when they are saved: its seed writes three nonconformance rules and a complaint rule. The examples
+include a trend waiting for its decision, decisions against a CAPA and a threshold still to reach.
 
 Each trend waits for a supervisor's CAPA decision, recorded once: a CAPA opened for it (opened for
 Trend), a CAPA that is not closed linked by its number, or no CAPA with the reason. Neither links the
-nonconformances the trend counted. The problem statement offered for a new CAPA lists their numbers,
-and the CAPA's owner or a supervisor links those it answers. The CAPA's page lists the trends it
+nonconformances the trend counted. The problem statement offered for a new CAPA lists the numbers of counted
+nonconformances. It leaves out ticket numbers and ticket text. The CAPA's owner or a supervisor
+links the nonconformances it answers. The CAPA's page lists the trends it
 answers, and its history records each one linked. Every staff role reads the rules, the trends and
-the records each trend counted; only supervisors write, change and retire rules and record
+the records each trend still shows; only supervisors write, change and retire rules and record
 decisions. When a trend is reached, every active supervisor with an email address who has not
 turned off their email notices is sent a notice, except whoever saved the rule that reached it. The
 notice carries the trend's number, a fixed sentence, the laboratory's name and a sign-in link, and
@@ -839,10 +869,18 @@ this product's.
 
 ## Dashboards
 
-The Dashboard is the page staff land on. It is a set of dashboards at one address, one for each
-kind of work, and a person who has more than one sees them as tabs. Every staff account has My
-work, the one dashboard built; the [roadmap](roadmap.md) lists the others. Client portal accounts
-are sent to their portal home.
+Staff land on **My work** unless they have the supervisor role, including through the
+administrator role, in which case they land on **Desk oversight**. Tabs offer their other
+dashboards. Portal users land on their own [home page](#client-portal-rules).
+
+| Dashboard | Who sees it | What to check |
+| --- | --- | --- |
+| My work | All staff | Personal queues and deadlines |
+| Desk oversight | Supervisors for all teams, leads for teams they lead | Open tickets by team, age and member, work due soon or overdue, complaints and service measures |
+| Client accounts | Owners of active organizations and account managers | Tickets and complaints for the organizations they own, longest waits, missing contacts and portal access ending within 30 days |
+| Quality work | Supervisors, document approvers and internal auditors with a quality module on | Their decisions, overdue work, document reviews due within 30 days and links to the available summaries |
+| Laboratory setup | Administrators | Empty teams, missing service targets, certificates expired or expiring within 90 days, scheduled jobs and notices |
+| Records review | Staff with Can review access and audit records | Audit review dates, emergency access to review and unused accounts |
 
 Every dashboard keeps these rules:
 
@@ -872,7 +910,6 @@ for each of its lists:
 | Waiting for our answer | Tickets assigned to the person, open or waiting, where the client spoke last: the latest portal reply or logged contact from the client has no reply from the laboratory, and no logged contact that reached the client, after it. A voicemail or a call with no answer is not an answer, a withdrawn reply counts for neither side, and internal notes change nothing. The oldest is measured from the client's entry. | Every staff role |
 | Unassigned in my teams | Open or waiting tickets in the person's teams with nobody assigned. | Every staff role |
 | My complaints with no decision recorded | Complaints assigned to the person, not closed, with no decision recorded on whether to investigate. | Every staff role |
-| Complaints awaiting my review | Decided complaints the person may review independently. | Supervisors |
 | Active organizations without an active contact | Active client organizations with no active contact. | Client services, account managers and administrators |
 | My corrective actions | Open actions on nonconformances assigned to the person, with the overdue part and the earliest due date. | While the nonconformance module is on |
 | My CAPA actions | Planned or open actions of CAPA plans that are the person's, with the overdue part and the earliest due date. | While the nonconformance module is on |
@@ -891,9 +928,25 @@ is recorded in the audit history with the number before and after. A change save
 was opened refuses the save and keeps what was typed. The setting changes what the Dashboard
 counts and nothing else: no ticket is chased, changed or closed by it.
 
-The demonstration gives every My work row something to count: each row those accounts see for
-at least one of its client services, technical and account manager accounts, and Complaints
-awaiting my review, which only supervisors see, for its supervisor account.
+Desk oversight shows which complaints a supervisor may review independently. It also flags
+complaints still waiting for a decision more than 5 laboratory days after logging. An
+administrator can set this interval to 1 through 60 days with a reason. Both rows exclude
+restricted tickets. Open work and age tables follow the reader's ticket access.
+
+The service measures compare the last four full weeks with the previous four. Weeks run
+Monday through Sunday in the laboratory's time zone. The comparison uses the totals for each
+period. A missing denominator gives no percentage. Tickets without targets and tickets in
+restricted categories are excluded.
+
+| Measure | Counted in the week | Numerator |
+| --- | --- | --- |
+| First response on time | Tickets with a first response due | Answered by the due time |
+| Resolution on time | Tickets with a resolution clock, at their latest resolution | Resolved by the due time |
+| Reopened | Changes to Resolved | Changes from Resolved to Open or a waiting status |
+
+Reopenings can exceed resolutions. A ticket that changed status several times appears once in
+the linked list. Client accounts uses 90 laboratory days including today for its service history
+and leaves out restricted categories. Its current work follows the owner's access.
 
 ## Roles and capabilities
 
@@ -920,6 +973,13 @@ Staff may give the access a last day. After that day ends, in the laboratory's t
 access grants nothing and the account is treated as one without a grant until staff set it again.
 Moving an account to another organization resets its access, last day included. Client accounts have no staff
 roles. Replies from staff identify the team and the laboratory.
+
+The home page shows tickets waiting for the account and the five latest laboratory replies
+it has yet to open, using that account's own ticket openings. A withdrawn reply drops out.
+The service menu, open and resolved tickets, contacts for the organization and laboratory,
+and a reminder in the last 30 days of the account's grant use the same scope. A resolved
+ticket eligible for automatic closing shows the day it can close, when the laboratory has
+set a period. A client reply before closing reopens it.
 
 ## Notifications
 

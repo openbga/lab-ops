@@ -38,7 +38,7 @@ def test_counting_a_ticket_keeps_its_form_and_link_values_out_of_the_dashboard(
     previous_records = AccessRecord.objects.count()
     caplog.clear()
     with caplog.at_level(logging.INFO):
-        result = client.get(reverse("dashboard"))
+        result = client.get(reverse("dashboard"), {"dashboard": "my-work"})
         assert result.status_code == 200
         counts = {item.row.key: item.count for item in result.context["queues"]}
         assert counts["my-open"] == counts["waiting-for-answer"] == 1
@@ -47,6 +47,7 @@ def test_counting_a_ticket_keeps_its_form_and_link_values_out_of_the_dashboard(
         saved = client.post(
             reverse("dashboard-settings"),
             {
+                "complaint_days": "5",
                 "waiting_on_client_days": 10,
                 "expected_revision": 0,
                 "reason": "Example follow-up interval",

@@ -6,10 +6,11 @@ results to a client are linked as related. Then the example laboratory's CAPA li
 levels and root-cause methods) and two CAPAs: one opened from the late-results record, its plan
 approved and signed by the supervisor and under way (one action verified, one given more time and
 more time asked for the third), and one opened for a trend of refrigerator seals, its plan still a
-draft. The closed record says why it needed no CAPA. Last, three trend rules written by the
+draft. The closed record says why it needed no CAPA. Last, four trend rules written by the
 supervisor once every record exists: complaints about delivering results (reached by the two
 complaints and decided: no CAPA, with the reason), four or more records in two weeks (reached and
-waiting for a decision) and repeated problems in one area (in use, not reached). The CAPA lists
+waiting for a decision), repeated problems in one area (in use, not reached)
+and complaint tickets by category (decided). The CAPA lists
 set a recurrence watch of 180 days, and an earlier story shows it: a labelling record in specimen
 reception, its CAPA worked through to a signed closing about 170 days ago (which started the
 watch) and the record closed, then a new record in the same area and from the same source raised
@@ -438,9 +439,14 @@ def seed_records(ctx):
     if late is not None and closed is not None:
         _related(users, now, late, closed)
     _unowned(users, now)
+    seed_dashboard_example = ctx.fresh_demo and not Capa.objects.exists()
     seed_capas(users, now)
     seed_trends(users, now)
     seed_recurrence(users, now)
+    if seed_dashboard_example:
+        from core.quality_seed import seed_decisions
+
+        seed_decisions(users, now)
 
 
 RISK_LEVELS = "Low\nMedium\nHigh"
@@ -798,6 +804,30 @@ def seed_trends(users, now):
                 expected_revision=complaints.revision,
                 note=NO_CAPA_NOTE,
             )
+
+    category = trends.ticket_categories().filter(key="complaint").first()
+    if category:
+        with transaction.atomic(), happened_at(now - timedelta(seconds=30)):
+            _, reached = trends.create_rule(
+                actor=lead,
+                name="Repeated complaint tickets",
+                ticket_kind="complaint",
+                grouping="category",
+                categories=[category.pk],
+                period_days=14,
+                threshold=2,
+            )
+        for trend in reached:
+            with transaction.atomic(), happened_at(now - timedelta(seconds=10)):
+                trends.record_no_capa(
+                    actor=lead,
+                    trend=trend,
+                    expected_revision=trend.revision,
+                    reading=trends.ticket_reading(
+                        trend.counted.values_list("ticket_id", flat=True)
+                    ),
+                    note="Different issues. Continue the individual complaint reviews.",
+                )
 
 
 RECEPTION = "Specimen reception"

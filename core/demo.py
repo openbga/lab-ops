@@ -109,8 +109,12 @@ def lock_application_tables():
     if not connection.in_atomic_block:
         raise RuntimeError("lock_application_tables() needs a transaction.")
     from clients.services import hold_directory
+    from jobs.actor import hold_settings_creation
 
     hold_directory()
+    # A fresh demonstration sets the portal's close period. Take the creation
+    # gate before the table locks, in the same order as a first settings save.
+    hold_settings_creation()
     quote = connection.ops.quote_name
     tables = connection.introspection.django_table_names(only_existing=True)
     with connection.cursor() as cursor:

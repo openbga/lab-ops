@@ -1,77 +1,147 @@
 {% extends "layouts/portal.html" %}
 {% load announcements request_forms ui %}
 {% comment %}
-Client portal home (requirement P4): the account's open requests with the count waiting for it,
-its own organization as the laboratory has it on file, and how to reach the laboratory. Context
-(clients.portal.home): open_requests (up to ten, from desk.portal_scope.portal_requests, annotated
-with client_status_label and client_status_tone), open_count, waiting_count (both from the same
-scope, so they match the request list), client (the account's own organization, never another),
-contacts (its active contacts), logo (the laboratory's current logo facts, or None); lab from the
-workspace context. The service menu ({% portal_service_menu %}, request_forms) offers the forms the
-laboratory features and "Something else"; New request opens every form (request_forms chooser).
+Client portal home (clients.portal.home). The ticket queues are declared in desk.portal_dashboard
+and contain only tickets this account can open. The organization, contacts, and access notice
+come from the signed-in account's own organization and effective grant.
 {% endcomment %}
-{% block page_meta %}{% page_meta %}{% if waiting_count %}<li>{% status label=waiting_count|stringformat:"d"|add:" waiting for you" tone="warning" plain=True %}</li>{% endif %}<li>{{ open_count }} open ticket{{ open_count|pluralize }}</li>{% if client.account_number %}<li>Account <span class="vr-id">{{ client.account_number }}</span></li>{% endif %}{% endpage_meta %}{% endblock %}
+{% block page_dateline %}{% include "includes/dateline.html" with counted_at=counted_at only %}{% endblock %}
+{% block page_meta %}
+{% page_meta %}
+  {% if waiting_count %}<li>{% status label=waiting_count|stringformat:"d"|add:" waiting for you" tone="warning" plain=True %}</li>{% endif %}
+  {% if open_count is not None %}<li>{{ open_count }} open ticket{{ open_count|pluralize }}</li>{% endif %}
+{% endpage_meta %}
+{% endblock %}
 {% block page_actions %}{% portal_new_request_url as new_request_url %}<a class="btn btn-primary" href="{{ new_request_url }}">{% icon name="plus-lg" %}New ticket</a>{% endblock %}
-{% block page_intro %}<p class="vr-page-intro">What {{ lab.name|default:"the laboratory" }} has on file for your organization.</p>{% endblock %}
 {% block content %}
 {% announcements %}
-{% if waiting_count %}{% url 'portal:request-list' as list_url %}
-{% notice tone="warning" label="Waiting for you" %}The laboratory is waiting for information from you on {{ waiting_count }} ticket{{ waiting_count|pluralize }}. <a href="{{ list_url }}?status=waiting_client">Show {{ waiting_count|pluralize:"it,them" }}</a>.{% endnotice %}
+{% if access_last_day %}
+  {% notice tone="warning" label="Portal access ends" %}Your current portal access lasts through <time datetime="{{ access_last_day|date:'Y-m-d' }}">{{ access_last_day|date:"j F Y" }}</time>. Contact the laboratory if you need access after that day.{% endnotice %}
 {% endif %}
-{% portal_service_menu %}
-{% url 'portal:request-list' as all_url %}{% portal_new_request_url as create_url %}
-{% panel title="Open tickets" heading_id="portal-requests-heading" count=open_count table=True class="mb-3" %}
-  {% fill actions %}<a class="btn btn-sm btn-outline-secondary" href="{{ all_url }}">All tickets</a>{% endfill %}
-  {% list_results items=open_requests empty_title="No open tickets" empty_body="Start a new ticket when you need something from the laboratory." action_url=create_url action_label="New ticket" %}
-    <div class="vr-table-wrap"><table class="table table-hover vr-table">
-      <thead><tr><th scope="col">Ticket</th><th scope="col">Subject</th><th scope="col">Status</th><th scope="col">Last update</th></tr></thead>
-      <tbody>
-        {% for item in open_requests %}
-        <tr>
-          <th scope="row"><a class="vr-row-link vr-id" href="{% url 'portal:request-detail' item.number %}">{{ item.number }}</a></th>
-          <td>{{ item.subject }}</td>
-          <td class="vr-nowrap">{% status label=item.client_status_label tone=item.client_status_tone plain=True %}</td>
-          <td class="vr-nowrap"><time datetime="{{ item.updated_at|date:'c' }}">{{ item.updated_at|date:"Y-m-d H:i" }}</time></td>
-        </tr>
-        {% endfor %}
-      </tbody>
-    </table></div>
-  {% endlist_results %}
-  {% if open_count > open_requests|length %}<p class="vr-muted small">Showing the {{ open_requests|length }} most recent of {{ open_count }}. <a href="{{ all_url }}?status=active">Show all open tickets</a>.</p>{% endif %}
+<nav class="d-flex flex-wrap column-gap-3 mb-3 small d-print-none" aria-label="On this page">
+  <span class="vr-muted fw-bold" aria-hidden="true">On this page</span>
+  <ul class="list-unstyled vr-link-list d-flex flex-wrap column-gap-3 mb-0">
+    {% for anchor, text in portal_sections %}<li><a href="#{{ anchor }}">{{ text }}</a></li>{% endfor %}
+  </ul>
+</nav>
+{% with waiting=queues.waiting replies=queues.new_replies open=queues.open resolved=queues.resolved %}
+{% if waiting.failed %}
+  {% notice tone="neutral" label=waiting.queue.title id=waiting.queue.anchor %}Could not be counted. <a href="{{ waiting.url }}">Show tickets waiting for you</a>.{% endnotice %}
+{% elif waiting.count %}
+  {% notice tone="warning" label=waiting.queue.title id=waiting.queue.anchor %}The laboratory is waiting for information from you on {{ waiting.count }} ticket{{ waiting.count|pluralize }}. <a href="{{ waiting.url }}">Show {{ waiting.count|pluralize:"it,them" }}</a>.{% endnotice %}
+{% endif %}
+
+{% panel title=replies.queue.title heading_id=replies.queue.anchor count=replies.count table=True class="mb-3" %}
+  {% fill actions %}<a class="btn btn-sm btn-outline-secondary" href="{{ replies.url }}">All new replies</a>{% endfill %}
+  {% if replies.failed %}
+    {% list_results items=replies.rows empty_title="Could not be counted" %}{% endlist_results %}
+  {% else %}
+    {% list_results items=replies.rows empty_title="No new replies" %}
+      <div class="vr-table-wrap"><table class="table table-hover vr-table">
+        <thead><tr><th scope="col">Ticket</th><th scope="col">Subject</th><th scope="col">Team</th><th scope="col">Replied</th></tr></thead>
+        <tbody>
+          {% for item in replies.rows %}
+          <tr>
+            <th scope="row"><a class="vr-row-link vr-id" href="{% url 'portal:request-detail' item.number %}">{{ item.number }}</a></th>
+            <td>{{ item.subject }}</td>
+            <td>{{ item.reply_team }}</td>
+            <td class="vr-nowrap"><time datetime="{{ item.new_reply_at|date:'c' }}">{{ item.new_reply_at|date:"Y-m-d H:i" }}</time></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table></div>
+    {% endlist_results %}
+  {% endif %}
 {% endpanel %}
-<div class="row g-3">
-  <div class="col-lg-7">
-    {% panel title="Your organization" heading_id="portal-organization-heading" class="mb-3" %}
-      <dl class="vr-facts">
-        {% fact label="Organization" value=client.name %}
-        {% fact label="General email" %}{% if client.email %}<a href="mailto:{{ client.email }}">{{ client.email }}</a>{% endif %}{% endfact %}
-        {% fact label="Main phone" class="vr-nowrap" %}{% if client.phone %}<a href="tel:{{ client.phone|cut:' ' }}">{{ client.phone }}</a>{% endif %}{% endfact %}
-        {% fact label="Mailing address" wide=True empty="Not recorded" %}{% for line in client.address_lines %}{{ line }}{% if not forloop.last %}<br>{% endif %}{% endfor %}{% endfact %}
-      </dl>
-    {% endpanel %}
-    {% panel title="Contacts on file" heading_id="portal-contacts-heading" count=contacts|length table=True %}
-      {% list_results items=contacts empty_title="No contacts on file" empty_body="Ask the laboratory to add the people it should contact at your organization." %}
-        <div class="vr-table-wrap"><table class="table vr-table">
-          <thead><tr><th scope="col">Name</th><th scope="col">Role</th><th scope="col">Email</th><th scope="col">Phone</th></tr></thead>
-          <tbody>
-            {% for contact in contacts %}
-            <tr><th scope="row">{{ contact.name }}</th><td>{{ contact.role|default:"—" }}</td><td>{% if contact.email %}<a href="mailto:{{ contact.email }}">{{ contact.email }}</a>{% else %}—{% endif %}</td><td class="vr-nowrap">{% if contact.phone %}<a href="tel:{{ contact.phone|cut:' ' }}">{{ contact.phone }}</a>{% else %}—{% endif %}</td></tr>
-            {% endfor %}
-          </tbody>
-        </table></div>
-      {% endlist_results %}
-    {% endpanel %}
-  </div>
-  <div class="col-lg-5">
-    {% panel title="Your laboratory" heading_id="portal-lab-heading" %}
-      {% if logo %}<img class="vr-lab-logo" src="{% url 'lab-logo-image' logo.sha256 %}" alt="{{ lab.name }} logo" width="{{ logo.width }}" height="{{ logo.height }}">{% endif %}
-      <dl class="vr-facts">
-        {% fact label="Laboratory" value=lab.name %}
-        {% fact label="Phone" class="vr-nowrap" %}{% if lab.phone %}<a href="tel:{{ lab.phone|cut:' ' }}">{{ lab.phone }}</a>{% endif %}{% endfact %}
-        {% fact label="Email" %}{% if lab.email %}<a href="mailto:{{ lab.email }}">{{ lab.email }}</a>{% endif %}{% endfact %}
-        {% fact label="Address" wide=True empty="Not recorded" %}{% for line in lab.address_lines %}{{ line }}{% if not forloop.last %}<br>{% endif %}{% endfor %}{% endfact %}
-      </dl>
-    {% endpanel %}
-  </div>
-</div>
+
+{% portal_service_menu %}
+
+{% portal_new_request_url as create_url %}
+{% panel title=open.queue.title heading_id=open.queue.anchor count=open.count table=True class="mb-3" %}
+  {% fill actions %}<a class="btn btn-sm btn-outline-secondary" href="{{ open.url }}">All open tickets</a>{% endfill %}
+  {% if open.failed %}
+    {% list_results items=open.rows empty_title="Could not be counted" %}{% endlist_results %}
+  {% else %}
+    {% list_results items=open.rows empty_title="No open tickets" empty_body="Start a new ticket when you need something from the laboratory." action_url=create_url action_label="New ticket" %}
+      <div class="vr-table-wrap"><table class="table table-hover vr-table">
+        <thead><tr><th scope="col">Ticket</th><th scope="col">Subject</th><th scope="col">Status</th><th scope="col">Last update</th></tr></thead>
+        <tbody>
+          {% for item in open.rows %}
+          <tr>
+            <th scope="row"><a class="vr-row-link vr-id" href="{% url 'portal:request-detail' item.number %}">{{ item.number }}</a></th>
+            <td>{{ item.subject }}</td>
+            <td class="vr-nowrap">{% status label=item.client_status_label tone=item.client_status_tone plain=True %}</td>
+            <td class="vr-nowrap"><time datetime="{{ item.updated_at|date:'c' }}">{{ item.updated_at|date:"Y-m-d H:i" }}</time></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table></div>
+    {% endlist_results %}
+  {% endif %}
+  {% fill footer %}{% if open.count > open.rows|length %}Showing {{ open.rows|length }} of {{ open.count }}.{% endif %}{% endfill %}
+{% endpanel %}
+
+{% panel title=resolved.queue.title heading_id=resolved.queue.anchor count=resolved.count table=True class="mb-3" %}
+  {% fill actions %}<a class="btn btn-sm btn-outline-secondary" href="{{ resolved.url }}">All resolved tickets</a>{% endfill %}
+  {% if resolved.failed %}
+    {% list_results items=resolved.rows empty_title="Could not be counted" %}{% endlist_results %}
+  {% else %}
+    {% list_results items=resolved.rows empty_title="No resolved tickets" %}
+      <div class="vr-table-wrap"><table class="table table-hover vr-table">
+        <thead><tr><th scope="col">Ticket</th><th scope="col">Subject</th><th scope="col">Resolved</th><th scope="col">Auto-close from</th></tr></thead>
+        <tbody>
+          {% for item in resolved.rows %}
+          <tr>
+            <th scope="row"><a class="vr-row-link vr-id" href="{% url 'portal:request-detail' item.number %}">{{ item.number }}</a></th>
+            <td>{{ item.subject }}</td>
+            <td class="vr-nowrap"><time datetime="{{ item.resolved_at|date:'c' }}">{{ item.resolved_at|date:"j F Y" }}</time></td>
+            <td class="vr-nowrap">{% if item.auto_close_day %}<time datetime="{{ item.auto_close_day|date:'Y-m-d' }}">{{ item.auto_close_day|date:"j F Y" }}</time>{% else %}—{% endif %}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table></div>
+    {% endlist_results %}
+  {% endif %}
+  {% fill footer %}{% if resolved.rows %}A reply reopens a resolved ticket.{% endif %}{% endfill %}
+{% endpanel %}
+{% endwith %}
+
+{% panel title="Your organization" heading_id="portal-organization-heading" flush=True %}
+  {% panel_section %}
+    <div class="row g-3">
+      <div class="col-lg-7">
+        <dl class="vr-facts">
+          {% fact label="Organization" value=client.name %}
+          {% fact label="Account" value=client.account_number %}
+          {% fact label="General email" %}{% if client.email %}<a href="mailto:{{ client.email }}">{{ client.email }}</a>{% endif %}{% endfact %}
+          {% fact label="Main phone" class="vr-nowrap" %}{% if client.phone %}<a href="tel:{{ client.phone|cut:' ' }}">{{ client.phone }}</a>{% endif %}{% endfact %}
+          {% fact label="Mailing address" wide=True empty="Not recorded" %}{% for line in client.address_lines %}{{ line }}{% if not forloop.last %}<br>{% endif %}{% endfor %}{% endfact %}
+        </dl>
+      </div>
+      <div class="col-lg-5">
+        <h3 class="h6">Your laboratory</h3>
+        {% if logo %}<img class="vr-lab-logo" src="{% url 'lab-logo-image' logo.sha256 %}" alt="{{ lab.name }} logo" width="{{ logo.width }}" height="{{ logo.height }}">{% endif %}
+        <dl class="vr-facts">
+          {% fact label="Laboratory" value=lab.name %}
+          {% fact label="Phone" class="vr-nowrap" %}{% if lab.phone %}<a href="tel:{{ lab.phone|cut:' ' }}">{{ lab.phone }}</a>{% endif %}{% endfact %}
+          {% fact label="Email" %}{% if lab.email %}<a href="mailto:{{ lab.email }}">{{ lab.email }}</a>{% endif %}{% endfact %}
+          {% fact label="Address" wide=True empty="Not recorded" %}{% for line in lab.address_lines %}{{ line }}{% if not forloop.last %}<br>{% endif %}{% endfor %}{% endfact %}
+        </dl>
+      </div>
+    </div>
+  {% endpanel_section %}
+  {% panel_section rule=True %}
+    <h3 class="h6">Contacts on file</h3>
+    {% list_results items=contacts empty_title="No contacts on file" empty_body="Ask the laboratory to add the people it should contact at your organization." %}
+      <div class="vr-table-wrap"><table class="table vr-table">
+        <thead><tr><th scope="col">Name</th><th scope="col">Role</th><th scope="col">Email</th><th scope="col">Phone</th></tr></thead>
+        <tbody>
+          {% for contact in contacts %}
+          <tr><th scope="row">{{ contact.name }}</th><td>{{ contact.role|default:"—" }}</td><td>{% if contact.email %}<a href="mailto:{{ contact.email }}">{{ contact.email }}</a>{% else %}—{% endif %}</td><td class="vr-nowrap">{% if contact.phone %}<a href="tel:{{ contact.phone|cut:' ' }}">{{ contact.phone }}</a>{% else %}—{% endif %}</td></tr>
+          {% endfor %}
+        </tbody>
+      </table></div>
+    {% endlist_results %}
+  {% endpanel_section %}
+{% endpanel %}
 {% endblock %}

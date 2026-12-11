@@ -85,6 +85,8 @@ def test_open_a_restricted_ticket_with_emergency_access(page: Page, demo, view: 
 
     ticket = restricted_ticket()
     number = ticket.number
+    original_uses = list(EmergencyAccess.objects.values_list("pk", flat=True))
+    new_uses = EmergencyAccess.objects.exclude(pk__in=original_uses)
     sign_in(page, AGENT, demo.password)
     page.goto(f"{reverse('desk:request-find')}?q={number}")
     notice = page.get_by_text(re.compile(rf"{number} is in a restricted category, so it is not"))
@@ -105,7 +107,7 @@ def test_open_a_restricted_ticket_with_emergency_access(page: Page, demo, view: 
     expect(
         dialog.get_by_text("Say why you need it, without patient information.").first
     ).to_be_visible()
-    assert not EmergencyAccess.objects.exists()
+    assert not new_uses.exists()
     no_sideways_scroll(page)
 
     reason = dialog.get_by_label("Reporting a critical or urgent result")
@@ -125,7 +127,7 @@ def test_open_a_restricted_ticket_with_emergency_access(page: Page, demo, view: 
         )
     ).to_be_visible()
     expect(page.get_by_role("heading", level=1)).to_contain_text(number)
-    use = EmergencyAccess.objects.get()
+    use = new_uses.get()
     assert use.kind == "restricted_ticket" and use.explanation == EXPLANATION
     for name in ("Assign", "Status", "Add entry"):
         expect(

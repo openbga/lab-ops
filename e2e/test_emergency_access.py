@@ -78,6 +78,7 @@ def test_start_emergency_access_and_reveal(page: Page, demo, view: View):
     from desk.models import EmergencyAccess
 
     row = hidden_patient_row()
+    uses = EmergencyAccess.objects.filter(ticket_id=row.filled_form.request_id)
     ticket = reverse("desk:request-detail", args=[row.filled_form.request_id])
     ticket_number = row.filled_form.request.number
     sign_in(page, AGENT, demo.password)
@@ -102,7 +103,7 @@ def test_start_emergency_access_and_reveal(page: Page, demo, view: View):
         expect(
             dialog.get_by_text("Say why you need it, without patient information.").first
         ).to_be_visible()
-        assert not EmergencyAccess.objects.exists()
+        assert not uses.exists()
 
     reason = dialog.get_by_label("Reporting a critical or urgent result")
     reason.check()
@@ -119,7 +120,7 @@ def test_start_emergency_access_and_reveal(page: Page, demo, view: View):
     expect(banner).to_be_visible()
     expect(page.get_by_text(re.compile("Emergency access started"))).to_be_visible()
     expect(page).to_have_url(re.compile(re.escape(ticket)))
-    use = EmergencyAccess.objects.get()
+    use = uses.get()
     assert use.explanation == EXPLANATION and use.reason == "critical_result"
     expect(page.get_by_role("link", name="Use emergency access")).to_have_count(0)
     no_sideways_scroll(page)

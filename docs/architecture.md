@@ -897,6 +897,21 @@ that answer 404 while it is off, and menu and page links check the same switch. 
 a shared lock on the switch, so turning a module off waits for writes already under way. A
 module's records stay in place while it is off. [Optional modules](../core/modules.py)
 
+## Ticket queues and split view
+
+`desk.queues.queue_counts` counts the system queues and the reader's visible saved views
+together. It starts with the same scoped queryset as the list. A saved choice is checked
+against its allowed keys in the statement. A stale choice contributes zero. Counts use the
+same reading time as the list, including its service clocks. Counts are refreshed with the
+list, so leaving the page open issues no polling requests.
+
+The pane uses the ticket detail view. Its request records an opening just as a full-page
+request does. The highlighted row stays in the browser. A saved preference enables each
+of the pane and the shortcuts. The open ticket travels in the list address, and the
+conversation uses the ticket revision shown. A form refused after another person's save
+keeps its input. After an accepted change the list is read again through the current
+account's filters. The portal keeps its own in-page section links.
+
 ## Dashboards
 
 The Dashboard's pages are declared in `core.dashboards`: each dashboard with who sees it, the
@@ -925,6 +940,17 @@ rollback, draws its own dashboard and does not know the filters this one opens i
 (Our answer, Waiting on client since before, No decision recorded, Mine, response overdue): a
 row's link answered by such a worker is refused as an invalid filter or opens the list without
 that filter, until every worker runs this release.
+
+The dashboard reading also captures staff capabilities, lead memberships and whether the
+account owns an active organization. Audience checks use this snapshot. Additional panels
+share the reading and have their own savepoint. Team and member totals use grouped queries.
+Desk performance groups clocks and status events by laboratory week. A drill-down from event
+counts returns distinct tickets. Portal queues use the account's own ticket opening records
+and the portal ticket scope. An opening by another account never clears a reply.
+
+Apply core migration 0014 before replacing the application workers. It adds the complaint
+interval to the same settings record, with a starting value of five days. A rollback drops
+the interval but keeps the audit events.
 
 The dashboards' settings are one row (`core.DashboardSettings`, id 1), written the first time an
 administrator saves them and never by a migration. A save
@@ -1825,6 +1851,8 @@ its own, and two CAPAs through the services; an example risk level or method not
 left unrecorded. On the first CAPA one action is verified, with an evidence file and a linked
 record, one was given more time and a request for more time for the third waits for
 `demo_supervisor`; both CAPAs plan their effectiveness check, the first in its approved revision.
+The recurrence example and the Quality work example add two more CAPAs. The latter
+includes an action ready for verification and a revised plan awaiting approval.
 
 A CAPA's effectiveness checks (nonconformance migration 0008) are rows of `CapaCheck`: the CAPA
 (`PROTECT`), a number from 1 (unique per CAPA), the approved revision checked (`plan_revision`), the
@@ -2048,6 +2076,19 @@ Reversing the migration is refused while a rule exists, checked with the three t
 rule being saved is waited for. The demonstration seed (`seed_trends`) writes three rules
 as `demo_supervisor` once every example record exists, which counts them as they are saved, and
 records No CAPA on the trend of the first.
+
+Nonconformance migration 0012 extends the same records to complaints and tickets.
+Apply it before replacing the web and job processes. Finish replacing **all** old processes
+before creating a ticket rule. Older workers cannot apply the ticket visibility checks.
+Reversal is refused once a ticket rule exists.
+
+A counted ticket keeps its category at the time of counting. The original and current
+categories must both be unrestricted. The original count is history. The visible count
+determines whether the trend remains available on lists, CAPAs and dashboards. The decision
+form identifies the set shown by a keyed digest. Decisions and delivery recheck eligibility
+while holding the relevant rows. A recount below threshold withdraws a pending trend at the
+count's time, permitting a later group to reach the threshold. Audit events, notification
+text and suggested CAPA descriptions omit the counted ticket identifiers.
 
 Recurrence watches (nonconformance migration 0010) live in
 [nonconformance/recurrence.py](../nonconformance/recurrence.py), whose module docstring is their

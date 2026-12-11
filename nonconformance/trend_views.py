@@ -31,6 +31,7 @@ from .trend_forms import (
     SHOW_WAITING,
     OpenCapaForm,
     RetireRuleForm,
+    TicketRuleForm,
     TrendDecisionForm,
     TrendFilter,
     TrendRuleChangeForm,
@@ -95,7 +96,7 @@ def _reached_message(reached):
 TREND_COLUMNS = {
     "number": "pk",
     "rule": "rule_name",
-    "count": "count",
+    "count": "visible_count",
     "reached_at": "reached_at",
     "decision": "decision",
 }
@@ -110,24 +111,30 @@ def _refine(queryset, cleaned):
     return queryset
 
 
+def trend_list_query(user):
+    """Shared by the list and the Quality work dashboard."""
+    return {
+        "queryset": trends.staff_trends(user).select_related("capa", "rule"),
+        "form_class": TrendFilter,
+        "search_fields": ("number", "rule_name", "group_area", "ticket_group"),
+        "filter_fields": {"decision": "decision", "rule": "rule_id"},
+        "refine": _refine,
+    }
+
+
 @login_required
 def trend_list(request):
     user = request.user
-    rows = trends.staff_trends(user).select_related("capa")
     return list_response(
         request,
-        queryset=rows,
+        **trend_list_query(user),
         columns=TREND_COLUMNS,
         default_sort="-reached_at",
-        form_class=TrendFilter,
-        search_fields=("number", "rule_name", "group_area"),
-        filter_fields={"decision": "decision", "rule": "rule_id"},
         template="nonconformance/trend_list.html",
         title=LIST_TITLE,
         inline=("show",),
         more=("decision", "rule"),
-        placeholder="Number, rule or area",
-        refine=_refine,
+        placeholder="Number, rule, area, category or organization",
         extra={
             "has_any": trends.staff_trends(user).exists(),
             "rule_count": trends.staff_rules(user).filter(retired_at__isnull=True).count(),
@@ -146,7 +153,11 @@ def trend_detail(request, pk):
         reading_account(request)
         user = request.user
         trend = _trend_or_404(user, pk)
-        records = list(trends.counted_records(trend).select_related("owner"))
+        records = list(
+            trends.counted_tickets(user, trend)
+            if trend.counts_tickets
+            else trends.counted_records(trend).select_related("owner")
+        )
         supervisor = is_supervisor(user)
         response = _page(
             request,
@@ -155,7 +166,7 @@ def trend_detail(request, pk):
                 "page_title": f"{trend.number} {trend.rule_name}",
                 "trend": trend,
                 "records": records,
-                "sources": trends.describe_sources(trend.sources),
+                "sources": trends.describe_rule(trend.rule),
                 "can_decide": supervisor and trend.is_waiting,
                 "is_supervisor": supervisor,
             },
@@ -166,6 +177,9 @@ def trend_detail(request, pk):
 def _problem(trend, records):
     """The problem statement offered when a CAPA is opened for `trend`: what was reached and the
     records' numbers, never their text."""
+    if trend.counts_tickets:
+        # A CAPA stays readable even when a ticket later becomes restricted.
+        return f"Review {trend.rule.get_ticket_kind_display().lower()} for trend {trend.number}."
     shown = [record.number for record in records[:PROBLEM_NUMBERS]]
     numbers = ", ".join(shown)
     if len(records) > len(shown):
@@ -180,12 +194,21 @@ def _problem(trend, records):
     )
 
 
+def _initial(user, trend):
+    initial = {"expected_revision": trend.revision}
+    if trend.counts_tickets:
+        ids = trends.counted_tickets(user, trend).values_list("pk", flat=True)
+        initial["reading"] = trends.ticket_reading(ids)
+    return initial
+
+
 def _decision_form(request, trend, form, *, title, submit_label, apply, success, keep, notes):
     supervisor = is_supervisor(request.user)
 
     def drawn():
+        current = _trend_or_404(request.user, trend.pk) if request.method == "POST" else trend
         return {
-            "trend": trend,
+            "trend": current,
             "cancel_url": _trend_url(trend),
             "crumbs": [
                 (LIST_TITLE, _list_url()),
@@ -194,6 +217,12 @@ def _decision_form(request, trend, form, *, title, submit_label, apply, success,
             ],
         }
 
+    if trend.counts_tickets:
+        notes = (
+            "Every staff role can read the decision and CAPA. Leave out ticket numbers, "
+            "patient identifiers and private ticket details.",
+            *(note for note in notes if note != NO_PATIENT_DATA),
+        )
     return _form_response(
         request,
         trend,
@@ -220,12 +249,14 @@ def trend_capa(request, pk):
     """Start a CAPA for a trend waiting for its decision (a supervisor)."""
     user = request.user
     trend = _trend_or_404(user, pk)
-    records = list(trends.counted_records(trend))
-    title = f"{trend.rule_name}: {trend.group_label}"[:160]
+    records = [] if trend.counts_tickets else list(trends.counted_records(trend))
+    title = (
+        trend.rule_name if trend.counts_tickets else f"{trend.rule_name}: {trend.group_label}"[:160]
+    )
     form = OpenCapaForm(
         request.POST or None,
         initial={
-            "expected_revision": trend.revision,
+            **_initial(user, trend),
             "title": title,
             "problem": _problem(trend, records),
         },
@@ -255,13 +286,17 @@ def trend_decision(request, pk):
     supervisor)."""
     user = request.user
     trend = _trend_or_404(user, pk)
-    form = TrendDecisionForm(request.POST or None, initial={"expected_revision": trend.revision})
+    form = TrendDecisionForm(request.POST or None, initial=_initial(user, trend))
 
     def apply(data):
         revision = data["expected_revision"]
         if data["decision"] == TrendDecisionForm.NO_CAPA:
             trends.record_no_capa(
-                actor=user, trend=trend, expected_revision=revision, note=data["note"]
+                actor=user,
+                trend=trend,
+                expected_revision=revision,
+                reading=data["reading"],
+                note=data["note"],
             )
             return None
         number = _capa_number(data["number"])
@@ -270,7 +305,9 @@ def trend_decision(request, pk):
             raise _unknown(
                 request, trend, "number", "No CAPA with that number.", trends.TREND_STALE
             )
-        trends.link_capa(actor=user, trend=trend, expected_revision=revision, capa=capa)
+        trends.link_capa(
+            actor=user, trend=trend, expected_revision=revision, reading=data["reading"], capa=capa
+        )
         return None
 
     return _decision_form(
@@ -309,7 +346,7 @@ def trend_rules(request):
             waiting[rule_id] = waiting.get(rule_id, 0) + 1
         for rule in rules:
             rule.waiting_count = waiting.get(rule.pk, 0)
-            rule.described = trends.describe_sources(rule.sources)
+            rule.described = trends.describe_rule(rule)
         keeper = is_supervisor(user)
         response = _page(
             request,
@@ -338,7 +375,10 @@ def trend_rule_create(request):
     trends.staff_rules(user)  # staff only; 404 while the module is off
     if not is_supervisor(user):  # the service checks again under its locks
         raise PermissionDenied(trends.KEEPER)
-    form = TrendRuleForm(request.POST or None)
+    tickets = request.GET.get("tickets") == "1"
+    title = "New ticket rule" if tickets else "New trend rule"
+    form_class = TicketRuleForm if tickets else TrendRuleForm
+    form = form_class(request.POST or None)
     if request.method == "POST" and form.is_valid():
         try:
             _rule, reached = trends.create_rule(actor=user, **form.cleaned_data)
@@ -351,12 +391,13 @@ def trend_rule_create(request):
         else:
             messages.success(request, "Trend rule saved." + _reached_message(reached))
             return redirect(_list_url() if reached else _rules_url())
-    contents = kept.prepare(request, form, _key("rule", "new"))
+    contents = kept.prepare(request, form, _key("rule", "tickets" if tickets else "new"))
     return _page(
         request,
         "nonconformance/trend_rule_form.html",
         {
-            "page_title": "New trend rule",
+            "page_title": title,
+            "tickets": tickets,
             "form": form,
             "kept": contents,
             "submit_label": "Save rule",
@@ -364,7 +405,7 @@ def trend_rule_create(request):
             "crumbs": [
                 (LIST_TITLE, _list_url()),
                 (RULES_TITLE, _rules_url()),
-                ("New trend rule", None),
+                (title, None),
             ],
         },
     )
@@ -374,7 +415,7 @@ def _rule_form(request, rule, form, *, title, submit_label, apply, success, keep
     def drawn():
         return {
             "rule": rule,
-            "sources": trends.describe_sources(rule.sources),
+            "sources": trends.describe_rule(rule),
             "cancel_url": _rules_url(),
             "crumbs": [(LIST_TITLE, _list_url()), (RULES_TITLE, _rules_url()), (title, None)],
         }

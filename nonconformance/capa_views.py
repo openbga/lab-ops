@@ -39,8 +39,10 @@ from links.models import RecordType
 from . import capa_selectors, capa_services, recurrence, selectors
 from . import services as nc_services
 from .capa_forms import (
+    SHOW_DECIDE_MINE,
     SHOW_EXTENSION,
     SHOW_TO_VERIFY,
+    SHOW_VERIFY_MINE,
     STATUS_MOVES_TO,
     ApprovePlanForm,
     AskExtensionForm,
@@ -216,7 +218,7 @@ CAPA_COLUMNS = {
 }
 
 
-def _capa_refine(user):
+def _capa_refine(user, today):
     def refine(queryset, cleaned):
         show = cleaned.get("show") or SHOW_OPEN
         if show == SHOW_OPEN:
@@ -224,7 +226,7 @@ def _capa_refine(user):
         if show == SHOW_MINE:
             return capa_selectors.mine(capa_selectors.active(queryset), user)
         if show == SHOW_OVERDUE:
-            return capa_selectors.overdue(capa_selectors.active(queryset))
+            return capa_selectors.overdue(capa_selectors.active(queryset), today)
         if show == SHOW_CLOSED:
             return queryset.filter(status=CapaStatus.CLOSED)
         return queryset
@@ -232,28 +234,34 @@ def _capa_refine(user):
     return refine
 
 
-@login_required
-def capa_list(request):
-    user = request.user
+def capa_list_query(user, today):
     capas = (
-        capa_selectors.with_action_flags(capa_selectors.staff_capas(user))
+        capa_selectors.with_action_flags(capa_selectors.staff_capas(user), today)
         .select_related("owner")
         .annotate(status_rank=_rank("status", STATUS_ORDER))
     )
+    return {
+        "queryset": capas,
+        "form_class": CapaFilter,
+        "search_fields": ("number", "title"),
+        "filter_fields": {"status": "status", "origin": "origin"},
+        "refine": _capa_refine(user, today),
+    }
+
+
+@login_required
+def capa_list(request):
+    user = request.user
     return list_response(
         request,
-        queryset=capas,
+        **capa_list_query(user, selectors.laboratory_today()),
         columns=CAPA_COLUMNS,
         default_sort="-raised_at",
-        form_class=CapaFilter,
-        search_fields=("number", "title"),
-        filter_fields={"status": "status", "origin": "origin"},
         template="nonconformance/capa_list.html",
         title=LIST_TITLE,
         inline=("show", "status"),
         more=("origin",),
         placeholder="Number or title",
-        refine=_capa_refine(user),
         extra={
             "can_open": is_supervisor(user),
             "has_any": capa_selectors.staff_capas(user).exists(),
@@ -284,6 +292,10 @@ def _action_refine(user, today=None):
             return capa_selectors.overdue_actions(queryset, today)
         if show == SHOW_TO_VERIFY:
             return capa_selectors.to_verify(queryset)
+        if show == SHOW_VERIFY_MINE:
+            return capa_selectors.for_verification(queryset, user)
+        if show == SHOW_DECIDE_MINE:
+            return capa_selectors.for_extension_decision(queryset, user)
         if show == SHOW_EXTENSION:
             return capa_selectors.extension_waiting(queryset)
         return queryset
@@ -542,7 +554,14 @@ def _detail_page(request, pk):
     extensions = list(capa_selectors.extensions_of(capa))
     today = timezone.localdate()
     # The trends this CAPA was opened for or linked to (nonconformance.trends).
-    trends = list(capa.trends.select_related("decided_by").order_by("reached_at", "pk"))
+    from .trends import staff_trends
+
+    trends = list(
+        staff_trends(user)
+        .filter(capa=capa)
+        .select_related("decided_by")
+        .order_by("reached_at", "pk")
+    )
     # The audit findings it answers, while the internal audits module is on.
     from internal_audits.selectors import answering_links
 

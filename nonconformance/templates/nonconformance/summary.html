@@ -17,7 +17,6 @@ show=any&origin= filter the opened counts by origin open). The Summary tab of th
 {% block page_intro %}<p class="vr-page-intro">Nonconformances and CAPAs since {{ counts.first|date:"F Y" }}, counted by month.</p>{% endblock %}
 {% block content %}
 {% section_tabs "quality" %}
-{% page_toc items=toc %}
 {% panel title="Nonconformances by month and source" heading_id="months-heading" count=counts.total table=True class="mb-3" %}
   {% list_results items=counts.total empty_title="No nonconformances in the last twelve months" empty_body="Records raised in a month are counted here." %}
   <div class="vr-table-wrap"><table class="table vr-table" aria-labelledby="months-heading">

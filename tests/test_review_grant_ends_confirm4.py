@@ -82,9 +82,9 @@ def test_fresh_seed_and_reset_use_the_day_captured_before_either_grant_is_writte
     call_command(command, announce_accounts=True, stdout=stream, **options)
     assert len(instants) == 2 and grant_ends.today() == start_day + timedelta(days=1)
     expected = start_day + timedelta(days=90)
-    assert audited_seed_dates() == (expected, expected)
+    assert audited_seed_dates() == (start_day + timedelta(days=21), expected)
     if command == "reset_demo":
-        assert first_dates != (expected, expected)
+        assert first_dates != audited_seed_dates()
     review = AccessReview.objects.get(scope=AccessScope.STAFF)
     item = review.items.get(account_username="demo_supervisor", code=ACCT_PATIENT)
     assert item.detail == f"Given directly, last day {expected}"
@@ -100,7 +100,7 @@ def test_a_second_seed_on_a_later_day_keeps_operator_dates_and_their_history(
     instant = local_midnight(day) + timedelta(hours=12)
     monkeypatch.setattr(timezone, "now", lambda: instant)
     call_command("seed_demo", stdout=stream)
-    assert audited_seed_dates() == (day + timedelta(days=90),) * 2
+    assert audited_seed_dates() == (day + timedelta(days=21), day + timedelta(days=90))
 
     supervisor = User.objects.get(username="demo_supervisor")
     editor = acct_http("seed-date-editor")
@@ -164,13 +164,13 @@ def test_standalone_seed_steps_support_both_the_default_context_and_a_supplied_d
         ctx = SeedContext(password)
         story.grant_capability()
     client_seed.seed_records(ctx)
-    expected = anchor + timedelta(days=90)
-    assert audited_seed_dates() == (expected, expected)
+    expected = anchor + timedelta(days=21), anchor + timedelta(days=90)
+    assert audited_seed_dates() == expected
 
     # The optional arguments also work when the initial dates already exist.
     story.end_capability(day=anchor + timedelta(days=1))
     client_seed.seed_records(SeedContext(password, day=anchor + timedelta(days=1)))
-    assert audited_seed_dates() == (expected, expected)
+    assert audited_seed_dates() == expected
 
 
 @pytest.mark.django_db

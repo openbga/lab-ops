@@ -81,7 +81,7 @@
         },
         {
           "label": "On this page",
-          "description": "Links that jump to Organization, Open tickets, Sites, Contacts, Portal accounts and History, with the count of each list in brackets. The Open tickets count is the number of open tickets, not all tickets."
+          "description": "Links that jump to Organization, Open tickets, Sites, Contacts, Portal accounts and History, with the count of each list in brackets. The Open tickets count is the number of open tickets, not all tickets. On smaller screens, select On this page to see the links."
         },
         {
           "label": "Client organizations",
@@ -250,6 +250,8 @@
     "clients/templates/clients/client_detail.html",
     "clients/templates/clients/_portal_scope.html",
     "templates/includes/history_panel.html",
-    "templates/includes/page_toc.html"
+    "templates/includes/context_nav.html",
+    "templates/layouts/document.html",
+    "static/js/sidebar.js"
   ]
 }

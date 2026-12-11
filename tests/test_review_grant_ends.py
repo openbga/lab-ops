@@ -281,7 +281,8 @@ def test_seed_repeat_keeps_configured_ends_and_reset_restores_the_two_examples(m
             expected,
         )
         portal = PortalAccess.objects.get(ends_at__isnull=False)
-        assert portal.user.username == "demo_client_water" and portal.ends_at == expected
+        portal_end = grant_ends.end_of(grant_ends.today() + timedelta(days=21))
+        assert portal.user.username == "demo_client_water" and portal.ends_at == portal_end
         assert not portal.whole_organization and list(
             portal.sites.values_list("code", flat=True)
         ) == ["NORTH"]
@@ -299,7 +300,7 @@ def test_seed_repeat_keeps_configured_ends_and_reset_restores_the_two_examples(m
         portal_event = AuditEvent.objects.get(action="portal_access.set", object_id=str(portal.pk))
         assert portal_event.before["ends_at"] is None and portal_event.after[
             "ends_at"
-        ] == grant_ends.iso(expected)
+        ] == grant_ends.iso(portal_end)
         return end, portal
 
     call_command("seed_demo", stdout=output, stderr=output)

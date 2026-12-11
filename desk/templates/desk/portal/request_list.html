@@ -2,7 +2,7 @@
 {% load request_forms ui %}
 {% comment %}
 Client portal request list (requirement P1): the requests this account may see
-(desk.portal_scope.portal_requests), open first (the Status sort), filterable by status in the client's words.
+(desk.portal_scope.portal_requests), open first (the Status sort), filterable by status and new replies from the laboratory.
 Context (core.lists.list_response): page_obj (ServiceRequest annotated with client_status_tone;
 client_status_label is the model's client wording), filter_form (desk.portal_forms.PortalRequestFilter), q, sort and the
 toolbar context. Never shows team, assignee, priority or clocks.

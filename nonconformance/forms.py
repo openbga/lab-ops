@@ -76,6 +76,7 @@ class RevisionForm(StyledForm, forms.Form):
 
 # ------------------------------------------------------------------------------ list filters
 
+SHOW_UNOWNED = "unowned"
 SHOW_OPEN, SHOW_MINE, SHOW_CLOSED, SHOW_ALL, SHOW_OVERDUE = "", "mine", "closed", "any", "overdue"
 
 
@@ -86,6 +87,7 @@ class NonconformanceFilter(SearchFilter):
         choices=[
             (SHOW_OPEN, "Open"),
             (SHOW_MINE, "Mine"),
+            (SHOW_UNOWNED, "No owner"),
             (SHOW_CLOSED, "Closed"),
             (SHOW_ALL, "All"),
         ],

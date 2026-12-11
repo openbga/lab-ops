@@ -54,6 +54,7 @@ may not open the ticket), mail_enabled.
   {% panel_section %}
     {% if not mail_enabled %}{% notice tone="neutral" label="Email is off" %}Email is off on this deployment. Notices are recorded but not sent.{% endnotice %}{% endif %}
     <dl class="vr-facts">
+      {% fact label="Needing attention" value=counts.attention %}
       {% fact label="Waiting to send" %}{{ counts.waiting }}{% if counts.retrying %} <span class="vr-muted">({{ counts.retrying }} to retry)</span>{% endif %}{% endfact %}
       {% fact label="Failed" value=counts.failed %}
       {% fact label="Sent in the last 7 days" value=counts.sent %}

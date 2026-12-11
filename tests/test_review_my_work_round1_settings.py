@@ -16,7 +16,7 @@ pytestmark = pytest.mark.django_db
 
 
 class SettingsInputs(HTMLParser):
-    """Collect the three settings controls as submitted by the rendered form."""
+    """Collect the settings controls as submitted by the rendered form."""
 
     def __init__(self, response):
         super().__init__()
@@ -24,14 +24,23 @@ class SettingsInputs(HTMLParser):
         self.reading_reason = False
         self.feed(response.content.decode())
         self.close()
-        assert self.values.keys() == {"expected_revision", "waiting_on_client_days", "reason"}
+        assert self.values.keys() == {
+            "expected_revision",
+            "waiting_on_client_days",
+            "complaint_days",
+            "reason",
+        }
         # HTML strips a single initial newline after the textarea start tag.
         self.values["reason"] = self.values["reason"].removeprefix("\n")
 
     def handle_starttag(self, tag, attrs):
         attrs = dict(attrs)
         name = attrs.get("name")
-        if tag == "input" and name in ("expected_revision", "waiting_on_client_days"):
+        if tag == "input" and name in (
+            "expected_revision",
+            "waiting_on_client_days",
+            "complaint_days",
+        ):
             assert name not in self.values
             self.values[name] = attrs["value"]
         if tag == "textarea" and name == "reason":
@@ -176,6 +185,7 @@ def test_two_admin_forms_submitted_together_commit_one_change(staff, previous_da
     assert SettingsInputs(responses[loser]).values == {
         "expected_revision": str(final_revision),
         "waiting_on_client_days": str(days[loser]),
+        "complaint_days": "5",
         "reason": reasons[loser],
     }
     assert reasons[winner].encode() in responses[loser].content
@@ -272,6 +282,7 @@ def test_setting_revision_and_history_are_from_one_snapshot(staff, monkeypatch, 
     assert SettingsInputs(drawn).values == {
         "expected_revision": "1",
         "waiting_on_client_days": "12" if redraw else "14",
+        "complaint_days": "5",
         "reason": "",
     }
     fresh = session.get(reverse("dashboard-settings"))

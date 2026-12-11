@@ -4,18 +4,23 @@ refusals the views show on these forms."""
 
 import re
 from collections import Counter
+from functools import cache
 
 from django import forms
 from django.utils import timezone
 
 from core.forms import SearchFilter, StaffChoiceField, StyledForm
 
+from . import trends
 from .capa_forms import NUMBER_ATTRS, PROBLEM_HELP
 from .forms import RevisionForm, _text
 from .models import (
+    NC_GROUPINGS,
     PERIOD_LIMITS,
     THRESHOLD_LIMITS,
+    TICKET_GROUPINGS,
     Source,
+    TicketKind,
     TrendDecision,
     TrendGrouping,
     TrendRule,
@@ -29,7 +34,7 @@ PERIOD_HELP = (
     f"Counted over this many days, today included ({PERIOD_LIMITS[0]} to {PERIOD_LIMITS[1]})."
 )
 THRESHOLD_HELP = (
-    "A trend is reached when this many nonconformances or more, not counted by this rule before, "
+    "A trend is reached when this many records or more, not counted by this rule before, "
     f"fall in one group within the period ({THRESHOLD_LIMITS[0]} to {THRESHOLD_LIMITS[1]})."
 )
 
@@ -45,15 +50,24 @@ class TrendFilter(SearchFilter):
         ],
     )
     decision = forms.ChoiceField(
-        required=False, choices=[("", "Any decision"), *TrendDecision.choices]
+        required=False,
+        choices=[
+            ("", "Any decision"),
+            *((v, label) for v, label in TrendDecision.choices if v != TrendDecision.WITHDRAWN),
+        ],
     )
     rule = forms.ChoiceField(required=False, label="Rule")
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+
         # Every rule, retired ones included (the list's view already checked the reader may read
         # trends and rules).
-        self.fields["rule"].choices = [("", ANY_RULE), *rule_choices()]
+        @cache
+        def choices():
+            return [("", ANY_RULE), *rule_choices()]
+
+        self.fields["rule"].choices = choices
 
 
 # What a browser collapses in an option's text: ASCII whitespace only (the HTML standard's), not a
@@ -135,13 +149,47 @@ class TrendRuleForm(StyledForm, forms.Form):
     )
     grouping = forms.ChoiceField(
         label="Grouping",
-        choices=TrendGrouping.choices,
+        choices=[(key, TrendGrouping(key).label) for key in NC_GROUPINGS],
         widget=forms.RadioSelect,
         help_text="By area counts each area on its own and leaves out records with no area. "
         "Fixed once the rule is saved.",
     )
     period_days = _period()
     threshold = _threshold()
+
+
+class TicketRuleForm(StyledForm, forms.Form):
+    name = forms.CharField(max_length=120, help_text="For example, Repeat pickup requests.")
+    ticket_kind = forms.ChoiceField(
+        label="Count",
+        choices=TicketKind.choices,
+        widget=forms.RadioSelect,
+        help_text="Count every ticket or only those marked as complaints.",
+    )
+    categories = forms.TypedMultipleChoiceField(
+        coerce=int,
+        label="Categories",
+        help_text="Choose one or more. Restricted tickets never count, even for supervisors.",
+    )
+    grouping = forms.ChoiceField(
+        label="Grouping",
+        choices=[(key, key.label) for key in TICKET_GROUPINGS],
+        widget=forms.RadioSelect,
+        help_text=(
+            "Grouping by client organization combines categories and skips tickets "
+            "without an organization."
+        ),
+    )
+    period_days = _period()
+    threshold = _threshold()
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        categories = [(c.pk, trends.category_label(c)) for c in trends.ticket_categories()]
+        self.fields["categories"].choices = categories
+        if not categories:
+            message = "No active, unrestricted categories. Ask an administrator to set one up."
+            self.fields["categories"].help_text = message
 
 
 class TrendRuleChangeForm(RevisionForm):
@@ -169,7 +217,11 @@ class RetireRuleForm(RevisionForm):
     )
 
 
-class OpenCapaForm(RevisionForm):
+class DecisionRevisionForm(RevisionForm):
+    reading = forms.CharField(required=False, widget=forms.HiddenInput)
+
+
+class OpenCapaForm(DecisionRevisionForm):
     """Start a CAPA for a trend; the revision is the trend's."""
 
     kept_fetched = ("owner",)
@@ -184,7 +236,7 @@ class OpenCapaForm(RevisionForm):
     )
 
 
-class TrendDecisionForm(RevisionForm):
+class TrendDecisionForm(DecisionRevisionForm):
     """A trend's decision without a new CAPA: an open CAPA linked by its number, or no CAPA with
     the reason. The revision is the trend's."""
 

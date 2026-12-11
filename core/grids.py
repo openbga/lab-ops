@@ -36,10 +36,18 @@ class GridRequest:
             sort = default_sort
         return cls(params.get("page", "1"), per_page, sort, params.get("q", "").strip())
 
-    def page(self, queryset, columns):
+    def ordered(self, queryset, columns):
+        """A column can give (group, field) to keep its groups in the same order in both
+        directions. Within each group, sort by the field and break ties by primary key."""
         field = columns[self.sort.removeprefix("-")]
-        ordered = queryset.order_by(("-" if self.sort.startswith("-") else "") + field, "pk")
-        return Paginator(ordered, self.per_page).get_page(self.page_number)
+        groups = []
+        if isinstance(field, tuple):
+            group, field = field
+            groups.append(group)
+        return queryset.order_by(*groups, ("-" if self.sort.startswith("-") else "") + field, "pk")
+
+    def page(self, queryset, columns):
+        return Paginator(self.ordered(queryset, columns), self.per_page).get_page(self.page_number)
 
 
 def chosen_query(request):

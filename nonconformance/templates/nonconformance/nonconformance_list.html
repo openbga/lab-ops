@@ -32,8 +32,18 @@ show, status, severity, source), q, sort, per_page, active_filters and the toolb
         {% for nc in page_obj %}
         <tr>
           <th scope="row"><a class="vr-row-link vr-id" href="{% url 'nonconformance:detail' nc.pk %}">{{ nc.number }}</a></th>
-          <td class="vr-wrap">{{ nc.title }}{% if nc.area %}<br><span class="vr-muted small">{{ nc.area }}</span>{% endif %}</td>
-          <td>{% status label=nc.get_status_display tone=nc.status|nc_status_tone plain=True %}</td>
+          <td class="vr-wrap"><div>{{ nc.title }}{% if nc.area %}<br><span class="vr-muted small">{{ nc.area }}</span>{% endif %}</div></td>
+          <td>
+            {% with position=nc.status|nc_status_position %}
+            <div>
+              {% status label=nc.get_status_display tone=nc.status|nc_status_tone plain=True %}
+              {% if position.current %}<div class="vr-nc-list-position">
+                <span class="vr-nc-list-markers" aria-hidden="true">{% for step in position.steps %}<span{% if step == position.current %} class="vr-nc-list-marker-current"{% endif %}></span>{% endfor %}</span>
+                <span class="vr-muted small">Step {{ position.current }} of {{ position.steps|length }}</span>
+              </div>{% endif %}
+            </div>
+            {% endwith %}
+          </td>
           <td>{% status label=nc.get_severity_display tone=nc.severity|severity_tone plain=True %}</td>
           <td>{{ nc.get_source_display }}</td>
           <td>{% if nc.owner %}{{ nc.owner|person }}{% else %}<span class="vr-muted">No owner yet</span>{% endif %}</td>

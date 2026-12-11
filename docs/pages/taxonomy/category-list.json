@@ -34,6 +34,13 @@
         "Select the category name, or [[Edit group]] for a group.",
         "Give the reason, clear [[Active]] to retire it, and save."
       ]
+    },
+    {
+      "title": "Find active categories without a service target",
+      "steps": [
+        "Set [[Service target]] to [[No applicable service target]] and select [[Apply]].",
+        "Open Service targets from Setup to review coverage."
+      ]
     }
   ],
   "good_to_know": [
@@ -48,7 +55,7 @@
       "items": [
         {
           "label": "Show inactive / Hide inactive",
-          "description": "Switches between active-only (the default) and all groups and categories. Inactive ones are marked Inactive. In the active-only view a group that has hidden inactive categories says how many are hidden, and an inactive group is not listed at all."
+          "description": "Switches between active-only (the default) and all groups and categories. Inactive ones are marked Inactive. In the active-only view a group that has hidden inactive categories says how many are hidden, and an inactive group is not listed at all. Switching the view clears the service target filter."
         },
         {
           "label": "Load presets",
@@ -61,6 +68,14 @@
         {
           "label": "New category",
           "description": "Opens the form for a category. Shown once at least one active group is listed."
+        },
+        {
+          "label": "Service target",
+          "description": "No applicable service target shows active categories in active groups where no active target matches the default priority. Category, group and all-category targets can apply, including targets with any priority. The first match in the order on Service targets wins."
+        },
+        {
+          "label": "Apply / Clear all",
+          "description": "Apply shows categories matching the service target filter. Clear all restores the default view. Reordering actions are hidden while No applicable service target is applied. An invalid filter shows no categories."
         }
       ]
     },
@@ -132,6 +147,8 @@
     "taxonomy/services.py",
     "taxonomy/models.py",
     "taxonomy/templates/taxonomy/category_list.html",
-    "taxonomy/tests/test_taxonomy.py"
+    "taxonomy/tests/test_taxonomy.py",
+    "service_levels/clocks.py",
+    "service_levels/rules.py"
   ]
 }

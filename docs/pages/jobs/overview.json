@@ -76,7 +76,7 @@
         },
         {
           "label": "Count trends",
-          "description": "Counts each trend rule of the nonconformance module that is not retired, as the Scheduled jobs account, and records each trend it reaches, which waits for a supervisor's CAPA decision; the supervisors who receive email notices are told, and Send email notices then sends those notices. A rule someone is changing at that moment, or one written or changed after the run began (its own save counted it), is left for the next run; one retired meanwhile is not counted. A trend decided after the run began still holds its group until the next run. Does nothing while the module is off. Last run did says how many trend rules it counted and trends it reached, for example 3 trend rules counted, 1 trend reached."
+          "description": "Counts each trend rule of the nonconformance module that is not retired, as the Scheduled jobs account, and records each trend it reaches, which waits for a supervisor's CAPA decision; the supervisors who receive email notices are told, and Send email notices then sends those notices. A rule someone is changing at that moment, or one written or changed after the run began (its own save counted it), is left for the next run; one retired meanwhile is not counted. A trend decided after the run began still holds its group until the next run. Does nothing while the module is off. Last run did says how many trend rules it counted and trends it reached, for example 3 trend rules counted, 1 trend reached. Ticket trends exclude tickets restricted in their original or current category. A busy ticket can delay the rule until the next run. When a new restriction leaves a pending trend below its threshold, the trend disappears and the next count withdraws it."
         },
         {
           "label": "Send email notices",
@@ -124,6 +124,10 @@
           "description": "Shown when this deployment has no outgoing email. Notices are recorded as not sent and are never sent later."
         },
         {
+          "label": "Needing attention",
+          "description": "Total notices that failed or are waiting to be retried after a failed attempt. The table shows the most recent 25."
+        },
+        {
           "label": "Waiting to send",
           "description": "Notices not sent yet, with how many of them are waiting to be retried after a failed attempt."
         },
@@ -149,7 +153,7 @@
         },
         {
           "label": "Ticket",
-          "description": "The ticket number, which opens the ticket. Not available to you when you may not open the ticket; the page then also hides who the notice was for. Account notice for a notice to a person about their own sign-in factors: the page shows a dash under For and does not say whose account it was. A notice about a use of emergency access names the ticket that use was for, under the same rule. A notice to supervisors that a trend was reached names the trend, which opens it, while the nonconformance module is on; with the module off it shows Not available to you. A notice to a CAPA's owner of a possible recurrence names the CAPA, which opens it, on the same terms."
+          "description": "The ticket number, which opens the ticket. Not available to you when you may not open the ticket; the page then also hides who the notice was for. Account notice for a notice to a person about their own sign-in factors: the page shows a dash under For and does not say whose account it was. A notice about a use of emergency access names the ticket that use was for, under the same rule. A notice to supervisors that a trend was reached names the trend, which opens it, when the nonconformance module is on and the trend is visible. A ticket trend below threshold after restrictions or a trend in a disabled module shows Not available to you. A notice to a CAPA's owner of a possible recurrence names the CAPA, which opens it, on the same terms."
         },
         {
           "label": "For",

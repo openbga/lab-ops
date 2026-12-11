@@ -10,6 +10,7 @@ from accounts.models import User
 from attachments.forms import AttachmentsField
 from clients.models import Client, ClientContact, ClientSite
 from core.forms import REASON_HELP, GroupedForm, StyledForm
+from core.ids import whole_number
 from core.lab_profile_forms import GroupedForm as LabGroupedForm
 from core.lookups import RemoteSelect
 from taxonomy.choices import Priority
@@ -30,6 +31,19 @@ from .models import (
 )
 
 STAFF_CHANNELS = [choice for choice in Channel.choices if choice[0] != Channel.PORTAL]
+
+
+def ticket_revision(request, ticket):
+    """Use the version shown in the pane when opening an action over it. On a refused
+    save, keep the posted revision. Anything malformed or in the future is stale."""
+    if request.method == "POST":
+        raw = request.POST.get("expected_revision")
+    elif "X-VR-Ticket-Revision" in request.headers:
+        raw = request.headers["X-VR-Ticket-Revision"]
+    else:
+        return ticket.revision
+    seen = whole_number(raw) or 0
+    return seen if seen <= ticket.revision else 0
 
 
 def person_name(user):

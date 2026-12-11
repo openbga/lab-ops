@@ -30,14 +30,14 @@ from collections.abc import Callable
 from contextlib import contextmanager
 from dataclasses import dataclass, field
 from datetime import timedelta
-from urllib.parse import urlencode
 
 from django.db import connection, transaction
 from django.db.models import Count, Min, OuterRef, Q, Subquery
 from django.urls import reverse
 from django.utils import timezone
+from django.utils.functional import SimpleLazyObject
 
-from accounts.roles import effective_roles
+from accounts.roles import roles_and_capabilities
 
 from . import dashboard_settings
 from .lists import list_rows
@@ -47,6 +47,8 @@ logger = logging.getLogger(__name__)
 # Area of each row: its group's name and the sidebar family whose colour its stub takes.
 AREAS = {
     "desk": ("Service desk", "desk"),
+    "setup": ("Setup", "setup"),
+    "records_review": ("Access and audit records", "records"),
     "clients": ("Clients", "clients"),
     "nonconformance": ("Quality", "records"),
     "documents": ("Controlled documents", "records"),
@@ -70,6 +72,9 @@ class Reading:
 
     user: object
     roles: frozenset
+    capabilities: frozenset
+    lead_team_ids: frozenset
+    owns_clients: bool
     modules: dict
     now: object
     today: object
@@ -83,10 +88,17 @@ class Part:
     list exactly these rows."""
 
     key: str
-    label: str
+    label: str | tuple[str, str]
     condition: Callable
     params: dict | None = None
     tone: str = "danger"
+    show_zero: bool = False
+    count_field: str = "pk"  # Count a related key for, e.g., accounts by client.
+
+    def label_for(self, count):
+        if isinstance(self.label, tuple):
+            return self.label[0 if count == 1 else 1]
+        return self.label
 
 
 @dataclass(frozen=True)
@@ -108,6 +120,9 @@ class Row:
     module: str | None = None
     oldest: Callable | None = None  # (reading) -> the expression the oldest is the least of
     oldest_label: str = "Oldest"
+    past_due: bool = False
+    fragment: str = ""
+    link_parts: bool = False
     parts: tuple = ()
     status: str = ""
     note: Callable | None = None  # (reading) -> a short line shown under the label
@@ -134,6 +149,10 @@ class Dashboard:
     modules: tuple = ()
     lands_for: tuple = ()  # roles that land on this dashboard
     empty: str = "Nothing is waiting for you right now."
+    # Tables and measures that summarize more than one list, read only on this dashboard.
+    details: Callable | None = None  # (reading, request.GET) -> template data
+    template: str | None = None
+    offer_new_client: bool = False
 
     def shown_to(self, reading):
         return all(reading.modules.get(key, False) for key in self.modules) and bool(
@@ -153,6 +172,7 @@ class Counted:
     params: dict
     count: int | None = None
     oldest_at: object = None
+    days_past_due: int = 0
     parts: list = field(default_factory=list)
     definition: str = ""
     note: str = ""
@@ -194,14 +214,25 @@ class Counted:
         return self.oldest_at is not None and not hasattr(self.oldest_at, "hour")
 
     @property
+    def part_links(self):
+        """Filter links beside the main link. A link must never contain another link."""
+        return [part for part in self.parts if part["url"]] if self.row.link_parts else []
+
+    @property
     def details(self):
         """What the row's second line says, in order: why it has no count, or its parts that
         count something, the age of its oldest (or its status where it has none) and its note."""
         if self.failed:
             return [{"text": NOT_COUNTED}]
-        items = [{"part": part} for part in self.parts if part["count"]]
+        items = [
+            {"part": part}
+            for part in self.parts
+            if (part["count"] or part["show_zero"]) and not (self.row.link_parts and part["url"])
+        ]
         if self.oldest_at is not None:
             items.append({"oldest": True})
+            if self.days_past_due > 0:
+                items.append({"text": f"{_days(self.days_past_due)} past due"})
         elif self.count:
             items.append({"text": self.status})
         if self.note:
@@ -223,8 +254,8 @@ def _on_its_own():
         yield
 
 
-def list_url(route, params):
-    return f"{reverse(route)}?{urlencode(params)}" if params else reverse(route)
+def list_url(route, params, fragment=""):
+    return reverse(route, query=params, fragment=fragment or None)
 
 
 def count_row(row, reading):
@@ -236,13 +267,13 @@ def count_row(row, reading):
         with _on_its_own():
             params = row.params(reading)
             counted.params = params
-            counted.url = list_url(row.route, params)
+            counted.url = list_url(row.route, params, row.fragment)
             counted.definition = row.definition(reading)
             counted.note = row.note(reading) if row.note else ""
             totals = {"count": Count("pk", distinct=True)}
             for part in row.parts:
                 totals[f"part_{part.key}"] = Count(
-                    "pk", distinct=True, filter=part.condition(reading)
+                    part.count_field, distinct=True, filter=part.condition(reading)
                 )
             if row.oldest is not None:
                 totals["oldest"] = Min(row.oldest(reading))
@@ -253,13 +284,18 @@ def count_row(row, reading):
         return counted
     counted.count = figures["count"]
     counted.oldest_at = figures.get("oldest")
+    if row.past_due and counted.oldest_is_date:
+        counted.days_past_due = (reading.today - counted.oldest_at).days
     counted.parts = [
         {
             "key": part.key,
-            "label": part.label,
+            "show_zero": part.show_zero,
+            "label": part.label_for(figures[f"part_{part.key}"]),
             "count": figures[f"part_{part.key}"],
             "tone": part.tone if figures[f"part_{part.key}"] else "neutral",
-            "url": list_url(row.route, {**params, **part.params}) if part.params else None,
+            "url": list_url(row.route, {**params, **part.params}, row.fragment)
+            if part.params
+            else None,
         }
         for part in row.parts
     ]
@@ -269,9 +305,17 @@ def count_row(row, reading):
 def read(request_user, modules, now=None):
     """The Reading of one dashboard page for this account (as the page's reading holds it)."""
     now = now or timezone.now()
+    roles, capabilities = roles_and_capabilities(request_user)
     return Reading(
         user=request_user,
-        roles=frozenset(effective_roles(request_user)),
+        roles=frozenset(roles),
+        capabilities=frozenset(capabilities),
+        lead_team_ids=frozenset(
+            request_user.team_memberships.filter(is_lead=True)
+            .order_by()
+            .values_list("team_id", flat=True)
+        ),
+        owns_clients=request_user.owned_clients.filter(is_active=True).exists(),
         modules=dict(modules),
         now=now,
         today=timezone.localdate(now, timezone.get_default_timezone()),
@@ -317,6 +361,20 @@ def landing(boards, reading):
         if reading.roles.intersection(board.lands_for):
             return board
     return boards[0] if boards else None
+
+
+def board_details(board, reading, params):
+    """Keep the work lists usable if the dashboard's additional figures cannot be read."""
+    if board.details is None:
+        return {}
+    try:
+        with _on_its_own():
+            return board.details(reading, params)
+    except Exception as exc:
+        logger.warning(
+            "Dashboard details %s could not be counted (%s)", board.key, type(exc).__name__
+        )
+        return None
 
 
 def draw(board, reading):
@@ -631,6 +689,7 @@ FINDINGS_OVERDUE = Row(
 MY_WORK = Dashboard(
     key="my-work",
     title="My work",
+    offer_new_client=True,
     sections=(
         Section(
             "work",
@@ -640,9 +699,6 @@ MY_WORK = Dashboard(
                 WAITING_FOR_ANSWER,
                 UNASSIGNED,
                 COMPLAINTS_UNDECIDED,
-                # Until the Desk oversight dashboard is built, a supervisor's own review work
-                # stays here, where it was before the dashboards.
-                COMPLAINTS_REVIEW,
                 NO_CONTACT,
                 CORRECTIVE_ACTIONS,
                 CAPA_ACTIONS,
@@ -654,4 +710,19 @@ MY_WORK = Dashboard(
     ),
 )
 
-DASHBOARDS = (MY_WORK,)
+
+def _catalog():
+    # Dashboards use the lists' own filter forms and queries. Wait to load their
+    # declarations until all those views (including the ticket lists) can be imported.
+    from . import client_accounts, desk_oversight, quality_work, setup_boards
+
+    return (
+        MY_WORK,
+        desk_oversight.board(),
+        client_accounts.board(),
+        quality_work.board(),
+        *setup_boards.boards(),
+    )
+
+
+DASHBOARDS = SimpleLazyObject(_catalog)

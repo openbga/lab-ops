@@ -14,8 +14,6 @@ from urllib.parse import urlencode
 from django.contrib import messages
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import transaction
-from django.db.models import Case, CharField, IntegerField, Value, When
-from django.db.models.functions import Extract
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
@@ -33,9 +31,8 @@ from taxonomy import terms
 from taxonomy.choices import Priority
 
 from .models import AuthorCapacity, EntryKind, ServiceRequest, Status
+from .portal_dashboard import ordered_for_queue, ticket_list_query
 from .portal_forms import (
-    CLIENT_STATUS,
-    OPEN_STATUSES,
     REPLYABLE,
     PortalRequestFilter,
     RaiseRequestForm,
@@ -50,28 +47,6 @@ from .visibility import client_visible
 SIGNATURE_LIMIT = 3  # follow-up chain shown on the page
 
 
-def _ordered_for_queue(queryset):
-    """Waiting for you first, then the other open requests (with the laboratory, with a third
-    party), then resolved, then closed; most recently updated first within each."""
-    rank = Case(
-        When(status=Status.WAITING_CLIENT, then=Value(0)),
-        When(status__in=OPEN_STATUSES, then=Value(1)),
-        When(status=Status.RESOLVED, then=Value(2)),
-        default=Value(3),
-        output_field=IntegerField(),
-    )
-
-    tone = Case(
-        *(When(status=code, then=Value(pair[1])) for code, pair in CLIENT_STATUS.items()),
-        default=Value("neutral"),
-        output_field=CharField(),
-    )
-    return queryset.annotate(
-        queue=rank * 10_000_000_000 - Extract("updated_at", "epoch"),
-        client_status_tone=tone,
-    )
-
-
 PORTAL_COLUMNS = {
     "number": "pk",
     "subject": "subject",
@@ -81,32 +56,26 @@ PORTAL_COLUMNS = {
 }
 
 
-def _refine(queryset, cleaned):
-    status = cleaned.get("status")
-    if status == "active":
-        return queryset.filter(status__in=OPEN_STATUSES)
-    if status:
-        return queryset.filter(status=status)
-    return queryset
-
-
+@never_cache
+@transaction.non_atomic_requests
 @client_required
 def request_list(request):
-    queryset = _ordered_for_queue(portal_requests(request.user).select_related("category", "site"))
-    return list_response(
-        request,
-        queryset=queryset,
-        columns=PORTAL_COLUMNS,
-        default_sort="status",
-        form_class=PortalRequestFilter,
-        search_fields=("number", "subject", "client_reference"),
-        filter_fields={},
-        template="desk/portal/request_list.html",
-        title="Tickets",
-        placeholder="Number, subject or your reference",
-        inline=("status",),
-        refine=_refine,
-    )
+    with one_reading():
+        reader = reading_account(request)
+        if reader.client_id is None or not reader.is_active:
+            raise PermissionDenied("The client portal is for client accounts.")
+        query = ticket_list_query(reader)
+        query["queryset"] = ordered_for_queue(query["queryset"].select_related("category", "site"))
+        return list_response(
+            request,
+            **query,
+            columns=PORTAL_COLUMNS,
+            default_sort="status",
+            template="desk/portal/request_list.html",
+            title="Tickets",
+            placeholder="Number, subject or your reference",
+            inline=("status", "replies"),
+        )
 
 
 def _shown_links(service_request):
@@ -359,18 +328,3 @@ def request_create(request):
                 "category_terms": terms.drawn(form.fields["category"].queryset),
             },
         )
-
-
-def portal_queue(user):
-    """The portal home's open requests and the count waiting for the client (P4). Both come
-    from portal_requests, so they match what the request list shows."""
-    open_requests = portal_requests(user).filter(status__in=OPEN_STATUSES)
-    waiting = open_requests.filter(status=Status.WAITING_CLIENT).count()
-    rows = _ordered_for_queue(open_requests.select_related("category", "site")).order_by(
-        "queue", "pk"
-    )[:10]
-    return {
-        "open_requests": rows,
-        "open_count": open_requests.count(),
-        "waiting_count": waiting,
-    }

@@ -44,6 +44,7 @@ STATUS_MOVES_TO = (
 NUMBER_ATTRS = {"autocomplete": "off", "spellcheck": "false"}
 # The CAPA actions list's own views: done actions waiting to be verified, and actions with a
 # request for more time waiting for a decision.
+SHOW_VERIFY_MINE, SHOW_DECIDE_MINE = "verify-mine", "decide-mine"
 SHOW_TO_VERIFY, SHOW_EXTENSION = "verify", "extension"
 DATE_WIDGET = forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d")
 
@@ -82,7 +83,9 @@ class CapaActionFilter(SearchFilter):
             (SHOW_MINE, "Mine"),
             (SHOW_OVERDUE, "Overdue"),
             (SHOW_TO_VERIFY, "To verify"),
+            (SHOW_VERIFY_MINE, "For me to verify"),
             (SHOW_EXTENSION, "More time asked"),
+            (SHOW_DECIDE_MINE, "More time for me to decide"),
             (SHOW_ALL, "All"),
         ],
     )

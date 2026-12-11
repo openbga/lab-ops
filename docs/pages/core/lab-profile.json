@@ -135,6 +135,10 @@
       ],
       "items": [
         {
+          "label": "Validity",
+          "description": "Choose an end-date filter for Certificates, then select Apply. Expired ends before today. Ending within 90 days includes end dates from today through the 90th day. Expired or ending within 90 days combines both. Certificates without an end date appear under Any end date. Clear all shows every certificate. An invalid filter shows none."
+        },
+        {
           "label": "Issuing authority",
           "description": "The body that issued the certificate. For the admin role it opens the certificate's edit form."
         },

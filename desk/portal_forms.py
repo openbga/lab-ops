@@ -165,3 +165,8 @@ class PortalRequestFilter(SearchFilter):
             *((code, label) for code, (label, _tone) in CLIENT_STATUS.items()),
         ],
     )
+    replies = forms.ChoiceField(
+        required=False,
+        label="Replies",
+        choices=[("", "Any replies"), ("new", "New replies")],
+    )

@@ -44,6 +44,8 @@ def test_staff_read_the_capa_counts_and_open_the_capas_behind_one(page, demo, vi
     for name in CAPA_TABLES:
         expect(page.get_by_role("heading", level=2, name=name, exact=True)).to_be_attached()
 
+    if view.phone:
+        page.get_by_role("button", name="On this page").click()
     toc = page.get_by_role("navigation", name="On this page")
     toc.get_by_role("link", name="CAPAs by month", exact=True).click()
     expect(page).to_have_url(re.compile("#capa-months-heading$"))

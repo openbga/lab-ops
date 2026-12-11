@@ -6,6 +6,7 @@ from core.lookups import RemoteSelect, role_holders
 from core.vocabulary import US_STATES
 from core.widgets import ListOrOtherField, TelInput
 
+from .account_filters import AccountOwnerFilter
 from .models import Client, ClientContact, ClientSite, OrganizationType, Responsibility
 
 # Suggestions only: the role is free text, and "Other" takes any wording the laboratory uses.
@@ -266,7 +267,12 @@ class SiteEditForm(SiteForm):
         }
 
 
-class ClientFilter(ActiveFilter):
+class ClientFilter(AccountOwnerFilter, ActiveFilter):
+    portal_before = forms.DateField(
+        label="Portal access ending before",
+        required=False,
+        widget=forms.DateInput(attrs={"type": "date"}),
+    )
     organization_type = forms.ChoiceField(
         required=False,
         choices=[("", "Any type"), *OrganizationType.choices],

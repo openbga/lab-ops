@@ -6,7 +6,7 @@ One nonconformance (docs/ui-standards.md section 6). Everything here comes from 
 reader's account); each form opened from this page takes the record's revision when the form opens, except
 that typing kept across a time-limit sign-out keeps the revision it was typed against. Context: nc, actions
 (each with can_change: the owner or a supervisor on an open action of an open record, and
-can_finish: also its assignee), open_count, overdue_count, overdue_label ("2 overdue actions";
+can_finish: also its assignee), open_count, done_count, overdue_count, overdue_label ("2 overdue actions";
 "" when none or closed), today, links (linked tickets the reader
 may open now, each with can_remove), external_links (current linked records in other systems, each
 with url_on_host), relations (current links to other nonconformances, each with other and
@@ -23,7 +23,8 @@ when the reader may open it), can_work, is_supervisor, is_closed, in_verificatio
 (reopen | close | effectiveness | status | ""), has_own_actions, history (items: title, at,
 actor, reason, changes, detail; coded values only, never the stored text), audit_findings (the
 internal audit findings it answers now, internal_audits.selectors.answering_links; empty while that
-module is off, and the panel shows only when there are any), toc.
+module is off, and the panel shows only when there are any), stages (code, label, latest recorded
+entry time), closing_hint (the first unmet requirement shown under Progress), toc.
 Controls a role can never use are not rendered; one unavailable in the current state is disabled
 with the reason beside it. The server checks every change again.
 {% endcomment %}
@@ -49,11 +50,22 @@ with the reason beside it. The server checks every change again.
 {% elif next_step == "status" %}<a class="btn btn-primary" href="{% url 'nonconformance:status' nc.pk %}">Change status</a>{% endif %}
 {% endblock %}
 {% block content %}
-{% page_toc items=toc %}
+{% panel title="Progress" heading_id="progress-heading" class="mb-3" %}
+  <ol class="vr-nc-progress" role="list">
+    {% for status_code, label, reached_at in stages %}
+    <li class="vr-nc-progress-step"{% if status_code == nc.status %} aria-current="step"{% endif %}>
+      <span class="vr-nc-progress-label">{{ label }}{% if status_code == nc.status %} <span class="vr-nc-progress-current" aria-hidden="true">Current</span>{% endif %}</span>
+      {% if reached_at %}<time datetime="{{ reached_at|date:'Y-m-d' }}">{{ reached_at|date:"M j, Y" }}</time>
+      {% else %}<span class="vr-nc-progress-date"><span aria-hidden="true">—</span><span class="visually-hidden">No date recorded</span></span>{% endif %}
+    </li>
+    {% endfor %}
+  </ol>
+  {% if closing_hint %}<p class="vr-nc-progress-hint"><strong>Before closing</strong> {{ closing_hint }}</p>{% endif %}
+{% endpanel %}
 {% if is_closed %}{% notice tone="neutral" label="Closed" %}This nonconformance is closed and does not change, except that a supervisor can withdraw one of its files, an open nonconformance can be linked to it or its link removed from that record, and an open CAPA can be linked to it or its link removed from that CAPA. A supervisor can reopen it with a reason.{% endnotice %}
 {% elif not can_work %}{% notice tone="info" label="Read only" %}Its owner or a supervisor works this nonconformance.{% if has_own_actions %} You can mark done the actions assigned to you.{% endif %}{% endnotice %}{% endif %}
 {% if overdue_label %}{% notice tone="danger" label="Overdue" %}{{ overdue_label|capfirst }} on this nonconformance: see the Due column under Actions.{% endnotice %}{% endif %}
-{% record_layout %}
+{% record_layout aside_label="Work summary links" %}
   {% fill lead %}
   {% panel title="Details" heading_id="details-heading" %}
     <dl class="vr-facts">
@@ -65,6 +77,17 @@ with the reason beside it. The server checks every change again.
       {% if opened_from %}{% fact label="Opened from" %}<a class="vr-id" href="{% url 'desk:request-detail' opened_from.pk %}">{{ opened_from.number }}</a>{% endfact %}{% endif %}
       {% fact label="What happened" wide=True value=nc.description|linebreaksbr %}
     </dl>
+  {% endpanel %}
+  {% endfill %}
+
+  {% fill aside %}
+  {% panel title="Work summary" heading_id="work-summary-heading" %}
+    <ul class="vr-nc-summary" role="list">
+      <li><a href="#impact-heading"><span>Reported results</span><span>{% if nc.impact %}{{ nc.get_impact_display }}{% else %}Not recorded{% endif %}</span></a></li>
+      <li><a href="#actions-heading"><span>Actions</span><span>{% if actions %}{{ done_count }} done{% if not is_closed %} · {{ overdue_count }} overdue{% endif %}{% else %}No actions{% endif %}</span></a></li>
+      <li><a href="#capa-heading"><span>CAPA</span><span>{% if capa_links|length == 1 %}{{ capa_links.0.capa.number }}{% elif capa_links %}{{ capa_links|length }} linked{% elif capa_decision %}{{ capa_decision.get_decision_display }}{% else %}No CAPA linked{% endif %}</span></a></li>
+      <li><a href="#effectiveness-heading"><span>Effectiveness</span><span>{% if nc.effectiveness %}{{ nc.get_effectiveness_display }}{% else %}Not checked yet{% endif %}</span></a></li>
+    </ul>
   {% endpanel %}
   {% endfill %}
 

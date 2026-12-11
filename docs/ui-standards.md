@@ -49,6 +49,7 @@ Every page is one of these. The type fixes its header, layout and navigation beh
 
 | Type | Purpose | Breadcrumbs | Primary action | Examples |
 | --- | --- | --- | --- | --- |
+| Workspace | Work through a queue with an optional record beside it | No | The list's primary action | Tickets |
 | List | Find and open records | No | `New <thing>` in the header | Client organizations |
 | Record | Read one record, start actions on it | Yes | The next step for the record's state, in the header | Client organization |
 | Form | Create or edit one record in a dialog | Fallback page only | The submit button, in the form's action row | New client organization, Edit contact |
@@ -70,8 +71,10 @@ Every page is one of these. The type fixes its header, layout and navigation beh
    They are links with their own URLs, rendered by `includes/section_tabs.html` directly under
    the page header, with `aria-current="page"` and no tab roles. One visual style. Tabs stay
    visible on every list in the set and never appear on record or form pages.
-3. A long page with four or more sections gets an "On this page" list of anchors
-   (`includes/page_toc.html`). It is not a tab set and does not hide content.
+3. A long staff page with four or more sections gets an "On this page" list of anchors.
+   The view supplies `toc` as pairs of heading id and label in reading order. All the sections
+   remain on the page. Following a link takes focus to the heading. As the page scrolls, the
+   link for the section being read has `aria-current="location"`.
 4. Each list, overview, record, form and action page maps to one sidebar item. Mark that item
    current only when it is visible for the account; a permitted page whose destination is absent
    marks none. Pages reached from the user menu (password, two-factor) also mark none. The
@@ -88,6 +91,20 @@ Every page is one of these. The type fixes its header, layout and navigation beh
 7. Signed-in users keep the application shell on error pages (400, 403, 404).
 8. The client portal has a top navigation bar and no sidebar. The same rules apply: one current
    item, including Home on the landing page.
+
+### Context column
+
+From 1200px a staff page can have one column between the sidebar and the content for navigation
+within the current destination. It stays in view when the page scrolls. It contains either
+"On this page" links or the queues of a workspace. Keep actions, filters, facts and help out of
+the column. Keep section tabs under the page header. Pages without this navigation keep the
+whole content width.
+
+Supply the items once, through the shared component in the layout. Never repeat them elsewhere
+at the same width. Below 1200px, one "On this page" button in the header opens the links in a
+sheet. A workspace keeps its Views menu at those widths. Mark its current queue with
+`aria-current="page"`. A count next to a queue belongs to that link alone and uses the same
+filters and access rules as the list it opens.
 
 ## 4. Page header
 
@@ -265,10 +282,10 @@ Read-only records, search, filter controls and sign-in use their own pages.
 | Result of the last action | Django message at the top of the next page (`includes/messages.html`, rendered as a notice); it stays until dismissed or the next navigation. No toasts: a failed background request shows a dismissible danger notice in the same place (`<template id="vr-request-error">`) |
 | Breadcrumbs | `{% breadcrumbs %}` (`includes/breadcrumbs.html`) |
 | Section tabs | `includes/section_tabs.html` |
-| On-this-page anchors | `{% page_toc %}` (`includes/page_toc.html`) |
+| Context column | `{% context_nav %}` in `layouts/document.html`, given `toc` or `context_items` by the view (section 3) |
 | Key facts under the title | `{% page_meta %}` (`includes/page_meta.html`) |
 | List toolbar, chips, columns | `{% grid_toolbar %}`, `{% filter_chips %}`, `{% grid_columns_button %}` |
-| Bottom sheet for choices on a phone | `{% sheet id=… title=… %}…{% endsheet %}` (`includes/sheet.html`; Bootstrap offcanvas-bottom): a header with the title and a 44px Close, a scrolling body, an optional `{% fill footer %}` sticky action row; `below="sm"` makes it a sheet on phones only and plain inline content from 576px (the list toolbar), without it it is a bottom sheet at every width, centred at the form width on a desktop (offer it there only when the phone gesture suits; a desktop task that needs input uses the form dialog, section 7) |
+| Bottom sheet for choices on a phone | `{% sheet id=… title=… %}…{% endsheet %}` (`includes/sheet.html`; Bootstrap offcanvas-bottom): a header with the title and a 44px Close, a scrolling body, an optional `{% fill footer %}` sticky action row; `below="sm"` makes it a sheet on phones only and plain inline content from 576px (the list toolbar), `below="xl"` switches at 1200px (the context column). Without either it is a bottom sheet at every width, centred at the form width on a desktop (offer it there only when the phone gesture suits; a desktop task that needs input uses the form dialog, section 7) |
 | Sortable header | `{% sort_header %}` (`includes/sort_header.html`) |
 | Pagination and count | `{% pagination %}` (`includes/pagination.html`) |
 | Empty, no results, filter error | `{% empty_state %}` (`includes/empty_state.html`), through `{% list_results %}` on lists |
@@ -333,7 +350,7 @@ respond with a change to their own surface or outline.
 
 | Element | At rest | On hover |
 | --- | --- | --- |
-| Text link: a link that is only text (the identifier in a table, a value in a fact, a breadcrumb, an "On this page" anchor, the footer) | Plum text, no underline | Underlined, in the deeper plum |
+| Text link: a link that is only text (the identifier in a table, a value in a fact, a breadcrumb, the footer) | Plum text, no underline | Underlined, in the deeper plum |
 | Text link inside running text (a paragraph, a notice, a field hint) | Plum and underlined, so colour is never the only cue | The deeper plum |
 | Button: primary, secondary, destructive, top bar | Its fill | The fill one step stronger |
 | Quiet button (`btn-link`) | Plum text, no fill | The secondary button's fill |
@@ -390,12 +407,17 @@ client's point of view needs another ("Your account code").
 The template tests check the component rules, navigation, icon use, form structure, and
 isolation of tag arguments. The CSS checks cover token definitions and theme use. The browser
 journeys exercise dialogs, keyboard focus, hover states, table controls, panel spacing and
-readability at desktop and phone widths. [Test commands](../CONTRIBUTING.md)
+readability at desktop and phone widths. `e2e/test_context_navigation.py` checks sticky section
+links, keyboard focus and the switch between column and sheet. `e2e/test_phone_layout.py` checks
+the open sheet at both phone widths. The ticket workspace, queue and shortcut tests cover
+history, access records, keyboard focus, stale changes, recovery of drafts and narrow screens.
+[Test commands](../CONTRIBUTING.md)
 
 ## 12. Visual language
 
-OpenBGA Lab Ops uses a pale mauve shell and damson actions. The stylesheet defines the
-light, dark and print themes.
+The staff sidebar is deep plum in light mode and the darkest surface in both themes, including
+when folded or open as a drawer. The top bar, context column and ground behind panels are
+neutral tints. The client portal keeps its mauve shell. Actions use damson.
 
 **Separation by surface, never by lines.** The shell, the content ground, panels, raised layers
 and hover each have their own tint. Panels, table rows, the shell and dialogs have no outlines.
@@ -410,8 +432,10 @@ fields, panels, menus and dialogs.
 
 - Shell: the brand lock-up (the mark with "OpenBGA" over "Lab Ops"), the laboratory name as a
   tonal pill, the client lookup as a field on the shell, quiet Help, Theme and Account buttons. The sidebar keeps a gutter so its scrollbar
-  stays inside the shell. Group labels open with a short stub in the area's line colour; the
-  current item is the damson fill with bold text and `aria-current="page"`.
+  stays inside the rail. Group labels open with a short stub in the area's colour. Use the
+  lighter area colours on the dark rail. The current item uses bold text on a pale orchid fill
+  on the rail and the theme's current-item fill in the context column. Both use `aria-current`
+  as described in section 3.
 - Page header: breadcrumbs on records only; the title; key facts as a row of muted text with the
   status pill first; actions right, aligned to the foot of the title block (secondary buttons,
   then the one primary). An overview's dateline sits under the title, never above it.
@@ -467,7 +491,7 @@ date or time with the zone's abbreviation, and with its offset from UTC during a
 clock change repeats. The dateline
 under the title gives the time of the count. Tabs appear only for a person with more than one
 dashboard.
-The dashboard's group stubs use the same area colours as the sidebar. A record that moves
+The dashboard and sidebar use the same area hues, adjusted for contrast on each surface. A record that moves
 through stages can show a route with filled completed stops, a ringed current stop and muted
 pending stops. These stubs and stops are the diagram shapes permitted by section 1.
 
@@ -545,34 +569,10 @@ control under 44 px outside running text, also inside an open sheet. `e2e/test_p
 holds the phone sweep: add a new list to its `LISTS`, and its first row must start in the first
 screen.
 
-## 14. Workspace pages and the context column
+## 14. Workspace pages
 
-No page uses these rules yet. The roadmap items "Staff shell: a darker rail and a column for
-navigation within a page" and "Tickets workspace: queues, the list and a ticket beside it" build
-the first ones. The change that ships each part moves its rules into sections 2, 3, 5, 6 and 12 and
-adds their tests to section 11. Until then those sections describe the pages as built, and a page
-built today follows them.
-
-**Context column.** A second column for finding your way inside one sidebar item.
-
-1. From 1200px a staff page may have one context column between the sidebar and the content. It
-   holds navigation inside the current sidebar item and nothing else: the queues of a workspace, or
-   a record's "On this page" anchors (section 3, rule 3). No actions, filters, facts or help.
-2. What the column shows appears nowhere else at that width (section 3, rule 1). Queues in the
-   column replace the Views menu, and anchors in the column replace the list above the first panel.
-   Section tabs stay under the page header.
-3. Below 1200px there is no column. Its content opens from one button in the page header, in a
-   `{% sheet %}` on a phone (section 13).
-4. The current item is marked as the sidebar marks its own, with `aria-current="page"` on a queue
-   and `aria-current="location"` on the anchor of the section being read. A count is text beside
-   its label, belongs to that item alone and is read as the list it opens reads its rows, so the two
-   agree.
-5. The column is one shared component, declared in `COMPONENTS`. A page passes it items and never
-   writes its markup. A page with nothing to put there has no column.
-
-**Workspace.** A list whose records can be read and worked beside it. It becomes the eighth page
-type of section 2: no breadcrumbs, and the primary action is the list's `New <thing>`. The staff
-ticket list is the only one planned.
+The Tickets workspace uses the context column of section 3. The ordinary list stays usable
+with both optional settings off.
 
 1. A workspace is a list first. Section 5 applies whole: the server sorts, filters and paginates,
    there is one toolbar, the same states, and layouts saved per user on the server.

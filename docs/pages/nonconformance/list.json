@@ -12,7 +12,7 @@
       "steps": [
         "Type a number such as NC-000123, a title, an area or the whole identifier of a record linked to it, such as an order number, in [[Search]] and select [[Apply]].",
         "To include closed records, set [[Show]] to [[All]] or [[Closed]] first.",
-        "Select a record's number to open it."
+        "Check the workflow step under [[Status]] and select a record's number to open it."
       ]
     },
     {
@@ -25,6 +25,12 @@
       "title": "See the records you work on",
       "steps": [
         "Set [[Show]] to [[Mine]] and select [[Apply]]. It lists the open records you own or hold an open action on."
+      ]
+    },
+    {
+      "title": "Find records that need an owner",
+      "steps": [
+        "Set [[Show]] to [[No owner]] and select [[Apply]]. A supervisor can choose an owner on the record."
       ]
     },
     {
@@ -64,7 +70,7 @@
         },
         {
           "label": "Show",
-          "description": "Open (the default): records that are not closed, that is in Open, Investigating, Corrective action or Verification. Mine: open records you own or on which you hold an open action. Closed: closed records only. All: every record."
+          "description": "Open (the default): records that are not closed, that is in Open, Investigating, Corrective action or Verification. Mine: open records you own or on which you hold an open action. No owner lists open records awaiting an owner. Closed: closed records only. All: every record."
         },
         {
           "label": "Status",
@@ -104,7 +110,7 @@
         },
         {
           "label": "Status",
-          "description": "Open, Investigating, Corrective action, Verification or Closed."
+          "description": "The status and its step in the workflow. Open is step 1 of 5, followed by Investigating, Corrective action, Verification and Closed."
         },
         {
           "label": "Severity",
@@ -152,6 +158,7 @@
     "nonconformance/views.py",
     "nonconformance/forms.py",
     "nonconformance/models.py",
+    "nonconformance/templatetags/nonconformance.py",
     "nonconformance/selectors.py",
     "nonconformance/templates/nonconformance/nonconformance_list.html",
     "core/modules.py",

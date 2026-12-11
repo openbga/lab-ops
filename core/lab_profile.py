@@ -15,10 +15,12 @@ import io
 import os
 import threading
 from contextlib import contextmanager
+from datetime import timedelta
 
 from django.contrib.auth import get_user_model
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import transaction
+from django.db.models import Q
 from PIL import Image, ImageFile, ImageOps
 
 from accounts.roles import has_role, require_role
@@ -39,6 +41,7 @@ IDENTITY_FIELDS = (
     "website",
 )
 MAX_CERTIFICATES = 50
+CERTIFICATE_END_WINDOW = timedelta(days=90)
 # Pillow format name: stored content type. Other decoders are never tried.
 LOGO_FORMATS = {"PNG": "image/png", "JPEG": "image/jpeg"}
 LOGO_MODES = frozenset({"1", "L", "LA", "P", "RGB", "RGBA"})
@@ -294,9 +297,21 @@ def certificate_state(certificate, on):
     return "current"
 
 
-def certificates_with_state(on):
-    """Every certificate in list order, each with `state` on that date."""
-    rows = list(LabCertificate.objects.all())
+def certificate_end_condition(on, choice):
+    """The Certificates panel's end-date filter, as of the laboratory day."""
+    ending = Q(valid_until__lte=on + CERTIFICATE_END_WINDOW)
+    if choice == "ending":
+        return ending
+    if choice == "expired":
+        return Q(valid_until__lt=on)
+    if choice == "ending-soon":
+        return ending & Q(valid_until__gte=on)
+    return Q()
+
+
+def certificates_with_state(on, queryset=None):
+    """The certificates in list order, each with `state` on that date."""
+    rows = list(LabCertificate.objects.all() if queryset is None else queryset)
     for row in rows:
         row.state = certificate_state(row, on)
     return rows

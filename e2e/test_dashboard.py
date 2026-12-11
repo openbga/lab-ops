@@ -143,10 +143,16 @@ def test_each_account_sees_the_rows_of_its_own_work(page: Page, demo):
     expect(page).to_have_url(re.compile(r"/audits/findings/\?show=mine-overdue$"))
     assert listed(page) == expected
 
-    # A supervisor's own review work stays on My work.
+    # Supervisors land on Desk oversight. Their review work moved there.
     sign_out(page)
     sign_in(page, "demo_supervisor", demo.password)
+    tabs = page.get_by_role("navigation", name="Dashboards")
+    expect(tabs.get_by_role("link", name="Desk oversight")).to_have_attribute(
+        "aria-current", "page"
+    )
     expect(row(page, "Complaints awaiting my review")).to_have_count(1)
+    tabs.get_by_role("link", name="My work", exact=True).click()
+    expect(row(page, "Complaints awaiting my review")).to_have_count(0)
     expect(page.get_by_role("link", name="Dashboard settings")).to_have_count(0)
 
 
@@ -156,6 +162,7 @@ def test_an_administrator_sets_the_days_a_ticket_may_wait_on_the_client(
     from core.models import AuditEvent, DashboardSettings
 
     sign_in(page, "demo_admin", demo.password)
+    page.get_by_role("link", name="My work", exact=True).click()
     expect(row(page, "Waiting on the client too long")).to_contain_text("More than 7 days")
     page.get_by_role("link", name="Dashboard settings", exact=True).click()
     dialog = page.locator("#vr-form-dialog")
@@ -179,6 +186,7 @@ def test_an_administrator_sets_the_days_a_ticket_may_wait_on_the_client(
     dialog.get_by_role("button", name="Save settings", exact=True).click()
     expect(page.get_by_text("Dashboard settings saved.")).to_be_visible()
     expect(dialog).to_be_hidden()
+    page.get_by_role("link", name="My work", exact=True).click()
     expect(row(page, "Waiting on the client too long")).to_contain_text("More than 3 days")
     assert DashboardSettings.objects.get().waiting_on_client_days == 3
     assert AuditEvent.objects.filter(action="lab.dashboard_settings_changed").count() == 1
@@ -198,5 +206,5 @@ def test_only_an_administrator_opens_the_dashboard_settings(page: Page, demo):
     expect(page.get_by_role("heading", level=1, name="Dashboard")).to_be_visible()
     response = page.goto("/dashboard/settings/")
     assert response.status == 403
-    response = page.goto("/?dashboard=desk-oversight")  # no such dashboard for this account
+    response = page.goto("/?dashboard=laboratory-setup")  # reserved for administrators
     assert response.status == 404

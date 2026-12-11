@@ -70,6 +70,12 @@ def to_verify(actions):
     return actions.filter(state=CapaActionState.DONE, capa__status__in=CAPA_ACTIVE_STATUSES)
 
 
+def for_verification(actions, user):
+    """The reader must work the CAPA and be independent (capa_services.verify_refusal)."""
+    pending = to_verify(actions).exclude(Q(owner=user) | Q(finished_by=user))
+    return pending if is_supervisor(user) else pending.filter(capa__owner=user)
+
+
 def _waiting():
     return CapaActionExtension.objects.filter(action=OuterRef("pk"), state=ExtensionState.ASKED)
 
@@ -77,6 +83,15 @@ def _waiting():
 def extension_waiting(actions):
     """Actions with a request for more time waiting for a decision."""
     return actions.filter(Exists(_waiting()))
+
+
+def for_extension_decision(actions, user):
+    """One waiting request per action, for another supervisor (capa_services.decide_refusal)."""
+    if not is_supervisor(user):
+        return actions.none()
+    return actions.exclude(owner=user).filter(
+        Exists(_waiting().exclude(asked_by=user)), capa__status__in=CAPA_ACTIVE_STATUSES
+    )
 
 
 def with_waiting_extension(actions):

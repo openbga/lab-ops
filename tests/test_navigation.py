@@ -481,3 +481,27 @@ def test_section_tabs_stay_under_one_item_and_mark_the_open_list(client, admin_u
             nav = region(client.get(reverse(tab.url_name)).content, '<nav class="vr-section-tabs"')
             current = re.findall(r'aria-current="page">(.*?)</a>', nav)
             assert current == [tab.label], (tab.url_name, current)
+
+
+def test_section_links_appear_once_between_the_staff_menu_and_record(client, admin_user):
+    clinic = Client.objects.create(name="Example family clinic")
+    client.force_login(admin_user)
+    body = client.get(reverse("clients:client-detail", args=[clinic.pk])).content.decode()
+    assert body.index('id="vr-nav"') < body.index('id="vr-context"') < body.index("<main ")
+    assert body.count('aria-controls="vr-context"') == 1
+    assert body.count('href="#contacts-heading"') == 1
+    assert body.count('id="contacts-heading"') == 1
+    assert "vr-context" not in client.get(reverse("clients:client-list")).content.decode()
+
+
+def test_context_links_keep_their_group_and_count():
+    items = [
+        {"label": "All", "url": "/all/", "count": 12, "group": "System"},
+        {"label": "A & B", "url": "/ab/", "count": 0, "current": True, "group": "Saved"},
+    ]
+    nav = render_to_string("includes/context_nav.html", {"items": items, "label": "Queues"})
+    assert 'aria-label="Queues"' in nav and nav.count('aria-current="page"') == 1
+    assert 'href="/ab/" aria-current="page"' in nav
+    assert text(nav) == "Queues System All 12 Saved A & B 0"
+    assert "offcanvas" not in nav
+    assert not render_to_string("includes/context_nav.html", {"items": []}).strip()

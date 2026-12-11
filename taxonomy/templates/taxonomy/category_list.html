@@ -14,10 +14,15 @@ edit form. Reordering is a POST per row (Move up, Move down).
 {% if groups %}<a class="btn btn-primary" href="{% url 'taxonomy:category-create' %}">{% icon name="plus-lg" %}New category</a>{% endif %}
 {% endblock %}
 {% block content %}
+{% panel title="Filter ticket categories" table=True hidden_title=True %}
+  {% grid_toolbar label="Filter ticket categories" no_search=True hidden=filter_form.hidden_fields %}
+{% endpanel %}
 {% if not groups %}
 {% panel title="Ticket categories" hidden_title=True %}
   {% url 'taxonomy:preset-load' as preset_url %}
-  {% if has_any %}
+  {% if filter_form.errors or missing %}
+  {% list_results items=groups noun="categories" filtered=missing invalid=filter_form.errors clear_url=request.path no_results_title="No active categories without a service target" no_results_body="Clear the filter to see the full active category list." %}{% endlist_results %}
+  {% elif has_any %}
   {% empty_state kind="empty" title="No active groups" body="Every group is inactive. Show inactive groups to edit them." %}
   {% else %}
   {% empty_state kind="empty" title="No ticket categories yet" body="Load the presets for your laboratory's work, then rename, reorder and deactivate what you do not need." action_url=preset_url action_label="Load presets" %}
@@ -29,10 +34,10 @@ edit form. Reordering is a POST per row (Move up, Move down).
   {% fill title %}{{ group.name }}{% if not group.is_active %} {% status label="Inactive" tone="neutral" plain=True %}{% endif %}{% endfill %}
   {% fill actions %}
     {% url 'taxonomy:category-move' group.pk 'up' as up_url %}{% url 'taxonomy:category-move' group.pk 'down' as down_url %}
-    {% more_actions label="Move group" small=True %}
+    {% if not missing %}{% more_actions label="Move group" small=True %}
       {% if not forloop.first %}<li>{% post_button action=up_url label="Move up" small=True %}</li>{% endif %}
       {% if not forloop.last %}<li>{% post_button action=down_url label="Move down" small=True %}</li>{% endif %}
-    {% endmore_actions %}
+    {% endmore_actions %}{% endif %}
     <a class="btn btn-sm btn-outline-secondary" href="{% url 'taxonomy:category-edit' group.pk %}">Edit group</a>
     {% if group.is_active %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'taxonomy:category-create' %}?group={{ group.pk }}">Add category</a>{% endif %}
   {% endfill %}
@@ -57,18 +62,18 @@ edit form. Reordering is a POST per row (Move up, Move down).
           <td>{% if category.is_complaint %}{% status label="Complaint" tone="warning" plain=True %} {% endif %}{% if category.is_restricted %}{% status label="Restricted" tone="hold" plain=True %}{% endif %}{% if not category.is_complaint and not category.is_restricted %}<span class="vr-muted">—</span>{% endif %}</td>
           <td>{{ category.client_label|default:"Same as name" }}</td>
           <td>
-            {% url 'taxonomy:category-move' category.pk 'up' as up_url %}{% url 'taxonomy:category-move' category.pk 'down' as down_url %}
+            {% if not missing %}{% url 'taxonomy:category-move' category.pk 'up' as up_url %}{% url 'taxonomy:category-move' category.pk 'down' as down_url %}
             {% more_actions label="Move" small=True %}
               {% if not forloop.first %}<li>{% post_button action=up_url label="Move up" small=True %}</li>{% endif %}
               {% if not forloop.last %}<li>{% post_button action=down_url label="Move down" small=True %}</li>{% endif %}
-            {% endmore_actions %}
+            {% endmore_actions %}{% endif %}
           </td>
         </tr>
         {% endfor %}
       </tbody>
     </table></div>
   {% endlist_results %}
-  {% if show == "active" and group.inactive_children %}<p class="vr-muted small">{{ group.inactive_children }} inactive categor{{ group.inactive_children|pluralize:"y,ies" }} hidden.</p>{% endif %}
+  {% if not missing and show == "active" and group.inactive_children %}<p class="vr-muted small">{{ group.inactive_children }} inactive categor{{ group.inactive_children|pluralize:"y,ies" }} hidden.</p>{% endif %}
 {% endpanel %}
 {% endfor %}
 {% endblock %}

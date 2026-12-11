@@ -7,8 +7,8 @@
  * maps them onto Bootstrap's variables, and styles the few pieces Bootstrap has no equivalent for.
  * docs/ui-standards.md section 12 states the design system; this file is the implementation.
  *
- * Separation by surface colour, never by lines: the shell (top bar and sidebar, one pale mauve
- * surface), the content ground, panels, raised layers and hover each have their own tint. Panels,
+ * Separation by surface colour, never by lines: the sidebar, the top bar,
+ * the content ground, panels, raised layers and hover each have their own tint. Panels,
  * table rows, the shell and dialogs have no outlines. The only lines are field outlines, checkbox
  * and radio edges, focus rings, the invalid outline and the coloured lines of the line diagram.
  * Rounded everywhere; no pure black or white on screen; status is always icon plus text.
@@ -57,7 +57,7 @@
     U+A720-A7FF;
 }
 
-/* Damson, light: a pale mauve shell (top bar and sidebar are one surface), a soft off-white
+/* Damson, light: a pale mauve portal shell, a soft off-white
    ground, panels separated by tone rather than lines, damson plum for action and the current
    item. Contrast: every text pair meets WCAG AA (4.5:1); field outlines, focus, the current nav
    fill and the line colours meet 3:1 on every surface they sit on. */
@@ -65,7 +65,7 @@
 [data-bs-theme="light"] {
   color-scheme: light;
 
-  /* Shell: top bar and sidebar */
+  /* Shell defaults. Staff surfaces and the rail override these below. */
   --vr-topbar-bg: #eee8ed;
   --vr-topbar-text: #2d252c;
   --vr-topbar-text-rgb: 45, 37, 44;
@@ -367,7 +367,6 @@
   --vr-radius-lane: 14px;
   --vr-radius-xl: 16px; /* panels, notices */
   --vr-radius-dialog: 18px;
-  --vr-radius-main: 18px; /* the content sheet's corner against the shell */
   --vr-radius-pill: 999px; /* status pills, counts, chips */
   --vr-border-width: 1px;
   --vr-border-width-md: 1.5px; /* checkbox and radio edges */
@@ -414,7 +413,7 @@
   --vr-sheet-max-height: 85vh; /* a bottom sheet leaves the top of the page in view */
   --vr-sidenav-width: 15rem;
   --vr-sidenav-rail-width: 4.25rem; /* the collapsed sidebar: icons only */
-  --vr-shell-gutter: 0.5rem; /* keeps the sidebar's scrollbar inside the shell */
+  --vr-context-width: clamp(12rem, 15vw, 15rem);
   --vr-content-pad-x: 1rem;
   --vr-content-pad-y: 1rem;
   --vr-form-width: 48rem;
@@ -499,6 +498,41 @@
   --bs-danger-text-emphasis: var(--vr-danger-text);
   --bs-danger-bg-subtle: var(--vr-danger-bg);
   --bs-danger-border-subtle: var(--vr-danger-border);
+}
+
+/* Staff surfaces only. Both themes use the light lettering and area colours of a dark
+   rail. Scope the overrides to the rail so the top bar and the context links keep dark
+   text in light mode. Printed records use the paper palette below. */
+@media screen {
+  .vr-staff {
+    --vr-topbar-bg: #e8e8ec;
+    --vr-paper: #f3f3f6;
+    --vr-shell-chip: #dadbe1;
+    --vr-shell-hover: #dadbe1;
+    --vr-rail-bg: #342039;
+  }
+
+  [data-bs-theme="dark"] .vr-staff {
+    --vr-topbar-bg: #242328;
+    --vr-paper: #1d1c21;
+    --vr-shell-chip: #343139;
+    --vr-shell-hover: #39353e;
+    --vr-rail-bg: #150f19;
+  }
+
+  .vr-sidenav {
+    --vr-topbar-text: #f5eef7;
+    --vr-topbar-text-muted: #d1c0d6;
+    --vr-topbar-accent: #f3cdf9;
+    --vr-shell-hover: #4d3553;
+    --vr-shell-current: #dfb3e6;
+    --vr-on-shell-current: #2c1731;
+    --vr-line-clients: #d09b7c;
+    --vr-line-records: #cfb274;
+    --vr-line-desk: #7eb8bc;
+    --vr-line-setup: #a59fa4;
+    --vr-scrollbar-hover: #ad9bb2;
+  }
 }
 
 /* Sign-in page (Entrance pages). The scene's art is a static picture per theme with its colours
@@ -1641,6 +1675,16 @@ html:hover::-webkit-scrollbar-thumb,
   }
 }
 
+@media (max-width: 1199.98px) {
+  .vr-sheet.offcanvas-xl {
+    width: min(100%, var(--vr-form-width));
+    margin-inline: auto;
+    max-height: var(--vr-sheet-max-height);
+    border-radius: var(--vr-radius-dialog) var(--vr-radius-dialog) 0 0;
+    box-shadow: var(--vr-shadow-dialog);
+  }
+}
+
 .vr-sheet-header {
   justify-content: space-between;
   gap: var(--vr-space-3);
@@ -1685,9 +1729,7 @@ html:hover::-webkit-scrollbar-thumb,
 
 /* ================================================================ Application shell */
 
-/* The shell is one pale mauve L: the top bar and the sidebar share --vr-topbar-bg, with no line
-   between them and the content. The content is a lighter sheet (--vr-paper) whose top-left corner
-   is rounded where it meets the shell. */
+/* The top bar and the optional context column share one tint. */
 .vr-app:not(.vr-entrance-page) {
   background-color: var(--vr-topbar-bg);
 }
@@ -1932,6 +1974,9 @@ html:hover::-webkit-scrollbar-thumb,
 /* Offcanvas below lg, a sticky sidebar from lg up (Bootstrap .offcanvas-lg). */
 .vr-sidenav {
   --bs-offcanvas-width: 17rem;
+  --bs-offcanvas-border-width: 0;
+  --bs-offcanvas-color: var(--vr-topbar-text);
+  background-color: var(--vr-rail-bg) !important; /* Bootstrap makes .offcanvas-lg transparent at lg. */
 }
 
 @media (min-width: 992px) {
@@ -1945,24 +1990,13 @@ html:hover::-webkit-scrollbar-thumb,
     grid-template-columns: minmax(0, 1fr);
   }
 
-  /* The sidebar keeps a gutter, so its scrollbar sits inside the shell and never touches the
-     content sheet. */
+  /* Keep space for the scrollbar even when the rail is folded. */
   .vr-sidenav {
     position: sticky;
     top: var(--vr-topbar-height);
     height: calc(100vh - var(--vr-topbar-height));
-    margin-right: var(--vr-shell-gutter);
     overflow-y: auto;
     scrollbar-gutter: stable;
-    background: var(--vr-topbar-bg);
-  }
-
-  .vr-main {
-    border-top-left-radius: var(--vr-radius-main);
-  }
-
-  .vr-portal .vr-main {
-    border-top-left-radius: 0;
   }
 }
 
@@ -1996,9 +2030,27 @@ html:hover::-webkit-scrollbar-thumb,
   }
 }
 
+.vr-sidenav .offcanvas-title {
+  color: var(--vr-topbar-text);
+}
+
+.vr-nav-close {
+  width: var(--vr-touch-target);
+  height: var(--vr-touch-target);
+  flex: none;
+  background: transparent;
+  border: 0;
+  border-radius: var(--vr-radius-lg);
+  color: var(--vr-topbar-text);
+}
+
+.vr-nav-close:hover {
+  background: var(--vr-shell-hover);
+}
+
 .vr-sidenav .offcanvas-body {
   display: block;
-  padding: var(--vr-space-2) var(--vr-space-1) var(--vr-space-8) var(--vr-space-3);
+  padding: var(--vr-space-2) var(--vr-space-2) var(--vr-space-8) var(--vr-space-3);
 }
 
 .vr-nav-list + .vr-nav-section,
@@ -2079,15 +2131,15 @@ a.vr-navlink:hover {
 }
 
 /* Where you are: the plum fill, bold text; aria-current carries the state. */
-.vr-navlink[aria-current="page"],
-a.vr-navlink[aria-current="page"]:hover {
+.vr-navlink[aria-current],
+a.vr-navlink[aria-current]:hover {
   background: var(--vr-shell-current);
   color: var(--vr-on-shell-current);
   font-weight: var(--vr-font-weight-bold);
   box-shadow: var(--vr-shadow-current);
 }
 
-.vr-navlink[aria-current="page"] > .vr-icon {
+.vr-navlink[aria-current] > .vr-icon {
   color: var(--vr-on-shell-current);
 }
 
@@ -2202,7 +2254,8 @@ a.vr-navlink[aria-current="page"]:hover {
 .vr-main:focus,
 .modal:focus,
 .offcanvas:focus,
-.offcanvas-lg:focus {
+.offcanvas-lg:focus,
+.offcanvas-xl:focus {
   outline: none;
 }
 
@@ -2249,11 +2302,11 @@ a.vr-navlink[aria-current="page"]:hover {
   }
 
   .vr-shell.vr-nav-collapsed {
-    grid-template-columns: var(--vr-sidenav-rail-width) minmax(0, 1fr);
+    --vr-sidenav-width: var(--vr-sidenav-rail-width);
   }
 
   .vr-nav-collapsed .vr-sidenav .offcanvas-body {
-    padding-right: 0;
+    padding-right: var(--vr-space-1);
     padding-left: var(--vr-space-2);
   }
 
@@ -2263,13 +2316,13 @@ a.vr-navlink[aria-current="page"]:hover {
 
   /* Icons only: the label and count leave the layout but stay in the accessibility tree. */
   .vr-nav-collapsed .vr-nav-toggle,
-  .vr-nav-collapsed .vr-navlink {
+  .vr-nav-collapsed .vr-sidenav .vr-navlink {
     justify-content: center;
     padding: 0;
   }
 
   .vr-nav-collapsed .vr-nav-toggle-label,
-  .vr-nav-collapsed .vr-navlink > span {
+  .vr-nav-collapsed .vr-sidenav .vr-navlink > span {
     position: absolute;
     width: 1px;
     height: 1px;
@@ -2427,29 +2480,63 @@ a.vr-navlink[aria-current="page"]:hover {
   font-weight: var(--vr-font-weight-bold);
 }
 
-/* "On this page" anchors (includes/page_toc.html). */
-.vr-page-toc {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: var(--vr-space-1) var(--vr-space-4);
-  margin-bottom: var(--vr-space-4);
-  font-size: var(--vr-font-size-2);
-}
-
-.vr-page-toc-title {
-  margin: 0;
+/* Navigation within one destination. Below xl the section links live in the shared sheet. */
+.vr-context-title {
+  margin: 0 0 var(--vr-space-2);
+  padding-inline: var(--vr-space-3);
   color: var(--vr-text-muted);
+  font-size: var(--vr-font-size-1);
   font-weight: var(--vr-font-weight-bold);
+  letter-spacing: var(--vr-tracking-label);
+  text-transform: uppercase;
 }
 
-.vr-page-toc ul {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--vr-space-1) var(--vr-space-4);
-  margin: 0;
-  padding: 0;
-  list-style: none;
+.vr-nav-list + .vr-context-title {
+  margin-top: var(--vr-space-4);
+}
+
+.vr-context .vr-navlink {
+  padding-block: var(--vr-space-1-5);
+  overflow-wrap: anywhere;
+}
+
+.vr-context .vr-navlink small {
+  display: block;
+  font-size: var(--vr-font-size-1);
+  font-weight: var(--vr-font-weight-regular);
+}
+
+.vr-context .vr-navlink-count {
+  flex: none;
+}
+
+@media (min-width: 1200px) {
+  .vr-shell:has(> .vr-context) {
+    grid-template-columns: var(--vr-sidenav-width) var(--vr-context-width) minmax(0, 1fr);
+  }
+
+  .vr-context {
+    position: sticky;
+    top: var(--vr-topbar-height);
+    height: calc(100vh - var(--vr-topbar-height));
+    padding: var(--vr-space-6) var(--vr-space-3);
+    overflow-y: auto;
+    scroll-padding-block: var(--vr-space-2);
+  }
+
+  .vr-context .vr-sheet-body {
+    display: block;
+  }
+
+  /* At the breakpoint let a title wrap before moving the actions below it. */
+  .vr-context + .vr-main > .vr-page-header .vr-page-header-row > :first-child {
+    flex-basis: 25%;
+    overflow-wrap: anywhere;
+  }
+
+  .vr-context + .vr-main > .vr-page-header .vr-page-actions {
+    max-width: 70%;
+  }
 }
 
 /* ================================================================ Status stamps */
@@ -5087,6 +5174,17 @@ details.card:not([open]) > summary.card-header {
   }
 }
 
+.vr-dashboard-panels > .card:only-child {
+  grid-column: 1 / -1;
+}
+
+.vr-performance-line {
+  display: block;
+  width: 100%;
+  height: 8rem;
+  color: var(--vr-ink);
+}
+
 .vr-dashboard-panels > .card {
   min-width: 0;
 }
@@ -5181,6 +5279,23 @@ details.card:not([open]) > summary.card-header {
 
 .vr-queue-list li .vr-queue-link:hover {
   background: var(--vr-row-hover);
+}
+
+/* A count that narrows a row leads straight to that filtered list. */
+.vr-queue-filters {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: var(--vr-space-4);
+  padding-inline: var(--vr-space-3);
+  padding-inline-start: calc(var(--vr-space-3) + var(--vr-space-8) + var(--vr-space-2-5));
+  font-size: var(--vr-font-size-2);
+}
+
+.vr-queue-filters a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--vr-touch-target);
+  text-decoration: underline;
 }
 
 .vr-queue-icon {
@@ -5592,6 +5707,206 @@ details.card:not([open]) > summary.card-header {
    entries a client sees is decided on the server; here only the labels: every entry and the
    composer state their visibility in words, with the colour as a second cue. */
 
+/* Tickets workspace: the same list controls, compact rows and two separately
+   scrollable regions. Script only enables the split at desktop widths. */
+#ticket-display .dropdown-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--vr-space-4);
+}
+
+#ticket-display [aria-pressed="true"] span {
+  color: var(--vr-pen);
+  font-weight: var(--vr-font-weight-bold);
+}
+
+.vr-ticket-preview {
+  display: none;
+}
+
+@media screen and (min-width: 1200px) {
+  .vr-main:has(> #ticket-workspace.is-split) {
+    height: calc(100dvh - var(--vr-topbar-height));
+    padding-bottom: var(--vr-space-3);
+  }
+
+  #ticket-workspace.is-split {
+    display: grid;
+    grid-template-columns: clamp(18.5rem, 34%, 25rem) minmax(0, 1fr);
+    gap: var(--vr-space-3);
+    flex: 1 1 auto;
+    min-height: 23rem;
+  }
+
+  .is-split > :is(#ticket-list, #ticket-pane) {
+    min-width: 0;
+    overflow-y: scroll;
+    padding: var(--vr-space-1);
+    scroll-padding-block: var(--vr-space-3);
+    scrollbar-gutter: stable;
+  }
+
+  .is-split > :is(#ticket-list, #ticket-pane)::-webkit-scrollbar-thumb {
+    background-color: var(--vr-scrollbar-hover);
+  }
+
+  @supports not selector(::-webkit-scrollbar) {
+    .is-split > :is(#ticket-list, #ticket-pane) {
+      scrollbar-width: thin;
+      scrollbar-color: var(--vr-scrollbar-hover) transparent;
+    }
+  }
+
+  .is-split #ticket-list .vr-filter-bar {
+    display: grid;
+    gap: var(--vr-space-2);
+    padding: var(--vr-space-3);
+  }
+
+  .is-split #ticket-list:not(.show-filters) .vr-grid-sheet,
+  .is-split #ticket-list :is(.vr-grid-tools, .vr-chips, colgroup, thead),
+  .is-split #ticket-list tbody td:not(:first-child) {
+    display: none;
+  }
+
+  .is-split #ticket-list .vr-grid-toolbar .vr-field {
+    max-width: none;
+    flex-basis: 100%;
+  }
+
+  .is-split #ticket-list .vr-sort-section:not([hidden]) {
+    display: block;
+    padding: var(--vr-space-3);
+  }
+
+  .is-split #ticket-list .vr-bulk-master {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--vr-space-2);
+    padding: var(--vr-space-1) var(--vr-space-5) var(--vr-space-3);
+  }
+
+  .is-split #ticket-list :is(table, tbody) {
+    display: block;
+    width: 100%;
+  }
+
+  .is-split #ticket-list tr {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  .is-split #ticket-list tr:has([aria-current="true"]) {
+    --vr-row-fill: var(--vr-selection);
+  }
+
+  .is-split #ticket-list tr > :first-child {
+    min-width: 0;
+  }
+
+  .is-split #ticket-list th {
+    display: grid;
+    padding-left: 0;
+    grid-template-columns: max-content minmax(0, 1fr);
+    column-gap: var(--vr-space-2);
+    align-items: baseline;
+    min-width: 0;
+    border-top-right-radius: var(--vr-radius-lg);
+    border-bottom-right-radius: var(--vr-radius-lg);
+  }
+
+  .is-split .vr-ticket-preview {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-weight: var(--vr-font-weight-regular);
+    font-size: var(--vr-font-size-1);
+    color: var(--vr-text-muted);
+  }
+
+  .is-split :is(.vr-ticket-group, .vr-ticket-subject) {
+    grid-column: 1 / -1;
+  }
+
+  .is-split .vr-ticket-subject {
+    font-size: var(--vr-font-size-2);
+    color: var(--vr-text);
+  }
+
+  .is-split #ticket-list .vr-table-footer form {
+    flex-wrap: wrap;
+  }
+
+  .vr-ticket-tools,
+  .vr-ticket-tools .vr-record-pager {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: var(--vr-space-2);
+    margin-bottom: 0;
+  }
+
+  .vr-ticket-tools {
+    justify-content: flex-end;
+    margin-bottom: var(--vr-space-3);
+  }
+
+  .vr-ticket-tools .vr-record-pager {
+    margin-right: auto;
+  }
+
+  .vr-ticket-tools .vr-record-pager a {
+    min-height: var(--vr-control-height-sm);
+    font-size: var(--vr-font-size-2);
+  }
+
+  #ticket-pane .vr-page-actions {
+    max-width: none;
+  }
+
+  #ticket-pane {
+    container: ticket / inline-size;
+  }
+
+  /* Record tables in the narrow pane use the labels app.js gives each stacked row. */
+  @container ticket (width < 42rem) {
+    #ticket-pane .vr-table :is(colgroup, thead) {
+      display: none;
+    }
+
+    #ticket-pane :is(.vr-table, .vr-table tbody, .vr-table tr) {
+      display: block;
+      width: 100%;
+    }
+
+    #ticket-pane .vr-table tr + tr {
+      margin-top: var(--vr-space-2);
+    }
+
+    #ticket-pane .vr-table tbody tr > * {
+      display: flex;
+      gap: var(--vr-space-2);
+      align-items: baseline;
+      padding: var(--vr-space-1) var(--vr-space-3);
+      white-space: normal;
+      overflow-wrap: anywhere;
+    }
+
+    #ticket-pane .vr-table .vr-row-link {
+      white-space: normal;
+    }
+
+    #ticket-pane .vr-table tbody td[data-vr-label]::before {
+      content: attr(data-vr-label);
+      flex: 0 0 36%;
+      font-size: var(--vr-font-size-1);
+      color: var(--vr-text-muted);
+    }
+  }
+}
+
 /* Give the subject the whole first row. The badges and actions share the next row
    when they fit, in the same order as the underlying record header. */
 .vr-ticket-header .vr-page-header-row {
@@ -5805,10 +6120,24 @@ p.vr-entry-contact {
   margin-bottom: var(--vr-space-3);
 }
 
+.vr-view-menu {
+  max-width: calc(100vw - 2 * var(--vr-space-3));
+  max-height: 50dvh;
+  overflow-y: auto;
+}
+
 .vr-view-menu .dropdown-item {
   display: flex;
   justify-content: space-between;
   gap: var(--vr-space-4);
+  min-height: var(--vr-control-height);
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.vr-view-menu .dropdown-item > span:last-child {
+  flex-shrink: 0;
+  font-variant-numeric: tabular-nums;
 }
 
 .vr-find {
@@ -5825,6 +6154,68 @@ p.vr-entry-contact {
 .vr-plain-list {
   margin: 0;
   padding-left: var(--vr-space-4);
+}
+
+/* Leave the tickets' names the room beside the queue column. Phone rows
+   show each value and its second line together and in full. */
+@media (min-width: 576px) {
+  #ticket-workspace:not(.is-split) #ticket-list .vr-table {
+    --vr-cell-px-list: var(--vr-space-1);
+  }
+
+  #ticket-list thead .vr-sort {
+    gap: var(--vr-space-0-5);
+  }
+
+  #ticket-workspace:not(.is-split) #ticket-list .vr-table > tbody > tr > td:first-child {
+    min-width: 0;
+    width: 1%;
+  }
+
+  #ticket-list .vr-ticket-summary {
+    width: 25%;
+  }
+
+  #ticket-list .vr-ticket-group {
+    margin-bottom: var(--vr-space-1);
+  }
+}
+
+@media (max-width: 575.98px), (hover: none), (scripting: none) {
+  #ticket-list .vr-clip > :is(.vr-clip-main, .vr-sub) {
+    width: auto;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  #ticket-list .vr-ticket-group {
+    align-self: center;
+  }
+}
+
+/* Clock groups start at the first row on each page. Keep the label in the locked
+   identifier cell so it survives hiding or moving the clock column. */
+.vr-ticket-group {
+  display: block;
+  color: var(--vr-text-muted);
+  font-size: var(--vr-font-size-1);
+  font-weight: var(--vr-font-weight-bold);
+  white-space: nowrap;
+}
+
+.vr-table > tbody > tr:has(.vr-ticket-group) > * {
+  border-top: var(--vr-border-width) solid var(--vr-border);
+}
+
+.vr-table > tbody > tr.vr-ticket-highlight {
+  outline: var(--vr-focus-width) solid var(--vr-focus);
+  outline-offset: calc(-1 * var(--vr-focus-width));
+}
+
+/* Keep validation visible even when stale selections have left the page. With
+   no :has() support the native action form remains available throughout. */
+.vr-table-card:not(:has(input[name="requests"]:checked)) #bulk-form:not([data-vr-bulk-errors]) .vr-bulk-sheet {
+  display: none;
 }
 
 /* The request list's bulk actions: one compact row of choices above the table. */
@@ -5856,6 +6247,7 @@ p.vr-entry-contact {
     display: inline-flex;
     align-items: center;
     gap: var(--vr-space-2);
+    padding-inline: var(--vr-space-5);
     min-height: var(--vr-touch-target);
   }
 
@@ -5928,7 +6320,7 @@ p.vr-entry-contact {
   .vr-bulkbar,
   .vr-pagination,
   .vr-section-tabs,
-  .vr-page-toc,
+  .vr-context,
   .vr-skip,
   .vr-main .btn,
   .dt-layout-row:last-child {
@@ -5963,18 +6355,6 @@ p.vr-entry-contact {
 
 .vr-other:has(option[value="__other__"]:checked) .vr-other-input {
   display: block;
-}
-
-/* ================================================================ Clients and portal
-   On a phone the organization page's "On this page" anchors are its section switcher, so each is
-   a full touch target (ui-standards section 13). */
-
-@media (max-width: 575.98px), (pointer: coarse) {
-  .vr-page-toc a {
-    display: inline-flex;
-    align-items: center;
-    min-height: var(--vr-touch-target);
-  }
 }
 
 /* ===================================================================== Service clocks */
@@ -6256,5 +6636,116 @@ p.vr-entry-contact {
 
   .vr-session-warning .modal-footer .btn {
     width: 100%;
+  }
+}
+
+/* Nonconformance progress in list rows and on the record page. */
+.vr-nc-list-position,
+.vr-nc-list-markers {
+  display: flex;
+  align-items: center;
+  gap: var(--vr-space-2);
+}
+
+.vr-nc-list-markers {
+  flex-shrink: 0;
+  gap: var(--vr-space-0-5);
+}
+
+.vr-nc-list-markers > span {
+  width: var(--vr-space-1-5);
+  height: var(--vr-space-1-5);
+  border: var(--vr-border-width) solid var(--vr-text-muted);
+  border-radius: var(--vr-radius-pill);
+}
+
+.vr-nc-list-markers > .vr-nc-list-marker-current {
+  border-color: var(--vr-info-text);
+  background: var(--vr-info-text);
+}
+
+.vr-nc-progress,
+.vr-nc-summary {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.vr-nc-progress {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: var(--vr-space-2);
+}
+
+.vr-nc-progress-step {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: var(--vr-space-1);
+  padding: var(--vr-space-3);
+  border-radius: var(--vr-radius-lg);
+  background: var(--vr-surface-2);
+  font-size: var(--vr-font-size-3);
+}
+
+.vr-nc-progress-step[aria-current="step"] {
+  background: var(--vr-info-bg);
+}
+
+.vr-nc-progress-label {
+  font-weight: var(--vr-font-weight-bold);
+}
+
+.vr-nc-progress-current {
+  display: inline-block;
+  color: var(--vr-info-text);
+  font-size: var(--vr-font-size-1);
+}
+
+.vr-nc-progress-step > time,
+.vr-nc-progress-date {
+  color: var(--vr-text-muted);
+  font-size: var(--vr-font-size-2);
+}
+
+.vr-nc-progress-hint {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: var(--vr-space-3);
+  margin: var(--vr-space-4) 0 0;
+  font-size: var(--vr-font-size-3);
+}
+
+.vr-nc-summary a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: var(--vr-touch-target);
+  gap: var(--vr-space-2);
+  font-size: var(--vr-font-size-3);
+  text-decoration: none;
+}
+
+.vr-nc-summary a > span:first-child {
+  flex-shrink: 0;
+  text-decoration: underline;
+  text-underline-offset: var(--vr-space-0-5);
+}
+
+.vr-nc-summary a > span:last-child {
+  color: var(--vr-text-muted);
+  text-align: end;
+}
+
+@media (max-width: 767.98px) {
+  .vr-nc-progress {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--vr-space-1);
+  }
+
+  .vr-nc-progress-step {
+    flex-direction: row;
+    align-items: baseline;
+    padding: var(--vr-space-1-5) var(--vr-space-3);
   }
 }

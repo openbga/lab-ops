@@ -2,7 +2,7 @@
 
 Built covers the current release. Next and Later give the planned order. Exploring covers ideas
 still under consideration. Timing is open, and priorities can change as laboratories use Lab Ops.
-Reviewed 2026-12-01.
+Reviewed 2026-12-11.
 
 See the [product scope](product.md) for current features and [workflows](workflows.md) for how
 staff and clients use them.
@@ -45,6 +45,8 @@ last part ships, then move it to Built in that same change.
 | Client organizations | Organizations with sites and contacts, their identifiers in other systems, and a timeline for each client. Directories import from CSV files with a preview. An import takes its turn with other saves instead of failing: new organizations, changes to an organization's name, code or group, and changes to a site's code. An organization's account owner is checked as the person stands when the save or import is made |
 | Client-services desk | Tickets are logged from a call, email, fax or visit, or raised in the portal. Teams, assignment, statuses and priorities, restricted categories, saved views and Find. Staff send client-visible replies, keep internal notes and log contacts, with files, and can assign several tickets at once. Complaints have a recorded decision and an independent supervisor's review. When an assignment, or a client's reply, happens at the same moment as the assignee's deactivation or removal from the team, the two wait for each other instead of failing. Each change holds the acting account until it commits, so ending a person's access (deactivation, a role, a capability, a team or a portal site) waits for what they are saving and refuses what they start afterwards. A ticket's page is read at one moment, so every form on it matches what it shows |
 | Desk queue | A ticket opened from the queue keeps the order the queue showed for Previous, Next and a view saved from it. The way back to the queue, and the return after a change to several tickets, send only what the person chose, so the queue opens with their saved sort and page size as they stand. A saved view opens in its own order without changing the person's saved sort |
+| Staff navigation and ticket workspace | Staff see their queues and counts beside the ticket list on wide screens. Split view and single-key shortcuts are individual choices, both off initially. Each opening records access. A highlight alone opens nothing. Service clock sorting groups tickets by urgency. On smaller screens, queues and record sections open from a button |
+| Nonconformance progress | A record shows the date it last reached each step, the first requirement for closing and links to the decisions, actions, CAPA and effectiveness check. The list gives the step number beside the status |
 | Ticket forms | Forms per category with client, shared and staff-only fields, and an optional patient field behind a capability. Corrections take a reason. The portal has a service menu and "Request again". Supply orders come from the laboratory's catalog, and pickups are one-time |
 | Links | Typed references to orders, samples, reports and other records in the laboratory's systems, and optional, masked person-level links. Attaching, removing, showing or hiding a ticket's link is a change to the ticket. A change sent from a page of the ticket opened before it, its link pages included, is refused (a correction of form details checks the fields it changes) |
 | Service clocks | First-response and resolution targets by category and priority, on the laboratory's calendars. The clocks pause while the laboratory waits on the client |
@@ -56,15 +58,19 @@ last part ships, then move it to Built in that same change.
 | Safeguards: sign-in, passwords and sessions | Sign-in uses an authenticator app with recovery codes. An administrator can require it of every staff account, of chosen roles, of holders of the patient-information capability, of admin console accounts or of portal accounts. An account the rule covers sets one up at its next sign-in, before anything else. Passwords have at least 15 characters, or 8 where a second factor is required. Common or expected passwords are refused: a common password, a name of the laboratory, the application or the account with only digits, symbols, spaces or letter case changed, a repeat or a run. There are no composition rules and no periodic change, and each password form states the rule for its account. A superuser can mark a password someone else may know as compromised, with a reason. That ends the account's sessions and stops the password signing in on its own. A sign-in that also gave a second factor or an emailed code is held to choosing a new password. Any new password lifts the mark, and the marked one is refused. Failed sign-ins are limited, counted in the database so that every server process counts the same attempts. An administrator sets sign-out after a period without activity and after a longest session, for staff and for portal accounts, with a warning and Stay signed in. Deactivation and a new password end sessions at once, and a superuser can end a person's sessions from the account administration, with a reason. Each person sees on one page where they are signed in, with the browser and address each session reported, and can sign out the others. Each account's sign-ins, sign-outs and failed or refused sign-in attempts are kept in the database, append-only, and each person reads their own on a Sign-in history page. The password, and the second factor where the account has one, is asked for again before a change to an account, a role, the session limits, the second-factor rule or the confirmation before revealing, unless given in the last 5 minutes. Where an administrator turns it on, it is also asked before the first reveal of patient information in each session. The changes a person makes on their own two-factor pages produce audit events |
 | Safeguards: typed text and stale saves | When a limit signs a person out, what they were typing is kept for 24 hours and given back in the same form when they sign in again in the same browser. This covers a ticket's reply, note or logged contact, a new ticket logged by staff (with its category, organization and ticket form), a portal reply, a new portal ticket, and a nonconformance form, including a form typed in the form dialog on its own page. A nonconformance form keeps the revision it was typed against, so its save is refused, with the typing kept, when the record changed since. An account page refuses a save when the account changed after the page was opened, and password changes save only the password |
 | Platform | Page help on every page, announcements, laboratory certificates and a retention statement, What's new, and a synthetic demonstration. Each person's list layouts, page sizes, sidebar state and What's new visits are saved for their account and read for each page, so a change in one tab or on one workstation shows on the next page in the others. The limit of 300 saved preferences holds when two are added at the same moment |
-| Dashboards: framework | The Dashboard is a set of dashboards at one address, one for each kind of work. A person who has more than one sees them as tabs. Each is declared once in the code with who sees it, the modules it needs and its rows in order, work first and then what is at risk. Each row names the list it opens and the filters it opens it with. A row is counted with one query over what that list shows, read through the same scope helpers, so the count on the dashboard and on the list agree at the moment of reading. One test checks this for every declared row, and another fixes the most database queries the dashboard may run. A row at zero is still shown, with no warning tone. A row that fails says it could not be counted while the rest of the page shows. The page is counted on each visit in one reading, never cached, and drawn on the server in one response. It shows the time of the count in the laboratory's time zone, and every figure is counted as at that moment. A module that is off has no row, and a person who may not open a list has no row for it. Rows count tickets and quality records and never show form answers, person-level keys or patient-marked values. Not built: the other dashboards (under Next); a chart, which no row of My work needs; dated work from the due lists, approval decisions and tasks, which join My work with those items; a dashboard builder, tiles each person arranges, figures pushed to the page as they change, export to business-intelligence tools, comparison between laboratories, forecasts, and first-contact resolution, which the desk does not record |
-| Dashboards: My work | My work is the first dashboard, for every staff account. Its work rows are: my open tickets, with the overdue and due soon parts, the oldest measured from the latest assignment; waiting for our answer, where the client spoke last in a portal reply or a logged contact and the laboratory has neither replied nor reached the client since; unassigned in my teams; and my complaints with no decision recorded. Supervisors also see complaints awaiting their review, until Desk oversight takes it. Client services and account managers also see active organizations without an active contact. For each quality module that is on, a person sees their nonconformance actions and CAPA actions with the overdue part, documents to read, and findings of audits they are named on whose response is overdue. Each is its own row, so a person with every module on sees more than seven rows. At risk, tickets waiting on the client for more than the laboratory's number of days are listed (7 until an administrator changes it, from 1 to 90, with a reason, each change audited). The ticket list gained the filters Waiting for our answer, Waiting on client since before a date and complaints with no decision recorded. The findings list gained Mine, response overdue. Recently added organizations left the dashboard, and the client list keeps them. On the demonstration, each row that client services, technical and account manager accounts see has something to count for at least one of those accounts, and the supervisor account has complaints awaiting review |
+| Dashboards: framework | The Dashboard is a set of dashboards at one address, one for each kind of work. A person who has more than one sees them as tabs. Each is declared once in the code with who sees it, the modules it needs and its rows in order, work first and then what is at risk. Each row names the list it opens and the filters it opens it with. A row is counted with one query over what that list shows, read through the same scope helpers, so the count on the dashboard and on the list agree at the moment of reading. One test checks this for every declared row, and another fixes the most database queries the dashboard may run. A row at zero is still shown, with no warning tone. A row that fails says it could not be counted while the rest of the page shows. The page is counted on each visit in one reading, never cached, and drawn on the server in one response. It shows the time of the count in the laboratory's time zone, and every figure is counted as at that moment. A module that is off has no row, and a person who may not open a list has no row for it. Rows count tickets and quality records and never show form answers, person-level keys or patient-marked values. Not built: dated work from the due lists, approval decisions and tasks, which join My work with those items; a dashboard builder, tiles each person arranges, figures pushed to the page as they change, export to business-intelligence tools, comparison between laboratories, forecasts, and first-contact resolution, which the desk does not record |
+| Dashboards: My work | My work is the first dashboard, for every staff account. Its work rows are: my open tickets, with the overdue and due soon parts, the oldest measured from the latest assignment; waiting for our answer, where the client spoke last in a portal reply or a logged contact and the laboratory has neither replied nor reached the client since; unassigned in my teams; and my complaints with no decision recorded. Client services and account managers also see active organizations without an active contact. For each quality module that is on, a person sees their nonconformance actions and CAPA actions with the overdue part, documents to read, and findings of audits they are named on whose response is overdue. Each is its own row, so a person with every module on sees more than seven rows. At risk, tickets waiting on the client for more than the laboratory's number of days are listed (7 until an administrator changes it, from 1 to 90, with a reason, each change audited). The ticket list gained the filters Waiting for our answer, Waiting on client since before a date and complaints with no decision recorded. The findings list gained Mine, response overdue. Recently added organizations left the dashboard, and the client list keeps them. On the demonstration, each row that client services, technical and account manager accounts see has something to count for at least one of those accounts |
+| Desk oversight | Supervisors land here for every team. Leads can check their own teams. Complaint decisions and reviews, open work by age and assignee and eight full weeks of service measures link to the tickets behind them. Restricted tickets are excluded from complaint and service measures |
+| Client accounts and portal home | Owners see waits, missing contacts, expiring grants and 90 days of service. Each portal account sees its own new replies, waiting and resolved tickets, services, contact details and any upcoming end to access |
+| Quality work | Supervisors, approvers and auditors see applicable decisions and deadlines across the quality modules in use |
+| Laboratory setup and Records review | Administrators see gaps in routing and service targets, expiring certificates, jobs and notices. Reviewers see audit dates, emergency uses and unused accounts |
 | Quality records: nonconformances | An optional nonconformance and corrective action module, switched on by an administrator. A record has a source, severity, area and owner, five statuses, containment, root cause, the decision on reported results and the client notice, actions with a person and a due date, and an effectiveness check. A supervisor who is not the owner signs the closing (meaning Approved, with the password entered again). Reopening takes a reason and keeps every signed closing. A record can be opened from a complaint or linked to tickets. Lists show open, mine and overdue work, with monthly counts by source and area. Files: the owner or a supervisor adds a file with a description while the record is open. Files are inspected and given a checksum, never changed or deleted, and withdrawn by a supervisor with a reason. Every staff role downloads files (a withdrawn file, supervisors only). Each download is recorded and listed for supervisors on the record. Linked records: a nonconformance links the orders, samples, reports, lots and other records it concerns or that were reviewed for it, as typed references to records in the laboratory's systems, shared with the tickets that carry them. Each is marked involved, reviewed and not affected, reviewed and affected, or corrected or replacement. The owner or a supervisor adds them while the record is open and removes them with a reason. A patient, participant or donor is never linked, and the application and the database refuse it. The text on what was reviewed now says how the results were reviewed and the conclusion, and text written before stays as written. Nonconformances can be linked as related or as a recurrence of an earlier one, and the link is listed and recorded on both records. The list's search finds a record by a linked record's identifier. Not built: files on other kinds of record, which come with the items that build those records; a preview of files in the page; checking that a linked record exists in the other system; and the downloads of a quality record's files in the Audit review workspace, which lists the access records of tickets. Recalls, field corrections, reports to authorities and requests for corrective action sent to suppliers stay in the laboratory's or manufacturer's own quality system |
 | Quality records: controlled documents | An optional controlled documents module, also switched on by an administrator. Procedures, policies, forms and external documents sit under the laboratory's own numbers. Each version is uploaded as a file with a change summary, sent for approval and approved with a signed sign-off by holders of the grant for its type. The approved version is given an effective date, which retires the version before it. Withdrawal and retirement take a reason, and nothing is deleted. Every staff role reads the current list and downloads the version in effect, and the laboratory director named on the profile is shown beside approvals. Review periods: a supervisor sets an optional review period for each document, with a reason. An approver of the document's type signs a review of the version in effect (meaning Reviewed, with the password entered again) as no change needed or revision needed, with a note. The next review is worked out from the version's effective date and its last review that found no change needed. A Review due view is on the document list. Every staff role can export a master list as CSV, of the documents the list's view shows, with each one's version in effect, effective date, approver and day of approval as signed, review period, last and next review, owner team and retirement day. Reading: for each new version, the supervisor who uploads it records once whether people need to read it (yes unless they say otherwise). The approver sees the answer and signs it with the version. A supervisor assigns documents for reading to teams, roles and people, and removes assignments with a reason. Each version is asked of everyone assigned from the day it takes effect. A version that needs no new reading is asked only of those who did not acknowledge the version before. Someone assigned later, joining an assigned team or given an assigned role later is asked too. Each person has a To read list. A version is acknowledged with a signed sign-off (meaning Acknowledged, with the password entered again) over its file's checksum. A request not acknowledged lapses, and is kept on record, when its version is no longer in effect. For each version, who has acknowledged, who has not and since when can be exported as CSV. Reading is never a condition for other work. Not built: a default review period for documents, an editor inside the application, line-by-line comparison of versions, parallel review routing and control of printed copies |
 | Quality records: internal audits | An optional internal audits module, also switched on by an administrator. Audits (`AUD-000123`) have a scope as text, criteria, dates, the team responsible and its manager, and a lead auditor and auditors chosen from supervisors and holders of Can conduct internal audits, never the manager. Each auditor states that they do not audit their own work, with the reason where they belong to the team responsible. Each audit has a checklist. Each question is answered conforming, finding, observation or not examined, with a note. The statuses are Planned, In progress, Reported and Closed. Findings (`AUD-000123-F2`) have a class from the laboratory's own lists, the requirement, the evidence and a date for the response. A finding can be withdrawn before the report, with a reason. A nonconformance can be raised or a CAPA started from a finding, or an existing one linked, and it is listed on both records. An auditor or a supervisor who is not the manager closes each finding, recording what was carried out and how it was checked. A finding whose class needs corrective action closes only with a record linked. What was examined: while an audit is in progress, its auditors list what it examined, each with a note, and remove entries with a reason. The list covers tickets they may open (shown only to readers who may open them), nonconformances, CAPAs, controlled documents with the version in effect that day, and records in other systems, never a patient, participant or donor. Each such record's own page lists the audits that examined it. Files of what was examined are inspected and given a checksum, never changed or deleted. A supervisor can withdraw one with a reason at any time. Each download is recorded and listed for supervisors. Report: the lead auditor signs a report (meaning Approved, with the password entered again) that covers what was examined and the files. After that, the audit, its checklist and its findings no longer change. The manager acknowledges the report with a signed sign-off (meaning Acknowledged). Lists show audits and open, mine and overdue findings. Not built: checklist libraries and scoring for internal audits, audits of suppliers, audits by clients and cancelling a planned audit |
 | Quality records: audit programme | An audit programme (`PRG-000123`) covers a period of up to three years that the laboratory sets, with its approach and its items. Items are the areas, processes and requirements it covers, each with how many audits fall due in the period, what that frequency takes into account and the reason. An item is removed with a reason and never deleted. A supervisor approves the programme with a signed sign-off (meaning Approved, the password entered again). Each approved revision is kept with what it signed, and any later change marks the programme as changed since approval. Audits are planned from approved items, and the plan opens from an item with its scope filled in. Coverage is worked out on each reading: each item's parts of the period as audited, in progress, overdue, planned, due or not yet due, with the open findings of the audits planned from it. An audit summary of the last twelve months for management review is read by every staff role. It shows each programme's items by the state of their parts; audits started and reports signed by month, split by whether the audit was planned from the programme; the findings of those reports by class and by the area of the items their audit was planned from, closed or open; and open findings past their response date by class and by how long ago. Counts only, with no target. Not built: a default frequency for an audit programme's items |
 | Quality records: CAPA plans | CAPA records (`CAPA-000123`) are part of the nonconformance module. A supervisor opens one for a nonconformance, a complaint, an audit finding, a trend, a problem that has not happened yet or another reason. The owner or a supervisor can also start one from an open nonconformance. A CAPA is linked to the nonconformances it answers, closed ones included, or to none. A CAPA for a complaint is linked to the nonconformance opened from that complaint, not to the ticket. A nonconformance records, before it closes, whether a CAPA is needed, with the CAPA linked or the reason none is. A CAPA holds the extent, the risk on the laboratory's own scale with the reasoning, and the root cause with the method used. Supervisors keep the risk levels and methods, and the product ships neither. The plan lists corrections, corrective actions and preventive actions, each with a person, a due date and what will show it is done. A supervisor approves the plan with a signed sign-off (meaning Approved, the password entered again) before its actions open. Every change to an approved plan is approved again, and every approved revision is kept with what it signed. The statuses are Open, Investigating, Plan approval, Implementing, Effectiveness check and Closed. Not built: refusing a supervisor who approves the plan of a CAPA they own, which comes with signatures at the level of OpenBGA QM LIMS ([open decision](#open-decisions) 11); and a preset risk scale ([open decision](#open-decisions) 4) |
 | Quality records: CAPA actions, evidence and closing | An action is marked done with what was done and what shows it. The CAPA's owner, or a supervisor who is neither the action's person nor whoever marked it done, then verifies it or returns it with a reason. More time for an open action is asked for with a reason and a new date, without a new approval of the plan. A supervisor who did not ask and is not the action's person grants or refuses it. The first due date and every extension are kept and counted. Evidence on an action, open or waiting for verification, is added by its person, the CAPA's owner or a supervisor. It can be files, inspected and given a checksum, never changed or deleted, and withdrawn by a supervisor with a reason, with each download recorded and listed for supervisors. It can also be records in the laboratory's systems, linked as typed references and removed with a reason, never a patient, participant or donor. Evidence shows on the Mark done and Verify forms and is signed with the closing. Effectiveness check: the check is planned with the plan, with what will be checked and the first day it can be done, and approved and signed with it. A plan is sent and approved only with its check planned. The check is recorded as effective or not effective once every action is verified or removed, and not before that day. Not effective returns the CAPA to Implementing for a new revision of its plan, whose next check is planned on a later day. Every check is kept and never changed. A closing signs the planned check and the checks before the one it closes on. A supervisor who is not the owner signs the closing. Reopening takes a reason, and every signed closing is kept. Lists show open, mine and overdue CAPAs, and open, mine, overdue and to-verify actions and requests for more time. Not built: an action's verification signed with the meaning Verified, which comes with signatures at the level of OpenBGA QM LIMS |
-| Quality records: trends, recurrence and the quality summary | Trend rules on nonconformances are written by a supervisor. A rule names the sources counted, all together or by area, source or both, over a period of laboratory days that includes today, at or above a threshold. A scheduled job counts them, and a rule is counted again whenever it is saved. Each record is counted once per rule, and one trend per rule and group waits at a time. What a rule counts is fixed once written. Its name, period and threshold can change, and the rule is retired with a reason, never deleted. Each trend reached (`TRD-000123`) keeps the rule as it stood and the records it counted. Every staff role reads it, and its supervisors are told by an email notice with no content. A supervisor records its CAPA decision once: a CAPA opened for the trend, a CAPA that is not closed linked, or no CAPA with the reason. A recurrence watch follows each signed CAPA closing, for a period of 1 to 730 days that a supervisor sets (none by default), over the areas and sources of the nonconformances linked to the CAPA. It is signed with the closing and ended by a reopening. A nonconformance raised during the watch with one of those areas and sources, or corrected to one, is marked on both records as a possible recurrence and listed under Recurrences. Its CAPA's owner is told by an email notice with no content. The CAPA's owner or a supervisor records once, with a note, whether it is a recurrence. Watches and marks are never deleted. A quality summary of the last twelve months for management review is read by every staff role. It shows nonconformances raised by month and source and by area; CAPAs opened and signed closings by month, with the median and longest days from opening to each closing and the effectiveness checks recorded, effective or not, and by what they were opened for and by the area of their linked nonconformances; the actions of approved plans by the month they fall due, done on time, done late, overdue or not yet due, and how many were given more time; and requests for more time by the month asked, granted, refused, lapsed or waiting. Counts only, with no target. Not built: trend rules that count complaints and tickets, which wait for a decision on who may see counts of restricted categories (under Next) |
+| Quality records: trends, recurrence and the quality summary | Trend rules on nonconformances are written by a supervisor. A rule names the sources counted, all together or by area, source or both, over a period of laboratory days that includes today, at or above a threshold. A scheduled job counts them, and a rule is counted again whenever it is saved. Each record is counted once per rule, and one trend per rule and group waits at a time. What a rule counts is fixed once written. Its name, period and threshold can change, and the rule is retired with a reason, never deleted. Each trend reached (`TRD-000123`) keeps the rule as it stood and the records it counted. Every staff role reads it, and its supervisors are told by an email notice with no content. A supervisor records its CAPA decision once: a CAPA opened for the trend, a CAPA that is not closed linked, or no CAPA with the reason. A recurrence watch follows each signed CAPA closing, for a period of 1 to 730 days that a supervisor sets (none by default), over the areas and sources of the nonconformances linked to the CAPA. It is signed with the closing and ended by a reopening. A nonconformance raised during the watch with one of those areas and sources, or corrected to one, is marked on both records as a possible recurrence and listed under Recurrences. Its CAPA's owner is told by an email notice with no content. The CAPA's owner or a supervisor records once, with a note, whether it is a recurrence. Watches and marks are never deleted. A quality summary of the last twelve months for management review is read by every staff role. It shows nonconformances raised by month and source and by area; CAPAs opened and signed closings by month, with the median and longest days from opening to each closing and the effectiveness checks recorded, effective or not, and by what they were opened for and by the area of their linked nonconformances; the actions of approved plans by the month they fall due, done on time, done late, overdue or not yet due, and how many were given more time; and requests for more time by the month asked, granted, refused, lapsed or waiting. Counts only, with no target. Supervisors can also count complaints or tickets in chosen categories, by client organization or category. Restricted tickets never count. Trends below threshold leave the decision queue. A recount withdraws a pending trend with too few eligible tickets |
 | Scheduled jobs | One management command, run by a scheduler every few minutes, sends email notices from a durable outbox with retries. It tells the people responsible, as they stand when it decides, when a service clock passes its due time, and when an administrator sets a period, it closes resolved tickets. An administrators' page shows the jobs' last runs and the notices that need attention. The jobs act as an account of their own, named with a random suffix nobody can know in advance, so a person's account registered at the same moment under its old name, in any letter case, neither delays its first use nor ends up differing from it only in case. The public demonstration has no scheduler and keeps email off |
 | Release checks | On every pull request and weekly: static analysis of the application code and its workflows, an audit of the locked and vendored dependencies for known vulnerabilities, a scan of the history for committed secrets and a scan of the container image. A software bill of materials of the image is made for each run and each published release. The security policy says what is checked and what is not. Penetration testing, a bug bounty and scanning of anyone's deployment are left out |
 
@@ -73,7 +79,7 @@ last part ships, then move it to Built in that same change.
 The maintainers prioritized quality records ([open decision](#open-decisions) 1):
 
 1. Corrective and preventive action (CAPA) is built, including trends and management review counts.
-   Trends for complaints and tickets await a decision on who may see counts for restricted categories.
+   Complaint and ticket trends exclude restricted categories.
 2. Internal audits are built, including the work examined, the audit programme and its management
    review summary. Findings can open or join a CAPA.
 3. Document control is built, including review periods, the master list and read acknowledgement.
@@ -124,19 +130,14 @@ reviewers needed their own work there. Quality modules added no rows. Six small 
 items fit after document control and before Lab eVal ([open decision](#open-decisions) 19).
 They need nothing unbuilt outside the dashboard work. Later items add work to them.
 
-My work is built, with declarations, shared count and list scope, and tests. Next, in order, are
-Desk oversight for ticket assignment and complaint review, the client portal home, client
-accounts, quality work, then laboratory setup and records review. Each page links to the list
-behind its counts. Monthly reports, service reports and management review stay in Later. Approval
+The staff dashboards and portal home link to the lists behind their counts.
+Monthly reports, service reports and management review stay in Later. Approval
 steps, tasks and due lists name the dashboard rows they add.
 
-The 2026-12-10 queue study compared five layouts with demo data and picked one. Staff now open
-a ticket, go back and open the next. Views are in a menu without counts. Next are the staff shell,
-the tickets workspace and the nonconformance progress strip, after role dashboards and before
-Lab eVal ([open decision](#open-decisions) 23). The shell gives queues and record sections a
-column. The workspace follows it, and the progress strip needs only the shell. Queue counts
-reuse the dashboard's scope and open the same ticket page with the same access and change
-checks. The default stays the current desk ([open decision](#open-decisions) 25).
+The 2026-12-10 queue study compared five layouts with demo data. Staff can now use their
+queue beside the ticket or open each ticket on a full page. The count and list share the
+reader's scope. Both ways of opening a ticket use its normal access and change checks
+([decisions 23 to 25](#open-decisions)).
 
 Rules for routing were added on 2026-12-11, after a laboratory asked for tickets to reach the right
 team by what they are about and who raised them. Today a new ticket goes to its category's default
@@ -205,267 +206,6 @@ Next follow Lab eVal and come before request approvals ([open decision](#open-de
 - Counts and indicators stay on the pages that define them.
 
 ## Next
-
-### Trends in complaints and tickets
-
-- **Delivers:** trend rules, like those on nonconformances, that count complaints and tickets of
-  chosen categories, by category or client organization, over a period of laboratory days and at or
-  above a threshold. Each trend reached waits for a supervisor's CAPA decision and is counted in the
-  Quality work dashboard's row of trends waiting for a decision.
-- **Basis:** ICH Q10 §3.2.2 (trends as a source of corrective and preventive action); FDA, Quality
-  Systems Approach (2006) §IV.D.1 (trending as often as risk warrants); TNI 2016 Volume 1 Module 2
-  §4.12 (trend and risk analysis as sources of preventive action).
-- **Depends on:** nothing unbuilt.
-- **Leaves out:** statistical process control, charts beyond counts, and trends in results or
-  measurements, which stay in the laboratory's LIS or LIMS.
-- **Skip until:** the maintainers decide who may see counts of tickets in restricted categories
-  ([open decision](#open-decisions) 14).
-
-### Dashboards: desk oversight for supervisors and team leads
-
-- **Delivers:** a Desk oversight dashboard for supervisors, over every team, and for team leads,
-  over the teams they lead. A supervisor lands on it, with My work as a tab beside it. Everyone else
-  still lands on My work. It answers where work is piling up and who should take it, what will miss
-  its time, and whether the desk keeps its targets. A team lead sees only the teams they lead, and
-  the work rows count only what that person's lists show.
-- **Work first:** complaints awaiting my review, which moves here from My work; complaints with no
-  decision recorded more than a number of days after they were logged (5 until an administrator
-  changes it, from 1 to 60); and a table of teams with, for each, open tickets, unassigned, overdue,
-  due soon and waiting for our answer. Each cell opens the ticket list for that team and filter.
-- **At risk:** open tickets by age since they were logged (0 to 1 day, 2 to 7 days, 8 to 30 days and
-  over 30 days), by team, each cell opening the list with those creation dates; and the members of
-  a chosen team with their open tickets and how many are overdue, each opening the list for that
-  person.
-- **How the desk is doing:** the last eight complete weeks, Monday to Sunday in the laboratory's
-  time zone, with the share for each week as a line and as a table, and the last four weeks against
-  the four before them as two figures.
-- **First response on time:** of the tickets whose first-response due time fell in the week, those
-  answered by that time.
-- **Resolution on time:** of the tickets resolved in the week that had a resolution clock, those
-  resolved by its due time, counted at their latest resolution.
-- **Reopened:** the changes from Resolved back to Open or Waiting in the week, out of the changes to
-  Resolved in the same week.
-- **For all three measures:** they come from the stored clocks and status events and leave out
-  tickets with no target and tickets in restricted categories. Each shows its numerator and
-  denominator and opens the ticket list with the matching filter, which the list gains: first
-  response met or missed, resolution met or missed, resolved between two dates and reopened between
-  two dates. No target line is drawn; the targets are those set per category and priority. A week
-  with no ticket shows no share rather than zero. The figures are counted on each visit and not
-  stored.
-- **Tests and demonstration:** the query test covers twelve teams and their members with a fixed
-  number of queries, each figure counted for every team at once. The demonstration seed names a
-  team lead and gives each row and each week something to show.
-- **Basis:** ISO/IEC 17025:2017 §7.9.6 and ISO 15189:2022 §7.7.3 (the outcome made or reviewed by
-  people not involved); ISO/IEC 17025:2017 §8.9.2 h) and j) and ISO 15189:2022 §8.9 (changes in the
-  volume of work and complaints as inputs to management review); ISO 10002:2018 §8.4 (complaints
-  handling measured against criteria set in advance, such as the time taken to respond); the service
-  desk measures of backlog age and reopened tickets in HDI's published definitions
-  ([Sources](#sources)).
-- **Depends on:** nothing unbuilt. It is declared and counted as My work is.
-- **Leaves out:** monthly counts by team, category and organization and their export, which are desk
-  reports and list export; complaint counts in restricted categories, which wait for [open
-  decision](#open-decisions) 14; a comparison between people beyond their open and overdue tickets;
-  client satisfaction, which is being explored; and decisions past their time and tasks done late,
-  which join this page with approval targets and reminders and tasks on a ticket.
-
-### Dashboards: the client portal home
-
-- **Delivers:** a portal home that shows a portal account what the laboratory needs from it, what
-  the laboratory has told it and how to ask for something, in this order: waiting for you, new
-  replies from the laboratory, the service menu, open tickets, resolved tickets and the
-  organization's details. Waiting for you, the service menu and open tickets are as today. A notice
-  tells the account, and only the account, when its own portal access ends within 30 days. The page
-  shows no internal note, assignee, priority, service clock or complaint record, as the portal does
-  today.
-- **New replies:** tickets in the account's scope with a reply from the laboratory after the account
-  last opened that ticket, as its access records show, or never opened since the reply. The five
-  most recent are listed with their number, subject, the team that replied and when. They open the
-  portal's ticket list with a New replies filter it gains.
-- **Resolved tickets and the organization panel:** resolved tickets show the day each will close,
-  where the laboratory closes them after a period, and a sentence that a reply reopens one. A panel
-  at the end holds the organization's details, its contacts on file and the laboratory's contact
-  details.
-- **Scope:** every figure reads `portal_requests`, so a site-limited account counts only its sites
-  and the tickets it raised, and a restricted ticket only if it raised it.
-- **Tests and demonstration:** the query test covers an account with more tickets than one page, and
-  the demonstration portal accounts see each part.
-- **Basis:** ISO/IEC 17025:2017 §7.9.5 and ISO 15189:2022 §7.7.2 c) (progress reports and the
-  outcome given to the complainant); ISO 10002:2018 §7.3 (the status available to the complainant on
-  request and at set points).
-- **Depends on:** nothing unbuilt. It is declared and counted as My work is.
-- **Leaves out:** counts across the organization beyond the account's scope; results and reports,
-  which stay in the laboratory's systems; notices of approval decisions, which come with approval by
-  the client organization; and a rating of the service, which is being explored.
-
-### Dashboards: client accounts
-
-- **Delivers:** a Client accounts dashboard for each staff member named account owner of an active
-  organization and for the account manager role. It answers which of my organizations needs
-  something now, which is at risk, and how each has been served. An account manager who owns no
-  organization sees that none is theirs and how an organization's account owner is chosen.
-- **Work first:** open tickets of my organizations, with the overdue part and the
-  waiting-for-our-answer part; and their open complaints, with those that have no decision yet.
-- **At risk:** the five tickets of my organizations that have waited longest for the laboratory,
-  open and not waiting on the client, measured from their latest client-visible entry; portal
-  accounts of my organizations whose access ends within 30 days; and my active organizations without
-  an active contact.
-- **How each is served:** a table of my organizations, sorted by open tickets, ten at a time. For
-  each it gives open tickets, tickets logged and complaints received in the last 90 days, how many
-  of the tickets resolved in those 90 days were resolved after their resolution clock's due time,
-  and the date of the latest client-visible entry or logged contact. The 90-day figures leave out
-  tickets in restricted categories.
-- **Filters:** every figure opens the ticket or client list with the filters it gains: account
-  owner (me or a chosen person) on both lists, and portal access ending before a date on the client
-  list.
-- **Tests and demonstration:** the query test covers forty organizations. The demonstration seed
-  makes the demonstration account manager the owner of several organizations with tickets.
-- **Basis:** ISO 15189:2022 §6.7.1 (agreements with users reviewed, and users told of changes that
-  affect them); ISO/IEC 17025:2017 §7.1 (requests reviewed with the customer) and §8.6 (feedback
-  from customers used to improve).
-- **Depends on:** nothing unbuilt. It is declared and counted as My work is.
-- **Leaves out:** monthly counts by organization and the service report, which are desk reports and
-  management review and service report; sales figures, volumes of testing and revenue, which stay in
-  other systems; and counts by site, which come with sample and requisition problem reasons.
-
-### Dashboards: quality work
-
-- **Delivers:** a Quality work dashboard for supervisors and the holders of Can approve procedures,
-  policies, forms or external documents and of Can conduct internal audits, shown while at least one
-  quality module is on. It answers which decision is waiting for me, what is overdue in the quality
-  records, and where the period counts are. Quality records never hold a patient, so no count can
-  name one.
-- **Decisions waiting:** each is a count with the oldest, shown only where the person may take the
-  decision. These are nonconformances with no owner; CAPA plans waiting for approval; CAPA actions to
-  verify and requests for more time, as those lists show them; trends waiting for a CAPA decision
-  and possible recurrences to record; document versions in review of the types the person may
-  approve, which the document list gains as a filter; and audits the person is named on that are not
-  closed.
-- **Overdue:** one group with a line for each module that is on, each with its count, the days past
-  due of the oldest and a link to the list's overdue view. The lines are nonconformance actions,
-  CAPA actions, finding responses and document reviews, with document reviews due within the period
-  the documents module already uses shown beside them.
-- **Period counts:** links to the built quality summary and audit summary. The page repeats none of
-  their counts.
-- **Tests and demonstration:** the query test switches all three modules on. The demonstration seed
-  gives the demonstration supervisor, approver and auditor a decision of each kind.
-- **Basis:** ISO/IEC 17025:2017 §8.7 and §8.8 and ISO 15189:2022 §8.7 and §8.8 (corrective actions
-  and internal audits followed to completion); ISO/IEC 17025:2017 §8.3 and ISO 15189:2022 §8.3
-  (documents reviewed and approved).
-- **Depends on:** nothing unbuilt. It is declared and counted as My work is.
-- **Leaves out:** targets for closing times; charts, which stay in the summaries; read
-  acknowledgement figures by version, which the version's own page has; trends in complaints and
-  tickets, whose decisions join the trends row when that item is built; and Lab eVal, whose register
-  and reviews join this page with those items.
-
-### Dashboards: laboratory setup and records review
-
-- **Delivers:** two small dashboards. Each row opens the list or page it counts, which gains the
-  filter it needs.
-- **Laboratory setup:** for the administrator role. It answers whether every ticket can be routed
-  and timed and whether anything the laboratory relies on is ending. Rows: when the
-  scheduled jobs last ran and how many email notices need attention, opening the scheduled jobs
-  page, which on the public demonstration says that no run is recorded; active teams with no active
-  member, with how many open tickets they hold; active ticket categories that no service target
-  applies to, by the order targets are chosen in; and laboratory certificates that end within 90
-  days or have ended.
-- **Records review:** for holders of Can review access and audit records. It answers which review is
-  due. Rows: the next audit review's due date with its overdue part, or that no interval is
-  set; uses of emergency access waiting for review, with the oldest; and accounts unused for the
-  laboratory's period.
-- **Tests and demonstration:** the query test covers both. The demonstration seed gives each row
-  something to show.
-- **Basis:** 45 CFR §164.308(a)(1)(ii)(D) (information system activity review),
-  §164.308(a)(3)(ii)(C) (access ended when it is no longer needed) and §164.312(a)(2)(ii) (emergency
-  access procedure), for the review rows.
-- **Depends on:** nothing unbuilt. It is declared and counted as My work is.
-- **Leaves out:** counts of sign-ins and changes by person, which the audit review workspace has; a
-  due date for access reviews, which have no interval today; and the health of the hosting, which
-  belongs to whoever deploys.
-
-### Staff shell: a darker rail and a column for navigation within a page
-
-- **Delivers:** two changes to the shell of every staff page, in colour and in layout.
-- **Colours:** the sidebar, expanded or folded to its icon rail, becomes the darkest surface of the
-  page, a deep plum in the light theme. The top bar and the background behind the panels become a
-  neutral tint, so navigation and work are told apart at a glance. Panels, tables and dialogs keep
-  their surfaces, the dark theme keeps the rail darkest, and print keeps its own palette. Text,
-  controls, focus rings and the current item meet the contrast the interface standards set on every
-  surface in both themes. The sidebar's folded state, its saved choice and its labels stay as they
-  are.
-- **Layout:** from 1200 px a page can have a context column between the sidebar and the content, for
-  navigation inside the current sidebar item and nothing else, by the rules in section 14 of the
-  [interface standards](ui-standards.md). Record pages with an "On this page" list are its first
-  use: the anchors move into the column, stay in view while the record scrolls and mark the section
-  being read. Below 1200 px they open from one button, in a sheet on a phone. A page with no such
-  navigation has no column.
-- **Tests and documentation:** the standards' sections on navigation and visual language change in
-  the same change, the token, navigation and phone layout tests cover it, and the website's pictures
-  are taken again.
-- **Depends on:** nothing unbuilt.
-- **Leaves out:** the client portal, the sign-in page and the admin console, which keep their
-  colours until the maintainers decide; a choice of colour themes; and section tabs in the column,
-  which stay under the page header.
-
-### Tickets workspace: queues, the list and a ticket beside it
-
-- **Delivers:** a ticket list that is a place to work a queue without leaving it, in four parts that
-  each ship alone: queues, a ticket beside the list, rows for triage and keyboard shortcuts.
-- **Queues:** the views a person may open, the system views and their own saved views, are listed in
-  the context column with the number of tickets in each. Every count is read through the same scope
-  and filters as the list its view opens, all of them in one query, so a count and its list agree at
-  the moment of reading. The Views menu stays below 1200 px, where there is no column.
-- **A ticket beside the list:** a person can choose, as a setting saved for their account, to open
-  tickets beside the list instead of on a page of their own. The list narrows to rows of two lines,
-  and a ticket's identifier link opens it in a pane. The pane is the ticket's own page, drawn by the
-  same view with the same authorization, the same single reading and the same access record
-  ([open decision](#open-decisions) 24). Every form in it carries the revision it shows, and a change
-  refused because the ticket changed meanwhile is shown in the pane with what was typed kept. The
-  open ticket is in the address, so reloading, going back and a copied link return to it. Previous
-  and Next follow the queue's order as they do today. After a change the list shows the ticket as it
-  then stands. Without script, below 1200 px and on a phone the link opens the ticket's page, as
-  today. In the pane the entry form sits directly above the latest-first conversation and opens from
-  one line, so a new entry appears beside where it was typed. What a person was typing is kept as on
-  the ticket's page.
-- **Rows for triage:** sorted by service clock, the list is grouped as overdue, due soon, on track,
-  then paused, met or missed, each group named in words. The actions on several tickets appear when
-  a ticket is selected.
-- **Keyboard:** single keys move a highlight through the list, open the highlighted ticket, select
-  it and start a reply, a note or a logged contact. They are a setting saved for the account, off
-  until chosen, and never act while a field has focus. They are listed in the page help. Moving the
-  highlight opens nothing and records nothing.
-- **Tests and documentation:** tests cover the count query with more views than the product ships,
-  one access record for each ticket opened in the pane and none for the highlight, a change refused
-  after another person's change, focus on opening and closing the pane, and the journey at desktop
-  and phone widths in both themes. The help of the ticket list and of the ticket say what changed,
-  and the interface standards take the workspace as a page type in the change that ships the pane.
-- **Basis:** WCAG 2.2 success criterion 2.1.4, Character Key Shortcuts (a shortcut of a single
-  character can be turned off or remapped, or is active only while its control has focus), which
-  is why the single keys are a setting and off until chosen.
-- **Depends on:** staff shell: a darker rail and a column for navigation within a page.
-- **Leaves out:** counts and service clocks that change while the page is open, which stay as read,
-  with the time of reading shown; the conversation oldest first with the entry form fixed under it,
-  and the split as what a new account starts with, which wait for the maintainers
-  ([open decision](#open-decisions) 25); opening a ticket by clicking anywhere on its row; the same
-  layout for other lists, which waits until laboratories have used this one; a pane on a phone; and
-  assigning by dragging.
-
-### Nonconformance record: progress and what stops the next step
-
-- **Delivers:** a strip on a nonconformance's page, under the header. It shows its five statuses in
-  order with the date each was reached, and names the current one in words. Under it is the one
-  thing that stops the next step, in the words the page uses for it today, such as an action past
-  its due date or that the record must move to Verification first. Nothing recorded changes and no
-  action moves.
-- **Summary panel:** a panel beside the details repeats what a reader checks first, each line a link
-  to its section: the decision on reported results, actions done and overdue, the CAPA and the
-  effectiveness result. A section with nothing in it takes one line.
-- **List:** each status says which of the five steps it is, in text as well as in the drawing. The
-  list gains the two filters the quality work dashboard opens it with, where that item has not added
-  them: no owner yet, and an action past its due date.
-- **Depends on:** staff shell: a darker rail and a column for navigation within a page, for the
-  section list beside the record.
-- **Leaves out:** the same strip on CAPA, audit and document records, which have their own statuses
-  and wait until this one has been used; and changing a status from the strip.
 
 ### Routing rules for new tickets
 
@@ -1749,13 +1489,13 @@ Each changes the order or a design. Until the maintainers decide, the default ap
 | 11 | Whether a signer may sign work they wrote or did | Refused by default for document approval, CAPA plan approval and closing, action verification and audit reports, and turned off for a kind of signature only with a reason. Until that item ships, a document's uploader may approve it, as today, and items built before it do not apply the rule |
 | 12 | Which OpenBGA product keeps deviations and CAPA for work done in OpenBGA QM LIMS | Lab Ops keeps nonconformances and CAPA. QM LIMS keeps its out-of-specification investigations and impact assessments and opens or references Lab Ops records through the API. QM LIMS lists deviation and CAPA records of its own as later work, which would duplicate these; the maintainers of both products decide |
 | 13 | Which OpenBGA product takes bottle kit orders from environmental clients | Lab Ops, as a ticket form on the laboratory's catalog, which OpenBGA Environmental LIMS reads and references through the API. Environmental LIMS lists a bottle catalog and kit orders as later work of its own; the maintainers of both products decide |
-| 14 | Who may see counts of tickets in restricted categories, in trend rules and summaries | None yet: trends in complaints and tickets wait for it |
+| 14 | Who may see counts of tickets in restricted categories, in trend rules and summaries | Decided 2026-12-11. Exclude restricted tickets from all trend counts for every role |
 | 15 | Whether the person working a ticket may decide an approval step on it | Yes, when the step names them: the staff who work a specimen decide most add-on tests. Only the person who raised a ticket with no client organization is refused. A laboratory that wants the two apart names approvers who do not work the tickets |
 | 16 | Whether an approval step may ever be decided by time passing | No. A step past its time stays waiting, its approvers are reminded and a supervisor is told |
 | 17 | Where requests that wait for a decision sit in the order | In Next after document control and before signatures, with approval by the client organization, signed decisions and the counts in Later. The maintainers can move them |
 | 18 | Where software validation records sit in the order, and what the module is called | Decided 2026-12-08: the module is Lab eVal, and its five items are in Next, after document control and ahead of the requests that wait for a decision. The maintainers can move them |
 | 19 | Where the role dashboards sit in the order | In Next after document control, which is built, and before Lab eVal, which moves back by six items. The maintainers can move them after Lab eVal and before the requests that wait for a decision |
-| 23 | Where the staff shell, the tickets workspace and the nonconformance record's progress strip sit in the order | In Next after the role dashboards and before Lab eVal, which moves back by three items. The maintainers can move them |
+| 23 | Where the staff shell, the tickets workspace and the nonconformance record's progress strip sit in the order | Built after the role dashboards and before Lab eVal |
 | 24 | Whether a ticket shown beside the list is recorded as opened | Yes. The pane is the ticket's page, read by the same view, and writes the same access record. Moving the highlight through the list records nothing, as decision 8 has it for the rows of a list |
 | 25 | What the tickets workspace changes for a person who has chosen nothing | Nothing. Tickets open on their own page, the single-key shortcuts are off, the list keeps the person's saved sort and the conversation stays latest first. The ticket beside the list and the shortcuts are settings each person saves. The maintainers can make the split what a new account starts with, or show the conversation oldest first with the entry form under it, once laboratories have used the workspace |
 | 26 | Where the rules sit in the order | Decided 2026-12-11: before Lab eVal. Routing rules for new tickets, lookup tables for rules, and rules on ticket changes and elapsed time are in Next after the tickets workspace and before Lab eVal, which moves back by three items, because a laboratory asked for them. Approvers by rule and table follows approval steps by condition and in order. |

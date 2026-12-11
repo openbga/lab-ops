@@ -29,7 +29,6 @@ checks every change again.
 {% if can_approve and programme.status != "approved" %}{% if approve_refusal %}<button class="btn btn-primary" type="button" disabled aria-describedby="approve-unavailable">Approve programme</button>{% else %}<a class="btn btn-primary" href="{% url 'internal_audits:programme-approve' programme.pk %}">Approve programme</a>{% endif %}{% endif %}
 {% endblock %}
 {% block content %}
-{% page_toc items=toc %}
 {% if programme.status == "draft" %}{% notice tone="info" label="Draft" %}Audits are planned from this programme's items once a supervisor approves it.{% endnotice %}
 {% elif programme.status == "changed" %}{% notice tone="warning" label="Changed since approval" %}The programme changed after revision {{ programme.approved_revision }} was approved. Audits are planned from the items approved so far; an item added since waits for a supervisor to approve the programme again.{% endnotice %}{% endif %}
 {% if can_approve and approve_refusal and programme.status != "approved" %}<p class="vr-form-note" id="approve-unavailable">Not ready to approve: {{ approve_refusal }}</p>{% endif %}

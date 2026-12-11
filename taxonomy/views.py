@@ -4,15 +4,25 @@ check again."""
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import ValidationError
-from django.db.models import Count, Prefetch, Q
+from django.db.models import Count, Exists, OuterRef, Prefetch, Q
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.views.decorators.http import require_POST
 
+from core.grids import active_filters
 from core.ids import ascii_digits
+from core.lists import list_rows, toolbar_context
+from service_levels.clocks import target_candidates
 
 from . import presets as catalogue
-from .forms import CategoryEditForm, CategoryForm, GroupEditForm, GroupForm, PresetForm
+from .forms import (
+    CategoryEditForm,
+    CategoryForm,
+    CategoryListFilter,
+    GroupEditForm,
+    GroupForm,
+    PresetForm,
+)
 from .models import RequestCategory
 from .services import (
     create_category,
@@ -37,21 +47,52 @@ def _list_url():
     return reverse("taxonomy:category-list")
 
 
+def _category_filters(categories, cleaned):
+    if cleaned.get("service_target") == "missing":
+        candidates = target_candidates(
+            OuterRef("pk"), OuterRef("parent_id"), OuterRef("default_priority")
+        )
+        categories = categories.filter(~Exists(candidates))
+    if cleaned.get("show") != "all" or cleaned.get("service_target") == "missing":
+        categories = categories.filter(is_active=True, parent__is_active=True)
+    return categories
+
+
+def category_list_query(user):
+    require_setup(user)
+    return {
+        "queryset": RequestCategory.objects.filter(parent__isnull=False),
+        "form_class": CategoryListFilter,
+        "refine": _category_filters,
+    }
+
+
 @login_required
 def category_list(request):
-    require_setup(request.user)
-    show = request.GET.get("show", "active")
-    children = RequestCategory.objects.select_related("default_team").order_by(
-        "position", "name", "pk"
+    query = category_list_query(request.user)
+    form = CategoryListFilter(request.GET)
+    valid = form.is_valid()
+    missing = form.cleaned_data.get("service_target") == "missing"
+    show = "active" if missing else (form.cleaned_data.get("show") or "active")
+    chips = (
+        [chip for chip in active_filters(request, form) if chip["name"] != "show"] if valid else []
+    )
+    children = (
+        list_rows(request.GET, **query)
+        .select_related("default_team")
+        .order_by("position", "name", "pk")
     )
     groups = RequestCategory.objects.filter(parent__isnull=True)
     if show == "active":
-        children = children.filter(is_active=True)
         groups = groups.filter(is_active=True)
-    groups = groups.annotate(
-        inactive_children=Count("children", filter=Q(children__is_active=False))
-    ).prefetch_related(Prefetch("children", queryset=children, to_attr="shown_children"))
-    groups = list(groups.order_by("position", "name", "pk"))
+    if missing:
+        groups = groups.filter(Exists(children.filter(parent_id=OuterRef("pk"))))
+    groups = (
+        groups.annotate(inactive_children=Count("children", filter=Q(children__is_active=False)))
+        .prefetch_related(Prefetch("children", queryset=children, to_attr="shown_children"))
+        .order_by("position", "name", "pk")
+    )
+    groups = list(groups) if valid else []
     for group in groups:
         group.anchor, group.heading_id = f"group-{group.pk}", f"group-{group.pk}-heading"
     return render(
@@ -61,7 +102,12 @@ def category_list(request):
             "page_title": LIST_TITLE,
             "groups": groups,
             "show": show,
+            "missing": missing,
             "has_any": RequestCategory.objects.exists(),
+            "total": sum(len(group.shown_children) for group in groups),
+            "filter_form": form,
+            "active_filters": chips,
+            **toolbar_context(form, chips, inline=("service_target",)),
         },
     )
 

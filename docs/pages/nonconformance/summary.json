@@ -48,6 +48,12 @@
       "paragraphs": [
         "This page exists only while the optional nonconformance module is on; otherwise it answers Not found. Every staff role can open it; client portal accounts and accounts without a staff role are refused. It is the Summary tab next to Nonconformances, Corrective actions, CAPAs, CAPA actions, Trends and Recurrences, under Quality in the sidebar.",
         "Every table is counted from one reading of the records, at the moment the page opens, over the same twelve months: the current calendar month and the eleven before it, in the laboratory's time zone. Reload the page to count again."
+      ],
+      "items": [
+        {
+          "label": "On this page",
+          "description": "Jump to a table of counts. Selecting a table leaves the other tables on the page. On smaller screens, select On this page to see the links."
+        }
       ]
     },
     {
@@ -129,6 +135,9 @@
     "nonconformance/templates/nonconformance/summary.html",
     "nonconformance/selectors.py",
     "nonconformance/capa_selectors.py",
-    "nonconformance/tests/test_capa_summary.py"
+    "nonconformance/tests/test_capa_summary.py",
+    "templates/layouts/document.html",
+    "templates/includes/context_nav.html",
+    "static/js/sidebar.js"
   ]
 }

@@ -5,7 +5,7 @@
   ],
   "title": "Nonconformance",
   "purpose": "Read one nonconformance with its investigation, impact on reported results, linked records, actions, linked tickets, related nonconformances, files, CAPA decision, effectiveness check, closing and history, and work it through to closing.",
-  "summary": "One nonconformance: what happened, the investigation, the decision on reported results, its linked records, actions, tickets, related nonconformances, files and CAPAs, the effectiveness check and closing. Its owner or a supervisor works it.",
+  "summary": "See the nonconformance’s current status, when it reached each status and what needs attention before closing. Use the Work summary to jump to the evidence. Its owner or a supervisor works it.",
   "tasks": [
     {
       "title": "Record the investigation and the decision on reported results",
@@ -33,7 +33,7 @@
     {
       "title": "Work the record through to closing",
       "steps": [
-        "Use [[Change status]] to move it on, up to Verification.",
+        "Read [[Progress]] to see where the record stands and what it still needs. Use [[Change status]] to move it to Verification when it is ready.",
         "In Verification, once every action is done or cancelled, select [[Record effectiveness]].",
         "Under CAPA select [[Record CAPA decision]], or [[Start a CAPA]] when the problem needs one.",
         "A supervisor who is not the owner then selects [[Close nonconformance]], writes the [[Closing note]] and signs with their password."
@@ -95,7 +95,41 @@
         },
         {
           "label": "On this page",
-          "description": "Links to the sections: Details, Investigation, Impact on reported results, Linked records with their count, Actions with their count, Linked tickets with their count, Related nonconformances with their count, Files with their count, CAPA with its count of linked CAPAs, Audit findings with their count when it answers any, Possible recurrence with its count when the record was marked, Effectiveness check, Closing and History."
+          "description": "Links to the sections: Progress, Details, Work summary, Investigation, Impact on reported results, Linked records with their count, Actions with their count, Linked tickets with their count, Related nonconformances with their count, Files with their count, CAPA with its count of linked CAPAs, Audit findings with their count when it answers any, Possible recurrence with its count when the record was marked, Effectiveness check, Closing and History. On smaller screens, select On this page to see the links."
+        }
+      ]
+    },
+    {
+      "title": "Progress",
+      "items": [
+        {
+          "label": "Stages",
+          "description": "Open, Investigating, Corrective action, Verification and Closed, in that order. Current marks the record’s status. Each date shows the latest recorded entry into that status, including when a record returns to a status after reopening. A dash means there is no recorded date for that status."
+        },
+        {
+          "label": "Before closing",
+          "description": "The first requirement the record still needs before closing, such as moving to Verification or finishing its open actions. When finishing actions is the first requirement, the message includes any overdue count. If the record is ready and you cannot sign, it tells you who closes it. Use the header actions to make changes."
+        }
+      ]
+    },
+    {
+      "title": "Work summary",
+      "items": [
+        {
+          "label": "Reported results",
+          "description": "The decision on reported results, or Not recorded. Opens Impact on reported results."
+        },
+        {
+          "label": "Actions",
+          "description": "How many actions are done and, on an open record, how many are overdue. Opens Actions. Cancelled actions do not count as done."
+        },
+        {
+          "label": "CAPA",
+          "description": "The linked CAPA’s number, the count if several are linked, or the decision when no CAPA is linked. Opens CAPA."
+        },
+        {
+          "label": "Effectiveness",
+          "description": "The current result, or Not checked yet. Opens Effectiveness check."
         }
       ]
     },
@@ -533,6 +567,7 @@
     "nonconformance/forms.py",
     "nonconformance/models.py",
     "nonconformance/services.py",
+    "nonconformance/progress.py",
     "nonconformance/selectors.py",
     "nonconformance/templatetags/nonconformance.py",
     "nonconformance/templates/nonconformance/nonconformance_detail.html",
@@ -557,6 +592,9 @@
     "nonconformance/templates/nonconformance/includes/nc_closing_facts.html",
     "nonconformance/recurrence.py",
     "nonconformance/recurrence_views.py",
-    "internal_audits/selectors.py"
+    "internal_audits/selectors.py",
+    "templates/layouts/document.html",
+    "templates/includes/context_nav.html",
+    "static/js/sidebar.js"
   ]
 }

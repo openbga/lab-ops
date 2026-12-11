@@ -24,6 +24,7 @@ ATTENTION_LIMIT = 25
 TICKET_TOPICS = frozenset({"desk.request", "desk.breach"})
 # Notices of emergency access (desk.emergency): their object is the use, which names a ticket.
 EMERGENCY_TOPIC = "desk.emergency"
+NEEDS_ATTENTION = Q(status=NoticeStatus.FAILED) | Q(status=NoticeStatus.WAITING, attempts__gt=0)
 
 
 def current_settings():
@@ -66,6 +67,7 @@ def notice_counts(now=None):
     now = now or timezone.now()
     since = now - RECENT
     return Notice.objects.aggregate(
+        attention=Count("pk", filter=NEEDS_ATTENTION),
         waiting=Count("pk", filter=Q(status=NoticeStatus.WAITING)),
         retrying=Count("pk", filter=Q(status=NoticeStatus.WAITING, attempts__gt=0)),
         failed=Count("pk", filter=Q(status=NoticeStatus.FAILED)),
@@ -87,9 +89,7 @@ def notices_needing_attention(viewer):
     from nonconformance import recurrence, trends
 
     notices = list(
-        Notice.objects.filter(
-            Q(status=NoticeStatus.FAILED) | Q(status=NoticeStatus.WAITING, attempts__gt=0)
-        )
+        Notice.objects.filter(NEEDS_ATTENTION)
         .select_related("recipient")
         .order_by("-created_at", "-pk")[:ATTENTION_LIMIT]
     )

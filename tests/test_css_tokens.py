@@ -120,3 +120,15 @@ def test_every_rule_is_closed_where_it_ends():
             raise AssertionError(f"{prelude!r} opens inside {stack[-1]!r}: a brace is missing")
         stack.append(prelude)
     assert not stack, f"unclosed: {stack}"
+
+
+def test_staff_rail_is_darker_than_the_adjacent_surfaces_in_both_themes():
+    head = without_comments(APP_CSS.read_text().partition(BASE)[0])
+    palettes = re.findall(r"\.vr-staff\s*\{([^{}]+)\}", head)
+    assert len(palettes) == 2
+    for palette in palettes:
+        colours = dict(re.findall(r"--vr-([\w-]+):\s*#([\da-f]{6});", palette))
+        rail = bytes.fromhex(colours["rail-bg"])
+        for name in ("paper", "topbar-bg"):
+            surface = bytes.fromhex(colours[name])
+            assert all(r < s for r, s in zip(rail, surface, strict=True)), (name, palette)

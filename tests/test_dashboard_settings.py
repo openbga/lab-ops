@@ -1,6 +1,6 @@
 """The dashboards' settings (core.dashboard_settings, the Dashboard settings page): only the admin
 role changes them, with a reason, inside the range, on the revision the form showed; a change is
-audited once with the one value before and after; the database refuses a second row and a number
+audited once with changed values before and after; the database refuses a second row and a number
 out of range; the page redraws a stale or refused form with what was typed; and the dashboard's
 Waiting on the client row follows the number of days.
 """
@@ -24,7 +24,11 @@ from tests.conftest import PASSWORD
 pytestmark = pytest.mark.django_db
 
 OTHER_ROLES = [role for role in ROLES if role != "admin"]
-FORM = {"waiting_on_client_days": "14", "reason": "Example chase after two weeks"}
+FORM = {
+    "waiting_on_client_days": "14",
+    "complaint_days": "5",
+    "reason": "Example chase after two weeks",
+}
 URL = "dashboard-settings"
 
 
@@ -276,13 +280,18 @@ def test_a_stale_form_is_drawn_again_with_what_was_typed_and_the_current_revisio
     opened = client.get(reverse(URL)).context["form"]["expected_revision"].value()
     assert opened == 0
     save(staff("page-other", "admin"), days=10, revision=0, reason="Example colleague")
-    typed = {"waiting_on_client_days": "30", "reason": "Example my own reason"}
+    typed = {
+        "waiting_on_client_days": "30",
+        "complaint_days": "10",
+        "reason": "Example my own reason",
+    }
     response = client.post(reverse(URL), typed | {"expected_revision": str(opened)})
     assert response.status_code == 200
     form = response.context["form"]
     assert STALE in form.non_field_errors()
     assert STALE in response.content.decode().replace("&#x27;", "'")
     assert form["waiting_on_client_days"].value() == "30"
+    assert form["complaint_days"].value() == "10"
     assert form["reason"].value() == "Example my own reason"
     assert form["expected_revision"].value() == "1"  # the revision as it stands now
     assert 'name="expected_revision" value="1"' in response.content.decode()
@@ -294,13 +303,20 @@ def test_a_stale_form_is_drawn_again_with_what_was_typed_and_the_current_revisio
     )
     assert again.status_code == 302
     assert stored().waiting_on_client_days == 30 and stored().revision == 2
+    assert stored().complaint_days == 10
     assert events().count() == 2
 
 
 def test_a_missing_reason_is_refused_with_a_field_error_and_the_input_kept(client, admin):
     client.force_login(admin)
     response = client.post(
-        reverse(URL), {"waiting_on_client_days": "14", "reason": "", "expected_revision": "0"}
+        reverse(URL),
+        {
+            "waiting_on_client_days": "14",
+            "complaint_days": "5",
+            "reason": "",
+            "expected_revision": "0",
+        },
     )
     assert response.status_code == 200
     form = response.context["form"]
@@ -381,13 +397,13 @@ def test_the_settings_link_shows_only_to_the_admin_role(client, staff):
 
 def test_the_waiting_row_follows_the_number_of_days(client, admin):
     client.force_login(admin)
-    first = row_of(client.get(reverse("dashboard")))
+    first = row_of(client.get(reverse("dashboard"), {"dashboard": "my-work"}))
     assert parse_qs(urlsplit(first.url).query)["waiting_before"] == [
         (laboratory_today() - timedelta(days=7)).isoformat()
     ]
     assert first.note == "More than 7 days" and "7 days" in first.definition
     save(admin, days=21)
-    response = client.get(reverse("dashboard"))
+    response = client.get(reverse("dashboard"), {"dashboard": "my-work"})
     waiting = row_of(response)
     assert parse_qs(urlsplit(waiting.url).query)["waiting_before"] == [
         (laboratory_today() - timedelta(days=21)).isoformat()
@@ -397,7 +413,7 @@ def test_the_waiting_row_follows_the_number_of_days(client, admin):
     html = response.content.decode()
     assert "More than 21 days" in html and "more than 21 days" in html
     save(admin, days=1, revision=1)
-    one = row_of(client.get(reverse("dashboard")))
+    one = row_of(client.get(reverse("dashboard"), {"dashboard": "my-work"}))
     assert one.note == "More than 1 day" and "more than 1 day," in one.definition
 
 
@@ -424,3 +440,52 @@ def test_the_history_s_caption_counts_every_change_and_lists_the_newest_twenty(c
     assert "The 20 newest of 22 changes are listed." in page
     assert "Example change 22" in page and "Example change 3<" in page
     assert "Example change 2<" not in page and "Example change 1<" not in page
+
+
+@pytest.mark.parametrize("bad", [True, None, 0, 61, "5"])
+def test_complaint_days_validated_in_service(admin, bad):
+    with pytest.raises(ValidationError) as error:
+        save_settings(
+            actor=admin,
+            waiting_on_client_days=10,
+            complaint_days=bad,
+            expected_revision=0,
+            reason="Example",
+        )
+    assert "complaint_days" in error.value.message_dict
+    assert not DashboardSettings.objects.exists() and not events().exists()
+
+
+@pytest.mark.parametrize("bad", [0, 61])
+def test_database_blocks_invalid_complaint_days(bad):
+    with pytest.raises(IntegrityError), transaction.atomic():
+        DashboardSettings.objects.create(pk=1, complaint_days=bad)
+
+
+def test_complaint_days_start_at_five_and_share_one_revision_and_audit_event(client, admin):
+    client.force_login(admin)
+    assert client.get(reverse(URL)).context["form"]["complaint_days"].value() == 5
+    data = FORM | {"expected_revision": "0", "complaint_days": "1"}
+    assert client.post(reverse(URL), data).status_code == 302
+    event = events().get()
+    assert event.before == {"waiting_on_client_days": 7, "complaint_days": 5}
+    assert event.after == {"waiting_on_client_days": 14, "complaint_days": 1}
+    data.update(expected_revision="1", complaint_days="60")
+    assert client.post(reverse(URL), data).status_code == 302
+    event = events().exclude(pk=event.pk).get()
+    assert event.before == {"complaint_days": 1}
+    assert event.after == {"complaint_days": 60}
+    assert stored().revision == 2 and stored().complaint_days == 60
+    assert "Complaint without a decision after 60 days (was 1 day)" in client.get(reverse(URL)).text
+
+
+@pytest.mark.parametrize("bad", ["0", "61", "3.2", ""])
+def test_complaint_days_refused_and_input_kept(client, admin, bad):
+    client.force_login(admin)
+    data = FORM | {"expected_revision": "0", "complaint_days": bad}
+    response = client.post(reverse(URL), data)
+    assert response.status_code == 200
+    form = response.context["form"]
+    assert "complaint_days" in form.errors
+    assert form["complaint_days"].value() == bad
+    assert not DashboardSettings.objects.exists()

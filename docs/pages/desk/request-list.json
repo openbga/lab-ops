@@ -12,7 +12,8 @@
       "steps": [
         "The list opens on My open: tickets assigned to you that are not resolved or closed.",
         "Select a ticket's number to open it.",
-        "Use [[Views]] to switch to another list, such as Unassigned in my teams. Each view shows how many tickets it holds."
+        "Choose another view under [[Queues]] or, on smaller screens, open [[Views]]. Each view shows how many tickets it holds.",
+        "To work beside the queue, choose [[Display]] and turn on [[Split view]]. Choose [[Full page]] for the whole screen or press Escape to return to the list."
       ]
     },
     {
@@ -25,7 +26,7 @@
       "title": "Find a ticket",
       "steps": [
         "Type a number, subject, organization, contact, caller or reference in [[Search]] and select [[Apply]].",
-        "To look beyond your view, open [[Views]] and choose All tickets first."
+        "To search every ticket you can read, choose [[All tickets]] first."
       ]
     },
     {
@@ -40,7 +41,7 @@
       "title": "Keep a list you use often",
       "steps": [
         "Set the filters and sort you want, then select [[Save view]].",
-        "Name it and choose who sees it. It then appears under Saved views in [[Views]]."
+        "Name it and choose who sees it. Look for it under [[Saved views]]."
       ]
     }
   ],
@@ -60,8 +61,8 @@
       ],
       "items": [
         {
-          "label": "Views",
-          "description": "Opens the list of views with the number of tickets each holds, then your saved views and the ones shared with you. The current view is highlighted. A view's count ignores the filters you have set on this page, and is counted as the page is drawn: a ticket changed at that moment can be in the count or the table only, until the next page."
+          "label": "Queues and Views",
+          "description": "Choose a view in the Queues column beside the list. Below 1200 pixels wide, open Views instead. The current view is highlighted. Each count includes the view's saved filters and ignores any extra filters you apply on this page. Counts and rows reflect the same moment. Reload to see later changes."
         },
         {
           "label": "My open",
@@ -105,7 +106,7 @@
         },
         {
           "label": "Saved views",
-          "description": "Your own views and those a supervisor shared with everyone or with a team you belong to, each with who it is shared with. A saved view opens with its view (All tickets when none was chosen), filters and order. Its order does not change your own saved sort; a sort you choose while in it does. A shared view shows each reader only what that reader may read."
+          "description": "Your own views and those a supervisor shared with everyone or with a team you belong to, each with who it is shared with. A saved view opens with its view (All tickets when none was chosen), filters and order. Its order does not change your own saved sort; a sort you choose while in it does. A shared view counts and lists only tickets you may read. Me means you, even in a view someone else saved. If a filter is no longer valid, the count is zero and the list shows the filter error."
         },
         {
           "label": "Rename, share or delete",
@@ -118,6 +119,60 @@
         {
           "label": "New ticket",
           "description": "Opens the form to log a ticket. On a phone it is the main button in the bar at the bottom of the screen. Every staff role may log tickets."
+        }
+      ]
+    },
+    {
+      "title": "Working beside the list",
+      "items": [
+        {
+          "label": "Counted at",
+          "description": "The date and time in the laboratory when the list, counts and clocks were read. Reload for changes made since then."
+        },
+        {
+          "label": "Display",
+          "description": "Turn Split view or Keyboard shortcuts on or off. Both start off. Each choice is saved to your account and works when JavaScript is available."
+        },
+        {
+          "label": "Split view",
+          "description": "From 1200 pixels wide, open a ticket number beside the compact queue. Each side scrolls separately. The application records the same opening as on the ticket page. Below this width, the number opens the ticket page."
+        },
+        {
+          "label": "Filter and sort",
+          "description": "Show the queue controls beside an open ticket. After a save the list refreshes, so a ticket that no longer matches may leave the queue."
+        },
+        {
+          "label": "Full page",
+          "description": "Open the ticket on its own page. Reloading, going back or using a copied link restores the selected ticket. If a session limit interrupts an entry, recovering your draft opens the ticket page."
+        },
+        {
+          "label": "Close",
+          "description": "Close the pane and return focus to the number in the list. Escape also closes it when no dialog is open."
+        }
+      ]
+    },
+    {
+      "title": "Single-key shortcuts",
+      "items": [
+        {
+          "label": "Keyboard shortcuts",
+          "description": "Enable this choice in Display. Use unmodified letters. They pause in fields, menus and dialogs. All actions are also available through the ordinary controls."
+        },
+        {
+          "label": "J and K",
+          "description": "Move the highlight to the next or previous row on this page. Moving the highlight opens nothing and records no access."
+        },
+        {
+          "label": "O",
+          "description": "Open the highlighted ticket using its number link."
+        },
+        {
+          "label": "X",
+          "description": "Select or deselect the highlighted ticket."
+        },
+        {
+          "label": "R, N and L",
+          "description": "Start a Reply, Note or Log contact on the highlighted or open ticket. The keys never send an entry. If an entry is in progress, these keys return to it without changing its kind. Closed tickets take only notes."
         }
       ]
     },
@@ -181,6 +236,38 @@
           "description": "More filters: the date the ticket was logged. The end date must not be before the start date."
         },
         {
+          "label": "Team oversight",
+          "description": "Teams I oversee keeps the teams you lead. Supervisors oversee every team. You still see only tickets you may read."
+        },
+        {
+          "label": "Category access",
+          "description": "Unrestricted categories only removes restricted tickets even if you have permission to open them. Desk oversight uses this for service measures and complaint counts."
+        },
+        {
+          "label": "Account owner / Named account owner",
+          "description": "Choose Me or select a staff member to keep tickets for active organizations they own. When you set both fields, both must match."
+        },
+        {
+          "label": "First response",
+          "description": "Met includes answers at or before the due time. Missed includes late answers and unanswered tickets past due. Has a clock includes tickets with a first-response due time and a target."
+        },
+        {
+          "label": "First response due from / First response due to",
+          "description": "Select by the due time for the first response. Both dates are inclusive in the laboratory's time zone."
+        },
+        {
+          "label": "Resolution",
+          "description": "Met and Missed compare the latest resolution time with its due time. A resolution at the deadline is on time. Has a clock keeps tickets with a recorded resolution and resolution clock. All resolution events includes earlier resolutions even if the ticket reopened."
+        },
+        {
+          "label": "Resolved from / Resolved to",
+          "description": "The latest recorded resolution falls in the date range, including closed tickets. With All resolution events, any change to Resolved in the range matches. Both days are included."
+        },
+        {
+          "label": "Reopened from / Reopened to",
+          "description": "For tickets with a service target, find changes from Resolved to Open or either waiting status. Both days are included. Each ticket appears once even if it reopened several times."
+        },
+        {
           "label": "Apply, Clear all and filter chips",
           "description": "Apply combines the search and filters and returns to page 1. Clear all returns to the current queue. In a saved view it restores the saved filters and sort, and it shows whenever you changed either. Removing a chip clears one criterion."
         },
@@ -193,7 +280,8 @@
     {
       "title": "Columns",
       "paragraphs": [
-        "The list is sorted by Updated, newest first, unless you sort another column. Sorting covers every matching ticket, not just the visible page. The Columns control shows, hides and reorders columns for your account; Number always stays."
+        "The list is sorted by Updated, newest first, unless you sort another column. Sorting covers every matching ticket, not just the visible page. The Columns control shows, hides and reorders columns for your account; Number always stays.",
+        "Below 1366 pixels, Assigned to and Updated start hidden on the table. Use Columns to change this. Your saved layout takes precedence. On a desktop, hover or focus a shortened value to read the full text."
       ],
       "items": [
         {
@@ -202,15 +290,15 @@
         },
         {
           "label": "Subject",
-          "description": "The ticket's one-line subject, with its category below it. A Complaint chip follows the subject when the ticket is a complaint. Sortable by subject."
+          "description": "The subject, with the category below it. Sortable by subject."
         },
         {
           "label": "Status",
-          "description": "Open, Waiting on client, Waiting on third party, Resolved or Closed. Sortable."
+          "description": "Open, Waiting on client, Waiting on third party, Resolved or Closed. Sortable. A Complaint badge appears here for complaints."
         },
         {
           "label": "Service clock",
-          "description": "The service clock's state in words (On track, Due soon, Overdue, Paused, Met, Missed, No target) with the earliest due time while it runs. Sortable by that due time."
+          "description": "Sorting puts the whole queue in groups. Overdue comes first, followed by Due soon, On track, Paused, Met, Missed and No target. Choose Service clock again to reverse the order of the earliest running due times within groups."
         },
         {
           "label": "Priority",
@@ -233,6 +321,7 @@
     {
       "title": "Change several tickets",
       "paragraphs": [
+        "Select at least one ticket to show the actions. They stay visible after a refusal so you can correct it.",
         "The bar above the table acts on the ticked tickets. The header checkbox ticks only the rows on the current page, and the bar counts how many are selected. Every selected ticket must be one you may read, or the whole action is refused and nothing changes. Selecting nothing is refused. Success reads \"N tickets changed.\"",
         "On a phone, select a ticket or use Select this page, then tap Change selected tickets above the navigation bar. If a choice needs correcting, the sheet reopens. Your choices and the selected tickets still on this page at the same revision are kept. Review the count before applying again."
       ],
@@ -281,12 +370,22 @@
     "desk/urls.py",
     "desk/views.py",
     "desk/lists.py",
+    "desk/queues.py",
+    "templates/includes/context_nav.html",
     "desk/forms.py",
     "desk/services.py",
     "desk/saved_views.py",
     "desk/selectors.py",
     "desk/templates/desk/request_list.html",
     "service_levels/selectors.py",
-    "docs/workflows.md"
+    "docs/workflows.md",
+    "clients/account_filters.py",
+    "desk/date_filters.py",
+    "desk/performance.py",
+    "core/preferences.py",
+    "static/js/ticket-workspace.js",
+    "static/js/ticket-draft.js",
+    "static/js/kept-typing.js",
+    "static/js/ticket-shortcuts.js"
   ]
 }

@@ -4,6 +4,8 @@ maps states to tones)."""
 
 from django import template
 
+from nonconformance.models import Status
+
 register = template.Library()
 
 STATUS_TONES = {
@@ -13,6 +15,8 @@ STATUS_TONES = {
     "verification": "progress",
     "closed": "neutral",
 }
+STATUS_STEPS = {status: number for number, status in enumerate(Status.values, start=1)}
+STEP_NUMBERS = range(1, len(STATUS_STEPS) + 1)
 SEVERITY_TONES = {"minor": "neutral", "major": "warning", "critical": "danger"}
 ACTION_TONES = {"open": "info", "done": "success", "cancelled": "neutral"}
 ROLE_TONES = {
@@ -26,6 +30,11 @@ ROLE_TONES = {
 @register.filter
 def nc_status_tone(status):
     return STATUS_TONES.get(status, "neutral")
+
+
+@register.filter
+def nc_status_position(status):
+    return {"current": STATUS_STEPS.get(status), "steps": STEP_NUMBERS}
 
 
 @register.filter

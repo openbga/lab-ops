@@ -15,7 +15,6 @@ with detail naming what changed).
 {% endcomment %}
 {% block page_intro %}<p class="vr-page-intro">What protects sign-in, sessions and patient information in this deployment, and who sets each part.</p>{% endblock %}
 {% block content %}
-{% page_toc items=toc %}
 {% include "core/_contacts_panel.html" with contact_from="security" %}
 {% include "core/_session_limits_panel.html" %}
 {% include "core/_second_factor_panel.html" %}

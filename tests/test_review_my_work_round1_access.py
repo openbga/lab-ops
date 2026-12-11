@@ -70,7 +70,10 @@ def test_dashboard_direct_addresses(client, staff, portal_user, client_org, audi
                 assert response.status_code == 404
             else:
                 assert response.status_code == 200
-                assert response.context["board"].key == "my-work"
+                oversight = not query and audience in ("admin", "supervisor")
+                assert response.context["board"].key == (
+                    "desk-oversight" if oversight else "my-work"
+                )
                 assert response.context["can_change_settings"] is (audience == "admin")
 
 
@@ -79,6 +82,7 @@ def test_settings_direct_addresses(client, staff, portal_user, client_org, audie
     sign_in(client, audience, staff, portal_user, client_org)
     url = reverse("dashboard-settings")
     payload = {
+        "complaint_days": "5",
         "waiting_on_client_days": "14",
         "reason": "The synthetic team reviews its queue fortnightly.",
         "expected_revision": "0",
@@ -102,14 +106,12 @@ def test_settings_direct_addresses(client, staff, portal_user, client_org, audie
 def test_drawn_rows_link_to_lists_available_to_this_role(client, staff, role):
     client.force_login(staff("review-worker", role))
     audience_rows = DESK.copy()
-    if role in ("admin", "supervisor"):
-        audience_rows.add("complaints-review")
     if role in ("admin", "client_services", "account_manager"):
         audience_rows.add("no-contact")
 
     for module in MODULE_ROWS:
         LabModule.objects.update_or_create(key=module, defaults={"is_enabled": True})
-    dashboard = reverse("dashboard")
+    dashboard = reverse("dashboard", query={"dashboard": "my-work"})
     rendered = client.get(dashboard)
     all_rows = {row.row.key: row for row in rendered.context["queues"]}
     assert set(all_rows) == audience_rows.union(*MODULE_ROWS.values())

@@ -47,6 +47,12 @@
       "paragraphs": [
         "This page exists only while the optional internal audits module is on. While it is off, this address answers Not found and every audit and programme is kept unchanged until an administrator switches the module on again. Accounts without a staff role and client portal accounts cannot open it.",
         "Every staff role reads every programme. Audit staff, supervisors (the admin role included) and holders of Can conduct internal audits, see Edit programme, Add an item, and beside each item Plan an audit and an Actions menu with Edit item and Remove item. Only supervisors see Approve programme. Controls a reader can never use are not shown, and the server checks every change again."
+      ],
+      "items": [
+        {
+          "label": "On this page",
+          "description": "Jump to Details, Coverage, Approved revisions or History. On smaller screens, select On this page to see the links."
+        }
       ]
     },
     {
@@ -167,6 +173,9 @@
     "internal_audits/templates/internal_audits/programme_detail.html",
     "internal_audits/templatetags/internal_audits.py",
     "internal_audits/migrations/0003_programme.py",
-    "core/signoffs.py"
+    "core/signoffs.py",
+    "templates/layouts/document.html",
+    "templates/includes/context_nav.html",
+    "static/js/sidebar.js"
   ]
 }
