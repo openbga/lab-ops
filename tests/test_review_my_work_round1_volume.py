@@ -1,4 +1,4 @@
-"""Every My work list has a second page at the same time, including all four quality rows."""
+"""Exercise the My work query budget with multiple pages of work in several modules."""
 
 from datetime import timedelta
 
@@ -128,7 +128,7 @@ def fill_audit(reader, supervisor, team, then):
 
 
 @pytest.mark.django_db
-def test_page_budget_with_two_pages_in_every_linked_list(client, staff, record_property):
+def test_page_budget_with_two_pages_in_populated_lists(client, staff, record_property):
     reader = staff("volume-reader", "admin")
     supervisor = staff("volume-supervisor", "supervisor")
     approver = grant(staff("volume-approver", "technical"), "approve_procedures")
@@ -159,6 +159,10 @@ def test_page_budget_with_two_pages_in_every_linked_list(client, staff, record_p
     record_property("populated_queries", len(full))
     assert len(empty) == len(full) <= PAGE_QUERY_BOUND
     rows = response.context["queues"]
+    software_reviews = [row for row in rows if row.area == "labeval"]
+    assert len(software_reviews) == 2
+    assert all(row.count == 0 for row in software_reviews)
+    rows = [row for row in rows if row.area != "labeval"]
     assert len(rows) == 10
     oversight = client.get(reverse("dashboard")).context["queues"]
     review = next(item for item in oversight if item.row.key == "complaints-review")

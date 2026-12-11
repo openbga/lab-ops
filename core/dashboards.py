@@ -54,6 +54,7 @@ AREAS = {
     "nonconformance": ("Quality", "records"),
     "documents": ("Controlled documents", "records"),
     "internal_audits": ("Internal audits", "records"),
+    "labeval": ("Lab eVal", "records"),
 }
 STATUS = {
     "hold": "Needs a decision",
@@ -458,6 +459,12 @@ def _findings(reading):
     return finding_list_query(reading.user, reading.today)
 
 
+def software_reviews(reading):
+    from labeval.history_views import review_query
+
+    return review_query(reading.user, reading.today)
+
+
 def _latest_assignment_to(reading):
     """When each ticket was last assigned to the reader, as its timeline records it (the
     creation or the latest assignment naming them)."""
@@ -709,6 +716,39 @@ FINDINGS_OVERDUE = Row(
     oldest=lambda reading: "respond_by",
     oldest_label="Earliest response date",
 )
+SOFTWARE_REVIEWS_OVERDUE = Row(
+    key="my-overdue-software-reviews",
+    label="My overdue software reviews",
+    area="labeval",
+    route="labeval:review-list",
+    params=lambda reading: {"mine": "1", "due": "overdue"},
+    query=software_reviews,
+    definition=lambda reading: "Periodic reviews of software you own whose due date has passed.",
+    icon="clock-history",
+    tone="danger",
+    unit=("review", "reviews"),
+    module="labeval",
+    oldest=lambda reading: "due_on",
+    oldest_label="Earliest due",
+    past_due=True,
+)
+SOFTWARE_REVIEWS_DUE = Row(
+    key="my-upcoming-software-reviews",
+    label="My software reviews due within 30 days",
+    area="labeval",
+    route="labeval:review-list",
+    params=lambda reading: {"mine": "1", "due": "soon"},
+    query=software_reviews,
+    definition=lambda reading: (
+        "Periodic reviews of software you own due from today through 30 days from today."
+    ),
+    icon="clock-history",
+    tone="warning",
+    unit=("review", "reviews"),
+    module="labeval",
+    oldest=lambda reading: "due_on",
+    oldest_label="Earliest due",
+)
 
 MY_WORK = Dashboard(
     key="my-work",
@@ -728,6 +768,8 @@ MY_WORK = Dashboard(
                 CAPA_ACTIONS,
                 TO_READ,
                 FINDINGS_OVERDUE,
+                SOFTWARE_REVIEWS_OVERDUE,
+                SOFTWARE_REVIEWS_DUE,
             ),
         ),
         Section("risk", "At risk", (WAITING_ON_CLIENT,)),

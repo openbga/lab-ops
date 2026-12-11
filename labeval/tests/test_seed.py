@@ -1,7 +1,10 @@
-"""The demonstration leaves a verifiable release and a plan staff can explore."""
+"""The demonstration leaves verifiable releases and a plan staff can explore."""
+
+from datetime import date, datetime
 
 import pytest
 from django.contrib.auth.models import Group, Permission
+from django.utils import timezone
 
 from accounts.models import User
 from accounts.roles import SOFTWARE_RELEASE_CAPABILITY, VALIDATION_PLAN_CAPABILITY
@@ -40,27 +43,36 @@ def demo_staff():
     return supervisor, owner
 
 
-def test_seed_records_an_approved_example_and_an_open_plan_once(demo_staff):
+def test_seed_records_approved_examples_and_an_open_plan_once(demo_staff, monkeypatch):
     supervisor, owner = demo_staff
     ctx = SeedContext(password=PASSWORD, fresh_demo=True)
+    now = timezone.make_aware(datetime(2024, 4, 4, 12), timezone.get_default_timezone())
+    monkeypatch.setattr(timezone, "now", lambda: now)
     seed_records(ctx)
 
     rota = SoftwareSystem.objects.get(name="Example staff rota export")
-    assert rota.created_by == supervisor and rota.owner == owner
-    version = rota.approved
-    assert version is not None and rota.candidate is None
-    plan = plans.approved_plan(version)
-    assert plan is not None and plan.sign_off.signed_by == supervisor
-    test = plan.tests.get()
-    assert test.requirements.get() == plan.requirements.get()
-    run = test.runs.get()
-    assert run.passed and run.ran_by == owner
-    assert run.actual.startswith("Simulated result:")
+    orders = SoftwareSystem.objects.get(name="Example office supply order summary")
+    for system in (rota, orders):
+        assert system.created_by == supervisor and system.owner == owner
+        version = system.approved
+        assert version is not None and system.candidate is None
+        plan = plans.approved_plan(version)
+        assert plan is not None and plan.sign_off.signed_by == supervisor
+        test = plan.tests.get()
+        assert test.requirements.get() == plan.requirements.get()
+        run = test.runs.get()
+        assert run.passed and run.ran_by == owner
+        assert run.actual.startswith("Simulated result:")
+        decision = release.approved_decision(version)
+        assert decision.owner_sign_off.signed_by == owner
+        assert decision.quality_sign_off.signed_by == supervisor
     assert not ValidationEvidence.objects.exists()
-    decision = release.approved_decision(version)
-    assert decision.owner_sign_off.signed_by == owner
-    assert decision.quality_sign_off.signed_by == supervisor
-    assert list(history.review_schedule(owner, due="soon")) == [rota]
+
+    assert history.review_due_on(rota) == date(2024, 4, 15)
+    # First approval was January 30. The next month ends on leap day.
+    assert history.review_due_on(orders) == date(2024, 2, 29)
+    assert list(history.review_schedule(owner, due="soon", mine=True)) == [rota]
+    assert list(history.review_schedule(owner, due="overdue", mine=True)) == [orders]
 
     attendance = SoftwareSystem.objects.get(name="Example training attendance export")
     assert attendance.candidate is not None and attendance.approved is None
@@ -73,7 +85,7 @@ def test_seed_records_an_approved_example_and_an_open_plan_once(demo_staff):
     event_ids = list(events.values_list("pk", flat=True))
     signature_ids = list(SignOff.objects.order_by("pk").values_list("pk", flat=True))
     seed_records(ctx)
-    assert SoftwareSystem.objects.count() == 2
+    assert SoftwareSystem.objects.count() == 3
     assert list(events.values_list("pk", flat=True)) == event_ids
     assert list(SignOff.objects.order_by("pk").values_list("pk", flat=True)) == signature_ids
 

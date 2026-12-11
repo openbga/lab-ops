@@ -70,38 +70,39 @@ def _draft_plan(version, owner, *, approach, requirement):
     return plan, item
 
 
-def _seed_rota(supervisor, owner, level, approved_at):
+def _seed_approved(
+    supervisor,
+    owner,
+    level,
+    approved_at,
+    *,
+    system_details,
+    review_reason,
+    approach,
+    requirement,
+    test_details,
+    actual,
+    release_reason,
+):
     with happened_at(approved_at - timedelta(days=3)):
         system = register.register_system(
             actor=supervisor,
-            name="Example staff rota export",
             owner=owner,
             label="1.0",
             supplier="Example Laboratory Administration",
-            intended_use="Print a weekly desk rota from fictional shifts in the demonstration.",
-            configuration="A4 landscape, Monday through Sunday, 24-hour local times.",
-            connections="Standalone export of the example rota.",
             risk_level=level,
-            risk_reason="A missing shift could leave the desk unstaffed in the example schedule.",
+            **system_details,
         )
         history.set_interval(
             actor=supervisor,
             pk=system.pk,
             revision=system.revision,
             review_months=1,
-            reason="Review the print layout and compare a sample rota after the first month.",
+            reason=review_reason,
         )
     version = system.candidate
     with happened_at(approved_at - timedelta(days=2)):
-        plan, item = _draft_plan(
-            version,
-            owner,
-            approach="Compare the printed export with a seven-day rota of fictional shifts.",
-            requirement=(
-                "The selected week's export includes every scheduled shift with the same day "
-                "and start time, including weekend shifts."
-            ),
-        )
+        plan, item = _draft_plan(version, owner, approach=approach, requirement=requirement)
         plans.approve_plan(
             **_version_work(version, supervisor),
             plan_pk=plan.pk,
@@ -112,26 +113,16 @@ def _seed_rota(supervisor, owner, level, approved_at):
         check = testing.add_test(
             **_version_work(version, owner),
             plan_pk=plan.pk,
-            title="Print the weekly rota including the weekend",
             kind=ValidationTest.Kind.SCRIPTED,
             requirements=[item],
-            steps=(
-                "1. Open the fictional rota with shifts on Monday at 08:00, Saturday at 09:00 "
-                "and Sunday at 10:00.\n"
-                "2. Export the selected week and open the print preview.\n"
-                "3. Compare the days and start times in the preview with the sample rota."
-            ),
-            expected="The preview lists Monday 08:00, Saturday 09:00 and Sunday 10:00.",
+            **test_details,
         )
         testing.record_run(
             **_version_work(version, owner),
             plan_pk=plan.pk,
             test_pk=check.pk,
             passed=True,
-            actual=(
-                "Simulated result: the print preview listed exactly the three sample shifts. "
-                "Monday 08:00, Saturday 09:00 and Sunday 10:00 matched the fictional rota."
-            ),
+            actual=f"Simulated result: {actual}",
         )
     with happened_at(approved_at):
         decision = release.sign_release(
@@ -140,7 +131,7 @@ def _seed_rota(supervisor, owner, level, approved_at):
             shown=release.signing_key(owner, version),
             password_hash=owner.password,
             outcome=ReleaseDecision.Outcome.APPROVED,
-            reason="The simulated print check met the requirement for the demonstration rota.",
+            reason=release_reason,
         )
         release.sign_release(
             **_version_work(version, supervisor),
@@ -149,6 +140,77 @@ def _seed_rota(supervisor, owner, level, approved_at):
             password_hash=supervisor.password,
             decision_pk=decision.pk,
         )
+
+
+def _seed_rota(supervisor, owner, level, approved_at):
+    _seed_approved(
+        supervisor,
+        owner,
+        level,
+        approved_at,
+        system_details={
+            "name": "Example staff rota export",
+            "intended_use": "Print a weekly desk rota from fictional shifts in the demonstration.",
+            "configuration": "A4 landscape, Monday through Sunday, 24-hour local times.",
+            "connections": "Standalone export of the example rota.",
+            "risk_reason": "A missing shift could leave the desk unstaffed in the example schedule.",
+        },
+        review_reason="Review the print layout and compare a sample rota after the first month.",
+        approach="Compare the printed export with a seven-day rota of fictional shifts.",
+        requirement=(
+            "The selected week's export includes every scheduled shift with the same day "
+            "and start time, including weekend shifts."
+        ),
+        test_details={
+            "title": "Print the weekly rota including the weekend",
+            "steps": (
+                "1. Open the fictional rota with shifts on Monday at 08:00, Saturday at 09:00 "
+                "and Sunday at 10:00.\n"
+                "2. Export the selected week and open the print preview.\n"
+                "3. Compare the days and start times in the preview with the sample rota."
+            ),
+            "expected": "The preview lists Monday 08:00, Saturday 09:00 and Sunday 10:00.",
+        },
+        actual=(
+            "the print preview listed exactly the three sample shifts. "
+            "Monday 08:00, Saturday 09:00 and Sunday 10:00 matched the fictional rota."
+        ),
+        release_reason="The simulated print check met the requirement for the demonstration rota.",
+    )
+
+
+def _seed_order_summary(supervisor, owner, level, approved_at):
+    _seed_approved(
+        supervisor,
+        owner,
+        level,
+        approved_at,
+        system_details={
+            "name": "Example office supply order summary",
+            "intended_use": "Consolidate fictional stationery requests for an office order.",
+            "configuration": "Group submitted requests by item code and report whole pack counts.",
+            "connections": "Standalone summary of the example office supply request list.",
+            "risk_reason": "Counting cancelled requests could overstate the demo order quantities.",
+        },
+        review_reason="Repeat the sample totals check after one month of example orders.",
+        approach="Compare the order summary with stationery requests counted by hand.",
+        requirement=(
+            "The summary adds the pack counts for submitted requests with the same item code "
+            "and excludes cancelled requests."
+        ),
+        test_details={
+            "title": "Combine two submitted requests and exclude a cancelled request",
+            "steps": (
+                "1. Open the fictional request list with submitted requests for two and three "
+                "packs of NOTE-A5 and a cancelled request for four packs.\n"
+                "2. Generate the order summary.\n"
+                "3. Compare the NOTE-A5 line with the two submitted requests."
+            ),
+            "expected": "NOTE-A5 appears once with five packs.",
+        },
+        actual="NOTE-A5 appeared once with five packs. The cancelled four packs were excluded.",
+        release_reason="The simulated totals check met the requirement for the example order.",
+    )
 
 
 def _seed_attendance(supervisor, owner, level, started_at):
@@ -178,18 +240,20 @@ def _seed_attendance(supervisor, owner, level, started_at):
 
 @transaction.atomic
 def seed_records(ctx):
-    """Seed an approved rota export and a draft attendance export using the demo staff."""
+    """Seed two approved systems with reviews due and an attendance export in draft."""
     if not ctx.fresh_demo or SoftwareSystem.objects.exists() or RiskLevel.objects.exists():
         return
     supervisor = User.objects.get(username=LEAD)
     owner = User.objects.get(username=TECH)
     now = timezone.now()
-    with happened_at(now - timedelta(days=24)):
+    oldest_approval = now - timedelta(days=65)
+    with happened_at(oldest_approval - timedelta(days=4)):
         level = register.add_risk_level(
             actor=supervisor,
             name="Administrative use",
             rank=1,
             description="Example classification for standalone staff administration tools.",
         )
+    _seed_order_summary(supervisor, owner, level, oldest_approval)
     _seed_rota(supervisor, owner, level, now - timedelta(days=20))
     _seed_attendance(supervisor, owner, level, now - timedelta(days=2))

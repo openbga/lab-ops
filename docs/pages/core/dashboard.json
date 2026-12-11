@@ -30,9 +30,10 @@
       ]
     },
     {
-      "title": "Find a quality decision",
+      "title": "Follow up quality work",
       "steps": [
-        "On [[Quality work]], choose a row under [[Decisions and open audits]].",
+        "On [[Quality work]], choose a row under [[Decisions and open audits]] or [[Overdue and due soon]].",
+        "For reviews of software you own, use the [[Lab eVal]] rows on [[My work]].",
         "Open a record in the list to see what you can do next."
       ]
     },
@@ -69,7 +70,7 @@
         },
         {
           "label": "Your work",
-          "description": "The work waiting for you, grouped by area: Service desk, Clients, then a group for each optional module that is on (Quality, Controlled documents, Internal audits). Each row is one link to one list, so a module's work shows as one row for each of its lists. A row shows only to a person who may open its list, and a module's rows only while that module is on; a row whose audience could not be worked out is left out. Rows keep their order whatever their counts."
+          "description": "The work waiting for you, grouped by area: Service desk, Clients, then a group for each optional module that is on (Quality, Controlled documents, Internal audits, Lab eVal). Each row is one link to one list. A row shows only to a person who may open its list, and a module's rows only while that module is on. A row whose audience could not be worked out is left out. Rows keep their order whatever their counts."
         },
         {
           "label": "At risk",
@@ -158,6 +159,14 @@
           "description": "While the internal audits module is on. Open findings of audits you are named on, as an auditor or as the manager of what was audited, whose response date has passed. Opens Audit findings with Show set to Mine, response overdue."
         },
         {
+          "label": "My overdue software reviews",
+          "description": "While Lab eVal is on. Reviews of active software you own whose due date is before today in the laboratory. Opens Review schedule with Due date set to Overdue and Owner set to Owned by me."
+        },
+        {
+          "label": "My software reviews due within 30 days",
+          "description": "While Lab eVal is on. Reviews of active software you own due from today through 30 days from today in the laboratory. Opens Review schedule with Due date set to Today or next 30 days and Owner set to Owned by me."
+        },
+        {
           "label": "Waiting on the client too long",
           "description": "Under At risk. Every staff role. Tickets assigned to you whose status is Waiting on client and has been for more than the laboratory's number of days (7 until an administrator changes it in Dashboard settings, from 1 to 90), counted in whole laboratory days from the latest change to that status: with 7 days, a ticket that began waiting 8 or more days before today. The second line gives the number of days and the age of the oldest wait. Opens My open with Status set to Waiting on client. With several laboratories, Waiting on client longer than uses each ticket’s performing laboratory dates. With one, Waiting on client since before gives the cutoff date."
         }
@@ -242,7 +251,7 @@
       "items": [
         {
           "label": "Who sees this tab",
-          "description": "Supervisors, document approvers and holders of Can conduct internal audits see this tab while any quality module is on. Each module contributes rows only while it is on."
+          "description": "Supervisors, document approvers and holders of Can conduct internal audits see this tab while nonconformance, controlled documents or internal audits is on. While Lab eVal is on, supervisors and holders of Can approve software validation plans or Can sign software releases for quality see its review row on this tab."
         },
         {
           "label": "Nonconformances without an owner / CAPA plans awaiting approval",
@@ -267,6 +276,10 @@
         {
           "label": "Overdue and due soon",
           "description": "Shows open corrective actions, CAPA actions, finding responses and document reviews past due, with the age of the earliest missed deadline. Document reviews due from today through 30 days from today appear separately. Retiring documents and those marked Revision needed are excluded."
+        },
+        {
+          "label": "Overdue software reviews",
+          "description": "Periodic reviews of active software whose due date is before today in the laboratory. Shows the earliest due date and how many days past due it is. Opens Review schedule with Due date set to Overdue and Owner set to Any owner."
         },
         {
           "label": "Period counts",
@@ -350,6 +363,9 @@
     "desk/performance.py",
     "core/client_accounts.py",
     "core/quality_work.py",
+    "labeval/history_views.py",
+    "labeval/history_forms.py",
+    "labeval/history.py",
     "core/setup_boards.py",
     "templates/core/desk_oversight.html",
     "templates/core/desk_oversight_table.html",

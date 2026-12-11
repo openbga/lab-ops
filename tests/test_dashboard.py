@@ -31,6 +31,7 @@ MODULE_ROWS = {
     "nonconformance": {"corrective-actions", "capa-actions"},
     "documents": {"to-read"},
     "internal_audits": {"findings-overdue"},
+    "labeval": {"my-overdue-software-reviews", "my-upcoming-software-reviews"},
 }
 # The admin role also does every operational role's work (accounts.roles.OPERATIONAL_ROLES).
 SUPERVISORS = {"supervisor", "admin"}
