@@ -44,15 +44,21 @@ def staff_actions(user):
     return CorrectiveAction.objects.all()
 
 
+def laboratory_today():
+    """Today in the laboratory's time zone (settings.TIME_ZONE), whatever zone is active: due
+    dates are laboratory dates, on the lists and on the dashboard rows that count them."""
+    return timezone.localdate(timezone.now(), timezone.get_default_timezone())
+
+
 def overdue(actions, today=None):
     """Open actions whose due date has passed (laboratory dates, core.due)."""
-    today = today or timezone.localdate()
+    today = today or laboratory_today()
     return actions.filter(status=ActionStatus.OPEN, due_on__lt=today)
 
 
 def with_action_counts(records, today=None):
     """Annotate `open_actions` and `overdue_actions` booleans for list rows."""
-    today = today or timezone.localdate()
+    today = today or laboratory_today()
     open_actions = CorrectiveAction.objects.filter(
         nonconformance=OuterRef("pk"), status=ActionStatus.OPEN
     )

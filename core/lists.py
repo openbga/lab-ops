@@ -14,6 +14,58 @@ def return_list_params(request, form_class):
     return {key: value for key, value in params.items() if key in allowed}
 
 
+def narrow(queryset, cleaned, *, search_fields=(), filter_fields=None, date_fields=(), refine=None):
+    """`queryset` narrowed by a list's valid filters (`cleaned`, its filter form's cleaned data):
+    the search, the plain matches of `filter_fields`, Active, the date ranges of `date_fields` and
+    `refine`. What list_response pages, and what a dashboard row counts (list_rows)."""
+    if cleaned.get("q"):
+        condition = Q()
+        for field in search_fields:
+            condition |= Q(**{f"{field}__icontains": cleaned["q"]})
+        queryset = queryset.filter(condition)
+    for param, field in (filter_fields or {}).items():
+        if cleaned.get(param):
+            queryset = queryset.filter(**{field: cleaned[param]})
+    if cleaned.get("active") in {"yes", "no"}:
+        queryset = queryset.filter(is_active=cleaned["active"] == "yes")
+    for prefix, field in date_fields:
+        for suffix, lookup in (("from", "gte"), ("to", "lte")):
+            if value := cleaned.get(f"{prefix}_{suffix}"):
+                queryset = queryset.filter(**{f"{field}__date__{lookup}": value})
+    if refine:
+        queryset = refine(queryset, cleaned)
+    return queryset
+
+
+def list_rows(
+    params,
+    *,
+    queryset,
+    form_class,
+    search_fields=(),
+    filter_fields=None,
+    date_fields=(),
+    refine=None,
+):
+    """The rows a list shows for the filters in `params` (a dict, or the list address's query),
+    before its order and page: the same filter form and the same narrowing (narrow) its page
+    runs through list_response, so a dashboard row that counts these counts what the list opened
+    with `params` lists. The keyword arguments are the list's own, as its view passes them to
+    list_response (each list declares them once, in a `*_query(user)` function). An invalid
+    filter gives no rows, as on the page."""
+    form = form_class(params)
+    if not form.is_valid():
+        return queryset.none()
+    return narrow(
+        queryset,
+        form.cleaned_data,
+        search_fields=search_fields,
+        filter_fields=filter_fields,
+        date_fields=date_fields,
+        refine=refine,
+    )
+
+
 def toolbar_context(form, chips, *, inline=(), more=(), placeholder=""):
     """Context for includes/grid_toolbar.html: fields by role, whether More filters is open."""
     data = form.data if form.is_bound else {}
@@ -56,23 +108,14 @@ def list_response(
     data["q"] = grid.query
     form = form_class(data)
     if form.is_valid():
-        cleaned = form.cleaned_data
-        if cleaned["q"]:
-            condition = Q()
-            for field in search_fields:
-                condition |= Q(**{f"{field}__icontains": cleaned["q"]})
-            queryset = queryset.filter(condition)
-        for param, field in filter_fields.items():
-            if cleaned.get(param):
-                queryset = queryset.filter(**{field: cleaned[param]})
-        if cleaned.get("active") in {"yes", "no"}:
-            queryset = queryset.filter(is_active=cleaned["active"] == "yes")
-        for prefix, field in date_fields:
-            for suffix, lookup in (("from", "gte"), ("to", "lte")):
-                if value := cleaned.get(f"{prefix}_{suffix}"):
-                    queryset = queryset.filter(**{f"{field}__date__{lookup}": value})
-        if refine:
-            queryset = refine(queryset, cleaned)
+        queryset = narrow(
+            queryset,
+            form.cleaned_data,
+            search_fields=search_fields,
+            filter_fields=filter_fields,
+            date_fields=date_fields,
+            refine=refine,
+        )
         shown(request, grid)  # applied with valid filters: this page size and sort may be saved
     else:
         queryset = queryset.none()

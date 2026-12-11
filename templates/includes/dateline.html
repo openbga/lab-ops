@@ -2,5 +2,7 @@
 Dateline: today's date and ISO week, a muted line under an overview page's title (docs/ui-standards.md, Visual language). Rendered by the server in the laboratory's time zone
 (settings.TIME_ZONE), never the browser's. Use inside {% block page_dateline %}.
 Usage: {% block page_dateline %}{% include "includes/dateline.html" %}{% endblock %}
+Optional: counted_at, the moment a page's figures were counted (a dashboard): the date is that
+moment's, and the time of the count follows the week.
 {% endcomment %}
-<p class="vr-dateline"><time datetime="{% now 'Y-m-d' %}">{% now "D Y-m-d" %}</time><span>Week {% now "W" %}</span></p>
+{% if counted_at %}<p class="vr-dateline"><time datetime="{{ counted_at|date:'Y-m-d' }}">{{ counted_at|date:"D Y-m-d" }}</time><span>Week {{ counted_at|date:"W" }}</span><span>Counted at <time datetime="{{ counted_at|date:'c' }}">{{ counted_at|date:"H:i" }}</time></span></p>{% else %}<p class="vr-dateline"><time datetime="{% now 'Y-m-d' %}">{% now "D Y-m-d" %}</time><span>Week {% now "W" %}</span></p>{% endif %}

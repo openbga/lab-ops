@@ -4,7 +4,7 @@ previous/next links of the request page, saved views and the dashboard counts.
 Every query starts from desk.selectors.staff_requests(user); filters only narrow it.
 """
 
-from datetime import timedelta
+from datetime import datetime, time, timedelta
 
 from django import forms
 from django.db.models import (
@@ -15,23 +15,33 @@ from django.db.models import (
     IntegerField,
     OuterRef,
     Q,
+    Subquery,
     Value,
     When,
 )
 from django.db.models.fields.json import KeyTextTransform
-from django.db.models.functions import Cast
+from django.db.models.functions import Cast, Coalesce
 from django.utils import timezone
 
 from clients.models import Client, ClientSite
 from core.forms import SearchFilter, StaffChoiceField
 from core.grids import GridRequest
+from core.lists import list_rows
 from core.lookups import RemoteSelect
 from service_levels.selectors import CLOCK_STATES, annotate_clock_state, filter_clock_state
 from taxonomy.choices import Priority
 from taxonomy.models import RequestCategory
 from teams.models import Team
 
-from .models import EntryKind, RequestEntry, ServiceRequest, Status
+from .models import (
+    REACHED_OUTCOMES,
+    AuthorCapacity,
+    ContactDirection,
+    EntryKind,
+    RequestEntry,
+    ServiceRequest,
+    Status,
+)
 from .permissions import is_supervisor
 from .selectors import staff_requests
 
@@ -124,8 +134,89 @@ def awaiting_review_by(user):
     )
 
 
-def _view_conditions(user):
-    now = timezone.now()
+def _client_messages():
+    """The entries of a ticket (OuterRef "pk") in which the client spoke to the laboratory: a
+    reply written in the client's capacity (the portal) or a logged contact from the client. A
+    reply withdrawn from client view is no longer part of the conversation."""
+    return RequestEntry.objects.filter(
+        Q(kind=EntryKind.REPLY, author_capacity=AuthorCapacity.CLIENT, withdrawn_at__isnull=True)
+        | Q(kind=EntryKind.CONTACT, contact_direction=ContactDirection.FROM_CLIENT),
+        request=OuterRef("pk"),
+    )
+
+
+def _laboratory_answers():
+    """The entries of a ticket (OuterRef "pk") in which the laboratory answered the client: a reply
+    in the laboratory's capacity that was not withdrawn, or a logged contact to the client that
+    reached it (REACHED_OUTCOMES, the contacts that count as a first response). A call with no
+    answer or a message left answers nothing."""
+    return RequestEntry.objects.filter(
+        Q(
+            kind=EntryKind.REPLY,
+            author_capacity=AuthorCapacity.LABORATORY,
+            withdrawn_at__isnull=True,
+        )
+        | Q(
+            kind=EntryKind.CONTACT,
+            contact_direction=ContactDirection.TO_CLIENT,
+            contact_outcome__in=REACHED_OUTCOMES,
+        ),
+        request=OuterRef("pk"),
+    )
+
+
+def waiting_for_answer(queryset):
+    """Open or waiting tickets whose latest client-visible entry is the client's (a portal reply or
+    a logged contact from the client) with no reply or reached contact from the laboratory after
+    it, in timeline order (time, then entry). Annotated `answer_waiting_since`: the time of that
+    entry of the client's, from which the wait is measured."""
+    latest = _client_messages().order_by("-created_at", "-pk")
+    queryset = queryset.annotate(
+        answer_waiting_entry=Subquery(latest.values("pk")[:1]),
+        answer_waiting_since=Subquery(latest.values("created_at")[:1]),
+    )
+    answered = _laboratory_answers().filter(
+        Q(created_at__gt=OuterRef("answer_waiting_since"))
+        | Q(created_at=OuterRef("answer_waiting_since"), pk__gt=OuterRef("answer_waiting_entry"))
+    )
+    return queryset.filter(status__in=ACTIVE, answer_waiting_entry__isnull=False).exclude(
+        Exists(answered)
+    )
+
+
+def laboratory_day_start(day):
+    """The first instant of `day` in the laboratory's time zone (settings.TIME_ZONE), whatever zone
+    the request activated."""
+    return timezone.make_aware(datetime.combine(day, time.min), timezone.get_default_timezone())
+
+
+def waiting_on_client_before(queryset, day):
+    """Tickets waiting on the client since before `day` (a laboratory day): their latest change
+    to Waiting on client, as the timeline records it, came before that day began. Annotated
+    `client_waiting_since`, the time of that change (the ticket's creation where none is
+    recorded)."""
+    changed = RequestEntry.objects.filter(
+        request=OuterRef("pk"),
+        kind=EntryKind.EVENT,
+        event_action="status_changed",
+        event_data__new=Status.WAITING_CLIENT,
+    ).order_by("-created_at", "-pk")
+    return queryset.annotate(
+        client_waiting_since=Coalesce(Subquery(changed.values("created_at")[:1]), F("created_at"))
+    ).filter(status=Status.WAITING_CLIENT, client_waiting_since__lt=laboratory_day_start(day))
+
+
+def complaint_undecided():
+    """Complaints that are not closed and have no decision recorded."""
+    return (
+        Q(is_complaint=True)
+        & ~Q(status=Status.CLOSED)
+        & (Q(complaint_review__isnull=True) | Q(complaint_review__decision=""))
+    )
+
+
+def _view_conditions(user, now=None):
+    now = now or timezone.now()
     return {
         "my-open": Q(assignee=user, status__in=ACTIVE),
         "unassigned": Q(team__in=my_teams(user), assignee__isnull=True, status__in=ACTIVE),
@@ -170,8 +261,10 @@ COMPLAINT_FILTERS = [
     ("", "Any"),
     ("yes", "Complaints"),
     ("no", "Not complaints"),
+    ("undecided", "No decision recorded"),
     ("review", "Awaiting review"),
 ]
+ANSWER_FILTERS = [("", "Any"), ("waiting", "Waiting for our answer")]
 CLOCK_LABELS = {
     "overdue": "Overdue",
     "due_soon": "Due soon",
@@ -225,6 +318,12 @@ class RequestFilter(SearchFilter):
         choices=[("", "Any clock"), *((s, CLOCK_LABELS[s]) for s in CLOCK_STATES)],
         label="Service clock",
     )
+    answer = forms.ChoiceField(required=False, choices=ANSWER_FILTERS, label="Our answer")
+    waiting_before = forms.DateField(
+        required=False,
+        label="Waiting on client since before",
+        widget=forms.DateInput(attrs={"type": "date"}),
+    )
     created_from = forms.DateField(required=False, widget=forms.DateInput(attrs={"type": "date"}))
     created_to = forms.DateField(required=False, widget=forms.DateInput(attrs={"type": "date"}))
     date_ranges = ("created",)
@@ -249,6 +348,8 @@ MORE = (
     "site",
     "complaint",
     "clock",
+    "answer",
+    "waiting_before",
     "created_from",
     "created_to",
 )
@@ -271,14 +372,18 @@ def base_queryset(user):
     )
 
 
-def refine(user):
-    """list_response's refine for this user: the system view and the non-trivial filters."""
+def refine(user, now=None):
+    """list_response's refine for this user: the system view and the non-trivial filters. Every
+    condition that reads the time (the service clocks, Recently closed) reads one moment: `now`
+    where the caller counts at a moment of its own (a dashboard's reading), else the moment the
+    filters are applied."""
 
     def apply(queryset, cleaned):
+        moment = now or timezone.now()
         view = cleaned.get("view") or DEFAULT_VIEW
-        queryset = queryset.filter(_view_conditions(user)[view])
+        queryset = queryset.filter(_view_conditions(user, moment)[view])
         if view == "overdue":
-            queryset = filter_clock_state(queryset, "overdue")
+            queryset = filter_clock_state(queryset, "overdue", moment)
         status = cleaned.get("status")
         if status == "active":
             queryset = queryset.filter(status__in=ACTIVE)
@@ -297,11 +402,17 @@ def refine(user):
             queryset = queryset.filter(is_complaint=True)
         elif complaint == "no":
             queryset = queryset.filter(is_complaint=False)
+        elif complaint == "undecided":
+            queryset = queryset.filter(complaint_undecided())
         elif complaint == "review":
             queryset = queryset.filter(awaiting_review_by(user))
         if cleaned.get("clock"):
-            queryset = filter_clock_state(queryset, cleaned["clock"])
-        return annotate_clock_state(queryset)
+            queryset = filter_clock_state(queryset, cleaned["clock"], moment)
+        if cleaned.get("answer") == "waiting":
+            queryset = waiting_for_answer(queryset)
+        if cleaned.get("waiting_before"):
+            queryset = waiting_on_client_before(queryset, cleaned["waiting_before"])
+        return annotate_clock_state(queryset, moment)
 
     return apply
 
@@ -336,19 +447,28 @@ def ordered_requests(user, params):
     return queryset.order_by(("-" if grid.sort.startswith("-") else "") + field, "pk")
 
 
-def view_queryset(user, params):
+def list_query(user, now=None):
+    """The ticket list's query for `user`, as its page (desk.views.request_list) passes it to
+    core.lists.list_response and a dashboard row to core.lists.list_rows. `now`: the moment the
+    service clocks are read at (refine); a dashboard gives the moment of its count."""
+    return {
+        "queryset": base_queryset(user),
+        "form_class": RequestFilter,
+        "search_fields": SEARCH_FIELDS,
+        "filter_fields": FILTER_FIELDS,
+        "date_fields": (("created", "created_at"),),
+        "refine": refine(user, now),
+    }
+
+
+def view_queryset(user, params, now=None):
     """The requests a list opened with `params` (a dict of filters) shows this user, unordered:
-    the dashboard's queues count exactly what their linked list shows."""
-    form = RequestFilter(params)
-    if not form.is_valid():
-        return ServiceRequest.objects.none()
-    queryset = staff_requests(user)
-    for param, field in FILTER_FIELDS.items():
-        if form.cleaned_data.get(param):
-            queryset = queryset.filter(**{field: form.cleaned_data[param]})
-    return refine(user)(queryset, form.cleaned_data)
+    the view picker's counts and the dashboard's rows count exactly what the list shows. `now`:
+    the moment the conditions that read the time are read at (refine)."""
+    return list_rows(params, **list_query(user, now=now))
 
 
-def view_count(user, key):
-    """How many requests a system view shows this user (the view picker)."""
-    return view_queryset(user, {"view": key}).count()
+def view_count(user, key, now=None):
+    """How many requests a system view shows this user (the view picker), as at `now`, the
+    moment the list's page reads its table at."""
+    return view_queryset(user, {"view": key}, now=now).count()

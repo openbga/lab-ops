@@ -897,6 +897,42 @@ that answer 404 while it is off, and menu and page links check the same switch. 
 a shared lock on the switch, so turning a module off waits for writes already under way. A
 module's records stay in place while it is off. [Optional modules](../core/modules.py)
 
+## Dashboards
+
+The Dashboard's pages are declared in `core.dashboards`: each dashboard with who sees it, the
+modules it needs and its rows, and each row with the list it opens, the filters it opens it with
+and that list's own query (the `*_query` function the list's page passes to
+`core.lists.list_response`). A row is counted through `core.lists.list_rows`, the filter form and
+the narrowing the list's page runs, so a figure cannot be scoped or filtered differently from its
+list. Its count, its parts and its oldest come from one aggregate statement, after the scope
+helpers' own reads of the account's roles and of the module's switch. The page is counted in one
+reading (`one_reading`, `reading_account`) as at one moment, the one it shows: the ticket rows
+read their service clocks at it (`desk.lists.list_query(user, now=...)`), the dated rows count by
+the laboratory's day of it, and the page is drawn in the laboratory's time zone whatever zone is
+active. Each row is counted inside a savepoint: a row that fails, in what it declares to count
+or in its query, is rolled back alone and shown as not counted, and the log keeps the row's key
+and the error's class, never the database's message. A row's or a dashboard's audience is
+decided from the page's reading alone (the account's roles, the switches): a check that tries to
+query is refused before its statement is sent, so it cannot fail in the database and spoil the
+reading for the rows after it. One whose check fails is left out, logged the same way: nobody is
+shown a row on a guess, and an address that
+names a dashboard left out, or the Dashboard of an account left with none, answers Not found. A list's own page
+likewise reads one moment, or one laboratory day, for everything on it that depends on the time:
+the ticket list for its view picker's counts and its table, the two action lists for their
+Overdue view and their due pills. Nothing is cached, and the response is marked not to be
+stored. A worker of an earlier release, still serving during a deployment or after a code
+rollback, draws its own dashboard and does not know the filters this one opens its lists with
+(Our answer, Waiting on client since before, No decision recorded, Mine, response overdue): a
+row's link answered by such a worker is refused as an invalid filter or opens the list without
+that filter, until every worker runs this release.
+
+The dashboards' settings are one row (`core.DashboardSettings`, id 1), written the first time an
+administrator saves them and never by a migration. A save
+(`core.dashboard_settings.save_settings`) holds the acting account first (`accounts.acting`),
+then takes the advisory lock `(19567, 0)` and the row, checks the role as the account is held and
+the revision the form showed, and commits the change with its audit event
+(`lab.dashboard_settings_changed`). [Dashboards](../core/dashboards.py)
+
 ## Sign-offs and controlled documents
 
 A sign-off (`core.models.SignOff`, written only by `core.signoffs.sign`) is one person's signature

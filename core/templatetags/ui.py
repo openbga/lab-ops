@@ -38,6 +38,24 @@ from core.grids import PageSizeForm, chosen_query
 
 register = template.Library()
 
+
+@register.filter
+def exact_time(moment):
+    """A moment as date, time and zone abbreviation in the laboratory's time zone
+    (settings.TIME_ZONE): "2026-12-10 08:28 EST". During the hour a clock change repeats, its
+    offset from UTC follows, "2026-11-01 01:57 EDT (UTC-04:00)": Django's date format leaves the
+    zone out there, and an abbreviation alone can be the same on both passes of that hour."""
+    from django.utils import timezone
+
+    if not moment:
+        return ""
+    local = timezone.localtime(moment, timezone.get_default_timezone())
+    text = f"{local:%Y-%m-%d %H:%M} {local.tzname()}"
+    if local.replace(fold=0).utcoffset() != local.replace(fold=1).utcoffset():
+        text += f" (UTC{local:%:z})"  # the offset as the zone gives it, seconds included
+    return text
+
+
 # The one mapping from a status tone (includes/status.html) to a Bootstrap alert variant and the
 # label a notice opens with when the caller gives none.
 NOTICE_TONES = {

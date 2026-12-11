@@ -90,6 +90,22 @@ def _show(today):
     return refine
 
 
+def to_read_query(user, today):
+    """The To read list's query for `user` on the laboratory day `today`, as its page passes it to
+    list_response and a dashboard row to core.lists.list_rows: the person's own reading
+    requests."""
+    selectors.staff_documents(user)  # 404 while the module is off, 403 for non-staff
+    return {
+        "queryset": reading.with_standing(
+            ReadingRequest.objects.filter(person=user)
+        ).select_related("version", "version__document"),
+        "form_class": ToReadFilter,
+        "search_fields": ("version__document__number", "version__document__title"),
+        "filter_fields": {},
+        "refine": _show(today),
+    }
+
+
 @never_cache
 @login_required
 def to_read(request):
@@ -97,24 +113,17 @@ def to_read(request):
     and those that lapsed. Drawn in one reading on one laboratory day."""
     with one_reading(), services.one_day():
         user = reading_account(request)
-        selectors.staff_documents(user)  # 404 while the module is off, 403 for non-staff
         today = services.laboratory_today()
-        requests = reading.with_standing(ReadingRequest.objects.filter(person=user)).select_related(
-            "version", "version__document"
-        )
         return list_response(
             request,
-            queryset=requests,
+            # Authorized there: 404 while the module is off, 403 for non-staff.
+            **to_read_query(user, today),
             columns=TO_READ_COLUMNS,
             default_sort="asked",
-            form_class=ToReadFilter,
-            search_fields=("version__document__number", "version__document__title"),
-            filter_fields={},
             template="documents/to_read.html",
             title=TO_READ_TITLE,
             inline=("show",),
             placeholder="Number or title",
-            refine=_show(today),
             extra={"today": today},
         )
 

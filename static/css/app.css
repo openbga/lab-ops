@@ -5083,7 +5083,7 @@ details.card:not([open]) > summary.card-header {
 
 @container dashboard (min-width: 56rem) {
   .vr-dashboard-panels {
-    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
   }
 }
 
@@ -5200,8 +5200,7 @@ details.card:not([open]) > summary.card-header {
   line-height: var(--vr-line-height-snug);
 }
 
-.vr-queue-copy small,
-.vr-dashboard-directory small {
+.vr-queue-copy small {
   color: var(--vr-text-muted);
   font-size: var(--vr-font-size-1);
   font-weight: var(--vr-font-weight-regular);
@@ -5218,6 +5217,18 @@ details.card:not([open]) > summary.card-header {
   font-size: var(--vr-font-size-1);
 }
 
+/* A part of a row's figure (2 overdue, 1 due soon) in the second line: its tone's text colour and
+   weight, with its words, so it reads the same without colour. */
+.vr-queue-part[data-tone="danger"] {
+  color: var(--vr-danger-text);
+  font-weight: var(--vr-font-weight-bold);
+}
+
+.vr-queue-part[data-tone="warning"] {
+  color: var(--vr-warning-text);
+  font-weight: var(--vr-font-weight-bold);
+}
+
 .vr-dashboard-definitions > div + div,
 .vr-dashboard-queues > .vr-form-note {
   margin-top: var(--vr-space-3);
@@ -5225,64 +5236,6 @@ details.card:not([open]) > summary.card-header {
 
 .vr-dashboard-definitions dd {
   margin: 0;
-}
-
-.vr-dashboard-recent {
-  container: dashboard-directory / inline-size;
-}
-
-.vr-dashboard-directory {
-  table-layout: fixed;
-}
-
-.vr-dashboard-directory th:first-child {
-  width: 53%;
-}
-
-.vr-dashboard-directory th:last-child {
-  width: 20%;
-}
-
-.vr-dashboard-directory .vr-row-link {
-  display: grid;
-  align-content: center;
-  min-height: var(--vr-touch-target);
-  line-height: var(--vr-line-height-snug);
-  white-space: normal;
-  overflow-wrap: anywhere;
-}
-
-.vr-dashboard-directory > tbody > tr > :is(th, td) {
-  padding-block: var(--vr-space-1);
-  vertical-align: middle;
-}
-
-.vr-dashboard-directory td.vr-directory-location {
-  color: var(--vr-text-muted);
-  white-space: normal;
-  overflow-wrap: anywhere;
-}
-
-.vr-directory-inline-location {
-  display: none;
-}
-
-@container dashboard-directory (max-width: 29rem) {
-  .vr-dashboard-directory .vr-directory-location {
-    display: none;
-  }
-
-  .vr-directory-inline-location {
-    display: inline;
-  }
-
-  .vr-dashboard-directory th:first-child {
-    width: auto;
-  }
-
-  .vr-dashboard-directory th:last-child {
-    width: 6rem;
-  }
 }
 
 /* A dropdown toggle that carries its own chevron (i-chevron-down) drops Bootstrap's caret. */

@@ -162,11 +162,19 @@
         },
         {
           "label": "Complaints",
-          "description": "More filters: Any, Complaints, Not complaints, or Awaiting review. Awaiting review keeps the complaints that have a decision, that you did not record the decision for, that you are not assigned to and have never been assigned to, and that are not yet reviewed: the ones you may review as independent reviewer. Only supervisors review complaints, so for anyone else it shows none."
+          "description": "More filters: Any, Complaints, Not complaints, No decision recorded or Awaiting review. No decision recorded keeps the complaints that are not closed and have no decision recorded on whether to investigate; the Dashboard's My complaints with no decision recorded opens it for the tickets assigned to you. Awaiting review keeps the complaints that have a decision, that you did not record the decision for, that you are not assigned to and have never been assigned to, and that are not yet reviewed: the ones you may review as independent reviewer. Only supervisors review complaints, so for anyone else it shows none."
         },
         {
           "label": "Service clock",
           "description": "More filters: Overdue, Due soon, Paused, On track, Met, Missed or No clock. Clocks are worked out from service targets, so this filter is meaningful once targets are configured."
+        },
+        {
+          "label": "Our answer",
+          "description": "More filters: Any, or Waiting for our answer. Waiting for our answer keeps the tickets that are Open, Waiting on client or Waiting on third party and where the client spoke last: the latest portal reply or logged contact from the client has no reply from the laboratory, and no logged contact to the client that reached them (Spoke with or Message delivered), after it. A ticket raised in the portal counts until the laboratory first answers. A withdrawn reply counts for neither side, a logged contact with the outcome No answer or Message left is not an answer, and internal notes change nothing. The Dashboard's Waiting for our answer opens it on My open."
+        },
+        {
+          "label": "Waiting on client since before",
+          "description": "More filters: a date. Keeps the tickets whose status is Waiting on client and whose latest change to that status, as the timeline records it, came before that day began in the laboratory's time zone. A ticket that began waiting on that day is not included. A ticket in any other status is never included, whatever the date. The Dashboard's Waiting on the client too long opens it on My open with the day worked out from the laboratory's number of days."
         },
         {
           "label": "Created from / Created to",
