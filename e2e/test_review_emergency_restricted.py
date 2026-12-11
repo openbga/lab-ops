@@ -84,6 +84,7 @@ def test_full_page_without_script_keeps_the_reason_after_a_validation_error(
     from desk.models import EmergencyAccess
 
     ticket = restricted_ticket()
+    before = EmergencyAccess.objects.count()
     with browser.new_context(
         base_url=live_server.url,
         java_script_enabled=False,
@@ -105,7 +106,7 @@ def test_full_page_without_script_keeps_the_reason_after_a_validation_error(
         ).to_be_visible()
         expect(reason).to_be_checked()
         expect(field(tab, "Your password")).to_have_count(0)
-        assert not EmergencyAccess.objects.exists()
+        assert EmergencyAccess.objects.count() == before
         no_sideways_scroll(tab)
 
 

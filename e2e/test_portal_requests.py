@@ -121,7 +121,7 @@ def journey(page, demo, width, phone):
     staff_reply(number, "Which bottle was it?", status="waiting_client")
     page.goto("/portal/")
     expect(page.get_by_text("1 waiting for you")).to_be_visible()
-    page.get_by_role("link", name=number).click()
+    page.get_by_role("region", name="Open tickets").get_by_role("link", name=number).click()
     expect(page.get_by_text("Which bottle was it?")).to_be_visible()
     expect(
         page.get_by_text(re.compile("Client services, Example Reference Laboratory"))
@@ -193,3 +193,54 @@ def test_a_reply_to_a_ticket_closed_meanwhile_comes_back_unsent(page: Page, demo
     no_sideways_scroll(page, width)
     follow_up.click()
     expect(page.get_by_role("heading", level=1, name="New follow-up ticket")).to_be_visible()
+
+
+def test_portal_home_new_reply_and_resolved_ticket(page: Page, demo, view: View):
+    from jobs.models import JobSettings
+
+    setup_categories()
+    north = staff_request("NORTH", "Replacement cap delivered to North")
+    south = staff_request("SOUTH", "Replacement cap delivered to South")
+    staff_reply(north.number, "The replacement cap was delivered.")
+    staff_reply(south.number, "The replacement cap was delivered.")
+    staff_status(north.number, "resolved", summary="Replacement delivered.")
+    JobSettings.objects.update_or_create(pk=1, defaults={"close_resolved_after_days": 2})
+
+    sign_in(page, "demo_client_water", demo.password)
+    expect(page).to_have_url(re.compile(r"/portal/$"))
+    width = view.viewport["width"]
+    no_sideways_scroll(page, width)
+    expect(page.get_by_text("Portal access ends", exact=True)).to_be_visible()
+    new_replies = page.get_by_role("region", name="New replies from the laboratory")
+    expect(new_replies.get_by_role("link", name=north.number)).to_be_visible()
+    expect(new_replies.get_by_text("Client services", exact=True).first).to_be_visible()
+    expect(page.get_by_role("link", name=south.number)).to_have_count(0)
+    resolved = page.get_by_role("region", name="Resolved tickets")
+    row = resolved.get_by_role("row").filter(has_text=north.number)
+    expect(row.locator("time")).to_have_count(2)
+    expect(resolved.get_by_text("A reply reopens a resolved ticket.")).to_be_visible()
+    expect(
+        page.get_by_role("region", name="Your organization").get_by_text("Your laboratory")
+    ).to_be_visible()
+
+    new_replies.get_by_role("link", name="All new replies").click()
+    expect(page).to_have_url(re.compile(r"/portal/requests/\?replies=new$"))
+    if view.phone:
+        expect(page.get_by_text(re.compile(r"^Replies: New replies · Sorted by"))).to_be_visible()
+    else:
+        expect(page.get_by_role("link", name="Remove filter Replies: New replies")).to_be_visible()
+    expect(page.get_by_role("link", name=south.number)).to_have_count(0)
+    page.get_by_role("link", name=north.number).click()
+    expect(page.get_by_text("The replacement cap was delivered.")).to_be_visible()
+    field(page, "Your reply").fill("We still need a second cap, please.")
+    page.get_by_role("button", name="Send reply").click()
+    expect(page.get_by_text("Status: With the laboratory")).to_be_visible()
+
+    page.goto("/portal/")
+    expect(new_replies.get_by_role("link", name=north.number)).to_have_count(0)
+    expect(resolved.get_by_role("link", name=north.number)).to_have_count(0)
+    expect(
+        page.get_by_role("region", name="Open tickets").get_by_role("link", name=north.number)
+    ).to_be_visible()
+    no_sideways_scroll(page, width)
+    assert page.console_errors == []

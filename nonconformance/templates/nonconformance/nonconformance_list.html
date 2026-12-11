@@ -32,7 +32,7 @@ show, status, severity, source), q, sort, per_page, active_filters and the toolb
         {% for nc in page_obj %}
         <tr>
           <th scope="row"><a class="vr-row-link vr-id" href="{% url 'nonconformance:detail' nc.pk %}">{{ nc.number }}</a></th>
-          <td class="vr-wrap">{{ nc.title }}{% if nc.area %}<br><span class="vr-muted small">{{ nc.area }}</span>{% endif %}</td>
+          <td class="vr-wrap"><div>{{ nc.title }}{% if nc.area %}<br><span class="vr-muted small">{{ nc.area }}</span>{% endif %}</div></td>
           <td>{% status label=nc.get_status_display tone=nc.status|nc_status_tone plain=True %}</td>
           <td>{% status label=nc.get_severity_display tone=nc.severity|severity_tone plain=True %}</td>
           <td>{{ nc.get_source_display }}</td>

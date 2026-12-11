@@ -5,6 +5,7 @@ from django import forms
 from accounts.confirmation import ConfirmIdentity
 from accounts.roles import ROLE_LABELS, ROLES
 
+from .forms import StyledForm
 from .lab_profile import IDENTITY_FIELDS, MAX_LOGO_SIDE, MIN_LOGO_SIDE
 from .models import MAX_LOGO_BYTES, Lab, LabCertificate
 from .widgets import TelInput
@@ -306,3 +307,16 @@ class ConfirmBeforeRevealForm(ConfirmIdentity, GroupedForm, forms.Form):
             f"Enter {asked}. Once you have confirmed, you are not asked again before a reveal "
             "until you sign out or your session ends."
         )
+
+
+class CertificateFilter(StyledForm, forms.Form):
+    certificates = forms.ChoiceField(
+        label="Validity",
+        required=False,
+        choices=[
+            ("", "Any end date"),
+            ("ending", "Expired or ending within 90 days"),
+            ("expired", "Expired"),
+            ("ending-soon", "Ending within 90 days"),
+        ],
+    )

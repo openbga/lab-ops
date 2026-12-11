@@ -1,0 +1,16 @@
+{% load ui %}
+{% comment %}Latest scheduled job start and total email notices needing attention. The link opens the attention section with the same total.{% endcomment %}
+{% panel title="Background work" %}
+  <dl class="vr-facts">
+    {% fact label="Scheduled jobs" %}
+      <a href="{% url 'jobs:overview' %}#notices-heading">See jobs and email notices</a>
+    {% endfact %}
+    {% fact label="Latest run" %}
+      {% if details.latest %}
+        <time datetime="{{ details.latest|date:'c' }}">{{ details.latest|exact_time }}</time>
+        {% if details.state == "stale" %}{% status label="Not running" tone="warning" plain=True %}{% endif %}
+      {% else %}{% status label="No run recorded" tone="warning" plain=True %}{% endif %}
+    {% endfact %}
+    {% fact label="Email notices needing attention" %}{{ details.attention|floatformat:"0g" }}{% endfact %}
+  </dl>
+{% endpanel %}

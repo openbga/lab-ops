@@ -28,6 +28,12 @@
       ]
     },
     {
+      "title": "Find records that need an owner",
+      "steps": [
+        "Set [[Show]] to [[No owner]] and select [[Apply]]. A supervisor can choose an owner on the record."
+      ]
+    },
+    {
       "title": "Find overdue work",
       "steps": [
         "Select the [[Action due]] heading to bring records with an overdue action to the top.",
@@ -64,7 +70,7 @@
         },
         {
           "label": "Show",
-          "description": "Open (the default): records that are not closed, that is in Open, Investigating, Corrective action or Verification. Mine: open records you own or on which you hold an open action. Closed: closed records only. All: every record."
+          "description": "Open (the default): records that are not closed, that is in Open, Investigating, Corrective action or Verification. Mine: open records you own or on which you hold an open action. No owner lists open records awaiting an owner. Closed: closed records only. All: every record."
         },
         {
           "label": "Status",

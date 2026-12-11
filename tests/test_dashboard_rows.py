@@ -23,7 +23,13 @@ from tests.test_demo_seed import SHARED
 
 pytestmark = pytest.mark.django_db
 
-ACCOUNTS = ("demo_supervisor", "demo_client_services", "demo_technical", "demo_account_manager")
+ACCOUNTS = (
+    "demo_admin",
+    "demo_supervisor",
+    "demo_client_services",
+    "demo_technical",
+    "demo_account_manager",
+)
 WORKERS = ("demo_client_services", "demo_technical", "demo_account_manager")
 
 
@@ -60,7 +66,9 @@ def declared():
 def pages_count(browser, url):
     response = browser.get(url)
     assert response.status_code == 200, f"{url} answered {response.status_code}"
-    return response.context["page_obj"].paginator.count
+    if "page_obj" in response.context:
+        return response.context["page_obj"].paginator.count
+    return response.context["total"]
 
 
 def test_every_declared_row_counts_what_its_list_shows(client, demonstration):
@@ -121,6 +129,11 @@ def test_each_my_work_row_counts_something_for_the_accounts_that_do_that_work(de
 # roles (accounts.roles.effective_roles) and, for an optional module's list, the module's switch.
 # They do not depend on how many records there are.
 SCOPE_LOOKUPS = ('SELECT "auth_group"."name"', 'SELECT 1 AS "a" FROM "core_labmodule"')
+# Records review checks explicit permission in the list selector, even after the tab check.
+REVIEW_LOOKUPS = (
+    'SELECT 1 AS "a" FROM "accounts_user_user_permissions"',
+    'SELECT 1 AS "a" FROM "auth_group"',
+)
 MOST_SCOPE_LOOKUPS = 4
 
 
@@ -131,7 +144,11 @@ def test_each_row_is_counted_with_one_aggregate_query(demonstration):
     readings = {name: reading_for(user) for name, user in demonstration.items()}
     wrong = []
     for board, row in declared():
-        name = next(n for n, reading in readings.items() if row.shown_to(reading))
+        name = next(
+            n
+            for n, reading in readings.items()
+            if board.shown_to(reading) and row.shown_to(reading)
+        )
         with CaptureQueriesContext(connection) as captured:
             counted = dashboards.count_row(row, readings[name])
         statements = [
@@ -143,7 +160,12 @@ def test_each_row_is_counted_with_one_aggregate_query(demonstration):
         if counted.failed:
             wrong.append(f"{where}: could not be counted")
             continue
-        lookups = [sql for sql in statements if sql.lstrip().startswith(SCOPE_LOOKUPS)]
+        scope = SCOPE_LOOKUPS
+        if board.key == "records-review":
+            scope += REVIEW_LOOKUPS
+        if row.key == "unused-accounts":
+            scope += ('SELECT "audit_review_unusedperiod"."id"',)
+        lookups = [sql for sql in statements if sql.lstrip().startswith(scope)]
         counting = [sql for sql in statements if sql not in lookups]
         if len(counting) != 1 or not counting[0].lstrip().upper().startswith(
             "SELECT COUNT(DISTINCT"
@@ -155,10 +177,10 @@ def test_each_row_is_counted_with_one_aggregate_query(demonstration):
     assert not wrong, "\n".join(wrong)
 
 
-# The page's queries, with every module on and every row shown (the admin role holds the other
+# The page's queries, for My work with every module on and every row shown (admin holds the other
 # roles' rows), after a warm-up request. Measured at 75: the page's own fixed work (the session,
 # the account and its roles, the module switches, the settings, the laboratory, the announcements
-# and the menu) and, for each of the 11 rows, a savepoint and its release, its aggregate query and
+# and the menu) and, for each of the 10 rows, a savepoint and its release, its aggregate query and
 # the reads of the account's roles and of the module switch that its list's scope helpers make.
 # Two more than measured are allowed; one query more on each row would need 86 and fail, and the
 # same page with more data must run exactly as many queries as with little (below).
@@ -199,16 +221,17 @@ def test_the_page_runs_a_fixed_number_of_queries_whatever_the_amount_of_data(
         LabModule.objects.create(key=key, is_enabled=True, revision=1)
     manager = staff("dash-bound", "admin")
     client.force_login(manager)
-    client.get(reverse("dashboard"))  # warm content-type and permission caches
+    url = reverse("dashboard", query={"dashboard": "my-work"})
+    client.get(url)  # warm content-type and permission caches
     with CaptureQueriesContext(connection) as little:
-        small = client.get(reverse("dashboard"))
-    assert small.status_code == 200 and len(small.context["queues"]) == 11
+        small = client.get(url)
+    assert small.status_code == 200 and len(small.context["queues"]) == 10
 
     # More than one page (25) of organizations and of tickets, and every row counting.
     Client.objects.bulk_create(Client(name=f"Example Clinic {n:03}") for n in range(60))
     make_tickets(manager, 30)
     with django_assert_max_num_queries(PAGE_QUERY_BOUND):
-        response = client.get(reverse("dashboard"))
+        response = client.get(url)
     assert response.status_code == 200
     counts = {item.row.key: item.count for item in response.context["queues"]}
     assert counts["no-contact"] == 60  # one aggregate counts every record, not just a page
@@ -216,5 +239,5 @@ def test_the_page_runs_a_fixed_number_of_queries_whatever_the_amount_of_data(
     assert counts["unassigned"] == unassigned.context["page_obj"].paginator.count
     assert counts["unassigned"] > 25  # more than one page of the list it counts
     with CaptureQueriesContext(connection) as many:
-        client.get(reverse("dashboard"))
+        client.get(url)
     assert len(many) == len(little), "the page's queries grow with its data"

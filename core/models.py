@@ -276,14 +276,16 @@ class RevealConfirmationRule(models.Model):
 
 
 class DashboardSettings(models.Model):
-    """The laboratory's settings for the figures on the dashboards (core.dashboards): after how
-    many days a ticket waiting on the client counts as waiting too long. One row, written the
-    first time an administrator saves the settings, never by a migration, so an empty database
-    stays empty (core.demo); until then each setting has its starting value. `revision` is the
-    stale-edit check of the form."""
+    """The waiting and complaint age thresholds for dashboards (core.dashboards).
+    One row, written the first time an administrator saves the settings, never by a migration,
+    so an empty database stays empty (core.demo). Until then each setting has its starting
+    value. `revision` is the stale-edit check of the form."""
 
     waiting_on_client_days = models.PositiveSmallIntegerField(
         "Waiting on the client too long after", default=7
+    )
+    complaint_days = models.PositiveSmallIntegerField(
+        "Complaint without a decision after", default=5, db_default=5
     )
     revision = models.PositiveIntegerField(default=0)
     changed_at = models.DateTimeField(auto_now=True)
@@ -297,6 +299,11 @@ class DashboardSettings(models.Model):
                 condition=models.Q(waiting_on_client_days__gte=1, waiting_on_client_days__lte=90),
                 name="dashboard_settings_waiting_bounds",
                 violation_error_message="Choose from 1 to 90 days.",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(complaint_days__gte=1, complaint_days__lte=60),
+                name="dashboard_settings_complaint_bounds",
+                violation_error_message="Choose from 1 to 60 days.",
             ),
         ]
 

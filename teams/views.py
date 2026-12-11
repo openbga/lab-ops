@@ -4,20 +4,22 @@ reads them; the admin role creates and changes teams; admins and supervisors man
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied, ValidationError
-from django.db.models import Count
+from django.db.models import Count, Exists, OuterRef, Q, Subquery
+from django.db.models.functions import Coalesce
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.views.decorators.http import require_POST
 
-from accounts.roles import require_role, require_staff
+from accounts.roles import ROLES, require_role, require_staff
+from core.grids import active_filters
+from core.lists import list_rows, toolbar_context
 from core.models import AuditEvent
+from desk.lists import ACTIVE
 from desk.selectors import staff_requests
 
 from . import services
-from .forms import MemberForm, TeamEditForm, TeamForm
+from .forms import MemberForm, TeamEditForm, TeamFilter, TeamForm
 from .models import Team, TeamMembership
-
-ACTIVE_STATUSES = ("open", "waiting_client", "waiting_third_party")
 
 
 def _errors(form, exc):
@@ -28,31 +30,69 @@ def _errors(form, exc):
         form.add_error(None, exc)
 
 
+def _open_work(user, roles=None):
+    return staff_requests(user, roles=roles).filter(status__in=ACTIVE)
+
+
+def open_work_condition(user, roles=None):
+    """Count tickets through the same scope as the Teams list."""
+    return Q(requests__in=_open_work(user, roles=roles).values("pk"))
+
+
+def _staffing(queryset, cleaned):
+    if cleaned.get("staffing") == "no-active-member":
+        active_members = TeamMembership.objects.filter(
+            team=OuterRef("pk"),
+            user__is_active=True,
+            user__client__isnull=True,
+            user__groups__name__in=ROLES,
+        )
+        return queryset.filter(~Exists(active_members))
+    return queryset
+
+
+def team_list_query(user):
+    require_staff(user)
+    return {
+        "queryset": Team.objects.all(),
+        "form_class": TeamFilter,
+        "search_fields": ("name",),
+        "refine": _staffing,
+    }
+
+
 @login_required
 def team_list(request):
-    require_staff(request.user)
+    query = team_list_query(request.user)
+    form = TeamFilter(request.GET)
+    chips = active_filters(request, form) if form.is_valid() else []
+    open_counts = (
+        _open_work(request.user)
+        .filter(team_id=OuterRef("pk"))
+        .order_by()
+        .values("team_id")
+        .annotate(total=Count("pk"))
+        .values("total")
+    )
     teams = list(
-        Team.objects.annotate(member_count=Count("memberships", distinct=True)).order_by(
-            "-is_active", "name"
-        )
+        list_rows(request.GET, **query)
+        .annotate(member_count=Count("memberships"), open_count=Coalesce(Subquery(open_counts), 0))
+        .order_by("-is_active", "name", "pk")
     )
-    # Open or waiting requests per team, among those this user may read (restricted ones out).
-    readable = (
-        staff_requests(request.user)
-        .filter(status__in=ACTIVE_STATUSES)
-        .values("team")
-        .annotate(n=Count("pk"))
-    )
-    counts = {row["team"]: row["n"] for row in readable}
-    for team in teams:
-        team.open_count = counts.get(team.pk, 0)
+    can_manage_teams = services.can_manage_teams(request.user)
     return render(
         request,
         "teams/team_list.html",
         {
             "page_title": "Teams",
             "teams": teams,
-            "can_manage_teams": services.can_manage_teams(request.user),
+            "total": len(teams),
+            "can_manage_teams": can_manage_teams,
+            "create_url": reverse("teams:team-create") if can_manage_teams else "",
+            "filter_form": form,
+            "q": request.GET.get("q", ""),
+            "active_filters": chips,
+            **toolbar_context(form, chips, inline=("active", "staffing"), placeholder="Team name"),
         },
     )
 

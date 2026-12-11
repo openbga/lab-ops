@@ -791,7 +791,7 @@ def test_demo_seed_creates_its_dated_portal_grant_through_the_gated_service(
     call_command("seed_demo", stdout=output, stderr=output)
     seeded = PortalAccess.objects.get(user__username="demo_client_water")
     assert observed == [(seeded.pk, 1, True)]
-    assert seeded.ends_at == grant_ends.end_of(grant_ends.today() + timedelta(days=90))
+    assert seeded.ends_at == grant_ends.end_of(grant_ends.today() + timedelta(days=21))
     event = AuditEvent.objects.get(action="portal_access.set", object_id=str(seeded.pk))
     assert event.actor.username == "demo_account_manager"
     assert event.after["ends_at"] == grant_ends.iso(seeded.ends_at)

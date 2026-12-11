@@ -17,6 +17,7 @@ def test_definitions_and_the_two_dashboard_actions_keep_their_own_keyboard_focus
     from core.models import DashboardSettings
 
     sign_in(page, "demo_admin", demo.password)
+    page.get_by_role("navigation", name="Dashboards").get_by_text("My work", exact=True).click()
     expect(page.locator("html")).to_have_attribute("data-bs-theme", view.theme)
     trigger = page.get_by_role("button", name="Definitions")
     trigger.press("Enter")

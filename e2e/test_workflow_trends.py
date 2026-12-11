@@ -219,3 +219,37 @@ def test_trend_pages_fit_a_phone_and_a_desktop_in_both_themes(page: Page, demo: 
     page.wait_for_load_state("networkidle")
     assert page.console_errors == []
     assert not problems, "\n".join(problems)
+
+
+def test_ticket_rule_counts_complaints_and_opens_the_tickets(page: Page, demo: Lab, view):
+    from helpers import pick
+
+    from taxonomy.models import RequestCategory
+
+    category = RequestCategory.objects.get(key="complaint")
+    sign_in(page, "demo_supervisor", demo.password)
+    page.goto("/quality/trends/rules/")
+    page.get_by_role("link", name="New ticket rule", exact=True).click()
+    dialog = form_of(page, "Save rule")
+    name = "Complaint tickets this month"
+    field(dialog, "Name").fill(name)
+    dialog.get_by_label("Complaints only", exact=True).check()
+    pick(dialog.locator('select[name="categories"]'), str(category.pk))
+    dialog.get_by_label("By category", exact=True).check()
+    field(dialog, "Period in days").fill("30")
+    field(dialog, "Threshold").fill("2")
+    dialog.get_by_role("button", name="Save rule", exact=True).click()
+    expect(page).to_have_url(re.compile(r"/quality/trends/$"))
+    row = page.locator("table tbody tr").filter(has_text=name)
+    expect(row).to_contain_text("3 in 30 days")
+    row.get_by_role("link", name="TRD-").click()
+    tickets = page.locator("section[aria-labelledby=records-heading]")
+    expect(tickets).to_contain_text("Tickets counted")
+    links = tickets.get_by_role("link", name="REQ-")
+    expect(links).to_have_count(3)
+    problems = []
+    sideways(page, f"Ticket trend ({view.theme})", problems)
+    assert not problems
+    first = links.first.inner_text()
+    links.first.click()
+    expect(page.get_by_role("heading", level=1)).to_contain_text(first)

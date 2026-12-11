@@ -614,6 +614,7 @@ def test_demo_reseed_preserves_opening_until_reset(client, monkeypatch, settings
     from django.core.management import call_command
 
     from accounts.models import User
+    from core.setup_seed import EXPLANATION as DEMO_EXPLANATION
     from desk.selectors import staff_requests
     from tests.test_demo_seed import ADMIN_ONLY, SHARED
 
@@ -640,7 +641,7 @@ def test_demo_reseed_preserves_opening_until_reset(client, monkeypatch, settings
     assert EmergencyAccess.objects.filter(pk=use.pk, kind="restricted_ticket").exists()
     assert AccessRecord.objects.get(pk=record.pk).emergency_use_id == use.pk
     call_command("reset_demo", interactive=False, **options)
-    assert not EmergencyAccess.objects.exists()
+    assert EmergencyAccess.objects.get().explanation == DEMO_EXPLANATION
     assert not AccessRecord.objects.filter(emergency_use_id__isnull=False).exists()
     holder = User.objects.get(username="demo_client_services")
     restored = (

@@ -1,0 +1,61 @@
+{% load ui %}
+{% comment %}
+Client accounts (core.client_accounts). No subject, contact details or entry text.
+The service table has a fixed page size and keeps the selected dashboard tab.
+{% endcomment %}
+{% if details.unassigned %}
+  {% url 'clients:client-list' as client_list %}
+  {% panel title="Client accounts" table=True %}
+    {% empty_state title="You own no active organizations" body="Open an active organization and select Edit organization. Choose an Account owner and give a reason for the change." action_label="Client organizations" action_url=client_list %}
+  {% endpanel %}
+{% else %}
+  {% panel title="Longest waits for the laboratory" heading_id="account-waits" table=True class="mb-3" %}
+    {% list_results items=details.longest empty_title="No tickets waiting for the laboratory" empty_body="Open tickets and those waiting on a third party appear here." %}
+      <div class="vr-table-wrap">
+        <table class="table table-hover vr-table" aria-labelledby="account-waits">
+          <thead><tr>
+            <th scope="col">Ticket</th>
+            <th scope="col">Organization</th>
+            <th scope="col">Waiting since</th>
+            <th scope="col">Time waiting</th>
+          </tr></thead>
+          <tbody>
+          {% for ticket in details.longest %}
+            <tr>
+              <th scope="row"><a class="vr-row-link vr-id" href="{% url 'desk:request-detail' ticket.pk %}">{{ ticket.number }}</a></th>
+              <td>{{ ticket.client__name }}</td>
+              <td class="vr-nowrap"><time datetime="{{ ticket.waiting_since|date:'c' }}">{{ ticket.waiting_since|exact_time }}</time></td>
+              <td>{{ ticket.waiting_since|timesince:counted_at }}</td>
+            </tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% endlist_results %}
+    {% fill footer %}The wait starts at the latest client-visible reply or, if there is none, when the ticket was logged. The five longest waits exclude tickets waiting on the client.{% endfill %}
+  {% endpanel %}
+  {% panel title="Service by organization" heading_id="account-service" table=True %}
+    <p class="vr-muted small">Tickets logged, complaints and late resolutions cover the last 90 days, including today, and exclude restricted categories.</p>
+    <div class="vr-table-wrap">
+      <table class="table table-hover vr-table" aria-labelledby="account-service">
+        <thead><tr>
+          <th scope="col">Organization</th>
+          {% for label in details.columns %}<th scope="col" class="text-end">{{ label }}</th>{% endfor %}
+          <th scope="col">Last contact</th>
+        </tr></thead>
+        <tbody>
+        {% for org in details.service %}
+          <tr>
+            <th scope="row"><a class="vr-row-link" href="{% url 'clients:client-detail' org.pk %}">{{ org.name }}</a></th>
+            {% for figure in org.counts %}
+              <td class="text-sm-end align-items-center"><a href="{{ figure.url }}" aria-label="{{ figure.count|floatformat:'0g' }} {{ figure.label|lower }} · {{ org.name }}">{{ figure.count|floatformat:"0g" }}</a></td>
+            {% endfor %}
+            <td class="vr-nowrap">{% if org.last_contact %}<time datetime="{{ org.last_contact|date:'c' }}">{{ org.last_contact|date:"Y-m-d" }}</time>{% else %}—{% endif %}</td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% pagination page_obj=details.service noun="organizations" fixed_size=True %}
+  {% endpanel %}
+{% endif %}

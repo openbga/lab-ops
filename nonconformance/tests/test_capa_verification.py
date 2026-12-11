@@ -1293,8 +1293,8 @@ def test_the_seed_verifies_one_action_grants_one_extension_and_leaves_one_waitin
     # database's sequence has run on, so find it by its extensions).
     capa = CapaActionExtension.objects.first().action.capa
     assert (
-        capa.number == f"CAPA-{capa.pk:06d}" and Capa.objects.count() == 3
-    )  # the seed's recurrence story adds a third
+        capa.number == f"CAPA-{capa.pk:06d}" and Capa.objects.count() == 4
+    )  # the recurrence story and the plan awaiting approval add two
     assert capa.pk == Capa.objects.order_by("pk").first().pk
     actions = {a.description: a for a in capa.actions.order_by("pk")}
     states = [a.state for a in actions.values()]
@@ -1327,3 +1327,26 @@ def to_implementing_with(c):
 def to_checked_and_closed(c):
     to_checked(c)
     close(c)
+
+
+def test_decision_filters_exclude_my_own_actions_and_decisions(client, ctx):
+    ctx.action = add(ctx, owner=ctx.lead)
+    to_implementing_with(ctx)
+    request = ask(ctx, actor=ctx.lead2)
+
+    def count(user, show):
+        client.force_login(user)
+        listing = client.get(reverse("nonconformance:capa-action-list"), {"show": show})
+        assert not listing.context["filter_form"].errors
+        return listing.context["page_obj"].paginator.count
+
+    assert count(ctx.agent, "extension") == 1
+    assert count(ctx.admin, "decide-mine") == 1
+    for user in (ctx.lead, ctx.lead2, ctx.agent):
+        assert count(user, "decide-mine") == 0
+    decide(ctx, request, actor=ctx.admin)
+    finish(ctx, actor=ctx.lead2)
+    assert count(ctx.helper, "verify") == 1
+    assert count(ctx.admin, "verify-mine") == count(ctx.agent, "verify-mine") == 1
+    for user in (ctx.lead, ctx.lead2, ctx.helper):
+        assert count(user, "verify-mine") == 0

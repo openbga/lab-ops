@@ -38,9 +38,13 @@ def test_settings_migration_round_trip_preserves_an_empty_laboratory():
         assert table not in before
         assert nonempty_tables() == []
 
-        MigrationExecutor(connection).migrate([("core", "0013_dashboard_settings")])
+        MigrationExecutor(connection).migrate([("core", "0014_dashboard_complaint_days")])
         assert set(connection.introspection.table_names()) == before | {table}
-        assert (current().waiting_on_client_days, current().revision) == (7, 0)
+        assert (current().waiting_on_client_days, current().complaint_days, current().revision) == (
+            7,
+            5,
+            0,
+        )
         assert nonempty_tables() == []
 
         MigrationExecutor(connection).migrate(previous)
@@ -116,10 +120,8 @@ def test_each_declared_row_has_work_for_one_of_the_three_named_demo_accounts(cli
         row.row.key for row in dashboard_rows(client, "demo_supervisor") if row.count > 0
     }
     unrepresented = {row.key for row in MY_WORK.rows()} - visible_work
-    assert unrepresented == {"complaints-review"}, (
-        f"No positive row on any of the three dashboards: {unrepresented}"
-    )
-    assert unrepresented <= supervisor_work
+    assert not unrepresented, f"No positive row on any of the three dashboards: {unrepresented}"
+    assert "complaints-review" in supervisor_work
 
 
 @pytest.mark.django_db

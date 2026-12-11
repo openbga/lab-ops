@@ -47,10 +47,13 @@ from . import selectors, services
 from .forms import (
     READING_YES,
     SHOW_ALL,
+    SHOW_APPROVE,
     SHOW_CURRENT,
     SHOW_DUE,
+    SHOW_OVERDUE,
     SHOW_RETIRED,
     SHOW_REVIEW,
+    SHOW_UPCOMING,
     ApproveForm,
     DocumentFilter,
     DocumentForm,
@@ -304,6 +307,12 @@ def _refine(today, types, manages):
             return queryset.filter(retired_on__lte=today)
         if show == SHOW_DUE:
             return selectors.review_due(queryset)
+        if show == SHOW_OVERDUE:
+            return queryset.filter(review_code=selectors.REVIEW_OVERDUE)
+        if show == SHOW_UPCOMING:
+            return queryset.filter(review_code=selectors.REVIEW_DUE)
+        if show == SHOW_APPROVE:
+            return queryset.filter(has_review=True, doc_type__in=types)
         if show == SHOW_REVIEW:
             queryset = queryset.filter(has_review=True)
             return queryset if manages else queryset.filter(doc_type__in=types)
@@ -335,6 +344,18 @@ def _listed(user, today):
     )
 
 
+def document_list_query(user, today, types, manages):
+    """The same periodic reviews and approval scope for the dashboard and the list."""
+    _, documents = _listed(user, today)
+    return {
+        "queryset": documents,
+        "form_class": DocumentFilter,
+        "search_fields": SEARCH_FIELDS,
+        "filter_fields": FILTER_FIELDS,
+        "refine": _refine(today, types, manages),
+    }
+
+
 def _filter_query(request):
     """The list's search and filters as the request sent them, without its page, page size or
     sort: the master list export lists what this view of the list lists."""
@@ -353,22 +374,18 @@ def document_list(request):
         _, capabilities = roles_and_capabilities(user)
         types = services.approvable_types(user, capabilities)
         manages = services.may_manage(user)
-        every, documents = _listed(user, today)
+        listing = document_list_query(user, today, types, manages)
         query = _filter_query(request)
         return list_response(
             request,
-            queryset=documents,
+            **listing,
             columns=COLUMNS,
             default_sort="number",
-            form_class=DocumentFilter,
-            search_fields=SEARCH_FIELDS,
-            filter_fields=FILTER_FIELDS,
             template="documents/document_list.html",
             title=LIST_TITLE,
             inline=("show", "doc_type"),
             more=("owner_team",),
             placeholder="Number or title",
-            refine=_refine(today, types, manages),
             extra={
                 "today": today,
                 "can_manage": manages,
@@ -381,7 +398,7 @@ def document_list(request):
                         "empty_body": "Nothing in this view matches. Show All to include retired "
                         "documents.",
                     }
-                    if every.exists()
+                    if listing["queryset"].exists()
                     else {
                         "empty_title": "No documents yet",
                         "empty_body": "Supervisors add the laboratory's procedures, policies, "

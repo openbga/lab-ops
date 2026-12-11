@@ -44,7 +44,7 @@ def invalid_lookup():
     "lookup", [valid_lookup, invalid_lookup], ids=["valid-read", "invalid-read"]
 )
 @pytest.mark.parametrize(
-    "location", ["my-open", "complaints-review", "waiting-on-client", "dashboard"]
+    "location", ["my-open", "complaints-undecided", "waiting-on-client", "dashboard"]
 )
 def test_audience_query_is_refused_and_later_counts_and_session_survive(
     client, staff, monkeypatch, caplog, lookup, location
@@ -54,7 +54,7 @@ def test_audience_query_is_refused_and_later_counts_and_session_survive(
     client.force_login(user)
     Client.objects.create(name=SAMPLE)
     make_tickets(user, 1)
-    path = reverse("dashboard")
+    path = reverse("dashboard", query={"dashboard": "my-work"})
     board = dashboards.MY_WORK
     baseline = client.get(path)
     assert baseline.status_code == 200

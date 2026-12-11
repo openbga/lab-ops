@@ -4,50 +4,52 @@
     "dashboard"
   ],
   "title": "Dashboard",
-  "purpose": "See your own work, counted when you open the page: your tickets, the complaints and client follow-ups waiting on you, and your quality work in the modules that are on, each row opening the list it counts.",
-  "summary": "My work: what is waiting for you and what is about to go wrong, counted when you open the page. Each row opens the list it counts, with the same filters.",
+  "purpose": "Choose work to follow up and open the records behind each count.",
+  "summary": "Use My work for your own tickets and deadlines. Your other tabs depend on your duties. Choose a count to see the records behind it.",
   "tasks": [
     {
-      "title": "Start on the work that is waiting",
+      "title": "Pick up your own work",
       "steps": [
-        "Under [[Your work]], select a row. The list it counts opens with the same filters.",
-        "Read the second line of a row for its overdue and due soon parts and the age of its oldest."
+        "If you see several tabs, select [[My work]].",
+        "Under [[Your work]], select a row to open its list. Select [[Waiting for our answer]] to find clients who wrote or called last."
       ]
     },
     {
-      "title": "Answer clients who wrote or called last",
+      "title": "Check a team's workload",
       "steps": [
-        "Select [[Waiting for our answer]]. Your tickets open where the client spoke last and nobody at the laboratory has answered since."
+        "On [[Desk oversight]], find the team under [[Open tickets by team]].",
+        "Choose a number to open those tickets, or select the team name to see its members.",
+        "Select a member's open or overdue count to see their tickets."
       ]
     },
     {
-      "title": "Follow up tickets waiting on the client",
+      "title": "Follow up a client organization",
       "steps": [
-        "Under [[At risk]], select [[Waiting on the client too long]].",
-        "Your tickets open that have waited on the client since before the day the filter names."
+        "On [[Client accounts]], check [[Longest waits for the laboratory]].",
+        "Select a ticket number to open it. Under [[Service by organization]], choose a count for that organization to open its tickets."
       ]
     },
     {
-      "title": "Check what a row counts",
+      "title": "Find a quality decision",
       "steps": [
-        "Select the information button beside [[Your work]] to open [[Definitions]].",
-        "A definition is followed by the exact date, or date and time, of the row's oldest item where the row has one."
+        "On [[Quality work]], choose a row under [[Decisions and open audits]].",
+        "Open a record in the list to see what you can do next."
       ]
     },
     {
-      "title": "Change when waiting on the client is too long",
+      "title": "Check a count or change when work is flagged",
       "steps": [
-        "Select [[Dashboard settings]]. Only the admin role sees it.",
-        "Set the number of days, explain why in [[Reason]] and select [[Save settings]]."
+        "Select the information button on the first panel to open [[Definitions]]. It shows the exact date or time of the oldest item when available.",
+        "An administrator can select [[Dashboard settings]], set the two waiting periods, give a [[Reason]] and select [[Save settings]]."
       ]
     }
   ],
   "good_to_know": [
-    "Each count is what its list shows when you open it, read through the same permissions. A ticket can be counted in more than one row.",
-    "The page is counted on each visit and never stored. Counted at gives the time. Open the page again to count again.",
-    "A row at zero still shows. A row that says Could not be counted failed on its own, and the other rows still show.",
-    "A voicemail or a call with no answer does not answer the client: the ticket stays in Waiting for our answer until a reply or a contact that reached them.",
-    "Every overdue ticket you may read is on the Overdue view of Tickets. This page shows the overdue part of your own tickets only."
+    "Supervisors start on Desk oversight. Other staff start on My work. Only tabs for your current duties appear.",
+    "Counts use the laboratory's time zone. Reload the page to count again. A ticket can appear in several rows.",
+    "A zero means there are no matches. Could not be counted means the count failed. Open the list or reload the page.",
+    "Restricted tickets never contribute to trends, complaint summaries or service percentages. Your assigned and team work can include restricted tickets you may read.",
+    "An unanswered call or a voicemail leaves a ticket in Waiting for our answer. A reply or contact that reached the client clears it."
   ],
   "sections": [
     {
@@ -59,7 +61,7 @@
         },
         {
           "label": "Dashboards (tabs)",
-          "description": "The Dashboard is a set of dashboards at the same address, one for each kind of work. A person who has more than one sees them as tabs above the page and lands on the one for their role. Every staff account has My work, the only dashboard there is, so no tabs show. An address that names a dashboard you do not have answers Not found."
+          "description": "My work is available to all staff. Supervisors, including administrators, start on Desk oversight. Other staff start on My work. Tabs appear when you have more than one dashboard. A link to a dashboard outside your current duties returns Not found."
         },
         {
           "label": "Announcements",
@@ -75,15 +77,15 @@
         },
         {
           "label": "Definitions",
-          "description": "The information button beside Your work. Opens a sheet with what each row on the page counts and, for a row that has an oldest item, its exact date, or its date and time in the laboratory's time zone with the zone's abbreviation (and its offset from UTC during an hour that a clock change repeats). A row with no oldest (organizations, or a row at zero) has its definition alone. It repeats the time of the count."
+          "description": "The information button on the first work panel explains each row, including the exact date or time of the oldest item when available. During an hour repeated by a clock change the time includes the offset from UTC."
         },
         {
           "label": "Dashboard settings",
-          "description": "Shown to the admin role only. Opens the form that sets after how many days a ticket waiting on the client counts as waiting too long, with a reason."
+          "description": "Administrators set how long a ticket can wait on the client before My work flags it, and how long a complaint can go without a decision before Desk oversight flags it. Saving requires a reason and records the changes."
         },
         {
           "label": "New organization",
-          "description": "Opens the form for a new client organization. Offered to account managers and client services staff, including the admin role's operational access; other roles do not see it, and the server refuses them the form."
+          "description": "On My work and Client accounts, client services staff, account managers and administrators can open the form to add a client organization."
         },
         {
           "label": "Nothing is waiting for you right now.",
@@ -96,11 +98,11 @@
       "items": [
         {
           "label": "Row",
-          "description": "One link to the list it counts, opened with the filters it counts. The count equals what that list shows when it opens, at the moment of counting. Select anywhere on the row, its count included."
+          "description": "Select the row or total to open its list with the same filters. Where a smaller count has its own link below the row, use that link to narrow the list further."
         },
         {
           "label": "Count",
-          "description": "The number of tickets, organizations, actions, documents or findings the list shows. A row at zero still shows, with no warning tone."
+          "description": "The number of records matching the row. A row that counts nothing remains visible at zero."
         },
         {
           "label": "Overdue / due soon",
@@ -117,7 +119,7 @@
       ]
     },
     {
-      "title": "Rows",
+      "title": "My work",
       "items": [
         {
           "label": "My open tickets",
@@ -134,10 +136,6 @@
         {
           "label": "My complaints with no decision recorded",
           "description": "Every staff role. Complaints assigned to you that are not closed (resolved ones included) and have no decision recorded on whether to investigate. Oldest is measured from when the ticket was logged. Opens Tickets on All tickets with Assigned to set to Me and Complaints set to No decision recorded."
-        },
-        {
-          "label": "Complaints awaiting my review",
-          "description": "Supervisors only (the admin role counts). Complaints with a recorded decision, not reviewed or closed, that you may review independently: you have never been assigned the ticket and have not recorded or revised its decision. Oldest is measured from when the ticket was logged. Opens Tickets on Complaints awaiting review with Complaints set to Awaiting review."
         },
         {
           "label": "Active organizations without an active contact",
@@ -162,6 +160,159 @@
         {
           "label": "Waiting on the client too long",
           "description": "Under At risk. Every staff role. Tickets assigned to you whose status is Waiting on client and has been for more than the laboratory's number of days (7 until an administrator changes it in Dashboard settings, from 1 to 90), counted in whole laboratory days from the latest change to that status: with 7 days, a ticket that began waiting 8 or more days before today. The second line gives the number of days and the age of the oldest wait. Opens Tickets on My open with Status set to Waiting on client and Waiting on client since before set to that day."
+        }
+      ]
+    },
+    {
+      "title": "Desk oversight",
+      "items": [
+        {
+          "label": "Complaints awaiting my review",
+          "description": "Supervisors only. Open a decided complaint to review it independently. The list excludes closed complaints, those with a valid review, restricted tickets and complaints you have handled as assignee or decision maker."
+        },
+        {
+          "label": "Complaints still awaiting a decision",
+          "description": "Unclosed complaints without a recorded decision more than the chosen number of whole laboratory days after logging. The starting value is 5 days, adjustable from 1 to 60. Both complaint rows exclude restricted categories."
+        },
+        {
+          "label": "Open tickets by team",
+          "description": "Supervisors see every team. Team leads see the teams they lead. Open includes waiting tickets. Select a count for all open tickets, unassigned tickets, overdue tickets, tickets due soon or tickets waiting for a laboratory answer. The figures use your ordinary ticket access."
+        },
+        {
+          "label": "Open tickets by age",
+          "description": "Shows time since logging in laboratory days. The groups are 0 to 1, 2 to 7, 8 to 30 and over 30 days. Select a number to open that team and date range."
+        },
+        {
+          "label": "Members",
+          "description": "Select a team in either table for its active members and their open and overdue work. The first team in name order appears initially. Your choice changes only the member table."
+        },
+        {
+          "label": "How the desk is doing",
+          "description": "The charts and tables cover eight complete weeks, Monday through Sunday. The last four and previous four weeks use the totals for each period. A dash means there is no denominator. Restricted categories and tickets without a service target are left out."
+        },
+        {
+          "label": "First response on time",
+          "description": "Counts tickets due for a first response during the period. A response by the due time counts as on time. A later response or no response counts as missed."
+        },
+        {
+          "label": "Resolution on time",
+          "description": "Counts tickets with a resolution clock whose latest resolution was in the period. Resolution by the due time counts as on time. Closed tickets with a recorded resolution are included."
+        },
+        {
+          "label": "Reopened",
+          "description": "Compares changes from Resolved to Open or either waiting status with changes to Resolved in the period. Repeated changes count separately, so the percentage can exceed 100%. The linked list shows each matching ticket once."
+        }
+      ]
+    },
+    {
+      "title": "Client accounts",
+      "items": [
+        {
+          "label": "Who sees this tab",
+          "description": "Each account owner sees the active organizations they own. An account manager with none sees how an owner is chosen. Your role still controls which records you may change."
+        },
+        {
+          "label": "Open tickets for my organizations",
+          "description": "Open or waiting tickets, with links to the overdue part and those waiting for the laboratory to answer."
+        },
+        {
+          "label": "Open complaints for my organizations",
+          "description": "Open or waiting complaints outside restricted categories. Use the smaller count to see those with no decision recorded."
+        },
+        {
+          "label": "Organizations with portal access ending within 30 days",
+          "description": "The total counts organizations once. The second line counts active portal accounts with a current grant whose last day is today or within the next 30 days."
+        },
+        {
+          "label": "Organizations without an active contact",
+          "description": "Opens your active organizations that have no current contact on file."
+        },
+        {
+          "label": "Longest waits for the laboratory",
+          "description": "Up to five tickets, open or waiting on a third party. The wait starts at the latest visible reply or, if there is none, when the ticket was logged. Withdrawn replies do not count."
+        },
+        {
+          "label": "Service by organization",
+          "description": "Ten organizations at a time, most open tickets first, then by name. Open tickets counts current work. Tickets logged, complaints logged and late resolutions cover 90 laboratory days including today and exclude restricted categories. Last contact is the latest visible reply or logged contact on a ticket you can read, even if older."
+        }
+      ]
+    },
+    {
+      "title": "Quality work",
+      "items": [
+        {
+          "label": "Who sees this tab",
+          "description": "Supervisors, document approvers and holders of Can conduct internal audits see this tab while any quality module is on. Each module contributes rows only while it is on."
+        },
+        {
+          "label": "Nonconformances without an owner / CAPA plans awaiting approval",
+          "description": "Supervisors can choose an owner for an open record or review a submitted plan. The plan's wait runs from its most recent submission."
+        },
+        {
+          "label": "CAPA actions for me to verify / Requests for more time",
+          "description": "Owners and supervisors can verify completed actions on open plans, except their own actions and those they marked done. A supervisor other than the requester decides requests for more time."
+        },
+        {
+          "label": "Trends awaiting a CAPA decision / Possible recurrences to decide",
+          "description": "Supervisors decide whether a trend needs a CAPA. Supervisors and CAPA owners can decide whether a possible recurrence repeats the problem. Restricted tickets never count toward a trend."
+        },
+        {
+          "label": "Document versions for me to approve",
+          "description": "Versions in review, limited to the types you have permission to approve."
+        },
+        {
+          "label": "My audits still open",
+          "description": "Open audits naming you as an auditor or as the manager of what is being audited."
+        },
+        {
+          "label": "Overdue and due soon",
+          "description": "Shows open corrective actions, CAPA actions, finding responses and document reviews past due, with the age of the earliest missed deadline. Document reviews due from today through 30 days from today appear separately. Retiring documents and those marked Revision needed are excluded."
+        },
+        {
+          "label": "Period counts",
+          "description": "Open Quality summary or Audit summary while the corresponding module is on. Choose the period there."
+        }
+      ]
+    },
+    {
+      "title": "Laboratory setup",
+      "items": [
+        {
+          "label": "Active teams without an active staff member",
+          "description": "Administrators can open the active teams without an active member who has a laboratory role. The smaller figure counts their open and waiting tickets."
+        },
+        {
+          "label": "Active categories without a service target",
+          "description": "Checks each active category in an active group at its default priority. It includes category, group and general targets, including those for any priority."
+        },
+        {
+          "label": "Certificates expired or ending within 90 days",
+          "description": "Opens the matching certificates on the laboratory profile. A certificate is valid through its last day. Undated certificates do not count."
+        },
+        {
+          "label": "Background work",
+          "description": "Check the latest recorded run of scheduled jobs and the number of email notices needing attention. Open Scheduled jobs to investigate. No run recorded means the application has no recorded start."
+        }
+      ]
+    },
+    {
+      "title": "Records review",
+      "items": [
+        {
+          "label": "Who sees this tab",
+          "description": "You need Can review access and audit records. An administrator needs the same explicit permission."
+        },
+        {
+          "label": "Emergency access waiting for review",
+          "description": "Ended uses without a review, including the start time of the oldest. Someone else must review your own uses."
+        },
+        {
+          "label": "Unused accounts",
+          "description": "Active staff and portal accounts whose last sign-in, or creation if they never signed in, is older than the laboratory's period. The scheduled jobs account is excluded. Without a period the list is off."
+        },
+        {
+          "label": "Next review due",
+          "description": "Shows the next audit review date and any days past due. With an interval and no signed review yet, the first review is due now. No interval set means the laboratory has not chosen a schedule. Open the review page to check it."
         }
       ]
     },
@@ -194,6 +345,20 @@
     "nonconformance/capa_views.py",
     "documents/reading_views.py",
     "internal_audits/views.py",
-    "internal_audits/selectors.py"
+    "internal_audits/selectors.py",
+    "core/desk_oversight.py",
+    "desk/performance.py",
+    "core/client_accounts.py",
+    "core/quality_work.py",
+    "core/setup_boards.py",
+    "templates/core/desk_oversight.html",
+    "templates/core/desk_oversight_table.html",
+    "templates/core/desk_performance.html",
+    "templates/core/client_accounts.html",
+    "templates/core/quality_work.html",
+    "templates/core/dashboard_audit_due.html",
+    "templates/core/dashboard_scheduled_jobs.html",
+    "audit_review/reviews.py",
+    "clients/account_filters.py"
   ]
 }

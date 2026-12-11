@@ -297,23 +297,28 @@ def unused_since():
 def unused_accounts(days, filters, now=None):
     """Active accounts with no sign-in in the last `days` days: a last sign-in before then, or none
     and created before then. Longest unused first (unused_since), the account's id breaking ties."""
+    from jobs.models import JobSettings
+
+    queryset = get_user_model().objects.select_related("client").filter(is_active=True)
+    if days is None:
+        return queryset.none()
     before = cutoff(days, now)
-    system_id = system_account_id()
-    queryset = _kind(
-        get_user_model().objects.select_related("client").filter(is_active=True),
-        filters.get("kind"),
-        system_id,
+    system_accounts = JobSettings.objects.filter(system_account_id__isnull=False).values(
+        "system_account_id"
     )
-    if system_id is not None:
-        queryset = queryset.exclude(pk=system_id)
-    queryset = queryset.filter(
+    queryset = queryset.exclude(pk__in=system_accounts).filter(
         Q(last_login__lt=before) | Q(last_login__isnull=True, date_joined__lt=before)
     )
+    return filter_unused_accounts(queryset, filters).order_by(unused_since().asc(), "pk")
+
+
+def filter_unused_accounts(queryset, filters):
+    queryset = _kind(queryset, filters.get("kind"), None)
     if role := filters.get("role"):
         queryset = queryset.filter(holds_role(role))
     if capability := filters.get("capability"):
         queryset = queryset.filter(holds_capability(capability))
-    return queryset.order_by(unused_since().asc(), "pk")
+    return queryset
 
 
 # ------------------------------------------------------------------------------ who gave what

@@ -24,6 +24,7 @@
       "title": "Find actions to verify or decide on",
       "steps": [
         "Set [[Show]] to [[To verify]] for done actions of open CAPAs waiting to be verified, or [[More time asked]] for requests waiting for a decision, and select [[Apply]].",
+        "Choose [[For me to verify]] or, for supervisors, [[More time for me to decide]] to see just the decisions you can take. Select [[Apply]].",
         "Select the CAPA number to open the CAPA, where you verify the action or decide on the request."
       ]
     },
@@ -61,7 +62,7 @@
         },
         {
           "label": "Show",
-          "description": "Open (the default): open actions, that is approved and not yet done. Mine: actions waiting for approval or open whose person is you. Overdue: open actions whose due date is before today's date in the laboratory. To verify: actions marked done and waiting to be verified (Done, to verify) on CAPAs that are not closed, whoever may verify them; a CAPA closed before verification was added keeps its done actions as they were, and they are not listed here. More time asked: actions with a request for more time waiting for a decision. All: every action, including those waiting for approval, done, verified and removed."
+          "description": "Open (the default): open actions, that is approved and not yet done. Mine: actions waiting for approval or open whose person is you. Overdue: open actions whose due date is before today's date in the laboratory. To verify: actions marked done and waiting to be verified (Done, to verify) on CAPAs that are not closed, whoever may verify them; a CAPA closed before verification was added keeps its done actions as they were, and they are not listed here. For me to verify narrows these to CAPAs you own or supervise and leaves out actions you own or marked done. More time asked lists actions with a pending request. More time for me to decide lists requests on open CAPAs for supervisors only, excluding actions you own and requests you made. All: every action, including those waiting for approval, done, verified and removed."
         },
         {
           "label": "Status",
@@ -136,6 +137,7 @@
     "nonconformance/capa_views.py",
     "nonconformance/capa_forms.py",
     "nonconformance/capa_selectors.py",
+    "nonconformance/capa_services.py",
     "nonconformance/models.py",
     "nonconformance/templates/nonconformance/capa_action_list.html",
     "core/due.py",

@@ -6,10 +6,10 @@ can_manage_teams (admin role).
 {% endcomment %}
 {% block page_actions %}{% if can_manage_teams %}<a class="btn btn-primary" href="{% url 'teams:team-create' %}">{% icon name="plus-lg" %}New team</a>{% endif %}{% endblock %}
 {% block content %}
-{% url 'teams:team-create' as create_url %}
 {% panel title="Teams" table=True hidden_title=True %}
-  {% list_results items=teams empty_title="No teams yet" empty_body="Create the teams tickets are routed to." action_url=create_url action_label="New team" %}
-  <div class="vr-table-wrap"><table class="table table-hover vr-table">
+  {% grid_toolbar label="Filter teams" grid="teams.teams" %}
+  {% list_results items=teams noun="teams" filtered=active_filters invalid=filter_form.errors clear_url=request.path empty_title="No teams yet" empty_body="Create the teams tickets are routed to." action_url=create_url action_label="New team" %}
+  <div class="vr-table-wrap"><table class="table table-hover vr-table" data-vr-grid="teams.teams" data-vr-grid-version="1">
     <thead><tr><th scope="col">Team</th><th scope="col">Status</th><th scope="col">Members</th><th scope="col">Open or waiting tickets</th></tr></thead>
     <tbody>
       {% for team in teams %}

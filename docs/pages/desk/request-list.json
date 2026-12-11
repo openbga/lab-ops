@@ -181,6 +181,38 @@
           "description": "More filters: the date the ticket was logged. The end date must not be before the start date."
         },
         {
+          "label": "Team oversight",
+          "description": "Teams I oversee keeps the teams you lead. Supervisors oversee every team. You still see only tickets you may read."
+        },
+        {
+          "label": "Category access",
+          "description": "Unrestricted categories only removes restricted tickets even if you have permission to open them. Desk oversight uses this for service measures and complaint counts."
+        },
+        {
+          "label": "Account owner / Named account owner",
+          "description": "Choose Me or select a staff member to keep tickets for active organizations they own. When you set both fields, both must match."
+        },
+        {
+          "label": "First response",
+          "description": "Met includes answers at or before the due time. Missed includes late answers and unanswered tickets past due. Has a clock includes tickets with a first-response due time and a target."
+        },
+        {
+          "label": "First response due from / First response due to",
+          "description": "Select by the due time for the first response. Both dates are inclusive in the laboratory's time zone."
+        },
+        {
+          "label": "Resolution",
+          "description": "Met and Missed compare the latest resolution time with its due time. A resolution at the deadline is on time. Has a clock keeps tickets with a recorded resolution and resolution clock. All resolution events includes earlier resolutions even if the ticket reopened."
+        },
+        {
+          "label": "Resolved from / Resolved to",
+          "description": "The latest recorded resolution falls in the date range, including closed tickets. With All resolution events, any change to Resolved in the range matches. Both days are included."
+        },
+        {
+          "label": "Reopened from / Reopened to",
+          "description": "For tickets with a service target, find changes from Resolved to Open or either waiting status. Both days are included. Each ticket appears once even if it reopened several times."
+        },
+        {
           "label": "Apply, Clear all and filter chips",
           "description": "Apply combines the search and filters and returns to page 1. Clear all returns to the current queue. In a saved view it restores the saved filters and sort, and it shows whenever you changed either. Removing a chip clears one criterion."
         },
@@ -287,6 +319,9 @@
     "desk/selectors.py",
     "desk/templates/desk/request_list.html",
     "service_levels/selectors.py",
-    "docs/workflows.md"
+    "docs/workflows.md",
+    "clients/account_filters.py",
+    "desk/date_filters.py",
+    "desk/performance.py"
   ]
 }

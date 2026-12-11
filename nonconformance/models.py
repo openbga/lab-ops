@@ -1318,11 +1318,11 @@ class CapaSettings(models.Model):
 
 # ------------------------------------------------------------------------------ trends
 #
-# A trend rule counts nonconformances: those of the sources it names (every source when it names
-# none), raised in the last `period_days` laboratory days (today included), counted together or
-# by area, source or both. A group whose count reaches the threshold is a trend reached (Trend,
+# A rule counts nonconformances (together, by area, source or both) or tickets or complaints
+# (by category or client organization) over the last `period_days` laboratory days including today.
+# A group whose count reaches the threshold is a trend reached (Trend,
 # `TRD-000123`): it keeps the rule as it stood, the group, the first day counted and the records
-# counted (TrendCount), and waits for a supervisor's CAPA decision. Each nonconformance is counted
+# counted (TrendCount), and waits for a supervisor's CAPA decision. Each record is counted
 # by each rule at most once, so the next trend of a rule needs new records. What a rule counts
 # (its sources and grouping) is fixed when it is written; its name, period and threshold change
 # with a reason, and it is retired with a reason, never deleted. nonconformance.trends.
@@ -1337,11 +1337,22 @@ def compared(text):
     return " ".join(unicodedata.normalize("NFKC", text or "").split()).casefold()
 
 
+class TicketKind(models.TextChoices):
+    TICKET = "ticket", "Tickets"
+    COMPLAINT = "complaint", "Complaints only"
+
+
 class TrendGrouping(models.TextChoices):
     AREA = "area", "By area"
     SOURCE = "source", "By source"
     AREA_SOURCE = "area_source", "By area and source"
     ALL = "all", "All together"
+    CATEGORY = "category", "By category"
+    CLIENT = "client", "By client organization"
+
+
+TICKET_GROUPINGS = (TrendGrouping.CATEGORY, TrendGrouping.CLIENT)
+NC_GROUPINGS = [value for value in TrendGrouping.values if value not in TICKET_GROUPINGS]
 
 
 # Groupings that need an area: a record with no area is not counted by them.
@@ -1353,7 +1364,12 @@ THRESHOLD_LIMITS = (2, 999)
 
 class TrendRule(models.Model):
     name = models.CharField(max_length=120)
-    # Source values (Source); empty: every source.
+    # Ticket rules keep their chosen category ids and labels as written. All other
+    # rules count nonconformances from the named sources (empty means every source).
+    ticket_kind = models.CharField(
+        max_length=10, choices=TicketKind.choices, blank=True, default="", db_default=""
+    )
+    categories = models.JSONField(default=list, db_default=[], blank=True)
     sources = models.JSONField(default=list, blank=True)
     grouping = models.CharField(max_length=20, choices=TrendGrouping.choices)
     period_days = models.PositiveSmallIntegerField("period in days")
@@ -1391,7 +1407,12 @@ class TrendRule(models.Model):
                 name="trend_rule_threshold",
             ),
             models.CheckConstraint(
-                condition=Q(grouping__in=TrendGrouping.values), name="trend_rule_grouping"
+                condition=Q(grouping__in=NC_GROUPINGS, ticket_kind="", categories=[])
+                | (
+                    Q(grouping__in=TICKET_GROUPINGS, ticket_kind__in=TicketKind.values, sources=[])
+                    & ~Q(categories=[])
+                ),
+                name="trend_rule_grouping",
             ),
             models.CheckConstraint(condition=Q(name__regex=NOT_BLANK), name="trend_rule_name"),
             models.CheckConstraint(
@@ -1422,6 +1443,7 @@ class TrendDecision(models.TextChoices):
     CAPA_OPENED = "capa_opened", "CAPA opened"
     CAPA_LINKED = "capa_linked", "Linked to a CAPA"
     NO_CAPA = "no_capa", "No CAPA"
+    WITHDRAWN = "withdrawn", "Withdrawn"
 
 
 class Trend(models.Model):
@@ -1446,6 +1468,7 @@ class Trend(models.Model):
     period_days = models.PositiveSmallIntegerField()
     threshold = models.PositiveSmallIntegerField()
     group_key = models.TextField(blank=True)
+    ticket_group = models.TextField(blank=True, default="", db_default="")
     group_source = models.CharField(max_length=30, choices=Source.choices, blank=True)
     group_area = models.CharField(max_length=80, blank=True)
     counted_from = models.DateField("first day counted")
@@ -1493,7 +1516,7 @@ class Trend(models.Model):
                     decided_at__isnull=False,
                 )
                 | Q(
-                    decision=TrendDecision.NO_CAPA,
+                    decision__in=(TrendDecision.NO_CAPA, TrendDecision.WITHDRAWN),
                     capa__isnull=True,
                     decision_note__regex=NOT_BLANK,
                     decided_by__isnull=False,
@@ -1522,9 +1545,15 @@ class Trend(models.Model):
         return self.rule.revision != self.rule_revision
 
     @property
+    def counts_tickets(self):
+        return self.grouping in TICKET_GROUPINGS
+
+    @property
     def group_label(self):
         """The group as people read it: "Accessioning", "Complaint", "Accessioning, Complaint",
         or "All counted together"."""
+        if self.counts_tickets:
+            return self.ticket_group
         parts = []
         if self.grouping in AREA_GROUPINGS:
             parts.append(self.group_area)
@@ -1539,13 +1568,19 @@ class Trend(models.Model):
 
 
 class TrendCount(models.Model):
-    """A nonconformance a trend counted. `rule` repeats the trend's, so the database keeps each
-    record counted by each rule once. Never changed or deleted."""
+    """A nonconformance or ticket a trend counted. `rule` repeats the trend's, so each rule counts a
+    record only once. Never changed or deleted."""
 
     trend = models.ForeignKey(Trend, on_delete=models.PROTECT, related_name="counted")
     rule = models.ForeignKey(TrendRule, on_delete=models.PROTECT, related_name="+")
     nonconformance = models.ForeignKey(
-        Nonconformance, on_delete=models.PROTECT, related_name="trend_counts"
+        Nonconformance, null=True, on_delete=models.PROTECT, related_name="trend_counts"
+    )
+    ticket = models.ForeignKey(
+        "desk.ServiceRequest", null=True, on_delete=models.PROTECT, related_name="trend_counts"
+    )
+    counted_category = models.ForeignKey(
+        "taxonomy.RequestCategory", null=True, on_delete=models.PROTECT, related_name="+"
     )
 
     class Meta:
@@ -1553,13 +1588,25 @@ class TrendCount(models.Model):
         default_permissions = ()
         verbose_name = "record counted in a trend"
         constraints = [
+            models.CheckConstraint(
+                condition=Q(
+                    nonconformance__isnull=False, ticket__isnull=True, counted_category__isnull=True
+                )
+                | Q(
+                    nonconformance__isnull=True,
+                    ticket__isnull=False,
+                    counted_category__isnull=False,
+                ),
+                name="trend_count_one_record",
+            ),
+            models.UniqueConstraint(fields=["rule", "ticket"], name="trend_ticket_once_per_rule"),
             models.UniqueConstraint(
                 fields=["rule", "nonconformance"], name="trend_counted_once_per_rule"
             ),
         ]
 
     def __str__(self):
-        return f"{self.nonconformance_id} in trend {self.trend_id}"
+        return f"{self.nonconformance_id or self.ticket_id} in trend {self.trend_id}"
 
 
 # ------------------------------------------------------------------------------ recurrence

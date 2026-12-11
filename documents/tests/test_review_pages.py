@@ -1001,3 +1001,38 @@ def test_the_history_shows_a_period_of_one_month_in_the_singular(client, documen
     set_period(lead, document, 1)
     signed_in(client, lead)
     assert "Every month" in text_of(client.get(detail_url(document)))
+
+
+@pytest.mark.django_db
+def test_quality_work_separates_missed_and_upcoming_reviews(client, mixed, lead):
+    signed_in(client, lead)
+    page = client.get(reverse("dashboard"), {"dashboard": "quality-work"})
+    rows = {r.row.key: r for r in page.context["queues"]}
+    assert set(rows) == {"overdue-reviews", "upcoming-reviews"}
+    overdue, upcoming = rows["overdue-reviews"], rows["upcoming-reviews"]
+    assert overdue.days_past_due == 10
+    assert overdue.count == upcoming.count == 2
+    assert upcoming.oldest_at == timezone.localdate()
+    assert set(numbers(client.get(overdue.url))) == {"SOP-A-OVERDUE", "SOP-B-YESTERDAY"}
+    assert set(numbers(client.get(upcoming.url))) == {"SOP-C-TODAY", "SOP-D-IN30"}
+
+
+@pytest.mark.django_db
+def test_for_me_to_approve_filters_a_supervisors_list_and_export_by_type(
+    client, document, team, lead, pdf
+):
+    policy = new_document(lead, team, number="POL-TEST", doc_type="policy")
+    for doc in (document, policy):
+        submit(lead, doc, upload(lead, doc, pdf))
+    signed_in(client, lead)
+    url = reverse("documents:list")
+    assert not numbers(client.get(url, {"show": "approve"}))
+    grant(lead, "approve_policies")
+    assert set(numbers(client.get(url, {"show": "review"}))) == {"SOP-CHEM-012", "POL-TEST"}
+    page = client.get(reverse("dashboard"), {"dashboard": "quality-work"})
+    approve = next(r for r in page.context["queues"] if r.row.key == "approve-documents")
+    assert approve.count == 1 and approve.oldest_at == policy.versions.get().submitted_at
+    listing = client.get(approve.url)
+    assert numbers(listing) == ["POL-TEST"]
+    export = client.get(listing.context["export_url"]).content
+    assert b"POL-TEST" in export and b"SOP-CHEM-012" not in export

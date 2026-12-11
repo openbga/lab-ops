@@ -4,13 +4,13 @@
     "nonconformance:trend-detail"
   ],
   "title": "Trend",
-  "purpose": "Read one trend a trend rule reached: the rule as it stood, the group, the nonconformances counted and the CAPA decision, and record that decision.",
-  "summary": "One trend a rule reached: what was counted, in which group and period, and the nonconformances counted. A supervisor decides here whether it needs a CAPA.",
+  "purpose": "Read the rule as reached, inspect the records counted and record a CAPA decision.",
+  "summary": "See which records reached the threshold in a group and period. A supervisor decides whether the trend needs a CAPA.",
   "tasks": [
     {
       "title": "Decide whether the trend needs a CAPA (supervisors)",
       "steps": [
-        "Read What was reached and open the nonconformances counted.",
+        "Read [[What was reached]] and open the records counted.",
         "To start a new CAPA, select [[Start a CAPA]].",
         "To link a CAPA already open, or to say why none is needed, select [[Link a CAPA or record no CAPA]]."
       ]
@@ -24,15 +24,17 @@
   ],
   "good_to_know": [
     "The decision is recorded once and does not change. Every staff role reads it; only a supervisor records it.",
-    "Opening a CAPA here does not link the nonconformances counted. Its problem statement lists their numbers; link them on the CAPA's page if it answers them.",
+    "Starting a CAPA links only the trend. Link any nonconformances it answers on the CAPA page.",
     "The page shows the rule as it stood when the trend was reached. A rule changed or retired since says so, even when a change was later undone.",
-    "The records counted show as they stand now. Their area, source or status may have changed since."
+    "The records counted show as they stand now. Their area, source or status may have changed since.",
+    "Restricted tickets never count for anyone. If a new restriction takes a trend below its threshold, it disappears and no decision is due."
   ],
   "sections": [
     {
       "title": "Access",
       "paragraphs": [
-        "Every staff role opens every trend while the optional nonconformance module is on; otherwise this page answers Not found. Accounts without a staff role and client portal accounts are refused. Only a supervisor (the supervisor role; the admin role counts as a supervisor) sees the decision buttons, and only while the trend waits for its decision. An email notice of a reached trend links to this page."
+        "Every staff role opens every trend while the optional nonconformance module is on; otherwise this page answers Not found. Accounts without a staff role and client portal accounts are refused. Only a supervisor (the supervisor role; the admin role counts as a supervisor) sees the decision buttons, and only while the trend waits for its decision. An email notice of a reached trend links to this page.",
+        "Restricted tickets never count, including for supervisors and team members. A restriction on either the original category or the current one removes the ticket from displayed totals and links. If fewer unrestricted tickets remain than the original threshold, the trend disappears from the list and no decision is due. Counting the rule again withdraws such a pending trend. A new trend then needs tickets the rule has never counted."
       ]
     },
     {
@@ -59,7 +61,7 @@
     {
       "title": "What was reached",
       "paragraphs": [
-        "What the rule counted when the trend was reached. These facts never change. A line below says The rule has since been retired., or The rule has changed since; this is how it stood when the trend was reached., or otherwise Each nonconformance is counted by a rule once: its next trend needs new records."
+        "The rule and group stay as recorded when the trend was reached. A note identifies a changed or retired rule. Each record counts only once per rule."
       ],
       "items": [
         {
@@ -68,15 +70,15 @@
         },
         {
           "label": "Counts",
-          "description": "Every nonconformance, or Nonconformances from: and the sources the rule counts."
+          "description": "Every nonconformance, or Nonconformances from: and the sources the rule counts. For tickets, the choice of Tickets or Complaints only and the selected categories as named when the rule was written."
         },
         {
           "label": "Grouping",
-          "description": "By area, By source, By area and source, or All together."
+          "description": "By area, By source, By area and source, or All together. For tickets, By category or By client organization."
         },
         {
           "label": "Group",
-          "description": "The group that reached the threshold: its area (as written on the oldest record counted, without spaces at either end), its source, both, or All counted together."
+          "description": "The group that reached the threshold: its area (as written on the oldest record counted, without spaces at either end), its source, both, or All counted together. For tickets, the category or client organization at the time of counting."
         },
         {
           "label": "Threshold",
@@ -84,7 +86,7 @@
         },
         {
           "label": "Records counted",
-          "description": "How many nonconformances were counted and the first laboratory day of the period, for example 4 raised from 2026-11-21. The period ends with the day the trend was reached."
+          "description": "How many records are included and the first laboratory day counted. The period ends when the trend was reached. Only tickets still unrestricted appear in the totals."
         },
         {
           "label": "Reached",
@@ -117,6 +119,34 @@
         {
           "label": "Status",
           "description": "Its status now. Every status was counted."
+        }
+      ]
+    },
+    {
+      "title": "Tickets counted",
+      "paragraphs": [
+        "For ticket rules, the unrestricted tickets in the original count, oldest first. The rows give current details. Later corrections leave the original trend and its group intact."
+      ],
+      "items": [
+        {
+          "label": "Ticket",
+          "description": "Open the ticket by its number."
+        },
+        {
+          "label": "Category",
+          "description": "The current category and whether the ticket is marked as a complaint."
+        },
+        {
+          "label": "Client organization",
+          "description": "The organization on the ticket, or a dash when there is none."
+        },
+        {
+          "label": "Created",
+          "description": "The day the ticket was created."
+        },
+        {
+          "label": "Status",
+          "description": "The current status. Every status counts."
         }
       ]
     },
@@ -157,11 +187,11 @@
         },
         {
           "label": "Notices",
-          "description": "When the trend was reached, the active supervisors who receive email notices, except whoever saved the rule, were sent a notice with the trend's number and a link to this page, nothing else. A notice not yet sent when the decision is recorded is not sent."
+          "description": "When the trend was reached, the active supervisors who receive email notices, except whoever saved the rule, were sent a notice with the trend's number and a link to this page, nothing else. A notice not yet sent when the decision is recorded is not sent. A ticket trend below threshold also stops any unsent notice."
         },
         {
           "label": "Change history",
-          "description": "The change history records the trend reached, with the records counted by id, and the decision, with the reason for No CAPA. The page itself has no history panel."
+          "description": "The history records the trend and its decision. It includes nonconformance IDs for nonconformance rules. Ticket rules keep the individual tickets and totals out of these events."
         }
       ]
     }
@@ -177,6 +207,9 @@
     "nonconformance/templates/nonconformance/email/trend_body.txt",
     "nonconformance/tests/test_trends.py",
     "desk/permissions.py",
-    "core/modules.py"
+    "core/modules.py",
+    "nonconformance/tests/test_ticket_trends.py",
+    "nonconformance/migrations/0012_ticket_trends.py",
+    "desk/selectors.py"
   ]
 }

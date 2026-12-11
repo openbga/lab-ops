@@ -24,14 +24,25 @@ from .rules import (
 )
 
 
+def target_candidates(category_id, group_id, priority):
+    """The active targets that can apply, for ordinary values or correlated query expressions.
+
+    select_target orders these by precedence. The category setup list asks only whether that
+    selection would return a target.
+    """
+    scopes = Q(category__isnull=True) | Q(category_id=category_id) | Q(category_id=group_id)
+    return ServiceTarget.objects.filter(
+        scopes, Q(priority="") | Q(priority=priority), is_active=True
+    )
+
+
 def applicable_target(category, priority):
     """The most specific active target for a category and priority, or None."""
-    scopes = Q(category__isnull=True) | Q(category_id=category.pk)
-    if category.parent_id:
-        scopes |= Q(category_id=category.parent_id)
-    candidates = ServiceTarget.objects.filter(scopes, is_active=True)
     return select_target(
-        candidates, category_id=category.pk, group_id=category.parent_id, priority=priority
+        target_candidates(category.pk, category.parent_id, priority),
+        category_id=category.pk,
+        group_id=category.parent_id,
+        priority=priority,
     )
 
 

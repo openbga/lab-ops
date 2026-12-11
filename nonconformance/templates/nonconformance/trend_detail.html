@@ -3,8 +3,8 @@
 {% comment %}
 One trend reached (docs/ui-standards.md section 6), drawn in one reading
 (nonconformance.trend_views.trend_detail): the rule as it stood when the trend was reached, the
-group, the period, the nonconformances counted and the CAPA decision. Context: trend (with rule,
-raised_by, decided_by, capa), records (the nonconformances counted, oldest first, with owner),
+group, the period, the records counted and the CAPA decision. Context: trend (with rule,
+raised_by, decided_by, capa), records (the records counted, oldest first, with owner),
 sources (what the rule counted, in words), can_decide (a supervisor, while the trend waits),
 is_supervisor. The decision is recorded once; every staff role reads the page.
 {% endcomment %}
@@ -14,7 +14,7 @@ is_supervisor. The decision is recorded once; every staff role reads the page.
 {% block page_meta %}{% page_meta %}
   <li>{% status label=trend|trend_decision_label tone=trend.decision|trend_decision_tone %}</li>
   <li><span class="vr-verbatim">{{ trend.group_label }}</span></li>
-  <li>{{ trend.count }} in {{ trend.period_days }} day{{ trend.period_days|pluralize }}</li>
+  <li>{{ trend.visible_count }} in {{ trend.period_days }} day{{ trend.period_days|pluralize }}</li>
 {% endpage_meta %}{% endblock %}
 {% block page_actions %}
 {% if can_decide %}<a class="btn btn-outline-secondary" href="{% url 'nonconformance:trend-decision' trend.pk %}">Link a CAPA or record no CAPA</a>
@@ -31,13 +31,40 @@ is_supervisor. The decision is recorded once; every staff role reads the page.
       {% fact label="Grouping" value=trend.get_grouping_display %}
       {% fact label="Group" %}<span class="vr-verbatim">{{ trend.group_label }}</span>{% endfact %}
       {% fact label="Threshold" %}{{ trend.threshold }} or more in {{ trend.period_days }} day{{ trend.period_days|pluralize }}{% endfact %}
-      {% fact label="Records counted" %}{{ trend.count }} raised from <time datetime="{{ trend.counted_from|date:'Y-m-d' }}">{{ trend.counted_from|date:"Y-m-d" }}</time>{% endfact %}
+      {% fact label="Records counted" %}{{ trend.visible_count }} raised from <time datetime="{{ trend.counted_from|date:'Y-m-d' }}">{{ trend.counted_from|date:"Y-m-d" }}</time>{% endfact %}
       {% fact label="Reached" %}<time datetime="{{ trend.reached_at|date:'c' }}">{{ trend.reached_at|date:"Y-m-d H:i" }}</time>{% endfact %}
     </dl>
-    <p class="vr-form-note mb-0">{% if trend.rule.is_retired %}The rule has since been retired.{% elif trend.rule_changed %}The rule has changed since; this is how it stood when the trend was reached.{% else %}Each nonconformance is counted by a rule once: its next trend needs new records.{% endif %}</p>
+    <p class="vr-form-note mb-0">{% if trend.rule.is_retired %}The rule has since been retired.{% elif trend.rule_changed %}The rule has changed since; this is how it stood when the trend was reached.{% else %}Each record counts once per rule. The next trend needs new records.{% endif %}</p>
   {% endpanel %}
   {% endfill %}
 
+  {% if trend.counts_tickets %}
+  {% panel title="Tickets counted" heading_id="records-heading" count=records|length table=True flush=True class="mb-3" %}
+    <div class="vr-table-wrap">
+      <table class="table vr-table" aria-labelledby="records-heading">
+        <thead><tr>
+          <th scope="col">Ticket</th>
+          <th scope="col">Category</th>
+          <th scope="col">Client organization</th>
+          <th scope="col">Created</th>
+          <th scope="col">Status</th>
+        </tr></thead>
+        <tbody>
+          {% for record in records %}
+          <tr>
+            <th scope="row"><a class="vr-row-link vr-id" href="{% url 'desk:request-detail' record.pk %}">{{ record.number }}</a></th>
+            <td class="vr-wrap"><span>{{ record.category.name }}{% if record.is_complaint %}<br><span class="vr-muted small">Marked as a complaint</span>{% endif %}</span></td>
+            <td class="vr-wrap">{{ record.client.name|default:"—" }}</td>
+            <td class="vr-nowrap"><time datetime="{{ record.created_at|date:'c' }}">{{ record.created_at|date:"Y-m-d" }}</time></td>
+            <td>{% status label=record.get_status_display tone=record.status|status_tone plain=True %}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <p class="vr-form-note px-3">The group stays as recorded. The table shows current details. If either the original or current category is restricted, the ticket is left out of the table and totals.</p>
+  {% endpanel %}
+  {% else %}
   {% panel title="Nonconformances counted" heading_id="records-heading" count=records|length table=True flush=True class="mb-3" %}
     <div class="vr-table-wrap">
       <table class="table vr-table" aria-labelledby="records-heading">
@@ -63,6 +90,8 @@ is_supervisor. The decision is recorded once; every staff role reads the page.
     </div>
     <p class="vr-form-note px-3">Each record as it stands now: its area, source or status may have changed since it was counted.</p>
   {% endpanel %}
+
+  {% endif %}
 
   {% panel title="CAPA decision" heading_id="decision-heading" class="mb-3" %}
     {% if trend.is_waiting %}<p class="mb-0">Not recorded yet.{% if not is_supervisor %} A supervisor records it.{% endif %}</p>

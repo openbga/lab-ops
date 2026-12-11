@@ -4,19 +4,20 @@
     "dashboard-settings"
   ],
   "title": "Dashboard settings",
-  "purpose": "Set after how many days a ticket waiting on the client counts as waiting too long on the Dashboard, with a reason.",
-  "summary": "Set after how many days a ticket waiting on the client counts as waiting too long on My work. Only the admin role can do this, with a reason.",
+  "purpose": "Choose when the dashboards flag tickets waiting on clients and complaints awaiting decisions.",
+  "summary": "An administrator can change when My work flags tickets waiting on clients and Desk oversight flags complaints awaiting decisions. Each change needs a reason.",
   "tasks": [
     {
-      "title": "Change the number of days",
+      "title": "Change a waiting period",
       "steps": [
-        "Enter a whole number from 1 to 90 in [[Waiting on the client too long after (days)]].",
+        "To flag tickets on My work, enter 1 to 90 whole days in [[Waiting on the client too long after (days)]].",
+        "To flag complaints on Desk oversight, enter 1 to 60 whole days in [[Complaint without a decision after (days)]].",
         "Explain why in [[Reason]]. Do not enter patient names or identifiers.",
-        "Select [[Save settings]]. You return to the Dashboard, which counts with the new number."
+        "Select [[Save settings]]. The Dashboard uses the new values on your next visit."
       ]
     },
     {
-      "title": "See who changed the setting before",
+      "title": "See who changed a setting",
       "steps": [
         "Open [[Changes to the settings]] on the form. Each change shows when, who, the days before and after, and the reason."
       ]
@@ -29,10 +30,10 @@
     }
   ],
   "good_to_know": [
-    "The number is your laboratory's own choice. 7 is only where it starts, not a rule or a recommendation.",
-    "The setting changes what the Dashboard counts for everyone from their next visit. It changes no ticket, clock or notice.",
+    "Your laboratory chooses both periods. They start at 7 days for tickets waiting on a client and 5 days for complaints.",
+    "These settings only change dashboard counts. They do not change tickets, service clocks or notices.",
     "If someone saved the settings after you opened the form, your change is refused and what you typed stays. Compare it with the settings shown, then save again.",
-    "Saving the number already set records nothing."
+    "If both numbers stay the same, saving records nothing."
   ],
   "sections": [
     {
@@ -46,15 +47,19 @@
       "items": [
         {
           "label": "Now",
-          "description": "Above the fields: the number of days as it stands when the form is drawn. Until the settings are first saved it is 7."
+          "description": "The current values when the form opens or shows an error. They start at 7 days for tickets waiting on the client and 5 days for complaints without a decision."
         },
         {
           "label": "Changes to the settings",
-          "description": "Shown once the settings have been changed, with the number of changes in all. The 20 newest are listed, newest first, each with its date and time, who saved it, the days after and before, and the reason. When there are more than 20, a line under the list says how many are listed."
+          "description": "Appears after the first change. The 20 newest changes show the date and time, who saved each change, the previous and new values of each setting that changed, and the reason. The heading counts all changes."
         },
         {
           "label": "Waiting on the client too long after (days)",
           "description": "Required. A whole number of days from 1 to 90. On My work, Waiting on the client too long counts the tickets assigned to a person whose status has been Waiting on client for more than this many whole laboratory days since the latest change to that status: with 7, a ticket that began waiting 8 or more days before today."
+        },
+        {
+          "label": "Complaint without a decision after (days)",
+          "description": "Required. Enter a whole number from 1 to 60. Desk oversight counts complaints in the teams you oversee that remain unclosed without a decision on whether to investigate more than this many laboratory days after logging. With 5 days, complaints logged 6 or more days ago qualify. Restricted categories are excluded."
         },
         {
           "label": "Reason",
@@ -62,7 +67,7 @@
         },
         {
           "label": "Save settings",
-          "description": "Saves the number with the reason and returns to the Dashboard with Dashboard settings saved. Saving the number already set changes nothing, records nothing and says No changes to save."
+          "description": "Saves both settings with one reason and returns to the Dashboard. When neither setting changes, the form reports No changes to save."
         },
         {
           "label": "Cancel",
@@ -75,8 +80,8 @@
       "paragraphs": [
         "Each change is recorded in the audit history with who made it, when, the reason and the number of days before and after. Earlier changes are never altered.",
         "The form carries the state of the settings as it was drawn. If the settings were saved in between, the save is refused with a message, what you typed is kept, and the form shows the settings and their changes as they now stand. Sending it again then saves your change over the newer one.",
-        "A form refused for another reason, such as a missing reason or a number outside 1 to 90, is also drawn again with the settings as they stand, so it can be corrected and sent again.",
-        "The Dashboard reads the setting once for each page it counts. It is the only thing the setting affects: tickets, their statuses, service clocks and notices do not change, and no ticket is closed or chased automatically."
+        "If a value is outside its range or a reason is missing, check the current settings above the form before correcting the error and saving again.",
+        "Both dashboards read the settings once per visit. These values never change ticket statuses, service clocks or notices, and never close or chase tickets automatically."
       ]
     }
   ],
@@ -91,6 +96,7 @@
     "templates/core/dashboard_settings_form.html",
     "templates/core/dashboard.html",
     "accounts/roles.py",
-    "accounts/acting.py"
+    "accounts/acting.py",
+    "core/desk_oversight.py"
   ]
 }

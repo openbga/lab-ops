@@ -27,6 +27,7 @@ from django.views.decorators.http import require_GET, require_http_methods
 from core import access
 from core.concurrency import one_reading, reading_account
 from core.ids import whole_number
+from core.lists import list_rows
 from desk.models import EmergencyAccess, EmergencyOutcome
 
 from . import emergency
@@ -86,6 +87,15 @@ def _upto(request):
     return now if upto is None else min(upto, now)
 
 
+def uses_list_query(user):
+    require_reviewer(user)
+    return {
+        "queryset": emergency.uses(),
+        "form_class": StatusForm,
+        "refine": lambda queryset, cleaned: emergency.filter_uses(queryset, cleaned["status"]),
+    }
+
+
 @transaction.non_atomic_requests  # one_reading opens its own transaction (ATOMIC_REQUESTS)
 @login_required
 @require_GET
@@ -97,11 +107,11 @@ def uses_page(request):
     status = form.cleaned_data["status"] if form.is_bound and not invalid else ""
     with one_reading():
         account = reading_account(request)
-        require_reviewer(account)
+        query = uses_list_query(account)
         upto = _upto(request)
         page_obj, total = [], 0
         if not invalid:
-            rows = emergency.uses(status).filter(pk__lte=upto)
+            rows = list_rows(request.GET, **query).filter(pk__lte=upto)
             page_obj = Paginator(rows, PAGE_SIZE).get_page(request.GET.get("page"))
             for use in page_obj:
                 use.status = emergency.status_of(use)

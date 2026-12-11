@@ -11,6 +11,7 @@ from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.core.handlers.exception import response_for_exception
 from django.db import transaction
+from django.db.models import Exists
 from django.http import Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
@@ -24,13 +25,16 @@ from clients.permissions import MANAGE_ROLES as CLIENT_ROLES
 from . import lab_profile as service
 from . import modules
 from .concurrency import one_reading, protect_form, reading_account, record_token
+from .grids import active_filters
 from .lab_profile_forms import (
+    CertificateFilter,
     LabCertificateForm,
     LabContactForm,
     LabIdentityForm,
     LabLogoForm,
     ModuleSwitchForm,
 )
+from .lists import list_rows, toolbar_context
 from .models import AuditEvent, Lab, LabCertificate, LabContact
 
 CERTIFICATE_ACTIONS = (
@@ -111,6 +115,17 @@ def contact_label(event):
     return ": ".join(part for part in (label, names) if part)
 
 
+def certificate_list_query(user, today):
+    require_staff(user)
+    return {
+        "queryset": LabCertificate.objects.filter(Exists(Lab.objects.filter(pk=1))),
+        "form_class": CertificateFilter,
+        "refine": lambda queryset, cleaned: queryset.filter(
+            service.certificate_end_condition(today, cleaned["certificates"])
+        ),
+    }
+
+
 @transaction.non_atomic_requests  # one_reading opens its own transaction (ATOMIC_REQUESTS)
 @login_required
 def lab_profile(request):
@@ -122,7 +137,16 @@ def lab_profile(request):
         roles = menu_reading(request, reader)
         lab = _lab()
         can_manage = lab is not None and service.can_manage(reader)
-        certificates = service.certificates_with_state(timezone.localdate()) if lab else []
+        today = timezone.localdate(timezone=timezone.get_default_timezone())
+        form = CertificateFilter(request.GET)
+        chips = active_filters(request, form) if form.is_valid() else []
+        certificates = (
+            service.certificates_with_state(
+                today, list_rows(request.GET, **certificate_list_query(reader, today))
+            )
+            if lab
+            else []
+        )
         for row in certificates:
             row.state_label, row.state_tone = service.CERTIFICATE_STATES[row.state]
             row.label = f"{row.authority} {row.number}"
@@ -132,6 +156,10 @@ def lab_profile(request):
             "lab": lab,
             "logo": service.logo_facts(lab),
             "certificates": certificates,
+            "total": len(certificates),
+            "filter_form": form,
+            "active_filters": chips,
+            **toolbar_context(form, chips, inline=("certificates",)),
             "can_manage": can_manage,
             "lab_token": record_token(lab) if can_manage else "",
             "contacts": service.contacts() if lab else [],

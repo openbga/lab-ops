@@ -26,6 +26,9 @@ NO_PASSWORD_TO_SIGN_REVIEW = (
 # differs from it (core.grids.active_filters leaves out empty values).
 SHOW_CURRENT = ""
 SHOW_REVIEW = "review"
+SHOW_APPROVE = "approve"
+SHOW_OVERDUE = "overdue"
+SHOW_UPCOMING = "upcoming"
 SHOW_RETIRED = "retired"
 SHOW_ALL = "every"
 SHOW_DUE = "due"
@@ -44,7 +47,10 @@ class DocumentFilter(SearchFilter):
         choices=[
             (SHOW_CURRENT, "Current"),
             (SHOW_REVIEW, "In review"),
+            (SHOW_APPROVE, "For me to approve"),
             (SHOW_DUE, "Review due"),
+            (SHOW_OVERDUE, "Review overdue"),
+            (SHOW_UPCOMING, f"Review due within {services.REVIEW_DUE_DAYS} days"),
             (SHOW_RETIRED, "Retired"),
             (SHOW_ALL, "All"),
         ],

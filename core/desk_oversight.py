@@ -1,0 +1,222 @@
+"""The supervisor's and team lead's dashboard. Aggregate all teams together, including
+teams with no work. A selected team narrows only the member table, never the other figures."""
+
+import logging
+from dataclasses import replace
+from datetime import timedelta
+
+from django.db.models import Count, Q
+
+from accounts.roles import ROLES
+from desk.date_filters import between_dates
+from teams.models import Team
+
+from . import dashboards
+
+logger = logging.getLogger(__name__)
+
+OPEN = {"view": "all", "oversight": "yes", "status": "active"}
+WORK = (
+    ("open", "Open", {}),
+    ("unassigned", "Unassigned", {"assignee": "none"}),
+    ("overdue", "Overdue", {"clock": "overdue"}),
+    ("soon", "Due soon", {"clock": "due_soon"}),
+    ("waiting", "Waiting for our answer", {"answer": "waiting"}),
+)
+MEMBERS = (WORK[0], WORK[2])
+AGES = (
+    ("new", "0 to 1 day", 0, 1),
+    ("recent", "2 to 7 days", 2, 7),
+    ("older", "8 to 30 days", 8, 30),
+    ("oldest", "Over 30 days", 31, None),
+)
+
+
+def _undecided(reading):
+    last_day = reading.today - timedelta(days=reading.settings.complaint_days + 1)
+    return {
+        "view": "all",
+        "oversight": "yes",
+        "unrestricted": "yes",
+        "complaint": "undecided",
+        "created_to": last_day.isoformat(),
+    }
+
+
+def board():
+    review = dashboards.COMPLAINTS_REVIEW
+    return dashboards.Dashboard(
+        key="desk-oversight",
+        title="Desk oversight",
+        lands_for=("supervisor",),
+        audience=lambda r: (
+            "supervisor" in r.roles or (r.roles.intersection(ROLES) and r.lead_team_ids)
+        ),
+        sections=(
+            dashboards.Section(
+                "work",
+                "Complaints",
+                (
+                    replace(
+                        review,
+                        params=lambda r: {**review.params(r), "unrestricted": "yes"},
+                        definition=lambda r: (
+                            review.definition(r) + " Restricted categories are excluded."
+                        ),
+                    ),
+                    dashboards.Row(
+                        key="complaints-over-age",
+                        label="Complaints still awaiting a decision",
+                        area="desk",
+                        route="desk:request-list",
+                        query=dashboards._tickets,
+                        params=_undecided,
+                        definition=lambda r: (
+                            "Complaints in the teams you oversee that have gone more than "
+                            f"{dashboards._days(r.settings.complaint_days)} since logging without "
+                            "a decision on whether to investigate. Count whole laboratory days. "
+                            "Exclude closed complaints and restricted categories."
+                        ),
+                        icon="exclamation-triangle",
+                        tone="warning",
+                        oldest=lambda r: "created_at",
+                        oldest_label="Oldest logged",
+                        note=lambda r: f"More than {dashboards._days(r.settings.complaint_days)}",
+                    ),
+                ),
+            ),
+        ),
+        empty="No complaints need attention here.",
+        template="core/desk_oversight.html",
+        details=details,
+    )
+
+
+def _grouped(tickets, field, filters):
+    """One query across every group. An absent group will display zero in each column."""
+    counts = {key: Count("pk", filter=condition) for key, condition in filters.items()}
+    rows = tickets.order_by().values(field).annotate(**counts)
+    return {row[field]: row for row in rows}
+
+
+def _table(title, first_column, columns, people, counts):
+    rows = []
+    for pk, label, link, params in people:
+        cells = []
+        for key, heading, extra in columns:
+            value = counts.get(pk, {}).get(key, 0)
+            url = dashboards.list_url("desk:request-list", {**OPEN, **params, **extra})
+            cells.append({"count": value, "url": url, "heading": heading})
+        rows.append({"label": label, "link": link, "cells": cells})
+    return {
+        "title": title,
+        "first_column": first_column,
+        "headings": [heading for _, heading, _ in columns],
+        "rows": rows,
+    }
+
+
+def _work(teams, tickets):
+    from desk.lists import waiting_for_answer
+
+    counts = _grouped(
+        tickets,
+        "team_id",
+        {
+            "open": None,
+            "unassigned": Q(assignee__isnull=True),
+            "overdue": Q(clock_state="overdue"),
+            "soon": Q(clock_state="due_soon"),
+            "waiting": Q(pk__in=waiting_for_answer(tickets).order_by().values("pk")),
+        },
+    )
+    return _table("Open tickets by team", "Team", WORK, teams, counts)
+
+
+def _ages(teams, tickets, today):
+    columns = []
+    conditions = {}
+    for key, heading, youngest, oldest in AGES:
+        end = today - timedelta(days=youngest)
+        start = today - timedelta(days=oldest) if oldest is not None else None
+        params = {"created_to": end.isoformat()}
+        if start is not None:
+            params["created_from"] = start.isoformat()
+        columns.append((key, heading, params))
+        conditions[key] = between_dates("created_at", start, end)
+    counts = _grouped(tickets, "team_id", conditions)
+    return _table("Open tickets by age", "Team", columns, teams, counts)
+
+
+def _members(team, tickets):
+    if team is None:
+        return None
+    # The ticket list's Person filter accepts active staff accounts only.
+    members = (
+        team.memberships.filter(user__is_active=True, user__client__isnull=True)
+        .select_related("user")
+        .order_by("user__first_name", "user__last_name", "user__username")
+    )
+    rows = [
+        (
+            m.user_id,
+            m.user.get_full_name() or m.user.username,
+            "",
+            {"team": team.pk, "person": m.user_id},
+        )
+        for m in members
+    ]
+    counts = _grouped(
+        tickets.filter(team=team, assignee__isnull=False),
+        "assignee_id",
+        {"open": None, "overdue": Q(clock_state="overdue")},
+    )
+    return _table(f"Members of {team.name}", "Member", MEMBERS, rows, counts)
+
+
+def _count(key, function, *args):
+    try:
+        with dashboards._on_its_own():
+            return function(*args)
+    except Exception as exc:
+        logger.warning("Dashboard table %s could not be counted (%s)", key, type(exc).__name__)
+        return None
+
+
+def details(reading, params):
+    from desk.lists import ACTIVE
+    from desk.performance import performance
+    from desk.selectors import staff_requests
+    from service_levels.selectors import annotate_clock_state
+
+    tickets = staff_requests(reading.user, roles=reading.roles)
+    teams = Team.objects.all()
+    if "supervisor" not in reading.roles:
+        teams = teams.filter(pk__in=reading.lead_team_ids)
+        tickets = tickets.filter(team_id__in=reading.lead_team_ids)
+    teams = list(teams)
+    rows = [
+        (
+            team.pk,
+            team.name,
+            dashboards.list_url(
+                "dashboard",
+                {"dashboard": "desk-oversight", "team": team.pk},
+                fragment="member-work",
+            ),
+            {"team": team.pk},
+        )
+        for team in teams
+    ]
+    # Resolve the selection solely among visible teams. An unknown team never widens scope.
+    selected = next((t for t in teams if str(t.pk) == params.get("team")), None)
+    if "team" not in params and teams:
+        selected = teams[0]
+    active = annotate_clock_state(tickets.filter(status__in=ACTIVE), reading.now)
+    return {
+        "work": _count("work", _work, rows, active),
+        "ages": _count("ages", _ages, rows, active, reading.today),
+        "selected": selected,
+        "members": _count("members", _members, selected, active),
+        "performance": performance(tickets, reading.now),
+    }

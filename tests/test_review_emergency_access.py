@@ -1832,6 +1832,7 @@ def test_emergency_demo_reset_clears_use_review_and_reseeds_its_advertised_grant
 
     from accounts.models import User
     from core.models import Announcement
+    from core.setup_seed import EXPLANATION as DEMO_EXPLANATION
     from desk.models import ServiceRequest
 
     options = {"stdout": StringIO(), "announce_accounts": True}
@@ -1846,7 +1847,8 @@ def test_emergency_demo_reset_clears_use_review_and_reseeds_its_advertised_grant
     )
     assert reviewed.use_id == use.pk and EmergencyReview.objects.count() == 1
     call_command("reset_demo", interactive=False, **options)
-    assert not EmergencyAccess.objects.exists() and not EmergencyReview.objects.exists()
+    assert EmergencyAccess.objects.get().explanation == DEMO_EXPLANATION
+    assert not EmergencyReview.objects.exists()
     assert not AuditEvent.objects.filter(action="emergency_access.reviewed").exists()
     holder = User.objects.get(username="demo_client_services")
     assert emergency.is_eligible(holder)

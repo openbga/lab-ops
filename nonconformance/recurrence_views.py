@@ -90,24 +90,30 @@ def _refine(user):
     return refine
 
 
+def recurrence_list_query(user):
+    rows = recurrence.staff_marks(user).select_related("nonconformance", "watch__capa")
+    return {
+        "queryset": rows,
+        "form_class": RecurrenceFilter,
+        "search_fields": ("nonconformance__number", "watch__capa__number", "area"),
+        "filter_fields": {"decision": "decision"},
+        "refine": _refine(user),
+    }
+
+
 @login_required
 def recurrence_list(request):
     user = request.user
-    rows = recurrence.staff_marks(user).select_related("nonconformance", "watch__capa")
     return list_response(
         request,
-        queryset=rows,
+        **recurrence_list_query(user),
         columns=COLUMNS,
         default_sort="-marked_at",
-        form_class=RecurrenceFilter,
-        search_fields=("nonconformance__number", "watch__capa__number", "area"),
-        filter_fields={"decision": "decision"},
         template="nonconformance/recurrence_list.html",
         title=LIST_TITLE,
         inline=("show",),
         more=("decision",),
         placeholder="Nonconformance, CAPA or area",
-        refine=_refine(user),
         extra={
             "has_any": recurrence.staff_marks(user).exists(),
             "watch_days": recurrence.watch_days(),

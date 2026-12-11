@@ -1,0 +1,19 @@
+{% load ui %}
+{% comment %}
+Desk oversight, after its two complaint rows. Team names select the member table.
+Every numeric cell links to the filters behind it, even at zero.
+{% endcomment %}
+<div class="d-grid gap-3">
+  {% include "core/desk_oversight_table.html" with table=details.work empty_title="No teams to show" only %}
+  <h2 class="vr-section-title">At risk</h2>
+  {% include "core/desk_oversight_table.html" with table=details.ages empty_title="No teams to show" only %}
+  <div id="member-work" tabindex="-1">
+    {% if details.selected %}
+      {% include "core/desk_oversight_table.html" with table=details.members empty_title="No active members on this team" only %}
+    {% elif details.work.rows %}
+      {% notice tone="warning" label="Team unavailable" %}Choose a team name in either table to see its members.{% endnotice %}
+    {% endif %}
+  </div>
+  <h2 class="vr-section-title">How the desk is doing</h2>
+  {% include "core/desk_performance.html" with performance=details.performance only %}
+</div>

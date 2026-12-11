@@ -81,6 +81,7 @@ def test_rows_and_definitions_show_laboratory_dates_times_and_offsets(
         "waiting-on-client",
         "complaints-undecided",
         "complaints-review",
+        "complaints-over-age",
         "corrective-actions",
         "capa-actions",
         "to-read",

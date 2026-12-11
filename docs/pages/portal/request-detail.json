@@ -76,7 +76,7 @@
       "items": [
         {
           "label": "Ticket",
-          "description": "The ticket number. The Tickets breadcrumb returns to the same search, status, sort and page when you open a ticket from the list."
+          "description": "The ticket number. The Tickets breadcrumb returns to the same search, filters, sort and page. Opening a ticket clears its new-reply indicator for your account until another laboratory reply arrives."
         },
         {
           "label": "Topic",

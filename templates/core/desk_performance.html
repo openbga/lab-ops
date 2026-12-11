@@ -1,0 +1,52 @@
+{% load static ui %}
+{% comment %}
+Each chart is an enhancement of its eight weekly rows. The two comparison rows share the same
+counts and filters. The list shows each ticket once even when several status changes count.
+{% endcomment %}
+<p class="vr-form-note">The last eight complete weeks run Monday through Sunday in the laboratory’s time zone. These figures exclude restricted categories and tickets without a target. A dash means the total was zero.</p>
+{% for measure in performance %}
+  {% panel title=measure.title class="vr-performance" table=True flush=True %}
+    {% panel_section %}
+      {% if not measure.figures %}
+        <p role="status">Could not be counted. Reload the dashboard to try again.</p>
+      {% else %}
+        {% if measure.key == "first_response" %}
+          <p>Each ticket counts in the week its first response was due. A late or missing response counts as missed.</p>
+        {% elif measure.key == "resolution" %}
+          <p>Each ticket with a resolution clock counts in the week of its latest resolution. Resolving it by the due time counts as on time.</p>
+        {% else %}
+          <p>The share divides reopenings by changes to Resolved in the same period. Each change counts, so the share can exceed 100%. The list shows each ticket once.</p>
+        {% endif %}
+        <canvas class="vr-performance-line" hidden aria-hidden="true"></canvas>
+      {% endif %}
+    {% endpanel_section %}
+    {% if measure.figures %}
+      <div class="vr-table-wrap">
+        <table class="table table-hover vr-table" aria-label="{{ measure.title }} by period">
+          <thead><tr>
+            <th scope="col">Period</th>
+            <th scope="col" class="text-end">Share</th>
+            <th scope="col" class="text-end">{% if measure.key == "reopened" %}Reopened{% else %}On time{% endif %}</th>
+            {% if measure.key != "reopened" %}<th scope="col" class="text-end">Missed</th>{% endif %}
+            <th scope="col" class="text-end">{% if measure.key == "reopened" %}Resolutions{% else %}Total{% endif %}</th>
+          </tr></thead>
+          <tbody>
+            {% for row in measure.figures %}
+              <tr{% if not row.label %} data-week="{{ row.start|date:'M j' }}" data-share="{{ row.share|floatformat:'4u' }}"{% endif %}>
+                <th scope="row" class="vr-wrap">
+                  <span>{% if row.label %}<strong class="d-block">{{ row.label }}</strong>{% endif %}
+                  <time datetime="{{ row.start|date:'Y-m-d' }}">{{ row.start|date:"M j, Y" }}</time> to <time datetime="{{ row.end|date:'Y-m-d' }}">{{ row.end|date:"M j, Y" }}</time></span>
+                </th>
+                <td class="text-end">{% if row.share is not None %}{{ row.share|floatformat:"-1" }}%{% else %}<span aria-hidden="true">–</span><span class="visually-hidden">No share</span>{% endif %}</td>
+                <td class="text-end"><a href="{{ row.top_url }}">{{ row.top|floatformat:"0g" }}<span class="visually-hidden"> {% if measure.key == "reopened" %}reopenings{% else %}on time{% endif %} for {{ measure.title }}, {{ row.start|date:"M j, Y" }} to {{ row.end|date:"M j, Y" }}</span></a></td>
+                {% if measure.key != "reopened" %}<td class="text-end"><a href="{{ row.missed_url }}">{{ row.missed|floatformat:"0g" }}<span class="visually-hidden"> missed for {{ measure.title }}, {{ row.start|date:"M j, Y" }} to {{ row.end|date:"M j, Y" }}</span></a></td>{% endif %}
+                <td class="text-end"><a href="{{ row.total_url }}">{{ row.total|floatformat:"0g" }}<span class="visually-hidden"> {% if measure.key == "reopened" %}resolutions{% else %}tickets{% endif %} for {{ measure.title }}, {{ row.start|date:"M j, Y" }} to {{ row.end|date:"M j, Y" }}</span></a></td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% endif %}
+  {% endpanel %}
+{% endfor %}
+<script src="{% static 'js/desk_performance.js' %}" defer></script>

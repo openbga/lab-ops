@@ -25,13 +25,15 @@
     {
       "title": "See what waits for approval",
       "steps": [
-        "Set [[Show]] to [[In review]] and select [[Apply]]. Supervisors see every document with a version in review; approvers see those of the types they approve."
+        "Set [[Show]] to [[In review]] and select [[Apply]]. Supervisors see every document with a version in review; approvers see those of the types they approve.",
+        "To see only versions you can approve, choose [[For me to approve]] and select [[Apply]]. This also works for supervisors who approve only some types."
       ]
     },
     {
       "title": "Find documents due for review",
       "steps": [
         "Set [[Show]] to [[Review due]] and select [[Apply]]. It lists documents whose review is overdue, falls due within 30 days, or found a revision needed.",
+        "Choose [[Review overdue]] for missed dates or [[Review due within 30 days]] for the next reviews. Select [[Apply]].",
         "Select [[Next review]] to sort them by the day the review falls due, the earliest first."
       ]
     },
@@ -80,7 +82,7 @@
         },
         {
           "label": "Show",
-          "description": "Current (the default): documents not retired by today, including one whose retirement day is still to come. In review: documents with a version in review; a supervisor sees every one, an approver those of the types they approve, and anyone else none. Review due: for every staff role, documents whose version in effect needs reviewing: the latest review found a revision needed, or the next review has passed or falls due within the next 30 days; retired and retiring documents are never listed. Retired: documents whose retirement day has come. All: every document."
+          "description": "Current (the default): documents not retired by today, including one whose retirement day is still to come. In review: documents with a version in review; a supervisor sees every one, an approver those of the types they approve, and anyone else none. For me to approve includes only types you may approve, even if you supervise. Review due: for every staff role, documents whose version in effect needs reviewing: the latest review found a revision needed, or the next review has passed or falls due within the next 30 days; retired and retiring documents are never listed. Review overdue limits these to reviews due before today. Review due within 30 days covers today through 30 days from today. Neither includes a review that found a revision needed. Retired: documents whose retirement day has come. All: every document."
         },
         {
           "label": "Type",

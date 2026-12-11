@@ -27,9 +27,11 @@
       ]
     },
     {
-      "title": "List organizations in one state",
+      "title": "Check upcoming access changes for your organizations",
       "steps": [
-        "Open [[More filters]], choose the [[State]] and select [[Apply]]."
+        "Open [[More filters]], choose [[Me]] in [[Account owner]] and set [[Status]] to Active.",
+        "Enter the day after the last day to include in [[Portal access ending before]] and select [[Apply]].",
+        "Open an organization to see the accounts and their last days."
       ]
     },
     {
@@ -43,7 +45,7 @@
     "Every staff role can read this list. Only account managers and client services staff, and the admin role, add and change organizations.",
     "An inactive organization stays in the list and keeps its records and history.",
     "Search does not look at contacts' names, the mailing address lines or internal notes.",
-    "Organization type is a filter only. It is not a column of this list; the organization's page shows it.",
+    "One organization may have several accounts whose access ends before the day you choose. The list shows that organization once.",
     "Selecting an email address opens your email application. Nothing is sent from here."
   ],
   "sections": [
@@ -71,6 +73,18 @@
           "description": "More filters: Any contacts, or No active contact, which keeps only organizations without an active contact. The dashboard queue Active organizations without an active contact opens this list with that filter."
         },
         {
+          "label": "Account owner",
+          "description": "Choose Me to see organizations that name you as account owner. Anyone leaves ownership open. Status still applies, so you can include inactive organizations."
+        },
+        {
+          "label": "Named account owner",
+          "description": "Choose an active laboratory staff member. If Account owner is also set to Me, the person you choose must be you for any organizations to match."
+        },
+        {
+          "label": "Portal access ending before",
+          "description": "Shows organizations with an active portal account whose current grant has a last day earlier than this date in laboratory time. Expired grants and grants with no last day are excluded. Each organization appears once."
+        },
+        {
           "label": "New organization",
           "description": "Account managers, client services staff and the admin role create an organization here. Hidden from other staff roles; the server refuses their requests too."
         },
@@ -94,6 +108,10 @@
         {
           "label": "Account code",
           "description": "The laboratory's short code for the organization, or a dash. Sortable."
+        },
+        {
+          "label": "Type",
+          "description": "The organization type and, if recorded, its parent organization. Sortable by type."
         },
         {
           "label": "Status",
@@ -129,7 +147,7 @@
         },
         {
           "label": "More filters",
-          "description": "Opens the Organization type, State and Contacts filters and stays open while any of them is active or invalid."
+          "description": "Opens the organization type, state, contact, account owner and portal access filters. Stays open while any of them is active or invalid."
         },
         {
           "label": "Clear all / filter chips",
@@ -180,6 +198,9 @@
     "clients/views.py",
     "clients/models.py",
     "clients/forms.py",
+    "clients/account_filters.py",
+    "accounts/grant_ends.py",
+    "core/lookups.py",
     "clients/permissions.py",
     "core/lists.py",
     "core/grids.py",

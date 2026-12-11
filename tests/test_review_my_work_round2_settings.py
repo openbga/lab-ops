@@ -63,7 +63,12 @@ def test_total_and_recent_changes_in_laboratory_time(client, staff, settings, co
         if refused:
             response = client.post(
                 url,
-                {"waiting_on_client_days": "91", "expected_revision": 0, "reason": "Keep this"},
+                {
+                    "complaint_days": "5",
+                    "waiting_on_client_days": "91",
+                    "expected_revision": 0,
+                    "reason": "Keep this",
+                },
             )
         else:
             response = client.get(url)
@@ -139,7 +144,13 @@ def test_total_and_list_share_a_reading_at_the_history_limit(client, staff, monk
         during_request.setattr(dashboard_settings, "history_count", count_during_another_commit)
         if refused:
             response = client.post(
-                url, {"waiting_on_client_days": "30", "expected_revision": 0, "reason": "My review"}
+                url,
+                {
+                    "complaint_days": "5",
+                    "waiting_on_client_days": "30",
+                    "expected_revision": 0,
+                    "reason": "My review",
+                },
             )
         else:
             response = client.get(url)

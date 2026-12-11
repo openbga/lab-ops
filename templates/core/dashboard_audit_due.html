@@ -1,0 +1,16 @@
+{% load ui %}
+{% comment %}Audit review timing using the same schedule as the Reviews tab.{% endcomment %}
+{% panel title="Audit review" %}
+  <dl class="vr-facts">
+    {% fact label="Next review due" %}
+      {% if details.audit.state == "unset" %}No interval set
+      {% elif details.audit.state == "none" %}Now {% status label="No review yet" tone="warning" plain=True %}
+      {% else %}
+        <time datetime="{{ details.audit.due|date:'Y-m-d' }}">{{ details.audit.due|date:"Y-m-d" }}</time>
+        {% if details.audit.state == "overdue" %}{% status label="Overdue" tone="danger" plain=True %}<span class="vr-muted"> {{ details.audit.days_left|cut:"-" }} day{{ details.audit.days_left|cut:"-"|pluralize }} past due</span>
+        {% elif details.audit.state == "today" %}{% status label="Due today" tone="warning" plain=True %}{% endif %}
+      {% endif %}
+    {% endfact %}
+    {% fact label="Reviews" %}<a href="{% url 'audit_review:reviews' %}#standing-heading">See audit reviews and interval</a>{% endfact %}
+  </dl>
+{% endpanel %}

@@ -4,9 +4,23 @@
     "portal:home"
   ],
   "title": "Client portal home",
-  "purpose": "Start a ticket from the laboratory's service menu, see which tickets are open or waiting for you, check what the laboratory has on file for your organization and how to reach the laboratory.",
-  "summary": "Choose a service, follow your open tickets and see which ones need a reply. You can also check your organization’s details and find the laboratory’s contact information.",
+  "purpose": "Find tickets that need your attention, see new laboratory replies, follow open and resolved tickets, and start a ticket.",
+  "summary": "See what needs a reply from you, what the laboratory has told you, and when resolved tickets can close. Choose a service to start a ticket.",
   "tasks": [
+    {
+      "title": "Answer a ticket that waits for you",
+      "steps": [
+        "In the notice Waiting for you, select [[Show it]] or [[Show them]].",
+        "Open the ticket and send your reply."
+      ]
+    },
+    {
+      "title": "Read new replies",
+      "steps": [
+        "Under New replies from the laboratory, select a ticket number to read the reply.",
+        "Select [[All new replies]] to see every ticket with a new reply."
+      ]
+    },
     {
       "title": "Start a ticket",
       "steps": [
@@ -16,17 +30,10 @@
       ]
     },
     {
-      "title": "Answer a ticket that waits for you",
+      "title": "Reply to a resolved ticket",
       "steps": [
-        "In the notice Waiting for you, select [[Show it]] or [[Show them]].",
-        "Open the ticket and send your reply."
-      ]
-    },
-    {
-      "title": "Follow your open tickets",
-      "steps": [
-        "Read the Open tickets table and select a ticket number to open it.",
-        "Select [[All tickets]] for every ticket, including resolved and closed ones."
+        "Under Resolved tickets, select a ticket number or select [[All resolved tickets]] to find it.",
+        "Send a reply from the ticket page. This reopens the ticket."
       ]
     },
     {
@@ -37,17 +44,17 @@
     }
   ],
   "good_to_know": [
-    "You see only your own organization. Nothing about other organizations is shown.",
-    "Open tickets lists what your account may see: the tickets it raised, plus your organization's or your sites' tickets when the laboratory gave it that access.",
-    "The table shows the ten most recently updated open tickets. A line under it links to all open tickets when there are more.",
-    "You cannot change the organization details or contacts here. The laboratory keeps them, and only active contacts who serve your sites or the whole organization are listed.",
-    "Announcements from the laboratory appear at the top and cannot be dismissed. The service menu shows the forms the laboratory chose, in its order."
+    "The queues count what your account may see, including tickets it raised and other tickets covered by its access.",
+    "Opening a ticket clears its new-reply indicator for your account. If the laboratory replies again, it comes back.",
+    "The laboratory maintains your organization's details and contacts. The page shows active contacts for the whole organization and your sites.",
+    "Contact the laboratory if the Portal access ends notice shows a last day and you still need that access.",
+    "The laboratory chooses the forms in the service menu, and their order."
   ],
   "sections": [
     {
       "title": "Tickets",
       "paragraphs": [
-        "Open means With the laboratory, Waiting for you or With a third party. The counts and the table come from the same set of tickets as the Tickets list, so they always agree."
+        "Counts use the same filters as the Tickets list at the time the home page is shown. If a queue cannot be read, it says Could not be counted and keeps its link to Tickets."
       ],
       "items": [
         {
@@ -59,20 +66,44 @@
           "description": "The page's main button. Opens every ticket form the laboratory offers you, grouped by topic when there are many, and Something else for the general form. When the laboratory offers you no forms it opens the general form directly."
         },
         {
+          "label": "On this page",
+          "description": "Jumps to each part of the home page."
+        },
+        {
+          "label": "Portal access ends",
+          "description": "Shown when the last day of your current access grant is today or within the next 30 days. It shows only your own grant's end."
+        },
+        {
           "label": "Waiting for you",
-          "description": "A notice shown only when the laboratory is waiting for information from you on at least one ticket, with how many. The same count also shows in the page header as N waiting for you. Show it / Show them opens the ticket list filtered to Waiting for you."
+          "description": "Shows how many tickets are waiting for information from you when the count is greater than zero. Show it or Show them opens the matching list."
+        },
+        {
+          "label": "New replies from the laboratory",
+          "description": "Shows up to five tickets with the most recent new replies, with the ticket number, subject, team and time it replied. A reply is new if the laboratory sent it after you last opened the ticket, or you have never opened the ticket. Withdrawn replies do not count. If the team cannot be identified, the table says The laboratory."
+        },
+        {
+          "label": "All new replies",
+          "description": "Opens Tickets with New replies selected."
         },
         {
           "label": "Open tickets",
-          "description": "The count beside the panel title is every open ticket your account may see. The table shows up to ten of them, most recently updated first, with the columns Ticket, Subject, Status (in the laboratory's client wording) and Last update. The ticket number opens the ticket. When there are none the panel says No open tickets and offers New ticket."
+          "description": "Open means With the laboratory, Waiting for you, or With a third party. Up to ten tickets appear, with Waiting for you first and the latest updates first within each group. The ticket number opens the ticket."
         },
         {
-          "label": "All tickets",
-          "description": "Opens the full ticket list. When more open tickets exist than the table shows, a line under the table says Showing the most recent of N and links to Show all open tickets."
+          "label": "All open tickets",
+          "description": "Opens the Tickets list filtered to open tickets. The Tickets menu opens the full list, including resolved and closed tickets."
         },
         {
           "label": "Page header",
-          "description": "Shows how many tickets are waiting for you (only when there are some), how many are open, and the Account code when the laboratory has given your organization one."
+          "description": "Shows when the page counted its tickets in the laboratory's time zone, how many tickets are open and, when any are waiting for you, how many."
+        },
+        {
+          "label": "Resolved tickets",
+          "description": "Shows up to ten recently resolved tickets with their numbers, subjects and resolution dates. A reply reopens the ticket. All resolved tickets opens the full filtered list."
+        },
+        {
+          "label": "Auto-close from",
+          "description": "The first day when the laboratory's scheduled job can close the ticket. A dash appears when the laboratory has no automatic close period or the ticket does not qualify. The job may run after the day shown."
         }
       ]
     },
@@ -93,7 +124,7 @@
         },
         {
           "label": "Account",
-          "description": "Shown in the page header when the laboratory has given your organization an account code."
+          "description": "The account code the laboratory has given your organization."
         }
       ]
     },
@@ -138,10 +169,12 @@
     "core/templatetags/announcements.py",
     "desk/portal_forms.py",
     "desk/portal_scope.py",
-    "desk/portal_views.py",
     "request_forms/selectors.py",
     "request_forms/templates/request_forms/_portal_menu.html",
     "request_forms/templatetags/request_forms.py",
-    "templates/layouts/portal.html"
+    "templates/layouts/portal.html",
+    "desk/portal_dashboard.py",
+    "desk/jobs.py",
+    "accounts/grant_ends.py"
   ]
 }

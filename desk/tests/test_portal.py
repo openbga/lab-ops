@@ -524,7 +524,7 @@ def test_home_counts_match_the_scope(
     response = client.get(reverse("portal:home"))
     assert response.context["open_count"] == 2
     assert response.context["waiting_count"] == 1
-    assert [r.pk for r in response.context["open_requests"]][0] == mine.pk
+    assert response.context["queues"]["open"].rows[0].pk == mine.pk
     listed = client.get(reverse("portal:request-list"), {"status": "active"})
     assert listed.context["page_obj"].paginator.count == 2
     waiting = client.get(reverse("portal:request-list"), {"status": "waiting_client"})

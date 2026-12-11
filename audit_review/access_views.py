@@ -30,7 +30,7 @@ from django.views.decorators.http import require_GET
 from core import access
 from core.concurrency import one_reading, reading_account
 from core.grids import chosen_query, shown
-from core.lists import toolbar_context
+from core.lists import list_rows, toolbar_context
 
 from . import access_report
 from .access_forms import AccountFilter, PeriodForm, UnusedFilter
@@ -213,8 +213,13 @@ def accounts_export(request):
 # ------------------------------------------------------------------------------ Unused accounts
 
 
-def _unused_rows(days, form, now):
-    return access_report.unused_accounts(days, form.cleaned_data, now)
+def unused_list_query(user, days, now):
+    require_reviewer(user)
+    return {
+        "queryset": access_report.unused_accounts(days, {}, now),
+        "form_class": UnusedFilter,
+        "refine": access_report.filter_unused_accounts,
+    }
 
 
 @transaction.non_atomic_requests
@@ -230,7 +235,7 @@ def unused_page(request):
         period = access_report.period()
         now = timezone.now()
         if form.is_valid() and period.days:
-            records = _unused_rows(period.days, form, now)
+            records = list_rows(request.GET, **unused_list_query(account, period.days, now))
             page_obj = Paginator(records, PAGE_SIZE).get_page(request.GET.get("page"))
             page_obj.object_list = access_report.describe(list(page_obj.object_list), history=False)
             total = page_obj.paginator.count
@@ -300,7 +305,7 @@ def unused_export(request):
         if not form.is_valid() or not period.days:
             return redirect(back_url)
         now = timezone.now()
-        records = _unused_rows(period.days, form, now)
+        records = list_rows(request.GET, **unused_list_query(account, period.days, now))
         total = records.count()
         if total > EXPORT_LIMIT:
             messages.error(

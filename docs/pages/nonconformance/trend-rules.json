@@ -4,14 +4,21 @@
     "nonconformance:trend-rules"
   ],
   "title": "Trend rules",
-  "purpose": "Read the laboratory's trend rules, which count nonconformances in groups over a period and reach a trend at a threshold, and write, change or retire them.",
-  "summary": "The patterns of nonconformances the laboratory watches for. Each rule counts records over its period and reaches a trend at its threshold. Every staff role reads them; only a supervisor writes, changes or retires one.",
+  "purpose": "Read the rules for repeated nonconformances, tickets or complaints and see which trends need decisions.",
+  "summary": "Every staff role can see what each rule counts and how many trends need a CAPA decision. Supervisors can write, change and retire rules.",
   "tasks": [
     {
-      "title": "Write a rule (supervisors)",
+      "title": "Write a nonconformance rule (supervisors)",
       "steps": [
         "Select [[New rule]], name it, choose the sources it counts and how they are grouped, the period and the threshold, and select [[Save rule]].",
         "The rule is counted when you save it. A trend it reaches opens in the Trends list."
+      ]
+    },
+    {
+      "title": "Watch tickets or complaints (supervisors)",
+      "steps": [
+        "Select [[New ticket rule]]. Choose [[Tickets]] or [[Complaints only]] and the categories to count.",
+        "Group by category or client organization, set a period and threshold and select [[Save rule]]."
       ]
     },
     {
@@ -34,9 +41,9 @@
     }
   ],
   "good_to_know": [
-    "What a rule counts, its sources and grouping, is fixed once it is saved. To count something else, write a new rule and retire the old one.",
-    "Each nonconformance is counted by each rule once, so a rule's next trend needs records it has not counted before.",
-    "Every status counts: a closed nonconformance still happened. A record with no area is not counted by a rule that groups by area.",
+    "Sources, categories, grouping and the kind of record stay fixed. To count something else, write a new rule and retire the old one.",
+    "Each record counts once per rule. The next trend needs records the rule has never counted.",
+    "Restricted tickets never count for anyone. If a new restriction takes a trend below its threshold, it disappears and no decision is due.",
     "The scheduled job counts every rule in use, and a rule is also counted when it is saved. The period includes today.",
     "A rule is never deleted. A retired rule counts no more, and the trends it reached stay."
   ],
@@ -44,8 +51,7 @@
     {
       "title": "Access",
       "paragraphs": [
-        "Every staff role opens this page from Trend rules on the Trends list while the optional nonconformance module is on; otherwise it answers Not found. Supervisors (the supervisor role; the admin role counts as a supervisor) see New rule and, on each rule in use, Change and Retire. Other staff see the rules without these controls and the line Supervisors write the trend rules.; the server refuses their requests too.",
-        "The text above the tables says: Each rule counts nonconformances over its period, today included, and reaches a trend when one group holds its threshold or more that it has not counted before. The scheduled job counts the rules, and a rule is counted when it is saved."
+        "Every staff role can read these rules while the nonconformance module is on. Supervisors and administrators can also create, change and retire rules. When the module is off the page returns Not found."
       ]
     },
     {
@@ -59,12 +65,16 @@
           "description": "Supervisors only. Opens the form to write a rule (see New trend rule)."
         },
         {
+          "label": "New ticket rule",
+          "description": "Supervisors can write a rule for tickets or complaints in selected categories. New rule is for nonconformances."
+        },
+        {
           "label": "Rule",
           "description": "The rule's name, with the date it was written and by whom below it."
         },
         {
           "label": "Counts",
-          "description": "Which nonconformances the rule counts: Every nonconformance, or Nonconformances from: and the sources chosen. Below it, the grouping (By area, each area on its own; By source; By area and source; or All together), the threshold and the period, for example All together: 4 or more in 14 days. A group that holds this many records the rule has not counted before, raised within the period, reaches a trend."
+          "description": "Which nonconformances the rule counts: Every nonconformance, or Nonconformances from: and the sources chosen. Below it, the grouping (By area, each area on its own; By source; By area and source; or All together), the threshold and the period, for example All together: 4 or more in 14 days. A group that holds this many records the rule has not counted before, raised within the period, reaches a trend. Ticket rules show Tickets or Complaints only and the categories as named when the rule was written."
         },
         {
           "label": "Waiting",
@@ -108,12 +118,20 @@
           "description": "Nonconformances raised from the start of the first laboratory day of the period up to the moment of counting, today being the period's last day, in the laboratory's time zone: a period of 14 days counts today and the 13 days before it. Every status counts. Only the sources the rule names count; with none chosen, every source counts."
         },
         {
+          "label": "Tickets and complaints",
+          "description": "Choose Tickets for every ticket in the selected categories or Complaints only for those marked as complaints when the rule runs. The period uses the ticket creation date, even if it was marked later. Closed tickets count too. Choose By category to count each category separately. Choose By client organization to combine the selected categories across an organization’s sites. Organization groups skip tickets without an organization. Renaming a category or organization does not split its group."
+        },
+        {
+          "label": "Restrictions",
+          "description": "Restricted tickets never count, including for supervisors and team members. A restriction on either the original category or the current one removes the ticket from displayed totals and links. If fewer unrestricted tickets remain than the original threshold, the trend disappears from the list and no decision is due. Counting the rule again withdraws such a pending trend. A new trend then needs tickets the rule has never counted."
+        },
+        {
           "label": "Groups",
           "description": "All together counts every record in one group. By area counts each area on its own, comparing areas with runs of spaces made one, letter case ignored and characters written in their usual form (a ligature such as ﬁ as fi), so Accessioning and accessioning are one area; a record with no area is not counted. By source counts each source on its own. By area and source counts each pair."
         },
         {
           "label": "Counted once",
-          "description": "Each nonconformance is counted by each rule at most once: the trend it was counted in keeps it, and the rule's next trend needs records it has not counted before. Another rule can count the same record."
+          "description": "Each record counts at most once per rule, even if its details change or the trend is withdrawn. Different rules can count the same record."
         },
         {
           "label": "One waiting trend per group",
@@ -146,6 +164,8 @@
     "nonconformance/tests/test_trends.py",
     "jobs/registry.py",
     "desk/permissions.py",
-    "core/modules.py"
+    "core/modules.py",
+    "nonconformance/tests/test_ticket_trends.py",
+    "nonconformance/migrations/0012_ticket_trends.py"
   ]
 }

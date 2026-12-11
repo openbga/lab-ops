@@ -59,6 +59,7 @@ from .forms import (
     SHOW_MINE,
     SHOW_OPEN,
     SHOW_OVERDUE,
+    SHOW_UNOWNED,
     ActionFilter,
     ActionForm,
     CloseForm,
@@ -535,6 +536,8 @@ def _nc_refine(user):
             return selectors.active(queryset)
         if show == SHOW_MINE:
             return selectors.mine(selectors.active(queryset), user)
+        if show == SHOW_UNOWNED:
+            return selectors.active(queryset).filter(owner__isnull=True)
         if show == SHOW_CLOSED:
             return queryset.filter(status=Status.CLOSED)
         return queryset
@@ -542,31 +545,37 @@ def _nc_refine(user):
     return refine
 
 
-@login_required
-def nonconformance_list(request):
-    user = request.user
+def nonconformance_list_query(user, today):
     records = (
-        selectors.with_action_counts(selectors.staff_nonconformances(user))
+        selectors.with_action_counts(selectors.staff_nonconformances(user), today)
         .select_related("owner")
         .annotate(
             status_rank=_rank("status", STATUS_ORDER),
             severity_rank=_rank("severity", SEVERITY_ORDER),
         )
     )
+    return {
+        "queryset": records,
+        "form_class": NonconformanceFilter,
+        "search_fields": (),  # in refine: number, title, area or a linked record's identifier
+        "filter_fields": {"status": "status", "severity": "severity", "source": "source"},
+        "refine": _nc_refine(user),
+    }
+
+
+@login_required
+def nonconformance_list(request):
+    user = request.user
     return list_response(
         request,
-        queryset=records,
+        **nonconformance_list_query(user, selectors.laboratory_today()),
         columns=NC_COLUMNS,
         default_sort="-raised_at",
-        form_class=NonconformanceFilter,
-        search_fields=(),  # in refine: number, title, area or a linked record's identifier
-        filter_fields={"status": "status", "severity": "severity", "source": "source"},
         template="nonconformance/nonconformance_list.html",
         title=LIST_TITLE,
         inline=("show", "status", "severity"),
         more=("source",),
         placeholder="Number, title, area or linked record",
-        refine=_nc_refine(user),
     )
 
 

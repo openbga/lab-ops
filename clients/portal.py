@@ -5,13 +5,19 @@ record of another organization is indistinguishable from a missing one (404). St
 refused (403). Feature apps add portal pages with `client_required` and the same scoping.
 """
 
+from datetime import timedelta
 from functools import wraps
 
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
+from django.db import transaction
 from django.db.models import Q
 from django.shortcuts import render
+from django.utils import timezone
+from django.views.decorators.cache import never_cache
 
+from accounts.grant_ends import database_today, last_day_of
+from core.concurrency import one_reading, reading_account
 from core.lab_profile import logo_facts
 from core.models import Lab
 
@@ -74,19 +80,48 @@ def portal_contacts(user):
     return contacts.filter(serves).distinct()
 
 
+def _access_ending(user):
+    grant = current_access(user)
+    if grant is None or grant.ends_at is None:
+        return None
+    last_day = last_day_of(grant.ends_at)
+    today = database_today()
+    return last_day if today <= last_day <= today + timedelta(days=30) else None
+
+
+@never_cache
+@transaction.non_atomic_requests
 @client_required
 def home(request):
-    from desk.portal_views import portal_queue
+    from desk.portal_dashboard import home_queues
 
-    client = request.user.client
-    return render(
-        request,
-        "clients/portal/home.html",
-        {
-            **portal_queue(request.user),
-            "page_title": client.name,
-            "client": client,
-            "contacts": portal_contacts(request.user).order_by("name", "pk"),
-            "logo": logo_facts(Lab.objects.filter(pk=1).first()),
-        },
-    )
+    with one_reading():
+        reader = reading_account(request)
+        if reader.client_id is None or not reader.is_active:
+            raise PermissionDenied("The client portal is for client accounts.")
+        counted_at = timezone.now()
+        client = reader.client
+        queues = home_queues(reader)
+        toc = [
+            (item.queue.anchor, item.queue.title)
+            for key, item in queues.items()
+            if key != "waiting" or item.count != 0
+        ]
+        toc.insert(-2, ("service-menu-heading", "How can we help?"))
+        toc.append(("portal-organization-heading", "Your organization"))
+        return render(
+            request,
+            "clients/portal/home.html",
+            {
+                "queues": queues,
+                "open_count": queues["open"].count,
+                "waiting_count": queues["waiting"].count,
+                "page_title": client.name,
+                "counted_at": counted_at,
+                "client": client,
+                "contacts": portal_contacts(reader).order_by("name", "pk"),
+                "logo": logo_facts(Lab.objects.filter(pk=1).first()),
+                "access_last_day": _access_ending(reader),
+                "toc": toc,
+            },
+        )

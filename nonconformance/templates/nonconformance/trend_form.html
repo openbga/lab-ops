@@ -11,8 +11,8 @@ cancel_url, crumbs, kept.
 {% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
 {% block content %}
 {% form_page form=form cancel_url=cancel_url submit_label=submit_label destructive=destructive kept=kept %}
-  {% if trend %}<p class="vr-form-note">Trend <span class="vr-id">{{ trend.number }}</span> <span class="vr-break-anywhere">{{ trend.rule_name }}</span>: {{ trend.count }}{% if trend.grouping == "all" %} counted together{% else %} in <span class="vr-verbatim">{{ trend.group_label }}</span>{% endif %}</p>{% endif %}
-  {% if rule %}<p class="vr-form-note vr-break-anywhere">Rule {{ rule.name }}: {{ sources|lower|capfirst }}, {{ rule.get_grouping_display|lower }}, {{ rule.threshold }} or more in {{ rule.period_days }} day{{ rule.period_days|pluralize }}.</p>{% endif %}
+  {% if trend %}<p class="vr-form-note">Trend <span class="vr-id">{{ trend.number }}</span> <span class="vr-break-anywhere">{{ trend.rule_name }}</span>: {{ trend.visible_count }}{% if trend.grouping == "all" %} counted together{% else %} in <span class="vr-verbatim">{{ trend.group_label }}</span>{% endif %}</p>{% endif %}
+  {% if rule %}<p class="vr-form-note vr-break-anywhere">Rule {{ rule.name }}: {{ sources }}, {{ rule.get_grouping_display|lower }}, {{ rule.threshold }} or more in {{ rule.period_days }} day{{ rule.period_days|pluralize }}.</p>{% endif %}
   {% for note in notes %}<p class="vr-form-note">{{ note }}</p>{% endfor %}
   <fieldset class="vr-form-section">
     {% for field in form.visible_fields %}{{ field.as_field_group }}{% endfor %}

@@ -4,9 +4,43 @@
 
 Changes to OpenBGA Lab Ops, grouped by month and impact.
 
-## December 2026 (2026-12-01 to 2026-12-10)
+## December 2026 (2026-12-01 to 2026-12-11)
 
 ### High impact
+
+- **Added:** Check setup and records review from Dashboard (2026-12-11, Dashboard)
+
+  Administrators can check routing, certificates and scheduled jobs. Reviewers can see when audit reviews are due and follow up on emergency access and unused accounts.
+
+- **Added:** Follow decisions on Quality work (2026-12-11, Dashboard)
+
+  Supervisors, document approvers and internal auditors can open pending decisions, overdue work and period summaries from the Dashboard.
+
+- **Added:** Review service for your client accounts (2026-12-11, Dashboard)
+
+  Account owners can check open tickets, complaints, expiring portal access and the last 90 days of service by organization.
+
+- **Added:** Review team work on Desk oversight (2026-12-11, Dashboard)
+
+  Supervisors and team leads can open tickets by team, age or assignee and track complaints still awaiting a decision.
+
+  <details><summary>Technical notes</summary>
+
+  Apply core migration 0014 before deploying the new code. The complaint threshold starts at 5 laboratory days.
+  Administrators can choose 1 to 60 days in Dashboard settings. Rolling back the migration removes this
+  setting and retains its audit history.
+
+  </details>
+
+- **Added:** Track trends in tickets and complaints (2026-12-11, Nonconformances)
+
+  Supervisors can count tickets or complaints by category or client organization and decide on a CAPA. Restricted tickets never count.
+
+  <details><summary>Technical notes</summary>
+
+  Apply nonconformance migration 0012 before deploying. Finish replacing older web and job processes before creating a ticket rule. Older versions do not understand ticket trends or apply their visibility checks. Once a ticket rule exists, reversing this migration is refused to preserve history.
+
+  </details>
 
 - **Changed:** The Dashboard shows your own work (2026-12-10, Dashboard)
 
@@ -139,6 +173,10 @@ Changes to OpenBGA Lab Ops, grouped by month and impact.
   </details>
 
 ### Medium impact
+
+- **Added:** Find new replies on portal home (2026-12-11, Client portal)
+
+  Clients can find new laboratory replies, check when resolved tickets can close and see when their portal access is due to end.
 
 - **Added:** Filter tickets waiting for our answer (2026-12-10, Tickets)
 

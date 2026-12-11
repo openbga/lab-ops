@@ -44,6 +44,12 @@ programme.
 
 ## Staff journeys
 
+On the Dashboard, choose **My work** to see what needs your attention. If you supervise
+the desk, start on **Desk oversight**. Select a team to see its members and a number to open
+the tickets behind it. Use **Client accounts** to check the organizations you own. **Quality
+work** groups decisions and deadlines. **Laboratory setup** and **Records review** show setup
+and review work. Your role, assignments and grants determine the tabs you see.
+
 ### 1. Log a ticket from a phone call
 
 In **Tickets**, choose **New ticket**. To start with an organization filled in, use **New ticket
@@ -397,10 +403,15 @@ grouping are fixed once saved: to count something else, write a new rule and **R
 with a reason. **Change** adjusts the name, period or threshold, with a reason, and counts the rule
 again.
 
-When a group's nonconformances not yet counted by the rule reach the threshold within the period,
+For repeat complaints, set **Count** to complaints, choose **Categories** and group by client
+organization or category. Choose tickets to watch all tickets in those categories instead.
+Restricted tickets never count. Open **Quality work** or **Trends** for decisions. If the
+records behind a trend have changed, review the list again before deciding.
+
+When a group's records not yet counted by the rule reach the threshold within the period,
 the rule reaches a trend, such as TRD-000012, and the other supervisors get an email notice with its
 number only. **Trends** opens on the trends waiting for a decision. The supervisor opens one, reads
-**What was reached** and the **Nonconformances counted**, and decides whether a CAPA is needed:
+**What was reached** and the records counted, and decides whether a CAPA is needed:
 **Start a CAPA**, with the title and problem statement offered from the trend, then **Link a
 nonconformance** on the new CAPA for each record it answers; or **Link a CAPA or record no CAPA**,
 choosing **Link an open CAPA** with its **CAPA number**, or **No CAPA is needed** with **Why no CAPA
@@ -497,8 +508,11 @@ the open findings past their response date, which **Overdue findings** lists on 
 
 ### 20. Sign in and see open tickets
 
-The portal home offers services and lists open tickets, including those waiting for you. Choose
-**Tickets** for the fuller list. Access depends on the organization and sites assigned to your
+Check **Waiting for you** and **New replies from the laboratory**. Opening the ticket
+clears it from your new replies until the next laboratory reply. Other accounts keep their own
+lists. Choose a service to raise a ticket or **Tickets** for the full list. Check the resolved
+tickets for any closing dates, and your organization and laboratory details at the foot of
+the page. If your access is ending, contact the laboratory before the day shown. Access depends on the organization and sites assigned to your
 account. A restricted ticket appears only to the client account that raised it.
 
 ### 21. Raise a ticket

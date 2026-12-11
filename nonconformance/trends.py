@@ -1,7 +1,13 @@
 """Trend rules and the trends they reach (docs/product.md "Trends"): reads, changes, the count the
 scheduled job makes, and its email notice.
 
-A supervisor writes a trend rule: which nonconformances it counts (those of the sources it names,
+Ticket and complaint rules count unrestricted tickets in chosen categories, by category or client.
+The ticket ids and group at the count are permanent. Every read checks both the original and
+current categories. Everyone sees only unrestricted tickets, even supervisors. Trends below the
+original threshold disappear. The next count withdraws any pending trend below threshold, freeing
+the group without rewriting the records it counted.
+
+A supervisor writes a nonconformance rule: which records it counts (those of the sources it names,
 or every source), counted together or by area, source or both, over the last `period_days`
 laboratory days (today included), and the threshold. The scheduled job `count_trends` counts each
 rule that is not retired, and a rule is counted too when it is written or changed. A group whose
@@ -37,29 +43,39 @@ from datetime import datetime, time, timedelta
 
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import OperationalError, connection, transaction
-from django.db.models import Q
+from django.db.models import Case, Count, F, IntegerField, OuterRef, Q, When
+from django.db.models.functions import Coalesce
 from django.http import Http404
 from django.utils import timezone
+from django.utils.crypto import salted_hmac
 
 from accounts.acting import acting_change
 from accounts.roles import require_staff
 from core.audit import record_event, snapshot
 from core.modules import ModuleOff, is_enabled, lock_enabled, require_enabled
+from desk.models import ServiceRequest
 from desk.permissions import is_supervisor
+from desk.selectors import staff_requests
+from jobs.locks import is_lock_unavailable, share_lock
+from taxonomy.models import RequestCategory
+from taxonomy.services import offered_categories
 
 from . import capa_services
 from . import services as nc_services
 from .models import (
     AREA_GROUPINGS,
+    NC_GROUPINGS,
     PERIOD_LIMITS,
     SOURCE_GROUPINGS,
     THRESHOLD_LIMITS,
+    TICKET_GROUPINGS,
     TREND_PREFIX,
     Capa,
     CapaOrigin,
     CapaStatus,
     Nonconformance,
     Source,
+    TicketKind,
     Trend,
     TrendCount,
     TrendDecision,
@@ -100,11 +116,44 @@ def staff_rules(user):
     return TrendRule.objects.all()
 
 
+def _unrestricted_counts():
+    # A move between categories must never revive a ticket whose original group
+    # is restricted, even though the new category is visible to everyone.
+    return TrendCount.objects.filter(
+        ticket__category__is_restricted=False,
+        counted_category__is_restricted=False,
+    )
+
+
+def _visible_ticket_count():
+    totals = (
+        _unrestricted_counts()
+        .filter(trend_id=OuterRef("pk"))
+        .order_by()
+        .values("trend_id")
+        .annotate(total=Count("pk"))
+        .values("total")
+    )
+    return Coalesce(totals, 0)
+
+
 def staff_trends(user):
-    """Every trend reached, for a staff account while the module is on (404 otherwise)."""
+    """Trends that still have enough unrestricted records to reach their threshold."""
     require_staff(user)
     require_enabled(MODULE)
-    return Trend.objects.all()
+    # Keep the original count for history only. Filtering and sorting, including the
+    # dashboard's waiting row and CAPA links, use exactly what the reader can see now.
+    return (
+        Trend.objects.exclude(decision=TrendDecision.WITHDRAWN)
+        .annotate(
+            visible_count=Case(
+                When(grouping__in=TICKET_GROUPINGS, then=_visible_ticket_count()),
+                default=F("count"),
+                output_field=IntegerField(),
+            )
+        )
+        .filter(~Q(grouping__in=TICKET_GROUPINGS) | Q(visible_count__gte=F("threshold")))
+    )
 
 
 def waiting(trends):
@@ -115,6 +164,34 @@ def waiting(trends):
 def counted_records(trend):
     """The nonconformances `trend` counted, oldest first."""
     return Nonconformance.objects.filter(trend_counts__trend=trend).order_by("raised_at", "pk")
+
+
+def counted_tickets(user, trend):
+    """Read the tickets still unrestricted, in the same reading as the trend."""
+    require_enabled(MODULE)
+    return (
+        staff_requests(user)
+        .filter(pk__in=_unrestricted_counts().filter(trend=trend).values("ticket_id"))
+        .select_related("category", "client")
+        .order_by("created_at", "pk")
+    )
+
+
+def ticket_categories():
+    """Offered to supervisors when writing a rule."""
+    return offered_categories().filter(is_restricted=False)
+
+
+def category_label(category):
+    return f"{category.parent.name} / {category.name}" if category.parent_id else category.name
+
+
+def describe_rule(rule):
+    if rule.ticket_kind:
+        return (
+            rule.get_ticket_kind_display() + " in " + ", ".join(c["label"] for c in rule.categories)
+        )
+    return describe_sources(rule.sources)
 
 
 def describe_sources(sources):
@@ -161,10 +238,11 @@ def _group(grouping, source, area):
 
 
 def _groups(rule, first, now):
-    """{key: (source, area, [record ids oldest first])} of the records `rule` would count now:
-    raised from the start of `first` (a laboratory date) to `now`, of its sources, not counted by
-    it before."""
+    """Map each group key to its source, label and members oldest first, excluding records
+    already counted by this rule. Members are nonconformance ids or (ticket, category) id pairs."""
     since = timezone.make_aware(datetime.combine(first, time.min), laboratory_zone())
+    if rule.ticket_kind:
+        return _ticket_groups(rule, since, now)
     records = Nonconformance.objects.filter(raised_at__gte=since, raised_at__lte=now)
     if rule.sources:
         records = records.filter(source__in=rule.sources)
@@ -181,11 +259,79 @@ def _groups(rule, first, now):
     return groups
 
 
+def _ticket_groups(rule, since, now):
+    """Count tickets by stable ids, not names. Recheck under shared locks, ticket before
+    category as in desk.services.update_properties. Never wait on a busy desk row in a count."""
+    rows = ServiceRequest.objects.filter(
+        created_at__gte=since,
+        created_at__lte=now,
+        category__is_restricted=False,
+        category_id__in=[entry["id"] for entry in rule.categories],
+    ).exclude(pk__in=TrendCount.objects.filter(rule=rule).values("ticket_id"))
+    if rule.ticket_kind == TicketKind.COMPLAINT:
+        rows = rows.filter(is_complaint=True)
+    if rule.grouping == TrendGrouping.CLIENT:
+        rows = rows.filter(client_id__isnull=False)
+    ids = share_lock(ServiceRequest, rows.values_list("pk", flat=True), nowait=True)
+    share_lock(RequestCategory, [entry["id"] for entry in rule.categories], nowait=True)
+    groups = {}
+    for ticket in (
+        rows.filter(pk__in=ids)
+        .select_related("category__parent", "client")
+        .only("category__name", "category__parent__name", "client__name", "client__account_number")
+        .order_by("created_at", "pk")
+    ):
+        if rule.grouping == TrendGrouping.CLIENT:
+            key, label = f"client:{ticket.client_id}", ticket.client.name
+            if ticket.client.account_number:
+                label += f" ({ticket.client.account_number})"
+        else:
+            key, label = f"category:{ticket.category_id}", category_label(ticket.category)
+        groups.setdefault(key, ("", label, []))[2].append((ticket.pk, ticket.category_id))
+    return groups
+
+
+def _locked_tickets(trend, *, nowait=False):
+    """Hold membership and restrictions until a decision, withdrawal or notice commits."""
+    pairs = list(trend.counted.values_list("ticket_id", "counted_category_id"))
+    ids = share_lock(ServiceRequest, (pk for pk, _ in pairs), nowait=nowait)
+    current = ServiceRequest.objects.filter(pk__in=ids).values_list("category_id", flat=True)
+    original = {category for _, category in pairs}
+    share_lock(RequestCategory, original.union(current), nowait=nowait)
+    return list(_unrestricted_counts().filter(trend=trend).values_list("ticket_id", flat=True))
+
+
+def ticket_reading(ids):
+    """A form's membership check, without copying ticket numbers or ids into the form."""
+    return salted_hmac("trend.tickets", ",".join(map(str, sorted(ids)))).hexdigest()
+
+
+def _withdraw_ineligible(rule, now, actor):
+    # Never invalidate a later run's trend, or a decision made while the job waited.
+    # Most runs find none. Only re-lock members of candidates below the threshold.
+    pending = (
+        Trend.objects.filter(rule=rule, decision="", reached_at__lte=now)
+        .alias(total=_visible_ticket_count())
+        .filter(total__lt=F("threshold"))
+    )
+    for trend in pending.select_for_update(nowait=True).order_by("pk"):
+        if len(_locked_tickets(trend, nowait=True)) < trend.threshold:
+            _decide(
+                actor,
+                trend,
+                TrendDecision.WITHDRAWN,
+                note="Too few unrestricted tickets remain.",
+                decided_at=now,
+            )
+
+
 def count_rule(rule, *, now, actor):
     """Count `rule` (locked by the caller, in the transaction that holds the module's switch) at
     `now`, and record each trend it reaches, with its records, audit event and notices. Returns
     the trends reached."""
     first = period_start(timezone.localdate(now, laboratory_zone()), rule.period_days)
+    if rule.ticket_kind:
+        _withdraw_ineligible(rule, now, actor)
     # The groups with a trend waiting at `now`: still waiting, or decided after `now` (a decision
     # recorded after a scheduled run read its clock), so the next trend of a group is counted, and
     # dated, after the decision on the one before it.
@@ -195,7 +341,8 @@ def count_rule(rule, *, now, actor):
         .values_list("group_key", flat=True)
     )
     reached = []
-    for key, (group_source, group_area, ids) in sorted(_groups(rule, first, now).items()):
+    groups = _groups(rule, first, now)
+    for key, (group_source, label, ids) in sorted(groups.items()):
         if len(ids) < rule.threshold or key in waiting_keys:
             continue
         trend = Trend.objects.create(
@@ -208,7 +355,8 @@ def count_rule(rule, *, now, actor):
             threshold=rule.threshold,
             group_key=key,
             group_source=group_source,
-            group_area=group_area,
+            group_area="" if rule.ticket_kind else label,
+            ticket_group=label if rule.ticket_kind else "",
             counted_from=first,
             reached_at=now,
             count=len(ids),
@@ -216,9 +364,17 @@ def count_rule(rule, *, now, actor):
         )
         trend.number = f"{TREND_PREFIX}{trend.pk:06d}"
         trend.save(update_fields=["number"])
-        TrendCount.objects.bulk_create(
-            [TrendCount(trend=trend, rule=rule, nonconformance_id=pk) for pk in ids]
-        )
+        if rule.ticket_kind:
+            members = [
+                TrendCount(trend=trend, rule=rule, ticket_id=pk, counted_category_id=category)
+                for pk, category in ids
+            ]
+            # Audit review must not retain ticket ids or totals after a restriction.
+            details = {"ticket_kind": rule.ticket_kind}
+        else:
+            members = [TrendCount(trend=trend, rule=rule, nonconformance_id=pk) for pk in ids]
+            details = {"count": trend.count, "nonconformance_ids": ids}
+        TrendCount.objects.bulk_create(members)
         record_event(
             actor=actor,
             action="trend.reached",
@@ -231,8 +387,7 @@ def count_rule(rule, *, now, actor):
                 "period_days": trend.period_days,
                 "threshold": trend.threshold,
                 "counted_from": first.isoformat(),
-                "count": trend.count,
-                "nonconformance_ids": ids,
+                **details,
             },
         )
         _record_notices(trend, actor)
@@ -247,7 +402,6 @@ def count_trends(now=None):
     `now` (counted by its own save), is left for the next run, and one retired meanwhile is not
     counted; with the module off the job does nothing."""
     from jobs.actor import system_account
-    from jobs.locks import is_lock_unavailable
 
     now = now or timezone.now()
     counts = Counter({"rules": 0, "trends": 0, "busy": 0})
@@ -330,8 +484,36 @@ def _sources(values):
     return [value for value in Source.values if value in chosen]  # in the list's order
 
 
-def _grouping(value):
-    if value not in TrendGrouping.values:
+def _categories(ticket_kind, values):
+    if not ticket_kind and not values:
+        return []
+    if ticket_kind not in TicketKind.values:
+        raise ValidationError({"ticket_kind": "Choose tickets or complaints."})
+    ids = set(values or ())
+    if not ids or any(type(pk) is not int or not 0 < pk < 2**63 for pk in ids):
+        raise ValidationError({"categories": "Choose at least one unrestricted category."})
+    share_lock(RequestCategory, ids)
+    parents = RequestCategory.objects.filter(pk__in=ids).values_list("parent_id", flat=True)
+    share_lock(RequestCategory, parents)
+    categories = list(ticket_categories().filter(pk__in=ids))
+    if len(categories) != len(ids):
+        raise ValidationError(
+            {"categories": "Choose active, unrestricted categories from the list."}
+        )
+    return [{"id": c.pk, "label": category_label(c)} for c in categories]
+
+
+def _save_count(rule, now, actor):
+    try:
+        return count_rule(rule, now=now, actor=actor)
+    except OperationalError as exc:
+        if not is_lock_unavailable(exc):
+            raise
+        raise ValidationError("Someone is changing a ticket or trend. Try saving again.") from exc
+
+
+def _grouping(value, ticket_kind):
+    if value not in (TICKET_GROUPINGS if ticket_kind else NC_GROUPINGS):
         raise ValidationError({"grouping": "Choose how the records are counted."})
     return value
 
@@ -372,15 +554,21 @@ def _rule_values(rule):
 
 
 @acting_change
-def create_rule(*, actor, name, sources, grouping, period_days, threshold):
+def create_rule(
+    *, actor, name, grouping, period_days, threshold, sources=(), ticket_kind="", categories=()
+):
     """Write a trend rule (a supervisor) and count it at once. Returns (rule, trends reached)."""
     require_staff(actor)
     lock_enabled(MODULE)
     actor = _keeper(actor)
+    if ticket_kind and sources:
+        raise ValidationError("Ticket rules cannot count nonconformance sources.")
     rule = TrendRule.objects.create(
         name=_name_free(_name(name)),  # waits for the names' lock first
         sources=_sources(sources),
-        grouping=_grouping(grouping),
+        grouping=_grouping(grouping, ticket_kind),
+        categories=_categories(ticket_kind, categories),
+        ticket_kind=ticket_kind,
         period_days=_period(period_days),
         threshold=_threshold(threshold),
         created_by=actor,
@@ -392,7 +580,7 @@ def create_rule(*, actor, name, sources, grouping, period_days, threshold):
     rule.changed_at = now
     rule.save(update_fields=["changed_at"])
     record_event(actor=actor, action="trend_rule.created", obj=rule, after=snapshot(rule))
-    return rule, count_rule(rule, now=now, actor=actor)
+    return rule, _save_count(rule, now, actor)
 
 
 def _lock_rule(actor, rule, expected_revision):
@@ -438,7 +626,7 @@ def change_rule(*, actor, rule, expected_revision, name, period_days, threshold,
         after=_rule_values(rule),
         reason=reason,
     )
-    return rule, count_rule(rule, now=now, actor=actor)
+    return rule, _save_count(rule, now, actor)
 
 
 @acting_change
@@ -466,10 +654,16 @@ def retire_rule(*, actor, rule, expected_revision, reason):
 # ------------------------------------------------------------------------------ the decision
 
 
-def _lock_trend(trend, expected_revision):
+def _lock_trend(trend, expected_revision, reading):
     locked = Trend.objects.select_for_update().filter(pk=getattr(trend, "pk", trend)).first()
     if locked is None:
         raise Http404("No such trend.")
+    if locked.counts_tickets:
+        ids = _locked_tickets(locked)
+        if len(ids) < locked.threshold or locked.decision == TrendDecision.WITHDRAWN:
+            raise Http404("No such trend.")
+        if reading != ticket_reading(ids):
+            raise ValidationError(TREND_STALE)
     if not locked.is_waiting:
         raise ValidationError(DECIDED)
     if expected_revision is None or locked.revision != expected_revision:
@@ -484,18 +678,18 @@ def _decider(actor):
     return actor
 
 
-def _decide(actor, trend, decision, capa=None, note=""):
+def _decide(actor, trend, decision, capa=None, note="", *, decided_at=None):
     before = {"decision": ""}
     trend.decision, trend.capa, trend.decision_note = decision, capa, note
-    trend.decided_by, trend.decided_at = actor, timezone.now()
+    # A recount can withdraw a trend and reach its successor at the same count clock.
+    trend.decided_by, trend.decided_at = actor, decided_at or timezone.now()
     trend.revision += 1
     trend.save()
     after = {"decision": decision}
     if capa is not None:
         after |= {"capa_id": capa.pk, "capa_number": capa.number}
-    record_event(
-        actor=actor, action="trend.decided", obj=trend, before=before, after=after, reason=note
-    )
+    action = "trend.withdrawn" if decision == TrendDecision.WITHDRAWN else "trend.decided"
+    record_event(actor=actor, action=action, obj=trend, before=before, after=after, reason=note)
 
 
 def _capa_event(actor, capa, trend):
@@ -508,12 +702,12 @@ def _capa_event(actor, capa, trend):
 
 
 @acting_change
-def open_capa(*, actor, trend, expected_revision, title, problem, owner=None):
+def open_capa(*, actor, trend, expected_revision, title, problem, owner=None, reading=None):
     """Open a CAPA for a trend waiting for its decision (a supervisor), its origin Trend; the
     trend records it. Returns the CAPA."""
     require_staff(actor)
     lock_enabled(MODULE)
-    trend = _lock_trend(trend, expected_revision)
+    trend = _lock_trend(trend, expected_revision, reading)
     actor = _decider(actor)
     details = capa_services._details(title, problem, CapaOrigin.TREND)
     if owner is not None:
@@ -526,14 +720,14 @@ def open_capa(*, actor, trend, expected_revision, title, problem, owner=None):
 
 
 @acting_change
-def link_capa(*, actor, trend, expected_revision, capa):
+def link_capa(*, actor, trend, expected_revision, capa, reading=None):
     """Link a trend waiting for its decision to a CAPA that is not closed (a supervisor). The
     CAPA is locked first, as every change touching a CAPA and another record does, and advances
     its revision."""
     require_staff(actor)
     lock_enabled(MODULE)
     capa = Capa.objects.select_for_update().filter(pk=getattr(capa, "pk", capa)).first()
-    trend = _lock_trend(trend, expected_revision)
+    trend = _lock_trend(trend, expected_revision, reading)
     actor = _decider(actor)
     if capa is None:
         raise ValidationError({"number": "No CAPA with that number."})
@@ -546,12 +740,12 @@ def link_capa(*, actor, trend, expected_revision, capa):
 
 
 @acting_change
-def record_no_capa(*, actor, trend, expected_revision, note):
+def record_no_capa(*, actor, trend, expected_revision, note, reading=None):
     """Record that a trend waiting for its decision needs no CAPA, with the reason (a
     supervisor)."""
     require_staff(actor)
     lock_enabled(MODULE)
-    trend = _lock_trend(trend, expected_revision)
+    trend = _lock_trend(trend, expected_revision, reading)
     actor = _decider(actor)
     note = nc_services._text(note, "note", "The reason no CAPA is needed", NOTE_LIMIT)
     _decide(actor, trend, TrendDecision.NO_CAPA, note=note)
@@ -612,7 +806,6 @@ def prepare_trend_notice(notice):
     from desk import notifications
     from desk.permissions import SUPERVISOR_ROLES
     from jobs.actor import is_system_account
-    from jobs.locks import share_lock
     from jobs.outbox import Prepared
 
     try:
@@ -623,6 +816,8 @@ def prepare_trend_notice(notice):
         return None
     trend = Trend.objects.filter(pk=notice.object_id).first()
     if trend is None or not trend.is_waiting:
+        return None
+    if trend.counts_tickets and len(_locked_tickets(trend, nowait=True)) < trend.threshold:
         return None
     share_lock(User, [notice.recipient_id], nowait=True)
     person = (

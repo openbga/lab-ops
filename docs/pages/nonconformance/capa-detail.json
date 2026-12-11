@@ -199,7 +199,8 @@
     {
       "title": "Trends",
       "paragraphs": [
-        "Shown only when the CAPA answers a trend: the trends a supervisor opened this CAPA for or linked it to, from the trend's page, oldest reached first, with their count in the heading. A trend is linked once, as its CAPA decision, and the link is never removed. Linking a trend does not link the nonconformances it counted; they are listed on the trend's page."
+        "Shown only when the CAPA answers a trend: the trends a supervisor opened this CAPA for or linked it to, from the trend's page, oldest reached first, with their count in the heading. A trend is linked once, as its CAPA decision, and the link is never removed. Linking a trend does not link the nonconformances it counted; they are listed on the trend's page.",
+        "Ticket trends list only tickets still unrestricted. A trend below its original threshold disappears from this panel. The CAPA and its history stay available, including the fact that a supervisor linked the trend."
       ],
       "items": [
         {
@@ -208,7 +209,7 @@
         },
         {
           "label": "Counted",
-          "description": "How many nonconformances the trend counted and its group, for example 4 in Accessioning, or 4 counted together for a rule that counts every record in one group."
+          "description": "The number of nonconformances or currently unrestricted tickets counted, with the group as recorded when the trend was reached."
         },
         {
           "label": "Decided",
@@ -589,6 +590,7 @@
     "nonconformance/recurrence.py",
     "nonconformance/recurrence_views.py",
     "nonconformance/migrations/0010_recurrence_watch.py",
-    "internal_audits/selectors.py"
+    "internal_audits/selectors.py",
+    "nonconformance/tests/test_ticket_trends.py"
   ]
 }

@@ -97,7 +97,7 @@ def test_reverse_refuses_even_an_unreached_rule(lead, module_on, retired):
         with pytest.raises(DatabaseError, match="0009 cannot be reversed"):
             migrate_previous()
         assert TABLES <= set(connection.introspection.table_names())
-        assert TrendRule.objects.get(pk=rule.pk).is_retired == retired
+        assert TrendRule.objects.only("retired_at").get(pk=rule.pk).is_retired == retired
     finally:
         MigrationExecutor(connection).migrate(leaves)
 
@@ -142,7 +142,7 @@ def test_reverse_keeps_first_rule_committed_while_rollback_waits(lead, module_on
         assert remaining == TABLES, (
             "Reversal dropped the trend tables after the first rule committed"
         )
-        assert TrendRule.objects.get(pk=rule.pk).name == rule.name
+        assert TrendRule.objects.only("name").get(pk=rule.pk).name == rule.name
     finally:
         MigrationExecutor(connection).migrate(leaves)
 
@@ -298,7 +298,7 @@ def demo_state():
     }
 
 
-def test_seed_twice_then_reset_restores_the_three_demo_rules_and_their_history(monkeypatch):
+def test_seed_twice_then_reset_restores_the_four_demo_rules_and_their_history(monkeypatch):
     monkeypatch.setenv("DEMO_PASSWORD", "synthetic-review-demo-password")
     monkeypatch.setenv("DEMO_ADMIN_PASSWORD", "synthetic-review-separate-admin-password")
     monkeypatch.setenv("ALLOW_DEMO_RESET", "true")
@@ -309,12 +309,13 @@ def test_seed_twice_then_reset_restores_the_three_demo_rules_and_their_history(m
     assert [(r[0], r[4], r[5]) for r in state["rules"]] == [
         ("Complaints about delivering results", 2, "demo_supervisor"),
         ("Four or more nonconformances in two weeks", 4, "demo_supervisor"),
+        ("Repeated complaint tickets", 2, "demo_supervisor"),
         ("Repeated problems in one area", 3, "demo_supervisor"),
     ]
-    assert [(r[1], r[3]) for r in state["trends"]] == [("no_capa", 2), ("", 4)]
+    assert [(r[1], r[3]) for r in state["trends"]] == [("no_capa", 2), ("", 4), ("no_capa", 3)]
     assert state["trends"][0][2] and state["trends"][0][4] == "demo_supervisor"
-    assert len(state["members"]) == 6
-    assert state["audit"].count("trend.reached") == 2
+    assert len(state["members"]) == 9
+    assert state["audit"].count("trend.reached") == 3
     call_command("seed_demo", stdout=output, verbosity=0)
     assert demo_state() == state
 
@@ -330,4 +331,5 @@ def test_seed_twice_then_reset_restores_the_three_demo_rules_and_their_history(m
     assert list(Trend.objects.order_by("number").values_list("number", "decision")) == [
         ("TRD-000001", "no_capa"),
         ("TRD-000002", ""),
+        ("TRD-000003", "no_capa"),
     ]

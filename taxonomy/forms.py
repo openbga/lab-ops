@@ -157,3 +157,16 @@ class PresetForm(StyledForm, forms.Form):
         help_text="“All laboratories” is always loaded with them. Loading again adds only what "
         "is missing and never changes a category you have edited.",
     )
+
+
+class CategoryListFilter(StyledForm, forms.Form):
+    show = forms.ChoiceField(
+        required=False,
+        choices=[("active", "Active"), ("all", "All categories")],
+        widget=forms.HiddenInput,
+    )
+    service_target = forms.ChoiceField(
+        label="Service target",
+        required=False,
+        choices=[("", "Any service target"), ("missing", "No applicable service target")],
+    )

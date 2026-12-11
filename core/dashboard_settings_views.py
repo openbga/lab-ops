@@ -56,6 +56,7 @@ def dashboard_settings_edit(request):
         form = DashboardSettingsForm(
             initial={
                 "waiting_on_client_days": current.waiting_on_client_days,
+                "complaint_days": current.complaint_days,
                 "expected_revision": current.revision,
             }
         )
@@ -65,6 +66,7 @@ def dashboard_settings_edit(request):
             _stored, changed = dashboard_settings.save_settings(
                 actor=request.user,
                 waiting_on_client_days=data["waiting_on_client_days"],
+                complaint_days=data["complaint_days"],
                 expected_revision=data["expected_revision"],
                 reason=data["reason"],
             )

@@ -1,0 +1,9 @@
+{% load ui %}
+{% if details.quality or details.audits %}
+  {% panel title="Period counts" heading_id="period-heading" %}
+    <div class="d-flex flex-wrap gap-2">
+      {% if details.quality %}<a class="btn btn-outline-secondary" href="{% url 'nonconformance:summary' %}">Quality summary</a>{% endif %}
+      {% if details.audits %}<a class="btn btn-outline-secondary" href="{% url 'internal_audits:summary' %}">Audit summary</a>{% endif %}
+    </div>
+  {% endpanel %}
+{% endif %}

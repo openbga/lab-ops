@@ -5087,6 +5087,17 @@ details.card:not([open]) > summary.card-header {
   }
 }
 
+.vr-dashboard-panels > .card:only-child {
+  grid-column: 1 / -1;
+}
+
+.vr-performance-line {
+  display: block;
+  width: 100%;
+  height: 8rem;
+  color: var(--vr-ink);
+}
+
 .vr-dashboard-panels > .card {
   min-width: 0;
 }
@@ -5181,6 +5192,23 @@ details.card:not([open]) > summary.card-header {
 
 .vr-queue-list li .vr-queue-link:hover {
   background: var(--vr-row-hover);
+}
+
+/* A count that narrows a row leads straight to that filtered list. */
+.vr-queue-filters {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: var(--vr-space-4);
+  padding-inline: var(--vr-space-3);
+  padding-inline-start: calc(var(--vr-space-3) + var(--vr-space-8) + var(--vr-space-2-5));
+  font-size: var(--vr-font-size-2);
+}
+
+.vr-queue-filters a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--vr-touch-target);
+  text-decoration: underline;
 }
 
 .vr-queue-icon {

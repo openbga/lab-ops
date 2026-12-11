@@ -6,8 +6,14 @@ from django import forms
 
 from core.forms import StyledForm
 
-from .dashboard_settings import WAITING_DAYS_MAX, WAITING_DAYS_MIN
+from .dashboard_settings import (
+    COMPLAINT_DAYS_MAX,
+    COMPLAINT_DAYS_MIN,
+    WAITING_DAYS_MAX,
+    WAITING_DAYS_MIN,
+)
 
+COMPLAINT_RANGE = f"Choose from {COMPLAINT_DAYS_MIN} to {COMPLAINT_DAYS_MAX} days."
 OUT_OF_RANGE = f"Choose from {WAITING_DAYS_MIN} to {WAITING_DAYS_MAX} days."
 
 
@@ -27,6 +33,21 @@ class DashboardSettingsForm(StyledForm, forms.Form):
             "when it has waited on the client for more than this many whole days since the latest "
             f"change to that status. From {WAITING_DAYS_MIN} to {WAITING_DAYS_MAX}; 7 until it "
             "is changed."
+        ),
+    )
+    complaint_days = forms.IntegerField(
+        label="Complaint without a decision after (days)",
+        min_value=COMPLAINT_DAYS_MIN,
+        max_value=COMPLAINT_DAYS_MAX,
+        error_messages={
+            "min_value": COMPLAINT_RANGE,
+            "max_value": COMPLAINT_RANGE,
+            "invalid": "Enter a whole number of days.",
+        },
+        widget=forms.NumberInput(attrs={"inputmode": "numeric"}),
+        help_text=(
+            "Desk oversight flags complaints still awaiting a decision more than this many "
+            "whole laboratory days after logging. Choose from 1 to 60 days. The initial value is 5."
         ),
     )
     reason = forms.CharField(

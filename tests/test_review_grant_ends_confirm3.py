@@ -388,7 +388,7 @@ def audited_seed_dates():
 @override_settings(
     TIME_ZONE=SEED_ZONE, PASSWORD_HASHERS=["django.contrib.auth.hashers.MD5PasswordHasher"]
 )
-def test_one_seed_uses_one_90_day_date_when_the_application_crosses_midnight(
+def test_one_seed_uses_one_start_date_when_the_application_crosses_midnight(
     monkeypatch, app_days_behind
 ):
     set_demo_passwords(monkeypatch)
@@ -415,7 +415,7 @@ def test_one_seed_uses_one_90_day_date_when_the_application_crosses_midnight(
     assert grant_ends.today() == app_day + timedelta(days=1)
     assert database_seed_day() == db_day
     portal_day, staff_day = audited_seed_dates()
-    assert portal_day == staff_day, (
+    assert portal_day - timedelta(days=21) == staff_day - timedelta(days=90), (
         f"One seed recorded portal {portal_day} and supervisor {staff_day}."
     )
     assert staff_day in {
@@ -444,7 +444,8 @@ def test_seed_accepts_the_db_clock_example_on_the_inclusive_calendar_century_lim
         output = StringIO()
         call_command("seed_demo", announce_accounts=True, stdout=output, stderr=output)
     portal_day, staff_day = audited_seed_dates()
-    assert portal_day == staff_day == expected
+    assert portal_day == db_day + timedelta(days=21)
+    assert staff_day == expected
     signed = AccessReview.objects.get(scope=AccessScope.STAFF)
     dated = signed.items.get(account_username="demo_supervisor", code="view_patient_information")
     assert dated.detail == f"Given directly, last day {expected}"

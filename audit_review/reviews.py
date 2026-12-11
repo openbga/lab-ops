@@ -422,24 +422,29 @@ def gaps(periods):
     return found
 
 
-def status(today=None):
-    """Where reviews stand now (Status), read in the caller's reading."""
-    today = today or timezone.localdate()
+def due_status(today=None):
+    """The timing of the next review, shared by the Reviews tab and Records review dashboard."""
+    laboratory_zone = timezone.get_default_timezone()
+    today = today or timezone.localdate(timezone=laboratory_zone)
     interval = schedule().interval_days
     last = Review.objects.order_by("-id").first()  # numbers follow the order of signing
+    found = Status(interval=interval, today=today, last=last)
+    if last is not None and interval is not None:
+        found.due = timezone.localtime(last.signed_at, laboratory_zone).date() + timedelta(
+            days=interval
+        )
+    return found
+
+
+def status(today=None):
+    """Where reviews stand now (Status), read in the caller's reading."""
+    found = due_status(today)
     summary = Review.objects.aggregate(count=Count("id"), covered_to=Max("period_to"))
     holes = gaps(Review.objects.values_list("period_from", "period_to"))
-    found = Status(
-        interval=interval,
-        today=today,
-        last=last,
-        covered_to=summary["covered_to"],
-        gaps=list(reversed(holes))[:GAPS_SHOWN],
-        gap_count=len(holes),
-        reviews=summary["count"],
-    )
-    if last is not None and interval is not None:
-        found.due = timezone.localtime(last.signed_at).date() + timedelta(days=interval)
+    found.covered_to = summary["covered_to"]
+    found.gaps = list(reversed(holes))[:GAPS_SHOWN]
+    found.gap_count = len(holes)
+    found.reviews = summary["count"]
     return found
 
 

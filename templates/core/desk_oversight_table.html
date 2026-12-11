@@ -1,0 +1,28 @@
+{% load ui %}
+{% if table %}
+  {% panel title=table.title table=True %}
+    {% list_results items=table.rows empty_title=empty_title %}
+      <div class="vr-table-wrap">
+        <table class="table table-hover vr-table" aria-label="{{ table.title }}">
+          <thead><tr>
+            <th scope="col">{{ table.first_column }}</th>
+            {% for heading in table.headings %}<th scope="col" class="text-end">{{ heading }}</th>{% endfor %}
+          </tr></thead>
+          <tbody>
+            {% for row in table.rows %}
+              <tr>
+                <th scope="row" class="vr-wrap">{% if row.link %}<a class="vr-row-link" href="{{ row.link }}">{{ row.label }}<span class="visually-hidden"> members</span></a>{% else %}{{ row.label }}{% endif %}</th>
+                {% for cell in row.cells %}
+                  <td class="text-end"><a href="{{ cell.url }}">{{ cell.count|floatformat:"0g" }}<span class="visually-hidden"> {{ cell.heading }} · {{ row.label }}</span></a></td>
+                {% endfor %}
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% endlist_results %}
+    {% fill footer %}{% if table.first_column == "Team" and table.rows %}Select a team name to see its members. Open includes waiting tickets.{% endif %}{% endfill %}
+  {% endpanel %}
+{% else %}
+  {% notice tone="warning" label="Could not be counted" %}Reload the dashboard to try again.{% endnotice %}
+{% endif %}

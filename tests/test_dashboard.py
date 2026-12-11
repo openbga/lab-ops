@@ -1,4 +1,4 @@
-"""The Dashboard page (core.views.dashboard, core.dashboards): every staff role lands on My work,
+"""The Dashboard page (core.views.dashboard, core.dashboards): landing and role-based tabs,
 which rows each account sees and why, rows that count nothing still show at zero, a row that cannot
 be counted says so while the rest of the page shows (a real failing SQL statement included, and
 nothing of the database's message reaches the log), and the page is counted afresh and never stored.
@@ -92,17 +92,34 @@ def quiet_laboratory(db):
 
 
 @pytest.mark.parametrize("role", ROLES)
-def test_every_staff_role_lands_on_my_work_with_no_tab_strip(client, staff, role):
+def test_staff_landing_and_tabs_with_modules_off(client, staff, role):
     client.force_login(staff(f"land-{role}", role))
     response = client.get(reverse("dashboard"))
     assert response.status_code == 200
-    assert response.context["board"].key == "my-work"
-    assert response.context["tabs"] == []
-    assert b"vr-section-tabs" not in response.content  # one dashboard: no tab strip
+    landing = "desk-oversight" if role in SUPERVISORS else "my-work"
+    assert response.context["board"].key == landing
+    expected = ["My work"]
+    if role in SUPERVISORS:
+        expected.append("Desk oversight")
+    if role in {"account_manager", "admin"}:
+        expected.append("Client accounts")
+    if role == "admin":
+        expected.append("Laboratory setup")
+    tabs = response.context["tabs"]
+    assert [tab["label"] for tab in tabs] == (expected if len(expected) > 1 else [])
+    assert (b"vr-section-tabs" in response.content) == bool(tabs)
+    if tabs:
+        assert [tab["url"] for tab in tabs if tab["current"]] == [
+            reverse("dashboard", query={"dashboard": landing})
+        ]
     named = client.get(reverse("dashboard"), {"dashboard": "my-work"})
     assert named.status_code == 200
     assert named.context["board"].key == "my-work"
-    assert keys(named) == keys(response)
+    assert "complaints-review" not in keys(named)
+    if role in SUPERVISORS:
+        assert "complaints-review" in keys(response)
+    else:
+        assert keys(named) == keys(response)
 
 
 def test_an_unknown_dashboard_is_not_found(client, staff):
@@ -135,10 +152,8 @@ def test_the_page_is_never_cached_and_shows_when_it_was_counted(client, staff):
 @pytest.mark.parametrize("role", ROLES)
 def test_rows_follow_the_account_s_roles_with_every_module_off(client, staff, role):
     client.force_login(staff(f"rows-{role}", role))
-    response = client.get(reverse("dashboard"))
+    response = client.get(reverse("dashboard"), {"dashboard": "my-work"})
     expected = set(EVERYONE)
-    if role in SUPERVISORS:
-        expected.add("complaints-review")
     if role in CLIENT_ROLES:
         expected.add(NO_CONTACT)
     assert set(keys(response)) == expected, role

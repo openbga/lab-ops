@@ -86,7 +86,7 @@ def test_seed_commits_exact_members_and_never_reaches_before_the_rule_is_written
     monkeypatch.setenv("DEMO_ADMIN_PASSWORD", "synthetic-test-administrator-password")
     call_command("seed_demo", stdout=StringIO(), verbosity=0)
     rows = list(Trend.objects.select_related("rule"))
-    assert len(rows) == 2 and TrendRule.objects.count() == 3
+    assert len(rows) == 3 and TrendRule.objects.count() == 4
     for item in rows:
         assert item.counted.count() == item.count
     too_early = [
