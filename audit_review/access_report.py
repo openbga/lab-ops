@@ -303,7 +303,7 @@ def unused_accounts(days, filters, now=None):
     )
     queryset = queryset.filter(
         ~Exists(automated),
-        Q(last_login__lt=before) | Q(last_login__isnull=True, date_joined__lt=before)
+        Q(last_login__lt=before) | Q(last_login__isnull=True, date_joined__lt=before),
     )
     return filter_unused_accounts(queryset, filters).order_by(unused_since().asc(), "pk")
 

@@ -238,3 +238,10 @@ def test_reference_only_shows_available_headers_and_configured_codes(client, adm
     teams = client.get(url("column-reference", "team"))
     assert (str(active.pk), active.name) in list(teams.context["page_obj"])
     assert inactive.name.encode() not in teams.content
+
+
+def test_empty_decision_table_list_points_to_creation(admin, client):
+    page = client.get(url("table-list"))
+    assert page.status_code == 200
+    assert "No decision tables yet" in page.content.decode()
+    assert url("table-create") in page.content.decode()

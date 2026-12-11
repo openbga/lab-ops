@@ -16,6 +16,8 @@ served locally. [Browser dependency versions and licenses](../static/vendor/READ
 | `clients` | Organization directory, sites, contacts and portal access grants |
 | `teams` and `taxonomy` | Team membership, ticket categories, priorities and laboratory presets |
 | `desk` | Ticket lifecycle, conversation, assignment, complaint records, saved views, search, notices and emergency access |
+| `routing` | Ordered ticket rules, typed inputs, event processing, timing and the run history |
+| `decision_tables` | Versioned CSV lookups, overlap checks and indexed matching |
 | `service_levels` and `links` | Business calendars and ticket clocks, and references to records in external systems |
 | `request_forms` | Form definitions, offerings, catalogs and captured values |
 | `attachments` | Upload inspection, file metadata, bytes, withdrawal and authorized downloads, and the download answer every file download in the application uses |
@@ -1619,6 +1621,28 @@ row shared and sends only while it exists, is active and has an email address, w
 allow-list with the security contact read then; the person's notice preferences do not apply.
 [Security notices](../accounts/security_notices.py) and [two-factor views](../accounts/mfa_views.py)
 
+## Ticket events and decisions
+
+`routing.actions` runs inside the ticket transaction, after the change's own permission
+and revision checks. Intake reads the saved form before the service clocks start. An edit
+that affects service targets uses the final category and priority. The ticket, entries,
+run history, notices and audit events commit together. Busy destinations refuse the save
+so the caller can retry. Rules have no operation that submits another ticket event.
+
+A transaction-scoped advisory lock holds one publication for each pass. Editors take the
+exclusive lock after locking their account. Readers take its shared side. They evaluate a
+fixed set of typed facts once, then apply the result. A rule keeps a current revision
+pointer and a position. PostgreSQL checks the pointers and protects earlier revisions,
+table rows and runs. A table lookup admits at most one row. A published version is kept
+even when a later import no longer contains that row.
+
+The timer job locks each ticket and reads the state or target again. The event that began
+the wait identifies the occurrence. Recalculating a deadline or running the job again
+cannot consume the same occurrence twice. A new entry into the state or a reopened target
+starts another occurrence. After intake the actor for automated actions is **Automation
+rules**, tracked separately from **Scheduled jobs**. Delivery rechecks the recipient against
+the saved ticket.
+
 ## Scheduled jobs
 
 `manage.py run_scheduled_jobs` runs every job in [the registry](../jobs/registry.py) once, in
@@ -1629,7 +1653,7 @@ is logged with its error's class and frames, and the remaining jobs still run. T
 with an error when any job failed. Each job's last run is kept in `JobState` for the Scheduled
 jobs page.
 
-A job that changes a record acts as a dedicated "Scheduled jobs" account ([jobs/actor.py](../jobs/actor.py)),
+Outside ticket rules, a job that changes a record acts as a dedicated "Scheduled jobs" account ([jobs/actor.py](../jobs/actor.py)),
 created on first use, inactive, with no usable password, role or deliverable address. Its id is
 stored in the job settings, not looked up by name. Its name and address are a base name with a
 random suffix drawn when it is created, so a person's account saved at that moment meets neither,

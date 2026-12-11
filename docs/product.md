@@ -64,6 +64,35 @@ queue. A smaller screen opens the full page. Both use the same access checks, re
 opening and reject saves to a ticket changed in the meantime. Moving a highlight with the
 keyboard records no opening. A shortcut can start an entry. The writer still sends it.
 
+### Ticket rules and decision tables
+
+An administrator can set rules for the desk and the portal. A rule checks an event and
+conditions chosen from a list. An empty group matches every ticket. The conditions can test
+a category, its group, the channel, priority, organization, site, form or a structured answer.
+They cannot use free text or an answer marked as patient information. Changes can also test
+previous and new values. The administrator can try the rules on sample values without
+changing a ticket.
+
+When someone raises a ticket, the assigned team and priority start with the usual choices.
+Rules can change either. A team explicitly chosen by staff stays in place. Every rule sees
+the same input. Rules run once in order. If two set a priority, for example, the later one
+decides. An administrator can end the pass after a rule acts. An inactive destination team
+or a lookup with no matching row leaves the ticket unchanged for that rule.
+
+A rule may instead read a decision table. Each CSV column is an input or an output. An
+empty input matches any value, a number can be a range and at most one row may match.
+The administrator checks a preview before importing and can export any earlier version.
+The ticket keeps the rule revision behind a change. Administrators and supervisors see only
+runs for tickets they can open. A run records the outcome, including the table version
+and row when one was used, without message text or form answers.
+
+Assignment, status, priority, category, a portal reply or a form correction can also start
+a pass. A scheduled job checks time in a state and service targets. For these events, rules
+can also add an internal note or send a notice. A transfer clears the assignee. Notices go
+only to eligible accounts and carry no ticket content. The **Automation rules** account
+records these actions. A rule cannot choose a person, change a status, decide a complaint,
+close a ticket or cause another pass.
+
 ### Entries and visibility
 
 A staff reply appears in the client conversation. Internal notes and logs of calls and other

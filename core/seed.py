@@ -23,7 +23,13 @@ TEAM_NAME = "Example intake cover"
 EXPLANATION = "The on-call colleague needed to confirm the location of an urgent example ticket."
 
 
+def seed_setup(ctx):
+    """These cases use the configuration established by the rest of the story."""
+
+
 def seed_records(ctx):
+    if not ctx.created.get("requests"):
+        return
     admin = User.objects.get(username="demo_admin")
     if not can_manage_teams(admin):
         return

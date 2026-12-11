@@ -454,10 +454,13 @@ def test_nothing_is_unused_until_a_period_is_set(reviewer, make_user):
 @pytest.mark.django_db
 def test_unused_accounts(reviewer, make_user, clinic):
     from jobs.actor import system_account
+    from routing.actor import system_account as rules_account
 
-    system_account()
     now = timezone.now()
     old, recent = now - timedelta(days=40), now - timedelta(days=10)
+    for automated in (system_account(), rules_account()):
+        automated.date_joined = old
+        automated.save(update_fields=["date_joined"])
     make_user("stale", "technical", last_login=old)
     make_user("fresh", "technical", last_login=recent)
     make_user("never_old", date_joined=old)

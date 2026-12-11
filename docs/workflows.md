@@ -210,6 +210,23 @@ load standard forms for the categories in use. Configure catalogs, form fields a
 may use each form. Set business calendars and service targets where a clock is needed. Register
 external systems before using their identifiers in links or imports.
 
+#### Set up and check a ticket rule
+
+In **Ticket rules**, choose **New ticket rule**. Choose the event, then select which conditions
+must hold. For example, choose **Ticket raised**, the client portal channel and a pickup
+category. Select a team or priority, give a reason and choose **Preview rule**. Check who
+would see a restricted ticket after a team change before saving. Use **Try rules** with
+sample values to see how the active rules work together.
+
+For a longer list of combinations, open **Decision tables** and use **CSV column reference**
+for the column names and allowed values. Choose **New decision table**, upload the file and
+check the changes. If two rows overlap, narrow their inputs and upload again. Give the
+reason and import the version. Choose this table as the action on a rule.
+
+To check a decision, open the ticket's timeline for the rule name and revision. In **Ticket
+rules**, open the rule to see its runs. For elapsed-time actions, check **Scheduled jobs**.
+The public demonstration has no scheduler.
+
 ### 13. Review the activity records
 
 Holders of the **Can review access and audit records** grant open **Audit review** and then

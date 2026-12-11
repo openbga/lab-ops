@@ -47,6 +47,8 @@ last part ships, then move it to Built in that same change.
 | Desk queue | A ticket opened from the queue keeps the order the queue showed for Previous, Next and a view saved from it. The way back to the queue, and the return after a change to several tickets, send only what the person chose, so the queue opens with their saved sort and page size as they stand. A saved view opens in its own order without changing the person's saved sort |
 | Staff navigation and ticket workspace | Staff see their queues and counts beside the ticket list on wide screens. Split view and single-key shortcuts are individual choices, both off initially. Each opening records access. A highlight alone opens nothing. Service clock sorting groups tickets by urgency. On smaller screens, queues and record sections open from a button |
 | Nonconformance progress | A record shows the date it last reached each step, the first requirement for closing and links to the decisions, actions, CAPA and effectiveness check. The list gives the step number beside the status |
+| Ticket rules | Administrators can order and try rules for intake, assignment, status, category, priority, replies, form corrections, time in a state and service targets. Rules can set a team or priority. After intake they can also add a note or tell staff. Runs refer to immutable revisions and are visible only for tickets the reader can open |
+| Decision tables | A rule can look up a team or priority from a versioned CSV table. Imports check for overlap and show the differences before publication. Each run records the table version and the matching row |
 | Ticket forms | Forms per category with client, shared and staff-only fields, and an optional patient field behind a capability. Corrections take a reason. The portal has a service menu and "Request again". Supply orders come from the laboratory's catalog, and pickups are one-time |
 | Links | Typed references to orders, samples, reports and other records in the laboratory's systems, and optional, masked person-level links. Attaching, removing, showing or hiding a ticket's link is a change to the ticket. A change sent from a page of the ticket opened before it, its link pages included, is refused (a correction of form details checks the fields it changes) |
 | Service clocks | First-response and resolution targets by category and priority, on the laboratory's calendars. The clocks pause while the laboratory waits on the client |
@@ -139,13 +141,10 @@ queue beside the ticket or open each ticket on a full page. The count and list s
 reader's scope. Both ways of opening a ticket use its normal access and change checks
 ([decisions 23 to 25](#open-decisions)).
 
-Rules for routing were added on 2026-12-11, after a laboratory asked for tickets to reach the right
-team by what they are about and who raised them. Today a new ticket goes to its category's default
-team, or to the default team, and staff move it by hand. Three items in Next follow the tickets
-workspace and come before Lab eVal ([open decision](#open-decisions) 26): routing rules for new
-tickets, lookup tables for rules, and rules on ticket changes and elapsed time. The first is ready
-to build, and the other two need only the first. A fourth, approvers by rule and table, follows
-approval steps by condition and in order, which it extends.
+The 2026-12-11 routing study found that a category alone could not identify the team for
+every new ticket. The same event and condition model handles intake, later changes and
+elapsed time. Approval steps will reuse the condition and table choices
+([decisions 26 to 29](#open-decisions)).
 
 - A rule is an event, conditions and actions, each chosen from a fixed list. The service desk
   products whose documentation could be read work this way. The laboratory writes no script and
@@ -206,92 +205,6 @@ Next follow Lab eVal and come before request approvals ([open decision](#open-de
 - Counts and indicators stay on the pages that define them.
 
 ## Next
-
-### Routing rules for new tickets
-
-- **Delivers:** rules, written by an administrator, that decide where a new ticket goes. A rule has
-  a name, conditions and actions, and a place in one ordered list. When a ticket is raised, on the
-  desk or in the portal, the rules in use are read once, in order, in the same save. A rule whose
-  conditions hold sets the ticket's team, its priority or both. Where no rule holds, the category's
-  default team and priority apply as today, and a team that staff chose while logging the ticket is
-  kept.
-- **Conditions:** groups of tests of which all must hold, or any one, with one group inside another
-  at most. A test reads one of a fixed list: the category and its group, the channel, the priority
-  asked for, the client organization, its type and its parent, the site and its kind, the state of
-  the organization or the site, the ticket form, and a form answer that is a choice, a number, a
-  yes or no, a confirmation or a catalog item. A test never reads a patient-marked answer or free
-  text. Approval steps by condition and in order uses the same tests, and they are built once.
-- **Order:** every rule reads the ticket as it was raised, not as an earlier rule left it. Each
-  rule that holds applies, in order, and where two set the same value the later one decides. A rule
-  can be marked to end the pass ([open decision](#open-decisions) 27). No rule causes another to
-  run.
-- **Records:** the ticket's timeline and audit history name the rule, and its revision, behind each
-  value a rule set. Each rule has a run list for administrators and supervisors: when it was read,
-  for which ticket, whether its conditions held and what it set, in identifiers and codes with no
-  answer or ticket text. A row for a ticket is shown only to someone who can open that ticket.
-- **Writing rules:** a rule is added, changed, moved and retired with a reason, every revision is
-  kept and none is deleted. A change applies to tickets raised afterwards. The rules page says each
-  rule in words and tries the list against sample values, showing which rules hold and the team and
-  priority that result. A rule that names an inactive team is marked on the page, sets nothing and
-  is recorded as such. Rules that can move a ticket of a restricted category are marked, because
-  the team decides who reads those tickets.
-- **Basis:** a laboratory's request on 2026-12-11. Public documentation of service desk products,
-  read for their events, conditions, actions, order and loop limits, and published research on
-  rules of this kind ([Sources](#sources)).
-- **Depends on:** nothing unbuilt.
-- **Leaves out:** assigning to a person, which needs a design that keeps the order in which a save
-  locks a person's rows before the ticket; sharing tickets evenly, by workload or by skill; rules
-  that set a status, a category or the complaint mark; conditions written as formulas or scripts,
-  or that search text; a region or a country, which no record holds today, and routing to another
-  laboratory ([open decision](#open-decisions) 28); and rules on records other than tickets.
-
-### Lookup tables for rules
-
-- **Delivers:** a table the laboratory keeps as a file, for a decision with too many combinations
-  to write as rules, such as organization type, state and category giving a team. An administrator
-  names its columns: the columns matched, each one of the things a condition reads, and the columns
-  returned, a team and a priority. A rule's action can be "look up in table": the row that matches
-  the ticket sets the values, and where no row matches the rule sets nothing and the run list says
-  so.
-- **Rows:** a cell matches one value, any value when empty, or a number within a range. Exactly one
-  row may match a ticket. An import in which two rows could match the same ticket is refused, with
-  both rows named, and so is a row that names a team or a value that does not exist.
-- **Import:** a CSV file with a preview of what would change, as for client organizations. Each
-  import is a version, kept with who imported it, when and why, and any version can be exported. A
-  new version applies to tickets raised afterwards. The run list names the table's version and the
-  row, and the try page shows the row found.
-- **Size:** tested with 10,000 rows, each lookup one indexed query.
-- **Basis:** the same request. One of the products read keeps such a matrix as rows of data that a rule
-  looks up, and asks that its rows not overlap. The decision table standard calls this the unique hit
-  policy ([Sources](#sources)).
-- **Depends on:** routing rules for new tickets.
-- **Leaves out:** tables where the first row that matches wins, or that return several rows;
-  formulas in cells; changing single rows on a page; tables read from another system; and columns
-  that return approvers, which come with approvers by rule and table.
-
-### Rules on ticket changes and elapsed time
-
-- **Delivers:** rules for what happens after a ticket is raised. Events: the ticket was assigned or
-  moved to a team, its status changed, its priority or category changed, the client replied, a form
-  answer was corrected, a service target was passed, and a time the laboratory sets has passed in a
-  state, such as four business hours with nobody assigned. A rule for a change can also test what a
-  value changed from and to.
-- **Actions:** set the team or the priority, add an internal note with text the administrator
-  wrote, and tell people. Telling sends the notice of today, with the ticket number and no content,
-  to the assignee, the team's members or leads, the organization's account owner or named staff.
-  Each recipient is checked again when it is sent, as for every notice. Once tasks on a ticket is
-  built, a rule can add a task.
-- **How they run:** a rule for a change runs in the save that made the change, once, after the
-  change's own checks. Its changes name an account of their own, "Automation rules", like the one
-  the scheduled jobs use, with the rule and its revision. They pass the checks of a person's
-  change, so a closed ticket stays unchanged and a team must be active. A rule's change is not an
-  event for any rule. Rules for elapsed time run in the scheduled job, once for each time a ticket
-  enters the state.
-- **Depends on:** routing rules for new tickets; scheduled jobs and the notification outbox.
-- **Leaves out:** email that carries ticket content or goes to an address that is not an account
-  ([open decision](#open-decisions) 29), which is the email channel's to settle; calls to other
-  systems, which are outbound webhooks; rules that set a status, resolve or close; chains of
-  escalation; and a scheduler on the public demonstration, where tests stand in for elapsed time.
 
 ### Lab eVal: software register and intended use
 

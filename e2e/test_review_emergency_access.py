@@ -124,7 +124,7 @@ def test_invalid_review_status_shows_a_filter_error_and_no_rows(page, demo):
 
 
 def test_filter_before_the_first_use_shows_the_documented_empty_queue(page, monkeypatch, request):
-    monkeypatch.setattr("core.setup_seed._seed_emergency_review_queue", lambda admin: None)
+    monkeypatch.setattr("core.seed._seed_emergency_review_queue", lambda admin: None)
     demo = request.getfixturevalue("demo")
     assert not EmergencyAccess.objects.exists()
     sign_in(page, REVIEWER, demo.password)
