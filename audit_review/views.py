@@ -25,11 +25,13 @@ from django.utils import timezone
 from django.views.decorators.http import require_GET
 
 from core import access
-from core.concurrency import one_reading, reading_account
+from core.concurrency import one_reading
+from core.concurrency import reading_account as current_account
 from core.grids import active_filters, chosen_query, shown
 from core.ids import whole_number
 from core.lists import toolbar_context
 from dataimport.importing import FORMULA_STARTS
+from region_access.scope import policy_off
 
 from . import people
 from .forms import READING_PARAMS, PeopleFilter, ReviewFilter
@@ -90,6 +92,11 @@ REGIONAL_INTROS = {
 NOT_FILTERS = ("page", "upto")
 
 
+def reading_account(request):
+    """The same snapshot supplies both reviewer access and the workspace policy."""
+    return current_account(request, regional_access_off=policy_off())
+
+
 def _before_reading(source):
     """For Changes, the moment now, taken before the reading's snapshot (audit_review.sources.
     newest): a change saved after it is left out of this reading's pages and export, even one
@@ -146,7 +153,7 @@ def workspace(request, source):
     with one_reading():
         account = reading_account(request)
         require_reviewer(account)
-        scope = ReviewScope(account)
+        scope = ReviewScope(account, enabled=not account.regional_access_off)
         form = ReviewFilter(source, request.GET, scope=scope)
         upto = _upto(request, source, before, scope)
         chips = _chips(request, form)
@@ -199,7 +206,7 @@ def export(request, source):
     with one_reading():
         account = reading_account(request)
         require_reviewer(account)
-        scope = ReviewScope(account)
+        scope = ReviewScope(account, enabled=not account.regional_access_off)
         form = ReviewFilter(source, request.GET, scope=scope)
         upto = _upto(request, source, before, scope)
         back = request.GET.copy()
@@ -314,7 +321,7 @@ def people_page(request):
     with one_reading():
         account = reading_account(request)  # the reading's first query: its snapshot
         require_reviewer(account)
-        scope = ReviewScope(account)
+        scope = ReviewScope(account, enabled=not account.regional_access_off)
         marks = _people_marks(request, scope)
         form = PeopleFilter(
             request.GET, reading=PeopleFilter.reading_from(request.GET), scope=scope
@@ -388,7 +395,7 @@ def people_export(request):
     with one_reading():
         account = reading_account(request)  # the reading's first query: its snapshot
         require_reviewer(account)
-        scope = ReviewScope(account)
+        scope = ReviewScope(account, enabled=not account.regional_access_off)
         marks = _people_marks(request, scope)
         form = PeopleFilter(
             request.GET, reading=PeopleFilter.reading_from(request.GET), scope=scope

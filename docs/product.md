@@ -1,8 +1,8 @@
 # OpenBGA Lab Ops product scope
 
 OpenBGA Lab Ops is a client-services desk for laboratories. Each installation serves one
-laboratory and its client organizations. Staff handle calls, pickups, supply orders, questions
-and complaints in one ticket queue. Clients can ask for a service, exchange messages with the
+organization and its clients, with one or several performing laboratories. Staff handle calls,
+pickups, supply orders, questions and complaints in a shared desk. Clients can ask for a service, exchange messages with the
 laboratory and follow their tickets from a phone or desktop.
 
 A ticket can concern an organization, a site, a contact or an internal issue. It can refer to
@@ -17,7 +17,29 @@ Staff keep each organization's account code, sites, contacts, parent organizatio
 owner and external identifiers. Contact responsibilities and sites help staff reach the right
 person. A contact and a sign-in account are separate records. Staff can preview and import
 organizations, sites, contacts and external organization identifiers from CSV files. Each file
-is applied as one change. Importing a directory never grants someone portal access.
+is applied as one change. Organization and site addresses can record a country. The client list
+filters by country, and CSV imports accept country names or two-letter codes. Importing a
+directory never grants someone portal access.
+
+## Regions and performing laboratories
+
+An administrator groups countries into regions. Each country belongs to at most one region.
+The organization starts with one performing laboratory and no regions. Each team belongs to
+one performing laboratory. A laboratory has its own address and time zone and can record
+the regions it serves. Its coverage describes the clients it serves. Access follows the
+ticket's saved region and performing laboratory as described below.
+
+At intake, a ticket records the site's country, then the client organization's country if
+the site has none, then the country entered at intake if available. It records the active
+region mapped to that country and the performing laboratory of the team that receives it.
+Directory changes leave the ticket's country and region as recorded. Staff can correct the
+country with a reason and the ticket takes the current region for that country. A supervisor
+or current team lead can move work to another performing laboratory by assigning it to a
+team there and recording a reason. The ticket keeps its number and history through the move.
+
+Adding a region or another performing laboratory enables location fields and filters in the
+desk. Staff can filter and group tickets by region or performing laboratory. The organization
+profile remains the shared record for certificates, contacts and retention.
 
 ## Ticket taxonomy and presets
 
@@ -32,8 +54,8 @@ own teams, intake guidance and service targets.
 Each ticket has a permanent number, a team, a category, a status and a priority. Its assignee,
 if any, must be an active member of its team. When the assignee leaves the team or their
 account is deactivated, work that is still open or resolved returns to the team's queue.
-A restricted ticket appears only to the responsible team's members and supervisors on staff,
-and only to the account that raised it in the client portal. Staff the laboratory names can open
+Among staff with access to its location, a restricted ticket appears only to the responsible
+team's members and supervisors. In the client portal it appears only to the account that raised it. Staff the laboratory names can open
 one restricted ticket for a short time with emergency access (below), to read it without changing
 it; it still appears in none of their lists.
 
@@ -49,7 +71,9 @@ An administrator can have resolved tickets close automatically a set number of d
 were resolved (from 1 to 365; none by default). The scheduled jobs close them under the same
 rules as closing by hand, so a complaint stays resolved until its review counts. The timeline
 names the "Scheduled jobs" account and the period, and a page of the ticket opened before the
-close can no longer save.
+close can no longer save. Once the organization adds a second laboratory, ticket age, waits and
+automatic closing use the performing laboratory's local day. The deployment time zone supplies
+the default.
 
 ### Working from a queue
 
@@ -69,15 +93,38 @@ keyboard records no opening. A shortcut can start an entry. The writer still sen
 An administrator can set rules for the desk and the portal. A rule checks an event and
 conditions chosen from a list. An empty group matches every ticket. The conditions can test
 a category, its group, the channel, priority, organization, site, form or a structured answer.
-They cannot use free text or an answer marked as patient information. Changes can also test
+With locations configured, rules and decision tables can also test country and region.
+Free text and patient-marked answers are excluded from rule inputs. Changes can also test
 previous and new values. The administrator can try the rules on sample values without
 changing a ticket.
 
-When someone raises a ticket, the assigned team and priority start with the usual choices.
-Rules can change either. A team explicitly chosen by staff stays in place. Every rule sees
-the same input. Rules run once in order. If two set a priority, for example, the later one
-decides. An administrator can end the pass after a rule acts. An inactive destination team
-or a lookup with no matching row leaves the ticket unchanged for that rule.
+One event-driven engine evaluates placement rules, ordinary ticket rules and their decision
+tables. A pass uses the same input for every rule. Ordinary rules run in their configured
+order, with the last applied value for each field taking precedence. An administrator can end
+the pass after a rule acts. An inactive destination or a lookup with no matching row leaves
+the ticket unchanged for that rule. Without regional setup, a team explicitly chosen by
+staff at intake takes precedence over a rule's destination.
+
+### Placement at intake
+
+After adding a region or a second laboratory, administrators can configure **Placement rules**
+for new desk and portal tickets. A rule chooses a team and, through it, the performing
+laboratory. It can match a country or region, a category or category group, and one answer
+from a non-patient choice field. Empty conditions accept any value. Rules are tried by
+specificity, first country, region or any place, then category, group or any category, then
+whether a form answer is required. Rules of equal specificity keep their publication order.
+The first match with an active destination ends the intake pass. If none places the ticket,
+ordinary intake rules can set the team. Otherwise the category's team or the default team applies.
+
+Administrators can try invented inputs, see rules that cannot place a ticket, and preview
+CSV imports before publishing. Two active placement rules cannot have identical conditions.
+An edit or permanent retirement applies to future intake. The ticket retains the original
+placement revision. A supervisor or current team lead can make an exception by changing the
+team and recording why. Correcting a country or a choice answer leaves the original decision
+in history and prompts a supervisor to check placement. The manual transfer or exception
+takes precedence over assignment rules.
+
+### Decision tables and later events
 
 A rule may instead read a decision table. Each CSV column is an input or an output. An
 empty input matches any value, a number can be a range and at most one row may match.
@@ -87,9 +134,11 @@ runs for tickets they can open. A run records the outcome, including the table v
 and row when one was used, without message text or form answers.
 
 Assignment, status, priority, category, a portal reply or a form correction can also start
-a pass. A scheduled job checks time in a state and service targets. For these events, rules
-can also add an internal note or send a notice. A transfer clears the assignee. Notices go
-only to eligible accounts and carry no ticket content. The **Automation rules** account
+a pass. A scheduled job checks elapsed time in a status or without an assignee, and passed
+service targets. For these events, rules
+can also add an internal note or send a notice. An automated team change stays within the
+performing laboratory and clears the assignee. Notices carry the ticket number and go to
+eligible accounts with access. The **Automation rules** account
 records these actions. A rule cannot choose a person, change a status, decide a complaint,
 close a ticket or cause another pass.
 
@@ -150,16 +199,23 @@ carries a person-level link.
 
 ### Service clocks
 
-First-response and resolution clocks use the laboratory's targets. The most specific applicable
-target wins, in order of category and priority, category, category group and priority, group,
-priority, then the general target. Each target can use business hours and holidays or run
-around the clock. Tickets with no applicable target have no clock.
+First-response and resolution clocks use the most specific applicable target. A target
+for the performing laboratory takes precedence over one for any laboratory. Within that
+choice, a target for the ticket's region takes precedence over one for any region. The
+remaining order is category and priority, category, category group and priority, group,
+priority, then a general target. A target can use a business calendar with local opening
+hours and holidays, or run around the clock. A new ticket without an applicable target has
+no clock.
 
 A staff reply or a logged contact that reached the client meets first response. A phone call or
 walk-in logged at intake meets it immediately. The resolution clock pauses while waiting on the
 client, and while waiting on a third party if the target allows that pause. Time spent resolved
 is excluded if the ticket reopens. Changing category or priority recalculates outstanding clocks.
-Editing a target alone does not move existing due times.
+Existing due times survive an edit to a target. A running business clock keeps its saved
+time zone. On transfer to another laboratory, elapsed time stays counted on the earlier
+calendar and the remaining time uses the newly applicable target and calendar. A missed
+clock stays missed. An existing clock continues on its earlier target if no target applies
+at the destination.
 
 When a running clock passes its due time, the scheduled jobs send one email notice to the
 assignee and the leads of the ticket's team, or to every member of the team when it has neither.
@@ -427,12 +483,13 @@ and group by category or client organization. A ticket without an organization i
 count by organization. A complaint must be marked as such. Each rule has a name, a period of
 1 to 365 days and a threshold of 2 to 999.
 
-Restricted tickets never count, including for supervisors. A ticket must still be unrestricted
-in both the category where it counted and its current category. If fewer than the threshold
-remain, staff no longer see the trend in lists, the decision queue or notices. The next count
-of an active rule withdraws such a pending trend and records why. The historical count stays
-intact and a CAPA already opened stays in place. A decision made against a changed set of
-tickets is refused until the supervisor reviews the new list.
+Every trend excludes restricted tickets for every role. A counted ticket must remain
+unrestricted in both the category where it counted and its current category. A reader sees
+a ticket or complaint trend in lists, the decision queue and notices only while enough eligible
+tickets are in their scope to meet the threshold. If the organization-wide count falls below
+the threshold, the next count of an active rule withdraws the pending trend and records why.
+The historical count and any CAPA already opened stay in place. A change to the reader's set
+of eligible tickets requires the supervisor to review the list before deciding.
 
 Two rules in use cannot share a name, whatever its letter case, spacing or the form its characters are written in. The period is
 counted in laboratory days with today included: a period of 14 days counts records
@@ -461,8 +518,8 @@ nonconformances. It leaves out ticket numbers and ticket text. The CAPA's owner 
 links the nonconformances it answers. The CAPA's page lists the trends it
 answers, and its history records each one linked. Every staff role reads the rules, the trends and
 the records each trend still shows; only supervisors write, change and retire rules and record
-decisions. When a trend is reached, every active supervisor with an email address who has not
-turned off their email notices is sent a notice, except whoever saved the rule that reached it. The
+decisions. When a trend is reached, the notice goes to active supervisors who can read it and
+have email notices enabled, excluding whoever saved the rule that reached it. The
 notice carries the trend's number, a fixed sentence, the laboratory's name and a sign-in link, and
 nothing else; it is not sent once the decision is recorded. The period, the threshold, the
 groupings and counting each record once per rule are this product's choices, not requirements of a
@@ -905,7 +962,7 @@ dashboards. Portal users land on their own [home page](#client-portal-rules).
 | Dashboard | Who sees it | What to check |
 | --- | --- | --- |
 | My work | All staff | Personal queues and deadlines |
-| Desk oversight | Supervisors for all teams, leads for teams they lead | Open tickets by team, age and member, work due soon or overdue, complaints and service measures |
+| Desk oversight | Supervisors and team leads | Open tickets by team, age and member, work due soon or overdue, complaints and service measures |
 | Client accounts | Owners of active organizations and account managers | Tickets and complaints for the organizations they own, longest waits, missing contacts and portal access ending within 30 days |
 | Quality work | Supervisors, document approvers and internal auditors with a quality module on | Their decisions, overdue work, document reviews due within 30 days and links to the available summaries |
 | Laboratory setup | Administrators | Empty teams, missing service targets, certificates expired or expiring within 90 days, scheduled jobs and notices |
@@ -922,9 +979,10 @@ Every dashboard keeps these rules:
 - A row that counts nothing still shows, at zero. A row that cannot be counted says so, and the
   rest of the page shows. A row whose audience cannot be worked out is left out.
 - The page is counted on each visit, in one reading, and shows the time of the count in the
-  laboratory's time zone. Every figure is counted as at that moment: service clocks are read at
-  it, and days are the laboratory's. Nothing on it is cached, and browsers are told not to store
-  it.
+  reader's display time zone. Figures share that moment. Service clocks use their saved
+  calendars, ticket days use the performing laboratory when there are several laboratories,
+  and organization-wide dates use the deployment time zone. The page is served fresh on each
+  visit.
 - Rows count tickets and quality records. They never show form answers, person-level keys or
   patient-marked values, so no figure counts or names a patient. The only people a row can name
   are staff, by their work.
@@ -983,15 +1041,35 @@ and leaves out restricted categories. Its current work follows the owner's acces
 | --- | --- |
 | Any staff role | Read and work authorized tickets. Log contact, assign tickets, manage non-person links, fill form details and save personal views. Acknowledge the controlled documents they are asked to read. |
 | Client services or account manager | Maintain client organizations, sites, contacts and portal access. Import organization data. |
-| Supervisor | Read restricted tickets across teams, review eligible complaints, withdraw replies or files, read a ticket's audit history and who opened it, share saved views and manage team membership. Choose the owner of a nonconformance, close one they do not own with a signature, reopen one and withdraw its files. Open a CAPA and choose its owner, approve its plan with a signature, verify done actions that are not their own and that they did not mark done, grant or refuse more time asked for by someone else, close one they do not own with a signature, reopen one, and keep the CAPA lists, the recurrence watch period included. Write, change and retire trend rules and record each trend's CAPA decision. Record whether a possible recurrence of any CAPA is one (its owner can too). Manage controlled documents: add them, upload versions, send them for approval, set the day each takes effect, withdraw versions, retire documents and assign them for reading. Plan internal audits, be named as an auditor, write and approve the audit programme, keep the list of finding classes, start a CAPA from a finding, close the findings of audits they do not manage, withdraw an audit's files and see who downloaded them. |
-| Administrator role | All operational roles plus laboratory settings, security and privacy contacts, the laboratory director, the Security settings page, optional modules, the dashboards' settings, teams, taxonomy, forms, catalogs, external systems, business calendars, targets and scheduled jobs. |
+| Supervisor | Read restricted tickets across teams within their location scope, review eligible complaints, withdraw replies or files, read a ticket's audit history and who opened it, share saved views and manage team membership. Choose the owner of a nonconformance, close one they do not own with a signature, reopen one and withdraw its files. Open a CAPA and choose its owner, approve its plan with a signature, verify done actions that are not their own and that they did not mark done, grant or refuse more time asked for by someone else, close one they do not own with a signature, reopen one, and keep the CAPA lists, the recurrence watch period included. Write, change and retire trend rules and record each trend's CAPA decision. Record whether a possible recurrence of any CAPA is one (its owner can too). Manage controlled documents: add them, upload versions, send them for approval, set the day each takes effect, withdraw versions, retire documents and assign them for reading. Plan internal audits, be named as an auditor, write and approve the audit programme, keep the list of finding classes, start a CAPA from a finding, close the findings of audits they do not manage, withdraw an audit's files and see who downloaded them. |
+| Administrator role | All operational roles plus laboratory settings, security and privacy contacts, the laboratory director, the Security settings page, optional modules, the dashboards' settings, teams, taxonomy, forms, catalogs, external systems, regions, laboratories, regional staff grants, placement and ticket rules, business calendars, targets and scheduled jobs. |
 | Superuser | Manage identities and explicit grants through the admin console, including an optional last day for a capability given directly to an account. The staff workspace still requires a role. |
 | Can view patient information | An explicit grant to a staff account or group. It permits protected person-link actions and protected form-field actions on authorized records. |
-| Can use emergency access | An explicit grant to a staff account or group, effective with a laboratory role. Nobody holds it until a superuser gives it. After giving a reason, its holder can, for 60 minutes, open one restricted ticket they cannot otherwise open, to read it without changing it, and, without Can view patient information, reveal the patient-marked answers and person-level key of one ticket they may open (Emergency access, below). |
-| Can review access and audit records | An explicit grant to a staff account or group, effective with a laboratory role. It opens the Audit review workspace: every change event, access record and account's sign-in history, filtered and exported, and counts of them by person over a period, with each use recorded. Its holders also record and sign reviews of these records, add notes to them and set how often reviews are due. They also open Access review: every account with what it holds and who gave it, and the accounts unused for a period they set; and they record and sign access reviews there, deciding to keep or remove each grant the accounts hold, and review each use of emergency access. |
+| Can use emergency access | An explicit grant to a staff account or group, effective with a laboratory role. Nobody holds it until a superuser gives it. After giving a reason, its holder can, for 60 minutes, open one restricted ticket within their location scope to read it without changing it, and, without Can view patient information, reveal the patient-marked answers and person-level key of one ticket they may open (Emergency access, below). |
+| Can review access and audit records | An explicit grant to a staff account or group, effective with a laboratory role. It opens the Audit review workspace for change events, access records and account sign-in history, filtered and exported, and counts of them by person over a period, with each use recorded. Its holders also record and sign reviews of these records, add notes to them and set how often reviews are due. They also open Access review: every account with what it holds and who gave it, and the accounts unused for a period they set; and they record and sign access reviews there, deciding to keep or remove each grant the accounts hold, and review each use of emergency access. |
 | Can approve procedures, Can approve policies, Can approve forms, Can approve external documents | Explicit grants to a staff account or group, one for each type of controlled document, effective with a laboratory role. Nobody holds them until a superuser gives them. Their holders approve a version of a document of that type that is in review, signing with their password, or withdraw it instead, and read every version of those documents, their history and who has read each version. |
 | Can conduct internal audits | An explicit grant to a staff account or group, effective with a laboratory role. Nobody holds it until a superuser gives it. Where the internal audits module is on, its holders plan internal audits and change their plan and checklist, and write and change the audit programme, as supervisors do, may be named as auditors, and as auditors named on an audit record it and close its findings unless they are its manager. |
 | Client account | Raise, read and reply to tickets within its portal scope. |
+
+### Staff region access
+
+Regional access starts off. Before turning it on, an administrator must give every active
+staff account an effective region grant or team membership. Named grants and the separate
+**Every region** grant can carry a last day and appear in access reports and signed reviews.
+No role grants every region. With the policy on, staff can read tickets in a region they hold
+or at a performing laboratory where they belong to a team. A named region grant also
+covers the region's tickets worked at another laboratory. **Every region** covers
+tickets without a recorded region. Otherwise those tickets require membership at their
+performing laboratory. Restricted categories, patient-information permissions and emergency
+access still apply inside this scope. A move or correction that puts a ticket outside a
+person's scope ends their access and preserves the history.
+
+The client directory uses each organization's current country and those of its active sites.
+Staff can read organizations whose own or active site country is mapped to a region they
+hold, or whose tickets include one they can read.
+**Every region** covers organizations without a mapped country, too. Directory searches,
+lookups, imports, portal account administration and the client dashboard use this scope.
+Moving a portal account requires access to both organizations.
 
 ## Client portal rules
 
@@ -1054,15 +1132,16 @@ when a change is saved, its notices are recorded as not sent and are never sent 
 ### Scheduled jobs
 
 One command, `manage.py run_scheduled_jobs`, run by the deployment's scheduler every few minutes,
-retries notices, sends service target notices, closes resolved tickets after the laboratory's
-period, counts the trend rules of the nonconformance module and removes typing kept across a
-sign-out once its 24 hours have passed. Without a scheduler, notices are still sent right after each change, but nothing is
-retried, no target notice is sent, nothing closes automatically and a trend rule is counted only
-when a supervisor saves it. The Scheduled jobs page shows
+retries notices, sends service target notices, evaluates timed ticket rules, closes resolved
+tickets after the configured period, counts the nonconformance module's trend rules and removes
+typing kept across a sign-out after 24 hours. Without a scheduler, notices are attempted once
+right after each change, and trend rules are counted only when a supervisor saves them. The Scheduled jobs page shows
 administrators when each job last ran, warns when no run happened in the last 30 minutes, and
 lists notices that failed or wait to be retried; a notice about a person's sign-in factors is
 listed as an Account notice, without saying whose account it is. Changes the jobs make are recorded under a
-"Scheduled jobs" account that cannot sign in. The demonstration has no scheduler.
+"Scheduled jobs" account that cannot sign in. Timed rule actions use the separate
+"Automation rules" account. With regional access on, only administrators with **Every region**
+see organization-wide totals for ticket jobs. The demonstration has no scheduler.
 
 ## Security settings and contacts
 
@@ -1274,10 +1353,11 @@ line and the X-Request-ID response header carry; events of scheduled jobs and co
 The Audit review workspace brings the three histories together for review across records. Staff
 with a laboratory role who hold the capability "Can review access and audit records", which a
 superuser grants to a person or to a role group and no role has otherwise, open it from the
-sidebar's Oversight section. It has four lists, each newest first, 50 rows a page: Changes (every
-change event), Access records (every sensitive read), Sign-ins (every account's sign-in history)
-and Workspace use (the workspace's own record of its use). Each is filtered by person (any
-account), action and days in the laboratory's time zone, all but Workspace use also by client
+sidebar's Oversight section. It has four lists, each newest first, 50 rows a page. Changes and
+Access records follow the reviewer's current ticket and client scope when regional access
+is on. Sign-ins covers every account. Workspace use shows activity in the review workspace and
+applies scope to the records named in each use. Each list can be filtered by person, action and
+days in the deployment time zone, all but Workspace use also by client
 organization, and Changes and Access records also by ticket number; on Changes a ticket takes its
 parts (entries, files, links, the complaint record, the ticket's form, its service clock and its
 uses of emergency access) and an
@@ -1293,8 +1373,8 @@ refused attempt at once, and Access records' What filter every patient-marked an
 person-level key shown. Export CSV gives every matching row, at most 10,000, as a
 spreadsheet file in which a cell that would run as a formula is written as text. Rows say who did
 what to which record and when, never a change's values or reason or what was shown; a ticket is
-named by its number and organization whatever its category, and opening it still needs access to
-it. The browser and address of a shared demonstration account's sign-ins are left out. The
+named by its number and organization. With regional access off, this includes every category.
+Opening the ticket requires ticket access. The browser and address of a shared demonstration account's sign-ins are left out. The
 lists change nothing. Each page of it shown and each export is recorded, with the account, the
 time, the list, the accepted filters (ids, codes and dates, never text as typed), the rows matched
 and the request ID, before the page or file is sent; these records are append-only too.
@@ -1389,7 +1469,9 @@ day in the laboratory's time zone, and every check of the grant compares the end
 database's clock. An ended grant stays on the
 account, giving nothing, until someone removes it or sets a later day; setting or moving an end is
 recorded in the account's or the access's change event. A capability given through a role or group
-has no end date, and neither do roles, admin console access or team memberships. Nothing reminds
+has no end date, and neither do roles, admin console access or team memberships. Administrators
+can set a last day on region grants, which the access report and signed reviews also record.
+Nothing reminds
 anyone before an end, and nothing removes an ended grant.
 
 A superuser deactivates an account with Deactivate on its page in the admin console. The page shows
@@ -1432,8 +1514,9 @@ information, and confirms it is them (their password, and a code where they have
 app, unless they confirmed in that browser in the last 5 minutes). Whether the person may use
 emergency access on that ticket is decided before they confirm it is them, so a refused request
 checks no password. A use lasts 60 minutes from its start, by the database's clock, fixed in this
-release, and a banner on the ticket says until when. Removing the capability or the role, or
-deactivating the account, stops what a use gives at once; given back before the use's end, it gives
+release, and a banner on the ticket says until when. A ticket must remain within the account's
+region and laboratory scope. Removing the capability or the role, or deactivating the account,
+stops what a use gives at once; given back before the use's end, it gives
 again until then. Starting again on the same ticket while a use of the same kind is in force starts
 nothing.
 

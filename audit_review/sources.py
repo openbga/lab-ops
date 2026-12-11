@@ -362,11 +362,11 @@ def organization_objects(clients, tickets):
 class ReviewScope:
     """One authorized workspace reading. Even an old page or CSV link reads today's scope."""
 
-    def __init__(self, reader):
+    def __init__(self, reader, *, enabled=None):
         from .access_reviews import visible_reviews
 
         roles = expand_roles(group.name for group in reader.groups.all())
-        self.enabled = region_access_enabled()
+        self.enabled = region_access_enabled() if enabled is None else enabled
         self.tickets = review_requests(reader, roles=roles)
         self.clients = staff_clients(reader, roles=roles)
         self.reviews = visible_reviews(reader, roles=roles)
