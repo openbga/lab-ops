@@ -1,0 +1,37 @@
+{
+  "id": "decision-tables-upload",
+  "routes": ["decision_tables:table-create", "decision_tables:table-import"],
+  "title": "Import a decision table",
+  "purpose": "Check a CSV file, review how it changes a decision table, and confirm the import with a reason.",
+  "summary": "Check a complete CSV before you publish it. Creating a table publishes version 1. Importing a replacement creates the next version.",
+  "tasks": [
+    {"title": "Check the CSV", "steps": ["Enter [[Table name]] if you are creating a table.", "Choose the [[CSV file (UTF-8)]] and select [[Check file]].", "Review [[Preview]] or correct the file if the check reports an error."]},
+    {"title": "Publish the checked file", "steps": ["Review the row counts and any [[Row changes]].", "Enter the [[Reason for import]] and choose [[Import version]]."]},
+    {"title": "Find a valid header or code", "steps": ["Choose [[CSV column reference]] to check the current headers and accepted values."]}
+  ],
+  "good_to_know": [
+    "Upload every row you want in the new version. Rows missing from the replacement file are removed from the current table.",
+    "An error blocks the whole file. If two rows can match the same ticket, the check names both.",
+    "Checking a second file replaces the earlier preview in your current sign-in session. Check the file again if the preview expires or the table changes.",
+    "Row numbers count CSV records, with the header at row 1 and the first data row at row 2.",
+    "The preview checks configured values and reports the changes before any version is published."
+  ],
+  "sections": [
+    {"title": "Upload", "items": [
+      {"label": "Table name", "description": "Required for a new table. Use up to 120 characters and a name that is unique regardless of capitalization. On a replacement import, the existing table name is fixed."},
+      {"label": "CSV file (UTF-8)", "description": "Required. Choose a comma-separated UTF-8 file with one header row and up to 10,000 data rows and 4 MiB. The file must have at least one data row."},
+      {"label": "CSV column reference", "description": "Open the current headers and values. The upload form also has a Cancel action that returns to the list for a new table or to the table for a replacement."},
+      {"label": "Check file", "description": "Validate the full file. If it fails, use the displayed errors to correct it, select the CSV again and check it. No version is published during the check."}
+    ]},
+    {"title": "Preview and confirmation", "items": [
+      {"label": "Preview", "description": "Rows in new version is the proposed total without the header. Added and Removed count unmatched rows. Changed counts paired rows with different outputs. Unchanged counts paired rows with the same outputs."},
+      {"label": "Match columns and Return columns", "description": "The accepted CSV headers that supply inputs and outputs, respectively."},
+      {"label": "Row changes", "description": "For a replacement with changes, see up to the first 20 added, changed or removed rows with row numbers and the team and priority results before and after. A dash means there is no row or output in that place."},
+      {"label": "How rows are paired", "description": "The preview compares input cells by column. Reordering columns or rows alone does not change the results. A change to the input cells may appear as a removal and an addition."},
+      {"label": "Reason for import", "description": "Required for every import, including the first. Use up to 2,000 characters. The reason is saved with the version and who imported it."},
+      {"label": "Check another file", "description": "Return to the upload step. Choose a file and check it again before importing."},
+      {"label": "Import version", "description": "Publish the whole checked file. The application checks the table, file and current configuration again. A preview is available for 15 minutes in the same sign-in session. If it expires or the import is blocked, choose a file and check it again."}
+    ]}
+  ],
+  "sources": ["decision_tables/forms.py", "decision_tables/importing.py", "decision_tables/services.py", "decision_tables/views.py", "decision_tables/templates/decision_tables/upload.html"]
+}

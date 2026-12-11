@@ -154,6 +154,8 @@ urlpatterns = [
     path("portal/", include("clients.portal_urls")),
     path("requests/", include("desk.urls")),
     path("teams/", include("teams.urls")),
+    path("setup/rules/", include("routing.urls")),
+    path("setup/rule-tables/", include("decision_tables.urls")),
     path("setup/categories/", include("taxonomy.urls")),
     path("setup/service-levels/", include("service_levels.urls")),
     path("setup/systems/", include("links.urls")),

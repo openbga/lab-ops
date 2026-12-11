@@ -21,6 +21,8 @@ STAFF = [
     "/clients/new/",
     "/clients/{clinic}/edit/",
     "/clients/{clinic}/contacts/new/",
+    "/setup/rules/",
+    "/setup/rule-tables/",
     "/lab/profile/",
     "/lab/profile/edit/",
     "/lab/profile/logo/",

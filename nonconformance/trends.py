@@ -757,12 +757,12 @@ def record_no_capa(*, actor, trend, expected_revision, note, reading=None):
 
 def supervisors_to_tell(exclude=()):
     """Active staff supervisors with an email address who have not turned their notices off,
-    except the accounts in `exclude` and the scheduled jobs' account."""
+    except the accounts in `exclude` and automated accounts."""
     from accounts.models import User
     from desk.notifications import wants_notices
-    from jobs.actor import system_account_id
+    from jobs.actor import system_account_ids
 
-    excluded = {pk for pk in (*exclude, system_account_id()) if pk is not None}
+    excluded = {pk for pk in (*exclude, *system_account_ids()) if pk is not None}
     people = (
         User.objects.filter(
             is_active=True, client_id__isnull=True, groups__name__in=SUPERVISOR_GROUPS

@@ -212,6 +212,15 @@ def _queue_url(list_query):
     return f"{reverse('desk:request-list')}?{query}" if query else reverse("desk:request-list")
 
 
+def _after_change(request, request_obj):
+    """A staff action or a rule it triggered can move a ticket outside the actor's scope."""
+    queue = _back(request)
+    if not staff_requests(request.user).filter(pk=request_obj.pk).exists():
+        messages.info(request, f"{request_obj.number} is now outside what you can see.")
+        return redirect(_queue_url(queue))
+    return redirect(_record_url(request_obj, queue))
+
+
 # ------------------------------------------------------------------------------ the list
 
 
@@ -915,6 +924,7 @@ def request_entry(request, pk):
     form = EntryForm(request.POST, request.FILES, closed=request_obj.status == Status.CLOSED)
     if form.is_valid():
         data = form.cleaned_data
+        no_audience = data["kind"] == EntryKind.REPLY and not portal_audience(request_obj)
         try:
             entry = add_entry_with_files(
                 files=data.get("files") or [],
@@ -932,10 +942,10 @@ def request_entry(request, pk):
             _errors(form, exc)
         else:
             label = {"reply": "Reply sent", "note": "Note added", "contact": "Contact logged"}
-            if entry.kind == EntryKind.REPLY and not portal_audience(request_obj):
+            if no_audience:
                 label[entry.kind] = "Reply recorded. No portal account can see this ticket"
             messages.success(request, label[entry.kind] + ".")
-            return redirect(_record_url(request_obj, _back(request)))
+            return _after_change(request, request_obj)
     # Scope again before anything about the request is rendered: it may have left the actor's
     # scope while the form was validated. Drawn from one reading, like the page.
     with one_reading():
@@ -954,7 +964,7 @@ def request_entry(request, pk):
 def request_take(request, pk):
     request_obj = _request_or_404(request.user, pk)
     try:
-        services.take(
+        saved = services.take(
             actor=request.user,
             request=request_obj,
             # A malformed value (a page from before revisions were sent as plain numbers) is no
@@ -966,7 +976,11 @@ def request_take(request, pk):
     except ValidationError as exc:
         messages.error(request, " ".join(exc.messages))
     else:
-        messages.success(request, "Assigned to you.")
+        if saved.assignee_id == request.user.pk:
+            messages.success(request, "Assigned to you.")
+        else:
+            messages.info(request, "A ticket rule moved the ticket to another team, unassigned.")
+        return _after_change(request, request_obj)
     return redirect(_record_url(request_obj, _back(request)))
 
 
@@ -999,11 +1013,7 @@ def _action_form(
             _errors(form, exc)
         else:
             messages.success(request, message)
-            if not staff_requests(request.user).filter(pk=request_obj.pk).exists():
-                # Moved to a restricted category or team the user is not in: back to the queue.
-                messages.info(request, f"{request_obj.number} is now outside what you can see.")
-                return redirect(_queue_url(_back(request)))
-            return redirect(record_url)
+            return _after_change(request, request_obj)
     if request.method == "POST":
         # Scope again before the refused form shows anything about the request.
         request_obj = reread() if reread else _request_or_404(request.user, request_obj.pk)
@@ -1065,16 +1075,16 @@ def request_assign(request, pk):
             assignee=assignee,
             reason=data["reason"],
         )
-        review = ComplaintReview.objects.filter(request=request_obj).first()
         if (
             assignee is not None
             and request_obj.is_complaint
-            and review is not None
-            and review.reviewed_by_id == assignee.pk
+            and ComplaintReview.objects.filter(
+                request=request_obj, request__in=staff_requests(request.user), reviewed_by=assignee
+            ).exists()
         ):
             messages.warning(
                 request,
-                f"{person_name(assignee)} reviewed this complaint and is now its assignee, so "
+                f"{person_name(assignee)} reviewed this complaint and was assigned to it, so "
                 "that review no longer counts. Another supervisor must review it before it "
                 "can close.",
             )

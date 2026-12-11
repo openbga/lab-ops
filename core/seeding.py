@@ -31,6 +31,8 @@ SEED_APPS = (
     "documents",
     # After nonconformance, whose records two of its findings link.
     "internal_audits",
+    # Publish example rules after the story. They apply only to work raised subsequently.
+    "routing",
 )
 PHASES = ("seed_setup", "seed_records")
 
@@ -45,6 +47,8 @@ class SeedContext:
     # The seed's day, read once for the run (accounts.grant_ends.later_today): the ends it sets
     # count from it, so a run that crosses midnight gives them one day. None: read when needed.
     day: Any = None
+    # Only the command that found a clean database can introduce demonstration policy.
+    fresh_demo: bool = False
 
 
 def run_seed(ctx):

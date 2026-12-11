@@ -89,6 +89,12 @@ FORM_SURFACES = {
     "teams:team-create": "lg",
     "teams:team-edit": "lg",
     # Setup and links
+    "routing:rule-create": "xl",
+    "routing:rule-change": "xl",
+    "routing:rule-move": "lg",
+    "routing:rule-retire": "lg",
+    "decision_tables:table-create": "lg",
+    "decision_tables:table-import": "lg",
     "taxonomy:category-create": "lg",
     "taxonomy:group-create": "lg",
     "taxonomy:category-edit": "lg",

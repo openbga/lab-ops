@@ -459,17 +459,17 @@ def _holders(codename):
 def told(use):
     """The accounts told of `use` when it starts: every active supervisor (the supervisor or admin
     role) and every reviewer (a laboratory role and "Can review access and audit records") with an
-    email address, except the person who used it and the scheduled jobs' account."""
+    email address, except the person who used it and automated accounts."""
     from django.contrib.auth import get_user_model
 
-    from jobs.actor import system_account_id
+    from jobs.actor import system_account_ids
 
     supervisors = set(
         get_user_model()
         .objects.filter(is_active=True, client_id__isnull=True, groups__name__in=SUPERVISOR_GROUPS)
         .values_list("pk", flat=True)
     )
-    ids = (supervisors | _holders(REVIEW_CAPABILITY)) - {use.user_id, system_account_id()}
+    ids = (supervisors | _holders(REVIEW_CAPABILITY)) - {use.user_id, *system_account_ids()}
     return list(
         get_user_model().objects.filter(pk__in=ids, is_active=True).exclude(email="").order_by("pk")
     )
@@ -511,6 +511,7 @@ def _hold_recipient(recipient_id):
 
     from accounts.models import User
     from accounts.roles import direct_grants, expand_roles
+    from jobs.actor import is_system_account
     from jobs.locks import hold_group_names, share_lock
 
     share_lock(User, [recipient_id], nowait=True)
@@ -519,7 +520,7 @@ def _hold_recipient(recipient_id):
         .exclude(email="")
         .first()
     )
-    if account is None:
+    if account is None or is_system_account(account):
         return None, set(), False
     names = hold_group_names(account.pk, nowait=True, mode="key share")
     grant = {

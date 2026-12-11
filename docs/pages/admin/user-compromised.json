@@ -35,7 +35,7 @@
     {
       "title": "Access",
       "paragraphs": [
-        "The administration site requires an active account with Staff status. This page additionally requires an active Superuser with Staff status, checked again when you save; a laboratory admin role alone does not open it. The Scheduled jobs account, which nobody signs in as, has no such page."
+        "The administration site requires an active account with Staff status. This page additionally requires an active Superuser with Staff status, checked again when you save; a laboratory admin role alone does not open it. The Scheduled jobs and Automation rules accounts have no such page."
       ]
     },
     {
@@ -121,6 +121,8 @@
     }
   ],
   "sources": [
+    "jobs/actor.py",
+    "routing/actor.py",
     "accounts/admin.py",
     "accounts/compromised.py",
     "accounts/models.py",

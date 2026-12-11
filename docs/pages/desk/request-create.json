@@ -5,7 +5,7 @@
   ],
   "title": "New ticket",
   "purpose": "Log a ticket that reached the laboratory by phone, email, fax, in person or from inside the laboratory, with the client's words as its first entry.",
-  "summary": "Log a ticket from a call, an email, a walk-in or a problem found inside the laboratory. Choose the category first; it shows the intake guidance and where the ticket goes.",
+  "summary": "Log a call, email, visit or internal problem. The category proposes a team and priority. The laboratory’s ticket rules run when you save.",
   "tasks": [
     {
       "title": "Log a ticket from a call",
@@ -33,7 +33,7 @@
       "title": "Send it to a person",
       "steps": [
         "Choose a person under [[Assign to]]. People are listed under their team, and the ticket goes to that team.",
-        "Leave it on the default entry to use the category's team, or the default team."
+        "Leave it on the default entry to let a rule choose the team. If none applies, the category’s team or the default team takes the ticket."
       ]
     }
   ],
@@ -53,11 +53,11 @@
       "items": [
         {
           "label": "Category",
-          "description": "Required. Active categories listed under their group; a group itself cannot be chosen. Choosing one loads its intake guidance and a line saying which team and priority it proposes, and whether tickets in it are complaints or restricted. It only proposes: Priority and Assign to keep what you choose. Categories are managed in setup, not on this form."
+          "description": "Required. Choose an active category under a group to see intake guidance, the suggested team and priority and whether the category is restricted or marks a complaint. A group cannot be selected."
         },
         {
           "label": "Priority",
-          "description": "Low, Normal, High or Urgent. Left on The category's priority, the ticket gets the category's default priority."
+          "description": "Low, Normal, High or Urgent. The category supplies the starting priority when you leave this blank. A rule can change the priority on save."
         },
         {
           "label": "Ticket form",
@@ -140,6 +140,9 @@
           "label": "Record of the change",
           "description": "Who logged the ticket and when are recorded in the ticket's timeline and audit history. Entries cannot be edited or deleted afterwards."
         }
+      ],
+      "paragraphs": [
+        "New ticket rules check the submitted values once. Choosing a team or a person keeps your choice of team. A rule can still set the priority. The service clocks use the final priority."
       ]
     },
     {
@@ -166,6 +169,8 @@
     "docs/workflows.md",
     "request_forms/intake.py",
     "request_forms/services.py",
-    "request_forms/templates/request_forms/_intake.html"
+    "request_forms/templates/request_forms/_intake.html",
+    "routing/engine.py",
+    "routing/facts.py"
   ]
 }

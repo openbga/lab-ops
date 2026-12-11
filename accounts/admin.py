@@ -7,9 +7,9 @@ rules:
 - A client user can hold no staff flag, role, or permission, so a client link can never
   coexist with staff access.
 - Users are deactivated, never deleted; the last active superuser with staff status (who can
-  open account administration) cannot be removed (the scheduled jobs' account, which nobody
-  signs in as, does not count).
-- The scheduled jobs' account (jobs.actor) cannot be edited here: it stays inactive, with its
+  open account administration) cannot be removed (automated accounts, which nobody
+  signs in as, do not count).
+- An automated account (jobs.actor) cannot be edited here: it stays inactive, with its
   name and undeliverable address, and no staff flag, role or permission.
 - The built-in role groups keep their names. Every account and group change, and every
   password change, writes an attributed audit event; password values are never recorded.
@@ -294,14 +294,14 @@ class AccessRules:
     """Shared validation for the add and change forms."""
 
     def clean(self):
-        from jobs.actor import is_system_account, system_account_id
+        from jobs.actor import is_system_account, system_account_ids
 
         data = super().clean()
         if self.instance.pk and is_system_account(self.instance) and self.has_changed():
             # Its name labels every change the jobs made (the timelines read it), and its
             # address must stay undeliverable: it is not edited at all.
             raise forms.ValidationError(
-                "This account records what the scheduled jobs do and nobody signs in as it. It "
+                "This account records automated changes and nobody signs in as it. It "
                 "cannot be changed: it stays inactive, with its name and an address that receives "
                 "no mail, and no staff access, role or permission."
             )
@@ -350,7 +350,7 @@ class AccessRules:
                 # (a ticket saved naming them as its author or actor) does not wait for this one
                 # while this one waits for that ticket.
                 list(owners.select_for_update(no_key=True).order_by("pk"))
-            others = owners.exclude(pk__in=[self.instance.pk, system_account_id()])
+            others = owners.exclude(pk__in=[self.instance.pk, *system_account_ids()])
             last_owner = leaving and not others.exists()
         if self.instance.pk and "drawn" in self.fields:
             self._check_drawn(data, owner)
@@ -555,6 +555,8 @@ class AccountChangeForm(ConfirmIdentity, AccessRules, UserChangeForm):
         sets held_reading; nothing is checked here when an earlier check refused the save): a
         day only for a capability the page gives directly, and a new day (not the one the page
         showed) today or later and within accounts.grant_ends.MOST_YEARS."""
+        if refusal := getattr(self.confirm_request, "ticket_release_refusal", None):
+            raise forms.ValidationError(refusal)
         data = super().clean()
         held = getattr(self, "held_reading", None)
         if held is None:
@@ -697,8 +699,20 @@ class AccountAdmin(SuperuserOnly, UserAdmin):
     add_form_template = "admin/accounts/user/add_form.html"
     change_user_password_template = "admin/accounts/user/change_password.html"
 
+    def change_view(self, request, object_id, form_url="", extra_context=None):
+        from routing.engine import Busy
+
+        try:
+            return super().change_view(request, object_id, form_url, extra_context)
+        except Busy as exc:
+            # Clearing Active releases open tickets inside the admin's save. If a rule
+            # cannot route one, that save has rolled back. Draw the bound form with a
+            # non-field error, keeping the proposed changes for a later submission.
+            request.ticket_release_refusal = exc.messages[0]
+            return super().change_view(request, object_id, form_url, extra_context)
+
     def has_change_permission(self, request, obj=None):
-        # The scheduled jobs' account is shown, never changed (its password page included).
+        # An automated account is shown, never changed (its password page included).
         from jobs.actor import is_system_account
 
         if obj is not None and is_system_account(obj):

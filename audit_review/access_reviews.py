@@ -6,8 +6,8 @@ Who. Holders of "Can review access and audit records" with a laboratory role (au
 permissions) record and sign an access review, and read every one. Nobody changes or removes a
 signed access review or its decisions: the database refuses it (migration 0005).
 
-What is reviewed. A review covers one scope (AccessScope): the active staff accounts, the scheduled
-jobs' own aside, or the active client portal accounts, of every organization or of one; at most
+What is reviewed. A review covers one scope (AccessScope): the active staff accounts, excluding
+automated accounts, or the active client portal accounts, of every organization or of one; at most
 MOST_ACCOUNTS accounts. For each account, every grant it holds as it stands (Grant, read_grants):
 admin console access and superuser status, each group it is a member of (a role, or another group,
 with the capabilities the group gives), each capability given to it directly whose end has not
@@ -182,9 +182,7 @@ def scope_accounts(scope, organization=None):
         if organization is not None:
             raise ValueError("Only client portal accounts are reviewed by organization.")
         queryset = queryset.filter(client__isnull=True).filter(_holds_something())
-        system_id = access_report.system_account_id()
-        if system_id is not None:
-            queryset = queryset.exclude(pk=system_id)
+        queryset = queryset.exclude(pk__in=access_report.system_accounts())
     elif scope == AccessScope.PORTAL:
         queryset = queryset.filter(client__isnull=False)
         if organization is not None:

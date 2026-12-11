@@ -45,6 +45,8 @@ INSTALLED_APPS = [
     "teams",
     "taxonomy",
     "desk",
+    "routing",
+    "decision_tables",
     "service_levels",
     "links",
     "request_forms",

@@ -1,0 +1,13 @@
+<div class="row g-3">
+  <div class="col-12 col-md-6">{{ form.event.as_field_group }}</div>
+  {% if form.target %}<div class="col-12 col-md-6">{{ form.target.as_field_group }}</div>{% endif %}
+  {% if form.state %}
+    <div class="col-12 col-md-6">{{ form.state.as_field_group }}</div>
+    <div class="col-12 col-md-6">{{ form.minutes.as_field_group }}</div>
+    <div class="col-12 col-md-6 align-self-end">{{ form.business.as_field_group }}</div>
+  {% endif %}
+</div>
+<div data-rule-manual>
+  <p class="vr-form-note">After choosing an event, field or comparison, refresh to see its options.</p>
+  <button type="submit" class="btn btn-outline-secondary" name="adjust" value="event">Refresh choices</button>
+</div>

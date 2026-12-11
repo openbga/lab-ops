@@ -52,6 +52,7 @@ PHRASES = {
     "waiting_client": "The laboratory is waiting for information from you on your ticket.",
     "resolved": "The laboratory has resolved your ticket.",
     "assigned": "A ticket has been assigned to you.",
+    "rule_matched": "A ticket rule asks you to review this ticket.",
     "client_reply": "The client has replied on a ticket assigned to you.",
     "first_response_breached": "A ticket has passed its first-response target.",
     "resolution_breached": "A ticket has passed its resolution target.",
@@ -93,7 +94,7 @@ def entry_added(request, entry):
             if user.pk != entry.author_id:
                 _notify(request, user, "reply", entry=entry)
     elif request.assignee_id is not None and request.assignee_id != entry.author_id:
-        if wants_notices(request.assignee) and _staff_can_read(request.assignee, request):
+        if staff_recipient(request.assignee, request):
             _notify(request, request.assignee, "client_reply", entry=entry)
 
 
@@ -112,7 +113,7 @@ def assigned(request, *, assignee, actor):
     """`request` was assigned to `assignee` (a staff account) by `actor`."""
     if assignee is None or assignee.pk == actor.pk:
         return
-    if wants_notices(assignee) and _staff_can_read(assignee, request):
+    if staff_recipient(assignee, request):
         _notify(request, assignee, "assigned")
 
 
@@ -186,6 +187,11 @@ def wants_notices(user):
     from core.models import UserPreference
 
     return not UserPreference.objects.filter(user=user, key=OPT_OUT_KEY, value=False).exists()
+
+
+def staff_recipient(user, request, roles=None):
+    """Staff notices about a ticket, including those raised by a rule, share this check."""
+    return wants_notices(user) and _staff_can_read(user, request, roles)
 
 
 def _staff_can_read(user, request, roles=None):
@@ -348,7 +354,7 @@ def _batch(request):
 # Checked and worded at each sending attempt (jobs.outbox) --------------------------------------
 
 
-def _hold(notice, scope):
+def hold_ticket_notice(notice, scope):
     """Hold, until the attempt's transaction ends, the rows the decision about `notice` rests on,
     and read the request and the recipient after them. A change to any of these rows waits until
     the notice has been sent, so it goes out only on the reading it was decided from:
@@ -425,7 +431,7 @@ def _client_events_still_true(request, events):
 def prepare_request_notice(notice):
     """`notice` (topic desk.request) worded for sending, or None when it no longer applies."""
     portal = bool(notice.data.get("portal"))
-    request, user, roles = _hold(notice, "portal" if portal else "staff")
+    request, user, roles = hold_ticket_notice(notice, "portal" if portal else "staff")
     if request is None:
         return None
     entries = notice.data.get("entries") or {}
@@ -439,10 +445,7 @@ def prepare_request_notice(notice):
     else:
         events &= STAFF_EVENTS
         if not (
-            events
-            and request.assignee_id == user.pk
-            and wants_notices(user)
-            and _staff_can_read(user, request, roles)
+            events and request.assignee_id == user.pk and staff_recipient(user, request, roles)
         ):
             return None
         event = "assigned" if "assigned" in events else "client_reply"
@@ -484,7 +487,7 @@ def breach_recipients(request):
     return [
         (users[pk], role)
         for pk, role in chosen
-        if pk in users and wants_notices(users[pk]) and _staff_can_read(users[pk], request)
+        if pk in users and staff_recipient(users[pk], request)
     ]
 
 
@@ -520,7 +523,7 @@ def prepare_breach_notice(notice):
     which, role = notice.data.get("clock"), notice.data.get("role")
     if which not in BREACH_EVENTS or role not in BREACH_ROLES:
         return None
-    request, user, roles = _hold(notice, "breach")
+    request, user, roles = hold_ticket_notice(notice, "breach")
     if request is None or request.status in (Status.RESOLVED, Status.CLOSED):
         return None
     clock = RequestClock.objects.filter(request=request).first()
@@ -532,8 +535,7 @@ def prepare_breach_notice(notice):
     if not (
         user.email
         and user.pk in {pk for pk, _role in breach_roles(request)}
-        and wants_notices(user)
-        and _staff_can_read(user, request, roles)
+        and staff_recipient(user, request, roles)
     ):
         return None
     return prepared(

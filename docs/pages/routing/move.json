@@ -1,0 +1,44 @@
+{
+  "id": "routing-move",
+  "routes": ["routing:rule-move"],
+  "title": "Move rule",
+  "purpose": "Change where an active rule runs in the ordered list.",
+  "summary": "Administrators can move one active rule to another position. Moving it may change which team and priority a ticket receives.",
+  "tasks": [
+    {
+      "title": "Change the order",
+      "steps": [
+        "Check the rule name and current position.",
+        "Choose [[New position]] and give a [[Reason]].",
+        "Select [[Move rule]]."
+      ]
+    },
+    {
+      "title": "Check the result",
+      "steps": [
+        "After saving, select [[Try rules]] on the rule.",
+        "Enter a sample that several rules match and check the resulting team and priority."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "A rule that stops the list can prevent later rules for that event from running.",
+    "If two matching rules set the same value, the later rule decides it.",
+    "A change anywhere in the active list can make this form out of date. Reopen it to check the order."
+  ],
+  "sections": [
+    {
+      "title": "Move an active rule",
+      "paragraphs": [
+        "Only administrators can move rules. The list contains every active rule, including rules for other events. Moving a rule affects future checks and preserves earlier runs."
+      ],
+      "items": [
+        {"label": "New position", "description": "Choose a different position, starting at 1. The name beside the number is the current occupant. The rules between the two positions shift one place. A single active rule has nowhere else to move."},
+        {"label": "Reason", "description": "Required, up to 1000 characters. Describe why this order is needed."},
+        {"label": "Move rule", "description": "Save the new position with the author, time and reason as a revision of this rule. If the list has changed, no move is saved. Reopen the form and check the current order."},
+        {"label": "Cancel", "description": "Return to the rule without changing the order."}
+      ]
+    }
+  ],
+  "sources": ["routing/urls.py", "routing/views.py", "routing/forms.py", "routing/services.py", "routing/templates/routing/action.html", "tests/test_routing_ui.py"]
+}

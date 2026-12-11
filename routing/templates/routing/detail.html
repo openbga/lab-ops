@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block breadcrumbs %}{% url 'routing:rule-list' as list_url %}{% breadcrumbs section="Ticket rules" section_url=list_url current=revision.name %}{% endblock %}
+{% block page_meta %}{% page_meta %}
+  <li>{% if rule.retired %}{% status label="Retired" tone="neutral" plain=True %}{% else %}{% status label="Active" tone="success" plain=True %}{% endif %}</li>
+  {% if not rule.retired %}<li>Position {{ rule.position }}</li>{% endif %}
+  {% if admin %}<li>Revision {{ revision.number }}</li><li>{{ revision.when }}</li>{% endif %}
+{% endpage_meta %}{% endblock %}
+{% block page_actions %}
+{% if admin and not rule.retired %}
+  <a class="btn btn-outline-danger" href="{% url 'routing:rule-retire' rule.pk %}">Retire rule</a>
+  {% if can_move %}
+    <a class="btn btn-outline-secondary" href="{% url 'routing:rule-move' rule.pk %}">Move rule</a>
+  {% else %}
+    <button type="button" class="btn btn-outline-secondary" disabled aria-describedby="only-rule">Move rule</button>
+  {% endif %}
+  <a class="btn btn-outline-secondary" href="{% url 'routing:rule-change' rule.pk %}">Edit ticket rule</a>
+  <a class="btn btn-primary" href="{% url 'routing:rule-try' %}">Try rules</a>
+{% endif %}
+{% endblock %}
+{% block content %}
+{% if rule.retired %}
+  {% notice tone="neutral" label="Retired" %}This rule no longer runs. Earlier runs remain available.{% endnotice %}
+{% elif admin %}
+  {% for warning in revision.warnings %}{% notice tone="warning" %}{{ warning }}{% endnotice %}{% endfor %}
+{% endif %}
+{% if admin %}
+  {% panel title="Rule" class="mb-3" %}
+    {% if not can_move and not rule.retired %}<p id="only-rule" class="vr-muted">To move this rule, add another active rule first.</p>{% endif %}
+    <dl class="vr-facts">
+      {% fact label="Conditions" value=revision.criteria wide=True %}
+      {% fact label="Actions" value=revision.actions wide=True %}
+      {% if revision.note %}{% fact label="Internal note" wide=True %}{{ revision.note|linebreaksbr }}{% endfact %}{% endif %}
+      {% if revision.table %}{% fact label="Decision table" %}<a href="{% url 'decision_tables:table-detail' revision.table_id %}">{{ revision.table.name }}</a> · Current version {{ revision.table.current_version.number }}{% endfact %}{% endif %}
+    </dl>
+  {% endpanel %}
+{% endif %}
+{% panel title="Runs" table=True class="mb-3" %}
+  {% list_results items=runs noun="runs" empty_title="No runs to show" empty_body="Only runs for tickets you can open appear here." %}
+    <div class="vr-table-wrap"><table class="table table-hover vr-table">
+      <thead><tr>
+        <th scope="col">Ticket</th><th scope="col">Checked</th><th scope="col">Conditions</th>
+        <th scope="col">Result</th><th scope="col">Lookup</th>
+      </tr></thead>
+      <tbody>
+        {% for run in runs %}
+          <tr>
+            <th scope="row"><a class="vr-row-link" href="{% url 'desk:request-detail' run.request_id %}">{{ run.request.number }}</a></th>
+            <td><time datetime="{{ run.created_at|date:'c' }}">{{ run.created_at|date:"Y-m-d H:i:s T" }}</time>
+              <div class="vr-muted">{{ run.get_event_display }} · Revision {{ run.revision.number }}</div></td>
+            <td>{{ run.matched|yesno:"Matched,Did not match" }}</td>
+            <td>{{ run.get_outcome_display }}
+              {% if run.team %}<div>Team set to {{ run.team }}</div>{% endif %}
+              {% if run.priority %}<div>Priority set to {{ run.get_priority_display }}</div>{% endif %}
+              {% if run.noted %}<div>Internal note added</div>{% endif %}
+              {% if run.notified %}<div>{{ run.notified }} notification{{ run.notified|pluralize }} requested</div>{% endif %}
+            </td>
+            <td>{% include "routing/lookup.html" with item=run only %}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table></div>
+  {% endlist_results %}
+{% endpanel %}
+{% if admin %}
+  {% history_panel events=history %}
+    {% for item in history %}
+      {% history_item title=item.get_operation_display at=item.created_at actor=item.actor reason=item.reason extra="routing/history.html" %}
+    {% endfor %}
+  {% endhistory_panel %}
+{% endif %}
+{% endblock %}

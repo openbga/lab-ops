@@ -94,6 +94,9 @@
           "label": "Cancel",
           "description": "Returns to the ticket list, or to the closed ticket for a follow-up, without sending."
         }
+      ],
+      "paragraphs": [
+        "When you send the ticket, the laboratory’s rules may select its team and priority. Those rules cannot read message text or answers marked as patient information."
       ]
     }
   ],
@@ -111,6 +114,8 @@
     "docs/workflows.md",
     "accounts/kept.py",
     "static/js/kept-typing.js",
-    "templates/includes/kept_typing.html"
+    "templates/includes/kept_typing.html",
+    "routing/engine.py",
+    "routing/facts.py"
   ]
 }

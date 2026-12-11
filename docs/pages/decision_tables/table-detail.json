@@ -1,0 +1,32 @@
+{
+  "id": "decision-tables-table-detail",
+  "routes": ["decision_tables:table-detail"],
+  "title": "Decision table",
+  "purpose": "Review a table's current version, import a new version, and download the current or any earlier version.",
+  "summary": "Review the version that ticket rules use and the history of imports. Administrators can export any published version or import a replacement.",
+  "tasks": [
+    {"title": "Prepare a replacement", "steps": ["Choose [[Export current CSV]] to download the current table.", "Edit the copy, then choose [[Import new version]] to check the whole replacement file."]},
+    {"title": "Retrieve an earlier file", "steps": ["In [[History]], find the import by version, date, person or reason.", "Choose the CSV export link for that version."]},
+    {"title": "Check what a column does", "steps": ["Find the header in [[Match columns]] or [[Return columns]].", "Choose [[CSV column reference]] to look up the header and its current format."]}
+  ],
+  "good_to_know": [
+    "Every successful import makes a new version, including an import with no row changes.",
+    "Each new rule run uses the current table version. Earlier rule runs keep their recorded version and row.",
+    "An older CSV keeps the codes that were recorded with that version. Current setup can affect whether those codes pass a new import."
+  ],
+  "sections": [
+    {"title": "Current version and actions", "items": [
+      {"label": "Version and row count", "description": "Shown above the details when a version has been published. The count excludes the CSV header row."},
+      {"label": "Match columns", "description": "Headers for the ticket facts the current version uses to find a row."},
+      {"label": "Return columns", "description": "Headers for the team and/or priority outputs available in the current version."},
+      {"label": "CSV column reference", "description": "Open the current configuration reference for match inputs and return codes."},
+      {"label": "Export current CSV", "description": "Download the current version as a UTF-8 CSV of the stored headers and row values. Only available once there is a published version."},
+      {"label": "Import new version", "description": "Open the upload and preview form. A successful import replaces the entire current version and requires a reason."}
+    ]},
+    {"title": "History", "items": [
+      {"label": "Version", "description": "Each entry shows its number, its publication time in the laboratory's time zone, the person who imported it, their reason, and the number of data rows. The oldest version is first."},
+      {"label": "Export version CSV", "description": "Download the stored CSV for the version named in the link. An export leaves the version and the current table as recorded."}
+    ]}
+  ],
+  "sources": ["decision_tables/models.py", "decision_tables/services.py", "decision_tables/urls.py", "decision_tables/views.py", "decision_tables/templates/decision_tables/table_detail.html", "decision_tables/templates/decision_tables/history_export.html"]
+}

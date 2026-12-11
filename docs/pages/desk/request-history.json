@@ -34,7 +34,8 @@
       "paragraphs": [
         "The page is titled History of followed by the ticket number and shows the History panel Audit history. Events appear oldest first, each with its action, the time, who did it and, when given, the reason.",
         "Status, priority, category, assignment, complaint marking, investigation decisions and reviewer changes show the recorded previous and new values. A missing earlier value is marked Not recorded. Team, category and staff references use their current names.",
-        "Each change event recorded from this release on also keeps the identifier of the request that made it, the one the server's access log and the X-Request-ID header carry. It is not shown on this page."
+        "Each change event recorded from this release on also keeps the identifier of the request that made it, the one the server's access log and the X-Request-ID header carry. It is not shown on this page.",
+        "For each rule that acted, check the revision that ran. The record keeps that revision even after the rule is renamed or retired. Open Ticket rules to review which tickets you can see that a rule checked. The run list omits ticket text and form answers."
       ],
       "items": [
         {
@@ -77,6 +78,8 @@
     "desk/timeline.py",
     "templates/includes/history_item.html",
     "core/access.py",
-    "core/models.py"
+    "core/models.py",
+    "routing/engine.py",
+    "routing/actions.py"
   ]
 }

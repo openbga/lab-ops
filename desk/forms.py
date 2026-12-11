@@ -53,7 +53,7 @@ def person_name(user):
 def assign_choices(empty_label=None):
     """Grouped choices "<team id>:" (the team, nobody yet) and "<team id>:<user id>"."""
     from accounts.roles import ROLES
-    from jobs.actor import system_account_id
+    from jobs.actor import system_account_ids
 
     # The teams first, then their members: a team switched on or off between the two readings is
     # either listed with its members or not at all, never alone.
@@ -67,7 +67,7 @@ def assign_choices(empty_label=None):
             # Only staff who can open the team's tickets: a member without a role cannot.
             user__groups__name__in=ROLES,
         )
-        .exclude(user_id=system_account_id())
+        .exclude(user_id__in=system_account_ids())
         .select_related("user")
         .distinct()
     ):

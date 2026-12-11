@@ -97,6 +97,7 @@ NON_PAGE_ROUTES = {
     "documents:version-file",
     "documents:master-list",
     "documents:version-reading-export",
+    "decision_tables:version-export",
     # Nonconformance: a record's file, a binary download
     "nonconformance:file-download",
     # CAPA: an action's evidence file, a binary download
@@ -272,7 +273,7 @@ COMMON_MENU = {
     "internal-audits",
 }
 ROLE_MENUS = {
-    "supervisor": COMMON_MENU,
+    "supervisor": COMMON_MENU | {"ticket-rules"},
     "client_services": COMMON_MENU | {"import"},  # spreadsheet import (M2-A)
     "account_manager": COMMON_MENU | {"import"},
     "technical": COMMON_MENU,

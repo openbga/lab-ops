@@ -13,7 +13,7 @@ may not open the ticket), mail_enabled.
 {% block page_intro %}<p class="vr-page-intro">The jobs that run in the background, their settings, and email notices that could not be sent.</p>{% endblock %}
 {% block content %}
 {% if scheduler == "never" %}
-{% notice tone="warning" label="Not running" class="mb-3" %}The scheduled jobs have never run on this deployment. Email notices are still sent right after each change, but retries, service target notices and automatic closing need a scheduler that runs <code>python manage.py run_scheduled_jobs</code> every few minutes. See the operations guide.{% endnotice %}
+{% notice tone="warning" label="Not running" class="mb-3" %}The scheduled jobs have never run on this deployment. Email notices are still sent right after each change, but retries, service target notices, timed ticket rules and automatic closing need a scheduler that runs <code>python manage.py run_scheduled_jobs</code> every few minutes. See the operations guide.{% endnotice %}
 {% elif scheduler == "stale" %}
 {% notice tone="warning" label="Not running" class="mb-3" %}No scheduled job has run in the last 30 minutes. The last run started <time datetime="{{ latest_start|date:'c' }}">{{ latest_start|date:"Y-m-d H:i" }}</time>. Check that the scheduler still runs <code>python manage.py run_scheduled_jobs</code> every few minutes.{% endnotice %}
 {% endif %}

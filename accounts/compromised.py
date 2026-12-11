@@ -102,7 +102,7 @@ CHANGED_SINCE_DRAWN = (
     "the page again to mark the password it has now."
 )
 REFUSALS = {
-    "system": "Nobody signs in as the scheduled jobs' account: it has no password to mark.",
+    "system": "Nobody signs in as this automated account: it has no password to mark.",
     "own": "This is your own account. Change your own password instead.",
     "shared": "This is a shared demonstration account. Its password is published on purpose, so it "
     "cannot be marked as compromised.",

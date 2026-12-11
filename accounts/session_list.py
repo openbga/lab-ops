@@ -233,7 +233,7 @@ def end_account_sessions(*, actor, account_id, reason, current=None):
         if account is None:
             raise User.DoesNotExist
         if is_system_account(account):
-            raise PermissionDenied("Nobody signs in as the scheduled jobs' account.")
+            raise PermissionDenied("Nobody signs in as this automated account.")
         keep = _valid_id(current) if account.pk == held.pk else None
         ids = end_session_ids(account, Ending.ADMINISTRATOR, keep=keep)
         if ids:

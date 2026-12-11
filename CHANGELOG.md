@@ -8,6 +8,16 @@ Changes to OpenBGA Lab Ops, grouped by month and impact.
 
 ### High impact
 
+- **Added:** Act on ticket changes and elapsed time (2026-12-11, Ticket rules)
+
+  Rules can change a team or priority, add an internal note and notify staff after a ticket changes, a service target passes or a ticket stays in a state for a chosen period. Each action names the rule responsible.
+
+  <details><summary>Technical notes</summary>
+
+  Apply jobs.0002_rule_account with the routing migrations. The existing scheduler runs Timed ticket rules. The first automated change creates an account named Automation rules that cannot sign in. The public demonstration has no scheduler.
+
+  </details>
+
 - **Added:** Check setup and records review from Dashboard (2026-12-11, Dashboard)
 
   Administrators can check routing, certificates and scheduled jobs. Reviewers can see when audit reviews are due and follow up on emergency access and unused accounts.
@@ -29,6 +39,26 @@ Changes to OpenBGA Lab Ops, grouped by month and impact.
   Apply core migration 0014 before deploying the new code. The complaint threshold starts at 5 laboratory days.
   Administrators can choose 1 to 60 days in Dashboard settings. Rolling back the migration removes this
   setting and retains its audit history.
+
+  </details>
+
+- **Added:** Route new tickets with rules (2026-12-11, Ticket rules)
+
+  Administrators can try and order rules that choose a new ticket's team and priority. The ticket keeps the rule revision that acted. Administrators and supervisors can review runs for tickets they can open.
+
+  <details><summary>Technical notes</summary>
+
+  Apply the routing and decision_tables migrations and deploy the updated web and job workers together. No routing rule is installed on an existing desk. A new synthetic demonstration includes example pickup rules.
+
+  </details>
+
+- **Added:** Set up decision tables for ticket rules (2026-12-11, Decision tables)
+
+  Administrators can preview and import CSV tables that set a ticket's team or priority and export any published version.
+
+  <details><summary>Technical notes</summary>
+
+  Apply the decision table migrations to add versioned tables and indexed row matching.
 
   </details>
 

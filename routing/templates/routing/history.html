@@ -1,0 +1,3 @@
+<div>Revision {{ item.number }} · {{ item.name }}{% if item.position %} · Position {{ item.position }}{% endif %}</div>
+<div>{{ item.when }} · {{ item.criteria }} · {{ item.actions }}</div>
+{% if item.note %}<div>{{ item.note|linebreaksbr }}</div>{% endif %}

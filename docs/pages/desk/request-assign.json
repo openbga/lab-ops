@@ -82,6 +82,9 @@
           "label": "History",
           "description": "The change is recorded as a timeline event and in the audit history, with the old and new team and person and your reason."
         }
+      ],
+      "paragraphs": [
+        "An assignment rule can move the ticket to another team, leaving it unassigned there. Check the saved team and person after assigning or taking a ticket. If a change puts the ticket outside your access, you return to the ticket list."
       ]
     }
   ],
@@ -91,6 +94,7 @@
     "desk/forms.py",
     "desk/services.py",
     "desk/selectors.py",
-    "desk/templates/desk/request_action.html"
+    "desk/templates/desk/request_action.html",
+    "routing/actions.py"
   ]
 }

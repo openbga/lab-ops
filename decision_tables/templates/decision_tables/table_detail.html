@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block breadcrumbs %}
+  {% url 'decision_tables:table-list' as list_url %}
+  {% breadcrumbs section="Decision tables" section_url=list_url %}
+{% endblock %}
+{% block page_meta %}
+  {% page_meta %}
+    {% if version %}
+    <li>Version {{ version.number }}</li>
+    <li>{{ version.row_count|floatformat:"0g" }} row{{ version.row_count|pluralize }}</li>
+    {% else %}<li>{% status label="No published version" tone="neutral" plain=True %}</li>{% endif %}
+  {% endpage_meta %}
+{% endblock %}
+{% block page_actions %}
+  {% if version %}<a class="btn btn-outline-secondary" href="{% url 'decision_tables:version-export' table.pk version.number %}" download>{% icon name="download" %}Export current CSV</a>{% endif %}
+  <a class="btn btn-primary" href="{% url 'decision_tables:table-import' table.pk %}">{% icon name="plus-lg" %}Import new version</a>
+{% endblock %}
+{% block content %}
+{% record_layout %}
+  {% fill lead %}
+    {% if version %}
+      {% panel title="Current version" class="mb-3" %}
+        <dl class="vr-facts">
+          {% fact label="Match columns" wide=True %}<ul>{% for key in version.columns %}<li><code class="vr-request-id">{{ key }}</code></li>{% endfor %}</ul>{% endfact %}
+          {% fact label="Return columns" wide=True %}<ul>{% for key in version.outputs %}<li><code class="vr-request-id">{{ key }}</code></li>{% endfor %}</ul>{% endfact %}
+        </dl>
+        <p class="vr-muted">Ticket rules use the current version when they run. <a href="{% url 'decision_tables:table-reference' %}">CSV column reference</a></p>
+      {% endpanel %}
+    {% endif %}
+  {% endfill %}
+  {% history_panel events=history empty_title="No versions yet" empty_body="Import a CSV file to publish a version." %}
+    {% for version in history %}
+      {% with number=version.number|stringformat:"s" %}
+        {% history_item title="Version "|add:number at=version.created_at actor=version.actor reason=version.reason extra="decision_tables/history_export.html" %}
+      {% endwith %}
+    {% endfor %}
+  {% endhistory_panel %}
+{% endrecord_layout %}
+{% endblock %}

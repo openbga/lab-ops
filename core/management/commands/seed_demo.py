@@ -255,7 +255,14 @@ class Command(BaseCommand):
                 reason="Demonstration laboratory created by seed_demo",
             )
         self._seed_profile()
-        run_seed(SeedContext(password=password, stdout=self.stdout, day=later_today()))
+        run_seed(
+            SeedContext(
+                password=password,
+                stdout=self.stdout,
+                day=later_today(),
+                fresh_demo=created and not leftovers,
+            )
+        )
         if options.get("announce_accounts"):
             posted = self._announce_accounts(password)
             self.stdout.write(

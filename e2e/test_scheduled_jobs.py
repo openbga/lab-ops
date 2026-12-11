@@ -73,3 +73,31 @@ def test_the_page_fits_a_phone(page: Page, sign_in_as, theme):
     overflow = page.evaluate("document.documentElement.scrollWidth - window.innerWidth")
     assert overflow <= 0, f"page scrolls sideways by {overflow}px"
     assert page.console_errors == []
+
+
+def test_timed_rule_counts_and_help(page: Page, sign_in_as, view):
+    from django.utils import timezone
+
+    from jobs.models import JobOutcome, JobState
+
+    JobState.objects.create(
+        name="ticket_rule_timers",
+        last_started_at=timezone.now(),
+        last_outcome=JobOutcome.SUCCEEDED,
+        last_counts={"ticket_rules": 2, "busy": 1},
+    )
+    sign_in_as("admin")
+    page.goto("/lab/scheduled-jobs/")
+    row = page.locator("tbody tr").filter(has_text="Timed ticket rules")
+    expect(row).to_contain_text("2 ticket rules checked, 1 left for the next run")
+    expect(page.locator("html")).to_have_attribute("data-bs-theme", view.theme)
+    page.get_by_role("button", name="Help", exact=True).click()
+    drawer = page.get_by_role("dialog", name="Page documentation")
+    section = drawer.locator("details").filter(has_text="Time in state passed")
+    section.locator("summary").click()
+    expect(section.get_by_text("Timed ticket rules", exact=True)).to_be_visible()
+    expect(
+        section.get_by_text("A target without a calendar counts all hours.", exact=False)
+    ).to_be_visible()
+    assert page.evaluate("document.documentElement.scrollWidth - window.innerWidth") <= 0
+    assert page.console_errors == []

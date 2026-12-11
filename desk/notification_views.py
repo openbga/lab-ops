@@ -20,13 +20,10 @@ class EmailNoticesForm(StyledForm, forms.Form):
     enabled = forms.BooleanField(
         required=False,
         label="Email me ticket notices",
-        help_text="A short notice when a ticket is assigned to you, when a client replies on a "
-        "ticket assigned to you, and when a ticket assigned to you, or in a team you lead, passes "
-        "a service target. When a ticket has no assignee and its team no lead, every member of "
-        "the team is told. It names only the ticket number. A supervisor is also told when a "
-        "trend rule of the nonconformance module is reached, naming only the trend's number, "
-        "and a CAPA's owner when a new nonconformance may be a recurrence of its problem, naming "
-        "only the two numbers.",
+        help_text="Get a short email when someone assigns you a ticket, a client replies on "
+        "one of your tickets, a ticket you’re responsible for passes a service target or a "
+        "ticket rule selects you. This also covers trend notices for supervisors and possible "
+        "recurrences for CAPA owners. Sign in to read the details.",
     )
 
 

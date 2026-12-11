@@ -2,6 +2,7 @@
 Event data holds ids and codes only; names are looked up here, for the page that shows them."""
 
 from accounts.models import User
+from routing.models import RuleRevision
 from taxonomy.choices import Priority
 from taxonomy.models import RequestCategory
 from teams.models import Team
@@ -28,9 +29,33 @@ def describe(entries):
         user_ids.update(v for k, v in data.items() if k.endswith("assignee_id") and v)
     teams = Team.objects.in_bulk(team_ids)
     users = User.objects.in_bulk(user_ids)
+    rules = _rule_names({e.event_data.get("rule_revision_id") for e in events})
     for event in events:
-        event.phrase = _phrase(event.event_action, event.event_data, teams, users)
+        if event.event_action == "rule_applied":
+            data = event.event_data
+            phrases = [rules.get(data.get("rule_revision_id"), "Ticket rule")]
+            if data.get("team_id") in teams:
+                phrases.append(f"team {teams[data['team_id']]}")
+            if data.get("priority") in PRIORITY:
+                phrases.append(f"priority {PRIORITY[data['priority']]}")
+            if data.get("note_id"):
+                phrases.append("internal note added")
+            if "notified" in data:
+                phrases.append(f"notices requested {data['notified']}")
+            event.phrase = " · ".join(phrases)
+        else:
+            event.phrase = _phrase(event.event_action, event.event_data, teams, users)
     return entries
+
+
+def _rule_names(ids):
+    """Resolve names as published, in one read for every event on the page."""
+    return {
+        pk: f"{name} (revision {number})"
+        for pk, name, number in RuleRevision.objects.filter(pk__in=ids - {None}).values_list(
+            "pk", "name", "number"
+        )
+    }
 
 
 def _phrase(action, data, teams, users):
@@ -95,6 +120,7 @@ def audit_changes(events):
     """
     events = list(events)
     fields_by_action = {
+        "request.rule_applied": ("rule_revision_id", "team_id", "priority"),
         "request.assigned": ("team_id", "assignee_id"),
         "request.updated": ("category_id", "priority"),
         "request.status_changed": ("status",),
@@ -118,6 +144,7 @@ def audit_changes(events):
         user.pk: _name(user) for user in User.objects.filter(pk__in=user_ids, client__isnull=True)
     }
     labels = {
+        "rule_revision_id": ("Ticket rule", _rule_names(values.get("rule_revision_id", set()))),
         "team_id": ("Team", names(Team, "team_id")),
         "assignee_id": ("Assigned to", {None: "Nobody assigned", **people}),
         "category_id": ("Category", names(RequestCategory, "category_id")),

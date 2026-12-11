@@ -306,6 +306,26 @@ STAFF_NAV = (
     ),
     # Setup
     NavItem(
+        "ticket-rules",
+        "Ticket rules",
+        "routing:rule-list",
+        "arrow-down-up",
+        (
+            "routing:rule-create",
+            "routing:rule-detail",
+            "routing:rule-change",
+            "routing:rule-move",
+            "routing:rule-retire",
+            "routing:rule-try",
+            "decision_tables:table-list",
+            "decision_tables:table-detail",
+            "decision_tables:table-create",
+            "decision_tables:table-import",
+            "decision_tables:table-reference",
+            "decision_tables:column-reference",
+        ),
+    ),
+    NavItem(
         "request-categories",
         "Ticket categories",
         "taxonomy:category-list",
@@ -444,6 +464,7 @@ STAFF_SECTIONS = (
         "Setup",
         (
             "request-categories",
+            "ticket-rules",
             "service-targets",
             "business-calendars",
             "external-systems",
@@ -475,6 +496,7 @@ STAFF_MENU_ROLES = {
     "access-review": ROLES,
     # Setup items: the admin role sets up the taxonomy, clocks and systems
     "request-categories": ("admin",),
+    "ticket-rules": ("supervisor",),  # supervisors may inspect runs, administrators publish
     "service-targets": ("admin",),
     "business-calendars": ("admin",),
     "external-systems": ("admin",),

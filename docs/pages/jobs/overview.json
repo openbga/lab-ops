@@ -30,10 +30,10 @@
     }
   ],
   "good_to_know": [
-    "Without a scheduler, notices are still sent right after each change, but nothing is retried, no service target notice is sent and nothing closes automatically.",
+    "Without a scheduler, notices still go out after changes. Retries, service target notices, timed ticket rules and automatic closing all need the scheduler.",
     "When email is off on this deployment, notices are recorded but never sent, even after email is turned on.",
     "A complaint stays resolved until its review is recorded, whatever the period.",
-    "Automatic changes are recorded under the Scheduled jobs account, which nobody can sign in as.",
+    "Ticket rules make changes as Automation rules. Automatic closing uses Scheduled jobs. Nobody can sign in as either account.",
     "A notice shows its error's name only, never the mail server's message. An account notice does not say whose account it was."
   ],
   "sections": [
@@ -48,7 +48,7 @@
       "items": [
         {
           "label": "Never run",
-          "description": "Shown when no scheduled job has ever started on this deployment. Notices are still sent right after each change, but retries, service target notices and automatic closing need a scheduler that runs python manage.py run_scheduled_jobs every few minutes, as the operations guide describes."
+          "description": "Shown when no scheduled job has ever started on this deployment. Notices are still sent right after each change, but retries, service target notices, timed ticket rules and automatic closing need a scheduler that runs python manage.py run_scheduled_jobs every few minutes, as the operations guide describes."
         },
         {
           "label": "No run in the last 30 minutes",
@@ -73,6 +73,18 @@
         {
           "label": "Service target breaches",
           "description": "Records one email notice when a ticket passes its first-response or resolution target: to the assignee and the leads of the ticket's team, or to every member of the team when it has neither. Only people who are active and can read the ticket when the job decides are told: someone deactivated, or whose role or team membership was removed, before then gets no notice. A ticket someone is changing at that moment, or a person whose access is being changed, is left for the next run. Each target is noticed once."
+        },
+        {
+          "label": "Timed ticket rules",
+          "description": "Checks the rules administrators set for passed service targets and time in a state. Closed tickets stay unchanged. A busy ticket waits for the next run. The count under Last run did includes rules checked across tickets, even when their conditions did not match. Changes appear under Automation rules."
+        },
+        {
+          "label": "Service target passed",
+          "description": "A rule runs once for a first response or resolution clock that is still running past its due time. At the due time itself the ticket is still on time. Changing the priority or category does not repeat a rule. Reopening a resolved ticket starts a new resolution period. The usual service target notices run separately."
+        },
+        {
+          "label": "Time in state passed",
+          "description": "A rule runs once after the specified number of minutes in a status or without an assignee. Time starts when the ticket opens or enters that state again. Moving a ticket between teams while nobody is assigned keeps the original start. Business minutes follow the service target on the ticket, including the current opening hours and holidays. A target without a calendar counts all hours. Without a target, a business time rule waits. Rules due together read the same ticket values. A rule that stops the list ends checks for that stay in the state or that passed target. Other states and targets keep their own checks."
         },
         {
           "label": "Count trends",
@@ -161,7 +173,7 @@
         },
         {
           "label": "Notice",
-          "description": "What the notice was about: Reply, Waiting on client, Resolved, Assigned, Client reply, First-response target passed or Resolution target passed for a ticket; Password marked as compromised, Authenticator removed, Authenticator added or New recovery codes for an account notice; Emergency access used for a notice to supervisors and reviewers that someone started emergency access to a ticket's patient information, or Emergency access used to open a restricted ticket. Trend reached for a notice to supervisors that a trend rule was reached. Possible recurrence of a closed CAPA for a notice to a CAPA's owner that a new nonconformance may be a recurrence of its problem. One account notice can list two, such as Authenticator added, New recovery codes when an app was added with new recovery codes."
+          "description": "Ticket notices include Reply, Waiting on client, Resolved, Assigned, Client reply, Ticket rule matched, First-response target passed and Resolution target passed. Account notices can list several events, including Password marked as compromised, Authenticator removed, Authenticator added and New recovery codes. Supervisors and reviewers can see Emergency access used or Emergency access used to open a restricted ticket. A trend rule sends supervisors Trend reached. A possible recurrence sends the CAPA owner Possible recurrence of a closed CAPA."
         },
         {
           "label": "Status",
@@ -198,10 +210,22 @@
     "desk/timeline.py",
     "desk/notifications.py",
     "service_levels/jobs.py",
+    "service_levels/business_time.py",
+    "service_levels/clocks.py",
+    "service_levels/models.py",
+    "service_levels/rules.py",
+    "routing/models.py",
+    "routing/actions.py",
+    "routing/engine.py",
+    "routing/timers.py",
+    "routing/actor.py",
+    "routing/notices.py",
+    "tests/test_ticket_rule_timers.py",
     "docs/product.md",
     "accounts/kept.py",
     "accounts/security_notices.py",
     "jobs/tests/test_pages.py",
+    "e2e/test_scheduled_jobs.py",
     "desk/emergency.py",
     "nonconformance/trends.py",
     "nonconformance/recurrence.py"

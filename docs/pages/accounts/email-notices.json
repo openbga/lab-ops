@@ -4,8 +4,8 @@
     "email-notices"
   ],
   "title": "Email notices",
-  "purpose": "Turn your own ticket notices on or off. A notice tells you that a ticket was assigned to you, that a client replied on a ticket assigned to you, or that a ticket you are responsible for passed a service target.",
-  "summary": "Choose whether you receive short emails when a ticket is assigned to you, a client replies on one of your tickets, or a ticket you are responsible for passes a service target.",
+  "purpose": "Choose whether to receive notices about tickets, trends and possible recurrences by email.",
+  "summary": "Turn email notices on or off for assignments, client replies, service targets and ticket rules. The same setting covers trend notices for supervisors and possible recurrences for CAPA owners.",
   "tasks": [
     {
       "title": "Stop ticket notices",
@@ -34,7 +34,7 @@
       "items": [
         {
           "label": "Email me ticket notices",
-          "description": "Ticked: you are emailed when someone else assigns a ticket to you, when a client replies on a ticket assigned to you, and once when a ticket passes its first-response or resolution target if you are its assignee or a lead of its team, or a member of its team when the ticket has no assignee and the team no lead; in each case only while you can read that ticket. A supervisor is also emailed when a trend rule of the nonconformance module is reached, naming only the trend's number, and a CAPA's owner when a new nonconformance may be a recurrence of its problem, naming only the two numbers (not when you raised or corrected that record yourself). Cleared: you receive none of these. Assigning a ticket to yourself never sends a notice."
+          "description": "Tick this to receive an email when someone assigns you a ticket, a client replies on one of your tickets, a ticket you are responsible for passes a service target or a ticket rule selects you. Supervisors also receive notices when a trend rule of the nonconformance module is reached, naming only the trend’s number. CAPA owners receive a notice about a possible recurrence, naming only the two numbers, unless they raised or corrected that record themselves. Clear the box to stop all these notices."
         },
         {
           "label": "Save",
@@ -45,8 +45,10 @@
     {
       "title": "Rules",
       "paragraphs": [
-        "Notices are recorded with the change that causes them and sent after it is saved; a failed send never undoes the change. A notice the mail server does not accept is retried by the scheduled jobs and marked failed after the eighth attempt. Before each attempt the application checks again that the notice still applies and that you can still read the ticket. Service target notices are sent only when the scheduled jobs run.",
-        "The notice carries a link to the sign-in page, which then opens the ticket. It never contains the subject, messages, organization, site, contact, category or any identifier."
+        "Each notice waits for the change that caused it to be saved. A failed send never undoes the change. Scheduled jobs retry failed sends up to seven times. Before each attempt the application checks that the notice still applies, that you still want notices and that you can still read the ticket.",
+        "Assigning a ticket to yourself skips the usual assignment email. A ticket rule can still select you. A rule may tell the assignee, the team’s leads or members, the organization’s account owner or named staff. If one rule selects you more than once, you get one notice for that rule. The application checks your eligibility against that rule’s choices again before sending.",
+        "Scheduled jobs send service target notices once per target passed to the assignee and the team’s leads. If the ticket has no assignee and its team has no lead, every team member is told.",
+        "A ticket notice gives the ticket number, a short description of what happened, the laboratory’s name and a sign-in link to open the ticket. Ticket content, rule names and internal notes stay in the application."
       ]
     },
     {
@@ -70,6 +72,8 @@
     "accounts/security_notices.py",
     "accounts/mfa_views.py",
     "accounts/tests/test_security_notices.py",
-    "nonconformance/recurrence.py"
+    "nonconformance/recurrence.py",
+    "routing/notices.py",
+    "tests/test_rule_notifications.py"
   ]
 }

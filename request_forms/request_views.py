@@ -121,6 +121,9 @@ def edit_values(request, number):
                 request,
                 f"{len(changed)} value{'s' * (len(changed) != 1)} recorded on {number}.",
             )
+            if not staff_requests(request.user).filter(pk=service_request.pk).exists():
+                messages.info(request, f"{number} is now outside what you can see.")
+                return redirect("desk:request-list")
             return redirect(back)
     if changed:
         # The form changed since the page was drawn, whichever layer noticed: a fresh page from

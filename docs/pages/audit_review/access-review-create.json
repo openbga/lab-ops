@@ -44,7 +44,7 @@
       "items": [
         {
           "label": "Accounts to review",
-          "description": "Staff accounts (the default) or Client portal accounts. Staff accounts are the active staff accounts, leaving out the scheduled jobs' own account and accounts that hold no role, group, capability or admin console access. A capability given directly whose last day has passed counts as not held, so an account whose only grant it was is not listed. Client portal accounts are the active portal accounts. Deactivated accounts are never listed."
+          "description": "Staff accounts (the default) or Client portal accounts. Staff accounts are the active staff accounts, leaving out Scheduled jobs, Automation rules and accounts that hold no role, group, capability or admin console access. A capability given directly whose last day has passed counts as not held, so an account whose only grant it was is not listed. Client portal accounts are the active portal accounts. Deactivated accounts are never listed."
         },
         {
           "label": "Organization",
@@ -147,6 +147,8 @@
     }
   ],
   "sources": [
+    "jobs/actor.py",
+    "routing/actor.py",
     "audit_review/access_reviews.py",
     "audit_review/access_review_forms.py",
     "audit_review/access_review_views.py",

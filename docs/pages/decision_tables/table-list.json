@@ -1,0 +1,34 @@
+{
+  "id": "decision-tables-table-list",
+  "routes": ["decision_tables:table-list"],
+  "title": "Decision tables",
+  "purpose": "Find published decision tables that ticket rules can use to set a team or a priority.",
+  "summary": "Find and open the lookup tables used by ticket rules. Only administrators can read, import, or export decision tables.",
+  "tasks": [
+    {"title": "Find a table", "steps": ["Enter part of its name in [[Search]] and choose [[Apply]].", "Choose the table name to see its current version and history."]},
+    {"title": "Start a decision table", "steps": ["Choose [[CSV column reference]] for the headers and codes to use in the file.", "On Decision tables, choose [[New decision table]] to check the file before importing."]},
+    {"title": "Set up a rule to use a table", "steps": ["Choose [[Ticket rules]] to configure the rule that uses the table."]}
+  ],
+  "good_to_know": [
+    "Checking a file does not publish a table. The table appears here after the import succeeds.",
+    "A table can be used by more than one rule. A rule must name the table before it can use it.",
+    "The list shows the current published version. Open the table to export an earlier version."
+  ],
+  "sections": [
+    {"title": "Search and actions", "items": [
+      {"label": "Search", "description": "Look for any part of a table name. Apply runs the search. Clear all removes it. On a phone, Filter and sort opens this control."},
+      {"label": "Columns", "description": "Show, hide or reorder the columns. Table name is always shown."},
+      {"label": "Ticket rules", "description": "Open the rule list to see or configure the rules that can use decision tables."},
+      {"label": "CSV column reference", "description": "Open the reference for accepted CSV headers and configured values."},
+      {"label": "New decision table", "description": "Name a table and upload its entire CSV file to check before publishing version 1."}
+    ]},
+    {"title": "Columns and list controls", "items": [
+      {"label": "Table name", "description": "The name that identifies the table to administrators and rules. Follow the name to open the table."},
+      {"label": "Current version", "description": "The last version imported for this table."},
+      {"label": "Rows", "description": "The number of data rows in the current version, excluding its header."},
+      {"label": "Imported", "description": "When the current version was published, in the laboratory's time zone."},
+      {"label": "Sort and paging", "description": "The table starts in name order. Select a column heading to sort it, or use Sort by on a phone. Choose 25, 50 or 100 rows per page and use the page controls to move through the results."}
+    ]}
+  ],
+  "sources": ["decision_tables/urls.py", "decision_tables/views.py", "decision_tables/templates/decision_tables/table_list.html", "decision_tables/services.py", "core/lists.py"]
+}

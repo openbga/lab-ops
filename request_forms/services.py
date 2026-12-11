@@ -901,6 +901,8 @@ def correct_values(
     from desk.models import EntryKind, RequestEntry, ServiceRequest, Status
     from desk.selectors import locked_in_scope, staff_requests
     from desk.services import settle
+    from routing import actions as rule_actions
+    from routing.models import Event
 
     require_staff(actor)
     try:
@@ -975,6 +977,8 @@ def correct_values(
         patient_note = (patient_note or "").strip()
     else:
         reason_code, patient_note = "", ""  # nothing of patient information changed
+    events = [Event.ANSWER]
+    pending = rule_actions.before_change(locked, events)
     now = timezone.now()
     changed, before_ids, after_ids = [], [], []
     for template_field, old, value, patient in changes:
@@ -1015,6 +1019,7 @@ def correct_values(
         },
         reason=CORRECTION_AUDIT_REASON,
     )
+    rule_actions.after_change(request=locked, actor=actor, pending=pending, events=events)
     return changed
 
 

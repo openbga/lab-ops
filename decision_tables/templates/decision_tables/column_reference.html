@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block breadcrumbs %}
+  {% url 'decision_tables:table-list' as list_url %}
+  {% url 'decision_tables:table-reference' as reference_url %}
+  {% breadcrumbs section="Decision tables" section_url=list_url record="CSV column reference" record_url=reference_url %}
+{% endblock %}
+{% block page_meta %}{% page_meta %}<li>CSV header <code class="vr-request-id">{{ column }}</code></li>{% endpage_meta %}{% endblock %}
+{% block page_intro %}{% if guidance %}<p class="vr-page-intro">{{ guidance }}</p>{% endif %}{% endblock %}
+{% block content %}
+  {% if numeric %}
+    {% panel title="Numeric values" %}
+      <p>Use a single decimal number, such as <code class="vr-request-id">2.5</code>, or two endpoints joined by <code class="vr-request-id">..</code>, such as <code class="vr-request-id">0.5..2.75</code>. Both endpoints count as matches.</p>
+      <p>Use up to 14 whole digits and 4 decimal places. Leave the cell blank to match any value, including a missing answer.</p>
+    {% endpanel %}
+  {% else %}
+    {% panel title="Allowed values" table=True %}
+      {% grid_toolbar label="Filter allowed values" grid="decision_tables.values" placeholder="Label or CSV code" %}
+      {% list_results items=page_obj noun="values" filtered=active_filters|default:q invalid=filter_form.errors clear_url=request.path empty_title="No codes are available" empty_body="Check the current setup or leave this input cell blank to match any value." %}
+        <div class="vr-table-wrap">
+          <table class="table vr-table" aria-labelledby="allowed-values-heading" data-vr-grid="decision_tables.values" data-vr-grid-version="1">
+            <thead><tr>
+              {% sort_header label="Value" asc="label" desc="-label" col="label" locked=True %}
+              {% sort_header label="CSV code" asc="code" desc="-code" col="code" %}
+            </tr></thead>
+            <tbody>
+              {% for code, label in page_obj %}
+              <tr>
+                <th scope="row" class="vr-wrap"><span class="vr-break-anywhere">{{ label }}</span></th>
+                <td><code class="vr-request-id">{{ code }}</code></td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% endlist_results %}
+    {% endpanel %}
+  {% endif %}
+{% endblock %}

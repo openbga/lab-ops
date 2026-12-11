@@ -63,7 +63,7 @@ HELD = "_deactivation_held"
 REFUSALS = {
     "own": "This is your own account. Another superuser can deactivate it.",
     "inactive": "This account is already deactivated.",
-    "system": "Nobody signs in as the scheduled jobs' account: it stays deactivated.",
+    "system": "Nobody signs in as this automated account: it stays deactivated.",
 }
 CHANGED_SINCE_DRAWN = (
     "What this account holds changed after you opened this page, so it was not deactivated. The "

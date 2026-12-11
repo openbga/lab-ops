@@ -51,7 +51,7 @@
     {
       "title": "The Accounts tab",
       "paragraphs": [
-        "The first tab of Access review, under Oversight in the sidebar, beside Unused accounts, Reviews and Emergency access. It lists every account, staff, client portal and the scheduled jobs' own, active or deactivated, with what it holds as it stands when the page is drawn. It shows no password, second factor secret or code, the account's email address or anything of a ticket. A username is shown as it was chosen, even where it is an email address. The tab is read-only: roles, capabilities and admin console access are changed in the account administration. To record a decision to keep or remove each grant, with your sign-off, use the Reviews tab.",
+        "The first tab of Access review, under Oversight in the sidebar, beside Unused accounts, Reviews and Emergency access. It lists every account, including staff, client portal and automated accounts, active or deactivated, with what it holds as it stands when the page is drawn. It shows no password, second factor secret or code, the account's email address or anything of a ticket. A username is shown as it was chosen, even where it is an email address. The tab is read-only: roles, capabilities and admin console access are changed in the account administration. To record a decision to keep or remove each grant, with your sign-off, use the Reviews tab.",
         "When the laboratory has set an unused account period, the note under the table says how many days without a sign-in list an account under Unused accounts."
       ]
     },
@@ -64,7 +64,7 @@
         },
         {
           "label": "Account",
-          "description": "The kind and the status. Kind is Staff, Client portal, or Scheduled jobs for the account the scheduled jobs act as, whose status is Nobody signs in. Status is Active or Deactivated; a deactivated account shows who deactivated it and when, when the change history records it. Below, Admin console when the account can open the admin console and Superuser when it is one, each with who gave it."
+          "description": "The kind and the status. Kind is Staff, Client portal, Scheduled jobs or Automation rules. The two automated accounts show Nobody signs in. Other accounts show Active or Deactivated. A deactivated account shows who deactivated it and when, when the change history records it. Below, Admin console when the account can open the admin console and Superuser when it is one, each with who gave it."
         },
         {
           "label": "Roles",
@@ -122,11 +122,11 @@
       "items": [
         {
           "label": "Kind",
-          "description": "Any kind, Staff or Client portal. The scheduled jobs' account shows only with Any kind."
+          "description": "Any kind, Staff or Client portal. The two automated accounts appear only with Any kind."
         },
         {
           "label": "Status",
-          "description": "Any status, Active or Deactivated. The scheduled jobs' account is never listed as Deactivated."
+          "description": "Any status, Active or Deactivated. The two automated accounts are never listed as Deactivated."
         },
         {
           "label": "Role",
@@ -192,6 +192,8 @@
     }
   ],
   "sources": [
+    "jobs/actor.py",
+    "routing/actor.py",
     "audit_review/access_report.py",
     "audit_review/access_views.py",
     "audit_review/access_forms.py",

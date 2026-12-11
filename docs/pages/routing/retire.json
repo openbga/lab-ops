@@ -1,0 +1,39 @@
+{
+  "id": "routing-retire",
+  "routes": ["routing:rule-retire"],
+  "title": "Retire rule",
+  "purpose": "Stop an active ticket rule and keep its revisions and runs.",
+  "summary": "Administrators can retire a ticket rule permanently. Use this when the laboratory no longer wants the rule to run.",
+  "tasks": [
+    {
+      "title": "End future runs",
+      "steps": [
+        "Check that the rule name matches the one you intend to retire.",
+        "Enter a [[Reason]] and select [[Retire rule]]."
+      ]
+    },
+    {
+      "title": "Check earlier runs",
+      "steps": [
+        "After retiring the rule, find the ticket in [[Runs]].",
+        "Select its number to open the ticket."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Retirement takes the rule out of the active list. Earlier ticket changes stay in place.",
+    "The rules below it move up one position. A rule that used to stop the list can no longer prevent their actions.",
+    "You cannot reactivate a retired rule. Add a new rule if you need the same behavior again."
+  ],
+  "sections": [
+    {
+      "title": "Retire an active rule",
+      "items": [
+        {"label": "Reason", "description": "Required, up to 1000 characters. Explain why the rule should stop."},
+        {"label": "Retire rule", "description": "Only administrators can confirm retirement. This records a final revision with your name, time and reason, and removes the rule from future checks. Its name, history and earlier runs remain. If the rule has changed, reopen it to review the latest revision before acting."},
+        {"label": "Cancel", "description": "Return to the active rule without retiring it."}
+      ]
+    }
+  ],
+  "sources": ["routing/urls.py", "routing/views.py", "routing/forms.py", "routing/services.py", "routing/templates/routing/action.html", "tests/test_routing_ui.py"]
+}

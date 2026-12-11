@@ -37,6 +37,12 @@ JOBS = (
         "service_levels.jobs.notice_breaches",
     ),
     Job(
+        "ticket_rule_timers",
+        "Timed ticket rules",
+        "Checks rules for passed service targets and time in a status or without an assignee.",
+        "routing.timers.ticket_rule_timers",
+    ),
+    Job(
         "count_trends",
         "Count trends",
         "Counts each trend rule of the nonconformance module and records the trends reached. "
@@ -63,6 +69,7 @@ JOBS_BY_NAME = {job.name: job for job in JOBS}
 NOTICE_TOPICS = {
     "desk.request": "desk.notifications.prepare_request_notice",
     "desk.breach": "desk.notifications.prepare_breach_notice",
+    "routing.rule": "routing.notices.prepare",
     "accounts.security": "accounts.security_notices.prepare_security_notice",
     "desk.emergency": "desk.emergency.prepare_emergency_notice",
     "nonconformance.trend": "nonconformance.trends.prepare_trend_notice",

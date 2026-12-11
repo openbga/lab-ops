@@ -66,6 +66,9 @@
           "label": "New follow-up ticket",
           "description": "Shown only on a closed ticket. Opens the ticket form with this ticket's number carried along."
         }
+      ],
+      "paragraphs": [
+        "A reply can cause the laboratory to change the team handling the ticket. The laboratory can use ticket rules for this. The rules cannot read your message text."
       ]
     },
     {
@@ -217,6 +220,7 @@
     "accounts/kept.py",
     "static/js/kept-typing.js",
     "templates/includes/kept_typing.html",
-    "core/access.py"
+    "core/access.py",
+    "routing/actions.py"
   ]
 }

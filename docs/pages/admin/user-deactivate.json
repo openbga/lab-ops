@@ -42,7 +42,7 @@
     {
       "title": "Access",
       "paragraphs": [
-        "The administration site requires an active account with Staff status. This page additionally requires an active Superuser with Staff status, checked again when you save; a laboratory admin role alone does not open it. It opens from Deactivate under Deactivation on an active account's page. The Scheduled jobs account, which nobody signs in as, has no Deactivate page."
+        "The administration site requires an active account with Staff status. This page additionally requires an active Superuser with Staff status, checked again when you save; a laboratory admin role alone does not open it. It opens from Deactivate under Deactivation on an active account's page. The Scheduled jobs and Automation rules accounts have no Deactivate page."
       ]
     },
     {
@@ -124,11 +124,14 @@
         "Every save that deactivates an account records what it held just before, in the same change: this page, clearing Active on the account's page, and any other part of the application that saves the account as deactivated. The record keeps who saved it (no one is named for a command or code that names nobody), when, by the database's clock, the reason (given only on this page, so blank otherwise), what the account held as this page lists it, with names as they stood then, and how many tickets went back to their team queues. It holds no ticket content, email address or patient information. The database refuses to change or delete a record. Saving an account that is already deactivated records nothing more. A deactivation made before this release, or by a path that does not save the account (directly in the database, for example), has no record, and the account's page says so. The record lists what had been saved when the deactivating save read it: an addition that does not wait for the account's other changes (a member added to a team or made its lead on the team page, a capability added to a group on the role group page) and saved at that same moment can be missing from it, and does not make this page's save refused. It gives the deactivated account nothing.",
         "Deactivating takes nothing off the account: its roles, capabilities, team memberships and portal access stay on it and give nothing while it is deactivated. Ticking Active on the account's page makes it active again with all of them, which give access again apart from a capability or portal access whose last day has passed, and its sessions stay ended. The account's page then shows the last deactivation as made active again since, with Deactivate offered again.",
         "Your save waits for a change of the account that is being saved at that moment on its page in the admin console, on Set access, or by a removal from a team, a role or a capability; if that change alters the list, your save is refused. The record keeps the list your save was checked against, which is the list the page showed. Two superusers deactivating each other at the same moment take turns: the second is refused, because the first has deactivated them.",
-        "Each deactivation on this page is also recorded as an account change in the audit history, with Active before and after and your reason, and the account's administration history lists it as Deactivated the account. Clearing Active on the account's page records an account change with the reason Django admin and lists the change of Active in the administration history. Each session ended appears in the person's own Sign-in history as Signed out, Account deactivated, and a later sign-in with the right password is refused there as Account deactivated. Your reason is not shown there."
+        "Each deactivation on this page is also recorded as an account change in the audit history, with Active before and after and your reason, and the account's administration history lists it as Deactivated the account. Clearing Active on the account's page records an account change with the reason Django admin and lists the change of Active in the administration history. Each session ended appears in the person's own Sign-in history as Signed out, Account deactivated, and a later sign-in with the right password is refused there as Account deactivated. Your reason is not shown there.",
+        "Returning tickets to their queues can trigger assignment rules. If a destination is busy, the change is cancelled. Review the account and try again."
       ]
     }
   ],
   "sources": [
+    "jobs/actor.py",
+    "routing/actor.py",
     "accounts/admin.py",
     "accounts/deactivation.py",
     "accounts/models.py",
@@ -145,6 +148,7 @@
     "templates/admin/includes/confirm_identity.html",
     "accounts/tests/test_deactivation.py",
     "accounts/confirmation.py",
-    "accounts/tests/test_confirm_identity.py"
+    "accounts/tests/test_confirm_identity.py",
+    "routing/engine.py"
   ]
 }

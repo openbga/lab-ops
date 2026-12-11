@@ -39,7 +39,7 @@
     {
       "title": "The Unused accounts tab",
       "paragraphs": [
-        "The second tab of Access review, between Accounts and Reviews. It lists the active staff and client portal accounts with no sign-in for the period the laboratory set, as they stand when the page is drawn. The line above the table names the period and the moment before which a last sign-in counts. The scheduled jobs' account is never listed. The tab is read-only.",
+        "The second tab of Access review, between Accounts and Reviews. It lists the active staff and client portal accounts with no sign-in for the period the laboratory set, as they stand when the page is drawn. The line above the table names the period and the moment before which a last sign-in counts. Scheduled jobs and Automation rules are never listed. The tab is read-only.",
         "An account is unused when its last sign-in is older than the period, counted back from now by the application's clock, or when it never signed in and was created before then."
       ]
     },
@@ -114,7 +114,7 @@
         },
         {
           "label": "No unused accounts",
-          "description": "No active account, the scheduled jobs' own aside, has a last sign-in, or a creation if it never signed in, older than the period."
+          "description": "Every active account was used or created within the period. Automated accounts are excluded."
         }
       ]
     },
@@ -127,6 +127,8 @@
     }
   ],
   "sources": [
+    "jobs/actor.py",
+    "routing/actor.py",
     "audit_review/access_report.py",
     "audit_review/access_views.py",
     "audit_review/access_forms.py",

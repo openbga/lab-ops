@@ -3,7 +3,7 @@ every account with what it holds, and the list of active accounts unused for a p
 laboratory sets. Read-only, apart from the period. For holders of "Can review access and audit
 records" with a laboratory role (audit_review.permissions), as the audit review workspace is.
 
-The report. For each account: its kind (staff, client portal, or the scheduled jobs' own) and
+The report. For each account: its kind (staff, client portal, or an automated account) and
 whether it is active, its admin console access (staff status, superuser), its roles (the role
 groups of accounts.roles.ROLES) and capabilities (accounts.roles.CAPABILITIES, granted to the
 account, with the grant's last day or shown as ended, or through one of its groups), its teams,
@@ -57,6 +57,7 @@ from clients.models import PortalAccess
 from core import second_factor
 from core.audit import record_event
 from core.models import AuditEvent
+from jobs.actor import system_accounts
 from teams.models import TeamMembership
 
 from .models import UnusedPeriod
@@ -158,20 +159,14 @@ class AccountRow:
 
     @property
     def status(self):
-        if self.kind == SYSTEM_KIND:
+        if self.kind in (SYSTEM_KIND, "Automation rules"):
             return "Nobody signs in"
         return "Active" if self.active else "Deactivated"
 
 
-def system_account_id():
-    from jobs.actor import system_account_id as stored
-
-    return stored()
-
-
-def kind_of(account, system_id):
-    if system_id is not None and account.pk == system_id:
-        return SYSTEM_KIND
+def kind_of(account, systems):
+    if account.pk in systems:
+        return systems[account.pk]
     return KIND_LABELS[KIND_PORTAL if account.client_id is not None else KIND_STAFF]
 
 
@@ -213,10 +208,10 @@ def has_second_factor():
     )
 
 
-def _kind(queryset, kind, system_id):
+def _kind(queryset, kind, systems):
     if kind == KIND_STAFF:
         queryset = queryset.filter(client__isnull=True)
-        return queryset.exclude(pk=system_id) if system_id is not None else queryset
+        return queryset.exclude(pk__in=systems)
     if kind == KIND_PORTAL:
         return queryset.filter(client__isnull=False)
     return queryset
@@ -243,9 +238,9 @@ def ordered(queryset, sort):
 
 def accounts(filters, sort=DEFAULT_SORT):
     """Every account the filters (AccountFilter's cleaned data) keep, in `sort` order."""
-    system_id = system_account_id()
+    systems = system_accounts()
     queryset = _kind(
-        get_user_model().objects.select_related("client"), filters.get("kind"), system_id
+        get_user_model().objects.select_related("client"), filters.get("kind"), systems
     )
     if person := filters.get("person"):
         queryset = queryset.filter(pk=person.pk)
@@ -254,8 +249,7 @@ def accounts(filters, sort=DEFAULT_SORT):
         queryset = queryset.filter(is_active=True)
     elif status == "deactivated":
         queryset = queryset.filter(is_active=False)
-        if system_id is not None:
-            queryset = queryset.exclude(pk=system_id)
+        queryset = queryset.exclude(pk__in=systems)
     if role := filters.get("role"):
         queryset = queryset.filter(holds_role(role))
     if capability := filters.get("capability"):
@@ -303,17 +297,19 @@ def unused_accounts(days, filters, now=None):
     if days is None:
         return queryset.none()
     before = cutoff(days, now)
-    system_accounts = JobSettings.objects.filter(system_account_id__isnull=False).values(
-        "system_account_id"
+    # Exclude both service identities inside the count or list's own reading.
+    automated = JobSettings.objects.filter(
+        Q(system_account_id=OuterRef("pk")) | Q(rule_account_id=OuterRef("pk"))
     )
-    queryset = queryset.exclude(pk__in=system_accounts).filter(
+    queryset = queryset.filter(
+        ~Exists(automated),
         Q(last_login__lt=before) | Q(last_login__isnull=True, date_joined__lt=before)
     )
     return filter_unused_accounts(queryset, filters).order_by(unused_since().asc(), "pk")
 
 
 def filter_unused_accounts(queryset, filters):
-    queryset = _kind(queryset, filters.get("kind"), None)
+    queryset = _kind(queryset, filters.get("kind"), ())
     if role := filters.get("role"):
         queryset = queryset.filter(holds_role(role))
     if capability := filters.get("capability"):
@@ -522,7 +518,7 @@ def describe(rows, *, history=True):
 def _describe(accounts_list, history):
     User = get_user_model()
     ids = [account.pk for account in accounts_list]
-    system_id = system_account_id()
+    systems = system_accounts()
     memberships = {}
     group_ids = set()
     for user_id, group_id, name in User.groups.through.objects.filter(user_id__in=ids).values_list(
@@ -636,7 +632,7 @@ def _describe(accounts_list, history):
                 account=account,
                 name=person_name(account),
                 username=account.username,
-                kind=kind_of(account, system_id),
+                kind=kind_of(account, systems),
                 active=account.is_active,
                 deactivated=mine.deactivated if not account.is_active else None,
                 organization=account.client.name if account.client_id is not None else "",

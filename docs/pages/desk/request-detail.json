@@ -333,7 +333,8 @@
     {
       "title": "Conversation",
       "paragraphs": [
-        "Read the newest entry first. Each date heads a group of entries. The time and author appear beside each entry, and replies from a client are marked (client). Entries cannot be edited or deleted."
+        "Read the newest entry first. Each date heads a group of entries. The time and author appear beside each entry, and replies from a client are marked (client). Entries cannot be edited or deleted.",
+        "The timeline gives the name and revision of each rule that acted. A later change made by a rule is attributed to Automation rules. A rule may move a ticket, change its priority, add a private note or notify staff. A change made by a rule cannot trigger another rule. If a change puts the ticket outside your access, you return to the ticket list."
       ],
       "items": [
         {
@@ -448,6 +449,8 @@
     "desk/emergency_views.py",
     "desk/templates/desk/emergency_open.html",
     "desk/opened.py",
-    "desk/tests/test_emergency_restricted.py"
+    "desk/tests/test_emergency_restricted.py",
+    "routing/actions.py",
+    "routing/engine.py"
   ]
 }
