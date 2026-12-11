@@ -28,7 +28,7 @@
         {% for rule in rules %}
           <tr>
             <th scope="row" class="text-wrap vr-break-anywhere">
-              <a class="vr-row-link" href="{% url 'routing:rule-detail' rule.pk %}">{{ rule.current.name }}</a>
+              <a class="vr-row-link vr-break-anywhere" href="{% url 'routing:rule-detail' rule.pk %}">{{ rule.current.name }}</a>
               {% if rule.warning %}<div>{% status tone="warning" plain=True label="Needs review" %}</div><div>{{ rule.warning }}</div>{% endif %}
             </th>
             <td>{% if rule.retired %}{% status label="Retired" tone="neutral" plain=True %}{% else %}{{ rule.position }}{% endif %}</td>

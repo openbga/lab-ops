@@ -41,7 +41,7 @@
           {% for row in steps %}
             <tr>
               <th scope="row" class="text-wrap vr-break-anywhere">
-                <a class="vr-row-link" href="{% url 'routing:rule-detail' row.step.revision.rule_id %}">{{ row.step.revision.name }}</a>
+                <a class="vr-row-link vr-break-anywhere" href="{% url 'routing:rule-detail' row.step.revision.rule_id %}">{{ row.step.revision.name }}</a>
                 <div class="vr-muted">Revision {{ row.step.revision.number }}</div>
               </th>
               <td>{{ row.outcome }}{% if row.step.outcome == "applied" and row.step.revision.stop %}<div>Stops the list</div>{% endif %}</td>

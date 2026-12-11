@@ -8,9 +8,18 @@ from .placement import Definition
 from .placement_import import MAX_BYTES, MAX_ROWS
 
 
-class AnswerChoice(forms.ChoiceField):
+class ConditionChoice(forms.ChoiceField):
     # Never quote a now protected value in a validation error.
-    default_error_messages = {"invalid_choice": "Choose an available form answer."}
+    default_error_messages = {"invalid_choice": "Choose an available value."}
+
+    def prepare_value(self, value):
+        # Do not silently widen an outdated condition to the first (Any)
+        # option. The placeholder belongs only to the widget, so a resubmission
+        # still requires the administrator to choose a valid replacement.
+        if value and not self.valid_value(value):
+            self.widget.choices = [*self.choices, ("unavailable", "Unavailable condition")]
+            return "unavailable"
+        return value
 
 
 class PlacementFilter(SearchFilter):
@@ -42,7 +51,7 @@ def _answer(value):
 class TrialForm(forms.Form):
     category = forms.ChoiceField()
     country = forms.ChoiceField(required=False)
-    answer = AnswerChoice(label="Form answer", required=False)
+    answer = ConditionChoice(label="Form answer", required=False)
 
     def __init__(self, *args, directory, **kwargs):
         super().__init__(*args, **kwargs)
@@ -69,9 +78,9 @@ class TrialForm(forms.Form):
 
 class PlacementForm(forms.Form):
     name = forms.CharField(max_length=120)
-    place = forms.ChoiceField(label="Country or region", required=False)
-    scope = forms.ChoiceField(label="Category or group", required=False)
-    answer = AnswerChoice(
+    place = ConditionChoice(label="Country or region", required=False)
+    scope = ConditionChoice(label="Category or group", required=False)
+    answer = ConditionChoice(
         label="Form answer",
         required=False,
         help_text="Choose one value from a choice field for this category or group.",
@@ -119,16 +128,8 @@ class PlacementForm(forms.Form):
                 "kind" in test and test["kind"] != directory.catalog[key].kind
             ):
                 value = "unavailable"
-                field.choices = [*field.choices, (value, "Unavailable condition")]
                 field.help_text = "Choose a replacement or explicitly select any value."
             self.initial[name] = value
-
-    def clean(self):
-        data = super().clean()
-        for name in ("place", "scope", "answer"):
-            if data.get(name) == "unavailable":
-                self.add_error(name, "Choose a replacement or explicitly select any value.")
-        return data
 
     def definition(self):
         data = self.cleaned_data

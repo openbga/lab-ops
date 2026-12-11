@@ -35,8 +35,7 @@ def test_demo_seed_creates_synthetic_records_and_preserves_existing_data(
         user = User.objects.get(username=f"demo_{role}")
         assert has_role(user, role) and user.email.endswith("@example.invalid")
         assert user.client_id is None
-    # The demonstration grants one capability, to one account: "Can view patient information"
-    # to demo_supervisor (desk/story.py), so the difference shows. No role holds one.
+    # Demonstration capabilities belong to named people. No role holds one.
     assert not Group.objects.filter(permissions__isnull=False).exists()
     holders = {
         (user.username, code)
@@ -44,7 +43,11 @@ def test_demo_seed_creates_synthetic_records_and_preserves_existing_data(
         for code in CAPABILITIES
         if has_capability(user, code)
     }
-    assert holders == {
+    software_grants = {
+        ("demo_supervisor", "approve_validation_plans"),
+        ("demo_supervisor", "approve_software_releases"),
+    }
+    assert holders == (set() if existing_group else software_grants) | {
         ("demo_supervisor", "view_patient_information"),
         ("demo_supervisor", "review_audit_records"),
         ("demo_client_services", "use_emergency_access"),

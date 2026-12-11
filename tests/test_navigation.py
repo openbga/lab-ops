@@ -98,6 +98,10 @@ NON_PAGE_ROUTES = {
     "documents:master-list",
     "documents:version-reading-export",
     "decision_tables:version-export",
+    "labeval:run-evidence",
+    "labeval:requirement-evidence",
+    "labeval:package-print",
+    "labeval:package-archive",
     # Nonconformance: a record's file, a binary download
     "nonconformance:file-download",
     # CAPA: an action's evidence file, a binary download
@@ -144,6 +148,7 @@ def modules_on(db):
     LabModule.objects.create(key="nonconformance", is_enabled=True, revision=1)
     LabModule.objects.create(key="documents", is_enabled=True, revision=1)
     LabModule.objects.create(key="internal_audits", is_enabled=True, revision=1)
+    LabModule.objects.create(key="labeval", is_enabled=True, revision=1)
 
 
 @pytest.fixture
@@ -271,6 +276,7 @@ COMMON_MENU = {
     "nonconformances",
     "documents",
     "internal-audits",
+    "lab-eval",
 }
 ROLE_MENUS = {
     "supervisor": COMMON_MENU | {"ticket-rules"},

@@ -62,7 +62,7 @@ ANNOUNCED_ACCOUNTS = (
     (
         "demo_supervisor",
         "supervisor: every ticket, restricted ones too, complaints awaiting review, patient "
-        "links, audit review, controlled documents",
+        "links, audit review, controlled documents, and signing software plans and releases",
     ),
     (
         "demo_client_services",
@@ -441,6 +441,7 @@ def seeded_authority(username):
         REVIEW_HOLDER,
     )
     from documents.seed import APPROVER, APPROVER_CAPABILITIES
+    from labeval import seed as software
     from teams.seed import DEMO_MEMBERS
 
     portal = {row[0]: (row[3], row[4], row[5]) for row in DEMO_PORTAL_ACCOUNTS}
@@ -453,7 +454,8 @@ def seeded_authority(username):
         "capabilities": ({CAPABILITY} if username == CAPABILITY_HOLDER else set())
         | ({REVIEW_CAPABILITY} if username == REVIEW_HOLDER else set())
         | ({EMERGENCY_CAPABILITY} if username == EMERGENCY_HOLDER else set())
-        | (set(APPROVER_CAPABILITIES) if username == APPROVER else set()),
+        | (set(APPROVER_CAPABILITIES) if username == APPROVER else set())
+        | (set(software.APPROVER_CAPABILITIES) if username == software.APPROVER else set()),
         "teams": {
             (slug, lead)
             for slug, _, members in DEMO_MEMBERS
@@ -516,6 +518,7 @@ def seeded_reach(username):
     from clients.models import ClientSite
     from desk.story import CAPABILITY, EMERGENCY_CAPABILITY, REVIEW_CAPABILITY
     from documents.models import APPROVER_CAPABILITIES
+    from labeval.seed import APPROVER_CAPABILITIES as SIGNING_CAPABILITIES
 
     authority = seeded_authority(username)
     patient = CAPABILITY in authority["capabilities"]
@@ -530,6 +533,9 @@ def seeded_reach(username):
             # The seed switches the controlled documents module on (documents.seed), and the
             # announcement describes document work.
             "controlled documents": bool(authority["roles"]),
+            "software approvals": frozenset(
+                authority["capabilities"].intersection(SIGNING_CAPABILITIES)
+            ),
             "document approvals": frozenset(
                 kind
                 for kind, codename in APPROVER_CAPABILITIES.items()
@@ -553,7 +559,7 @@ def seeded_reach(username):
 
 def held_reach(user):
     """What `user` can read now, evaluated with the selectors every page uses."""
-    from accounts.roles import has_role
+    from accounts.roles import has_capability, has_role
     from audit_review.permissions import may_review
     from clients.portal import current_access
     from core.modules import is_enabled
@@ -561,6 +567,7 @@ def held_reach(user):
     from desk.portal_scope import portal_requests, portal_sites, raised_by
     from desk.selectors import staff_requests
     from documents.services import approvable_types
+    from labeval.seed import APPROVER_CAPABILITIES as SIGNING_CAPABILITIES
     from links.services import can_see_person_links
     from request_forms.selectors import may_see_patient_information
     from taxonomy.models import RequestCategory
@@ -585,6 +592,11 @@ def held_reach(user):
             "audit review": may_review(user),
             "emergency access": is_eligible(user),
             "controlled documents": documents_on and has_role(user, *ROLES),
+            "software approvals": (
+                frozenset(code for code in SIGNING_CAPABILITIES if has_capability(user, code))
+                if is_enabled("labeval") and has_role(user, *ROLES)
+                else frozenset()
+            ),
             "document approvals": (
                 frozenset(approvable_types(user)) if documents_on else frozenset()
             ),

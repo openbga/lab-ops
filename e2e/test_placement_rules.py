@@ -24,7 +24,6 @@ def test_manage_placement(page: Page, view: View, sign_in_as):
             check(page, label, issues)
         else:
             assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
-        page.screenshot(path=f".local/placement-{width}-{view.theme}-{label}.png")
 
     region = Region.objects.create(name="North")
     RegionCountry.objects.create(country="CA", region=region)

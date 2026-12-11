@@ -179,10 +179,13 @@ def test_announced_authority_is_derived_from_the_seed():
         },
         "teams": {("technical", True)},
         "portal": None,
+        "region grants": set(),
     }
     assert seed_demo.seeded_authority("demo_supervisor")["capabilities"] == {
         "view_patient_information",
         "review_audit_records",
+        "approve_validation_plans",
+        "approve_software_releases",
     }
     assert seed_demo.seeded_reach("demo_supervisor")["audit review"] is True
     assert seed_demo.seeded_reach("demo_technical")["audit review"] is False

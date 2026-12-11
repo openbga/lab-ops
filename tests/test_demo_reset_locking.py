@@ -254,6 +254,7 @@ def test_the_clean_seed_reads_exactly_what_it_announces(demo_env):
         "emergency access": False,
         "controlled documents": True,
         "document approvals": frozenset(),
+        "software approvals": frozenset({"approve_validation_plans", "approve_software_releases"}),
     }
     assert seed_demo.seeded_reach("demo_technical")["document approvals"] == {
         "procedure",
