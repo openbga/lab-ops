@@ -372,6 +372,8 @@ class ReviewScope:
         self.reviews = visible_reviews(reader, roles=roles)
 
     def changes(self):
+        from nonconformance.trends import visible_trends
+
         # A client can be visible while some of its tickets are not. Apply each
         # relationship to its own object, never widen a ticket through its client.
         managed = {
@@ -401,10 +403,22 @@ class ReviewScope:
         )
         # A person-level link can be on more than one ticket. Each reveal is
         # specific to the ticket in the event, even if another copy is visible.
-        return AuditEvent.objects.alias(revealed_ticket=KT("after__request")).filter(
+        # Quality records are shared. Their ticket and trend links still follow the
+        # reader's scope, including a removal recorded in the old values.
+        tickets = _text_ids(self.tickets)
+        trends = _text_ids(visible_trends(self.tickets))
+        return AuditEvent.objects.alias(
+            revealed_ticket=KT("after__request"),
+            linked_ticket=KT("after__request_id"),
+            unlinked_ticket=KT("before__request_id"),
+            linked_trend=KT("after__trend_id"),
+        ).filter(
             allowed,
-            ~Q(action="external_link.person_revealed")
-            | Q(revealed_ticket__in=_text_ids(self.tickets)),
+            ~Q(action="external_link.person_revealed") | Q(revealed_ticket__in=tickets),
+            ~Q(action="nonconformance.ticket_linked") | Q(linked_ticket__in=tickets),
+            ~Q(action="nonconformance.ticket_unlinked") | Q(unlinked_ticket__in=tickets),
+            ~Q(object_type="nonconformance.trend") | Q(object_id__in=trends),
+            ~Q(action="capa.trend_linked") | Q(linked_trend__in=trends),
         )
 
     def uses(self):

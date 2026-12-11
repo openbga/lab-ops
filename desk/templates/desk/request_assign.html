@@ -1,0 +1,5 @@
+{% extends "desk/request_action.html" %}
+{% load ui %}
+{% block action_intro %}
+  {% if placement %}{% notice tone="neutral" label="Original placement" %}{{ placement.team.name }} · {{ placement.revision }}. Changing teams records an exception to this rule.{% endnotice %}{% endif %}
+{% endblock %}

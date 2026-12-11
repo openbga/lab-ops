@@ -8,12 +8,17 @@ from dataclasses import dataclass
 
 from django.contrib.auth import get_user_model
 from django.core.exceptions import PermissionDenied, ValidationError
+from django.db.models import Exists, OuterRef, Q, TextField
+from django.db.models.fields.json import KT
+from django.db.models.functions import Cast
 from django.utils.crypto import constant_time_compare, salted_hmac
 
 from accounts.acting import acting_change
 from accounts.roles import require_role
+from clients.models import ClientSite
 from core.audit import record_event
 from core.concurrency import one_reading
+from region_access.clients import staff_clients
 from routing.locks import hold_rules
 
 from .importing import MAX_BYTES, MAX_COLUMNS, MAX_ROWS, parse
@@ -82,6 +87,42 @@ def _table(name, table_id):
     return table
 
 
+def restricted_versions(actor, versions):
+    """Find whole versions with any nonblank code outside the reader's directory.
+
+    Omitting a row would change the result of a round trip. Inactive clients and
+    sites are still valid historical references when the reader can open them.
+    """
+    directory = staff_clients(actor)
+    clients = directory.values_list(Cast("pk", TextField()), flat=True)
+    sites = ClientSite.objects.filter(client__in=directory).values_list(
+        Cast("pk", TextField()), flat=True
+    )
+    hidden_rows = (
+        DecisionTableRow.objects.filter(version_id=OuterRef("pk"))
+        .alias(
+            organization_code=KT("cells__client"),
+            parent_code=KT("cells__client_parent"),
+            site_code=KT("cells__site"),
+        )
+        .filter(
+            (Q(organization_code__gt="") & ~Q(organization_code__in=clients))
+            | (Q(parent_code__gt="") & ~Q(parent_code__in=clients))
+            | (Q(site_code__gt="") & ~Q(site_code__in=sites))
+        )
+    )
+    return versions.filter(
+        Exists(hidden_rows), columns__overlap=["client", "client_parent", "site"]
+    )
+
+
+def require_version_access(actor, version):
+    if version and {"client", "client_parent", "site"}.intersection(version.columns):
+        versions = DecisionTableVersion.objects.filter(pk=version.pk)
+        if restricted_versions(actor, versions).exists():
+            raise PermissionDenied
+
+
 def _version_number(table):
     return table.current_version.number if table.current_version_id else 0
 
@@ -146,7 +187,8 @@ def preview_import(*, actor, name, content, table_id=None):
     with one_reading():
         actor = _admin(actor)
         table = _table(name, table_id)
-        parsed = parse(content)
+        require_version_access(actor, table.current_version)
+        parsed = parse(content, actor=actor)
         return Preview(
             list(parsed.fields),
             parsed.outputs,
@@ -171,7 +213,8 @@ def import_table(*, actor, name, content, reason, expected_version, digest, tabl
         raise ValidationError("Keep the reason to 2,000 characters.")
     if type(expected_version) is not int or expected_version != _version_number(table):
         raise ValidationError(STALE)
-    parsed = parse(content)
+    require_version_access(actor, table.current_version)
+    parsed = parse(content, actor=actor)
     if not constant_time_compare(digest, _digest(actor, table, content, parsed)):
         raise ValidationError(STALE)
     if not table.pk:
@@ -212,10 +255,11 @@ def import_table(*, actor, name, content, reason, expected_version, digest, tabl
 def export_version(*, actor, version_id):
     """Use the recorded codes, independent of any later changes to the catalog."""
     with one_reading():
-        _admin(actor)
+        actor = _admin(actor)
         version = DecisionTableVersion.objects.filter(pk=version_id).first()
         if version is None:
             raise ValidationError("Choose an existing table version.")
+        require_version_access(actor, version)
         stream = io.StringIO(newline="")
         writer = csv.DictWriter(stream, fieldnames=version.columns + version.outputs)
         writer.writeheader()

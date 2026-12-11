@@ -4,7 +4,7 @@ each use. All data is synthetic."""
 
 import csv
 import io
-from datetime import timedelta
+from datetime import UTC, datetime, timedelta
 
 import pytest
 from allauth.mfa.models import Authenticator
@@ -265,15 +265,21 @@ def test_an_unrecorded_grant_says_so(make_user):
 
 
 @pytest.mark.django_db
-def test_the_scheduled_jobs_account_is_listed_as_its_own_kind(make_user):
+def test_the_automated_accounts_are_listed_as_their_own_kinds():
     from jobs.actor import system_account
+    from routing.actor import system_account as rules_account
 
-    jobs = system_account()
+    jobs, rules = system_account(), rules_account()
+    User.objects.filter(pk=rules.pk).update(is_active=True)
     rows = rows_for()
-    assert rows[jobs.username].kind == access_report.SYSTEM_KIND
-    assert rows[jobs.username].status == "Nobody signs in"
-    assert jobs.username not in rows_for(kind="staff")
-    assert jobs.username not in rows_for(status="deactivated")
+    assert rows[jobs.username].kind == "Scheduled jobs"
+    assert rows[rules.username].kind == "Automation rules"
+    for account in (jobs, rules):
+        assert rows[account.username].status == "Nobody signs in"
+        assert account.username not in rows_for(kind="staff")
+        assert account.username not in rows_for(status="deactivated")
+        assert account.username not in rows_for(status="active")
+        assert account.username in rows_for(person=account)
 
 
 @pytest.mark.django_db
@@ -425,6 +431,30 @@ def test_the_export(make_user, reviewer, agent):
 
 
 @pytest.mark.django_db
+def test_account_exports_use_the_readers_display_time_zone(reviewer, make_user, settings):
+    from core.models import UserPreference
+    from core.preferences import TIME_ZONE_KEY
+    from locations.models import PerformingLaboratory
+
+    settings.TIME_ZONE = "UTC"
+    PerformingLaboratory.objects.create(name="Pacific laboratory", code="PAC")
+    UserPreference.objects.create(user=reviewer, key=TIME_ZONE_KEY, value="Pacific/Kiritimati")
+    moment = datetime(2025, 1, 19, 11, 15, tzinfo=UTC)
+    account = make_user("idle", "technical", last_login=moment, date_joined=moment)
+    set_days(reviewer, 30)
+    http = http_for(reviewer)
+    shown = "2025-01-20T01:15:00+14:00"
+
+    for route in ("accounts", "unused"):
+        page = http.get(reverse(f"access_review:{route}"))
+        assert f'datetime="{shown}"' in page.content.decode()
+        response = http.get(reverse(f"access_review:{route}-export"))
+        rows = list(csv.DictReader(io.StringIO(response.content.decode().lstrip("\ufeff"))))
+        row = next(row for row in rows if row["Username"] == account.username)
+        assert row["Last sign-in"] == row["Created"] == shown
+
+
+@pytest.mark.django_db
 def test_an_export_over_the_limit_is_refused(reviewer, agent, monkeypatch):
     from audit_review import access_views
 
@@ -462,8 +492,7 @@ def test_unused_accounts(reviewer, make_user, clinic):
     now = timezone.now()
     old, recent = now - timedelta(days=40), now - timedelta(days=10)
     for automated in (system_account(), rules_account()):
-        automated.date_joined = old
-        automated.save(update_fields=["date_joined"])
+        User.objects.filter(pk=automated.pk).update(is_active=True, date_joined=old)
     make_user("stale", "technical", last_login=old)
     make_user("fresh", "technical", last_login=recent)
     make_user("never_old", date_joined=old)

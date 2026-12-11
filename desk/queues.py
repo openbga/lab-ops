@@ -1,5 +1,7 @@
 """Counts beside ticket queues, read together for the account opening the list."""
 
+from functools import cache, partial
+
 from django import forms
 from django.contrib.postgres.fields import ArrayField
 from django.db.models import BigIntegerField, Count, Func, Q, Subquery
@@ -7,7 +9,7 @@ from django.db.models import BigIntegerField, Count, Func, Q, Subquery
 from core.lists import list_rows
 from service_levels.selectors import annotate_clock_state
 
-from .lists import SYSTEM_VIEWS, RequestFilter, _view_conditions, list_query
+from .lists import SYSTEM_VIEWS, FilterChoices, RequestFilter, _view_conditions, list_query
 
 
 class _ChoiceKey(forms.Field):
@@ -40,7 +42,7 @@ def queue_counts(user, saved_filters, now):
     with repeated combinations counted only once. An array keeps one result column even when
     many distinct views have been shared."""
     query = list_query(user, now, counts_only=True)
-    query["form_class"] = _CountFilter
+    query["form_class"] = partial(_CountFilter, user=user, choices_for=cache(FilterChoices))
     conditions = _view_conditions(user, now)
     counts = [Count("pk", filter=conditions[key] or None) for key in SYSTEM_VIEWS]
     indices = {frozenset({"view": key}.items()): i for i, key in enumerate(SYSTEM_VIEWS)}

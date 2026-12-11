@@ -9,6 +9,7 @@ from django.db.models import Count, Q
 
 from accounts.roles import ROLES
 from desk.date_filters import between_dates
+from desk.local_days import age_days
 from teams.models import Team
 
 from . import dashboards
@@ -33,13 +34,18 @@ AGES = (
 
 
 def _undecided(reading):
-    last_day = reading.today - timedelta(days=reading.settings.complaint_days + 1)
+    minimum = reading.settings.complaint_days + 1
+    cutoff = (
+        {"age_min": minimum}
+        if reading.multiple_labs
+        else {"created_to": (reading.today - timedelta(days=minimum)).isoformat()}
+    )
     return {
         "view": "all",
         "oversight": "yes",
         "unrestricted": "yes",
         "complaint": "undecided",
-        "created_to": last_day.isoformat(),
+        **cutoff,
     }
 
 
@@ -101,13 +107,13 @@ def _grouped(tickets, field, filters):
 
 def _table(title, first_column, columns, people, counts):
     rows = []
-    for pk, label, link, params in people:
+    for pk, label, link, params, laboratory in people:
         cells = []
         for key, heading, extra in columns:
             value = counts.get(pk, {}).get(key, 0)
             url = dashboards.list_url("desk:request-list", {**OPEN, **params, **extra})
             cells.append({"count": value, "url": url, "heading": heading})
-        rows.append({"label": label, "link": link, "cells": cells})
+        rows.append({"label": label, "link": link, "cells": cells, "laboratory": laboratory})
     return {
         "title": title,
         "first_column": first_column,
@@ -133,17 +139,26 @@ def _work(teams, tickets):
     return _table("Open tickets by team", "Team", WORK, teams, counts)
 
 
-def _ages(teams, tickets, today):
+def _ages(teams, tickets, reading):
     columns = []
     conditions = {}
+    if reading.multiple_labs:
+        tickets = tickets.alias(ticket_age=age_days("created_at", reading.now))
     for key, heading, youngest, oldest in AGES:
-        end = today - timedelta(days=youngest)
-        start = today - timedelta(days=oldest) if oldest is not None else None
-        params = {"created_to": end.isoformat()}
-        if start is not None:
-            params["created_from"] = start.isoformat()
+        if reading.multiple_labs:
+            params = {"age_min": youngest}
+            conditions[key] = Q(ticket_age__gte=youngest)
+            if oldest is not None:
+                params["age_max"] = oldest
+                conditions[key] &= Q(ticket_age__lte=oldest)
+        else:
+            end = reading.today - timedelta(days=youngest)
+            start = reading.today - timedelta(days=oldest) if oldest is not None else None
+            params = {"created_to": end.isoformat()}
+            if start is not None:
+                params["created_from"] = start.isoformat()
+            conditions[key] = between_dates("created_at", start, end)
         columns.append((key, heading, params))
-        conditions[key] = between_dates("created_at", start, end)
     counts = _grouped(tickets, "team_id", conditions)
     return _table("Open tickets by age", "Team", columns, teams, counts)
 
@@ -163,6 +178,7 @@ def _members(team, tickets):
             m.user.get_full_name() or m.user.username,
             "",
             {"team": team.pk, "person": m.user_id},
+            "",
         )
         for m in members
     ]
@@ -194,6 +210,8 @@ def details(reading, params):
     if "supervisor" not in reading.roles:
         teams = teams.filter(pk__in=reading.lead_team_ids)
         tickets = tickets.filter(team_id__in=reading.lead_team_ids)
+    if reading.multiple_labs:
+        teams = teams.select_related("laboratory").order_by("laboratory__name", "name", "pk")
     teams = list(teams)
     rows = [
         (
@@ -205,6 +223,7 @@ def details(reading, params):
                 fragment="member-work",
             ),
             {"team": team.pk},
+            team.laboratory.name if reading.multiple_labs else "",
         )
         for team in teams
     ]
@@ -215,7 +234,7 @@ def details(reading, params):
     active = annotate_clock_state(tickets.filter(status__in=ACTIVE), reading.now)
     return {
         "work": _count("work", _work, rows, active),
-        "ages": _count("ages", _ages, rows, active, reading.today),
+        "ages": _count("ages", _ages, rows, active, reading),
         "selected": selected,
         "members": _count("members", _members, selected, active),
         "performance": performance(tickets, reading.now),

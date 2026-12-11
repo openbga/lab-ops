@@ -75,12 +75,14 @@
         },
         {
           "label": "Ticket restrictions",
-          "description": "Restricted tickets never count, including for supervisors and team members. A restriction on either the original category or the current one removes the ticket from displayed totals and links. If fewer unrestricted tickets remain than the original threshold, the trend disappears from the list and no decision is due. Counting the rule again withdraws such a pending trend. A new trend then needs tickets the rule has never counted."
+          "description": "Restricted tickets never count, even for supervisors and team members. Both the original and current categories must be unrestricted. Rules count across the organization, using its time zone. You see a trend only if the tickets you can open still reach its original threshold. Your totals and links include only those tickets. A change in your regions or teams can hide a trend from you while it stays open for others. A retired rule has no next count."
         }
       ]
     }
   ],
   "sources": [
+    "region_access/scope.py",
+    "desk/selectors.py",
     "nonconformance/urls.py",
     "nonconformance/trend_views.py",
     "nonconformance/trend_forms.py",

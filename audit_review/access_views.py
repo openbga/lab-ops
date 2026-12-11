@@ -15,6 +15,7 @@ account and checks again that it may review.
 import csv
 import io
 from types import SimpleNamespace
+from zoneinfo import ZoneInfo
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
@@ -89,8 +90,12 @@ def _items(items):
     return "; ".join(f"{item.text} ({item.note})" if item.note else item.text for item in items)
 
 
-def _when(moment):
-    return timezone.localtime(moment).isoformat(timespec="seconds") if moment else ""
+def _when(moment, zone):
+    if not moment:
+        return ""
+    return timezone.localtime(moment, ZoneInfo(zone) if zone else None).isoformat(
+        timespec="seconds"
+    )
 
 
 # ------------------------------------------------------------------------------ Accounts
@@ -188,7 +193,8 @@ def accounts_export(request):
                 f"{total:,}. Narrow the filters, then export again.",
             )
             return redirect(back_url)
-        rows = access_report.describe(list(records[:EXPORT_LIMIT]))
+        zone = reader_zone(request)
+        rows = access_report.describe(list(records[:EXPORT_LIMIT]), zone=zone)
         out, writer = _writer()
         show_regions = locations_enabled() or any(row.regions for row in rows)
         writer.writerow([*ACCOUNT_HEADER, "Region access"] if show_regions else ACCOUNT_HEADER)
@@ -199,7 +205,7 @@ def accounts_export(request):
                 row.kind,
                 row.organization,
                 row.status,
-                row.deactivated.plain() if row.deactivated else "",
+                row.deactivated.plain(zone) if row.deactivated else "",
                 _items(row.console),
                 _items(row.roles),
                 _items(row.capabilities),
@@ -207,8 +213,8 @@ def accounts_export(request):
                 row.portal,
                 "Set up" if row.second_factor else "Not set up",
                 "Yes" if row.required else "No",
-                _when(row.last_sign_in),
-                _when(row.joined),
+                _when(row.last_sign_in, zone),
+                _when(row.joined, zone),
                 *([_items(row.regions)] if show_regions else []),
             ]
             writer.writerow([_cell(value) for value in line])
@@ -323,7 +329,8 @@ def unused_export(request):
                 f"{total:,}. Narrow the filters, then export again.",
             )
             return redirect(back_url)
-        rows = access_report.describe(list(records[:EXPORT_LIMIT]), history=False)
+        zone = reader_zone(request)
+        rows = access_report.describe(list(records[:EXPORT_LIMIT]), history=False, zone=zone)
         out, writer = _writer()
         writer.writerow(UNUSED_HEADER)
         for row in rows:
@@ -334,8 +341,8 @@ def unused_export(request):
                 row.organization,
                 _items(row.roles),
                 _items(row.capabilities),
-                _when(row.last_sign_in) or "Never",
-                _when(row.joined),
+                _when(row.last_sign_in, zone) or "Never",
+                _when(row.joined, zone),
                 days_unused(row, now),
                 period.days,
             ]

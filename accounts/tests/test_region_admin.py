@@ -73,6 +73,28 @@ def test_user_editor_picker_filters_and_submitted_identifiers(client, owner, por
     assert add_user(client, client=visible.pk).status_code == 302
 
 
+def test_only_human_accounts_are_offered_for_staff_work(client, owner, make_user):
+    from jobs.actor import system_account
+    from routing.actor import system_account as rules_account
+
+    automated = (system_account(), rules_account())
+    human = make_user("humanstaff", "technical")
+    for account in automated:
+        User.objects.filter(pk=account.pk).update(is_active=True)
+        account.groups.set(human.groups.all())
+
+    for name in ("staff", "role-holders"):
+        url = reverse("lookup", args=[name])
+        assert client.get(url, {"q": human.username}).json()["results"]
+        for account in automated:
+            assert client.get(url, {"q": account.username}).json()["results"] == []
+
+    page = client.get(admin_url("accounts_user_changelist"), {"account_type": "staff"})
+    people = {account.pk for account in page.context["cl"].result_list}
+    assert human.pk in people
+    assert all(account.pk not in people for account in automated)
+
+
 def test_grant_expires_while_portal_user_page_is_open(client, owner, portal, make_user):
     staff = make_user("staffmember", "technical")
     email = EmailAddress.objects.create(user=portal, email=portal.email)

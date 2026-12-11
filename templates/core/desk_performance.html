@@ -3,7 +3,7 @@
 Each chart is an enhancement of its eight weekly rows. The two comparison rows share the same
 counts and filters. The list shows each ticket once even when several status changes count.
 {% endcomment %}
-<p class="vr-form-note">The last eight complete weeks run Monday through Sunday in the laboratory’s time zone. These figures exclude restricted categories and tickets without a target. A dash means the total was zero.</p>
+<p class="vr-form-note">The last eight complete weeks run Monday through Sunday in the organization’s time zone. These figures exclude restricted categories and tickets without a target. A dash means the total was zero.</p>
 {% for measure in performance %}
   {% panel title=measure.title class="vr-performance" table=True flush=True %}
     {% panel_section %}

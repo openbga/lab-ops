@@ -132,10 +132,18 @@ register(
         label=lambda contact: contact.name,
     )
 )
+
+
+def _active_staff():
+    from accounts.directory import human_accounts
+
+    return human_accounts(get_user_model().objects.filter(is_active=True, client__isnull=True))
+
+
 register(
     Lookup(
         "staff",
-        staff(lambda request: get_user_model().objects.filter(is_active=True, client__isnull=True)),
+        staff(lambda request: _active_staff()),
         ("username", "first_name", "last_name", "email"),
         ("first_name", "last_name", "username"),
         label=staff_label,
@@ -147,11 +155,7 @@ def role_holders():
     """Active laboratory accounts with a laboratory role."""
     from accounts.roles import ROLES
 
-    return (
-        get_user_model()
-        .objects.filter(is_active=True, client__isnull=True, groups__name__in=ROLES)
-        .distinct()
-    )
+    return _active_staff().filter(groups__name__in=ROLES).distinct()
 
 
 def _role_holders(request):

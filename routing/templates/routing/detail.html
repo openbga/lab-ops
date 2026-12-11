@@ -1,20 +1,26 @@
 {% extends "base.html" %}
 {% load ui %}
-{% block breadcrumbs %}{% url 'routing:rule-list' as list_url %}{% breadcrumbs section="Ticket rules" section_url=list_url current=revision.name %}{% endblock %}
+{% block breadcrumbs %}
+  {% if admin and rule.placement %}
+    {% url 'routing:placement-list' as list_url %}{% breadcrumbs section="Placement rules" section_url=list_url current=revision.name %}
+  {% else %}
+    {% url 'routing:rule-list' as list_url %}{% breadcrumbs section="Ticket rules" section_url=list_url current=revision.name %}
+  {% endif %}
+{% endblock %}
 {% block page_meta %}{% page_meta %}
   <li>{% if rule.retired %}{% status label="Retired" tone="neutral" plain=True %}{% else %}{% status label="Active" tone="success" plain=True %}{% endif %}</li>
   {% if not rule.retired %}<li>Position {{ rule.position }}</li>{% endif %}
   {% if admin %}<li>Revision {{ revision.number }}</li><li>{{ revision.when }}</li>{% endif %}
 {% endpage_meta %}{% endblock %}
 {% block page_actions %}
-{% if admin and not rule.retired %}
+{% if admin and not rule.retired and not rule.placement %}
   <a class="btn btn-outline-danger" href="{% url 'routing:rule-retire' rule.pk %}">Retire rule</a>
   {% if can_move %}
     <a class="btn btn-outline-secondary" href="{% url 'routing:rule-move' rule.pk %}">Move rule</a>
   {% else %}
     <button type="button" class="btn btn-outline-secondary" disabled aria-describedby="only-rule">Move rule</button>
   {% endif %}
-  <a class="btn btn-outline-secondary" href="{% url 'routing:rule-change' rule.pk %}">Edit ticket rule</a>
+  {% if can_edit %}<a class="btn btn-outline-secondary" href="{% url 'routing:rule-change' rule.pk %}">Edit ticket rule</a>{% endif %}
   <a class="btn btn-primary" href="{% url 'routing:rule-try' %}">Try rules</a>
 {% endif %}
 {% endblock %}
@@ -22,11 +28,12 @@
 {% if rule.retired %}
   {% notice tone="neutral" label="Retired" %}This rule no longer runs. Earlier runs remain available.{% endnotice %}
 {% elif admin %}
+  {% if not can_edit and not rule.placement %}{% notice tone="warning" %}Editing requires access to every organization and site in this rule.{% endnotice %}{% endif %}
   {% for warning in revision.warnings %}{% notice tone="warning" %}{{ warning }}{% endnotice %}{% endfor %}
 {% endif %}
 {% if admin %}
   {% panel title="Rule" class="mb-3" %}
-    {% if not can_move and not rule.retired %}<p id="only-rule" class="vr-muted">To move this rule, add another active rule first.</p>{% endif %}
+    {% if not can_move and not rule.retired and not rule.placement %}<p id="only-rule" class="vr-muted">To move this rule, add another active rule first.</p>{% endif %}
     <dl class="vr-facts">
       {% fact label="Conditions" value=revision.criteria wide=True %}
       {% fact label="Actions" value=revision.actions wide=True %}
@@ -46,7 +53,7 @@
         {% for run in runs %}
           <tr>
             <th scope="row"><a class="vr-row-link" href="{% url 'desk:request-detail' run.request_id %}">{{ run.request.number }}</a></th>
-            <td><time datetime="{{ run.created_at|date:'c' }}">{{ run.created_at|date:"Y-m-d H:i:s T" }}</time>
+            <td><time datetime="{% reader_time run.created_at "c" %}">{% reader_time run.created_at "Y-m-d H:i:s T" %}</time>
               <div class="vr-muted">{{ run.get_event_display }} · Revision {{ run.revision.number }}</div></td>
             <td>{{ run.matched|yesno:"Matched,Did not match" }}</td>
             <td>{{ run.get_outcome_display }}

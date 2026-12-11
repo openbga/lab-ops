@@ -5,7 +5,7 @@ Client portal home (clients.portal.home). The ticket queues are declared in desk
 and contain only tickets this account can open. The organization, contacts, and access notice
 come from the signed-in account's own organization and effective grant.
 {% endcomment %}
-{% block page_dateline %}{% include "includes/dateline.html" with counted_at=counted_at only %}{% endblock %}
+{% block page_dateline %}{% include "includes/dateline.html" with counted_at=counted_at reader_zone=reader_zone only %}{% endblock %}
 {% block page_meta %}
 {% page_meta %}
   {% if waiting_count %}<li>{% status label=waiting_count|stringformat:"d"|add:" waiting for you" tone="warning" plain=True %}</li>{% endif %}

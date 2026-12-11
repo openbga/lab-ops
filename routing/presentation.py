@@ -39,11 +39,13 @@ def actions(revision, names):
     return ". ".join(parts) + "."
 
 
-def describe(revisions, catalog=None):
+def describe(revisions, catalog=None, *, actor):
     if not revisions:
         return
     if catalog is None:
-        catalog = load_catalog(changes=any(r.event != Event.CREATED for r in revisions))
+        catalog = load_catalog(
+            actor=actor, changes=any(r.event != Event.CREATED for r in revisions)
+        )
     restricted = list(
         RequestCategory.objects.filter(is_restricted=True, parent__isnull=False).values_list(
             "pk", "parent_id"

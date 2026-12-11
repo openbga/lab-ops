@@ -12,6 +12,7 @@ from types import MappingProxyType
 from django.core.exceptions import ValidationError
 from django.db.models import F
 
+from core.addresses import US_FORMAT
 from desk.models import ServiceRequest
 from request_forms import definition, kinds
 from request_forms.models import FieldKind, FieldValue
@@ -141,8 +142,10 @@ def _saved(ticket):
             client_type=F("client__organization_type"),
             client_parent=F("client__parent_id"),
             client_state=F("client__state"),
+            client_country=F("client__country"),
             site_kind=F("site__kind"),
             site_state=F("site__state"),
+            site_country=F("site__country"),
             form=F("filled_form__template_id"),
         )
         .get()
@@ -157,8 +160,10 @@ def _intake(ticket, template):
         "client_type": client and client.organization_type,
         "client_parent": client and client.parent_id,
         "client_state": client and client.state,
+        "client_country": client and client.country,
         "site_kind": site and site.kind,
         "site_state": site and site.state,
+        "site_country": site and site.country,
         "form": form and form.pk,
     }
 
@@ -177,7 +182,13 @@ def ticket_facts(ticket, *, template=None, values=None, previous: Facts | None =
     else:
         attributes = _intake(ticket, template)
         answers = _intake_answers(template, values) if template else ()
+    # State fields are US codes. Free-form foreign addresses may use the same letters.
+    for address in ("client", "site"):
+        if attributes.pop(f"{address}_country") not in US_FORMAT:
+            del attributes[f"{address}_state"]
     attributes.update(
+        country=ticket.country,
+        region=ticket.region_id,
         category=ticket.category_id,
         client=ticket.client_id,
         site=ticket.site_id,

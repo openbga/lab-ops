@@ -1,0 +1,43 @@
+{
+  "id": "routing-placement-form",
+  "routes": ["routing:placement-create", "routing:placement-change"],
+  "title": "New or edit placement rule",
+  "purpose": "Choose which incoming tickets a team will handle and record the reason.",
+  "summary": "Administrators can create or edit a rule that sends new tickets to a team and its laboratory. All the conditions you choose must match.",
+  "tasks": [
+    {"title": "Send an exception to a particular team", "steps": [
+      "Give the rule a [[Name]] and choose a destination in [[Team and laboratory]].",
+      "Choose a [[Country or region]], a [[Category or group]] or both.",
+      "To narrow the rule to one answer, select the form, field and value together in [[Form answer]].",
+      "Enter a [[Reason]] and select [[Create placement rule]] or [[Save changes]]."
+    ]},
+    {"title": "Cover all remaining tickets", "steps": [
+      "Choose the team and leave all three conditions at their Any settings.",
+      "Enter a reason and save. Use [[Try placement]] on the list to check a sample."
+    ]}
+  ],
+  "good_to_know": [
+    "Place takes precedence over category. An answer breaks a tie only when the levels of place and category are the same.",
+    "The team determines who can read restricted tickets. Check the laboratory beside the team’s name.",
+    "An active rule cannot repeat another rule’s conditions, even if you choose a different team.",
+    "An unavailable condition needs an explicit replacement. Selecting Any broadens the rule."
+  ],
+  "sections": [
+    {"title": "Rule and destination", "items": [
+      {"label": "Name", "description": "Required. Use up to 120 characters to identify the rule in the list and run history."},
+      {"label": "Team and laboratory", "description": "Required. Choose an active team at an active laboratory. Replace an inactive destination before saving. A match assigns this team and ends the new ticket checks."}
+    ]},
+    {"title": "Conditions", "items": [
+      {"label": "Country or region", "description": "Optional. A specific country comes first, then an active region, then any place. Any includes a ticket without a recorded country."},
+      {"label": "Category or group", "description": "Optional. At the same level of place, an active category comes before a group of categories, then any category."},
+      {"label": "Form answer", "description": "Optional. Choose one listed value from a compatible active form’s choice field. Fields marked as patient information are excluded. A multiple-choice response must include that value. Any answer includes a missing response. An answer test precedes an otherwise equally specific rule."}
+    ]},
+    {"title": "Record the change", "items": [
+      {"label": "Reason", "description": "Required, up to 1,000 characters. Saved with your name and the time in the rule’s history."},
+      {"label": "Create placement rule", "description": "Adds the rule in evaluation order. Earlier rules win remaining ties. Check the list for warnings."},
+      {"label": "Save changes", "description": "Changes at least one setting and records a revision. Existing tickets and earlier runs keep the original decision. If another person changed or retired this rule, reopen the list and compare the latest version before trying again."},
+      {"label": "Cancel", "description": "Leave without saving the rule."}
+    ]}
+  ],
+  "sources": ["routing/urls.py", "routing/placement_views.py", "routing/placement_forms.py", "routing/placement.py", "routing/conditions.py", "routing/templates/routing/placement_form.html", "tests/test_placement_ui.py"]
+}

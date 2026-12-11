@@ -300,8 +300,9 @@ The project's checks cover its source and image, not your host, configuration or
 Use a dedicated deployment with synthetic data. To display shared sign-in credentials,
 run `seed_demo --announce-accounts` with a public `DEMO_PASSWORD` and a different,
 private `DEMO_ADMIN_PASSWORD`. The seed checks that announced accounts have the expected
-permissions, organization and site access. It publishes credentials only when it can verify
-that the demonstration was initialized from an empty database.
+permissions, organization and site access. Publishing credentials requires a demonstration
+initialized from an empty database, with regional ticket access off and no regional grants
+on the shared accounts.
 
 For a scheduled reset, set `ALLOW_DEMO_RESET=true` **only on the demonstration reset job**.
 The reset erases application records, including sessions, sign-in history, audit history and access records, and reseeds in

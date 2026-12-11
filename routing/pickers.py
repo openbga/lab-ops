@@ -3,7 +3,6 @@
 from django import forms
 
 from accounts.roles import require_role
-from clients.models import Client, ClientSite
 from core.lookups import (
     Lookup,
     RemoteSelect,
@@ -11,23 +10,18 @@ from core.lookups import (
     register,
     role_holders,
 )
-from jobs.actor import system_account_ids
+
+from .fields import active_clients, active_sites
 
 
 def _sites(request):
     require_role(request.user, "admin")
-    return ClientSite.objects.select_related("client").filter(
-        is_active=True, client__is_active=True
-    )
+    return active_sites(active_clients(request.user)).select_related("client")
 
 
 def _assignees(request):
     require_role(request.user, "admin")
-    return (
-        role_holders()
-        .filter(team_memberships__team__is_active=True)
-        .exclude(pk__in=system_account_ids())
-    )
+    return role_holders().filter(team_memberships__team__is_active=True)
 
 
 register(
@@ -62,10 +56,16 @@ def value_field(request, key, field, *, label, multiple, required):
         elif key == "assignee":
             name, qs = "rule-assignees", _assignees(request)
         else:
-            name, qs = "active-clients", Client.objects.filter(is_active=True)
+            name, qs = "active-clients", active_clients(request.user)
         if multiple:
             picker = forms.ModelMultipleChoiceField(
-                queryset=qs, widget=RemoteSelectMultiple(name), **common
+                queryset=qs,
+                widget=RemoteSelectMultiple(name),
+                error_messages={
+                    "invalid_choice": "Choose an available value.",
+                    "invalid_pk_value": "Choose an available value.",
+                },
+                **common,
             )
         else:
             picker = forms.ModelChoiceField(

@@ -31,6 +31,7 @@ class Outcome(models.TextChoices):
     UNMATCHED = "unmatched", "Conditions did not match"
     INACTIVE = "inactive", "Team inactive"
     NO_ROW = "no_row", "No matching table row"
+    REVIEW = "review", "A laboratory transfer needs review"
     KEPT = "kept", "Kept the team chosen by staff"
     CLOSED = "closed", "Ticket closed"
 
@@ -43,6 +44,9 @@ class Rule(models.Model):
     )
     position = models.PositiveIntegerField()
     retired = models.BooleanField(default=False)
+    # The two lists share the interpreter and immutable history. Placement is ordered
+    # by specificity. All other actions follow in the order the administrator chose.
+    placement = models.BooleanField(default=False)
 
     class Meta:
         ordering = ["position", "pk"]

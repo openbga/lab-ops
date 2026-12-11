@@ -5,7 +5,7 @@ Every query starts from desk.selectors.staff_requests(user); filters only narrow
 """
 
 from datetime import date
-from functools import cache, partial
+from functools import cache, cached_property, partial
 
 from django import forms
 from django.contrib.postgres.fields import ArrayField
@@ -317,11 +317,27 @@ def grouped_columns(group_by):
     return columns
 
 
-def region_choices():
-    yield "", "Any region"
-    yield "none", "No region"
-    for pk, name in Region.objects.values_list("pk", "name"):
-        yield str(pk), name
+class FilterChoices:
+    """Lazy choices shared by the filters counted in one reading of the queue picker."""
+
+    def __init__(self, user):
+        self.user = user
+
+    @cached_property
+    def clients(self):
+        return staff_clients(self.user)
+
+    @cached_property
+    def locations(self):
+        return locations_enabled()
+
+    @cached_property
+    def regions(self):
+        return [
+            ("", "Any region"),
+            ("none", "No region"),
+            *((str(pk), name) for pk, name in Region.objects.values_list("pk", "name")),
+        ]
 
 
 DAY_FILTERS = ("waiting_over", "age_min", "age_max")
@@ -352,7 +368,7 @@ class RequestFilter(AccountOwnerFilter, PerformanceFilter, SearchFilter):
     team = forms.ModelChoiceField(
         required=False, queryset=Team.objects.all(), empty_label="Any team"
     )
-    region = forms.ChoiceField(required=False, choices=region_choices)
+    region = forms.ChoiceField(required=False)
     laboratory = forms.ModelChoiceField(
         label="Performing laboratory",
         required=False,
@@ -410,12 +426,14 @@ class RequestFilter(AccountOwnerFilter, PerformanceFilter, SearchFilter):
     created_to = forms.DateField(required=False, widget=forms.DateInput(attrs={"type": "date"}))
     date_ranges = ("created", *PERFORMANCE_DATES)
 
-    def __init__(self, *args, user, **kwargs):
+    def __init__(self, *args, user, choices_for=FilterChoices, **kwargs):
         super().__init__(*args, **kwargs)
+        self.options = choices_for(user)
+        self.fields["region"].choices = lambda: self.options.regions
         # The remote choices need a scoped query only for a selected value. In
         # particular, a dashboard count without a client filter needs no directory read.
         if self.data.get("client") or self.data.get("site"):
-            clients = staff_clients(user)
+            clients = self.options.clients
             self.fields["client"].queryset = clients
             self.fields["site"].queryset = ClientSite.objects.filter(
                 client__in=clients
@@ -428,7 +446,7 @@ class RequestFilter(AccountOwnerFilter, PerformanceFilter, SearchFilter):
         lo, hi = data.get("age_min"), data.get("age_max")
         if lo is not None and hi is not None and lo > hi:
             self.add_error("age_max", "Maximum age must be at least the minimum age.")
-        if any(data.get(key) for key in LOCATION_FILTERS) and not locations_enabled():
+        if any(data.get(key) for key in LOCATION_FILTERS) and not self.options.locations:
             raise forms.ValidationError("Regions and performing laboratories are not configured.")
         return data
 
@@ -561,7 +579,11 @@ def refine(user, now=None, *, counts_only=False):
                 between_dates("created_at", cleaned.get("created_from"), cleaned.get("created_to"))
             )
         queryset = filter_performance(queryset, cleaned, moment)
-        return queryset if counts_only else annotate_clock_state(queryset, moment)
+        if counts_only:
+            return queryset
+        if group := cleaned.get("group_by"):
+            queryset = queryset.annotate(location_group=F(group))
+        return annotate_clock_state(queryset, moment)
 
     return apply
 

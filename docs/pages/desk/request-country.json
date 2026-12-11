@@ -42,7 +42,7 @@
         },
         {
           "label": "Correct country",
-          "description": "Records the old and new country and region with your account and the time. A ticket that changed while the form was open must be reviewed again. If you can no longer read the ticket after saving, you return to the list."
+          "description": "Records the old and new country and region with your account and the time. The ticket asks a supervisor to review the placement. A ticket that changed while the form was open must be reviewed again. If you can no longer read the ticket after saving, you return to the list."
         },
         {
           "label": "Cancel",
@@ -67,6 +67,7 @@
     "desk/timeline.py",
     "locations/models.py",
     "region_access/scope.py",
-    "desk/tests/test_ticket_locations.py"
+    "desk/tests/test_ticket_locations.py",
+    "desk/tests/test_placement_history.py"
   ]
 }

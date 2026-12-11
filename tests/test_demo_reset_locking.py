@@ -1,6 +1,7 @@
 """Demo reset locking and effective access of published accounts."""
 
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import Future, ThreadPoolExecutor
+from functools import partial
 
 import pytest
 from django.contrib.auth.models import Group, Permission
@@ -15,9 +16,15 @@ from core.management.commands import reset_demo, seed_demo
 from core.models import Announcement, Lab
 from desk.models import ServiceRequest
 from desk.selectors import staff_requests
+from jobs.actor import hold_settings_creation
+from locations.models import hold_locations
+from region_access import services as regional_access
+from region_access.models import hold_region_policy, region_access_enabled
+from routing.locks import hold_rules
 from taxonomy.models import RequestCategory
 from taxonomy.services import update_category
 from teams.models import Team
+from tests.test_review_access_signoff import on_database_connection, waits_for_this_transaction
 
 pytestmark = pytest.mark.django_db
 
@@ -95,6 +102,44 @@ def test_application_tables_stay_locked_until_the_transaction_ends():
 
 
 @pytest.mark.django_db(transaction=True)
+@pytest.mark.parametrize(
+    "hold_configuration",
+    [
+        pytest.param(partial(hold_region_policy, exclusive=True), id="region-policy"),
+        pytest.param(partial(hold_locations, exclusive=True), id="locations"),
+        pytest.param(hold_settings_creation, id="job-settings"),
+    ],
+)
+def test_maintenance_waits_for_configuration_before_locking_tables(hold_configuration):
+    def maintenance():
+        with transaction.atomic():
+            demo.lock_application_tables()
+
+    pid = Future()
+    with ThreadPoolExecutor(max_workers=1) as pool:
+        with transaction.atomic():
+            hold_configuration()
+            worker = pool.submit(on_database_connection, pid, maintenance)
+            assert waits_for_this_transaction(pid.result(timeout=5), worker)
+            with connection.cursor() as cursor:
+                cursor.execute("SET LOCAL lock_timeout = '450ms'")
+            # Maintenance must still allow writes while it waits for the advisory lock.
+            Client.objects.create(name="Synthetic organization", account_number="SCOPE")
+        worker.result(timeout=10)
+
+
+@pytest.mark.django_db(transaction=True)
+def test_seed_leaves_database_empty_when_rules_are_in_use(demo_env):
+    with transaction.atomic():
+        hold_rules()
+        with pytest.raises(CommandError, match="Ticket rules are in use"):
+            other_connection(lambda: call_command("seed_demo", verbosity=0))
+
+    assert demo.nonempty_tables() == []
+    assert not Lab.objects.exists()
+
+
+@pytest.mark.django_db(transaction=True)
 def test_the_lock_needs_a_transaction():
     with pytest.raises(RuntimeError, match="needs a transaction"):
         demo.lock_application_tables()
@@ -167,6 +212,31 @@ def test_a_widened_portal_account_reads_beyond_its_plant(demo_env):
     expected = seed_demo.seeded_reach("demo_client_water")
     assert seed_demo.held_reach(water)["sites"] != expected["sites"]
     refused("demo_client_water can read sites")
+
+
+def test_dormant_region_grant_refuses_to_publish_demo_account(demo_env):
+    call_command("seed_demo", verbosity=0)
+    regional_access.add_grant(
+        actor=User.objects.get(username="demo_admin"),
+        user_id=User.objects.get(username="demo_technical").pk,
+        region_id=None,
+        reason="Synthetic extra authority.",
+    )
+    assert not region_access_enabled()
+    refused("demo_technical: region grants")
+
+
+def test_enabled_region_policy_refuses_to_publish_demo_accounts(demo_env):
+    call_command("seed_demo", verbosity=0)
+    admin = User.objects.get(username="demo_admin")
+    for user in regional_access.uncovered_staff():
+        regional_access.add_grant(
+            actor=admin, user_id=user.pk, region_id=None, reason="Synthetic regional access."
+        )
+    regional_access.set_policy(
+        actor=admin, is_enabled=True, expected_revision=1, reason="Synthetic policy change."
+    )
+    refused("regional ticket access is enabled")
 
 
 def test_the_clean_seed_reads_exactly_what_it_announces(demo_env):

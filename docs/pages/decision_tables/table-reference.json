@@ -18,6 +18,8 @@
       {"label": "Search", "description": "Search any part of a display label or CSV header. Apply runs the search. Clear all removes it. On a phone, Filter and sort opens these controls."},
       {"label": "Column", "description": "The configured label. A ticket form answer label includes the name of its form. Choose the label to see accepted values."},
       {"label": "CSV header", "description": "The exact spelling to put in the first row of the CSV. Each header may be used once."},
+      {"label": "Country and Region", "description": "Available with regions or multiple laboratories. These columns test the country and region recorded on the ticket. A change to which countries a region covers leaves earlier tickets in their recorded region."},
+      {"label": "Organization state and Site state", "description": "Match US state codes only when the address country is the United States or blank."},
       {"label": "Ticket form inputs", "description": "The reference reads active, non-patient fields on active forms. Supported field types are single choice, multiple choice, item list, number, yes or no, and confirmation."},
       {"label": "Columns and paging", "description": "Choose which columns to show. The list starts in label order and can also be sorted by CSV header. Choose 25, 50 or 100 rows per page."}
     ]},
@@ -31,5 +33,5 @@
       "No two rows may match the same ticket, regardless of row order. Narrow overlapping cells or remove a row. The whole import is blocked until the overlap is resolved."
     ]}
   ],
-  "sources": ["decision_tables/importing.py", "decision_tables/views.py", "decision_tables/templates/decision_tables/table_reference.html", "routing/fields.py"]
+  "sources": ["decision_tables/importing.py", "decision_tables/views.py", "decision_tables/templates/decision_tables/table_reference.html", "routing/fields.py", "routing/facts.py"]
 }

@@ -21,6 +21,7 @@
       {"label": "Table name", "description": "Required for a new table. Use up to 120 characters and a name that is unique regardless of capitalization. On a replacement import, the existing table name is fixed."},
       {"label": "CSV file (UTF-8)", "description": "Required. Choose a comma-separated UTF-8 file with one header row and up to 10,000 data rows and 4 MiB. The file must have at least one data row."},
       {"label": "CSV column reference", "description": "Open the current headers and values. The upload form also has a Cancel action that returns to the list for a new table or to the table for a replacement."},
+      {"label": "Organization and site codes", "description": "Use active organizations and sites in your directory. A replacement also requires access to all organizations and sites in the current version. The application checks access again when you import."},
       {"label": "Check file", "description": "Validate the full file. If it fails, use the displayed errors to correct it, select the CSV again and check it. No version is published during the check."}
     ]},
     {"title": "Preview and confirmation", "items": [
@@ -33,5 +34,5 @@
       {"label": "Import version", "description": "Publish the whole checked file. The application checks the table, file and current configuration again. A preview is available for 15 minutes in the same sign-in session. If it expires or the import is blocked, choose a file and check it again."}
     ]}
   ],
-  "sources": ["decision_tables/forms.py", "decision_tables/importing.py", "decision_tables/services.py", "decision_tables/views.py", "decision_tables/templates/decision_tables/upload.html"]
+  "sources": ["routing/fields.py", "decision_tables/forms.py", "decision_tables/importing.py", "decision_tables/services.py", "decision_tables/views.py", "decision_tables/templates/decision_tables/upload.html"]
 }

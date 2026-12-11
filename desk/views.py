@@ -86,7 +86,7 @@ from .models import ComplaintReview, EntryKind, RequestEntry, SavedView, Service
 from .permissions import is_supervisor
 from .queues import queue_counts
 from .selectors import emergency_requests, openable_requests, portal_audience, staff_requests
-from .timeline import audit_changes, describe
+from .timeline import audit_changes, describe, placement_correction
 
 NEIGHBOUR_WINDOW = 2000  # requests of the list scanned for previous and next
 
@@ -816,6 +816,16 @@ def _neighbours(user, request_obj, list_query):
     return previous, following
 
 
+def _placement(ticket):
+    """Display only the original team and rule label, never the conditions or answers."""
+    return (
+        services.placement_runs([ticket])
+        .select_related("team", "revision")
+        .only("team__name", "revision__name", "revision__number")
+        .first()
+    )
+
+
 def _detail_context(request, request_obj, composer=None):
     user = request.user
     # Also drawn by a refused change posted from this page: the help is this page's.
@@ -855,10 +865,15 @@ def _detail_context(request, request_obj, composer=None):
     # Emergency access in force for this reader, or offered (desk.emergency). A restricted ticket
     # opened by emergency access is drawn with nothing to change (`read_only`).
     emergency_state = emergency.ticket_state(user, request_obj)
+    locations = locations_enabled()
     return {
         **_nonconformance_context(request, request_obj),
         "emergency": emergency_state,
-        "locations": locations_enabled(),
+        "locations": locations,
+        "placement": _placement(request_obj) if locations else None,
+        "placement_correction": placement_correction(request_obj, entries)
+        if locations and not closed
+        else "",
         "read_only": emergency_state["opened"] is not None,
         "page_title": f"{request_obj.number} {request_obj.subject}",
         "req": request_obj,
@@ -1092,8 +1107,10 @@ def _revision(request, request_obj):
 @login_required
 def request_assign(request, pk):
     request_obj = _request_or_404(request.user, pk)
+    placement = _placement(request_obj)
     form = AssignForm(
         request.POST or None,
+        placement=placement,
         actor=request.user,
         ticket=request_obj,
         initial={
@@ -1128,7 +1145,14 @@ def request_assign(request, pk):
         return "Assignment changed."
 
     return _action_form(
-        request, request_obj, form, title="Assign", submit_label="Assign", apply=apply
+        request,
+        request_obj,
+        form,
+        title="Assign",
+        submit_label="Assign",
+        apply=apply,
+        template="desk/request_assign.html",
+        extra={"placement": placement},
     )
 
 

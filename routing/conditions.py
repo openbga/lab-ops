@@ -15,7 +15,7 @@ from django.core.exceptions import ValidationError
 from request_forms.models import FieldKind
 
 from .facts import Facts
-from .fields import ANSWER_KINDS, MULTIPLE, number
+from .fields import ANSWER_KINDS, MULTIPLE, directory_available, number
 from .fields import Field as Field
 from .fields import load_catalog as load_catalog
 
@@ -152,6 +152,20 @@ def validate_conditions(data, catalog):
         return result
 
     return _walk(data, validate, lambda mode, children: {mode: children})
+
+
+def directory_conditions_available(actor, data):
+    """A replacement must account for every organization and site on the existing rule."""
+    clients, sites = set(), set()
+
+    def collect(test):
+        if test.name in ("client", "client_parent"):
+            clients.update(test.values)
+        elif test.name == "site":
+            sites.update(test.values)
+
+    _walk(data, collect, lambda *_: None)
+    return directory_available(actor, clients, sites)
 
 
 def test_fields(data):

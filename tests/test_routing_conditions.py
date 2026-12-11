@@ -144,7 +144,7 @@ def _store(example):
 
 def test_intake_stored_and_sample_match_the_same_fields(example, django_assert_num_queries):
     ex, t, k = example, example.ticket, example.key
-    with django_assert_num_queries(6):
+    with django_assert_num_queries(7):
         catalog = load_catalog()
     sample = {
         "category": str(t.category_id),
@@ -267,7 +267,7 @@ def test_change_pairs_only_for_actual_changes_including_clears(example, django_a
     )
     t.status, t.priority, t.assignee = "waiting_client", "low", example.member
     t.save()
-    with django_assert_num_queries(9):
+    with django_assert_num_queries(10):
         catalog = load_catalog(changes=True)
     after = ticket_facts(t, previous=before)
     sample = sample_facts(
@@ -390,7 +390,7 @@ def test_new_dimensions_are_opt_in_and_use_the_same_engine(db):
         validate_conditions(rule, catalog)
     with pytest.raises(ValidationError):
         sample_facts({"region": "7"}, catalog)
-    # Only a future reader that supplies these fields may use them.
+    # A single laboratory without regions does not offer these fields.
     extended = {
         **catalog,
         "country": Field("Country", (("CA", "Canada"),)),

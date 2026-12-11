@@ -25,7 +25,7 @@
             <th scope="row"><a class="vr-row-link vr-break-anywhere" href="{% url 'decision_tables:table-detail' table.pk %}">{{ table.name }}</a></th>
             <td>{{ table.current_version.number|default:"—" }}</td>
             <td class="text-end">{{ table.current_version.row_count|floatformat:"0g"|default:"—" }}</td>
-            <td>{% if table.current_version %}<time datetime="{{ table.current_version.created_at|date:'c' }}">{{ table.current_version.created_at|date:"Y-m-d H:i" }}</time>{% else %}—{% endif %}</td>
+            <td>{% if table.current_version %}<time datetime="{% reader_time table.current_version.created_at "c" %}">{% reader_time table.current_version.created_at %}</time>{% else %}—{% endif %}</td>
           </tr>
           {% endfor %}
         </tbody>

@@ -6193,6 +6193,27 @@ p.vr-entry-contact {
   }
 }
 
+/* The separate Region column replaces the region below the laboratory name. */
+#ticket-list table:has([data-vr-col="region"]) .vr-ticket-region {
+  display: none;
+}
+
+@media (min-width: 576px) {
+  #ticket-workspace #ticket-list table:has([data-vr-col="laboratory"]) {
+    --vr-badge-px: var(--vr-space-1);
+    --vr-cell-px-list: var(--vr-space-0-5);
+  }
+
+  #ticket-list .vr-clock-badge time {
+    white-space: normal;
+  }
+
+  #ticket-list table:has([data-vr-col="laboratory"]) .vr-sort {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
+
 /* Clock groups start at the first row on each page. Keep the label in the locked
    identifier cell so it survives hiding or moving the clock column. */
 .vr-ticket-group {

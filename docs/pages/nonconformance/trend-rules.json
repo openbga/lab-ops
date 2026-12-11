@@ -11,7 +11,7 @@
       "title": "Write a nonconformance rule (supervisors)",
       "steps": [
         "Select [[New rule]], name it, choose the sources it counts and how they are grouped, the period and the threshold, and select [[Save rule]].",
-        "The rule is counted when you save it. A trend it reaches opens in the Trends list."
+        "Saving counts the rule. If it reaches a trend you can open, you go to the Trends list."
       ]
     },
     {
@@ -43,7 +43,7 @@
   "good_to_know": [
     "Sources, categories, grouping and the kind of record stay fixed. To count something else, write a new rule and retire the old one.",
     "Each record counts once per rule. The next trend needs records the rule has never counted.",
-    "Restricted tickets never count for anyone. If a new restriction takes a trend below its threshold, it disappears and no decision is due.",
+    "Restricted tickets never count. You see a ticket or complaint trend only if enough tickets you can open reach its threshold.",
     "The scheduled job counts every rule in use, and a rule is also counted when it is saved. The period includes today.",
     "A rule is never deleted. A retired rule counts no more, and the trends it reached stay."
   ],
@@ -78,7 +78,7 @@
         },
         {
           "label": "Waiting",
-          "description": "How many of the rule's trends wait for a CAPA decision, such as 2 waiting, which opens the Trends list filtered by this rule; None when no trend of the rule waits."
+          "description": "How many trends you can open still need a CAPA decision. Select the count to open the Trends list filtered by this rule. None means you have no waiting trends for this rule."
         },
         {
           "label": "Change",
@@ -123,7 +123,7 @@
         },
         {
           "label": "Restrictions",
-          "description": "Restricted tickets never count, including for supervisors and team members. A restriction on either the original category or the current one removes the ticket from displayed totals and links. If fewer unrestricted tickets remain than the original threshold, the trend disappears from the list and no decision is due. Counting the rule again withdraws such a pending trend. A new trend then needs tickets the rule has never counted."
+          "description": "Restricted tickets never count, even for supervisors and team members. Both the original and current categories must be unrestricted. Rules count across the organization, using its time zone. You see a trend only if the tickets you can open still reach its original threshold. Your totals and links include only those tickets. A change in your regions or teams can hide a trend from you while it stays open for others. The next count withdraws a pending trend only if too few unrestricted tickets remain across the organization."
         },
         {
           "label": "Groups",
@@ -143,7 +143,7 @@
         },
         {
           "label": "Notices",
-          "description": "When a trend is reached, each active supervisor with an email address who has not turned off their email notices is told, except whoever saved the rule that reached it. The notice names the trend's number and links to its page; it carries no other detail. It is not sent once the decision is recorded."
+          "description": "Supervisors who can open the trend receive its number and a link by email, except the person who saved the rule and anyone without an address or with notices off. Sending stops if the recipient loses access or someone records the decision."
         },
         {
           "label": "The rules are yours",
@@ -153,6 +153,8 @@
     }
   ],
   "sources": [
+    "region_access/scope.py",
+    "desk/selectors.py",
     "nonconformance/urls.py",
     "nonconformance/trend_views.py",
     "nonconformance/trend_forms.py",

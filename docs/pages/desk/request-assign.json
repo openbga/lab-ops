@@ -4,7 +4,7 @@
     "desk:request-assign"
   ],
   "title": "Assign ticket",
-  "purpose": "Give a ticket to a team and optionally to one of its active members. Moving between performing laboratories requires a reason.",
+  "purpose": "Give a ticket to a team and optionally to one of its active members. Changing the performing laboratory or overriding a placement rule requires a reason.",
   "summary": "Choose the team and person who work this ticket. A person is only offered with the team they belong to, so choosing a team on its own leaves the ticket unassigned within it.",
   "tasks": [
     {
@@ -17,7 +17,7 @@
     {
       "title": "Move a ticket to another team",
       "steps": [
-        "Choose a team entry that ends in (nobody yet) in [[Assign to]]. Give a reason if it moves the ticket to another laboratory, then select [[Assign]].",
+        "Choose a team entry that ends in (nobody yet) in [[Assign to]]. Give a reason if you change laboratories or override a placement rule, then select [[Assign]].",
         "Or choose a person of that team to move it and assign it in one step."
       ]
     },
@@ -36,7 +36,7 @@
     }
   ],
   "good_to_know": [
-    "Any staff member who can work the ticket can reassign it within its laboratory. Only a supervisor or a lead of its current team can move it to another laboratory.",
+    "Any staff member who can work the ticket can change the assignee within its team. Only a supervisor or current team lead can change laboratories or override a placement rule.",
     "Moving a ticket to a team you do not belong to can hide it from you if its category is restricted.",
     "A closed ticket cannot be reassigned. Choosing what is already set is refused: choose another team or person.",
     "The audit history keeps both laboratory names and your reason for a transfer. You may lose access after the move."
@@ -49,12 +49,16 @@
       ],
       "items": [
         {
+          "label": "Original placement",
+          "description": "Shown when a placement rule chose the team at intake. It identifies the original team and the rule name and revision used then. Only supervisors and leads of the current team see other teams in Assign to on these tickets."
+        },
+        {
           "label": "Assign to",
           "description": "Required. Active teams, each listing Team (nobody yet) followed by the team's active staff members. It starts on the ticket's current team and person. A person is always assigned together with their own team. Once a region or a second performing laboratory has been added, each team also shows its laboratory. A person must be able to read the ticket after assignment."
         },
         {
           "label": "Reason",
-          "description": "Required for a move to a different performing laboratory. Optional within the current laboratory. The field is labeled Reason (optional) when selection is limited to teams at the current laboratory or when locations have not been added. The audit history keeps the reason."
+          "description": "Required for a move to a different performing laboratory or to change teams on a ticket placed by a placement rule. Optional if only the person changes or if you change teams in the same laboratory on a ticket without a placement rule. The label reads Reason (optional) if you can only choose within the current team or laboratory, or when locations have not been added. The audit history keeps the reason."
         },
         {
           "label": "Assign",
@@ -71,7 +75,7 @@
       "items": [
         {
           "label": "Who may assign",
-          "description": "Every active staff role, for tickets they may read. Taking a ticket (Take it on the ticket page) is limited to members of its team. Only supervisors and leads of the team giving up the ticket may move it to another performing laboratory. The move keeps the country and region."
+          "description": "Every active staff role, for tickets they may read. Taking a ticket (Take it on the ticket page) is limited to members of its team. Only supervisors and leads of the team giving up the ticket may move it to another performing laboratory or override a placement rule. The move keeps the country and region."
         },
         {
           "label": "Refusals",
@@ -87,11 +91,11 @@
         },
         {
           "label": "History",
-          "description": "The change is recorded as a timeline event and in the audit history, with the old and new team and person and your reason. A move between laboratories records both names as they stood on the day."
+          "description": "The change is recorded as a timeline event and in the audit history, with the old and new team and person and your reason. A move between laboratories records both names as they stood on the day. A team change on a ticket placed by a placement rule records an exception to the original rule revision."
         }
       ],
       "paragraphs": [
-        "An assignment rule can move the ticket to another team within the performing laboratory and leave it unassigned there. Check the saved team and person. If the assignment puts the ticket outside your access, you return to Tickets."
+        "An assignment rule cannot redirect the ticket when you make a placement exception or transfer work between laboratories. For other changes, an assignment rule can move the ticket within the laboratory and leave it unassigned there. Check the saved team and person. If the assignment puts the ticket outside your access, you return to Tickets."
       ]
     }
   ],
@@ -102,6 +106,10 @@
     "desk/services.py",
     "desk/selectors.py",
     "desk/templates/desk/request_action.html",
+    "desk/templates/desk/request_assign.html",
+    "desk/tests/test_placement_history.py",
+    "routing/engine.py",
+    "routing/models.py",
     "routing/actions.py",
     "desk/permissions.py",
     "locations/models.py",

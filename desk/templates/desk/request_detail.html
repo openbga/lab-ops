@@ -50,6 +50,7 @@ follows the conversation. In the pane it opens just above the conversation.
 {% if emergency.opened %}{% notice tone="warning" label="Emergency access" %}You opened this restricted ticket with emergency access until <time datetime="{% reader_time emergency.opened.ends_at "c" %}">{% reader_time emergency.opened.ends_at "H:i" %}</time>. You can read it and download its files; changes are left to its team and supervisors. What you open is recorded, and this use waits for a review by someone other than you.{% endnotice %}{% endif %}
 {% if emergency.use %}{% notice tone="warning" label="Emergency access" %}You can reveal the patient information on this ticket until <time datetime="{% reader_time emergency.use.ends_at "c" %}">{% reader_time emergency.use.ends_at "H:i" %}</time>. Each reveal is recorded, and this use waits for a review by someone other than you.{% endnotice %}
 {% elif emergency.offer %}{% notice tone="neutral" label="Patient information hidden" %}<p class="mb-2">Patient information on this ticket is hidden from you. In an emergency, when nobody who can see it is available, you can reveal it for a short time after giving a reason.</p><a class="btn btn-sm btn-outline-secondary" href="{% url 'desk:request-emergency' req.pk %}?list={{ list_query|urlencode }}">Use emergency access</a>{% endnotice %}{% endif %}
+{% if placement_correction %}{% notice tone="warning" label="Review placement" %}This ticket was placed before {{ placement_correction }}. A supervisor should check whether the current team and laboratory are still appropriate.{% endnotice %}{% endif %}
 {% record_layout aside_label=composer_title stacked_lead=True %}
   {% fill lead %}
   {% panel title="Ticket details" heading_id="request-facts-heading" %}
@@ -73,6 +74,7 @@ follows the conversation. In the pane it opens just above the conversation.
         <dl class="vr-facts">
           {% fact label="Category" %}{{ req.category.parent.name }} › {{ req.category.name }}{% endfact %}
           {% if locations %}{% fact label="Performing laboratory" value=req.laboratory.name %}{% endif %}
+          {% if placement %}{% fact label="Original placement" wide=True %}{{ placement.team.name }} · {{ placement.revision }}{% endfact %}{% endif %}
           {% fact label="Arrived by" value=req.get_channel_display %}
           {% fact label="Logged" %}<time datetime="{% reader_time req.created_at "c" %}">{% reader_time req.created_at %}</time> by {{ req.created_by|person }}{% endfact %}
           {% if req.client_reference %}{% fact label="Reference given" %}<span class="vr-id">{{ req.client_reference }}</span>{% endfact %}{% endif %}

@@ -57,7 +57,7 @@
   </fieldset>
   <fieldset class="vr-form-section">
     <legend>Actions</legend>
-    <p class="vr-form-note">Moving a restricted ticket changes who can open it.{% if not form.changes %} A team chosen by staff when raising the ticket is kept.{% endif %}</p>
+    <p class="vr-form-note">Moving a restricted ticket changes who can open it.{% if not form.changes %}{% if form.locations %} A placement rule that assigns a team runs first and stops the list.{% else %} A team chosen by staff when raising the ticket is kept.{% endif %}{% endif %}</p>
     <div class="row g-3">
       <div class="col-12 col-md-6">{{ form.team.as_field_group }}</div>
       <div class="col-12 col-md-6">{{ form.priority.as_field_group }}</div>

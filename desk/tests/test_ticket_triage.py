@@ -83,3 +83,22 @@ def test_shortcuts_are_an_opt_in_boolean_for_one_account(client, agent, make_use
     client.force_login(agent)
     assert set_shortcuts(False) == 204
     assert UserPreference.objects.get(user=agent, key=key).value is False
+
+
+def test_each_location_starts_its_own_clock_groups(client, agent, category, regional_network):
+    tickets = []
+    for code, country in (("SOUTH", "AU"), ("NORTH", "CA"), ("NORTH", "CA")):
+        category.default_team = regional_network.teams[code]
+        category.save(update_fields=["default_team"])
+        ticket = new_request(agent, category, country=country)
+        tickets.append(ticket)
+    client.force_login(agent)
+    for group in ("region", "laboratory"):
+        params = QueryDict(f"view=all&group_by={group}&sort=-clock")
+        page = client.get(reverse("desk:request-list"), params)
+        assert (
+            list(page.context["page_obj"])
+            == list(ordered_requests(agent, params))
+            == [tickets[1], tickets[2], tickets[0]]
+        )
+        assert page.text.count('<span class="vr-ticket-group">No target</span>') == 2

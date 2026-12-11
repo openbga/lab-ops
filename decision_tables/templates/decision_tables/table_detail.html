@@ -13,10 +13,15 @@
   {% endpage_meta %}
 {% endblock %}
 {% block page_actions %}
+  {% if version.pk not in hidden_versions %}
   {% if version %}<a class="btn btn-outline-secondary" href="{% url 'decision_tables:version-export' table.pk version.number %}" download>{% icon name="download" %}Export current CSV</a>{% endif %}
   <a class="btn btn-primary" href="{% url 'decision_tables:table-import' table.pk %}">{% icon name="plus-lg" %}Import new version</a>
+  {% endif %}
 {% endblock %}
 {% block content %}
+{% if version.pk in hidden_versions %}
+  {% notice tone="warning" %}Exporting or replacing the current version requires access to every organization and site it names.{% endnotice %}
+{% endif %}
 {% record_layout %}
   {% fill lead %}
     {% if version %}

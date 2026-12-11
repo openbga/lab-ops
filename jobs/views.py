@@ -94,7 +94,7 @@ def _job(row, all_regions):
     did = ""
     if state and state.last_outcome == JobOutcome.SUCCEEDED:
         # Last-run totals contain no ticket ids from which to count a reader's share.
-        if all_regions or row.job.name in ("count_trends", "remove_kept_typing"):
+        if all_regions or row.job.name == "remove_kept_typing":
             did = counts_text(state.last_counts)
         else:
             did = "Requires access to every region"

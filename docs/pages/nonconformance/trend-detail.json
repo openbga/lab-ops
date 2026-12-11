@@ -23,18 +23,18 @@
     }
   ],
   "good_to_know": [
-    "The decision is recorded once and does not change. Every staff role reads it; only a supervisor records it.",
+    "A supervisor records the decision once for the whole organization. Everyone who can open the trend can read the decision.",
     "Starting a CAPA links only the trend. Link any nonconformances it answers on the CAPA page.",
     "The page shows the rule as it stood when the trend was reached. A rule changed or retired since says so, even when a change was later undone.",
     "The records counted show as they stand now. Their area, source or status may have changed since.",
-    "Restricted tickets never count for anyone. If a new restriction takes a trend below its threshold, it disappears and no decision is due."
+    "Restricted tickets never count. You see a ticket or complaint trend only if enough tickets you can open reach its threshold."
   ],
   "sections": [
     {
       "title": "Access",
       "paragraphs": [
-        "Every staff role opens every trend while the optional nonconformance module is on; otherwise this page answers Not found. Accounts without a staff role and client portal accounts are refused. Only a supervisor (the supervisor role; the admin role counts as a supervisor) sees the decision buttons, and only while the trend waits for its decision. An email notice of a reached trend links to this page.",
-        "Restricted tickets never count, including for supervisors and team members. A restriction on either the original category or the current one removes the ticket from displayed totals and links. If fewer unrestricted tickets remain than the original threshold, the trend disappears from the list and no decision is due. Counting the rule again withdraws such a pending trend. A new trend then needs tickets the rule has never counted."
+        "All staff can open nonconformance trends. Ticket and complaint trends depend on the tickets you can open. A trend outside your scope or a disabled module gives Not found. Accounts without a staff role and client portal accounts are refused. Only a supervisor (the supervisor role; the admin role counts as a supervisor) sees the decision buttons, and only while the trend waits for its decision. An email notice of a reached trend links to this page.",
+        "Restricted tickets never count, even for supervisors and team members. Both the original and current categories must be unrestricted. Rules count across the organization, using its time zone. You see a trend only if the tickets you can open still reach its original threshold. Your totals and links include only those tickets. A change in your regions or teams can hide a trend from you while it stays open for others. The next count withdraws a pending trend only if too few unrestricted tickets remain across the organization."
       ]
     },
     {
@@ -86,7 +86,7 @@
         },
         {
           "label": "Records counted",
-          "description": "How many records are included and the first laboratory day counted. The period ends when the trend was reached. Only tickets still unrestricted appear in the totals."
+          "description": "How many records you can see and the first day counted in the organization's time zone. The period ends when the trend was reached. In a network of laboratories, the time of reaching the trend appears in your display time zone."
         },
         {
           "label": "Reached",
@@ -125,7 +125,7 @@
     {
       "title": "Tickets counted",
       "paragraphs": [
-        "For ticket rules, the unrestricted tickets in the original count, oldest first. The rows give current details. Later corrections leave the original trend and its group intact."
+        "The original unrestricted tickets you can still open, oldest first. The rows give current details. Later corrections leave the original trend and its group intact."
       ],
       "items": [
         {
@@ -142,7 +142,7 @@
         },
         {
           "label": "Created",
-          "description": "The day the ticket was created."
+          "description": "The date of creation in the organization's time zone, as used to count the trend."
         },
         {
           "label": "Status",
@@ -187,7 +187,7 @@
         },
         {
           "label": "Notices",
-          "description": "When the trend was reached, the active supervisors who receive email notices, except whoever saved the rule, were sent a notice with the trend's number and a link to this page, nothing else. A notice not yet sent when the decision is recorded is not sent. A ticket trend below threshold also stops any unsent notice."
+          "description": "The notice gives the trend number and a link. It goes to active supervisors who can see the trend and receive email notices, except the person who saved the rule. Delivery stops if the supervisor loses access or someone records the decision."
         },
         {
           "label": "Change history",
@@ -197,6 +197,7 @@
     }
   ],
   "sources": [
+    "region_access/scope.py",
     "nonconformance/urls.py",
     "nonconformance/trend_views.py",
     "nonconformance/trends.py",

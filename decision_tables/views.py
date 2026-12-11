@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.cache import cache
-from django.core.exceptions import ValidationError
+from django.core.exceptions import PermissionDenied, ValidationError
 from django.core.paginator import Paginator
 from django.db import transaction
 from django.http import Http404, HttpResponseBadRequest
@@ -83,6 +83,11 @@ def table_detail(request, pk):
     with one_reading():
         require_role(reading_account(request), "admin")
         table = _table(pk)
+        hidden = set(
+            services.restricted_versions(request.user, table.versions.all()).values_list(
+                "pk", flat=True
+            )
+        )
         return render(
             request,
             "decision_tables/table_detail.html",
@@ -90,6 +95,7 @@ def table_detail(request, pk):
                 "page_title": table.name,
                 "table": table,
                 "version": table.current_version,
+                "hidden_versions": hidden,
                 "history": table.versions.select_related("actor").order_by("number"),
             },
         )
@@ -100,7 +106,10 @@ def table_detail(request, pk):
 def version_export(request, pk, number):
     require_role(request.user, "admin")
     version = get_object_or_404(DecisionTableVersion, table_id=pk, number=number)
-    data = services.export_version(actor=request.user, version_id=version.pk)
+    try:
+        data = services.export_version(actor=request.user, version_id=version.pk)
+    except PermissionDenied as exc:
+        raise Http404 from exc
     return file_response(
         data,
         content_type="text/csv; charset=utf-8",
@@ -226,6 +235,11 @@ def _confirm_upload(request, table):
 def upload(request, pk=None):
     require_role(request.user, "admin")
     table = _table(pk) if pk is not None else None
+    if table:
+        try:
+            services.require_version_access(request.user, table.current_version)
+        except PermissionDenied as exc:
+            raise Http404 from exc
     if request.method != "POST":
         return _show_upload(request, table, UploadForm(table=table))
     if request.POST.get("step") == "confirm":
@@ -290,7 +304,7 @@ def _reference_response(request, template, rows, *, default_sort, **context):
 @require_safe
 def table_reference(request):
     require_role(request.user, "admin")
-    rows = [(key, field.label) for key, field in load_catalog().items()]
+    rows = [(key, field.label) for key, field in load_catalog(actor=request.user).items()]
     return _reference_response(
         request,
         "decision_tables/table_reference.html",
@@ -321,7 +335,7 @@ def column_reference(request, column):
             "Use a priority code to set the priority. Leave the cell blank to keep the priority."
         )
     else:
-        field = load_catalog().get(column)
+        field = load_catalog(actor=request.user).get(column)
         if not field:
             raise Http404("This CSV column is not available.")
         choices = [(code, label) for code, label in field.choices if not is_formula_like(code)]

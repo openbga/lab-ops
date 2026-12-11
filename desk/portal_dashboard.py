@@ -2,7 +2,6 @@
 
 import logging
 from dataclasses import dataclass
-from datetime import timedelta
 from functools import partial
 
 from django.db import transaction
@@ -23,7 +22,6 @@ from django.db.models import (
 from django.db.models.fields.json import KeyTextTransform
 from django.db.models.functions import Cast, Extract
 from django.urls import reverse
-from django.utils import timezone
 
 from core.lists import list_rows
 from core.models import AccessCapacity, AccessKind, AccessRecord
@@ -31,6 +29,7 @@ from jobs.models import JobSettings
 from teams.models import Team
 
 from .lists import needs_review
+from .local_days import after_days, local_day
 from .models import AuthorCapacity, EntryKind, RequestEntry, Status
 from .portal_forms import CLIENT_STATUS, OPEN_STATUSES, PortalRequestFilter
 from .portal_scope import portal_requests
@@ -149,19 +148,17 @@ def _resolved_previews(queryset, limit):
     days = (
         JobSettings.objects.filter(pk=1).values_list("close_resolved_after_days", flat=True).first()
     )
+    queryset = queryset.annotate(resolved_day=local_day("resolved_at"))
     if days:
         queryset = queryset.annotate(
-            can_auto_close=Case(When(needs_review(), then=Value(False)), default=Value(True))
+            auto_close_day=Case(
+                When(needs_review(), then=None),
+                default=local_day(after_days("resolved_at", days)),
+            )
         )
-    rows = list(
+    return list(
         queryset.only("number", "subject", "resolved_at").order_by("-resolved_at", "-pk")[:limit]
     )
-    for row in rows:
-        if days and row.can_auto_close:
-            row.auto_close_day = timezone.localdate(
-                row.resolved_at + timedelta(days=days), timezone.get_default_timezone()
-            )
-    return rows
 
 
 @dataclass(frozen=True)

@@ -8,7 +8,7 @@ from core.forms import REASON_HELP
 from core.lookups import RemoteSelectMultiple, role_holders, staff_label
 from decision_tables.models import DecisionTable
 from desk.models import Status
-from jobs.actor import system_account_ids
+from locations.models import region_for_country
 from taxonomy.choices import Priority
 from taxonomy.models import RequestCategory
 from teams.models import Team
@@ -96,7 +96,7 @@ class EventForm(forms.Form):
         "Tickets without a target do not qualify for business time.",
     )
 
-    def configure_event(self):
+    def configure_event(self, actor):
         event = self["event"].value() or Event.CREATED
         self.changes = event != Event.CREATED
         if event != Event.TARGET:
@@ -104,7 +104,8 @@ class EventForm(forms.Form):
         if event != Event.ELAPSED:
             for name in ("state", "minutes", "business"):
                 self.fields.pop(name)
-        self.catalog = load_catalog(changes=self.changes)
+        self.catalog = load_catalog(actor=actor, changes=self.changes)
+        self.locations = "country" in self.catalog
 
     def timer(self):
         return {
@@ -174,11 +175,10 @@ class RuleForm(ReasonForm, EventForm):
             self.fields["team"].label_from_instance = lambda team: (
                 team.name if team.is_active else f"{team.name} (inactive)"
             )
-        self.fields["staff"].queryset = role_holders().exclude(pk__in=system_account_ids())
         self.fields["staff"].label_from_instance = staff_label
         if action:
             _redisplay(self, post)
-        self.configure_event()
+        self.configure_event(request.user)
         if not self.changes:
             for name in ("note", "notify", "staff"):
                 self.fields.pop(name)
@@ -235,6 +235,8 @@ def _sample_keys(event, catalog):
     """Offer the ticket facts and only those extra answers and changes the list can read."""
     keys = {key for key in catalog if "." not in key}
     rules = Rule.objects.filter(retired=False, current__event=event)
+    if event != Event.CREATED:
+        rules = rules.filter(placement=False)
     for conditions, columns in rules.values_list(
         "current__conditions", "current__table__current_version__columns"
     ):
@@ -260,8 +262,8 @@ class TrialForm(EventForm):
         refresh = request.POST.get("adjust")
         event = request.POST.get("event", Event.CREATED)
         super().__init__(None if refresh else post, initial={"event": event})
-        self.configure_event()
-        if self.changes:
+        self.configure_event(request.user)
+        if self.changes or self.locations:
             self.fields.pop("chosen_team")
         if "business" in self.fields:
             self.fields["business"].help_text = "Enter the minutes already counted on this basis."
@@ -272,6 +274,15 @@ class TrialForm(EventForm):
             self.fields[key] = value_field(
                 request, key, field, label=field.label, multiple=field.multiple, required=False
             )
+        if self.locations and self.changes:
+            self.fields["team"].help_text = (
+                "Choose the current team. If you leave it blank, the trial skips the check for "
+                "a move to another laboratory."
+            )
+        if self.locations:
+            self.fields[
+                "region"
+            ].help_text = "Leave blank to use the selected country’s current region."
         if refresh:
             _redisplay(self, post)
 
@@ -296,6 +307,9 @@ class TrialForm(EventForm):
                 or (category and category.default_team)
                 or Team.objects.filter(is_default=True).first()
             )
+        if data.get("country") and not data.get("region"):
+            if region := region_for_country(data["country"]):
+                data["region"] = str(region.pk)
         facts = sample_facts(data, self.catalog)
         if event != Event.CREATED and facts.get("team"):
             team = Team.objects.filter(pk=facts["team"], is_active=True).first()

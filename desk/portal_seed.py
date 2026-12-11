@@ -8,7 +8,9 @@ DEMO_AUTO_CLOSE_DAYS = 21
 
 
 def seed_portal_home(ctx):
-    """Set the demonstration period once, while the job settings are still at their defaults."""
+    """Set the automatic close period when creating the public demonstration."""
+    if not ctx.fresh_demo:
+        return
     row = locked_settings()
     if row.revision == 1 and row.close_resolved_after_days is None:
         update_settings(

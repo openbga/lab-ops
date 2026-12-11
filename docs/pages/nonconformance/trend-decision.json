@@ -44,7 +44,7 @@
       "title": "Fields and actions",
       "paragraphs": [
         "The form names the trend, for example Trend TRD-000002 Four or more nonconformances in two weeks: 4 counted together, and says: Link the open CAPA that answers this trend, or say why no CAPA is needed. To open a new CAPA, use Start a CAPA instead. The decision is recorded once.",
-        "Ticket totals exclude restricted tickets. Keep ticket details out of CAPA text and reasons because every staff role can read them."
+        "Your count includes only unrestricted tickets you can open through your regions or performing laboratories when region access is on. Your decision applies to the whole trend. Keep ticket details out of CAPA text and reasons."
       ],
       "items": [
         {
@@ -94,12 +94,14 @@
         },
         {
           "label": "Changed ticket access",
-          "description": "A change to which tickets are unrestricted after the form opens prevents saving. Reopen the trend and review it. If too few tickets remain, the trend and form return Not found."
+          "description": "If a transfer, change of access or category restriction changes the tickets shown, reopen and review the trend before saving. If your count falls below the threshold, both pages answer Not found."
         }
       ]
     }
   ],
   "sources": [
+    "region_access/scope.py",
+    "desk/selectors.py",
     "nonconformance/urls.py",
     "nonconformance/trend_views.py",
     "nonconformance/trend_forms.py",

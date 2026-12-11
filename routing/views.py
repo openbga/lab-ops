@@ -15,9 +15,11 @@ from accounts.roles import has_role, require_role
 from core.concurrency import one_reading, reading_account
 from core.grids import GridRequest, shown
 from desk.selectors import staff_requests
+from locations.models import locations_enabled
 from taxonomy.choices import Priority
 
 from . import engine, services
+from .conditions import directory_conditions_available
 from .forms import MoveForm, ReasonForm, RuleForm, TrialForm
 from .models import Rule, RuleRevision
 from .presentation import describe, step_summary
@@ -34,7 +36,9 @@ def _setup():
 def _rules(admin):
     if admin:
         return _setup()
-    return Rule.objects.select_related("current").only("current__name", "position", "retired")
+    return Rule.objects.select_related("current").only(
+        "current__name", "position", "retired", "placement"
+    )
 
 
 def _page(request, rows):
@@ -48,17 +52,20 @@ def rule_list(request):
     require_role(request.user, "supervisor")
     admin = has_role(request.user, "admin")
     try:
-        rules = _page(request, _rules(admin).order_by("retired", "position", "pk"))
+        rules = _page(
+            request, _rules(admin).filter(placement=False).order_by("retired", "position", "pk")
+        )
     except ValueError as error:
         return HttpResponseBadRequest(str(error))
     if admin:
-        describe([rule.current for rule in rules])
+        describe([rule.current for rule in rules], actor=request.user)
     return render(
         request,
         "routing/list.html",
         {
             "page_title": LIST,
             "rules": rules,
+            "show_placement": admin and locations_enabled(),
             "admin": admin,
         },
     )
@@ -106,7 +113,7 @@ def _detail(request, pk):
                 "number"
             )
         )
-        describe([rule.current, *history])
+        describe([rule.current, *history], actor=request.user)
     return render(
         request,
         "routing/detail.html",
@@ -116,9 +123,14 @@ def _detail(request, pk):
             "revision": rule.current,
             "admin": admin,
             "history": history,
-            "can_move": admin
+            "can_edit": admin
+            and not rule.placement
             and not rule.retired
-            and Rule.objects.filter(retired=False).exclude(pk=pk).exists(),
+            and directory_conditions_available(request.user, rule.current.conditions),
+            "can_move": admin
+            and not rule.placement
+            and not rule.retired
+            and Rule.objects.filter(placement=False, retired=False).exclude(pk=pk).exists(),
             "runs": page,
         },
     )
@@ -161,7 +173,7 @@ def _edit(request, rule=None):
         if "preview" in request.POST:
             arguments.pop("expected_revision", None)
             draft = RuleRevision(**arguments)
-            describe([draft], form.catalog)
+            describe([draft], form.catalog, actor=request.user)
             context["preview"] = draft
         else:
             try:
@@ -186,8 +198,10 @@ def rule_create(request):
 @login_required
 def rule_change(request, pk):
     require_role(request.user, "admin")
-    rule = get_object_or_404(_setup(), pk=pk)
+    rule = get_object_or_404(_setup(), pk=pk, placement=False)
     if rule.retired and request.method != "POST":
+        raise Http404
+    if not directory_conditions_available(request.user, rule.current.conditions):
         raise Http404
     return _edit(request, rule)
 
@@ -195,12 +209,12 @@ def rule_change(request, pk):
 @login_required
 def rule_move(request, pk):
     require_role(request.user, "admin")
-    rules = list(_setup().filter(retired=False).order_by("position", "pk"))
+    rules = list(_setup().filter(placement=False, retired=False).order_by("position", "pk"))
     rule = next((item for item in rules if item.pk == pk), None)
     if not rule:
         if request.method != "POST":
             raise Http404
-        rule = get_object_or_404(_setup(), pk=pk)
+        rule = get_object_or_404(_setup(), pk=pk, placement=False)
     form = MoveForm(
         request.POST if request.method == "POST" else None,
         rules=rules,
@@ -224,7 +238,7 @@ def rule_move(request, pk):
 @login_required
 def rule_retire(request, pk):
     require_role(request.user, "admin")
-    rule = get_object_or_404(_setup(), pk=pk)
+    rule = get_object_or_404(_setup(), pk=pk, placement=False)
     if rule.retired and request.method != "POST":
         raise Http404
     form = ReasonForm(

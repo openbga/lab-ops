@@ -326,9 +326,9 @@ def _lock_starts(user_id):
         cursor.execute("SELECT pg_advisory_xact_lock(%s, %s)", [START_LOCK, user_id % INT4])
 
 
-def _hold_ticket(scope, ticket_id):
-    """Two people can start uses on the same ticket. Hold its placement and category against
-    changes, then check scope again in a fresh statement after any lock wait."""
+def hold_ticket(scope, ticket_id):
+    """Hold the ticket's placement and category for an emergency access decision, then
+    check scope again in a fresh statement after any lock wait."""
     from jobs.locks import share_lock
     from taxonomy.models import RequestCategory
 
@@ -395,14 +395,14 @@ def start(*, actor, ticket_id, reason, explanation, kind=EmergencyKind.PATIENT_I
     if not has_capability(actor, EMERGENCY_CAPABILITY):
         raise PermissionDenied(NOT_ELIGIBLE)
     if kind == EmergencyKind.RESTRICTED_TICKET:
-        ticket = _hold_ticket(emergency_requests(actor), ticket_id)
+        ticket = hold_ticket(emergency_requests(actor), ticket_id)
         if staff_requests(actor).filter(pk=ticket.pk).exists():
             raise ValidationError(OPEN_NOT_NEEDED)
         existing = in_force(actor, ticket.pk, kind=kind, begun=False)
         if existing is not None:
             raise AlreadyInForce(existing)
     else:
-        ticket = _hold_ticket(openable_requests(actor), ticket_id)
+        ticket = hold_ticket(openable_requests(actor), ticket_id)
         if may_see_patient_information(actor):
             raise ValidationError(ALREADY_HOLDS)
         existing = in_force(actor, ticket.pk, begun=False)
@@ -470,7 +470,7 @@ def told(use):
     email address, except the person who used it and automated accounts."""
     from django.contrib.auth import get_user_model
 
-    from jobs.actor import system_account_ids
+    from accounts.directory import human_accounts
     from region_access.scope import policy_off, ticket_recipients
     from teams.models import TeamMembership
 
@@ -479,9 +479,9 @@ def told(use):
         .objects.filter(is_active=True, client_id__isnull=True, groups__name__in=SUPERVISOR_GROUPS)
         .values_list("pk", flat=True)
     )
-    ids = (supervisors | _holders(REVIEW_CAPABILITY)) - {use.user_id, *system_account_ids()}
-    candidates = get_user_model().objects.filter(
-        ticket_recipients(use.ticket), pk__in=ids, is_active=True
+    ids = (supervisors | _holders(REVIEW_CAPABILITY)) - {use.user_id}
+    candidates = human_accounts(
+        get_user_model().objects.filter(ticket_recipients(use.ticket), pk__in=ids, is_active=True)
     )
     if use.ticket.category.is_restricted:
         members = TeamMembership.objects.filter(team_id=use.ticket.team_id)

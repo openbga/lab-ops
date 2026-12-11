@@ -29,7 +29,7 @@ def before_change(request, events, *, revisions=None):
     return None
 
 
-def after_change(*, request, actor, pending, events, clock_pending=False):
+def after_change(*, request, actor, pending, events, clock_pending=False, keep_team=False):
     """The caller has advanced the ticket revision. A properties edit recalculates the
     service clock once, from the final category and priority, after this pass."""
     if pending is None:
@@ -38,7 +38,12 @@ def after_change(*, request, actor, pending, events, clock_pending=False):
     if not revisions:
         return 0
     return _execute(
-        request, revisions, actor=actor, previous=pending.previous, clock_pending=clock_pending
+        request,
+        revisions,
+        actor=actor,
+        previous=pending.previous,
+        clock_pending=clock_pending,
+        explicit_team=keep_team,
     )
 
 
@@ -59,12 +64,19 @@ def fire_timed(*, request, revisions, occurrence, now):
     return _execute(request, revisions, actor=None, occurrence=occurrence)
 
 
-def _assignment(request, actor, team):
+def _assignment(request, actor, team, *, intake):
     """A rule can transfer work to a queue, but can never choose a person."""
-    from desk.services import _event
+    from desk.services import _event, transfer_laboratory
 
     before = {"team_id": request.team_id, "assignee_id": request.assignee_id}
+    if intake and team.laboratory_id != request.laboratory_id:
+        before["laboratory_id"] = request.laboratory_id
+        transfer_laboratory(request=request, actor=actor, team=team, reason="", initial=True)
+    elif not intake and team.laboratory_id != request.laboratory_id:
+        raise engine.Busy("The destination laboratory changed. Review the ticket and try again.")
     after = {"team_id": team.pk, "assignee_id": None}
+    if "laboratory_id" in before:
+        after["laboratory_id"] = request.laboratory_id
     request.team = team
     request.assignee = None
     _event(
@@ -85,12 +97,14 @@ def _assignment(request, actor, team):
     )
 
 
-def _write_destination(request, actor, decision, *, clock_pending, scheduled):
+def _write_destination(request, actor, decision, *, clock_pending, scheduled, intake):
     """Write only the final team and priority, before selecting notification recipients."""
     fields = []
     old_priority = request.priority
     if request.team_id != decision.team.pk:
-        _assignment(request, actor, decision.team)
+        _assignment(request, actor, decision.team, intake=intake)
+        if intake:
+            fields.append("laboratory")
         fields.extend(("team", "assignee"))
     if request.priority != decision.priority:
         request.priority = decision.priority
@@ -163,6 +177,7 @@ def _execute(
         facts,
         team=request.team,
         priority=request.priority,
+        laboratory_id=request.laboratory_id,
         explicit_team=explicit_team,
         occurrences=occurrence if isinstance(occurrence, dict) else None,
     )
@@ -180,6 +195,7 @@ def _execute(
             decision,
             clock_pending=intake or clock_pending,
             scheduled=bool(occurrence),
+            intake=intake,
         )
     runs = []
     for step in decision.steps:

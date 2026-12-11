@@ -215,3 +215,85 @@ def test_records_matches_audit_review_due_and_missing_interval(client, staff):
         destination.days_left,
     )
     assert details.state == "overdue"
+
+
+def test_regional_admin_sees_only_scoped_open_work_and_notice_totals(client, regional_network):
+    from jobs.models import JobOutcome
+    from nonconformance import trends
+    from region_access.models import RegionGrant, RegionPolicy
+    from tests.test_dashboard import switch_on
+
+    admin = regional_network.admin
+    team = regional_network.teams["SOUTH"]
+    kind = category("Example questions", category("Example topics"), default_team=team)
+    switch_on("nonconformance")
+    now = timezone.now()
+    for country in ("CA", "AU"):
+        item = services.create_request(
+            actor=admin,
+            category=kind,
+            subject="Synthetic question",
+            country=country,
+            channel=Channel.PHONE,
+            first_entry_kind=EntryKind.NOTE,
+            first_entry_body="Example ticket note.",
+        )
+        Notice.objects.create(
+            recipient=admin,
+            topic="desk.request",
+            object_id=item.pk,
+            reference=item.number,
+            next_attempt_at=now,
+            status=NoticeStatus.FAILED,
+        )
+    _, (trend,) = trends.create_rule(
+        actor=admin,
+        name="Example trend",
+        ticket_kind="ticket",
+        categories=[kind.pk],
+        grouping="category",
+        period_days=7,
+        threshold=2,
+    )
+    Notice.objects.create(
+        recipient=admin,
+        topic=trends.TOPIC,
+        object_id=trend.pk,
+        reference=trend.number,
+        next_attempt_at=now,
+        status=NoticeStatus.FAILED,
+    )
+    JobState.objects.create(
+        name="count_trends",
+        last_started_at=now,
+        last_outcome=JobOutcome.SUCCEEDED,
+        last_counts={"trends": 1},
+    )
+    RegionGrant.objects.create(
+        user=admin, region=regional_network.regions["NORTH"], granted_by=admin
+    )
+    RegionPolicy.objects.create(is_enabled=True)
+    client.force_login(admin)
+
+    def check(expected_open, expected_attention):
+        setup = dashboard(client, "laboratory-setup")
+        row = queues(setup)["teams-without-active-members"]
+        assert row.parts[0]["count"] == expected_open
+        assert sum(t.open_count for t in client.get(row.url).context["teams"]) == expected_open
+        assert setup.context["details"]["attention"] == expected_attention
+        jobs = client.get(reverse("jobs:overview"))
+        assert (
+            jobs.context["counts"]["attention"]
+            == len(jobs.context["notices"])
+            == expected_attention
+        )
+        run = next(job for job in jobs.context["jobs"] if job["label"] == "Count trends")
+        return run["did"], {n["reference"] for n in jobs.context["notices"]}
+
+    summary, references = check(1, 1)
+    assert summary == "Requires access to every region"
+    assert item.number not in references and trend.number not in references
+    RegionGrant.objects.create(user=admin, region=None, granted_by=admin)
+    summary, references = check(2, 3)
+    assert summary == "1 trend reached"
+    assert item.number in references and trend.number in references

@@ -30,7 +30,7 @@
   ],
   "good_to_know": [
     "Rules read the same ticket values. If two rules set the same value, the later one decides unless the earlier one stops the list.",
-    "A team chosen by staff when raising a ticket is kept. A rule can still change the priority.",
+    "When placement rules are in use, the first one to assign a team stops the list. Other ticket rules run at intake only if no placement rule assigns a team.",
     "A rule can move a restricted ticket to a different team. Check who will be able to read the ticket before you save.",
     "Retired rules stay available for reviewing earlier runs."
   ],
@@ -45,7 +45,7 @@
         {"label": "Rule", "description": "Select the name for the results recorded against this rule. Supervisors see only the list of names, positions and retired states, and the runs for tickets they can open."},
         {"label": "Position", "description": "The rule’s current place in the list, starting at 1. Retired rules have no position."},
         {"label": "Event", "description": "Administrators see when this rule is checked, including the target or the time and state for a timed rule."},
-        {"label": "Conditions", "description": "Administrators see what needs to match. Every ticket means there is no further test for this event. An unavailable condition needs review because its field, type or value is no longer offered."},
+        {"label": "Conditions", "description": "Administrators see what needs to match. Every ticket means there is no further test for this event. An unavailable condition can mean a field or option has changed or an organization is outside your directory. Your access does not change how the rule runs."},
         {"label": "Actions", "description": "Administrators see which values to set, which table to consult, whether to add a note or tell people and whether a successful action ends this pass. A missing table row or inactive destination team skips the rule and allows later rules to run."},
         {"label": "Review", "description": "Check rules that name inactive teams or unavailable conditions. A warning about restricted tickets appears when the rule can set a team and its category and group tests could allow a restricted category. Other conditions or table inputs may narrow the real matches."}
       ]
@@ -53,6 +53,7 @@
     {
       "title": "Administrator actions",
       "items": [
+        {"label": "Placement rules", "description": "When you have regions or multiple laboratories, open this separate list to set the first team for a new ticket. A placement that assigns a team ends the check. If none applies, the ordinary ticket rules run."},
         {"label": "New ticket rule", "description": "Add a rule at the end of the active list, including the first rule when the list is empty."},
         {"label": "Try rules", "description": "Check the active rules with sample values without changing tickets or recording runs."},
         {"label": "Decision tables", "description": "Open the tables that match combinations of values to teams or priorities. Import or export versions there."}
@@ -62,6 +63,6 @@
   "sources": [
     "routing/urls.py", "routing/views.py", "routing/templates/routing/list.html",
     "routing/models.py", "routing/presentation.py", "routing/conditions.py",
-    "routing/engine.py", "routing/services.py", "tests/test_routing_ui.py"
+    "routing/engine.py", "routing/services.py", "locations/models.py", "routing/fields.py", "tests/test_routing_ui.py"
   ]
 }

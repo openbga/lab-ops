@@ -121,7 +121,7 @@ def table(case, team, existing=None):
     )
 
 
-def test_rules_use_original_facts_and_keep_exact_provenance(case, client):
+def test_rules_use_original_facts_and_keep_exact_provenance(case, client, rf):
     first = publish(case, team=case.team)
     publish(
         case,
@@ -171,9 +171,11 @@ def test_rules_use_original_facts_and_keep_exact_provenance(case, client):
     history = AuditEvent.objects.filter(action="request.rule_applied", object_id=str(ticket.pk))
     assert history.count() == 2
     assert all("Example private" not in str(row.after) for row in history)
+    request = rf.get("/")
+    request.user = case.admin
     assert any(
         ("Ticket rule", "Not recorded", "East desk (revision 1)") in change.changes
-        for change in audit_changes(history)
+        for change in audit_changes(history, request=request)
     )
     client.force_login(case.admin)
     page = client.get(reverse("desk:request-history", args=[ticket.pk]))

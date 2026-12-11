@@ -142,8 +142,8 @@ class AccountTypeFilter(admin.SimpleListFilter):
         return [("staff", "Laboratory staff"), ("client", "Client portal user")]
 
     def queryset(self, request, queryset):
-        if self.value():
-            return queryset.filter(client__isnull=self.value() == "staff")
+        if self.value() in ("staff", "client"):
+            return directory.human_accounts(queryset).filter(client__isnull=self.value() == "staff")
         return queryset
 
 

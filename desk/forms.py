@@ -56,7 +56,9 @@ def person_name(user):
     return user.get_full_name() or user.get_username()
 
 
-def assign_choices(empty_label=None, *, locations=False, ticket=None, within=False):
+def assign_choices(
+    empty_label=None, *, locations=False, ticket=None, within=False, same_team=False
+):
     """Grouped choices "<team id>:" (the team, nobody yet) and "<team id>:<user id>"."""
     from accounts.roles import ROLES
     from jobs.actor import system_account_ids
@@ -66,7 +68,9 @@ def assign_choices(empty_label=None, *, locations=False, ticket=None, within=Fal
     teams = Team.objects.filter(is_active=True)
     if locations:
         teams = teams.select_related("laboratory")
-    if within:
+    if same_team:
+        teams = teams.filter(pk=ticket.team_id)
+    elif within:
         teams = teams.filter(Q(laboratory_id=ticket.laboratory_id) | Q(pk=ticket.team_id))
     teams = list(teams)
     eligible = Q()
@@ -363,14 +367,18 @@ class AssignForm(RevisionForm):
         widget=forms.Textarea(attrs={"rows": 2}),
     )
 
-    def __init__(self, *args, actor, ticket, **kwargs):
+    def __init__(self, *args, actor, ticket, placement, **kwargs):
         super().__init__(*args, **kwargs)
         locations = locations_enabled()
         within = locations and not may_transfer(actor, ticket)
         self.fields["assign_to"].choices = assign_choices(
-            locations=locations, ticket=ticket, within=within
+            locations=locations, ticket=ticket, within=within, same_team=within and placement
         )
-        if within:
+        if within and placement:
+            self.fields[
+                "assign_to"
+            ].help_text = "Only a supervisor or current team lead can make a placement exception."
+        elif within:
             self.fields[
                 "assign_to"
             ].help_text = (
@@ -378,8 +386,9 @@ class AssignForm(RevisionForm):
             )
         elif locations:
             self.fields["reason"].label = "Reason"
+            move = "team" if placement else "laboratory"
             self.fields["reason"].help_text = (
-                "Required for a move to another laboratory. " + REASON_HELP
+                f"Required for a move to another {move}. " + REASON_HELP
             )
 
     def clean_assign_to(self):

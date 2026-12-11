@@ -17,7 +17,7 @@ from jobs.actor import system_account_ids
 from taxonomy.choices import Priority
 from teams.models import Team
 
-from .conditions import load_catalog, validate_conditions
+from .conditions import directory_conditions_available, load_catalog, validate_conditions
 from .locks import hold_rules
 from .models import Event, Operation, Rule, RuleRevision
 
@@ -54,7 +54,11 @@ def _editor(actor, reason):
 
 def _current(rule, expected_revision):
     # hold_rules serializes all list operations, including insertions.
-    current = Rule.objects.select_related("current").filter(pk=rule.pk, retired=False).first()
+    current = (
+        Rule.objects.select_related("current")
+        .filter(pk=rule.pk, retired=False, placement=False)
+        .first()
+    )
     if (
         current is None
         or type(expected_revision) is not int
@@ -116,6 +120,7 @@ def validate_timer(event, timer):
 
 def _configuration(
     *,
+    actor,
     name,
     conditions,
     event=Event.CREATED,
@@ -153,7 +158,9 @@ def _configuration(
     return dict(
         name=name,
         event=event,
-        conditions=validate_conditions(conditions, load_catalog(changes=event != Event.CREATED)),
+        conditions=validate_conditions(
+            conditions, load_catalog(actor=actor, changes=event != Event.CREATED)
+        ),
         team_id=team.pk if team else None,
         priority=priority,
         table_id=table.pk if table else None,
@@ -217,8 +224,10 @@ def _publish(rule, config, operation, actor, reason, *, position=None):
 @transaction.atomic
 def create_rule(*, actor, reason, **definition):
     actor, reason = _editor(actor, reason)
-    config = _configuration(**definition)
-    rule = Rule.objects.create(position=Rule.objects.filter(retired=False).count() + 1)
+    config = _configuration(actor=actor, **definition)
+    rule = Rule.objects.create(
+        position=Rule.objects.filter(placement=False, retired=False).count() + 1
+    )
     return _publish(rule, config, Operation.CREATED, actor, reason)
 
 
@@ -226,7 +235,9 @@ def create_rule(*, actor, reason, **definition):
 def change_rule(*, actor, rule, expected_revision, reason, **definition):
     actor, reason = _editor(actor, reason)
     rule = _current(rule, expected_revision)
-    config = _configuration(**definition)
+    config = _configuration(actor=actor, **definition)
+    if not directory_conditions_available(actor, rule.current.conditions):
+        raise PermissionDenied
     if config == _copy(rule.current):
         raise ValidationError("Change at least one setting before saving.")
     return _publish(rule, config, Operation.CHANGED, actor, reason)
@@ -236,7 +247,7 @@ def change_rule(*, actor, rule, expected_revision, reason, **definition):
 def move_rule(*, actor, rule, expected_revision, reason, position, expected_order):
     actor, reason = _editor(actor, reason)
     rule = _current(rule, expected_revision)
-    rules = list(Rule.objects.filter(retired=False))
+    rules = list(Rule.objects.filter(placement=False, retired=False))
     if not expected_order or not constant_time_compare(ordering_key(rules), expected_order):
         raise ValidationError(STALE)
     if type(position) is not int or not 1 <= position <= len(rules) or rule.position == position:
@@ -262,5 +273,7 @@ def retire_rule(*, actor, rule, expected_revision, reason):
 
     actor, reason = _editor(actor, reason)
     rule = _current(rule, expected_revision)
-    Rule.objects.filter(position__gt=rule.position).update(position=F("position") - 1)
+    Rule.objects.filter(placement=False, position__gt=rule.position).update(
+        position=F("position") - 1
+    )
     return _publish(rule, _copy(rule.current), Operation.RETIRED, actor, reason, position=0)

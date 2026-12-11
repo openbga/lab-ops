@@ -19,6 +19,8 @@
     ]},
     {"title": "Allowed values", "items": [
       {"label": "Value and CSV code", "description": "The configured label and the exact code to put in a cell. The Set team column lists active teams only. Formula-like discrete codes are excluded."},
+      {"label": "Organization, Parent organization and Site", "description": "Only active organizations and sites in your directory are listed. A site also needs an active organization."},
+      {"label": "Country and Region", "description": "Use the two-letter country code or the region code shown here to match the value recorded on a ticket. Regions must be active to appear in the reference."},
       {"label": "Search", "description": "Search the label or code and choose Apply. Clear all removes the search. Use the column headings to sort, Columns to choose displayed fields, or the paging controls to find more results."},
       {"label": "No codes are available", "description": "There are currently no configured choices for this input. Leave the cell blank to match any value, or check its setup."}
     ]},

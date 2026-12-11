@@ -1,6 +1,6 @@
 """Portal identities follow the directory. Staff identity administration stays lab-wide."""
 
-from django.db.models import Q
+from django.db.models import Exists, OuterRef, Q
 
 from clients.models import Client
 from region_access.clients import locked_client, staff_clients
@@ -24,6 +24,16 @@ def accounts(viewer):
     if viewer is None:
         return User.objects.filter(policy_off())
     return User.objects.filter(Q(client__isnull=True) | Q(client__in=organizations(viewer)))
+
+
+def human_accounts(queryset):
+    """Keep both automated actors out of selections for human work."""
+    from jobs.models import JobSettings
+
+    automated = JobSettings.objects.filter(
+        Q(system_account_id=OuterRef("pk")) | Q(rule_account_id=OuterRef("pk"))
+    )
+    return queryset.filter(~Exists(automated))
 
 
 def can_read_snapshot(viewer, organization_id):

@@ -7,6 +7,7 @@ from accounts.models import User
 from core.countries import COUNTRIES
 from locations.models import PerformingLaboratory, Region
 from locations.timezones import display_time, reader_zone
+from request_forms.models import CHOICE_KINDS, FieldValue
 from routing.models import RuleRevision
 from taxonomy.choices import Priority
 from taxonomy.models import RequestCategory
@@ -25,6 +26,33 @@ def _name(user):
     return (user.get_full_name() or user.get_username()) if user else "nobody"
 
 
+def placement_correction(ticket, entries):
+    """Newest first. A reasoned move settles earlier changes, an assignee change does not."""
+    fields = set()
+    for entry in entries:
+        if entry.event_action == "laboratory_transferred" or entry.event_data.get(
+            "placement_revision_id"
+        ):
+            break
+        if entry.event_action == "country_corrected":
+            return "the country was corrected"
+        if entry.event_action == "form_values_changed":
+            fields.update(entry.event_data["fields"])
+    if (
+        fields
+        and FieldValue.objects.filter(
+            filled_form__request=ticket,
+            key__in=fields,
+            kind__in=CHOICE_KINDS,
+            holds_patient_information=False,
+            field__holds_patient_information=False,
+            superseded_at__isnull=True,
+        ).exists()
+    ):
+        return "a form choice changed"
+    return ""
+
+
 def describe(entries):
     """Attach `.phrase` to every event entry of `entries` (a list) and return the list."""
     events = [e for e in entries if e.kind == EntryKind.EVENT]
@@ -38,7 +66,9 @@ def describe(entries):
     teams = Team.objects.in_bulk(team_ids)
     users = User.objects.in_bulk(user_ids)
     laboratories = PerformingLaboratory.objects.in_bulk(laboratory_ids)
-    rules = _rule_names({e.event_data.get("rule_revision_id") for e in events})
+    rules = _rule_names(
+        {e.event_data.get(k) for e in events for k in ("rule_revision_id", "placement_revision_id")}
+    )
     for event in events:
         if event.event_action == "rule_applied":
             data = event.event_data
@@ -54,6 +84,8 @@ def describe(entries):
             event.phrase = " · ".join(phrases)
         else:
             event.phrase = _phrase(event.event_action, event.event_data, teams, users, laboratories)
+            if revision := event.event_data.get("placement_revision_id"):
+                event.phrase += f" · Exception to {rules[revision]}"
     return entries
 
 
@@ -170,7 +202,7 @@ def audit_changes(events, *, request):
     events = list(events)
     fields_by_action = {
         "request.rule_applied": ("rule_revision_id", "team_id", "priority"),
-        "request.assigned": ("team_id", "assignee_id"),
+        "request.assigned": ("team_id", "assignee_id", "placement_revision_id"),
         "request.country_corrected": ("country", "region_id"),
         "request.updated": ("category_id", "priority"),
         "request.status_changed": ("status",),
@@ -193,8 +225,11 @@ def audit_changes(events, *, request):
     people = {
         user.pk: _name(user) for user in User.objects.filter(pk__in=user_ids, client__isnull=True)
     }
+    rules = _rule_names(
+        values.get("rule_revision_id", set()) | values.get("placement_revision_id", set())
+    )
     labels = {
-        "rule_revision_id": ("Ticket rule", _rule_names(values.get("rule_revision_id", set()))),
+        "rule_revision_id": ("Ticket rule", rules),
         "team_id": ("Team", names(Team, "team_id")),
         "country": ("Country", COUNTRY),
         "region_id": ("Region", {None: "No region", **names(Region, "region_id")}),
@@ -208,6 +243,7 @@ def audit_changes(events, *, request):
     }
     for event in events:
         event.changes = []
+        event.placement_exception = ""
         if event.action == "request.laboratory_transferred":
             # Use the names recorded on the day, even after a laboratory is renamed.
             event.changes.append(
@@ -220,6 +256,9 @@ def audit_changes(events, *, request):
             event.changes.extend(_clock_changes(event, request))
         for key in fields_by_action.get(event.action, ()):
             if key not in event.after or event.before.get(key) == event.after[key]:
+                continue
+            if key == "placement_revision_id":
+                event.placement_exception = f"Exception to {rules[event.after[key]]}"
                 continue
             name, options = labels[key]
             before = (

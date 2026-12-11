@@ -303,6 +303,7 @@
       "title": "Columns",
       "paragraphs": [
         "The list is sorted by Updated, newest first, unless you sort another column. Sorting covers every matching ticket, not just the visible page. The Columns control shows, hides and reorders columns for your account; Number always stays.",
+        "When locations are configured, the region appears below the performing laboratory. To sort by region, open Columns and show Region in its own column.",
         "Below 1366 pixels, Assigned to and Updated start hidden on the table. Use Columns to change this. Your saved layout takes precedence. On a desktop, hover or focus a shortened value to read the full text."
       ],
       "items": [
@@ -320,7 +321,7 @@
         },
         {
           "label": "Service clock",
-          "description": "Sorting puts the whole queue in groups. Overdue comes first, followed by Due soon, On track, Paused, Met, Missed and No target. Choose Service clock again to reverse the order of the earliest running due times within groups."
+          "description": "Sorting groups tickets by clock state within each location group or across the whole queue when no location grouping is set. Overdue comes first, followed by Due soon, On track, Paused, Met, Missed and No target. Choose Service clock again to reverse the order of the earliest running due times within groups."
         },
         {
           "label": "Priority",
@@ -328,7 +329,7 @@
         },
         {
           "label": "Organization",
-          "description": "The client organization and, after a dot, its site. Shows No organization for an anonymous caller or an internal problem. Sortable."
+          "description": "The client organization, with its site below. Shows No organization for an anonymous caller or an internal problem. Sortable."
         },
         {
           "label": "Assigned to",
@@ -366,7 +367,7 @@
         },
         {
           "label": "Transfer reason",
-          "description": "Required if any ticket moves to another performing laboratory. For each such ticket you must be a supervisor or a lead of its current team. One refusal cancels the whole selection."
+          "description": "Required if any ticket moves to another performing laboratory or if a ticket placed by a placement rule changes teams, even in the same laboratory. For each such ticket you must be a supervisor or a lead of its current team. One refusal cancels the whole selection."
         },
         {
           "label": "Status",
@@ -417,6 +418,9 @@
     "desk/date_filters.py",
     "desk/performance.py",
     "core/preferences.py",
+    "static/js/grid.js",
+    "static/css/app.css",
+    "e2e/test_ticket_queues.py",
     "static/js/ticket-workspace.js",
     "static/js/ticket-draft.js",
     "static/js/kept-typing.js",
@@ -427,6 +431,7 @@
     "desk/permissions.py",
     "core/grids.py",
     "desk/tests/test_ticket_locations.py",
+    "desk/tests/test_placement_history.py",
     "desk/local_days.py",
     "locations/timezones.py",
     "core/desk_oversight.py"

@@ -4,6 +4,7 @@ from dataclasses import dataclass
 
 from django import forms
 from django.core.paginator import Paginator
+from django.db.models.query import EmptyQuerySet
 
 PAGE_SIZES = (25, 50, 100)
 
@@ -39,6 +40,9 @@ class GridRequest:
     def ordered(self, queryset, columns):
         """A column can give (*groups, field) to keep groups in the same order in both
         directions. Within each group, sort by the field and break ties by primary key."""
+        # Invalid filters skip refinement, so an empty list can lack sort annotations.
+        if isinstance(queryset, EmptyQuerySet):
+            return queryset.order_by("pk")
         field = columns[self.sort.removeprefix("-")]
         groups = []
         if isinstance(field, tuple):

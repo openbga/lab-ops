@@ -15,6 +15,13 @@
       ]
     },
     {
+      "title": "Check a placement exception",
+      "steps": [
+        "Find the assignment marked Exception to followed by the original placement rule and revision.",
+        "Compare the teams and read who moved the ticket and why."
+      ]
+    },
+    {
       "title": "Go back to the ticket",
       "steps": [
         "Select the link that starts with Back to the ticket number."
@@ -41,6 +48,10 @@
         {
           "label": "The ticket",
           "description": "Creation, status, assignment, category and priority changes, and complaint marking."
+        },
+        {
+          "label": "Placement exceptions",
+          "description": "When a placement rule selected the team at intake, a later manual team change identifies the original rule by its name and revision at intake. It shows the previous and new teams, who approved the move and their reason. Changing only the person assigned leaves the placement intact."
         },
         {
           "label": "Country corrections and laboratory transfers",
@@ -87,6 +98,8 @@
     "routing/actions.py",
     "service_levels/clocks.py",
     "desk/services.py",
-    "desk/tests/test_ticket_locations.py"
+    "desk/tests/test_ticket_locations.py",
+    "desk/tests/test_placement_history.py",
+    "routing/models.py"
   ]
 }

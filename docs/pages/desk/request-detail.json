@@ -34,7 +34,7 @@
       "title": "Take or assign the ticket",
       "steps": [
         "Select [[Take it]] to assign it to yourself (team members only).",
-        "Or select [[Assign]] and choose a team or a person. A supervisor or a lead of the current team can move it to another performing laboratory with a reason."
+        "Or select [[Assign]] and choose a team or person. Only a supervisor or current team lead can override a placement rule or change the performing laboratory. Both moves need a reason."
       ]
     },
     {
@@ -74,7 +74,7 @@
         },
         {
           "label": "Take it",
-          "description": "Shown only when you are a member of the ticket's team, the ticket is not closed and it is not already yours. It assigns the ticket to you at once. Staff outside the team move it to one of their teams first with Assign."
+          "description": "Shown only when you are a member of the ticket's team, the ticket is not closed and it is not already yours. It assigns the ticket to you at once. If you can move the ticket, use Assign to choose a person on another team."
         },
         {
           "label": "Assign",
@@ -143,6 +143,14 @@
         {
           "label": "Category",
           "description": "The category's group, then the category."
+        },
+        {
+          "label": "Original placement",
+          "description": "When a placement rule chose the team at intake, this shows that team and the name and revision of the rule that ran. The record survives changes to the rule and later assignments. A supervisor or a lead of the current team can use Assign to change teams with a reason. The conversation identifies the exception and the audit history keeps the reason."
+        },
+        {
+          "label": "Review placement",
+          "description": "When locations are in use, a country correction or a change to a form choice that is free of patient information leaves the team and laboratory in place. A notice asks a supervisor to check the placement, even if no placement rule matched. It clears when someone records a placement exception, transfers the ticket to another laboratory or closes the ticket. Changing only the assignee leaves it in place."
         },
         {
           "label": "Performing laboratory",
@@ -351,7 +359,7 @@
       "title": "Conversation",
       "paragraphs": [
         "Read the newest entry first. Each date heads a group of entries. The time and author appear beside each entry, and replies from a client are marked (client). Entries cannot be edited or deleted.",
-        "The timeline gives the name and revision of each rule that acted. A later change made by a rule is attributed to Automation rules. A rule may move a ticket to another team at the same performing laboratory, change its priority, add a private note or notify staff. Transfers to another laboratory after intake require a supervisor or current team lead and a reason. A change made by a rule cannot trigger another rule. If a change puts the ticket outside your access, you return to the ticket list."
+        "The timeline gives the name and revision of each rule that acted. A later change made by a rule is attributed to Automation rules. A rule may move a ticket to another team at the same performing laboratory, change its priority, add a private note or notify staff. Assignment rules leave a placement exception or laboratory transfer in place during that change. Once locations are in use, rules cannot move a ticket in response to a form correction. A change made by a rule cannot trigger another rule. If a change puts the ticket outside your access, you return to the ticket list."
       ],
       "items": [
         {
@@ -472,6 +480,10 @@
     "locations/models.py",
     "region_access/scope.py",
     "desk/tests/test_ticket_locations.py",
+    "desk/tests/test_placement_history.py",
+    "request_forms/models.py",
+    "request_forms/services.py",
+    "routing/models.py",
     "desk/local_days.py"
   ]
 }

@@ -17,6 +17,7 @@ Two states qualify, and nothing else:
 from django.conf import settings
 from django.contrib.auth.models import Permission
 from django.contrib.contenttypes.models import ContentType
+from django.core.management.base import CommandError
 from django.db import connection
 from django.utils.crypto import constant_time_compare, salted_hmac
 
@@ -105,20 +106,33 @@ def lock_application_tables():
     itself, so two seeds take turns) but not with reads, and never with this transaction's own
     writes. In READ COMMITTED each later statement sees everything committed before the lock.
 
-    The organization directory lock comes first (clients.services.hold_directory): an import
-    takes it before it writes, and the seed creates organizations, which takes it too, so the
-    seed waits for an import under way before it holds the tables the import writes to."""
+    Take the region policy, organization directory and locations locks before the tables, in
+    the order used by directory writes. Policy changes and location edits take their advisory
+    lock before writing. An import takes the directory lock before writing its organizations.
+    The settings creation lock also comes before the tables because the seed writes a new
+    settings row. Once the tables are held, take the ticket rules lock without waiting.
+    An editor or a ticket change holding that lock may need one of the locked tables.
+    """
     if not connection.in_atomic_block:
         raise RuntimeError("lock_application_tables() needs a transaction.")
     from clients.services import hold_directory
+    from jobs.actor import hold_settings_creation
+    from locations.models import hold_locations
+    from region_access.models import hold_region_policy
+    from routing.locks import hold_rules
 
+    hold_region_policy()
     hold_directory()
+    hold_locations()
+    hold_settings_creation()
     quote = connection.ops.quote_name
     tables = connection.introspection.django_table_names(only_existing=True)
     with connection.cursor() as cursor:
         cursor.execute(
             f"LOCK TABLE {', '.join(quote(t) for t in tables)} IN SHARE ROW EXCLUSIVE MODE"
         )
+    if not hold_rules(writing=True, nowait=True):
+        raise CommandError("Ticket rules are in use. Try the demonstration command again shortly.")
 
 
 def nonempty_tables():

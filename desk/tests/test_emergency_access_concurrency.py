@@ -136,6 +136,53 @@ def test_two_reviews_of_one_use_record_one(eligible, ticket, reviewers):
 
 
 @pytest.mark.django_db(transaction=True)
+def test_review_rechecks_category_restrictions_after_waiting(
+    eligible, ticket, reviewers, monkeypatch
+):
+    from jobs import locks
+    from region_access.models import RegionGrant, RegionPolicy
+    from taxonomy.models import RequestCategory
+
+    reviewer = reviewers[0]
+    RegionGrant.objects.create(user=reviewer, granted_by=reviewer)
+    RegionPolicy.objects.create(is_enabled=True)
+    now = timezone.now()
+    use = EmergencyAccess.objects.create(
+        user=eligible,
+        user_name="eac_agent",
+        user_username=eligible.username,
+        user_roles="Client services",
+        ticket=ticket,
+        kind="patient_information",
+        reason="other",
+        explanation=EXPLANATION,
+        started_at=now - timedelta(minutes=90),
+        ends_at=now - timedelta(minutes=30),
+    )
+    reached_category = threading.Event()
+    share_lock = locks.share_lock
+
+    def signal_category_lock(model, *args, **kwargs):
+        if model is RequestCategory:
+            reached_category.set()
+        return share_lock(model, *args, **kwargs)
+
+    def record():
+        return review.record_review(
+            actor=reviewer, use_id=use.pk, outcome="appropriate", note="Checked."
+        )
+
+    monkeypatch.setattr(locks, "share_lock", signal_category_lock)
+    with ThreadPoolExecutor(1) as pool:
+        with transaction.atomic():
+            RequestCategory.objects.filter(pk=ticket.category_id).update(is_restricted=True)
+            pending = pool.submit(in_thread(record))
+            assert reached_category.wait(timeout=10)
+        assert isinstance(outcome(pending), EmergencyAccess.DoesNotExist)
+    assert not EmergencyReview.objects.filter(use=use).exists()
+
+
+@pytest.mark.django_db(transaction=True)
 def test_a_start_after_its_capability_is_removed_is_refused(eligible, ticket):
     """The removal holds the account's access gate (accounts.acting.close_access): a start that
     begins meanwhile waits for it, then reads the account without the capability."""

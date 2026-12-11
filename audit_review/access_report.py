@@ -100,7 +100,6 @@ BATCH = 500
 KIND_STAFF = "staff"
 KIND_PORTAL = "portal"
 KIND_LABELS = {KIND_STAFF: "Staff", KIND_PORTAL: "Client portal"}
-SYSTEM_KIND = "Scheduled jobs"
 NOT_RECORDED = "Not in the change history"
 
 SORTS = {
@@ -170,7 +169,7 @@ class AccountRow:
 
     @property
     def status(self):
-        if self.kind in (SYSTEM_KIND, "Automation rules"):
+        if self.kind not in KIND_LABELS.values():
             return "Nobody signs in"
         return "Active" if self.active else "Deactivated"
 
@@ -219,10 +218,9 @@ def has_second_factor():
     )
 
 
-def _kind(queryset, kind, systems):
+def _kind(queryset, kind):
     if kind == KIND_STAFF:
-        queryset = queryset.filter(client__isnull=True)
-        return queryset.exclude(pk__in=systems)
+        return queryset.filter(client__isnull=True)
     if kind == KIND_PORTAL:
         return queryset.filter(client__isnull=False)
     return queryset
@@ -254,16 +252,14 @@ def report_accounts(reader):
 
 def accounts(filters, sort=DEFAULT_SORT, *, reader=None):
     """Every account the filters (AccountFilter's cleaned data) keep, in `sort` order."""
-    systems = system_accounts()
-    queryset = _kind(report_accounts(reader), filters.get("kind"), systems)
+    kind, status = filters.get("kind"), filters.get("status")
+    queryset = _kind(report_accounts(reader), kind)
+    if kind in KIND_LABELS or status in ("active", "deactivated"):
+        queryset = directory.human_accounts(queryset)
     if person := filters.get("person"):
         queryset = queryset.filter(pk=person.pk)
-    status = filters.get("status")
-    if status == "active":
-        queryset = queryset.filter(is_active=True)
-    elif status == "deactivated":
-        queryset = queryset.filter(is_active=False)
-        queryset = queryset.exclude(pk__in=systems)
+    if status in ("active", "deactivated"):
+        queryset = queryset.filter(is_active=status == "active")
     if role := filters.get("role"):
         queryset = queryset.filter(holds_role(role))
     if capability := filters.get("capability"):
@@ -305,25 +301,18 @@ def unused_since():
 def unused_accounts(days, filters, now=None, *, reader=None):
     """Active accounts with no sign-in in the last `days` days: a last sign-in before then, or none
     and created before then. Longest unused first (unused_since), the account's id breaking ties."""
-    from jobs.models import JobSettings
-
-    queryset = report_accounts(reader).filter(is_active=True)
+    queryset = directory.human_accounts(report_accounts(reader).filter(is_active=True))
     if days is None:
         return queryset.none()
     before = cutoff(days, now)
-    # Exclude both service identities inside the count or list's own reading.
-    automated = JobSettings.objects.filter(
-        Q(system_account_id=OuterRef("pk")) | Q(rule_account_id=OuterRef("pk"))
-    )
     queryset = queryset.filter(
-        ~Exists(automated),
         Q(last_login__lt=before) | Q(last_login__isnull=True, date_joined__lt=before),
     )
     return filter_unused_accounts(queryset, filters).order_by(unused_since().asc(), "pk")
 
 
 def filter_unused_accounts(queryset, filters):
-    queryset = _kind(queryset, filters.get("kind"), ())
+    queryset = _kind(queryset, filters.get("kind"))
     if role := filters.get("role"):
         queryset = queryset.filter(holds_role(role))
     if capability := filters.get("capability"):

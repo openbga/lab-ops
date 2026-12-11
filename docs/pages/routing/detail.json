@@ -40,6 +40,8 @@
       "title": "Rule and actions",
       "paragraphs": [
         "Administrators and supervisors see the name and whether the rule is active or retired. Position is the current order among active rules. Retired rules keep their runs and revisions and can no longer be edited, moved or tried. Ticket rules returns to the list.",
+        "For a placement rule, this page is read-only. Administrators can return to Placement rules to manage it.",
+        "A condition that names an organization or site outside your directory is unavailable here and in earlier revisions. The rule still runs. Editing the current rule requires access to every organization and site its conditions name.",
         "Administrators also see the current revision number, event and timing, conditions, actions and any internal note. The Decision table link opens its versions. An unavailable condition or inactive team needs review. Moving a restricted ticket can change which team may read it."
       ],
       "items": [
@@ -58,7 +60,7 @@
         {"label": "Ticket", "description": "Permanent number. Select it to open that ticket."},
         {"label": "Checked", "description": "Local date and time, event and rule revision considered on this occasion."},
         {"label": "Conditions", "description": "Matched means all required tests passed. Did not match means the rule took no action."},
-        {"label": "Result", "description": "Applied shows values the rule set, whether staff received an internal note and the number of notices requested. Other results explain why no change was made. The ticket may have been closed, staff may have selected its team at intake, the team may be inactive or the table may have no matching row."},
+        {"label": "Result", "description": "Applied shows values the rule set, whether staff received an internal note and the number of notices requested. Other results explain why no change was made. A laboratory transfer needs review means the rule would move an existing ticket to another laboratory or change teams after a form correction where placement rules are available. The ticket may have been closed, staff may have selected its team at intake, the team may be inactive or the table may have no matching row."},
         {"label": "Lookup", "description": "Version of the table consulted and, if found, the row number with the header counted as row 1. A dash means no table was consulted."}
       ]
     },
@@ -70,7 +72,7 @@
     }
   ],
   "sources": [
-    "routing/urls.py", "routing/views.py", "routing/templates/routing/detail.html",
+    "routing/conditions.py", "routing/fields.py", "routing/urls.py", "routing/views.py", "routing/templates/routing/detail.html",
     "routing/templates/routing/history.html", "routing/templates/routing/lookup.html",
     "routing/presentation.py", "routing/models.py", "routing/engine.py", "routing/services.py",
     "routing/notices.py", "desk/selectors.py", "tests/test_routing_ui.py"

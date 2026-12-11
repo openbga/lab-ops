@@ -32,13 +32,19 @@ ALLOWED = {
     "desk/emergency.py": {"has_hidden_patient_information"},
     # Scheduled jobs work across regions. Notice preparation checks each intended recipient.
     "desk/jobs.py": {"_candidates"},
-    "desk/notifications.py": {"_hold"},
+    "desk/notifications.py": {"hold_ticket_notice"},
+    "routing/timers.py": {"_candidates", "_run_ticket"},
+    # Facts are a projection of one ticket held by the caller, never a staff lookup.
+    "routing/facts.py": {"_saved"},
     "service_levels/jobs.py": {"_notice_request"},
     # A team with unfinished work anywhere cannot change its performing laboratory.
     "teams/services.py": {"update_team"},
     "desk/story.py": {"_fresh", "tell"},
     "internal_audits/seed.py": {"_story_ticket"},
     "nonconformance/seed.py": {"seed_records"},
+    # Background counts span the organization. A recount locks the contributing
+    # tickets before the reader's own scope and the threshold are checked again.
+    "nonconformance/trends.py": {"_ticket_groups", "_locked_tickets"},
 }
 REVERSE_RELATIONS = {"requests", "assigned_requests", "created_requests", "follow_ups"}
 

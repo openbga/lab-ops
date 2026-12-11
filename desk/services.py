@@ -21,7 +21,7 @@ from region_access.clients import staff_clients
 from region_access.scope import may_read_location
 from routing import actions as rule_actions
 from routing.engine import published
-from routing.models import Event
+from routing.models import Event, Outcome, RuleRun
 from service_levels import hooks as clock_hooks
 from taxonomy import terms
 from taxonomy.choices import Priority
@@ -820,6 +820,13 @@ def transfer_laboratory(*, request, actor, team, reason, initial=False):
     )
 
 
+def placement_runs(requests):
+    """The terminal placement for each already scoped ticket, even after a rule retires."""
+    return RuleRun.objects.filter(
+        request__in=requests, event=Event.CREATED, rule__placement=True, outcome=Outcome.APPLIED
+    )
+
+
 def _assign(requests, actor, team, held, reason):
     """Assign one or more locked tickets to the same team and optional person.
 
@@ -838,20 +845,33 @@ def _assign(requests, actor, team, held, reason):
             settle(actor, request)
         raise
     assignee_id = assignee.pk if assignee else None
+    moving = [request for request in requests if request.team_id != team.pk]
+    placements = dict(placement_runs(moving).values_list("request_id", "revision_id"))
     changed = []
     for request in requests:
         current = settle(actor, request)  # the team's lock came after the ticket's
         if team.pk != request.team_id or assignee_id != request.assignee_id:
-            _check_transfer(request, current, team, assignee)
+            placement_id = placements.get(request.pk)
+            _check_transfer(request, current, team, assignee, placement_id)
+            if placement_id:
+                _reason(reason)
             changed.append(request)
     if changed:
         revisions = published([Event.ASSIGNED])
         for request in changed:
-            _save_assignment(request, actor, reason, revisions, team=team, assignee=assignee)
+            _save_assignment(
+                request,
+                actor,
+                reason,
+                revisions,
+                team=team,
+                assignee=assignee,
+                placement_id=placements.get(request.pk),
+            )
     return len(changed)
 
 
-def _check_transfer(request, current, team, assignee):
+def _check_transfer(request, current, team, assignee, placement_id):
     """Authorize each destination before saving any member of the batch."""
     if team.pk == request.team_id and assignee and request.laboratory_id != team.laboratory_id:
         # The team's own laboratory may have changed since intake. Membership then
@@ -860,28 +880,38 @@ def _check_transfer(request, current, team, assignee):
             raise ValidationError({"assignee": "This person's access is changing. Try again."})
         if not may_read_location(assignee, request.region_id, request.laboratory_id):
             raise ValidationError({"assignee": "Choose a person who can read this ticket."})
-    if team.pk != request.team_id and request.laboratory_id != team.laboratory_id:
+    if placement_id:
+        if not may_transfer(current, request):
+            raise PermissionDenied(
+                "Only a supervisor or current team lead can make a placement exception."
+            )
+    elif team.pk != request.team_id and request.laboratory_id != team.laboratory_id:
         if not may_transfer(current, request):
             raise PermissionDenied(
                 "Only a supervisor or current team lead can transfer work between laboratories."
             )
 
 
-def _save_assignment(request, actor, reason, revisions, *, team=None, assignee=None):
+def _save_assignment(
+    request, actor, reason, revisions, *, team=None, assignee=None, placement_id=None
+):
     """Record an authorized assignment or release. A release keeps the current team."""
     events = [Event.ASSIGNED]
     pending = rule_actions.before_change(request, events, revisions=revisions)
     old_team_id, old_assignee_id = request.team_id, request.assignee_id
+    old_lab_id = request.laboratory_id
     if team is not None:
         transfer_laboratory(request=request, actor=actor, team=team, reason=reason)
         request.team = team
     request.assignee = assignee
+    after = {"team_id": request.team_id, "assignee_id": request.assignee_id}
+    if placement_id:
+        after["placement_revision_id"] = placement_id
     _event(
         request,
         actor,
         "assigned",
-        team_id=request.team_id,
-        assignee_id=request.assignee_id,
+        **after,
         old_team_id=old_team_id,
         old_assignee_id=old_assignee_id,
     )
@@ -890,11 +920,17 @@ def _save_assignment(request, actor, reason, revisions, *, team=None, assignee=N
         action="request.assigned",
         obj=request,
         before={"team_id": old_team_id, "assignee_id": old_assignee_id},
-        after={"team_id": request.team_id, "assignee_id": request.assignee_id},
+        after=after,
         reason=reason,
     )
     _save(request)
-    rule_actions.after_change(request=request, actor=actor, pending=pending, events=events)
+    rule_actions.after_change(
+        request=request,
+        actor=actor,
+        pending=pending,
+        events=events,
+        keep_team=bool(placement_id) or request.laboratory_id != old_lab_id,
+    )
     # Access to a restricted ticket follows the saved team. A rule moving the ticket
     # again may also have cleared the assignment before it could take effect.
     if request.assignee_id and request.assignee_id != old_assignee_id and assignee != actor:

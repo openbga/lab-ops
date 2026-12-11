@@ -110,7 +110,7 @@ def _row(number, cells, fields, number_columns, teams):
     )
 
 
-def parse(content):
+def parse(content, *, actor):
     headings, records = _read(content)
     outputs = [name for name in headings if name in OUTPUTS]
     columns = [name for name in headings if name not in OUTPUTS]
@@ -118,7 +118,7 @@ def parse(content):
         raise ValidationError("Include a team or set_priority output column.")
     if not 1 <= len(columns) <= MAX_COLUMNS:
         raise ValidationError(f"Use between 1 and {MAX_COLUMNS} input columns.")
-    catalog = load_catalog()
+    catalog = load_catalog(actor=actor)
     for position, name in enumerate(headings, 1):
         if name not in OUTPUTS and name not in catalog:
             raise ValidationError(f"Column {position} needs an available input or output name.")

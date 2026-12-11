@@ -52,7 +52,7 @@
         },
         {
           "label": "Export CSV",
-          "description": "A spreadsheet file of every account listed, in the order shown: Person, Username, Kind, Client organization, Roles, Capabilities, Last sign-in (Never when it never signed in), Created, Days without a sign-in (whole days since the last sign-in, or since it was created) and Unused after (days). Shown when 1 to 10,000 accounts are listed; when more are listed the export is refused and you narrow the filters. Not offered while no period is set. A cell that a spreadsheet would read as a formula starts with an apostrophe."
+          "description": "A spreadsheet file of every account listed, in the order shown: Person, Username, Kind, Client organization, Roles, Capabilities, Last sign-in (Never when it never signed in), Created, Days without a sign-in (whole days since the last sign-in, or since it was created) and Unused after (days). Last sign-in and Created use your display time zone. Shown when 1 to 10,000 accounts are listed; when more are listed the export is refused and you narrow the filters. Not offered while no period is set. A cell that a spreadsheet would read as a formula starts with an apostrophe."
         }
       ]
     },
@@ -132,6 +132,7 @@
     "routing/actor.py",
     "audit_review/access_report.py",
     "audit_review/access_views.py",
+    "locations/timezones.py",
     "audit_review/access_forms.py",
     "audit_review/access_urls.py",
     "audit_review/sources.py",

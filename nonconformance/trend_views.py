@@ -26,6 +26,7 @@ from desk.permissions import is_supervisor
 from . import capa_selectors, trends
 from .capa_views import _capa_number, _capa_url, _page, _unknown
 from .forms import NO_PATIENT_DATA
+from .models import TicketKind
 from .trend_forms import (
     SHOW_DECIDED,
     SHOW_WAITING,
@@ -179,7 +180,8 @@ def _problem(trend, records):
     records' numbers, never their text."""
     if trend.counts_tickets:
         # A CAPA stays readable even when a ticket later becomes restricted.
-        return f"Review {trend.rule.get_ticket_kind_display().lower()} for trend {trend.number}."
+        kind = "complaints" if trend.rule.ticket_kind == TicketKind.COMPLAINT else "tickets"
+        return f"Review the pattern of recurring {kind}."
     shown = [record.number for record in records[:PROBLEM_NUMBERS]]
     numbers = ", ".join(shown)
     if len(records) > len(shown):
@@ -219,8 +221,8 @@ def _decision_form(request, trend, form, *, title, submit_label, apply, success,
 
     if trend.counts_tickets:
         notes = (
-            "Every staff role can read the decision and CAPA. Leave out ticket numbers, "
-            "patient identifiers and private ticket details.",
+            "Your decision applies to the whole trend. All staff can read the CAPA. "
+            "Leave out ticket numbers, patient identifiers and private ticket details.",
             *(note for note in notes if note != NO_PATIENT_DATA),
         )
     return _form_response(

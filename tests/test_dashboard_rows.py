@@ -131,6 +131,7 @@ def test_each_my_work_row_counts_something_for_the_accounts_that_do_that_work(de
 SCOPE_LOOKUPS = ('SELECT "auth_group"."name"', 'SELECT 1 AS "a" FROM "core_labmodule"')
 # Records review checks explicit permission in the list selector, even after the tab check.
 REVIEW_LOOKUPS = (
+    '(SELECT "auth_group"."name" AS "name",',  # roles_and_capabilities
     'SELECT 1 AS "a" FROM "accounts_user_user_permissions"',
     'SELECT 1 AS "a" FROM "auth_group"',
 )
@@ -214,12 +215,24 @@ def make_tickets(actor, how_many):
         )
 
 
+@pytest.mark.parametrize("regional", [False, True])
 def test_the_page_runs_a_fixed_number_of_queries_whatever_the_amount_of_data(
-    client, staff, django_assert_max_num_queries
+    client, staff, django_assert_max_num_queries, regional, request
 ):
     for key in MODULES:
         LabModule.objects.create(key=key, is_enabled=True, revision=1)
     manager = staff("dash-bound", "admin")
+    if regional:
+        from region_access.models import RegionGrant, RegionPolicy
+        from teams.models import TeamMembership
+
+        network = request.getfixturevalue("regional_network")
+        TeamMembership.objects.create(user=manager, team=network.teams["MAIN"])
+        RegionGrant.objects.create(
+            user=manager, region=network.regions["NORTH"], granted_by=network.admin
+        )
+        RegionPolicy.objects.create(is_enabled=True)
+        Client.objects.create(name="Out of scope", country="AU")
     client.force_login(manager)
     url = reverse("dashboard", query={"dashboard": "my-work"})
     client.get(url)  # warm content-type and permission caches
@@ -228,9 +241,12 @@ def test_the_page_runs_a_fixed_number_of_queries_whatever_the_amount_of_data(
     assert small.status_code == 200 and len(small.context["queues"]) == 10
 
     # More than one page (25) of organizations and of tickets, and every row counting.
-    Client.objects.bulk_create(Client(name=f"Example Clinic {n:03}") for n in range(60))
+    Client.objects.bulk_create(
+        Client(name=f"Example Clinic {n:03}", country="CA") for n in range(60)
+    )
     make_tickets(manager, 30)
-    with django_assert_max_num_queries(PAGE_QUERY_BOUND):
+    # Multiple laboratories also resolve the reader's automatic time zone.
+    with django_assert_max_num_queries(PAGE_QUERY_BOUND + int(regional)):
         response = client.get(url)
     assert response.status_code == 200
     counts = {item.row.key: item.count for item in response.context["queues"]}

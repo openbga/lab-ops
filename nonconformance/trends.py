@@ -3,8 +3,8 @@ scheduled job makes, and its email notice.
 
 Ticket and complaint rules count unrestricted tickets in chosen categories, by category or client.
 The ticket ids and group at the count are permanent. Every read checks both the original and
-current categories. Everyone sees only unrestricted tickets, even supervisors. Trends below the
-original threshold disappear. The next count withdraws any pending trend below threshold, freeing
+current categories. A reader sees a trend only while enough unrestricted tickets remain in
+their scope. Only the organization-wide count can withdraw a pending trend below threshold, freeing
 the group without rewriting the records it counted.
 
 A supervisor writes a nonconformance rule: which records it counts (those of the sources it names,
@@ -32,10 +32,9 @@ decisions; every staff role reads both), writes the change with its audit event 
 after) and advances the revision. Linking a CAPA advances the CAPA's revision and records it in its
 history.
 
-When a trend is reached, every active supervisor with an email address who has not turned their
-notices off is told through the outbox (jobs.outbox), except whoever's save reached it: the notice
-names the trend's number and links to its page, nothing else. At sending it no longer applies once
-the decision is recorded, the module is off, or the recipient is no longer an active supervisor.
+The outbox tells each active supervisor with access and email notices enabled, except whoever
+saved the rule. A notice names the trend and links to its page. Sending checks the recipient's
+current role and scope again, as well as the module switch and any decision already recorded.
 """
 
 from collections import Counter
@@ -116,18 +115,21 @@ def staff_rules(user):
     return TrendRule.objects.all()
 
 
-def _unrestricted_counts():
+def _unrestricted_counts(tickets=None):
     # A move between categories must never revive a ticket whose original group
     # is restricted, even though the new category is visible to everyone.
-    return TrendCount.objects.filter(
+    counts = TrendCount.objects.filter(
         ticket__category__is_restricted=False,
         counted_category__is_restricted=False,
     )
+    return counts if tickets is None else counts.filter(ticket_id__in=tickets.values("pk"))
 
 
-def _visible_ticket_count():
+def _visible_ticket_count(tickets=None):
+    # Only the organization-wide recount can withdraw a trend. A reader losing access
+    # to one of its tickets must not withdraw it for other readers.
     totals = (
-        _unrestricted_counts()
+        _unrestricted_counts(tickets)
         .filter(trend_id=OuterRef("pk"))
         .order_by()
         .values("trend_id")
@@ -139,15 +141,21 @@ def _visible_ticket_count():
 
 def staff_trends(user):
     """Trends that still have enough unrestricted records to reach their threshold."""
-    require_staff(user)
+    tickets = staff_requests(user)
     require_enabled(MODULE)
+    return visible_trends(tickets)
+
+
+def visible_trends(tickets):
+    """The trends supported by an authorized ticket queryset. The audit workspace and job
+    history read their own records even when the quality module has since been disabled."""
     # Keep the original count for history only. Filtering and sorting, including the
     # dashboard's waiting row and CAPA links, use exactly what the reader can see now.
     return (
         Trend.objects.exclude(decision=TrendDecision.WITHDRAWN)
         .annotate(
             visible_count=Case(
-                When(grouping__in=TICKET_GROUPINGS, then=_visible_ticket_count()),
+                When(grouping__in=TICKET_GROUPINGS, then=_visible_ticket_count(tickets)),
                 default=F("count"),
                 output_field=IntegerField(),
             )
@@ -167,11 +175,13 @@ def counted_records(trend):
 
 
 def counted_tickets(user, trend):
-    """Read the tickets still unrestricted, in the same reading as the trend."""
+    """An old trend reference must not disclose even a partial group below threshold."""
+    tickets = staff_requests(user)
     require_enabled(MODULE)
+    visible = visible_trends(tickets).filter(pk=trend.pk)
+    members = _unrestricted_counts().filter(trend__in=visible)
     return (
-        staff_requests(user)
-        .filter(pk__in=_unrestricted_counts().filter(trend=trend).values("ticket_id"))
+        tickets.filter(pk__in=members.values("ticket_id"))
         .select_related("category", "client")
         .order_by("created_at", "pk")
     )
@@ -291,14 +301,16 @@ def _ticket_groups(rule, since, now):
     return groups
 
 
-def _locked_tickets(trend, *, nowait=False):
+def _locked_tickets(trend, *, tickets=None, nowait=False):
     """Hold membership and restrictions until a decision, withdrawal or notice commits."""
     pairs = list(trend.counted.values_list("ticket_id", "counted_category_id"))
     ids = share_lock(ServiceRequest, (pk for pk, _ in pairs), nowait=nowait)
     current = ServiceRequest.objects.filter(pk__in=ids).values_list("category_id", flat=True)
     original = {category for _, category in pairs}
     share_lock(RequestCategory, original.union(current), nowait=nowait)
-    return list(_unrestricted_counts().filter(trend=trend).values_list("ticket_id", flat=True))
+    return list(
+        _unrestricted_counts(tickets).filter(trend=trend).values_list("ticket_id", flat=True)
+    )
 
 
 def ticket_reading(ids):
@@ -505,7 +517,12 @@ def _categories(ticket_kind, values):
 
 def _save_count(rule, now, actor):
     try:
-        return count_rule(rule, now=now, actor=actor)
+        reached = count_rule(rule, now=now, actor=actor)
+        if rule.ticket_kind and reached:
+            # A rule save counts for the organization. Its confirmation and redirect
+            # describe only the new trends the writer may actually open.
+            return list(staff_trends(actor).filter(pk__in=[t.pk for t in reached]).order_by("pk"))
+        return reached
     except OperationalError as exc:
         if not is_lock_unavailable(exc):
             raise
@@ -654,12 +671,12 @@ def retire_rule(*, actor, rule, expected_revision, reason):
 # ------------------------------------------------------------------------------ the decision
 
 
-def _lock_trend(trend, expected_revision, reading):
+def _lock_trend(actor, trend, expected_revision, reading):
     locked = Trend.objects.select_for_update().filter(pk=getattr(trend, "pk", trend)).first()
     if locked is None:
         raise Http404("No such trend.")
     if locked.counts_tickets:
-        ids = _locked_tickets(locked)
+        ids = _locked_tickets(locked, tickets=staff_requests(actor))
         if len(ids) < locked.threshold or locked.decision == TrendDecision.WITHDRAWN:
             raise Http404("No such trend.")
         if reading != ticket_reading(ids):
@@ -707,7 +724,7 @@ def open_capa(*, actor, trend, expected_revision, title, problem, owner=None, re
     trend records it. Returns the CAPA."""
     require_staff(actor)
     lock_enabled(MODULE)
-    trend = _lock_trend(trend, expected_revision, reading)
+    trend = _lock_trend(actor, trend, expected_revision, reading)
     actor = _decider(actor)
     details = capa_services._details(title, problem, CapaOrigin.TREND)
     if owner is not None:
@@ -727,7 +744,7 @@ def link_capa(*, actor, trend, expected_revision, capa, reading=None):
     require_staff(actor)
     lock_enabled(MODULE)
     capa = Capa.objects.select_for_update().filter(pk=getattr(capa, "pk", capa)).first()
-    trend = _lock_trend(trend, expected_revision, reading)
+    trend = _lock_trend(actor, trend, expected_revision, reading)
     actor = _decider(actor)
     if capa is None:
         raise ValidationError({"number": "No CAPA with that number."})
@@ -745,7 +762,7 @@ def record_no_capa(*, actor, trend, expected_revision, note, reading=None):
     supervisor)."""
     require_staff(actor)
     lock_enabled(MODULE)
-    trend = _lock_trend(trend, expected_revision, reading)
+    trend = _lock_trend(actor, trend, expected_revision, reading)
     actor = _decider(actor)
     note = nc_services._text(note, "note", "The reason no CAPA is needed", NOTE_LIMIT)
     _decide(actor, trend, TrendDecision.NO_CAPA, note=note)
@@ -775,6 +792,15 @@ def supervisors_to_tell(exclude=()):
     return [person for person in people if wants_notices(person)]
 
 
+def _can_receive(person, trend):
+    if not trend.counts_tickets:
+        return True
+    try:
+        return staff_trends(person).filter(pk=trend.pk).exists()
+    except PermissionDenied:  # the recipient lost their role during the count
+        return False
+
+
 def _record_notices(trend, actor):
     from jobs import outbox
 
@@ -787,6 +813,7 @@ def _record_notices(trend, actor):
             events=[EVENT],
         )
         for person in supervisors_to_tell(exclude=(actor.pk,))
+        if _can_receive(person, trend)
     ]
     outbox.send_after_commit([notice.pk for notice in notices])
 
@@ -817,8 +844,8 @@ def prepare_trend_notice(notice):
     trend = Trend.objects.filter(pk=notice.object_id).first()
     if trend is None or not trend.is_waiting:
         return None
-    if trend.counts_tickets and len(_locked_tickets(trend, nowait=True)) < trend.threshold:
-        return None
+    if trend.counts_tickets:
+        notifications.hold_staff_recipient(notice.recipient_id)
     share_lock(User, [notice.recipient_id], nowait=True)
     person = (
         User.objects.filter(pk=notice.recipient_id, is_active=True, client_id__isnull=True)
@@ -830,6 +857,10 @@ def prepare_trend_notice(notice):
     roles = held_roles(person, nowait=True, mode="key share")
     if not roles.intersection(SUPERVISOR_ROLES) or not notifications.wants_notices(person):
         return None
+    if trend.counts_tickets:
+        tickets = staff_requests(person, roles=roles)
+        if len(_locked_tickets(trend, tickets=tickets, nowait=True)) < trend.threshold:
+            return None
     path = reverse("nonconformance:trend-detail", args=[trend.pk])
     context = {
         "number": trend.number,

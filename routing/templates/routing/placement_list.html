@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block page_actions %}
+  <a class="btn btn-outline-secondary" href="{% url 'routing:placement-import' %}">Import placement rules</a>
+  <a class="btn btn-outline-secondary" href="{% url 'routing:placement-try' %}">Try placement</a>
+  <a class="btn btn-primary" href="{% url 'routing:placement-create' %}">{% icon name="plus-lg" %}New placement rule</a>
+{% endblock %}
+{% block content %}
+{% url 'routing:placement-create' as create_url %}
+<p><strong>The first match with an active team wins.</strong> Country precedes region, then any place. Next comes category, then group, then any category. A specific answer takes priority next. Older rules break ties.</p>
+<p>Without a match, <a href="{% url 'routing:rule-list' %}">Ticket rules</a> can override the category team or the default team.</p>
+{% if review_count %}
+  {% notice tone="warning" label="Needs review" %}<a href="?status=review">{{ review_count }} placement rule{{ review_count|pluralize }}</a> cannot place a ticket.{% endnotice %}
+{% endif %}
+{% panel title="Placement rules" table=True hidden_title=True %}
+  {% grid_toolbar label="Filter placement rules" placeholder="Rule, team or laboratory" grid="routing.placement" %}
+  {% list_results items=rules noun="rules" filtered=active_filters invalid=filter_form.errors clear_url=request.path empty_title="No placement rules yet" empty_body="Add a rule for an exception or leave the conditions blank to cover all remaining tickets." action_url=create_url action_label="New placement rule" %}
+    <div class="vr-table-wrap"><table class="table table-hover vr-table" data-vr-grid="routing.placement" data-vr-grid-version="1">
+      <thead><tr>
+        <th scope="col" data-vr-col="name" data-vr-col-locked>Rule</th>
+        <th scope="col" data-vr-col="position" data-vr-col-locked>Position</th>
+        <th scope="col" data-vr-col="criteria">Conditions</th>
+        <th scope="col" data-vr-col="team">Team</th>
+        <th scope="col" data-vr-col="laboratory">Laboratory</th>
+        <th scope="col" data-vr-col="actions" data-vr-col-locked>Actions</th>
+      </tr></thead>
+      <tbody>
+        {% for rule in rules %}
+          <tr>
+            <th scope="row" class="text-wrap vr-break-anywhere">
+              <a class="vr-row-link" href="{% url 'routing:rule-detail' rule.pk %}">{{ rule.current.name }}</a>
+              {% if rule.warning %}<div>{% status tone="warning" plain=True label="Needs review" %}</div><div>{{ rule.warning }}</div>{% endif %}
+            </th>
+            <td>{% if rule.retired %}{% status label="Retired" tone="neutral" plain=True %}{% else %}{{ rule.position }}{% endif %}</td>
+            <td class="text-wrap vr-break-anywhere">{{ rule.criteria }}</td>
+            <td class="text-wrap vr-break-anywhere">{{ rule.current.team }}</td>
+            <td class="text-wrap vr-break-anywhere">{{ rule.current.team.laboratory }}</td>
+            <td>
+              {% if not rule.retired %}
+                {% more_actions label="Actions" small=True %}
+                  <li><a class="dropdown-item" href="{% url 'routing:placement-change' rule.pk %}">Edit placement rule</a></li>
+                  <li><a class="dropdown-item" href="{% url 'routing:placement-retire' rule.pk %}">Retire placement rule</a></li>
+                {% endmore_actions %}
+              {% else %}—{% endif %}
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table></div>
+  {% endlist_results %}
+{% endpanel %}
+{% endblock %}

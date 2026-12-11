@@ -40,6 +40,19 @@ class SettingsBusy(Exception):
     """The job settings row is being saved or created by another transaction right now."""
 
 
+def hold_settings_creation(*, nowait=False):
+    """Serialize the first settings write with any transaction that may erase the row."""
+    if not connection.in_atomic_block:
+        raise RuntimeError("Lock scheduled job settings creation inside a transaction.")
+    with connection.cursor() as cursor:
+        if nowait:
+            cursor.execute("SELECT pg_try_advisory_xact_lock(%s, %s)", list(SETTINGS_CREATION))
+            if not cursor.fetchone()[0]:
+                raise SettingsBusy()
+        else:
+            cursor.execute("SELECT pg_advisory_xact_lock(%s, %s)", list(SETTINGS_CREATION))
+
+
 def locked_settings(nowait=False):
     """The settings row, created with its defaults if absent, locked for this transaction. With
     `nowait`, a row someone is saving or creating raises SettingsBusy at once instead of waiting
@@ -47,13 +60,7 @@ def locked_settings(nowait=False):
     if not connection.in_atomic_block:
         raise RuntimeError("Lock the scheduled job settings inside a transaction.")
     if not JobSettings.objects.filter(pk=1).exists():
-        with connection.cursor() as cursor:
-            if nowait:
-                cursor.execute("SELECT pg_try_advisory_xact_lock(%s, %s)", list(SETTINGS_CREATION))
-                if not cursor.fetchone()[0]:
-                    raise SettingsBusy()
-            else:
-                cursor.execute("SELECT pg_advisory_xact_lock(%s, %s)", list(SETTINGS_CREATION))
+        hold_settings_creation(nowait=nowait)
         JobSettings.objects.get_or_create(pk=1)
     try:
         return JobSettings.objects.select_for_update(nowait=nowait).get(pk=1)

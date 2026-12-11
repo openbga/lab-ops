@@ -184,6 +184,7 @@
       "title": "Who can use this page",
       "paragraphs": [
         "Staff with a laboratory role who hold the capability Can review access and audit records, given to the person or to a role group in the admin console. No role has it otherwise, the admin role included, and superuser status is not enough. Client portal accounts never hold it. Everyone else is refused, and nothing is recorded for them.",
+        "When region access is on, you see a nonconformance's ticket link or removal only if you can open the ticket. Ticket and complaint trends and their CAPA links appear in Changes only while enough unrestricted tickets in your scope reach the original threshold.",
         "With region access on, Changes and Access records include tickets and organizations only while you can read them. This includes changes to their parts, even in an export opened from an earlier page. A restricted ticket still needs the usual team or supervisor access. Sign-ins still shows events for every account.",
         "The four lists and People are read-only: they change nothing they show. Reviews is where reviews are recorded and signed. With region access off, the lists show a ticket's number and organization whatever its category; opening the ticket still needs access to it. Your account, its role and capability and the rows are read together, at one moment, when the page opens.",
         "Each page shown and each export is recorded with the page or file, before it is sent: if the record cannot be written, nothing is shown or exported. A refused request, a filter that sends you back, and a page that fails record nothing. These records, like the change history, access records and sign-in history, are never changed or deleted."
@@ -191,6 +192,8 @@
     }
   ],
   "sources": [
+    "nonconformance/trends.py",
+    "nonconformance/tests/test_ticket_trends.py",
     "audit_review/views.py",
     "audit_review/sources.py",
     "audit_review/forms.py",

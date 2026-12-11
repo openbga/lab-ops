@@ -64,6 +64,7 @@ from django.db import connection, transaction
 from django.db.models import Exists, OuterRef, Q
 from django.utils import timezone
 
+from accounts import directory
 from accounts.acting import share_access
 from accounts.grant_ends import has_ended, iso
 from accounts.roles import CAPABILITIES, ROLE_LABELS, ROLES, direct_grants
@@ -204,12 +205,13 @@ def check_portal_scope(reader, organization):
 def scope_accounts(scope, organization=None):
     """The active accounts `scope` covers, in the order the form lists them (the name shown, then
     the username, then the id: access_report.ordered)."""
-    queryset = get_user_model().objects.select_related("client").filter(is_active=True)
+    queryset = directory.human_accounts(
+        get_user_model().objects.select_related("client").filter(is_active=True)
+    )
     if scope == AccessScope.STAFF:
         if organization is not None:
             raise ValueError("Only client portal accounts are reviewed by organization.")
         queryset = queryset.filter(client__isnull=True).filter(_holds_something())
-        queryset = queryset.exclude(pk__in=access_report.system_accounts())
     elif scope == AccessScope.PORTAL:
         queryset = queryset.filter(client__isnull=False)
         if organization is not None:

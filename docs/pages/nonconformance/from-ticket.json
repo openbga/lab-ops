@@ -23,7 +23,7 @@
     }
   ],
   "good_to_know": [
-    "Nothing is copied from the ticket. Every staff role reads the record while the ticket may be restricted, so write it without patient names or identifiers.",
+    "Nothing is copied from the ticket. All staff can read the new record, even outside your region or laboratory. Leave out patient identifiers and private ticket details.",
     "A complaint has at most one nonconformance. If it already has one, this page takes you to it.",
     "While a review of the complaint counts, opening one here is refused. Raise a nonconformance from the list and link the ticket instead.",
     "The record starts without an owner, even when a supervisor opens it.",
@@ -103,6 +103,9 @@
     }
   ],
   "sources": [
+    "nonconformance/tests/test_ticket_trends.py",
+    "region_access/scope.py",
+    "desk/selectors.py",
     "nonconformance/urls.py",
     "nonconformance/views.py",
     "nonconformance/forms.py",

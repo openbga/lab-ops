@@ -1,9 +1,13 @@
 """Switch ticket queues from the context column or the Views menu."""
 
 import re
+import secrets
+from datetime import timedelta
 
 import pytest
 from django.urls import reverse
+from django.utils import timezone
+from helpers import make_user, sign_in
 from playwright.sync_api import expect
 
 from accounts.models import User
@@ -58,4 +62,88 @@ def test_queues_and_views_open_the_same_tickets(page, sign_in_as, scheme):
     page.get_by_role("button", name="Help", exact=True).click()
     help_drawer = page.get_by_role("dialog", name="Page documentation")
     expect(help_drawer).to_contain_text("Choose another view under Queues")
+    assert not page.console_errors
+
+
+def test_clock_groups_with_laboratories_in_the_workspace(page, view):
+    from core.models import UserPreference
+    from desk.models import ServiceRequest
+    from locations.tests.examples import make_regional_network
+    from region_access.models import RegionGrant, RegionPolicy
+    from service_levels.models import RequestClock
+    from taxonomy.models import RequestCategory
+
+    password = secrets.token_urlsafe(18)
+    admin = make_user("regional-reader", password, "admin")
+    network = make_regional_network(admin)
+    category = RequestCategory.objects.create(name="Delivery", key="delivery")
+    for index, code in enumerate(("NORTH", "SOUTH"), 1):
+        ticket = ServiceRequest.objects.create(
+            number=f"REQ-{index:06d}",
+            subject="Regional delivery",
+            channel="phone",
+            status="waiting_third_party",
+            created_by=admin,
+            team=network.teams[code],
+            category=category,
+            laboratory=network.laboratories[code],
+            region=network.regions[code],
+        )
+        RequestClock.objects.create(
+            request=ticket,
+            resolution_minutes=120,
+            resolution_due_at=timezone.now() + timedelta(hours=2),
+        )
+    RegionGrant.objects.create(user=admin, region=None, granted_by=admin)
+    RegionPolicy.objects.update_or_create(pk=1, defaults={"is_enabled": True})
+    sign_in(page, admin.username, password)
+    page.goto(
+        reverse(
+            "desk:request-list",
+            query={
+                "view": "all",
+                "q": "Regional delivery",
+                "group_by": "laboratory",
+                "sort": "clock",
+            },
+        )
+    )
+    expect(page.locator("#ticket-list .vr-ticket-group")).to_have_text(
+        ["North laboratory", "On track", "South laboratory", "On track"]
+    )
+
+    def check_widths():
+        for width in (360, 430) if view.phone else (1200, 1280, 1366, 1440):
+            page.set_viewport_size({"width": width, "height": 850})
+            assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
+            # Let the grid apply the column defaults for this width before measuring.
+            page.evaluate(
+                "() => new Promise(ok => requestAnimationFrame(() => requestAnimationFrame(ok)))"
+            )
+            assert page.locator("#ticket-list .vr-table-wrap").evaluate(
+                "el => el.scrollWidth <= el.clientWidth + 1"
+            ), width
+
+    if not view.phone:
+        check_widths()
+        region = page.locator("#ticket-list .vr-ticket-region").first
+        expect(region).to_be_visible()
+        page.get_by_role("button", name="Columns", exact=True).click()
+        dialog = page.get_by_role("dialog", name="Columns", exact=True)
+        dialog.get_by_label("Region", exact=True).check()
+        page.keyboard.press("Escape")
+        expect(region).to_be_hidden()
+        expect(page.locator('#ticket-list th[data-vr-col="region"]')).to_be_visible()
+    page.get_by_role("button", name="Help", exact=True).click()
+    drawer = page.get_by_role("dialog", name="Page documentation")
+    expect(drawer).to_contain_text("show Region in its own column")
+    drawer.get_by_role("button", name="Close documentation").click()
+    UserPreference.objects.create(user=admin, key="desk.split", value=True)
+    page.reload()
+    check_widths()
+    page.get_by_role("link", name="REQ-000001", exact=True).press("Enter")
+    heading = page.locator("h1" if view.phone else "#ticket-pane .vr-page-title")
+    expect(heading).to_contain_text("REQ-000001")
+    page.get_by_role("link", name="Next in list").click()
+    expect(heading).to_contain_text("REQ-000002")
     assert not page.console_errors

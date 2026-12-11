@@ -7,7 +7,7 @@
     {% endfact %}
     {% fact label="Latest run" %}
       {% if details.latest %}
-        <time datetime="{{ details.latest|date:'c' }}">{{ details.latest|exact_time }}</time>
+        <time datetime="{% reader_time details.latest "c" %}">{% reader_time details.latest "exact" %}</time>
         {% if details.state == "stale" %}{% status label="Not running" tone="warning" plain=True %}{% endif %}
       {% else %}{% status label="No run recorded" tone="warning" plain=True %}{% endif %}
     {% endfact %}

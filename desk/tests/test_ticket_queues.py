@@ -1,6 +1,6 @@
 """Counts on the ticket list belong to the viewer, at the same instant as the rows."""
 
-from datetime import timedelta
+from datetime import UTC, datetime, timedelta
 
 import pytest
 from django.db import connection
@@ -8,9 +8,11 @@ from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 from django.utils import timezone
 
-from desk import views
+from desk import services, views
 from desk.lists import SYSTEM_VIEWS
 from desk.models import SavedView
+from desk.story import happened_at
+from region_access.models import RegionGrant, RegionPolicy
 from service_levels.models import RequestClock
 from teams import services as teams
 from teams.models import ensure_default_team
@@ -23,15 +25,17 @@ pytestmark = pytest.mark.django_db
 
 
 def test_many_queues_keep_one_count_query_and_constant_page_queries(
-    client, agent, category, join, clinic, clinic_site
+    client, agent, category, join, clinic, clinic_site, regional_network
 ):
     team = ensure_default_team()
     join(agent, team, lead=True)
     clinic.account_owner = agent
     clinic.save(update_fields=["account_owner"])
-    new_request(
-        agent, category, client=clinic, site=clinic_site, assignee=agent, subject="Match 0!"
+    ticket = new_request(
+        agent, category, client=clinic, site=clinic_site, subject="Match 0!", country="CA"
     )
+    services.take(actor=agent, request=ticket, expected_revision=ticket.revision)
+    RegionPolicy.objects.create(is_enabled=True)
     client.force_login(agent)
     url = reverse("desk:request-list")
 
@@ -48,6 +52,10 @@ def test_many_queues_keep_one_count_query_and_constant_page_queries(
 
     filters = {
         "team": str(team.pk),
+        "region": str(ticket.region_id),
+        "laboratory": str(ticket.laboratory_id),
+        "group_by": "region",
+        "age_min": "0",
         "person": str(agent.pk),
         "category": str(category.pk),
         "client": str(clinic.pk),
@@ -202,3 +210,77 @@ def test_membership_change_between_counts_and_rows_applies_on_the_next_reading(
     (current,) = [item for item in next_page.context["context_items"] if item["current"]]
     assert current["label"] == "All tickets"
     assert current["count"] == next_page.context["page_obj"].paginator.count == 0
+
+
+def test_shared_location_queues_and_split_pane_use_the_readers_scope(
+    client, agent, category, regional_network, water, water_site
+):
+    network = regional_network
+    north = network.regions["NORTH"]
+    visible = new_request(network.admin, category, country="CA")
+    hidden = new_request(network.admin, category, country="AU", client=water, site=water_site)
+    for name, params in (
+        ("Regional", {"region": str(north.pk)}),
+        ("Laboratory", {"laboratory": str(visible.laboratory_id)}),
+        ("Other site", {"site": str(water_site.pk), "client": str(water.pk)}),
+    ):
+        make_view(
+            network.admin,
+            name,
+            {"view": "all", "group_by": "region", **params},
+            sort="clock",
+            shared_with="everyone",
+        )
+    RegionGrant.objects.create(user=agent, granted_by=network.admin, region=north)
+    RegionPolicy.objects.create(is_enabled=True)
+    client.force_login(agent)
+    page = client.get(reverse("desk:request-list"), {"view": "all", "ticket": hidden.pk})
+    assert list(page.context["page_obj"]) == [visible]
+    assert {v["label"]: v["count"] for v in page.context["saved_views"]} == {
+        "Regional": 1,
+        "Laboratory": 1,
+        "Other site": 0,
+    }
+    for item in page.context["saved_views"]:
+        opened = client.get(item["url"])
+        assert opened.context["page_obj"].paginator.count == item["count"]
+        assert opened.context["sort"] == "clock"
+        assert hidden.number not in opened.text and water.name not in opened.text
+    pane = client.get(
+        reverse("desk:request-detail", args=[hidden.pk]),
+        {"list": page.context["list_query"]},
+        headers={"X-VR-Ticket-Pane": "1"},
+    )
+    assert pane.status_code == 404 and hidden.number not in pane.text
+
+
+def test_saved_queues_use_organization_dates_and_each_laboratorys_age(
+    client, agent, category, regional_network, join, settings
+):
+    settings.TIME_ZONE = "UTC"
+    network = regional_network
+    join(agent, network.teams["NORTH"])
+    with happened_at(datetime(2026, 1, 2, 2, tzinfo=UTC)):
+        # January 1 at the reader's laboratory, January 2 at the organization and in Sydney.
+        category.default_team = network.teams["NORTH"]
+        category.save(update_fields=["default_team"])
+        north = new_request(network.admin, category, country="CA")
+        category.default_team = network.teams["SOUTH"]
+        category.save(update_fields=["default_team"])
+        south = new_request(network.admin, category, country="AU")
+    RegionGrant.objects.create(
+        user=agent, granted_by=network.admin, region=network.regions["SOUTH"]
+    )
+    RegionPolicy.objects.create(is_enabled=True)
+    client.force_login(agent)
+    with happened_at(datetime(2026, 1, 9, 6, tzinfo=UTC)):
+        dates = {"view": "all", "created_from": "2026-01-02", "created_to": "2026-01-02"}
+        make_view(agent, "Older", {**dates, "age_min": "8"})
+        make_view(agent, "Younger", {**dates, "age_max": "7"})
+        page = client.get(reverse("desk:request-list"))
+        assert "01:00 EST" in page.text and "Date filters use UTC" in page.text
+        expected = {"Older": north, "Younger": south}
+        for item in page.context["saved_views"]:
+            assert item["count"] == 1
+            opened = client.get(item["url"])
+            assert list(opened.context["page_obj"]) == [expected[item["label"]]]

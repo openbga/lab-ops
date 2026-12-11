@@ -24,8 +24,8 @@ The service table has a fixed page size and keeps the selected dashboard tab.
             <tr>
               <th scope="row"><a class="vr-row-link vr-id" href="{% url 'desk:request-detail' ticket.pk %}">{{ ticket.number }}</a></th>
               <td>{{ ticket.client__name }}</td>
-              <td class="vr-nowrap"><time datetime="{{ ticket.waiting_since|date:'c' }}">{{ ticket.waiting_since|exact_time }}</time></td>
-              <td>{{ ticket.waiting_since|timesince:counted_at }}</td>
+              <td class="vr-nowrap"><time datetime="{% reader_time ticket.waiting_since "c" %}">{% reader_time ticket.waiting_since "exact" %}</time></td>
+              <td>{% if reader_zone %}{{ ticket.wait_days }} day{{ ticket.wait_days|pluralize }}{% else %}{{ ticket.waiting_since|timesince:counted_at }}{% endif %}</td>
             </tr>
           {% endfor %}
           </tbody>
@@ -50,7 +50,7 @@ The service table has a fixed page size and keeps the selected dashboard tab.
             {% for figure in org.counts %}
               <td class="text-sm-end align-items-center"><a href="{{ figure.url }}" aria-label="{{ figure.count|floatformat:'0g' }} {{ figure.label|lower }} · {{ org.name }}">{{ figure.count|floatformat:"0g" }}</a></td>
             {% endfor %}
-            <td class="vr-nowrap">{% if org.last_contact %}<time datetime="{{ org.last_contact|date:'c' }}">{{ org.last_contact|date:"Y-m-d" }}</time>{% else %}—{% endif %}</td>
+            <td class="vr-nowrap">{% if org.last_contact %}<time datetime="{% reader_time org.last_contact "c" %}">{{ org.last_contact|reader_day:reader_zone|date:"Y-m-d" }}</time>{% else %}—{% endif %}</td>
           </tr>
         {% endfor %}
         </tbody>

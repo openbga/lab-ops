@@ -286,3 +286,23 @@ def test_a_queue_failure_leaves_the_other_queues_and_links_intact(
     assert queues["new_replies"].failed
     assert queues["open"].count == 1
     assert client.get(queues["new_replies"].url).context["page_obj"].paginator.count == 1
+
+
+def test_portal_closing_date_uses_the_performing_laboratory_through_daylight_saving(
+    regional_network, client, category, clinic, whole, settings
+):
+    settings.TIME_ZONE = "UTC"
+    category.default_team = regional_network.teams["NORTH"]
+    category.save()
+    ticket = raise_staff(regional_network.admin, category, clinic, country="CA")
+    # March 6 at 23:30 in Toronto, then seven local days across the spring change.
+    ServiceRequest.objects.filter(pk=ticket.pk).update(
+        status=Status.RESOLVED, resolved_at=datetime(2026, 3, 7, 4, 30, tzinfo=UTC)
+    )
+    JobSettings.objects.update_or_create(pk=1, defaults={"close_resolved_after_days": 7})
+    client.force_login(whole)
+    page = home(client)
+    [row] = page.context["queues"]["resolved"].rows
+    assert row.resolved_day.isoformat() == "2026-03-06"
+    assert row.auto_close_day.isoformat() == "2026-03-13"
+    assert "6 March 2026" in main(page) and "13 March 2026" in main(page)
