@@ -81,9 +81,24 @@ uv run --group e2e python manage.py collectstatic --noinput
 uv run --group e2e pytest -c e2e/pytest.ini e2e
 ```
 
-On Linux, add `--with-deps` to the browser installation command. CI runs the application checks,
-browser journeys and a container test for a fresh database migration, sign-in, static assets
-and health endpoints.
+On Linux, add `--with-deps` to the browser installation command.
+
+### What CI runs
+
+CI runs the application checks, browser journeys and a container test for a fresh database
+migration, sign-in, static assets and health endpoints. It tests a tree once
+(`tools/ci/plan.py`):
+
+- A pull request that changes only documentation runs the tests that read documentation in place
+  of the unit tests and browser journeys. Documentation is `docs/` except `docs/pages/`,
+  `website/` and the top-level Markdown files except `CHANGELOG.md`.
+- A push to `main` whose tree passed on its pull request runs the container test only.
+- Every suite runs nightly on `main` when its latest commit has not passed them all, and on any
+  branch when you start the `checks` workflow by hand.
+
+In a test that reads a document, name the file, as in `ROOT / "docs/product.md"`, so that the test
+runs when only documentation changes. `python3 -m tools.ci.documentation_tests` lists the tests
+that do.
 
 ### Security checks
 
