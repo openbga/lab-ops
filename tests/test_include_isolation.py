@@ -89,7 +89,7 @@ CASES = {
     "grid_search": '{% load ui %}{% grid_search value="" %}',
     "history_item": '{% load ui %}{% history_item title="Added" at=when %}',
     "icon": '{% load ui %}{% icon name="x" %}',
-    "page_toc": "{% load ui %}{% page_toc items=toc %}",
+    "context_nav": "{% load ui %}{% context_nav anchors=toc %}",
     "post_button": '{% load ui %}{% post_button action="/go/" label="Issue" %}',
     "record_foot": '{% load ui %}{% record_foot identifier="EX-1" %}',
     "required_note": "{% load ui %}{% required_note %}",

@@ -7,6 +7,8 @@ Application document and staff shell. Block contract (docs/ui-standards.md secti
   body           everything inside <body>; the entrance layout replaces it
   topbar         top bar; the client portal replaces it
   sidenav        staff navigation rail; the client portal empties it
+  toc            ordered (heading id, label) pairs for On this page, or
+  context_items  links inside the current destination (includes/context_nav.html)
   page_header    whole page header; override only for unusual pages
   page_header_class  optional layout modifier for the page header
   page_dateline  overview pages: {% include "includes/dateline.html" %} under the title
@@ -76,7 +78,7 @@ core/templatetags/navigation.py. Error pages (400/403/404) keep this shell for s
   <script src="{% static 'js/documentation.js' %}" defer></script>
   <script src="{% static 'js/form-dialog.js' %}" defer></script>
 </head>
-<body class="{% block body_class %}vr-app{% endblock %}" hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'{% if user.is_authenticated %} data-vr-user="{{ user.pk }}"{% endif %} data-vr-icons="{% static 'img/icons.svg' %}">
+<body class="{% block body_class %}vr-app vr-staff{% endblock %}" hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'{% if user.is_authenticated %} data-vr-user="{{ user.pk }}"{% endif %} data-vr-icons="{% static 'img/icons.svg' %}">
   <a class="visually-hidden-focusable vr-skip" href="#main">Skip to main content</a>
   {% block body %}
   {% url 'dashboard' as dashboard_url %}
@@ -102,13 +104,14 @@ core/templatetags/navigation.py. Error pages (400/403/404) keep this shell for s
     <nav class="vr-sidenav offcanvas-lg offcanvas-start" id="vr-nav" tabindex="-1" aria-label="Primary">
       <div class="offcanvas-header d-lg-none">
         <p class="offcanvas-title h5 mb-0">OpenBGA Lab Ops</p>
-        <button type="button" class="btn-close" data-bs-dismiss="offcanvas" data-bs-target="#vr-nav" aria-label="Close navigation"></button>
+        <button type="button" class="vr-nav-close ms-auto" data-bs-dismiss="offcanvas" data-bs-target="#vr-nav" aria-label="Close navigation">{% icon name="x-lg" %}</button>
       </div>
       <div class="offcanvas-body">
         <button type="button" class="vr-nav-toggle" data-vr-nav-toggle aria-controls="vr-nav" aria-expanded="{% if nav_collapsed %}false{% else %}true{% endif %}" aria-label="{% if nav_collapsed %}Expand menu{% else %}Collapse menu{% endif %}">{% icon name="chevron-double-left" %}<span class="vr-nav-toggle-label">Collapse menu</span></button>
         {% include "includes/nav_staff.html" %}
       </div>
     </nav>
+    {% if toc or context_items %}{% context_nav anchors=toc items=context_items label=context_label %}{% endif %}
     {% endif %}{% endblock sidenav %}
     <main class="vr-main" id="main" tabindex="-1"{% block form_surface_attributes %}{% if form_surface %} data-vr-form-page data-vr-form-url="{{ request.get_full_path }}" data-vr-form-size="{{ form_surface.size }}"{% endif %}{% endblock %}>
       {% block page_header %}
@@ -120,6 +123,9 @@ core/templatetags/navigation.py. Error pages (400/403/404) keep this shell for s
             {% block page_dateline %}{% endblock %}
             {% block page_meta %}{% endblock %}
             {% block page_intro %}{% endblock %}
+            {% if toc and not session_held %}
+            <button type="button" class="btn btn-outline-secondary d-xl-none mt-2" data-bs-toggle="offcanvas" data-bs-target="#vr-context" aria-controls="vr-context" aria-expanded="false">On this page</button>
+            {% endif %}
           </div>
           <div class="vr-page-actions">{% block page_actions %}{% endblock %}</div>
         </div>

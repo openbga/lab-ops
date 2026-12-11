@@ -55,7 +55,7 @@
         },
         {
           "label": "On this page",
-          "description": "Links to each table: one for each programme counted (Audits against PRG-000123), or Audits against the programme when none is, then Audits by month, Findings by class, Findings by area and Responses past their date."
+          "description": "Links to each table: one for each programme counted (Audits against PRG-000123), or Audits against the programme when none is, then Audits by month, Findings by class, Findings by area and Responses past their date. On smaller screens, select On this page to see the links."
         },
         {
           "label": "Audit programmes",
@@ -230,6 +230,8 @@
     "nonconformance/views.py",
     "core/modules.py",
     "core/templatetags/navigation.py",
-    "templates/includes/page_toc.html"
+    "templates/includes/context_nav.html",
+    "templates/layouts/document.html",
+    "static/js/sidebar.js"
   ]
 }

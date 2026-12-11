@@ -12,7 +12,7 @@
       "steps": [
         "Type a number such as NC-000123, a title, an area or the whole identifier of a record linked to it, such as an order number, in [[Search]] and select [[Apply]].",
         "To include closed records, set [[Show]] to [[All]] or [[Closed]] first.",
-        "Select a record's number to open it."
+        "Check the workflow step under [[Status]] and select a record's number to open it."
       ]
     },
     {
@@ -110,7 +110,7 @@
         },
         {
           "label": "Status",
-          "description": "Open, Investigating, Corrective action, Verification or Closed."
+          "description": "The status and its step in the workflow. Open is step 1 of 5, followed by Investigating, Corrective action, Verification and Closed."
         },
         {
           "label": "Severity",
@@ -158,6 +158,7 @@
     "nonconformance/views.py",
     "nonconformance/forms.py",
     "nonconformance/models.py",
+    "nonconformance/templatetags/nonconformance.py",
     "nonconformance/selectors.py",
     "nonconformance/templates/nonconformance/nonconformance_list.html",
     "core/modules.py",

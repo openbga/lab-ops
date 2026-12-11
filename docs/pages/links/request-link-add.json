@@ -107,7 +107,7 @@
         },
         {
           "label": "Refusals",
-          "description": "An unreadable identifier, a wrong or non-https address, an inactive system, a label that breaks a rule, the same link in the same role, or a second person-level link is refused on the form, and what you typed stays. On a ticket, the form is also refused as stale when the ticket changed after it was opened (a note, a status change, a link added, removed, shown or hidden): open it again from the ticket."
+          "description": "An unreadable identifier, a wrong or non-https address, an inactive system, a label that breaks a rule, the same link in the same role, or a second person-level link is refused on the form, and what you typed stays. On a ticket, the form is also refused as stale when the ticket changed after it was opened (a note, a status change, a link added, removed, shown or hidden). In split view the check starts when you opened the ticket beside the list. Reload the ticket and open the form again."
         }
       ]
     },
@@ -177,6 +177,7 @@
   "sources": [
     "links/record_urls.py",
     "links/views.py",
+    "static/js/ticket-workspace.js",
     "links/forms.py",
     "links/services.py",
     "links/access.py",

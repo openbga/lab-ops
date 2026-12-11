@@ -57,7 +57,6 @@ with the reason beside it. The server checks every change again.
 {% elif next_step == "status" %}<a class="btn btn-primary" href="{% url 'nonconformance:capa-status' capa.pk %}">Change status</a>{% endif %}
 {% endblock %}
 {% block content %}
-{% page_toc items=toc %}
 {% if is_closed %}{% notice tone="neutral" label="Closed" %}This CAPA is closed and does not change, except that a supervisor can withdraw one of its evidence files. A supervisor can reopen it with a reason.{% endnotice %}
 {% elif not can_work %}{% notice tone="info" label="Read only" %}Its owner or a supervisor works this CAPA.{% if has_own_actions or has_own_evidence %} You can {% if has_own_actions %}mark done the open actions that are yours{% if has_own_evidence %} and {% endif %}{% endif %}{% if has_own_evidence %}add evidence to your actions that are open or waiting for verification{% endif %}.{% endif %}{% endnotice %}{% endif %}
 {% if capa.status == "plan_approval" %}{% notice tone="warning" label="Plan approval" %}The plan is waiting for a supervisor's approval. Until it is approved or returned, no action is added, changed or removed{% if open_count %}; its open actions stay open and can still be marked done{% endif %}.{% if approve_refusal %} <span id="approve-unavailable">It cannot be approved now: {{ approve_refusal }}</span>{% endif %}{% endnotice %}

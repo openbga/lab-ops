@@ -42,6 +42,10 @@ Changes to OpenBGA Lab Ops, grouped by month and impact.
 
   </details>
 
+- **Added:** Work on a ticket beside the list (2026-12-11, Tickets)
+
+  On a wide screen, choose Split view under Display to read and answer tickets without leaving your queue.
+
 - **Changed:** The Dashboard shows your own work (2026-12-10, Dashboard)
 
   The Dashboard now counts your own work: tickets waiting for our answer or on the client too long, undecided complaints and your quality actions, each row opening its list.
@@ -177,6 +181,22 @@ Changes to OpenBGA Lab Ops, grouped by month and impact.
 - **Added:** Find new replies on portal home (2026-12-11, Client portal)
 
   Clients can find new laboratory replies, check when resolved tickets can close and see when their portal access is due to end.
+
+- **Changed:** Find sections on long staff pages (2026-12-11)
+
+  On this page highlights your section beside the darker staff menu on wide screens and opens from a button on smaller screens.
+
+- **Added:** See progress on nonconformances (2026-12-11, Nonconformances)
+
+  Nonconformances show dated status steps, what still needs attention before closing, and links to the impact, actions, CAPA and effectiveness sections.
+
+- **Added:** See ticket counts beside each queue (2026-12-11, Tickets)
+
+  Choose a queue beside your tickets, including saved and shared views. On smaller screens, open Views for the same counts.
+
+- **Added:** Triage tickets by service clock (2026-12-11, Tickets)
+
+  Sort by Service clock to group tickets by urgency, select tickets to see actions, and turn on keyboard shortcuts under Display.
 
 - **Added:** Filter tickets waiting for our answer (2026-12-10, Tickets)
 

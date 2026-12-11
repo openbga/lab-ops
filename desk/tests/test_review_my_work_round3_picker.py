@@ -43,16 +43,16 @@ def picker(response):
 
 
 def ticking_picker(monkeypatch, start):
-    """Advance a second after each real count, including between the last count and the table."""
+    """Cross both deadlines between the single count statement and the table."""
     moments = [start]
-    real_count = views.view_count
+    real_count = views.queue_counts
 
     def count(*args, **kwargs):
         result = real_count(*args, **kwargs)
-        moments.append(moments[-1] + SECOND)
+        moments.append(moments[-1] + 3 * SECOND)
         return result
 
-    monkeypatch.setattr(views, "view_count", count)
+    monkeypatch.setattr(views, "queue_counts", count)
     monkeypatch.setattr(timezone, "now", lambda: moments[-1])
     return moments
 

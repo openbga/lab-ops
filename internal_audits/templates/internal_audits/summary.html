@@ -21,7 +21,6 @@ tables, each its own card (docs/ui-standards.md section 5, rule 8); no primary a
 {% block page_intro %}<p class="vr-page-intro">Internal audits since {{ counts.first|date:"F Y" }}: the programmes of that time, audits started and reported, their findings and the responses past their date.</p>{% endblock %}
 {% block page_actions %}<a class="btn btn-outline-secondary" href="{% url 'internal_audits:programme-list' %}">Audit programmes</a><a class="btn btn-outline-secondary" href="{% url 'internal_audits:finding-list' %}">{{ findings_title }}</a>{% endblock %}
 {% block content %}
-{% page_toc items=toc %}
 {% for entry in counts.programmes %}
 {% with programme=entry.programme %}
 {% panel title="Audits against "|add:programme.number heading_id=entry.anchor count=entry.totals.due table=True class="mb-3" %}

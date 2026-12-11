@@ -26,6 +26,7 @@ from core.ids import whole_number
 from core.lists import list_response
 from core.models import AccessKind, AuditEvent
 from desk.emergency import sees_patient_information
+from desk.forms import ticket_revision
 from desk.selectors import openable_requests, staff_requests
 
 from .forms import (
@@ -199,17 +200,6 @@ def system_edit(request, pk):
 # Adding and removing links (L2, L3, L4) ----------------------------------------------------
 
 
-def _drawn_revision(request, service_request):
-    """The ticket's revision a link page belongs to: read now when the page is drawn; on a POST,
-    the one the page sent, kept when it is drawn again. A value the ticket has not reached, or
-    none (a page drawn before it carried one), counts as 0, which no ticket has: refused as stale,
-    and never put back in the page."""
-    if request.method == "POST":
-        sent = whole_number(request.POST.get("expected_revision", "")) or 0
-        return sent if sent <= service_request.revision else 0
-    return service_request.revision
-
-
 def _add_page(request, form, *, title, crumbs, cancel_url, ticket_revision=None):
     return render(
         request,
@@ -237,7 +227,7 @@ def request_link_add(request, pk):
     if request.GET.get("from") == "reference" and service_request.client_reference:
         initial = {"identifier": service_request.client_reference}
     form = LinkForm(request.POST or None, initial=initial, allow_person=allow_person)
-    revision = _drawn_revision(request, service_request)
+    revision = ticket_revision(request, service_request)
     if request.method == "POST" and form.is_valid():
         try:
             attachment, created = add_link(
@@ -353,7 +343,7 @@ def attachment_remove(request, pk):
     # On a ticket, the page belongs to the ticket's revision it was drawn with: a removal sent
     # after the ticket changed (this link shown or hidden, a note) is refused as stale.
     revision = (
-        _drawn_revision(request, attachment.request) if attachment.request_id is not None else None
+        ticket_revision(request, attachment.request) if attachment.request_id is not None else None
     )
     if request.method == "POST" and form.is_valid():
         try:

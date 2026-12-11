@@ -99,8 +99,8 @@
       "title": "Where saved views appear",
       "items": [
         {
-          "label": "Saved views in Views",
-          "description": "On the Tickets list the Views menu lists, under Saved views, your own views, views shared with everyone and views shared with a team you belong to. A view shared by someone else shows who it is shared with."
+          "label": "Saved views",
+          "description": "On Tickets, look under Saved views in the Queues column or, on smaller screens, in Views. Your own views and those shared with everyone or one of your teams show how many tickets you can read. A shared view also shows who it is shared with."
         },
         {
           "label": "What a view stores",
@@ -115,6 +115,8 @@
     "desk/forms.py",
     "desk/saved_views.py",
     "desk/lists.py",
+    "desk/queues.py",
+    "templates/includes/context_nav.html",
     "desk/models.py",
     "desk/templates/desk/view_form.html",
     "desk/templates/desk/request_list.html",

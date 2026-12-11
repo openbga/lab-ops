@@ -60,6 +60,7 @@ from .forms import (
     StatusForm,
     WithdrawForm,
     person_name,
+    ticket_revision,
 )
 from .lists import (
     COLUMNS,
@@ -74,10 +75,10 @@ from .lists import (
     base_queryset,
     list_query,
     ordered_requests,
-    view_count,
 )
 from .models import ComplaintReview, EntryKind, RequestEntry, SavedView, ServiceRequest, Status
 from .permissions import is_supervisor
+from .queues import queue_counts
 from .selectors import openable_requests, portal_audience, staff_requests
 from .timeline import audit_changes, describe
 
@@ -214,42 +215,64 @@ def _queue_url(list_query):
 # ------------------------------------------------------------------------------ the list
 
 
-def _view_picker(user, current_view, current_saved, now=None):
-    """The system views with their counts as at `now`, and the saved views."""
-    views = [
-        {
-            "label": label,
-            "url": f"{reverse('desk:request-list')}?view={key}",
-            "count": view_count(user, key, now),
-            "current": not current_saved and key == current_view,
-        }
-        for key, (label, _) in SYSTEM_VIEWS.items()
-    ]
+def _view_picker(user, current_view, current_saved, now):
+    """The same links and counts feed the context column and the smaller screen menu."""
     saved = [
         {
+            "group": "Saved views",
             "label": view.name,
             "url": _saved_url(view),
-            "shared": view.get_shared_with_display() if view.shared_with != "private" else "",
+            "note": view.get_shared_with_display() if view.shared_with != "private" else "",
             "own": view.owner_id == user.pk,
             "current": current_saved == str(view.pk),
             "view": view,
         }
-        for view in saved_views.visible_views(user).select_related("team")
+        for view in saved_views.visible_views(user)
     ]
+    selected = any(item["current"] for item in saved)
+    views = [
+        {
+            "label": label,
+            "url": f"{reverse('desk:request-list')}?view={key}",
+            "current": not selected and key == current_view,
+        }
+        for key, (label, _) in SYSTEM_VIEWS.items()
+    ]
+    totals = queue_counts(user, [_saved_filters(item["view"]) for item in saved], now)
+    for item, total in zip(views + saved, totals, strict=True):
+        item["count"] = total
     return views, saved
+
+
+def _saved_filters(view):
+    """What the link opens, as strings. Old views can refer to a retired system view,
+    which the list redirects to its default, or contain filters the list no longer offers."""
+    if not isinstance(view.filters, dict):
+        return {"view": "all", "status": "invalid"}
+    params = {name: str(value) for name, value in view.filters.items() if name in SAVED_FILTERS}
+    params.setdefault("view", "all")
+    if params["view"] not in SYSTEM_VIEWS:
+        params["view"] = DEFAULT_VIEW
+    return params
 
 
 def _saved_url(view):
     """A saved view's address: its stored view (else all) and filters. Its order is applied by
     the list (request_list), not sent as a sort, so opening it saves no sort for the person."""
-    params = {"view": "all", **view.filters, "saved": view.pk}
+    params = {**_saved_filters(view), "saved": view.pk}
     return f"{reverse('desk:request-list')}?{urlencode(params)}"
 
 
+@transaction.non_atomic_requests  # let the redraw open its own snapshot under ATOMIC_REQUESTS
 @login_required
 def request_list(request):
     user = request.user
     require_staff(user)
+    # The open pane belongs only to this address. Never carry it into a filter, a sort,
+    # a bulk action or the ticket's queue. The detail view alone reads and records the ticket.
+    if "ticket" in request.GET:
+        request.GET = request.GET.copy()
+        request.GET.pop("ticket")
     if request.method == "POST":
         drop_unchosen(request)  # as the list middleware does for a GET of the same address
     current_view = request.GET.get("view") or DEFAULT_VIEW
@@ -258,9 +281,10 @@ def request_list(request):
         params = chosen_query(request)  # not the values added from saved settings
         params.pop("view")
         return redirect(f"{reverse('desk:request-list')}?{params.urlencode()}")
-    bulk_form = BulkForm(request.POST if request.method == "POST" else None, auto_id="bulk_%s")
+    bulk_form = None
     selected_rows = set()
     if request.method == "POST":
+        bulk_form = BulkForm(request.POST, auto_id="bulk_%s")
         _apply_bulk(request, bulk_form)
         if not bulk_form.errors:
             # The address the form posted to: what the person chose, which the list's saved page
@@ -272,19 +296,22 @@ def request_list(request):
         selected_rows = set(request.POST.getlist("requests"))
         for error in bulk_form.non_field_errors():
             messages.error(request, error)
-        # The refused change posted to the list's address as the person chose it (its
-        # `chosen_query`): drawn again, it is a GET of that address as things stand after the
-        # change, with the saved page size and sort and the teams' members read now.
-        apply_saved_grid(request)
-        bulk_form.refresh_choices()
-    # Read after a change to several tickets: a refused one draws the views, the saved view's
-    # name, order and Clear all as they stand after it, like the rows (a view renamed or deleted
-    # meanwhile included).
-    current_saved = request.GET.get("saved", "")
-    # One moment for everything on the page that reads the time (the service clocks, Recently
-    # closed): the picker's counts and the table agree where no ticket changed meanwhile.
+    # Start after any refused bulk change. A simultaneous edit or membership change will
+    # appear in both counts and rows on the next visit, never in only one of them here.
+    with one_reading():
+        require_staff(reading_account(request))
+        if bulk_form is None:
+            bulk_form = BulkForm(auto_id="bulk_%s")
+        else:
+            apply_saved_grid(request)
+            bulk_form.refresh_choices()
+        return _request_list_page(request, current_view, bulk_form, selected_rows)
+
+
+def _request_list_page(request, current_view, bulk_form, selected_rows):
+    user = request.user
     now = timezone.now()
-    views, saved = _view_picker(user, current_view, current_saved, now)
+    views, saved = _view_picker(user, current_view, request.GET.get("saved", ""), now)
     active_view = next((item for item in saved if item["current"]), None)
     named = active_view["view"].sort if active_view else ""
     if named.removeprefix("-") not in COLUMNS:
@@ -302,7 +329,7 @@ def request_list(request):
     clear_url = (
         active_view["url"] if active_view else f"{reverse('desk:request-list')}?view={current_view}"
     )
-    baseline = active_view["view"].filters if active_view else {}
+    baseline = _saved_filters(active_view["view"]) if active_view else {}
     refined = any(
         request.GET.get(name, "") != baseline.get(name, "")
         for name in SAVED_FILTERS
@@ -323,6 +350,9 @@ def request_list(request):
         more=MORE,
         placeholder="Number, subject, organization, contact or reference",
         extra={
+            "context_items": views + saved,
+            "context_label": "Queues",
+            "counted_at": now,
             "views": views,
             "saved_views": saved,
             "current_view": current_view,
@@ -792,6 +822,7 @@ def _detail_context(request, request_obj, composer=None):
         "clocks": clock_parts(clock) if clock else [],
         "audience": audience,
         "composer": composer,
+        "ticket_pane": request.headers.get("X-VR-Ticket-Pane") == "1",
         "review": review,
         "review_counts": counts,
         "review_refusal": services.review_refusal(user, request_obj, review, counts=counts)
@@ -1009,8 +1040,8 @@ def _action_form(
     return response
 
 
-def _revision(request_obj):
-    return {"expected_revision": request_obj.revision}
+def _revision(request, request_obj):
+    return {"expected_revision": ticket_revision(request, request_obj)}
 
 
 @login_required
@@ -1019,7 +1050,7 @@ def request_assign(request, pk):
     form = AssignForm(
         request.POST or None,
         initial={
-            **_revision(request_obj),
+            **_revision(request, request_obj),
             "assign_to": f"{request_obj.team_id}:{request_obj.assignee_id or ''}",
         },
     )
@@ -1060,7 +1091,7 @@ def request_status(request, pk):
     if request_obj.status == Status.CLOSED:
         raise PermissionDenied("A closed ticket cannot change.")
     form = StatusForm(
-        request.POST or None, current=request_obj.status, initial=_revision(request_obj)
+        request.POST or None, current=request_obj.status, initial=_revision(request, request_obj)
     )
 
     def apply(data):
@@ -1085,7 +1116,7 @@ def request_properties(request, pk):
     form = PropertiesForm(
         request.POST or None,
         initial={
-            **_revision(request_obj),
+            **_revision(request, request_obj),
             "category": request_obj.category_id,
             "priority": request_obj.priority,
         },
@@ -1118,7 +1149,7 @@ def request_complaint_mark(request, pk):
     marking = not request_obj.is_complaint
     if not marking and not is_supervisor(request.user):
         raise PermissionDenied("Only a supervisor can unmark a complaint.")
-    form = ReasonForm(request.POST or None, initial=_revision(request_obj))
+    form = ReasonForm(request.POST or None, initial=_revision(request, request_obj))
 
     def apply(data):
         services.set_complaint(
@@ -1194,7 +1225,7 @@ def _posted_earlier(request, request_obj):
 @login_required
 def complaint_decision(request, pk):
     request_obj, review = _complaint_or_404(request, pk)
-    initial = _revision(request_obj)
+    initial = _revision(request, request_obj)
     if review:
         initial.update(decision=review.decision, rationale=review.rationale)
     form = ComplaintDecisionForm(request.POST or None, initial=initial)
@@ -1224,7 +1255,7 @@ def complaint_decision(request, pk):
 @login_required
 def complaint_record(request, pk):
     request_obj, review = _complaint_or_404(request, pk)
-    initial = _revision(request_obj)
+    initial = _revision(request, request_obj)
     if review:
         initial.update(
             findings=review.findings,
@@ -1268,7 +1299,7 @@ def complaint_review(request, pk):
         _posted_earlier(request, request_obj)
     ):
         raise PermissionDenied(refusal)
-    form = ComplaintReviewForm(request.POST or None, initial=_revision(request_obj))
+    form = ComplaintReviewForm(request.POST or None, initial=_revision(request, request_obj))
 
     def apply(data):
         services.review_complaint(
@@ -1319,7 +1350,7 @@ def entry_withdraw(request, pk, entry_pk):
     if not is_supervisor(request.user):
         raise PermissionDenied("Only a supervisor can withdraw a reply.")
     entry = get_object_or_404(RequestEntry, pk=entry_pk, request=request_obj, kind=EntryKind.REPLY)
-    form = WithdrawForm(request.POST or None, initial=_revision(request_obj))
+    form = WithdrawForm(request.POST or None, initial=_revision(request, request_obj))
 
     def apply(data):
         services.withdraw_reply(

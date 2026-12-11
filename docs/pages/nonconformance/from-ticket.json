@@ -77,7 +77,7 @@
       "items": [
         {
           "label": "Ticket version",
-          "description": "The form carries the version of the ticket you opened it from. If the ticket changed meanwhile, saving is refused with your input kept: This ticket changed. Reload it and review the latest entries. Opening the record also advances the ticket's version, so other forms open on that ticket must be reloaded."
+          "description": "In split view the form uses the ticket version shown beside the list, even if the ticket changed before you opened the form. If the ticket changed, the form keeps your input and refuses the save. Copy what you need, reload the ticket and review the latest entries. Opening the record also advances the ticket's version, so other forms open on that ticket must be reloaded."
         },
         {
           "label": "After the review",
@@ -110,6 +110,8 @@
     "nonconformance/models.py",
     "nonconformance/templates/nonconformance/nonconformance_form.html",
     "desk/views.py",
+    "desk/forms.py",
+    "static/js/ticket-workspace.js",
     "desk/services.py",
     "desk/timeline.py",
     "desk/templates/desk/request_detail.html",

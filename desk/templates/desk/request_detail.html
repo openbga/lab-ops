@@ -16,12 +16,12 @@ banner, or whether to offer it); read_only (the reader opened this restricted ti
 access: no action, composer or other control to change it is drawn, and every action route
 answers 404 to them anyway).
 The facts and conversation share a column beside the composer. On a phone the composer
-follows the conversation. Add entry jumps directly to it.
+follows the conversation. In the pane it opens just above the conversation.
 {% endcomment %}
 {% block title %}{{ req.number }} · Tickets · OpenBGA Lab Ops{% endblock %}
 {% block page_header_class %}vr-ticket-header{% endblock %}
-{% block breadcrumbs %}{% breadcrumbs section="Tickets" section_url=list_url current=req.number %}{% endblock %}
-{% block page_heading %}<span class="vr-id">{{ req.number }}</span> {{ req.subject }}{% endblock %}
+{% block breadcrumbs %}{% if not ticket_pane %}{% breadcrumbs section="Tickets" section_url=list_url current=req.number %}{% endif %}{% endblock %}
+{% block page_heading %}<span class="vr-id" data-vr-ticket="{{ req.pk|unlocalize }}" data-vr-revision="{{ req.revision|unlocalize }}">{{ req.number }}</span> {{ req.subject }}{% endblock %}
 {% block page_meta %}{% page_meta %}
   <li>{% status label=req.get_status_display tone=req.status|status_tone %}</li>
   {% for part in clocks %}{% if part.state == "overdue" %}<li>{% status label=part.name|add:" overdue" tone=part.tone %}</li>{% endif %}{% endfor %}
@@ -79,6 +79,7 @@ follows the conversation. Add entry jumps directly to it.
     {% include "desk/_request_details.html" with service_request=req %}
   {% endpanel %}
 
+  {% if ticket_pane and not read_only %}{% include "desk/_composer.html" %}{% endif %}
   {% panel title="Conversation" heading_id="conversation-heading" count=entries|length|stringformat:"d"|add:" entries, latest first" %}
     {% regroup entries by created_at|date:"Y-m-d" as days %}
     {% for day in days %}
@@ -110,33 +111,7 @@ follows the conversation. Add entry jumps directly to it.
     {% endfor %}
   {% endpanel %}
   {% endfill %}
-  {% fill aside %}{% if not read_only %}
-  {% panel title=composer_title id="composer" heading_id="composer-heading" %}
-    {% if is_closed %}<p class="vr-form-note">The ticket is closed: only internal notes can be added.</p>{% endif %}
-    {% if not audience and not is_closed %}{% notice tone="info" label="Nobody in the portal sees this ticket" %}A reply is recorded but reaches nobody. Call the client and log the contact instead.{% endnotice %}{% endif %}
-    {% form_page form=composer action=composer_action no_required_note=True submit_label=is_closed|yesno:"Add note,Send" class="vr-composer" multipart=True keep="ticket-entry" keep_id=req.pk %}
-      <input type="hidden" name="list" value="{{ list_query }}">
-      {{ composer.expected_revision }}
-      <fieldset class="vr-form-section vr-composer-mode">
-        <legend class="visually-hidden">Kind of entry</legend>
-        {{ composer.kind.as_field_group }}
-        <p class="vr-composer-visibility" aria-live="polite"><span class="vr-composer-public">{% icon name="eye" %}{% if audience %}Visible to the client ({{ audience|length }} portal account{{ audience|length|pluralize }}){% else %}No portal account can see this reply{% endif %}</span><span class="vr-composer-internal">{% icon name="lock" %}Internal, not shown to the client</span></p>
-      </fieldset>
-      <fieldset class="vr-form-section">
-        {{ composer.body.as_field_group }}
-        <div class="vr-composer-files">{{ composer.files.as_field_group }}</div>
-      </fieldset>
-      <fieldset class="vr-form-section vr-composer-contact">
-        <legend>The contact</legend>
-        {{ composer.contact_direction.as_field_group }}
-        {{ composer.contact_channel.as_field_group }}
-        {{ composer.contact_with.as_field_group }}
-        {{ composer.contact_outcome.as_field_group }}
-      </fieldset>
-      {% if not is_closed and req.status != "resolved" %}<fieldset class="vr-form-section">{{ composer.new_status.as_field_group }}</fieldset>{% endif %}
-    {% endform_page %}
-  {% endpanel %}
-  {% endif %}{% endfill %}
+  {% fill aside %}{% if not ticket_pane and not read_only %}{% include "desk/_composer.html" %}{% endif %}{% endfill %}
 
   {% include "links/_request_links.html" with request=req %}
 
@@ -178,5 +153,8 @@ follows the conversation. Add entry jumps directly to it.
   {% endif %}
 {% endrecord_layout %}
 {% endblock %}
-{% block extra_js %}{{ block.super }}<script src="{% static 'js/ticket-draft.js' %}" defer></script>{% endblock %}
+{% block extra_js %}{{ block.super }}
+<script src="{% static 'js/ticket-draft.js' %}" defer></script>
+<script src="{% static 'js/ticket-shortcuts.js' %}" defer></script>
+{% endblock %}
 {% block record_foot %}{% record_foot identifier=req.number %}{% endblock %}

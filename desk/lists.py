@@ -5,13 +5,17 @@ Every query starts from desk.selectors.staff_requests(user); filters only narrow
 """
 
 from datetime import timedelta
+from functools import cache
 
 from django import forms
+from django.contrib.postgres.fields import ArrayField
 from django.db.models import (
     BigIntegerField,
     Case,
+    CharField,
     Exists,
     F,
+    Func,
     IntegerField,
     OuterRef,
     Q,
@@ -56,6 +60,17 @@ from .selectors import staff_requests
 ACTIVE = (Status.OPEN, Status.WAITING_CLIENT, Status.WAITING_THIRD_PARTY)
 RECENTLY_CLOSED_DAYS = 7
 DEFAULT_SORT = "-updated_at"
+# Rank the state once in PostgreSQL. Comparing a CASE for each rank would repeat the
+# expression for both clocks for each group. This sort applies before pagination.
+CLOCK_GROUP = Func(
+    Value(
+        ["overdue", "due_soon", "on_track", "paused", "met", "missed", "none"],
+        output_field=ArrayField(CharField()),
+    ),
+    F("clock_state"),
+    function="array_position",
+    output_field=IntegerField(),
+)
 COLUMNS = {
     "number": "pk",
     "subject": "subject",
@@ -67,7 +82,7 @@ COLUMNS = {
     "assignee": "assignee__first_name",
     "created_at": "created_at",
     "updated_at": "updated_at",
-    "clock": "clock_due_at",  # annotate_clock_state: the earliest running due time
+    "clock": (CLOCK_GROUP, "clock_due_at"),
 }
 SEARCH_FIELDS = (
     "number",
@@ -225,7 +240,7 @@ def _view_conditions(user, now=None):
         "my-teams": Q(team__in=my_teams(user), status__in=ACTIVE),
         "waiting-client": Q(status=Status.WAITING_CLIENT),
         "waiting-third-party": Q(status=Status.WAITING_THIRD_PARTY),
-        "overdue": Q(status__in=ACTIVE),  # narrowed by the clock filter below
+        "overdue": Q(status__in=ACTIVE, clock_state="overdue"),
         "complaints-review": needs_review() & ~Q(status=Status.CLOSED),
         "resolved": Q(status=Status.RESOLVED),
         "recently-closed": Q(
@@ -389,18 +404,27 @@ def base_queryset(user):
     )
 
 
-def refine(user, now=None):
+def refine(user, now=None, *, counts_only=False):
     """list_response's refine for this user: the system view and the non-trivial filters. Every
     condition that reads the time (the service clocks, Recently closed) reads one moment: `now`
     where the caller counts at a moment of its own (a dashboard's reading), else the moment the
     filters are applied."""
 
+    @cache
+    def supervisor():
+        return is_supervisor(user)
+
+    @cache
+    def review_condition():
+        # Multiple saved queues in a reading share the same supervisor check.
+        return awaiting_review_by(user)
+
     def apply(queryset, cleaned):
         moment = now or timezone.now()
         view = cleaned.get("view") or DEFAULT_VIEW
-        queryset = queryset.filter(_view_conditions(user, moment)[view])
         if view == "overdue":
-            queryset = filter_clock_state(queryset, "overdue", moment)
+            queryset = annotate_clock_state(queryset, moment)
+        queryset = queryset.filter(_view_conditions(user, moment)[view])
         status = cleaned.get("status")
         if status == "active":
             queryset = queryset.filter(status__in=ACTIVE)
@@ -414,7 +438,7 @@ def refine(user, now=None):
             queryset = queryset.filter(priority=cleaned["priority"])
         if cleaned.get("site"):
             queryset = queryset.filter(site=cleaned["site"])
-        if cleaned.get("oversight") == "yes" and not is_supervisor(user):
+        if cleaned.get("oversight") == "yes" and not supervisor():
             queryset = queryset.filter(
                 team__in=Team.objects.filter(memberships__user=user, memberships__is_lead=True)
             )
@@ -429,7 +453,7 @@ def refine(user, now=None):
         elif complaint == "undecided":
             queryset = queryset.filter(complaint_undecided())
         elif complaint == "review":
-            queryset = queryset.filter(awaiting_review_by(user))
+            queryset = queryset.filter(review_condition())
         if cleaned.get("clock"):
             queryset = filter_clock_state(queryset, cleaned["clock"], moment)
         if cleaned.get("answer") == "waiting":
@@ -441,7 +465,7 @@ def refine(user, now=None):
                 between_dates("created_at", cleaned.get("created_from"), cleaned.get("created_to"))
             )
         queryset = filter_performance(queryset, cleaned, moment)
-        return annotate_clock_state(queryset, moment)
+        return queryset if counts_only else annotate_clock_state(queryset, moment)
 
     return apply
 
@@ -469,20 +493,20 @@ def ordered_requests(user, params):
         if cleaned.get(param):
             queryset = queryset.filter(**{field: cleaned[param]})
     queryset = refine(user)(queryset, cleaned)
-    field = COLUMNS[grid.sort.removeprefix("-")]
-    return queryset.order_by(("-" if grid.sort.startswith("-") else "") + field, "pk")
+    return grid.ordered(queryset, COLUMNS)
 
 
-def list_query(user, now=None):
+def list_query(user, now=None, *, counts_only=False):
     """The ticket list's query for `user`, as its page (desk.views.request_list) passes it to
     core.lists.list_response and a dashboard row to core.lists.list_rows. `now`: the moment the
-    service clocks are read at (refine); a dashboard gives the moment of its count."""
+    service clocks are read at (refine). For the queue counts, omit the annotations needed
+    only to render a ticket, retaining all the ones its filters use."""
     return {
         "queryset": base_queryset(user),
         "form_class": RequestFilter,
         "search_fields": SEARCH_FIELDS,
         "filter_fields": FILTER_FIELDS,
-        "refine": refine(user, now),
+        "refine": refine(user, now, counts_only=counts_only),
     }
 
 
@@ -494,6 +518,5 @@ def view_queryset(user, params, now=None):
 
 
 def view_count(user, key, now=None):
-    """How many requests a system view shows this user (the view picker), as at `now`, the
-    moment the list's page reads its table at."""
+    """Count one system view. The queue picker counts them together (desk.queues)."""
     return view_queryset(user, {"view": key}, now=now).count()

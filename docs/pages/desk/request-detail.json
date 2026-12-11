@@ -10,7 +10,7 @@
     {
       "title": "Answer the client",
       "steps": [
-        "Select [[Add entry]] to go to the entry form.",
+        "Select [[Add entry]] to open the entry form. In split view it opens above the conversation.",
         "Choose [[Reply]] and check who can see it.",
         "Write the [[Message]]. To change the status with your reply, choose it under [[Then set status]].",
         "Select [[Send]]."
@@ -89,11 +89,11 @@
         },
         {
           "label": "Add entry",
-          "description": "Jumps to the entry form on a ticket that is still open for work. On a phone, use Add entry in the bottom bar. On a closed ticket, go directly to Add an internal note."
+          "description": "Takes you to the entry form on a ticket that is still open for work. In split view it expands the form above Conversation. On a phone, use Add entry in the bottom bar. On a closed ticket, go directly to Add an internal note."
         },
         {
           "label": "Previous in list / Next in list",
-          "description": "Shown at the end of the page when you opened the ticket from the Tickets list, whether or not you chose any filter or sort there. They step through the list as it was filtered and in the order it showed, your saved sort included, among its first 2,000 tickets, and skip tickets you may not read. Neither appears if the ticket is not in that scan. A list address longer than 4,000 characters, such as a very long search, is not carried, so the ticket then has no Previous or Next."
+          "description": "Shown at the end of the page when you opened the ticket from the Tickets list, or at the top of the ticket in split view. They step through the list as it was filtered and in the order it showed, your saved sort included, among its first 2,000 tickets, and skip tickets you may not read. Neither appears if the ticket is not in that scan. A list address longer than 4,000 characters, such as a very long search, is not carried, so the ticket then has no Previous or Next."
         },
         {
           "label": "Tickets (breadcrumb)",
@@ -363,9 +363,32 @@
       ]
     },
     {
+      "title": "Split view and keyboard shortcuts",
+      "paragraphs": [
+        "In Tickets, open Display to turn on Split view or Keyboard shortcuts. Both choices start off, need JavaScript and are saved for your account. Split view is offered on screens at least 1,200 pixels wide.",
+        "Opening a ticket beside the list checks your access and records the opening just as the full page does. The list and ticket scroll separately. The address includes the open ticket. You can copy it, reload it or use Back to return to a previous ticket.",
+        "Select Reply or add a note above Conversation to expand the entry form. On closed tickets, select Add an internal note. The newest entry comes first. After a save the list refreshes, so a ticket that no longer matches the filters can leave the list. If the ticket changed while you were working, copy your text before reloading.",
+        "An unsent entry or selected files prompt you before you switch tickets or close the pane. Cancel keeps your work. After a session limit, signing in to recover an entry opens the ticket on its own page. If the ticket fails to load, try the number again or choose another ticket."
+      ],
+      "items": [
+        {
+          "label": "Full page",
+          "description": "Opens this ticket on its own page with the same way back to your queue."
+        },
+        {
+          "label": "Close",
+          "description": "Returns to the ticket list and focuses the ticket number when it is still on this page. Escape also closes the pane."
+        },
+        {
+          "label": "Keyboard shortcuts",
+          "description": "Outside fields, menus and dialogs, press R for Reply, N for Note or L for Log contact. These keys never send an entry. If one is already in progress, they return to it without changing its kind. A closed ticket allows only notes. A read-only ticket has no entry form."
+        }
+      ]
+    },
+    {
       "title": "Page layout",
       "paragraphs": [
-        "On a wide screen, Ticket details and Conversation share the left column. The entry form stays open on the right while you read.",
+        "On a wide screen with the ticket on its own page, Ticket details and Conversation share the left column. The entry form stays open on the right while you read.",
         "On a narrow screen, select Conversation in Ticket details to jump straight to the thread. The entry form follows the conversation. On a phone, Add entry in the bottom bar takes you straight to the form. Linked records and other related sections follow."
       ]
     },
@@ -408,6 +431,12 @@
     "service_levels/templatetags/clocks.py",
     "templates/includes/record_layout.html",
     "static/js/ticket-draft.js",
+    "static/js/ticket-workspace.js",
+    "static/js/ticket-shortcuts.js",
+    "desk/templates/desk/request_list.html",
+    "desk/templates/desk/_composer.html",
+    "core/preferences.py",
+    "links/views.py",
     "desk/jobs.py",
     "nonconformance/selectors.py",
     "nonconformance/views.py",

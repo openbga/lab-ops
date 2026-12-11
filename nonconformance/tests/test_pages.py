@@ -9,6 +9,7 @@ from django.urls import reverse
 from django.utils import timezone
 
 from core.models import LabModule
+from desk import services as desk_services
 from desk.models import ComplaintReview
 from nonconformance import services
 from nonconformance.models import Nonconformance, Status, TicketLink
@@ -302,6 +303,36 @@ class TestTicketPage:
         assert client.get(open_url).status_code == 302  # one per complaint
         # Its number takes the reference's place.
         assert 'name="corrective_action_reference"' not in main(client.get(record_form))
+
+    def test_opening_from_a_pane_keeps_the_revision_on_screen(
+        self, client, module_on, agent, complaint, lead
+    ):
+        client.force_login(agent)
+        seen = complaint.revision
+        desk_services.add_entry(
+            actor=lead,
+            request=complaint,
+            kind="note",
+            body="A second call.",
+            expected_revision=seen,
+        )
+        url = reverse("nonconformance:from-ticket", args=[complaint.pk])
+        headers = {"X-VR-Form": "1", "X-VR-Ticket-Revision": str(seen)}
+        revision = client.get(url, headers=headers).context["form"]["expected_revision"].value()
+        assert revision == seen
+        response = client.post(
+            url,
+            {
+                "expected_revision": revision,
+                "title": "Late results",
+                "description": "Results reached the clinic late.",
+                "severity": "major",
+            },
+            headers={"X-VR-Form": "1"},
+        )
+        assert "This ticket changed." in text(response)
+        assert "Late results" in text(response)
+        assert not Nonconformance.objects.exists()
 
     def test_a_stale_ticket_revision_is_refused(self, client, module_on, agent, complaint):
         client.force_login(agent)

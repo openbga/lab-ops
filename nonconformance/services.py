@@ -82,6 +82,7 @@ MODULE = "nonconformance"
 SIGNED_RECORD = "nonconformance.nonconformance"
 STALE = "This nonconformance changed after you opened it. Reload it and review the latest details."
 CLOSED = "This nonconformance is closed. A supervisor can reopen it."
+OPEN_ACTIONS_REFUSAL = "Finish or cancel its open actions first."
 TEXT_LIMIT = 4000
 
 
@@ -109,10 +110,15 @@ def close_refusal(user, nc, open_actions, capa_decision=None):
         return CLOSED
     if not is_supervisor(user):
         return "A supervisor closes a nonconformance."
+    if nc.owner_id is not None and user.pk == nc.owner_id:
+        return "You own this nonconformance, so another supervisor closes it."
+    return closing_work_refusal(nc, open_actions, capa_decision)
+
+
+def closing_work_refusal(nc, open_actions, capa_decision=None):
+    """The first unmet record requirement for closing an open nonconformance."""
     if nc.owner_id is None:
         return "Choose its owner first."
-    if user.pk == nc.owner_id:
-        return "You own this nonconformance, so another supervisor closes it."
     if nc.status != Status.VERIFICATION:
         return "Move it to Verification first."
     if not nc.impact:
@@ -120,7 +126,7 @@ def close_refusal(user, nc, open_actions, capa_decision=None):
     if nc.impact == Impact.AFFECTED and not nc.client_notice:
         return "Record whether the client was told first."
     if open_actions:
-        return "Finish or cancel its open actions first."
+        return OPEN_ACTIONS_REFUSAL
     if nc.effectiveness not in CLOSABLE_RESULTS:
         return "Record an effectiveness check that allows closing first."
     if capa_decision is None:

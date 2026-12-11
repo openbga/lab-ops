@@ -149,11 +149,13 @@
 
   var sent = []; // the forms collect() gave last, in order: {form, page}
 
-  // The address of the form dialog's page (data-vr-form-url, this site's) of the first form
-  // collect() gave last that a copy is held for (`held`, in the same order), or null.
+  // Only top-level navigations can give a copy back (accounts.kept.take). Prefer an
+  // open dialog's page, then the ticket page of a draft held from the list's pane.
   function returnTo(held) {
     var found = sent.find(function (item, index) { return item.page && held && held[index]; });
-    return found ? found.page : null;
+    if (found) return found.page;
+    var pane = heldForms(held).find(function (form) { return form.dataset.vrKeptPage; });
+    return pane ? localPage(pane.dataset.vrKeptPage) : null;
   }
 
   function heldForms(held) {
@@ -164,7 +166,10 @@
 
   function dialogPage(form) {
     var page = form.closest("#vr-form-content [data-vr-form-page]");
-    var address = page && page.getAttribute("data-vr-form-url");
+    return localPage(page && page.getAttribute("data-vr-form-url"));
+  }
+
+  function localPage(address) {
     if (!address) {
       return null;
     }

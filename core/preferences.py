@@ -4,6 +4,8 @@ Keys and the values they accept:
   grid:<grid>:v<version>  {"order": [column id, …], "hidden": [column id, …]}, static/js/grid.js
   page:<view name>        {"per_page": 25 | 50 | 100, "sort": "<-column>"}, the middleware below
   nav.collapsed           true | false, static/js/sidebar.js
+  desk.split              true | false, static/js/ticket-workspace.js
+  desk.shortcuts          true | false, static/js/ticket-shortcuts.js
   whats_new.seen          {"date": "YYYY-MM-DD", "ids": [entry id, …]}, set by the What's new
                           page (core.views.whats_new) for its unread indicator (core.changelog)
   notifications.email     true | false, set by the Email notices page (desk.notification_views);
@@ -44,7 +46,8 @@ PAGE_KEY = re.compile(r"^page:[a-z0-9_:-]{1,100}$")
 COLUMN_ID = re.compile(r"^[a-z0-9_-]{1,40}$")
 SORT = re.compile(r"^-?[a-z0-9_]{1,40}$")
 WHATS_NEW_KEY = "whats_new.seen"  # written only by the What's new page, never by /preferences/
-CLIENT_KEYS = re.compile(r"^(grid:|nav\.)")  # what the page hands to its scripts
+DISPLAY_FLAGS = ("nav.collapsed", "desk.split", "desk.shortcuts")
+CLIENT_KEYS = re.compile(r"^(grid:|nav\.|desk\.(split|shortcuts)$)")
 
 
 def _columns(value):
@@ -72,7 +75,7 @@ def clean(key, value):
         if isinstance(value.get("sort"), str) and SORT.match(value["sort"]):
             cleaned["sort"] = value["sort"]
         return cleaned or None
-    if key in ("nav.collapsed", "notifications.email"):
+    if key in DISPLAY_FLAGS or key == "notifications.email":
         return value if isinstance(value, bool) else None
     if key == WHATS_NEW_KEY:
         return value if valid_marker(value) else None
@@ -319,7 +322,7 @@ def preference(request):
     try:
         data = json.loads(request.body)
         key, value = data["key"], data["value"]
-        if not isinstance(key, str) or not (GRID_KEY.match(key) or key == "nav.collapsed"):
+        if not isinstance(key, str) or not (GRID_KEY.match(key) or key in DISPLAY_FLAGS):
             raise ValueError("Unknown preference.")
         save(request, key, value)
     except (ValueError, KeyError, TypeError) as error:

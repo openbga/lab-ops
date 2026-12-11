@@ -1,0 +1,33 @@
+{% load ui %}{% comment %}
+Staff navigation inside one destination (UI standards section 3). layouts/document.html
+renders it once, between Primary and main. Supply one of:
+  anchors   toc, ordered pairs of heading id and text, including any section counts.
+            The same links open in a sheet below 1200px.
+  items     context_items, ordered links with url, label, current, count (including zero)
+            and optional group and note. Below 1200px the list keeps its own Views menu.
+  label     context_label, the name of the list of links (default Views).
+Usage: {% context_nav anchors=toc %} or {% context_nav items=context_items label="Views" %}
+{% endcomment %}
+{% if anchors %}
+{% sheet id="vr-context" title="On this page" below="xl" class="vr-context" %}
+  <nav class="vr-page-toc" aria-label="On this page">
+    <p class="vr-context-title d-none d-xl-block" aria-hidden="true">On this page</p>
+    <ul class="vr-nav-list">
+      {% for anchor, text in anchors %}<li><a class="vr-navlink" href="#{{ anchor }}">{{ text }}</a></li>{% endfor %}
+    </ul>
+  </nav>
+{% endsheet %}
+{% elif items %}
+<nav class="vr-context d-none d-xl-block" id="vr-context" aria-label="{{ label|default:'Views' }}">
+  <p class="vr-context-title" aria-hidden="true">{{ label|default:"Views" }}</p>
+  {% regroup items by group as groups %}
+  {% for group in groups %}
+    {% if group.grouper %}<p class="vr-context-title" id="vr-context-group-{{ forloop.counter }}">{{ group.grouper }}</p>{% endif %}
+    <ul class="vr-nav-list"{% if group.grouper %} aria-labelledby="vr-context-group-{{ forloop.counter }}"{% endif %}>
+      {% for item in group.list %}
+      <li><a class="vr-navlink" href="{{ item.url }}"{% if item.current %} aria-current="page"{% endif %}><span>{{ item.label }}{% if item.note %} <small>{{ item.note }}</small>{% endif %}</span> <span class="vr-navlink-count">{{ item.count }}</span></a></li>
+      {% endfor %}
+    </ul>
+  {% endfor %}
+</nav>
+{% endif %}

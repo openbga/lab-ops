@@ -43,14 +43,14 @@ from core.lists import list_response
 from core.models import AuditEvent
 from core.modules import ModuleOff
 from desk import services as desk_services
-from desk.forms import person_name
+from desk.forms import person_name, ticket_revision
 from desk.models import NUMBER_PREFIX as TICKET_PREFIX
 from desk.models import ComplaintReview
 from desk.permissions import is_supervisor
 from desk.selectors import staff_requests
 from links.identifiers import url_on_system_host
 
-from . import capa_selectors, recurrence, selectors, services, signing
+from . import capa_selectors, progress, recurrence, selectors, services, signing
 from .forms import (
     NO_PATIENT_DATA,
     NO_PATIENT_FILES,
@@ -706,7 +706,8 @@ def _relation_detail(nc, values, numbers):
 
 
 def _history(user, nc, actions):
-    """The record's audit events and those of its actions, oldest first, as history items. The
+    """The record's audit events and those of its actions, oldest first, as history items
+    and progress stages. The
     linking or removal of a ticket the reader may not open now is left out entirely, its reason
     included, like the ticket itself (selectors.linked_tickets)."""
     from accounts.models import User
@@ -718,7 +719,7 @@ def _history(user, nc, actions):
             | Q(object_type="nonconformance.correctiveaction", object_id__in=action_ids)
         )
         .select_related("actor")
-        .order_by("occurred_at")
+        .order_by("occurred_at", "id")
     )
     ticket_ids = {
         (event.after or event.before or {}).get("request_id")
@@ -836,7 +837,7 @@ def _history(user, nc, actions):
                 "detail": detail,
             }
         )
-    return items
+    return items, progress.stages(nc, events)
 
 
 @login_required
@@ -862,6 +863,11 @@ def _detail_page(request, pk):
     supervisor = is_supervisor(user)
     open_actions = [action for action in actions if action.status == ActionStatus.OPEN]
     overdue_count = sum(1 for action in open_actions if action.due_on < today)
+    overdue_label = (
+        f"{overdue_count} overdue action{'s' if overdue_count != 1 else ''}"
+        if overdue_count and not closed
+        else ""
+    )
     for action in actions:
         is_open = not closed and action.status == ActionStatus.OPEN
         action.can_change = is_open and work
@@ -915,8 +921,11 @@ def _detail_page(request, pk):
         next_step = "status"
     else:
         next_step = ""
+    history, stages = _history(user, nc, actions)
     toc = [
+        ("progress-heading", "Progress"),
         ("details-heading", "Details"),
+        ("work-summary-heading", "Work summary"),
         ("investigation-heading", "Investigation"),
         ("impact-heading", "Impact on reported results"),
         ("records-heading", f"Linked records ({len(external_links)})"),
@@ -943,12 +952,9 @@ def _detail_page(request, pk):
             "nc": nc,
             "actions": actions,
             "open_count": len(open_actions),
+            "done_count": sum(1 for action in actions if action.status == ActionStatus.DONE),
             "overdue_count": overdue_count,
-            "overdue_label": (
-                f"{overdue_count} overdue action{'s' if overdue_count != 1 else ''}"
-                if overdue_count and not closed
-                else ""
-            ),
+            "overdue_label": overdue_label,
             "today": today,
             "links": links,
             "external_links": external_links,
@@ -983,7 +989,17 @@ def _detail_page(request, pk):
             "close_refusal": close_refusal,
             "next_step": next_step,
             "has_own_actions": any(action.can_finish for action in actions),
-            "history": _history(user, nc, actions),
+            "history": history,
+            "stages": stages,
+            "closing_hint": progress.closing_hint(
+                nc,
+                user=user,
+                supervisor=supervisor,
+                close_refusal=close_refusal,
+                open_count=len(open_actions),
+                overdue_label=overdue_label,
+                decision=capa_decision,
+            ),
             "toc": toc,
         },
     )
@@ -1090,7 +1106,7 @@ def from_ticket(request, pk):
         )
         raise _NotDrawn(redirect(ticket_url))
     form = OpenFromComplaintForm(
-        request.POST or None, initial={"expected_revision": ticket.revision}
+        request.POST or None, initial={"expected_revision": ticket_revision(request, ticket)}
     )
     if request.method == "POST" and form.is_valid():
         data = form.cleaned_data

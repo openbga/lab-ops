@@ -307,8 +307,8 @@ def test_shared_includes_render_their_documented_parameters(rf, django_user_mode
     )
     assert 'aria-current="page">Identity</a>' in tabs and "role=" not in tabs
 
-    toc = render_to_string("includes/page_toc.html", {"items": [("contacts", "Contacts")]})
-    assert '<a href="#contacts">Contacts</a>' in toc
+    toc = render_to_string("includes/context_nav.html", {"anchors": [("contacts", "Contacts")]})
+    assert '<a class="vr-navlink" href="#contacts">Contacts</a>' in toc
 
     item = render_to_string(
         "includes/history_item.html",
