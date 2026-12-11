@@ -113,7 +113,8 @@ or research requests for analysis, rush work, retests and technical support.
   declined. It can wait for both a decision and a client's answer. Lab request systems studied
   offer a fixed sequence with settings. In configurable service desks, the study found approvals
   that waited indefinitely, approvers who left without replacement and rules that had to run in
-  order. A workflow engine is [not planned](#not-planned).
+  order. A workflow engine with drawn statuses, transitions or scripts is
+  [not planned](#not-planned). The rules added on 2026-12-11 choose among fixed parts.
 - The work waits for a decision. In the published accounts, silence never counted as approval.
   Overdue steps are flagged, approvers get reminders and a supervisor is told.
 
@@ -136,6 +137,32 @@ Lab eVal ([open decision](#open-decisions) 23). The shell gives queues and recor
 column. The workspace follows it, and the progress strip needs only the shell. Queue counts
 reuse the dashboard's scope and open the same ticket page with the same access and change
 checks. The default stays the current desk ([open decision](#open-decisions) 25).
+
+Rules for routing were added on 2026-12-11, after a laboratory asked for tickets to reach the right
+team by what they are about and who raised them. Today a new ticket goes to its category's default
+team, or to the default team, and staff move it by hand. Three items in Next follow the tickets
+workspace and come before Lab eVal ([open decision](#open-decisions) 26): routing rules for new
+tickets, lookup tables for rules, and rules on ticket changes and elapsed time. The first is ready
+to build, and the other two need only the first. A fourth, approvers by rule and table, follows
+approval steps by condition and in order, which it extends.
+
+- A rule is an event, conditions and actions, each chosen from a fixed list. The service desk
+  products whose documentation could be read work this way. The laboratory writes no script and
+  draws no status, and a rule changes a ticket only through the checks a person's change goes
+  through.
+- A rule's change never causes another rule to run. Each event is one pass over the rules in their
+  order, and each rule applies at most once. In the documentation read, one product starts its list
+  again whenever a rule changes the ticket, one keeps rules from starting each other unless a
+  setting allows it and then stops a chain after ten, and one never lets a rule start another. The
+  research on such rules gives methods to check
+  that a set of them ends and reaches one result, because not every set does.
+- A decision with thousands of combinations is a table that a rule reads. One row may match a
+  ticket, and an import with two rows that could match the same ticket is refused. Order then
+  decides nothing inside a table, and the laboratory keeps the table as a file.
+- Every rule that ran is recorded with what it did, and a rule can be tried against sample values
+  before it is used. The 2026-12-07 study found rules that had to run in a set order and approvals
+  that waited for ever. The order is shown, and decision 16 stands: a rule never approves, declines
+  or closes.
 
 Later starts with time worked on a ticket, which is ready to build, then daily desk features and
 remaining quality records in dependency order. Outbound webhooks, single sign-on and fuller
@@ -424,6 +451,92 @@ only the one before it.
 - **Leaves out:** the same strip on CAPA, audit and document records, which have their own statuses
   and wait until this one has been used; and changing a status from the strip.
 
+### Routing rules for new tickets
+
+- **Delivers:** rules, written by an administrator, that decide where a new ticket goes. A rule has
+  a name, conditions and actions, and a place in one ordered list. When a ticket is raised, on the
+  desk or in the portal, the rules in use are read once, in order, in the same save. A rule whose
+  conditions hold sets the ticket's team, its priority or both. Where no rule holds, the category's
+  default team and priority apply as today, and a team that staff chose while logging the ticket is
+  kept.
+- **Conditions:** groups of tests of which all must hold, or any one, with one group inside another
+  at most. A test reads one of a fixed list: the category and its group, the channel, the priority
+  asked for, the client organization, its type and its parent, the site and its kind, the state of
+  the organization or the site, the ticket form, and a form answer that is a choice, a number, a
+  yes or no, a confirmation or a catalog item. A test never reads a patient-marked answer or free
+  text. Approval steps by condition and in order uses the same tests, and they are built once.
+- **Order:** every rule reads the ticket as it was raised, not as an earlier rule left it. Each
+  rule that holds applies, in order, and where two set the same value the later one decides. A rule
+  can be marked to end the pass ([open decision](#open-decisions) 27). No rule causes another to
+  run.
+- **Records:** the ticket's timeline and audit history name the rule, and its revision, behind each
+  value a rule set. Each rule has a run list for administrators and supervisors: when it was read,
+  for which ticket, whether its conditions held and what it set, in identifiers and codes with no
+  answer or ticket text. A row for a ticket is shown only to someone who can open that ticket.
+- **Writing rules:** a rule is added, changed, moved and retired with a reason, every revision is
+  kept and none is deleted. A change applies to tickets raised afterwards. The rules page says each
+  rule in words and tries the list against sample values, showing which rules hold and the team and
+  priority that result. A rule that names an inactive team is marked on the page, sets nothing and
+  is recorded as such. Rules that can move a ticket of a restricted category are marked, because
+  the team decides who reads those tickets.
+- **Basis:** a laboratory's request on 2026-12-11. Public documentation of service desk products,
+  read for their events, conditions, actions, order and loop limits, and published research on
+  rules of this kind ([Sources](#sources)).
+- **Depends on:** nothing unbuilt.
+- **Leaves out:** assigning to a person, which needs a design that keeps the order in which a save
+  locks a person's rows before the ticket; sharing tickets evenly, by workload or by skill; rules
+  that set a status, a category or the complaint mark; conditions written as formulas or scripts,
+  or that search text; a region or a country, which no record holds today, and routing to another
+  laboratory ([open decision](#open-decisions) 28); and rules on records other than tickets.
+
+### Lookup tables for rules
+
+- **Delivers:** a table the laboratory keeps as a file, for a decision with too many combinations
+  to write as rules, such as organization type, state and category giving a team. An administrator
+  names its columns: the columns matched, each one of the things a condition reads, and the columns
+  returned, a team and a priority. A rule's action can be "look up in table": the row that matches
+  the ticket sets the values, and where no row matches the rule sets nothing and the run list says
+  so.
+- **Rows:** a cell matches one value, any value when empty, or a number within a range. Exactly one
+  row may match a ticket. An import in which two rows could match the same ticket is refused, with
+  both rows named, and so is a row that names a team or a value that does not exist.
+- **Import:** a CSV file with a preview of what would change, as for client organizations. Each
+  import is a version, kept with who imported it, when and why, and any version can be exported. A
+  new version applies to tickets raised afterwards. The run list names the table's version and the
+  row, and the try page shows the row found.
+- **Size:** tested with 10,000 rows, each lookup one indexed query.
+- **Basis:** the same request. One of the products read keeps such a matrix as rows of data that a rule
+  looks up, and asks that its rows not overlap. The decision table standard calls this the unique hit
+  policy ([Sources](#sources)).
+- **Depends on:** routing rules for new tickets.
+- **Leaves out:** tables where the first row that matches wins, or that return several rows;
+  formulas in cells; changing single rows on a page; tables read from another system; and columns
+  that return approvers, which come with approvers by rule and table.
+
+### Rules on ticket changes and elapsed time
+
+- **Delivers:** rules for what happens after a ticket is raised. Events: the ticket was assigned or
+  moved to a team, its status changed, its priority or category changed, the client replied, a form
+  answer was corrected, a service target was passed, and a time the laboratory sets has passed in a
+  state, such as four business hours with nobody assigned. A rule for a change can also test what a
+  value changed from and to.
+- **Actions:** set the team or the priority, add an internal note with text the administrator
+  wrote, and tell people. Telling sends the notice of today, with the ticket number and no content,
+  to the assignee, the team's members or leads, the organization's account owner or named staff.
+  Each recipient is checked again when it is sent, as for every notice. Once tasks on a ticket is
+  built, a rule can add a task.
+- **How they run:** a rule for a change runs in the save that made the change, once, after the
+  change's own checks. Its changes name an account of their own, "Automation rules", like the one
+  the scheduled jobs use, with the rule and its revision. They pass the checks of a person's
+  change, so a closed ticket stays unchanged and a team must be active. A rule's change is not an
+  event for any rule. Rules for elapsed time run in the scheduled job, once for each time a ticket
+  enters the state.
+- **Depends on:** routing rules for new tickets; scheduled jobs and the notification outbox.
+- **Leaves out:** email that carries ticket content or goes to an address that is not an account
+  ([open decision](#open-decisions) 29), which is the email channel's to settle; calls to other
+  systems, which are outbound webhooks; rules that set a status, resolve or close; chains of
+  escalation; and a scheduler on the public demonstration, where tests stand in for elapsed time.
+
 ### Lab eVal: software register and intended use
 
 - **Delivers:** a register of the software the laboratory relies on, whatever its kind: a LIMS or
@@ -605,10 +718,34 @@ only the one before it.
   pays, then the department. ISO/IEC 17025:2017 §7.1.1 c) (the customer told of work an external
   provider will do, and approving it).
 - **Depends on:** approval steps on ticket forms.
-- **Leaves out:** conditions written as formulas or scripts, conditions over the client
-  organization, its type or its site, steps that run side by side, a step that sends a ticket back
+- **Leaves out:** conditions written as formulas or scripts; conditions over the client
+  organization, its type or its site, which come with approvers by rule and table; steps that run
+  side by side, a step that sends a ticket back
   to an earlier one, amounts or lists shipped as defaults ([open decision](#open-decisions) 4), and
   looking up a test's price or its place on a formulary in another system.
+
+### Approvers by rule and table
+
+- **Delivers:** an approval step can take its condition and its approvers from the rules. Its
+  condition can use the groups and the tests of routing rules, the client organization, its type
+  and its site included. Its approvers can come from a lookup table: the row that matches the
+  ticket names staff, a team or both, in place of the list on the step.
+- **Skipping a step:** which steps a ticket needs is worked out before the first is asked. A step
+  that no condition or table row asks for is recorded as not needed, with the rule or the row that
+  made it so. While a step waits or has not started, a correction of an answer works it out again,
+  as approval steps by condition and in order has it. A step already decided is never skipped.
+- **Events:** a decision recorded on a step becomes an event for rules on ticket changes, so a rule
+  can move an approved ticket to a team or tell people.
+- **Checks:** a row whose approvers are all inactive marks the step as one with no active approver,
+  as today. For a restricted category a row may name only people who can open its tickets, checked
+  at import and again when the step is asked.
+- **Basis:** the same as approval steps by condition and in order. In the accounts read, who
+  approved depended on the test, its cost and who asked. No action that skips an approval was found in the products
+  read: a request that needs none does not reach the step.
+- **Depends on:** approval steps by condition and in order; lookup tables for rules.
+- **Leaves out:** a rule that approves or declines ([open decision](#open-decisions) 16); skipping
+  a step that waits; more than three steps; steps that run side by side; and approvers taken from a
+  personnel directory.
 
 ### Approval targets and reminders
 
@@ -1416,7 +1553,7 @@ Not ready to build. Each waits for evidence that laboratories want it.
 | Sales pipeline and quotes, invoicing and payments, payroll timesheets | A laboratory's work with its clients is service to existing accounts, and billing and payroll stay in their own systems. Time worked on a ticket is a Later item |
 | Telephony and text messages | Calls are logged by hand. Automated texts raise consent rules that need their own design |
 | AI features | Evidence does not ask for them, and they add a data processor |
-| A configurable workflow engine | Each record type has the few statuses its rules need. Approval steps on ticket forms are one fixed mechanism: the laboratory sets who decides, for which tickets, in what order and within what time, and draws no statuses, transitions or scripts |
+| A workflow engine with drawn statuses, transitions or scripts | Each record type has the few statuses its rules need. Routing rules and approval steps are fixed mechanisms: the laboratory chooses among the events, tests and actions the product has, sets who decides, for which tickets, in what order and within what time, and draws no statuses, transitions or scripts. A rule's change starts no other rule |
 | Hosting, backups, network controls and physical safeguards | They belong to whoever deploys. See [operations](operations.md) |
 
 ## Open decisions
@@ -1447,6 +1584,10 @@ Each changes the order or a design. Until the maintainers decide, the default ap
 | 23 | Where the staff shell, the tickets workspace and the nonconformance record's progress strip sit in the order | In Next after the role dashboards and before Lab eVal, which moves back by three items. The maintainers can move them |
 | 24 | Whether a ticket shown beside the list is recorded as opened | Yes. The pane is the ticket's page, read by the same view, and writes the same access record. Moving the highlight through the list records nothing, as decision 8 has it for the rows of a list |
 | 25 | What the tickets workspace changes for a person who has chosen nothing | Nothing. Tickets open on their own page, the single-key shortcuts are off, the list keeps the person's saved sort and the conversation stays latest first. The ticket beside the list and the shortcuts are settings each person saves. The maintainers can make the split what a new account starts with, or show the conversation oldest first with the entry form under it, once laboratories have used the workspace |
+| 26 | Where the rules sit in the order | Decided 2026-12-11: before Lab eVal. Routing rules for new tickets, lookup tables for rules, and rules on ticket changes and elapsed time are in Next after the tickets workspace and before Lab eVal, which moves back by three items, because a laboratory asked for them. Approvers by rule and table follows approval steps by condition and in order. |
+| 27 | What happens when several routing rules hold for one ticket | Decided 2026-12-11: each applies in order and the later one decides a value two of them set; a rule can be marked to end the pass. A lookup table always allows one row |
+| 28 | What routing to a region or to another laboratory means | One deployment serves one laboratory, so a rule routes to a team, and a laboratory with several locations keeps a team for each. Organizations and sites record a state and no region or country: a lookup table can group states, organizations or sites into the teams that serve them. A region or country field, and passing a ticket to another deployment, wait for a laboratory that needs them |
+| 29 | Whether a rule's notice may carry ticket content or go to an address that is not an account | No. A rule sends the notice of today, with the ticket number and no content, to accounts that can open the ticket. The email channel decides what an email may carry, by category |
 
 ## Sources
 
@@ -1486,3 +1627,7 @@ rules, accreditation and contracts that apply to it.
 | For the dashboards: public documentation of service desk and quality management products | 2026-12-09 | Read for what each shows a person on signing in: their own work, unassigned and overdue work, tickets with no reply, the age of open work, and decisions and overdue actions in quality records. Not named here, since this page describes no other product |
 | For the tickets workspace: [WCAG 2.2, Understanding success criterion 2.1.4, Character Key Shortcuts](https://www.w3.org/WAI/WCAG22/Understanding/character-key-shortcuts.html) (Level A) | 2026-12-10 | The criterion's text and intent. It is why single-key shortcuts are a setting that is off until chosen |
 | For the tickets workspace and the nonconformance record: screens of service desk and issue-tracking products, seen in a library of interface screenshots | 2026-12-10 | Read for how the queues, the list, the open ticket and the reply box are arranged, and where a record's sections and properties sit. Not named here, since this page describes no other product |
+| For the rules: public documentation of five service desk products on automation rules, assignment and approvals | 2026-12-11 | Read for their events, how conditions are grouped, the order rules run in, whether one rule starts another, loop limits, run logs, approval actions and how a large matrix is kept. Not named here, since this page describes no other product; the maintainers' research notes list them. The pages were read through summaries, and one product's pages and parts of another's could not be opened and were not relied on |
+| For the rules: Aiken, Widom and Hellerstein, [Behavior of Database Production Rules: Termination, Confluence, and Observable Determinism](https://dl.acm.org/doi/10.1145/130283.130296), ACM SIGMOD 1992; Huang, Chaki, Bouguettaya and Lam, [A Survey on Conflict Detection in IoT-based Smart Homes](https://arxiv.org/abs/2310.04447) (2023) | 2026-12-11 | Research, not rules. The first gives conservative methods to check that a set of rules ends, reaches one final state and acts in one order; the second sorts the conflicts between trigger-action rules and how they are detected. Both read in their abstracts only |
+| For the rules: hit policies of decision tables in the Object Management Group's [Decision Model and Notation](https://www.omg.org/spec/DMN) | 2026-12-11 | Read in two published summaries, not in the specification. Unique means at most one row matches and an overlap is an error; First takes the first row that matches, so the order of rows decides |
+| For the rules: package index and repository pages of open-source rule and expression libraries for Python | 2026-12-11 | Read for licence, last release and whether each has nested condition groups and decision tables that refuse overlapping rows. None of those read had both, so the items plan an evaluator of the product's own. Not named here; the research notes list them |
