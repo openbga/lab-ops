@@ -897,6 +897,21 @@ that answer 404 while it is off, and menu and page links check the same switch. 
 a shared lock on the switch, so turning a module off waits for writes already under way. A
 module's records stay in place while it is off. [Optional modules](../core/modules.py)
 
+## Ticket queues and split view
+
+`desk.queues.queue_counts` counts the system queues and the reader's visible saved views
+together. It starts with the same scoped queryset as the list. A saved choice is checked
+against its allowed keys in the statement. A stale choice contributes zero. Counts use the
+same reading time as the list, including its service clocks. Counts are refreshed with the
+list, so leaving the page open issues no polling requests.
+
+The pane uses the ticket detail view. Its request records an opening just as a full-page
+request does. The highlighted row stays in the browser. A saved preference enables each
+of the pane and the shortcuts. The open ticket travels in the list address, and the
+conversation uses the ticket revision shown. A form refused after another person's save
+keeps its input. After an accepted change the list is read again through the current
+account's filters. The portal keeps its own in-page section links.
+
 ## Dashboards
 
 The Dashboard's pages are declared in `core.dashboards`: each dashboard with who sees it, the

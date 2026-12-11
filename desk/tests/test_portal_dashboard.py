@@ -50,6 +50,19 @@ def entry(actor, ticket, kind=EntryKind.REPLY):
     )
 
 
+def test_portal_has_its_own_section_links_and_no_staff_menu(client, whole):
+    client.force_login(whole)
+    response = home(client)
+    markup = response.content.decode()
+    assert 'aria-label="On this page"' in markup
+    assert 'aria-controls="vr-context"' not in markup
+    sections = response.context["portal_sections"]
+    assert len(sections) >= 4
+    for anchor, _ in sections:
+        assert f'href="#{anchor}"' in markup
+        assert f'id="{anchor}"' in markup
+
+
 def test_every_declared_queue_matches_its_list_under_site_raiser_and_category_scope(
     client,
     agent,

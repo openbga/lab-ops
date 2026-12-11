@@ -70,6 +70,19 @@ client**. Apply filters for status, assignee, organization, dates or service clo
 contact, subject or a linked record identifier. For an exact patient, participant or donor key,
 use the separate patient-information search. The application audits that search.
 
+On a wide screen the queues and counts appear beside the list. On a smaller screen choose
+**Views**. Sort by **Service clock** to work through the overdue tickets first. Select a
+ticket to show actions on several tickets.
+
+To work through a queue without leaving the list, choose **Display** and turn on **Split
+view**. Open a ticket number. **Previous** and **Next** follow the queue order. Close the
+ticket or press Escape to return to its number. After a save the list refreshes and a
+ticket that no longer meets the filters may leave the queue.
+
+**Keyboard shortcuts** is another choice in **Display**. With focus outside the controls,
+J and K move the highlight, O opens the ticket and X selects it. R, N and L start a reply,
+note or contact log. Read the entry and use its usual button to save it.
+
 ### 3. Read and answer a ticket
 
 Open the ticket number to see its details and conversation. Use **Reply** for a message the
@@ -115,6 +128,9 @@ awaiting review** queue helps supervisors find this work. With the nonconformanc
 as a nonconformance from the complaint's record instead of typing a reference.
 
 ### 7. Record a nonconformance
+
+Check the current step and the dates under the heading. The line below tells you the first
+thing still needed to close the record. Use **Summary** to go straight to that section.
 
 When the laboratory uses the nonconformance module, open **Nonconformances** and choose **New
 nonconformance**, or choose **Open nonconformance** in a complaint's record. Describe what happened

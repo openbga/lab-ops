@@ -51,6 +51,19 @@ rules as closing by hand, so a complaint stays resolved until its review counts.
 names the "Scheduled jobs" account and the period, and a page of the ticket opened before the
 close can no longer save.
 
+### Working from a queue
+
+Tickets shows the queues available to the reader. Each count covers the tickets that would
+open in that queue at the time shown. Sorting by service clock groups tickets by clock state.
+The counts and clocks update on the next reading. A person's saved filters, order and page
+size still apply when they return.
+
+Staff can turn on Split view and Keyboard shortcuts independently. Both start off. With
+JavaScript on a screen at least 1,200 pixels wide, Split view opens a ticket alongside the
+queue. A smaller screen opens the full page. Both use the same access checks, record the
+opening and reject saves to a ticket changed in the meantime. Moving a highlight with the
+keyboard records no opening. A shortcut can start an entry. The writer still sends it.
+
 ### Entries and visibility
 
 A staff reply appears in the client conversation. Internal notes and logs of calls and other
@@ -138,6 +151,11 @@ module off. A new installation starts with every module off. The optional module
 nonconformance and corrective action (with CAPA), controlled documents and internal audits.
 
 ### Nonconformance and corrective action
+
+The list shows which of the five steps each record has reached. The record gives the last
+date it reached each status, leaving a dash for a step with no recorded date. It shows what
+still needs attention before closing. The summary links to the decisions, actions, CAPA
+and effectiveness check. Progress follows the recorded changes and cannot change the status.
 
 A nonconformance records a problem in the laboratory's work. It has a permanent number such as
 `NC-000123`, a title, what happened, a source (a complaint, an internal finding, an audit finding,

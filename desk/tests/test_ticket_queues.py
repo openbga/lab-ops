@@ -26,7 +26,9 @@ def test_many_queues_keep_one_count_query_and_constant_page_queries(
     client, agent, category, join, clinic, clinic_site
 ):
     team = ensure_default_team()
-    join(agent, team)
+    join(agent, team, lead=True)
+    clinic.account_owner = agent
+    clinic.save(update_fields=["account_owner"])
     new_request(
         agent, category, client=clinic, site=clinic_site, assignee=agent, subject="Match 0!"
     )
@@ -51,6 +53,9 @@ def test_many_queues_keep_one_count_query_and_constant_page_queries(
         "client": str(clinic.pk),
         "site": str(clinic_site.pk),
         "assignee": "me",
+        "oversight": "yes",
+        "owner_person": str(agent.pk),
+        "unrestricted": "yes",
     }
     make_view(agent, "One", filters)
     make_view(agent, "Reviews", {"complaint": "review"})

@@ -18,7 +18,12 @@ come from the signed-in account's own organization and effective grant.
 {% if access_last_day %}
   {% notice tone="warning" label="Portal access ends" %}Your current portal access lasts through <time datetime="{{ access_last_day|date:'Y-m-d' }}">{{ access_last_day|date:"j F Y" }}</time>. Contact the laboratory if you need access after that day.{% endnotice %}
 {% endif %}
-{% page_toc items=toc %}
+<nav class="d-flex flex-wrap column-gap-3 mb-3 small d-print-none" aria-label="On this page">
+  <span class="vr-muted fw-bold" aria-hidden="true">On this page</span>
+  <ul class="list-unstyled vr-link-list d-flex flex-wrap column-gap-3 mb-0">
+    {% for anchor, text in portal_sections %}<li><a href="#{{ anchor }}">{{ text }}</a></li>{% endfor %}
+  </ul>
+</nav>
 {% with waiting=queues.waiting replies=queues.new_replies open=queues.open resolved=queues.resolved %}
 {% if waiting.failed %}
   {% notice tone="neutral" label=waiting.queue.title id=waiting.queue.anchor %}Could not be counted. <a href="{{ waiting.url }}">Show tickets waiting for you</a>.{% endnotice %}

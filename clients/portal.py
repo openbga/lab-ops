@@ -102,13 +102,13 @@ def home(request):
         counted_at = timezone.now()
         client = reader.client
         queues = home_queues(reader)
-        toc = [
+        sections = [
             (item.queue.anchor, item.queue.title)
             for key, item in queues.items()
             if key != "waiting" or item.count != 0
         ]
-        toc.insert(-2, ("service-menu-heading", "How can we help?"))
-        toc.append(("portal-organization-heading", "Your organization"))
+        sections.insert(-2, ("service-menu-heading", "How can we help?"))
+        sections.append(("portal-organization-heading", "Your organization"))
         return render(
             request,
             "clients/portal/home.html",
@@ -122,6 +122,6 @@ def home(request):
                 "contacts": portal_contacts(reader).order_by("name", "pk"),
                 "logo": logo_facts(Lab.objects.filter(pk=1).first()),
                 "access_last_day": _access_ending(reader),
-                "toc": toc,
+                "portal_sections": sections,
             },
         )

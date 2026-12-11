@@ -148,7 +148,7 @@ def test_published_dashboard_hero_loads_in_both_densities_and_describes_its_cont
                 "new organization",
                 "seven open tickets",
                 "one overdue",
-                "one due soon",
+                "one ticket is waiting for our answer",
                 "two of them at zero",
                 "the organizations row says incomplete",
             ):
