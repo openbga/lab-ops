@@ -46,7 +46,7 @@
     {
       "title": "Columns",
       "items": [
-        {"label": "When", "description": "The date and time of the entry, in the laboratory's time zone, by the database's clock. For a sign-out of a session that passed a session limit, the moment the limit passed, which can be earlier than the moment the sign-out was written (see Rules and records)."},
+        {"label": "When", "description": "The date and time of the entry, in your display time zone, by the database's clock. For a sign-out of a session that passed a session limit, the moment the limit passed, which can be earlier than the moment the sign-out was written (see Rules and records)."},
         {"label": "Event", "description": "What happened (see Events and details). Sign-in failed, Sign-in refused, Too many failed attempts and Re-authentication failed are shown as warnings. This browser marks the Signed in entry of the session you are reading the page from, not its other entries."},
         {"label": "Details", "description": "For a sign-in, what it proved; for a failed attempt, what was not accepted; for a refusal or a sign-out, why. Not recorded when it is not known."},
         {"label": "Browser", "description": "The browser and system, such as Firefox on Windows, worked out from how the browser described itself. Unknown browser when it gave nothing recognizable. For a sign-out, the browser the session reported when it signed in. Not shown on a shared demonstration account for entries of other sessions."},

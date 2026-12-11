@@ -8,6 +8,7 @@ Keys and the values they accept:
   desk.shortcuts          true | false, static/js/ticket-shortcuts.js
   whats_new.seen          {"date": "YYYY-MM-DD", "ids": [entry id, …]}, set by the What's new
                           page (core.views.whats_new) for its unread indicator (core.changelog)
+  display.timezone        an IANA name set by the Time zone page (accounts.time_zone)
   notifications.email     true | false, set by the Email notices page (desk.notification_views);
                           false turns a staff member's ticket notices off (desk.notifications)
 
@@ -37,6 +38,7 @@ from core.changelog import valid_marker
 from core.grids import PAGE_SIZES
 from core.ids import whole_number
 from core.models import UserPreference
+from locations.timezones import zone_choices
 
 MAX_PREFERENCES = 300  # per user: grids and pages are a bounded set
 MAX_BODY = 8_000  # bytes of one request
@@ -45,6 +47,7 @@ logger = logging.getLogger(__name__)
 PAGE_KEY = re.compile(r"^page:[a-z0-9_:-]{1,100}$")
 COLUMN_ID = re.compile(r"^[a-z0-9_-]{1,40}$")
 SORT = re.compile(r"^-?[a-z0-9_]{1,40}$")
+TIME_ZONE_KEY = "display.timezone"
 WHATS_NEW_KEY = "whats_new.seen"  # written only by the What's new page, never by /preferences/
 DISPLAY_FLAGS = ("nav.collapsed", "desk.split", "desk.shortcuts")
 CLIENT_KEYS = re.compile(r"^(grid:|nav\.|desk\.(split|shortcuts)$)")
@@ -77,6 +80,8 @@ def clean(key, value):
         return cleaned or None
     if key in DISPLAY_FLAGS or key == "notifications.email":
         return value if isinstance(value, bool) else None
+    if key == TIME_ZONE_KEY:
+        return value if isinstance(value, str) and (value, value) in zone_choices() else None
     if key == WHATS_NEW_KEY:
         return value if valid_marker(value) else None
     return None

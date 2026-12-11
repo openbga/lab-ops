@@ -12,6 +12,7 @@
       "title": "Add a site",
       "steps": [
         "Enter the [[Site name]], and optionally a code, the kind of site, its address and phone.",
+        "Choose [[Country]] for this site before entering a province or region.",
         "Select [[Add site]]. The organization's page opens at its Sites panel."
       ]
     },
@@ -45,7 +46,7 @@
     {
       "title": "Fields",
       "paragraphs": [
-        "The form is grouped as Site, Address and phone, Instructions, Status and Change record. Surrounding spaces are removed from the code, name, phone, city and ZIP code before saving. A site has no page of its own: saving returns to the organization's Sites panel."
+        "The form is grouped as Site, Address and phone, Instructions, Status and Change record. Surrounding spaces are removed from the code, name, phone, city, state or region and postal code before saving. A site has no page of its own: saving returns to the organization's Sites panel."
       ],
       "items": [
         {
@@ -61,8 +62,20 @@
           "description": "What sort of place the site is: Office, Facility or department, Collection site, Plant, Sampling location or Other. Shown in the Kind column of the Sites panel."
         },
         {
-          "label": "Street address, Suite, building or PO box, City, State, ZIP code",
-          "description": "Optional address of the site. The Sites panel shows the street line and the city."
+          "label": "Street address, Suite, building or PO box",
+          "description": "Optional. Each line takes up to 160 characters. The Sites panel shows the address, including the country when recorded."
+        },
+        {
+          "label": "Country",
+          "description": "Optional. Choose a country by name or leave it blank if unknown. Earlier addresses stay blank until someone records a country. This site can have a different country from the organization."
+        },
+        {
+          "label": "City, State, ZIP code",
+          "description": "City is optional and takes up to 80 characters. With United States or a blank country, choose a US state or territory and enter a ZIP code of up to 12 characters. Both are optional."
+        },
+        {
+          "label": "State, province or region, Postal code",
+          "description": "For other countries, type the state, province or region in up to 80 characters and the postal code in up to 32 characters. Both are optional. No postal format is required."
         },
         {
           "label": "Phone",
@@ -105,6 +118,9 @@
           "label": "Site history",
           "description": "When editing, the changes recorded for this site are listed below the form, oldest first, with the reason for each."
         }
+      ],
+      "paragraphs": [
+        "You can open and save this form only for an organization you can read. A change to a site's country or active status can change who sees the whole organization. If it leaves your access, you return to the client list."
       ]
     }
   ],
@@ -120,6 +136,13 @@
     "desk/portal_scope.py",
     "core/forms.py",
     "templates/core/record_form.html",
-    "templates/includes/grouped_fields.html"
+    "templates/includes/grouped_fields.html",
+    "core/addresses.py",
+    "core/countries.py",
+    "core/address_forms.py",
+    "templates/django/forms/widgets/address_region.html",
+    "static/js/controls.js",
+    "region_access/clients.py",
+    "clients/tests/test_client_regions.py"
   ]
 }

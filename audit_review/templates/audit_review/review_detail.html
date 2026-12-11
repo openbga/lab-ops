@@ -36,7 +36,7 @@ matches its checksum), examined_links ((label, url) pairs), list_url. Showing it
     {% fact label="Signed by" %}<span class="vr-break-anywhere">{{ review.signer_name }}</span><span class="d-block vr-muted small">{{ review.signer_username }}</span>{% endfact %}
     {% fact label="Roles held then" value=review.signer_roles %}
     {% fact label="Meaning" value=review.get_meaning_display %}
-    {% fact label="Signed" %}<time datetime="{{ review.signed_at|date:'c' }}">{{ review.signed_at|date:"j F Y, H:i:s" }}</time>{% endfact %}
+    {% fact label="Signed" %}<time datetime="{% reader_time review.signed_at "c" %}">{% reader_time review.signed_at "j F Y, H:i:s" %}</time>{% endfact %}
     {% fact label="SHA-256 checksum" wide=True %}<code class="vr-request-id vr-break-anywhere">{{ review.checksum }}</code><span class="d-block small {% if intact %}vr-muted{% else %}text-danger{% endif %}">{% if intact %}Matches the review as stored.{% else %}Does not match the review as stored.{% endif %}</span>{% endfact %}
   </dl>
   {% fill footer %}<p class="vr-muted small mb-0">Record a review asks for the reviewer's password at each signing. The checksum is taken of the review's number, period, what was examined, outcome, findings, follow-up and this sign-off; notes are not part of it.</p>{% endfill %}
@@ -47,7 +47,7 @@ matches its checksum), examined_links ((label, url) pairs), list_url. Showing it
   <ol class="vr-plain-list mb-0">
     {% for note in notes %}
     <li class="mb-3">
-      <p class="mb-1"><strong class="vr-break-anywhere">{{ note.author_name }}</strong> <span class="vr-muted small"><time datetime="{{ note.added_at|date:'c' }}">{{ note.added_at|date:"j F Y, H:i" }}</time></span></p>
+      <p class="mb-1"><strong class="vr-break-anywhere">{{ note.author_name }}</strong> <span class="vr-muted small"><time datetime="{% reader_time note.added_at "c" %}">{% reader_time note.added_at "j F Y, H:i" %}</time></span></p>
       <div class="vr-break-anywhere">{{ note.text|linebreaksbr }}</div>
     </li>
     {% endfor %}

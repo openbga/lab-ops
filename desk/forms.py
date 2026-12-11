@@ -3,16 +3,21 @@ forms collect and shape input. The team and the person are one choice ("Assign t
 team), so a person is only ever offered with a team they belong to."""
 
 from django import forms
+from django.db.models import Q
 from django.urls import reverse_lazy
 
 from accounts.confirmation import ConfirmIdentity
 from accounts.models import User
 from attachments.forms import AttachmentsField
 from clients.models import Client, ClientContact, ClientSite
+from core.countries import COUNTRIES
 from core.forms import REASON_HELP, GroupedForm, StyledForm
 from core.ids import whole_number
 from core.lab_profile_forms import GroupedForm as LabGroupedForm
 from core.lookups import RemoteSelect
+from locations.models import locations_enabled
+from region_access.clients import staff_clients
+from region_access.scope import ticket_recipients
 from taxonomy.choices import Priority
 from taxonomy.models import RequestCategory
 from taxonomy.services import offered_categories
@@ -29,6 +34,7 @@ from .models import (
     Status,
     ViewSharing,
 )
+from .permissions import may_transfer
 
 STAFF_CHANNELS = [choice for choice in Channel.choices if choice[0] != Channel.PORTAL]
 
@@ -50,17 +56,30 @@ def person_name(user):
     return user.get_full_name() or user.get_username()
 
 
-def assign_choices(empty_label=None):
+def assign_choices(empty_label=None, *, locations=False, ticket=None, within=False):
     """Grouped choices "<team id>:" (the team, nobody yet) and "<team id>:<user id>"."""
     from accounts.roles import ROLES
     from jobs.actor import system_account_ids
 
     # The teams first, then their members: a team switched on or off between the two readings is
     # either listed with its members or not at all, never alone.
-    teams = list(Team.objects.filter(is_active=True))
+    teams = Team.objects.filter(is_active=True)
+    if locations:
+        teams = teams.select_related("laboratory")
+    if within:
+        teams = teams.filter(Q(laboratory_id=ticket.laboratory_id) | Q(pk=ticket.team_id))
+    teams = list(teams)
+    eligible = Q()
+    if ticket and any(
+        t.pk == ticket.team_id and t.laboratory_id != ticket.laboratory_id for t in teams
+    ):
+        eligible = ~Q(team_id=ticket.team_id) | Q(
+            user__in=User.objects.filter(ticket_recipients(ticket))
+        )
     members = {}
     for membership in (
         TeamMembership.objects.filter(
+            eligible,
             team_id__in=[team.pk for team in teams],
             user__is_active=True,
             user__client__isnull=True,
@@ -75,10 +94,11 @@ def assign_choices(empty_label=None):
     choices = [("", empty_label)] if empty_label else []
     for team in teams:
         people = sorted(members.get(team.pk, []), key=lambda u: person_name(u).lower())
-        group = [(f"{team.pk}:", f"{team.name} (nobody yet)")]
+        label = f"{team.name} · {team.laboratory.name}" if locations else team.name
+        group = [(f"{team.pk}:", f"{label} (nobody yet)")]
         # The team in the label too: a person in two teams must be told apart once chosen.
-        group += [(f"{team.pk}:{user.pk}", f"{person_name(user)} ({team.name})") for user in people]
-        choices.append((team.name, group))
+        group += [(f"{team.pk}:{user.pk}", f"{person_name(user)} ({label})") for user in people]
+        choices.append((label, group))
     return choices
 
 
@@ -133,6 +153,7 @@ class RequestCreateForm(GroupedForm, StyledForm, forms.Form):
                 ("reported_by", "col-md-6"),
                 ("channel", "col-md-6"),
                 ("client_reference", "col-md-6"),
+                ("country", "col-md-6"),
             ),
         ),
         (
@@ -168,6 +189,11 @@ class RequestCreateForm(GroupedForm, StyledForm, forms.Form):
         queryset=ClientSite.objects.filter(is_active=True).select_related("client"),
         widget=RemoteSelect("desk-sites"),
         help_text="Search by site or organization name. Choosing it fills in the organization.",
+    )
+    country = forms.ChoiceField(
+        required=False,
+        choices=[("", "No country supplied"), *COUNTRIES],
+        help_text="Choose a country only if the site and organization have none recorded.",
     )
     contact = forms.ModelChoiceField(
         required=False,
@@ -211,9 +237,18 @@ class RequestCreateForm(GroupedForm, StyledForm, forms.Form):
         help_text="Empty: the category's team, or the default team.",
     )
 
-    def __init__(self, *args, **kwargs):
+    def __init__(self, *args, user=None, **kwargs):
         super().__init__(*args, **kwargs)
-        self.fields["assign_to"].choices = assign_choices("The category's team")
+        clients = staff_clients(user) if user is not None else Client.objects.none()
+        self.fields["client"].queryset = clients.filter(is_active=True)
+        for name in ("site", "contact"):
+            field = self.fields[name]
+            field.queryset = field.queryset.filter(client__in=clients)
+        if locations_enabled():
+            del self.fields["assign_to"]
+        else:
+            del self.fields["country"]
+            self.fields["assign_to"].choices = assign_choices("The category's team")
         # Choosing a category re-renders the section that follows it (desk/_category_section.html):
         # its guidance and the request type's own fields. On the select itself, so a search box
         # inside the enhanced control cannot trigger it.
@@ -239,6 +274,10 @@ class RequestCreateForm(GroupedForm, StyledForm, forms.Form):
                 client = data["client"] = record.client
             elif record.client_id != client.pk:
                 self.add_error(name, "Choose one of the organization's own.")
+        if "assign_to" not in self.fields and self.data.get("assign_to"):
+            self.add_error(
+                None, "Teams are now assigned automatically. Review the ticket and try again."
+            )
         if data.get("assign_to"):
             try:
                 data["team"], data["assignee"] = parse_assignment(data["assign_to"])
@@ -324,9 +363,24 @@ class AssignForm(RevisionForm):
         widget=forms.Textarea(attrs={"rows": 2}),
     )
 
-    def __init__(self, *args, **kwargs):
+    def __init__(self, *args, actor, ticket, **kwargs):
         super().__init__(*args, **kwargs)
-        self.fields["assign_to"].choices = assign_choices()
+        locations = locations_enabled()
+        within = locations and not may_transfer(actor, ticket)
+        self.fields["assign_to"].choices = assign_choices(
+            locations=locations, ticket=ticket, within=within
+        )
+        if within:
+            self.fields[
+                "assign_to"
+            ].help_text = (
+                "Only a supervisor or current team lead can transfer work between laboratories."
+            )
+        elif locations:
+            self.fields["reason"].label = "Reason"
+            self.fields["reason"].help_text = (
+                "Required for a move to another laboratory. " + REASON_HELP
+            )
 
     def clean_assign_to(self):
         return parse_assignment(self.cleaned_data["assign_to"])
@@ -375,6 +429,15 @@ class PropertiesForm(RevisionForm):
         help_text=REASON_HELP,
         widget=forms.Textarea(attrs={"rows": 2}),
     )
+
+
+class CountryCorrectionForm(RevisionForm):
+    country = forms.ChoiceField(
+        required=False,
+        choices=[("", "No country recorded"), *COUNTRIES],
+        help_text="The region is recalculated. The team and performing laboratory stay the same.",
+    )
+    reason = forms.CharField(help_text=REASON_HELP, widget=forms.Textarea(attrs={"rows": 3}))
 
 
 class ReasonForm(RevisionForm):
@@ -445,6 +508,7 @@ NOT_OFFERED = {"invalid_choice": "Choose one of the options offered."}
 
 
 class BulkForm(StyledForm, forms.Form):
+    reason = forms.CharField(required=False, label="Transfer reason")
     action = forms.ChoiceField(
         choices=BULK_ACTIONS, label="With the selected", error_messages=NOT_OFFERED
     )
@@ -463,7 +527,10 @@ class BulkForm(StyledForm, forms.Form):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self.fields["assign_to"].choices = assign_choices("Choose")
+        self.locations = locations_enabled()
+        if not self.locations:
+            del self.fields["reason"]
+        self.fields["assign_to"].choices = assign_choices("Choose", locations=self.locations)
 
     def refresh_choices(self):
         """Read the teams and their members now: a refused form drawn again offers them as they
@@ -471,7 +538,7 @@ class BulkForm(StyledForm, forms.Form):
         is still offered (said so when it was refused as not offered and is offered again), and
         cleared, with the reason, when it is no longer offered; the other errors stay."""
         field = self.fields["assign_to"]
-        field.choices = assign_choices("Choose")
+        field.choices = assign_choices("Choose", locations=self.locations)
         chosen = self.data.get("assign_to", "") if self.is_bound else ""
         if not chosen:
             return

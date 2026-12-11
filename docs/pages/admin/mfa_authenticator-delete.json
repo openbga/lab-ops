@@ -34,7 +34,8 @@
       "title": "Access and displayed scope",
       "paragraphs": [
         "Requires an active account with both Staff and Superuser status. A laboratory admin role, Staff status alone or individual authenticator or email-address model permissions granted to a user or group do not open this page.",
-        "The page names the factor type and shows a summary of what will be removed: this single factor record. There is no bulk removal from the list."
+        "The page names the factor type and shows a summary of what will be removed: this single factor record. There is no bulk removal from the list.",
+        "With region access on, you can see or remove a portal user’s authenticator only while you can read their client organization. The same limit applies to its history. You can still manage staff authenticators across the laboratory."
       ]
     },
     {
@@ -112,6 +113,8 @@
     "templates/admin/includes/confirm_identity.html",
     "accounts/tests/test_confirm_identity.py",
     "accounts/security_notices.py",
-    "accounts/tests/test_security_notices.py"
+    "accounts/tests/test_security_notices.py",
+    "accounts/directory.py",
+    "accounts/tests/test_region_admin.py"
   ]
 }

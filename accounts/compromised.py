@@ -168,7 +168,8 @@ def mark_compromised(*, actor, account_id, reason, drawn):
     from core.second_factor import has_second_factor
 
     from . import security_notices
-    from .acting import hold_actor
+    from .acting import hold_actor, share_access
+    from .directory import hold_organizations
     from .session_list import lock_endings
     from .sessions import end_session_ids
 
@@ -179,6 +180,7 @@ def mark_compromised(*, actor, account_id, reason, drawn):
         raise ValidationError({"reason": f"Keep the reason to {REASON_LENGTH:,} characters."})
     with transaction.atomic():
         lock_endings(getattr(actor, "pk", None), account_id)
+        share_access([getattr(actor, "pk", None), account_id])
         held = hold_actor(actor)
         if held is None or not can_mark(held):
             raise PermissionDenied("Only a superuser can mark a password as compromised.")
@@ -187,6 +189,7 @@ def mark_compromised(*, actor, account_id, reason, drawn):
         account = User.objects.select_for_update(no_key=True).filter(pk=account_id).first()
         if account is None:
             raise User.DoesNotExist
+        hold_organizations(held, account.client_id)
         refused = refusal(account, held)
         if refused:
             raise ValidationError(refused)

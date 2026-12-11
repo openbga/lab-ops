@@ -15,13 +15,15 @@ from .models import SavedView, ViewSharing
 from .permissions import is_supervisor
 
 
-def clean_filters(params):
+def clean_filters(params, user):
     """The storable filters among `params` (a QueryDict or dict): valid ones, as strings."""
     data = {name: params.get(name, "") for name in SAVED_FILTERS if params.get(name)}
-    form = RequestFilter(data)
+    form = RequestFilter(data, user=user)
     if not form.is_valid():
         raise ValidationError("Correct the list's filters before saving them as a view.")
-    return {name: value for name, value in data.items() if form.cleaned_data.get(name)}
+    return {
+        name: value for name, value in data.items() if form.cleaned_data.get(name) not in (None, "")
+    }
 
 
 def clean_sort(sort):
@@ -70,7 +72,7 @@ def create_view(*, actor, name, shared_with, team=None, params, sort=""):
         name=(name or "").strip(),
         shared_with=shared_with,
         team=_sharing(actor, shared_with, team),
-        filters=clean_filters(params),
+        filters=clean_filters(params, actor),
         sort=clean_sort(sort),
         position=(SavedView.objects.filter(owner=actor).aggregate(top=Max("position"))["top"] or 0)
         + 1,

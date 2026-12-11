@@ -9,9 +9,13 @@ from django.core.serializers.json import DjangoJSONEncoder
 from django.db import IntegrityError, connection, transaction
 from django.forms.models import model_to_dict
 
-from accounts.acting import hold_actor
+from accounts.acting import hold_actor, try_hold_access
+from accounts.models import User
 from accounts.roles import ROLES
 from core.audit import record_event, snapshot
+from locations.models import hold_locations
+from region_access.clients import client_readers, locked_client, require_client, staff_clients
+from region_access.models import region_access_enabled
 
 from .models import Client, ClientContact, ClientSite, PortalAccess, Responsibility
 from .permissions import require_client_manager
@@ -26,6 +30,7 @@ CLIENT_FIELDS = (
     "phone",
     "address_line1",
     "address_line2",
+    "country",
     "city",
     "state",
     "postal_code",
@@ -38,6 +43,7 @@ SITE_FIELDS = (
     "kind",
     "address_line1",
     "address_line2",
+    "country",
     "city",
     "state",
     "postal_code",
@@ -167,6 +173,23 @@ def _held_manager(actor):
     return current
 
 
+def _check_new_owner(obj):
+    # Owner locks follow the directory's. Do not wait out of order for an access
+    # change. Once held, a region grant or team membership cannot be removed.
+    owner = obj.account_owner
+    if (
+        owner
+        and region_access_enabled()
+        and (
+            not try_hold_access([owner.pk])
+            or not User.objects.filter(client_readers(obj.pk, obj.country), pk=owner.pk).exists()
+        )
+    ):
+        raise ValidationError(
+            {"account_owner": "Choose an active staff member who can read this organization."}
+        )
+
+
 def _save_unique(obj):
     """Save `obj`; a unique value taken by another change meanwhile (a write that did not wait
     for the directory lock) is refused with the constraint's own message, as the form's
@@ -183,12 +206,14 @@ def _save_unique(obj):
         raise
 
 
-def _check_parent(obj):
+def _check_parent(actor, obj):
     """Refuse a parent that is the organization itself or one of its descendants. The chain is
     walked upwards under row locks, so two concurrent changes cannot close a loop between them;
     the caller holds the directory lock (hold_directory), so they wait for each other one way."""
     if obj.parent_id is None:
         return
+    if not staff_clients(actor).filter(pk=obj.parent_id).exists():
+        raise ValidationError({"parent": "Choose an organization you can open."})
     seen = set()
     node_id = obj.parent_id
     while node_id is not None:
@@ -205,6 +230,10 @@ def _check_parent(obj):
             .values_list("parent_id", flat=True)
             .first()
         )
+
+    # Locking the parent chain can wait for a country or site change.
+    if not staff_clients(actor).filter(pk=obj.parent_id).exists():
+        raise ValidationError({"parent": "Choose an organization you can open."})
 
 
 def _normalise_responsibilities(contact):
@@ -224,9 +253,13 @@ def create_client(*, actor, reason="", **data):
     if data.get("account_owner") is not None:  # held before any organization's row
         data = {**data, "account_owner": _held_owner(data["account_owner"])}
     obj = Client(**{k: v for k, v in data.items() if k in CLIENT_FIELDS})
-    _strip(obj, ("name", "account_number", "phone", "city", "postal_code"))
+    _strip(obj, ("name", "account_number", "phone", "city", "state", "postal_code"))
     obj.full_clean()
-    _check_parent(obj)
+    hold_locations()
+    _check_parent(actor, obj)
+    if not User.objects.filter(client_readers(None, obj.country), pk=actor.pk).exists():
+        raise ValidationError({"country": "Choose a country in one of your regions."})
+    _check_new_owner(obj)
     _save_unique(obj)
     record_event(
         actor=actor, action="client.created", obj=obj, after=snapshot(obj), reason=reason.strip()
@@ -259,25 +292,28 @@ def update_client(*, actor, client_id, expected_revision, reason, **data):
     # which come before the organization's lock. Every change made through these services
     # advances the revision, so when the revision below is the one the form was drawn from, this
     # reading was of that state.
-    found = Client.objects.filter(pk=client_id)
+    found = staff_clients(actor).filter(pk=client_id)
     found = found.values(*DIRECTORY_FIELDS, "account_owner_id", "revision").first()
-    if found is not None and found["revision"] != expected_revision:
+    if found is None:
+        raise Client.DoesNotExist("No such organization.")
+    if found["revision"] != expected_revision:
         raise ValidationError(CHANGED)  # a revision only grows: the locked one differs too
-    directory = found is not None and _directory_changes(found, data)
+    directory = _directory_changes(found, data)
     if directory:
         hold_directory()
     owner = data.get("account_owner")
-    appointing = found is not None and owner is not None and owner.pk != found["account_owner_id"]
+    appointing = owner is not None and owner.pk != found["account_owner_id"]
     if appointing:  # the new owner, held and checked as it stands now
         try:
             data = {**data, "account_owner": _held_owner(owner)}
         except ValidationError:
             # The organization changed while this waited for the directory lock or the owner:
             # that comes first, as the reload is what the person needs to do.
+            require_client(actor, client_id)
             if not Client.objects.filter(pk=client_id, revision=expected_revision).exists():
                 raise ValidationError(CHANGED) from None
             raise
-    obj = Client.objects.select_for_update().get(pk=client_id)
+    obj = locked_client(actor, client_id)
     if obj.revision != expected_revision:
         raise ValidationError(CHANGED)
     if not directory and _directory_changes(
@@ -291,9 +327,10 @@ def update_client(*, actor, client_id, expected_revision, reason, **data):
     for name in (*CLIENT_FIELDS, "is_active"):
         if name in data:
             setattr(obj, name, data[name])
-    _strip(obj, ("name", "account_number", "phone", "city", "postal_code"))
+    _strip(obj, ("name", "account_number", "phone", "city", "state", "postal_code"))
     if obj.parent_id != before["parent"]:
-        _check_parent(obj)
+        _check_parent(actor, obj)
+        require_client(actor, client_id)
     obj.full_clean()
     if snapshot(obj) == before:
         raise ValidationError("Change at least one detail before saving.")
@@ -301,6 +338,8 @@ def update_client(*, actor, client_id, expected_revision, reason, **data):
         # The stored owner changed without a new revision (a write that bypassed these
         # services), so this save would set an owner it did not hold: refused as changed.
         raise ValidationError(CHANGED)
+    if appointing:
+        _check_new_owner(obj)
     obj.revision += 1
     _save_unique(obj)
     record_event(
@@ -347,12 +386,13 @@ def add_contact(*, actor, client_id, sites=(), **data):
     require_client_manager(actor)  # who asks, before anything is locked
     actor = _held_manager(actor)
     hold_directory()  # an import finds contacts by email
-    client = Client.objects.select_for_update().get(pk=client_id)
+    client = locked_client(actor, client_id)
     contact = ClientContact(client=client, **{k: v for k, v in data.items() if k in CONTACT_FIELDS})
     _strip(contact, ("name", "role", "email", "phone"))
     _normalise_responsibilities(contact)
     contact.full_clean()
     site_ids = _served_sites(contact, sites)
+    require_client(actor, client_id)
     contact.save()
     contact.sites.set(site_ids)
     record_event(
@@ -373,11 +413,18 @@ def update_contact(*, actor, contact_id, expected_revision, reason, sites=None, 
     # A new email or name takes the directory lock first (an import finds contacts by email,
     # and one without an email by name); decided from a reading before the locks, as in
     # update_client.
-    found = ClientContact.objects.filter(pk=contact_id).values("email", "name").first()
-    directory = found is not None and _contact_identity_changes(found, data)
+    found = (
+        ClientContact.objects.filter(client__in=staff_clients(actor))
+        .values("email", "name", "client_id")
+        .get(pk=contact_id)
+    )
+    directory = _contact_identity_changes(found, data)
     if directory:
         hold_directory()
+    if region_access_enabled():
+        locked_client(actor, found["client_id"])
     contact = ClientContact.objects.select_for_update().get(pk=contact_id)
+    require_client(actor, contact.client_id)
     if contact.revision != expected_revision:
         raise ValidationError("This contact changed. Reload and review the current record.")
     if not directory and _contact_identity_changes(
@@ -393,6 +440,7 @@ def update_contact(*, actor, contact_id, expected_revision, reason, sites=None, 
     _normalise_responsibilities(contact)
     contact.full_clean()
     site_ids = current if sites is None else _served_sites(contact, sites)
+    require_client(actor, contact.client_id)
     after = _contact_state(contact, site_ids)
     if after == before:
         raise ValidationError("Change at least one detail before saving.")
@@ -417,9 +465,9 @@ def create_site(*, actor, client_id, **data):
     whatever its case (database constraint client_site_code)."""
     require_client_manager(actor)  # who asks, before anything is locked
     actor = _held_manager(actor)
-    client = Client.objects.select_for_update().get(pk=client_id)
+    client = locked_client(actor, client_id)
     site = ClientSite(client=client, **{k: v for k, v in data.items() if k in SITE_FIELDS})
-    _strip(site, ("code", "name", "phone", "city", "postal_code"))
+    _strip(site, ("code", "name", "phone", "city", "state", "postal_code"))
     site.full_clean()
     _save_unique(site)
     record_event(actor=actor, action="site.created", obj=site, after=snapshot(site))
@@ -444,11 +492,18 @@ def update_site(*, actor, site_id, expected_revision, reason, **data):
     actor = _held_manager(actor)
     # A new site code takes the directory lock first (an import finds sites by code); decided
     # from a reading before the locks, as in update_client.
-    found = ClientSite.objects.filter(pk=site_id).values_list("code", flat=True).first()
-    directory = found is not None and _value_changes(found, data, "code")
+    code, client_id = (
+        ClientSite.objects.filter(client__in=staff_clients(actor))
+        .values_list("code", "client_id")
+        .get(pk=site_id)
+    )
+    directory = _value_changes(code, data, "code")
     if directory:
         hold_directory()
+    if region_access_enabled():
+        locked_client(actor, client_id)
     site = ClientSite.objects.select_for_update().get(pk=site_id)
+    require_client(actor, site.client_id)
     if site.revision != expected_revision:
         raise ValidationError("This site changed. Reload and review the current record.")
     if not directory and _value_changes(site.code, data, "code"):
@@ -457,7 +512,7 @@ def update_site(*, actor, site_id, expected_revision, reason, **data):
     for name in SITE_FIELDS:
         if name in data:
             setattr(site, name, data[name])
-    _strip(site, ("code", "name", "phone", "city", "postal_code"))
+    _strip(site, ("code", "name", "phone", "city", "state", "postal_code"))
     site.full_clean()
     if snapshot(site) == before:
         raise ValidationError("Change at least one detail before saving.")
@@ -538,17 +593,20 @@ def set_portal_access(
     """
     from accounts.acting import close_access
     from accounts.grant_ends import PORTAL_PAST_DAY, check_new_day, chosen_end, last_day_of
-    from accounts.models import User
 
     require_client_manager(actor)
-    close_access([user_id])  # waits for the account's changes under way (accounts.acting)
+    close_access([actor.pk, user_id])
+    actor = _held_manager(actor)
     account = User.objects.select_for_update().get(pk=user_id)
     if account.client_id is None:
         raise ValidationError("Portal access is for client portal accounts only.")
     _check_organization(account, expected_client_id)
+    if region_access_enabled():
+        locked_client(actor, account.client_id)
     if contact is not None and contact.client_id != account.client_id:
         raise ValidationError({"contact": "Choose a contact of this account's organization."})
     access = PortalAccess.objects.select_for_update().filter(user=account).first()
+    require_client(actor, account.client_id)
     before = portal_access_state(access)
     current = set(before["sites"])
     if access is None:
@@ -635,7 +693,6 @@ def reset_portal_access(
     covers the change of organization.
     """
     from accounts.acting import close_access
-    from accounts.models import User
 
     close_access([user_id])  # waits for the account's changes under way (accounts.acting)
     account = User.objects.select_for_update().get(pk=user_id)

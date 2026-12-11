@@ -9,6 +9,7 @@ targets, history (AuditEvent of the calendar and its holidays, oldest first). Ad
 {% block breadcrumbs %}{% url 'service_levels:calendar-list' as list_url %}{% breadcrumbs section="Business calendars" section_url=list_url current=calendar.name %}{% endblock %}
 {% block page_meta %}{% page_meta %}
   <li>{% if calendar.is_active %}{% status label="Active" tone="success" plain=True %}{% else %}{% status label="Inactive" tone="neutral" plain=True %}{% endif %}</li>
+  {% if regional %}<li>{{ calendar.effective_timezone }}</li>{% endif %}
   <li>{{ holidays|length }} holiday{{ holidays|length|pluralize }}</li>
   <li>{{ targets|length }} target{{ targets|length|pluralize }}</li>
 {% endpage_meta %}{% endblock %}
@@ -21,7 +22,7 @@ targets, history (AuditEvent of the calendar and its holidays, oldest first). Ad
   <dl class="vr-facts">
     {% for day, hours in weekly_hours %}{% fact label=day value=hours empty="Closed" class="vr-nowrap" %}{% endfor %}
   </dl>
-  <p class="vr-muted small">Local time of the laboratory. Holidays close the whole day.</p>
+  <p class="vr-muted small">{% if regional %}Hours and holidays use {{ calendar.effective_timezone }}.{% else %}Local time of the laboratory.{% endif %} Holidays close the whole day.</p>
 {% endpanel %}
 {% panel title="Holidays" count=holidays|length table=True class="mb-3" %}
   {% fill actions %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'service_levels:holiday-create' calendar.pk %}">Add holiday</a>{% endfill %}
@@ -47,7 +48,10 @@ targets, history (AuditEvent of the calendar and its holidays, oldest first). Ad
       <tbody>
         {% for target in targets %}
         <tr>
-          <th scope="row"><a class="vr-row-link" href="{% url 'service_levels:target-edit' target.pk %}">{{ target.name }}</a></th>
+          <th scope="row">
+            <a class="vr-row-link" href="{% url 'service_levels:target-edit' target.pk %}">{{ target.name }}</a>
+            {% if target.laboratory_id or target.region_id %}<div class="vr-muted small">{{ target.laboratory.name|default:"Any laboratory" }} · {{ target.region.name|default:"Any region" }}</div>{% endif %}
+          </th>
           <td class="vr-nowrap">{{ target.first_response_minutes|duration|default:"—" }}</td>
           <td class="vr-nowrap">{{ target.resolution_minutes|duration|default:"—" }}</td>
           <td>{% if target.is_active %}{% status label="Active" tone="success" plain=True %}{% else %}{% status label="Inactive" tone="neutral" plain=True %}{% endif %}</td>

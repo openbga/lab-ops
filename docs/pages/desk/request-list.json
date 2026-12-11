@@ -25,8 +25,9 @@
     {
       "title": "Find a ticket",
       "steps": [
+        "To search every ticket you can read, choose [[All tickets]] first.",
         "Type a number, subject, organization, contact, caller or reference in [[Search]] and select [[Apply]].",
-        "To search every ticket you can read, choose [[All tickets]] first."
+        "Where offered, open [[More filters]] and use [[Region]], [[Performing laboratory]] or [[Group by]]. Select [[Apply]]."
       ]
     },
     {
@@ -34,6 +35,7 @@
       "steps": [
         "Tick the tickets, or the header checkbox to tick the whole page.",
         "Choose assign, set status or close in [[With the selected]] and fill in what it asks for.",
+        "Give a [[Transfer reason]] if assigning the selection moves any ticket to another performing laboratory.",
         "Select [[Apply to selected]]."
       ]
     },
@@ -47,7 +49,7 @@
   ],
   "good_to_know": [
     "Filters narrow the view you are in. Under My open, Assigned to set to Nobody finds nothing. Choose All tickets for the widest list.",
-    "You only see tickets you may read. A ticket in a restricted category is listed only for its team's members and for supervisors.",
+    "The list shows tickets within your access. When region access is on, it also limits which tickets appear for team members and supervisors.",
     "A saved view keeps the view you chose, such as My open, with the filters, search text and order. Saved from a list where no view was chosen, it starts from All tickets.",
     "Closing is all or nothing: one ticket that is not resolved, or a complaint not yet reviewed, stops the whole bulk close and nothing is closed.",
     "The Overdue view and the Service clock filter depend on service targets. Where none is configured a ticket has no clock."
@@ -98,11 +100,11 @@
         },
         {
           "label": "Recently closed",
-          "description": "Tickets closed in the last 7 days."
+          "description": "Tickets closed in the last 7 days. With several laboratories, a ticket stays here through the same local time seven days later in its performing laboratory."
         },
         {
           "label": "All tickets",
-          "description": "Every ticket you may read, whatever its status."
+          "description": "Every ticket you may read, whatever its status. With regional access on, even supervisors see only tickets in a region they hold or at a laboratory where they belong to a team. The grant for every region includes tickets without a region. Category restrictions still apply."
         },
         {
           "label": "Saved views",
@@ -127,7 +129,7 @@
       "items": [
         {
           "label": "Counted at",
-          "description": "The date and time in the laboratory when the list, counts and clocks were read. Reload for changes made since then."
+          "description": "The date and time in your display time zone when the list, counts and clocks were read. Reload for changes made since then."
         },
         {
           "label": "Display",
@@ -209,7 +211,7 @@
         },
         {
           "label": "Organization",
-          "description": "More filters: tickets of one client organization (any organization, active or not). Tickets logged without an organization are not matched."
+          "description": "More filters: tickets of one client organization (any organization, active or not). Tickets logged without an organization are not matched. Organization and site choices respect your current directory access."
         },
         {
           "label": "Site",
@@ -229,11 +231,11 @@
         },
         {
           "label": "Waiting on client since before",
-          "description": "More filters: a date. Keeps the tickets whose status is Waiting on client and whose latest change to that status, as the timeline records it, came before that day began in the laboratory's time zone. A ticket that began waiting on that day is not included. A ticket in any other status is never included, whatever the date. The Dashboard's Waiting on the client too long opens it on My open with the day worked out from the laboratory's number of days."
+          "description": "Keeps tickets still waiting on the client whose latest change to that status was before this date in the organization's time zone. With one performing laboratory, My work uses this date filter for Waiting on the client too long."
         },
         {
           "label": "Created from / Created to",
-          "description": "More filters: the date the ticket was logged. The end date must not be before the start date."
+          "description": "The date the ticket was logged in the organization’s time zone. Both dates are inclusive. The end date must be on or after the start date."
         },
         {
           "label": "Team oversight",
@@ -274,6 +276,26 @@
         {
           "label": "Filter and sort (phones)",
           "description": "On a phone the search, filters, Apply, Clear all, Columns and the sort choices are behind one Filter and sort button, so the first rows show straight away. The button shows how many filters are active. Tickets show as stacked rows instead of a wide table."
+        },
+        {
+          "label": "Region",
+          "description": "Once a region or a second performing laboratory has been added, filter by the region recorded on each ticket. Choose No region for tickets without a country or whose country had no region when last recorded."
+        },
+        {
+          "label": "Performing laboratory",
+          "description": "Choose a laboratory to see the work assigned to it. Inactive laboratories and regions remain available for historical tickets."
+        },
+        {
+          "label": "Group by",
+          "description": "Available when locations are configured. Keeps tickets of each region or performing laboratory together. The current sort orders tickets within each group before pagination. Save view keeps grouping and both location filters."
+        },
+        {
+          "label": "Waiting on client longer than",
+          "description": "With several performing laboratories, enter a whole number of days, zero or more. Keeps tickets still waiting on the client for more than this many days since the latest change to that status. Each ticket uses its performing laboratory’s dates. My work uses this filter for Waiting on the client too long."
+        },
+        {
+          "label": "Minimum ticket age / Maximum ticket age",
+          "description": "With several performing laboratories, enter either or both limits in whole days, zero or more. The day the ticket was logged is day zero in its performing laboratory’s time zone. Both limits are inclusive. The maximum must be at least the minimum. A saved view recalculates ages when you open it. Desk oversight uses these limits for its age table and keeps older undecided complaints with the minimum age."
         }
       ]
     },
@@ -315,6 +337,14 @@
         {
           "label": "Updated",
           "description": "When the ticket last changed, as date and time. Sortable."
+        },
+        {
+          "label": "Region",
+          "description": "The region stored on the ticket or No region. Sortable."
+        },
+        {
+          "label": "Performing laboratory",
+          "description": "The laboratory responsible for the work. A move between laboratories updates it. Sortable."
         }
       ]
     },
@@ -332,7 +362,11 @@
         },
         {
           "label": "Assign to",
-          "description": "For Assign: choose a team, or a person from a team's list. Tickets already with that team and person are skipped, and closed tickets are refused. A person is offered only with the team they belong to. If the person is being deactivated or removed from the team at the same moment, the change saved second waits for the first: the assignment is refused, or their change returns the tickets to the queue. No reason is asked in bulk. A refused change draws the form with the teams as they are then: a choice still offered is kept, and one no longer offered is cleared with the reason. The refusal itself reflects the moment of the change, so a person who rejoined the team since can be chosen again."
+          "description": "For Assign: choose a team, or a person from a team's list. Tickets already with that team and person are skipped, and closed tickets are refused. A person is offered only with the team they belong to. If the person is being deactivated or removed from the team at the same moment, the change saved second waits for the first: the assignment is refused, or their change returns the tickets to the queue. A refused change draws the form with the teams as they are then: a choice still offered is kept, and one no longer offered is cleared with the reason. The refusal itself reflects the moment of the change, so a person who rejoined the team since can be chosen again."
+        },
+        {
+          "label": "Transfer reason",
+          "description": "Required if any ticket moves to another performing laboratory. For each such ticket you must be a supervisor or a lead of its current team. One refusal cancels the whole selection."
         },
         {
           "label": "Status",
@@ -386,6 +420,15 @@
     "static/js/ticket-workspace.js",
     "static/js/ticket-draft.js",
     "static/js/kept-typing.js",
-    "static/js/ticket-shortcuts.js"
+    "static/js/ticket-shortcuts.js",
+    "locations/models.py",
+    "region_access/scope.py",
+    "region_access/clients.py",
+    "desk/permissions.py",
+    "core/grids.py",
+    "desk/tests/test_ticket_locations.py",
+    "desk/local_days.py",
+    "locations/timezones.py",
+    "core/desk_oversight.py"
   ]
 }

@@ -34,7 +34,7 @@ today.
           <td class="vr-wrap">{{ document.title }}</td>
           <td>{{ version.label }}</td>
           <td class="vr-nowrap"><time datetime="{{ request.asked_on|date:'Y-m-d' }}">{{ request.asked_on|date:"Y-m-d" }}</time></td>
-          <td class="vr-wrap">{% if request.sign_off_id %}<span>{% status label="Acknowledged" tone="success" plain=True %}<br><time class="vr-muted small" datetime="{{ request.acknowledged_at|date:'c' }}">{{ request.acknowledged_at|date:"Y-m-d H:i" }}</time></span>{% elif version.retired_on and version.retired_on <= today %}<span>{% status label="Lapsed" tone="neutral" plain=True %}<br><span class="vr-muted small">No longer in effect from <time datetime="{{ version.retired_on|date:'Y-m-d' }}">{{ version.retired_on|date:"Y-m-d" }}</time></span></span>{% else %}{% status label="To read" tone="warning" plain=True %}{% endif %}</td>
+          <td class="vr-wrap">{% if request.sign_off_id %}<span>{% status label="Acknowledged" tone="success" plain=True %}<br><time class="vr-muted small" datetime="{% reader_time request.acknowledged_at "c" %}">{% reader_time request.acknowledged_at %}</time></span>{% elif version.retired_on and version.retired_on <= today %}<span>{% status label="Lapsed" tone="neutral" plain=True %}<br><span class="vr-muted small">No longer in effect from <time datetime="{{ version.retired_on|date:'Y-m-d' }}">{{ version.retired_on|date:"Y-m-d" }}</time></span></span>{% else %}{% status label="To read" tone="warning" plain=True %}{% endif %}</td>
         </tr>
         {% endwith %}{% endfor %}
       </tbody>

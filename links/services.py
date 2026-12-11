@@ -15,10 +15,10 @@ from django.utils import timezone
 
 from accounts.acting import acting_change
 from accounts.roles import has_capability, require_capability, require_role, require_staff
-from clients.models import Client
 from core.audit import record_event, snapshot
 from desk.selectors import locked_in_scope, staff_requests
 from desk.services import STALE
+from region_access.clients import locked_client, require_client
 
 from .identifiers import check_https_url, check_link_url, clean_identifier
 from .masking import check_label, is_person_type, key_digest, propose_label
@@ -317,7 +317,7 @@ def add_link(
         # after the last lock below.
         actor = _reread(actor, request)
         require_open(request)
-    client = Client.objects.select_for_update().get(pk=client_id) if client_id is not None else None
+    client = locked_client(actor, client_id) if client_id is not None else None
     if client is not None and person:
         raise ValidationError({"record_type": "Add person-level links to a ticket."})
     system = ExternalSystem.objects.select_for_update().get(pk=system.pk)
@@ -382,6 +382,8 @@ def add_link(
     # The acting account read again after the change's last lock (the link's), and the
     # capability for a person-level link checked on that reading.
     actor = _reread(actor, request)
+    if client is not None:
+        require_client(actor, client.pk)
     if person:
         require_capability(actor, CAPABILITY)
     if created:
@@ -493,14 +495,18 @@ def _locked_attachment(actor, attachment_id, expected_revision=None):
     after who asks, before anything else about the ticket, as the desk's services check it: a
     ticket changed since in any way (a link shown, hidden or removed, the ticket closed, a note)
     is refused as stale."""
-    request_id = (
-        LinkAttachment.objects.filter(pk=attachment_id).values_list("request_id", flat=True).get()
-    )  # read without a lock: an attachment never moves to another ticket
+    request_id, client_id = LinkAttachment.objects.values_list("request_id", "client_id").get(
+        pk=attachment_id
+    )
+    if client_id is not None:
+        locked_client(actor, client_id)
     request = locked_request(actor, request_id) if request_id is not None else None
     attachment = (
         LinkAttachment.objects.select_for_update().select_related("link").get(pk=attachment_id)
     )
     actor = _reread(actor, request)  # after the last lock, before anything about the ticket
+    if attachment.client_id is not None:
+        require_client(actor, attachment.client_id)
     if attachment.is_person:
         require_capability(actor, CAPABILITY)
     if request is not None:

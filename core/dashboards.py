@@ -32,12 +32,13 @@ from dataclasses import dataclass, field
 from datetime import timedelta
 
 from django.db import connection, transaction
-from django.db.models import Count, Min, OuterRef, Q, Subquery
+from django.db.models import Count, F, Min, OuterRef, Q, Subquery
 from django.urls import reverse
 from django.utils import timezone
 from django.utils.functional import SimpleLazyObject
 
 from accounts.roles import roles_and_capabilities
+from locations.timezones import additional_laboratories
 
 from . import dashboard_settings
 from .lists import list_rows
@@ -79,6 +80,7 @@ class Reading:
     now: object
     today: object
     settings: object
+    multiple_labs: bool = False
 
 
 @dataclass(frozen=True)
@@ -173,6 +175,7 @@ class Counted:
     count: int | None = None
     oldest_at: object = None
     days_past_due: int = 0
+    oldest_age: str = ""
     parts: list = field(default_factory=list)
     definition: str = ""
     note: str = ""
@@ -275,9 +278,21 @@ def count_row(row, reading):
                 totals[f"part_{part.key}"] = Count(
                     part.count_field, distinct=True, filter=part.condition(reading)
                 )
+            rows = list_rows(params, **row.query(reading))
             if row.oldest is not None:
-                totals["oldest"] = Min(row.oldest(reading))
-            figures = list_rows(params, **row.query(reading)).aggregate(**totals)
+                event = row.oldest(reading)
+                totals["oldest"] = Min(event)
+                if reading.multiple_labs and row.area == "desk":
+                    from desk.local_days import age_days
+
+                    # Use the same event as the oldest timestamp. A later event in another
+                    # zone can have crossed more midnights. This subquery is uncorrelated.
+                    first = rows.annotate(
+                        oldest_event=F(event) if isinstance(event, str) else event,
+                        event_age=age_days("oldest_event", reading.now),
+                    ).order_by("oldest_event", "pk")
+                    totals["age"] = Min(Subquery(first.values("event_age")[:1]))
+            figures = rows.aggregate(**totals)
     except Exception as exc:  # each row on its own: the rest of the page still shows
         # The row and the class of the error only: a database message can quote values.
         logger.warning("Dashboard row %s could not be counted (%s)", row.key, type(exc).__name__)
@@ -286,6 +301,8 @@ def count_row(row, reading):
     counted.oldest_at = figures.get("oldest")
     if row.past_due and counted.oldest_is_date:
         counted.days_past_due = (reading.today - counted.oldest_at).days
+    if (age := figures.get("age")) is not None:
+        counted.oldest_age = f"{_days(age)} ago" if age > 0 else "today"
     counted.parts = [
         {
             "key": part.key,
@@ -304,6 +321,8 @@ def count_row(row, reading):
 
 def read(request_user, modules, now=None):
     """The Reading of one dashboard page for this account (as the page's reading holds it)."""
+    from region_access.clients import staff_clients
+
     now = now or timezone.now()
     roles, capabilities = roles_and_capabilities(request_user)
     return Reading(
@@ -315,11 +334,14 @@ def read(request_user, modules, now=None):
             .order_by()
             .values_list("team_id", flat=True)
         ),
-        owns_clients=request_user.owned_clients.filter(is_active=True).exists(),
+        owns_clients=staff_clients(request_user, roles=roles)
+        .filter(account_owner=request_user, is_active=True)
+        .exists(),
         modules=dict(modules),
         now=now,
         today=timezone.localdate(now, timezone.get_default_timezone()),
         settings=dashboard_settings.current(),
+        multiple_labs=additional_laboratories().exists(),
     )
 
 
@@ -459,10 +481,12 @@ def _client_roles(reading):
     return reading.roles.intersection(MANAGE_ROLES)
 
 
-def _waiting_before(reading):
-    """The laboratory day before which a ticket must have started waiting on the client to have
-    waited longer than the laboratory's setting: more than that many whole days before today."""
-    return reading.today - timedelta(days=reading.settings.waiting_on_client_days)
+def _waiting_filter(reading):
+    """A relative threshold where the tickets may have different dates for today."""
+    days = reading.settings.waiting_on_client_days
+    if reading.multiple_labs:
+        return {"waiting_over": days}
+    return {"waiting_before": (reading.today - timedelta(days=days)).isoformat()}
 
 
 def _open_capa_action():
@@ -575,7 +599,7 @@ WAITING_ON_CLIENT = Row(
     params=lambda reading: {
         "view": "my-open",
         "status": "waiting_client",
-        "waiting_before": _waiting_before(reading).isoformat(),
+        **_waiting_filter(reading),
     },
     query=_tickets,
     definition=lambda reading: (

@@ -27,6 +27,7 @@ from core import access
 from core.concurrency import one_reading, reading_account
 from core.lists import list_response, return_list_params
 from core.models import AccessKind
+from locations.models import locations_enabled
 from taxonomy import terms
 from taxonomy.choices import Priority
 
@@ -141,7 +142,9 @@ def _signature(service_request):
 
 def _portal_request(user, number):
     return get_object_or_404(
-        portal_requests(user).select_related("category", "site", "team", "follow_up_of"),
+        portal_requests(user).select_related(
+            "category", "site", "team", "laboratory", "follow_up_of"
+        ),
         number=number,
     )
 
@@ -189,6 +192,7 @@ def _request_page(request, number, reply_form):
         {
             "page_title": f"{service_request.number} {service_request.subject}",
             "service_request": service_request,
+            "locations": locations_enabled(),
             "status": client_status(service_request.status),
             "conversation": _conversation(service_request),
             "links": _shown_links(service_request),
@@ -300,6 +304,7 @@ def request_create(request):
                 first_entry_body=data["description"],
                 channel="portal",
                 site=data.get("site"),
+                country=data.get("country", ""),
                 client_reference=data["client_reference"],
                 priority=Priority.HIGH if data["urgent"] else None,
                 follow_up_of=follow_up_of,

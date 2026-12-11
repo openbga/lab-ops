@@ -24,14 +24,16 @@
   "good_to_know": [
     "Nothing can be added, edited, verified or deleted here.",
     "These are sign-in addresses, not client contacts.",
-    "Only superusers can open this list."
+    "Only superusers can open this list.",
+    "With region access on, portal accounts appear only for organizations you can currently read."
   ],
   "sections": [
     {
       "title": "Access and columns",
       "paragraphs": [
         "Requires an active account with both Staff and Superuser status. A laboratory admin role, Staff status alone or individual authenticator or email-address model permissions granted to a user or group do not open this page.",
-        "These are Django administration tables, not operational grids. The server uses 100 records per page, with numbered page links and a total count. Show all appears when the filtered result count is at most 200 and exceeds one page. There is no Rows per page selector, Columns dialog, row checkbox or bulk action. Linked sortable headings change order; repeated heading clicks change direction or remove that ordering. The sidebar navigation filter only filters module links, not table records."
+        "These are Django administration tables, not operational grids. The server uses 100 records per page, with numbered page links and a total count. Show all appears when the filtered result count is at most 200 and exceeds one page. There is no Rows per page selector, Columns dialog, row checkbox or bulk action. Linked sortable headings change order; repeated heading clicks change direction or remove that ordering. The sidebar navigation filter only filters module links, not table records.",
+        "With region access on, you can see a portal user’s sign-in email record and history only while you can read their client organization. Staff email records remain available across the laboratory."
       ],
       "items": [
         {
@@ -83,6 +85,8 @@
     "accounts/roles.py",
     "core/admin.py",
     "config/settings.py",
-    "uv.lock"
+    "uv.lock",
+    "accounts/directory.py",
+    "accounts/tests/test_region_admin.py"
   ]
 }

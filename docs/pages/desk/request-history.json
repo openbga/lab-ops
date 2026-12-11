@@ -43,6 +43,10 @@
           "description": "Creation, status, assignment, category and priority changes, and complaint marking."
         },
         {
+          "label": "Country corrections and laboratory transfers",
+          "description": "A correction shows the old and new country and any change of region. A transfer shows both performing laboratory names as recorded at the time and any change of service calendar, deadline or pause. Each change keeps its author, date, time and reason."
+        },
+        {
           "label": "Its entries",
           "description": "That a reply, note or logged contact was added, and that a reply was withdrawn, with the reason. The text of the entry is not copied here."
         },
@@ -80,6 +84,9 @@
     "core/access.py",
     "core/models.py",
     "routing/engine.py",
-    "routing/actions.py"
+    "routing/actions.py",
+    "service_levels/clocks.py",
+    "desk/services.py",
+    "desk/tests/test_ticket_locations.py"
   ]
 }

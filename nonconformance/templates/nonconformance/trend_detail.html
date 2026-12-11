@@ -32,7 +32,7 @@ is_supervisor. The decision is recorded once; every staff role reads the page.
       {% fact label="Group" %}<span class="vr-verbatim">{{ trend.group_label }}</span>{% endfact %}
       {% fact label="Threshold" %}{{ trend.threshold }} or more in {{ trend.period_days }} day{{ trend.period_days|pluralize }}{% endfact %}
       {% fact label="Records counted" %}{{ trend.visible_count }} raised from <time datetime="{{ trend.counted_from|date:'Y-m-d' }}">{{ trend.counted_from|date:"Y-m-d" }}</time>{% endfact %}
-      {% fact label="Reached" %}<time datetime="{{ trend.reached_at|date:'c' }}">{{ trend.reached_at|date:"Y-m-d H:i" }}</time>{% endfact %}
+      {% fact label="Reached" %}<time datetime="{% reader_time trend.reached_at "c" %}">{% reader_time trend.reached_at %}</time>{% endfact %}
     </dl>
     <p class="vr-form-note mb-0">{% if trend.rule.is_retired %}The rule has since been retired.{% elif trend.rule_changed %}The rule has changed since; this is how it stood when the trend was reached.{% else %}Each record counts once per rule. The next trend needs new records.{% endif %}</p>
   {% endpanel %}
@@ -99,7 +99,7 @@ is_supervisor. The decision is recorded once; every staff role reads the page.
       {% fact label="Decision" value=trend.get_decision_display %}
       {% if trend.capa %}{% fact label="CAPA" %}<a class="vr-id" href="{% url 'nonconformance:capa-detail' trend.capa_id %}">{{ trend.capa.number }}</a> {{ trend.capa.title }}{% endfact %}{% endif %}
       {% if trend.decision_note %}{% fact label="Why no CAPA is needed" wide=True value=trend.decision_note|linebreaksbr %}{% endif %}
-      {% fact label="Recorded" %}<time datetime="{{ trend.decided_at|date:'c' }}">{{ trend.decided_at|date:"Y-m-d H:i" }}</time> by {{ trend.decided_by|person }}{% endfact %}
+      {% fact label="Recorded" %}<time datetime="{% reader_time trend.decided_at "c" %}">{% reader_time trend.decided_at %}</time> by {{ trend.decided_by|person }}{% endfact %}
     </dl>{% endif %}
   {% endpanel %}
 {% endrecord_layout %}

@@ -7,8 +7,8 @@
     "audit_review:uses"
   ],
   "title": "Audit review",
-  "purpose": "Review who changed, opened, downloaded or was shown what, and who signed in, across every record and account, filter it, and export it. For holders of the review capability only.",
-  "summary": "Every change, sensitive read and sign-in across the application, newest first, in four lists, with counts by person on People and signed review records on Reviews. Filter by person, ticket, organization, action and dates, and export.",
+  "purpose": "Review changes, sensitive reads and sign-ins, filter them and export the matching rows.",
+  "summary": "See changes and sensitive reads in your scope, and every account’s sign-ins. Open People for counts by account and Reviews for signed review records.",
   "tasks": [
     {
       "title": "Review what one person did",
@@ -27,7 +27,7 @@
     {
       "title": "Review a period",
       "steps": [
-        "Under [[More filters]], set [[From]] and [[To]]. Both days are included, in the laboratory's time zone."
+        "Under [[More filters]], set [[From]] and [[To]]. Both days are included, in the organization’s time zone."
       ]
     },
     {
@@ -49,7 +49,7 @@
     "Rows say who did what to which record and when. What changed or what was shown stays on the record's own pages.",
     "Each page you open here and each export, on every tab, is recorded, and other reviewers see it under [[Workspace use]]. Your own use is recorded too.",
     "Nothing here can be changed or removed, by you or anyone else. A signed review is corrected with a note.",
-    "Rows recorded after you opened the first page are not listed. Open the tab again from the menu to see them.",
+    "When region access is on, each page and export checks which tickets and organizations you can read now. A move can change the list even if you opened it earlier.",
     "The browser and address of a shared demonstration account are never shown: they may be another visitor's."
   ],
   "sections": [
@@ -87,7 +87,7 @@
       "items": [
         {
           "label": "When",
-          "description": "The date and time to the second, in the laboratory's time zone. For an access record and a workspace use, by the database's clock when the record was written. For a sign-in event, when it happened by the database's clock: for a session that a limit ended, the moment the limit passed, which can be earlier than when the end was written down. For a change, by the application server's clock when it was saved."
+          "description": "The date and time to the second, in your display time zone. For an access record and a workspace use, by the database's clock when the record was written. For a sign-in event, when it happened by the database's clock: for a session that a limit ended, the moment the limit passed, which can be earlier than when the end was written down. For a change, by the application server's clock when it was saved."
         },
         {
           "label": "Person",
@@ -123,11 +123,11 @@
         },
         {
           "label": "Client organization",
-          "description": "On Sign-ins: the organization of a client portal account; empty for staff."
+          "description": "On Sign-ins, the current client organization of a portal account. It is blank for staff and for organizations outside your access. You can still see every account’s sign-ins."
         },
         {
           "label": "Filters and Rows",
-          "description": "On Workspace use: the filters the use applied, with names as they stand now (or that a filter was not accepted), including a business calendar, and for People the business hours, the activity and the sort; the page number after the first, and how many rows (or people) matched."
+          "description": "On Workspace use: the filters the use applied, with names as they stand now (or that a filter was not accepted), including a business calendar, and for People the business hours, the activity and the sort; the page number after the first, and how many rows (or people) matched. With region access on, a use that names a ticket, organization, emergency use or signed access review outside your current scope is omitted. Earlier counts could include other readers’ records, so Rows says Not shown except for Sign-ins and audit Reviews."
         },
         {
           "label": "Request ID",
@@ -148,19 +148,19 @@
         },
         {
           "label": "Action, What and Event",
-          "description": "One kind of row. On Changes the choices are the actions recorded so far. On Sign-ins, Any failed or refused attempt takes Sign-in refused, Sign-in failed, Too many failed attempts and Re-authentication failed together. On Access records, Any patient information shown takes Shown a patient-marked answer and Shown a person-level key together."
+          "description": "One kind of row. On Changes the choices are the actions recorded so far. On Sign-ins, Any failed or refused attempt takes Sign-in refused, Sign-in failed, Too many failed attempts and Re-authentication failed together. On Access records, Any patient information shown takes Shown a patient-marked answer and Shown a person-level key together. Changes offers only actions on records in your current scope."
         },
         {
           "label": "Ticket number",
-          "description": "Under More filters, on Changes and Access records: the ticket's number as shown, such as REQ-000123, or its number alone. On Changes it takes the ticket and its parts: its entries, complaint record, files, links, form, service clock and uses of emergency access. A number that names no ticket is refused."
+          "description": "Under More filters, on Changes and Access records: the ticket's number as shown, such as REQ-000123, or its number alone. On Changes it takes the ticket and its parts: its entries, complaint record, files, links, form, service clock and uses of emergency access. A number that names no ticket is refused. A ticket outside your scope gives the same message as a missing ticket."
         },
         {
           "label": "From and To",
-          "description": "Under More filters: days in the laboratory's time zone, both included: each day runs from its midnight to the next. On a day whose clocks went back across midnight, rows in the repeated hour show the earlier date but belong to the later day. To must not be before From."
+          "description": "Under More filters: days in the organization’s time zone, both included: each day runs from its midnight to the next. Times are shown in your display zone, so the date shown can differ. When the organization's clocks go back across midnight, the repeated hour belongs to the later day. To must not be before From."
         },
         {
           "label": "Outside the hours of",
-          "description": "Under More filters, on Changes, Access records and Sign-ins: only rows outside the opening hours of an active business calendar, its weekly hours in the laboratory's time zone with its holidays closed all day. A row at the moment the calendar opens is inside its hours, one at the moment it closes is outside. Needs both From and To, at most 366 days, both included. The calendar is read as it stands now. Any time lists every row."
+          "description": "Under More filters, on Changes, Access records and Sign-ins: only rows outside the opening hours of an active business calendar, its weekly hours in the calendar’s time zone with its holidays closed all day. A row at the moment the calendar opens is inside its hours, one at the moment it closes is outside. Needs both From and To, at most 366 days, both included. The calendar is read as it stands now. Any time lists every row."
         },
         {
           "label": "A filter that is not accepted",
@@ -184,7 +184,8 @@
       "title": "Who can use this page",
       "paragraphs": [
         "Staff with a laboratory role who hold the capability Can review access and audit records, given to the person or to a role group in the admin console. No role has it otherwise, the admin role included, and superuser status is not enough. Client portal accounts never hold it. Everyone else is refused, and nothing is recorded for them.",
-        "The four lists and People are read-only: they change nothing they show. Reviews is where reviews are recorded and signed. The lists show a ticket's number and organization whatever its category; opening the ticket still needs access to it. Your account, its role and capability and the rows are read together, at one moment, when the page opens.",
+        "With region access on, Changes and Access records include tickets and organizations only while you can read them. This includes changes to their parts, even in an export opened from an earlier page. A restricted ticket still needs the usual team or supervisor access. Sign-ins still shows events for every account.",
+        "The four lists and People are read-only: they change nothing they show. Reviews is where reviews are recorded and signed. With region access off, the lists show a ticket's number and organization whatever its category; opening the ticket still needs access to it. Your account, its role and capability and the rows are read together, at one moment, when the page opens.",
         "Each page shown and each export is recorded with the page or file, before it is sent: if the record cannot be written, nothing is shown or exported. A refused request, a filter that sends you back, and a page that fails record nothing. These records, like the change history, access records and sign-in history, are never changed or deleted."
       ]
     }
@@ -208,6 +209,9 @@
     "audit_review/tests/test_people.py",
     "service_levels/business_time.py",
     "audit_review/access_review_views.py",
-    "audit_review/emergency_views.py"
+    "audit_review/emergency_views.py",
+    "audit_review/tests/test_regions.py",
+    "region_access/clients.py",
+    "desk/selectors.py"
   ]
 }

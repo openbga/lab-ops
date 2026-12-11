@@ -38,6 +38,8 @@ testpaths = [
     "tests",
     "accounts/tests",
     "clients/tests",
+    "region_access/tests",
+    "locations/tests",
     "teams/tests",
     "taxonomy/tests",
     "desk/tests",

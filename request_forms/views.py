@@ -10,6 +10,8 @@ from django.urls import reverse
 from django.views.decorators.http import require_POST
 
 from core.models import AuditEvent
+from desk.selectors import staff_requests
+from region_access.clients import staff_clients
 
 from .forms import (
     CatalogEditForm,
@@ -118,7 +120,7 @@ def template_list(request):
 @login_required
 def template_create(request):
     require_setup(request.user)
-    form = TemplateForm(request.POST or None)
+    form = TemplateForm(request.POST or None, user=request.user)
     if request.method == "POST" and form.is_valid():
         try:
             template = create_template(actor=request.user, **form.cleaned_data)
@@ -144,7 +146,11 @@ def template_detail(request, pk):
         RequestTemplate.objects.select_related("category", "category__parent"), pk=pk
     )
     show = _show(request)
-    fields = template.fields.select_related("catalog").annotate(value_count=Count("values"))
+    clients = staff_clients(request.user)
+    tickets = staff_requests(request.user)
+    fields = template.fields.select_related("catalog").annotate(
+        value_count=Count("values", filter=Q(values__filled_form__request__in=tickets))
+    )
     inactive = fields.filter(is_active=False).count()
     if show == "active":
         fields = fields.filter(is_active=True)
@@ -162,7 +168,9 @@ def template_detail(request, pk):
             and category.parent is not None
             and category.parent.is_active,
             "in_portal": template.offered_in_portal and category.client_may_raise,
-            "request_count": template.filled_forms.count(),
+            "request_count": template.filled_forms.filter(request__in=tickets).count(),
+            "offered_to": template.clients.filter(pk__in=clients),
+            "other_clients": template.clients.exclude(pk__in=clients).exists(),
             "history": _history(template),
         },
     )
@@ -175,7 +183,10 @@ def template_edit(request, pk):
     name = template.name
     detail_url = reverse("request_forms:template-detail", args=[template.pk])
     form = TemplateEditForm(
-        request.POST or None, instance=template, initial={"expected_revision": template.revision}
+        request.POST or None,
+        instance=template,
+        user=request.user,
+        initial={"expected_revision": template.revision},
     )
     if request.method == "POST" and form.is_valid():
         try:

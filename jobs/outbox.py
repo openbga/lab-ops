@@ -73,6 +73,10 @@ class NotAccepted(Exception):
     """The mail backend returned without sending the message."""
 
 
+class BusyRecipient(Exception):
+    """A notice handler could not hold the recipient's access without waiting."""
+
+
 @dataclass(frozen=True)
 class Prepared:
     """A notice worded for sending: one address, one subject, one plain-text body."""
@@ -325,7 +329,7 @@ def attempt(pk, now=None):
             notice = found.first()
             if notice is None:
                 return "skipped"
-            if is_lock_unavailable(exc):
+            if isinstance(exc, BusyRecipient) or is_lock_unavailable(exc):
                 notice.next_attempt_at = _clock(now) + BUSY_DELAY
                 notice.save(update_fields=["next_attempt_at"])
                 return "busy"

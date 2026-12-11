@@ -100,7 +100,7 @@
         },
         {
           "label": "Last run",
-          "description": "The date and time the job's last run started, in the laboratory's time zone, or Never."
+          "description": "The date and time the job's last run started, in your display time zone, or Never."
         },
         {
           "label": "Outcome",
@@ -108,7 +108,7 @@
         },
         {
           "label": "Last run did",
-          "description": "What the last successful run did, in words, for example 3 tickets closed or 2 notices sent. Nothing to do when it found no work. Left for the next run counts records someone was changing at that moment and, for email notices, those not tried because the mail server failed three times in a row."
+          "description": "What the last successful run did, such as 3 tickets closed. Nothing to do means no work was found. Left for the next run counts records being changed or, for email notices, notices left after three mail server failures in a row. With region access on, organization-wide totals require Every region, except for the jobs that count trends and remove kept typing."
         }
       ]
     },
@@ -117,7 +117,7 @@
       "items": [
         {
           "label": "Close resolved tickets after",
-          "description": "The number of days after which a resolved ticket closes automatically, or Never (tickets stay resolved until someone closes them). Never is the default."
+          "description": "The number of days after which a resolved ticket closes automatically, or Never (tickets stay resolved until someone closes them). Never is the default. With one laboratory each day lasts 24 hours. With several, the ticket becomes eligible at the same local time that many days later in its performing laboratory’s current time zone. If the clock skips that time, the job adds the length of the gap. If the time occurs twice, the later one applies."
         },
         {
           "label": "Edit",
@@ -128,7 +128,9 @@
     {
       "title": "Email notices",
       "paragraphs": [
-        "Every email notice is recorded with the change that raised it and sent once that change is saved. Before each attempt the application checks that the notice still applies and that the recipient may still read the ticket; a notice that no longer applies is marked not sent. A notice to a person about a change to their sign-in factors is about no ticket: it is checked against the account instead (it still exists, is active and has an email address), and it is sent whatever the person chose on Email notices."
+        "Every email notice is recorded with the change that raised it and sent once that change is saved. Before each attempt the application checks that the notice still applies and that the recipient may still read the ticket; a notice that no longer applies is marked not sent. A notice to a person about a change to their sign-in factors is about no ticket: it is checked against the account instead (it still exists, is active and has an email address), and it is sent whatever the person chose on Email notices.",
+        "Scheduled jobs work across regions. The Email notices counts and the totals from the last job run have separate visibility rules.",
+        "With region access on, ticket notices appear in the counts and table only for tickets you can read. This includes notices about emergency access. Notices about accounts or quality records keep their own visibility rules."
       ],
       "items": [
         {
@@ -228,6 +230,9 @@
     "e2e/test_scheduled_jobs.py",
     "desk/emergency.py",
     "nonconformance/trends.py",
-    "nonconformance/recurrence.py"
+    "nonconformance/recurrence.py",
+    "desk/selectors.py",
+    "region_access/scope.py",
+    "desk/local_days.py"
   ]
 }

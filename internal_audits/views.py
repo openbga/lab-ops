@@ -33,8 +33,8 @@ from core.ids import whole_number
 from core.lists import list_response
 from core.models import AuditEvent, SignOff
 from desk.forms import person_name
-from desk.models import ServiceRequest
 from desk.permissions import is_supervisor
+from desk.selectors import staff_requests
 from links.models import RecordType
 from nonconformance.forms import NO_PATIENT_FILES
 from nonconformance.models import CapaStatus, Status
@@ -381,17 +381,18 @@ def _history(audit, findings, user):
         for event in events
         if event.action in EXAMINED_EVENTS
     }
-    readable = selectors.readable_tickets(user, [pk for pk in tickets if type(pk) is int])
+    ticket_numbers = dict(
+        staff_requests(user)
+        .filter(pk__in=[pk for pk in tickets if type(pk) is int])
+        .values_list("pk", "number")
+    )
     events = [
         event
         for event in events
         if event.action not in EXAMINED_EVENTS
         or (event.after or event.before or {}).get("kind") != ExaminedKind.TICKET
-        or (event.after or event.before or {}).get("request_id") in readable
+        or (event.after or event.before or {}).get("request_id") in ticket_numbers
     ]
-    ticket_numbers = dict(
-        ServiceRequest.objects.filter(pk__in=readable).values_list("pk", "number")
-    )
     file_names = dict(AuditFile.objects.filter(audit=audit).values_list("pk", "original_name"))
     numbers = {finding.pk: finding_code(audit.number, finding.number) for finding in findings}
     question_numbers = dict(

@@ -11,6 +11,7 @@ from django.shortcuts import redirect, render
 from django.urls import reverse
 
 from accounts.roles import require_role
+from region_access.scope import unrestricted_regions
 
 from . import selectors
 from .forms import JobSettingsForm
@@ -87,9 +88,16 @@ def counts_text(counts):
     return ", ".join(parts) or "Nothing to do"
 
 
-def _job(row):
+def _job(row, all_regions):
     state = row.state
     outcome = OUTCOMES.get(state.last_outcome) if state and not row.never_run else None
+    did = ""
+    if state and state.last_outcome == JobOutcome.SUCCEEDED:
+        # Last-run totals contain no ticket ids from which to count a reader's share.
+        if all_regions or row.job.name in ("count_trends", "remove_kept_typing"):
+            did = counts_text(state.last_counts)
+        else:
+            did = "Requires access to every region"
     return {
         "label": row.job.label,
         "summary": row.job.summary,
@@ -98,9 +106,7 @@ def _job(row):
         "tone": outcome[1] if outcome else "",
         "error": state.last_error if row.failed else "",
         "failures": state.consecutive_failures if row.failed else 0,
-        "did": counts_text(state.last_counts)
-        if state and state.last_outcome == JobOutcome.SUCCEEDED
-        else "",
+        "did": did,
     }
 
 
@@ -143,8 +149,13 @@ def _notice(notice):
 
 @login_required
 def overview(request):
+    from accounts.models import User
+
     require_admin(request.user)
     rows = selectors.job_rows()
+    all_regions = User.objects.filter(
+        unrestricted_regions(request.user), pk=request.user.pk
+    ).exists()
     status, latest = selectors.scheduler_status(rows)
     return render(
         request,
@@ -153,9 +164,9 @@ def overview(request):
             "page_title": TITLE,
             "scheduler": status,
             "latest_start": latest,
-            "jobs": [_job(row) for row in rows],
+            "jobs": [_job(row, all_regions) for row in rows],
             "settings": selectors.current_settings(),
-            "counts": selectors.notice_counts(),
+            "counts": selectors.notice_counts(request.user),
             "notices": [_notice(n) for n in selectors.notices_needing_attention(request.user)],
             "mail_enabled": mail_enabled(),
         },

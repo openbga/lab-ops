@@ -1,0 +1,11 @@
+{% comment %}core.address_forms.AddressRegion. Only the active control is submitted. controls.js swaps the two, preserving both values.{% endcomment %}
+<div data-vr-address-region>
+  {% if widget.international %}
+    {% include "django/forms/widgets/input.html" with widget=widget.region only %}
+    <template>{% include "django/forms/widgets/select.html" with widget=widget.state only %}</template>
+  {% else %}
+    {% include "django/forms/widgets/select.html" with widget=widget.state only %}
+    <template>{% include "django/forms/widgets/input.html" with widget=widget.region only %}</template>
+    <noscript><label class="form-label" for="{{ widget.attrs.id }}_region">State, province or region for another country</label><input type="text" class="form-control" name="{{ widget.name }}_region" id="{{ widget.attrs.id }}_region" maxlength="{{ widget.region.attrs.maxlength }}"></noscript>
+  {% endif %}
+</div>

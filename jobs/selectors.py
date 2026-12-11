@@ -62,11 +62,31 @@ def scheduler_status(rows, now=None):
     return ("stale" if now - latest > STALE_AFTER else "running"), latest
 
 
-def notice_counts(now=None):
-    """Waiting and failed notices (all), and sent and not sent in the last RECENT."""
+def _notices(viewer):
+    """Apply scope before counting or taking the first page, including notices whose object
+    is an emergency access record. Other topics keep their own display rules."""
+    from desk.models import EmergencyAccess
+    from desk.selectors import staff_requests
+    from nonconformance import trends
+    from region_access.scope import policy_off
+
+    tickets = staff_requests(viewer)
+    visible_trends = trends.visible_trends(tickets).values("pk")
+    uses = EmergencyAccess.objects.filter(ticket_id__in=tickets)
+    return Notice.objects.filter(
+        policy_off()
+        | ~Q(topic__in=(*TICKET_TOPICS, EMERGENCY_TOPIC, trends.TOPIC))
+        | Q(topic=trends.TOPIC, object_id__in=visible_trends)
+        | Q(topic__in=TICKET_TOPICS, object_id__in=tickets)
+        | Q(topic=EMERGENCY_TOPIC, object_id__in=uses.values("pk"))
+    )
+
+
+def notice_counts(viewer, now=None):
+    """Waiting and failed notices, and sent and not sent in the last RECENT."""
     now = now or timezone.now()
     since = now - RECENT
-    return Notice.objects.aggregate(
+    return _notices(viewer).aggregate(
         attention=Count("pk", filter=NEEDS_ATTENTION),
         waiting=Count("pk", filter=Q(status=NoticeStatus.WAITING)),
         retrying=Count("pk", filter=Q(status=NoticeStatus.WAITING, attempts__gt=0)),
@@ -89,7 +109,8 @@ def notices_needing_attention(viewer):
     from nonconformance import recurrence, trends
 
     notices = list(
-        Notice.objects.filter(NEEDS_ATTENTION)
+        _notices(viewer)
+        .filter(NEEDS_ATTENTION)
         .select_related("recipient")
         .order_by("-created_at", "-pk")[:ATTENTION_LIMIT]
     )

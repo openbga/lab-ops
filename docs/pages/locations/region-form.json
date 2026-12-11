@@ -1,0 +1,41 @@
+{
+  "id": "locations-region-form",
+  "routes": ["locations:region-create", "locations:region-edit"],
+  "title": "Region form",
+  "purpose": "Name a region and choose the countries it contains.",
+  "summary": "Add a region or change its name, countries or status. Only administrators can make these changes.",
+  "tasks": [
+    {"title": "Create a region", "steps": [
+      "Enter a [[Name]] and choose the [[Countries]] you want to include.",
+      "Select [[Add region]]."
+    ]},
+    {"title": "Move a country between regions", "steps": [
+      "Edit the current region and remove the country from [[Countries]].",
+      "Enter a [[Reason for change]] and select [[Save changes]].",
+      "Open the destination region, select the country and save with a reason."
+    ]},
+    {"title": "Stop using a region", "steps": [
+      "Remove this region from each laboratory that lists it by name.",
+      "Clear [[Countries]] and uncheck [[Active]].",
+      "Give the reason and select [[Save changes]]."
+    ]}
+  ],
+  "good_to_know": [
+    "A country can belong to one region. Between removing it and adding it elsewhere, new tickets for that country have no region.",
+    "Changing a country’s region leaves earlier tickets in their recorded region.",
+    "Deactivating a region keeps its history and its name. You can reactivate it with a reason."
+  ],
+  "sections": [
+    {"title": "Region", "items": [
+      {"label": "Name", "description": "Required, up to 80 characters. Names must differ even when you ignore capitalization. Inactive names stay reserved."},
+      {"label": "Countries", "description": "Optional. Select as many countries as needed. When a country already belongs to another region, the error names that region. No countries are assigned by default."},
+      {"label": "Active", "description": "Shown on edit. New regions start active. Uncheck to deactivate after clearing Countries and removing this region from all laboratories that explicitly list it, including inactive laboratories. Laboratories serving all regions need no change."},
+      {"label": "Reason for change", "description": "Required when editing. Recorded with your name, the date and the change."}
+    ]},
+    {"title": "Actions", "items": [
+      {"label": "Add region / Save changes", "description": "Saves and returns to Regions and laboratories. A change must alter at least one detail. If another person saved the region first, reload and review the new details. Validation errors keep your entries on the form."},
+      {"label": "Cancel", "description": "Leave without saving."}
+    ]}
+  ],
+  "sources": ["locations/urls.py", "locations/views.py", "locations/models.py", "locations/forms.py", "locations/services.py", "locations/tests/test_locations.py", "templates/core/record_form.html"]
+}

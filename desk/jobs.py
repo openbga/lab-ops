@@ -8,7 +8,6 @@ close (a complaint whose review no longer counts) never hold up the others.
 """
 
 from collections import Counter
-from datetime import timedelta
 
 from django.core.exceptions import ValidationError
 from django.db import transaction
@@ -18,6 +17,7 @@ from django.utils import timezone
 from jobs.actor import system_account
 from jobs.models import JobSettings
 
+from .local_days import after_days
 from .models import ServiceRequest, Status
 from .services import close_resolved_automatically
 
@@ -25,11 +25,12 @@ from .services import close_resolved_automatically
 CLOSE_BATCH = 500
 
 
-def _candidates(cutoff):
-    """Resolved tickets resolved by `cutoff`, leaving out complaints with no review yet, which
+def _candidates(now, days):
+    """Tickets due to close by `now`, leaving out complaints with no review yet, which
     cannot close (the service still decides each one under its locks)."""
     return (
-        ServiceRequest.objects.filter(status=Status.RESOLVED, resolved_at__lte=cutoff)
+        ServiceRequest.objects.alias(close_due=after_days("resolved_at", days))
+        .filter(status=Status.RESOLVED, close_due__lte=now)
         .exclude(is_complaint=True, complaint_review__reviewed_at__isnull=True)
         .order_by("resolved_at", "pk")
     )
@@ -42,11 +43,10 @@ def close_resolved_tickets(now=None):
     counts = Counter({"closed": 0})
     if not days:
         return dict(counts)
-    cutoff = now - timedelta(days=days)
     actor = None
     after = None  # (resolved_at, pk) of the last candidate read: every candidate gets its turn
     while True:
-        page = _candidates(cutoff)
+        page = _candidates(now, days)
         if after is not None:
             page = page.filter(
                 Q(resolved_at__gt=after[0]) | Q(resolved_at=after[0], pk__gt=after[1])

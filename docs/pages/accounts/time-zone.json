@@ -1,0 +1,33 @@
+{
+  "id": "accounts-time-zone",
+  "routes": ["account-time-zone"],
+  "title": "Time zone",
+  "purpose": "Choose the time zone for times shown on your pages.",
+  "summary": "Use your teams’ time zone or choose one for your account. Staff can do this once the organization has added a second performing laboratory.",
+  "tasks": [
+    {"title": "Use a particular time zone", "steps": [
+      "Open [[Display time zone]] and type a city name to find its time zone.",
+      "Choose the time zone and select [[Save]]."
+    ]},
+    {"title": "Follow your teams again", "steps": [
+      "Choose the automatic option in [[Display time zone]]. Its name includes the time zone it would use today.",
+      "Select [[Save]]."
+    ]}
+  ],
+  "good_to_know": [
+    "If your active teams work in different time zones or you have no active team, automatic uses the organization’s time zone.",
+    "The setting follows you across devices. Reload pages you already have open to see the change.",
+    "Changing how you see a time leaves service deadlines, calendar days, dates you enter and past records unchanged."
+  ],
+  "sections": [
+    {"title": "Fields and actions", "items": [
+      {"label": "Display time zone", "description": "Required. Automatic, the default, uses the time zone shared by the performing laboratories of all your active teams. With no active team or several different zones it uses the organization’s zone. Select a named zone to keep the same choice when your teams change."},
+      {"label": "Save", "description": "Saves your own choice and confirms it on this page. A change records the previous and new settings. If two pages save different choices, the last one saved applies. A missing or unknown choice is refused. If the account has reached its limit of saved preferences, you can still return to Automatic."}
+    ]},
+    {"title": "Who can change this setting", "paragraphs": [
+      "Use Time zone in your account menu. It is available to people with a staff role after a second performing laboratory is added, including if a laboratory later becomes inactive. Client portal accounts use the organization’s time zone.",
+      "Times show the abbreviation or offset for that date. If the clocks go back, the UTC offset distinguishes the two occurrences of the same time. Enter times in the zone specified by the form."
+    ]}
+  ],
+  "sources": ["config/urls.py", "accounts/time_zone.py", "accounts/roles.py", "templates/accounts/time_zone.html", "templates/includes/user_menu.html", "locations/timezones.py", "core/context_processors.py", "core/preferences.py", "core/templatetags/ui.py"]
+}

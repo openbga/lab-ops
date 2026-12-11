@@ -42,6 +42,8 @@ INSTALLED_APPS = [
     "accounts",
     "core",
     "clients",
+    "locations",
+    "region_access",
     "teams",
     "taxonomy",
     "desk",

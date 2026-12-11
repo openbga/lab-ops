@@ -59,17 +59,21 @@ from django.contrib.auth.forms import (
 from django.contrib.auth.models import Group, Permission
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import connection, router, transaction
-from django.db.models import Count, Prefetch
+from django.db.models import CharField, Count, Prefetch, Q
 from django.db.models.constants import LOOKUP_SEP
+from django.db.models.functions import Cast
 from django.forms.models import model_to_dict
 from django.http import Http404, HttpResponseRedirect
 from django.template.response import TemplateResponse
 from django.urls import path, reverse
-from django.utils import formats, timezone
 from django.utils.html import format_html
 
 from core.audit import record_event
+from core.ids import whole_number
+from locations.timezones import display_time, reader_zone
+from region_access.models import region_access_enabled
 
+from . import directory
 from .confirmation import ConfirmIdentity
 from .forms import PasswordGuidance
 from .grant_ends import check_new_day, chosen_end, ended, has_ended, iso, last_day_of
@@ -123,6 +127,11 @@ def capability_names(user):
     }
     held = {code for app, code in direct | grouped if app == "accounts"}
     return [label for code, label in CAPABILITIES.items() if code in held]
+
+
+class OrganizationFilter(admin.RelatedFieldListFilter):
+    def field_choices(self, field, request, model_admin):
+        return [(client.pk, str(client)) for client in directory.organizations(request.user)]
 
 
 class AccountTypeFilter(admin.SimpleListFilter):
@@ -328,7 +337,24 @@ class AccessRules:
                     "A client user cannot be staff or superuser or hold roles or permissions. "
                     "Clear the client to create a laboratory account."
                 )
-        if self.instance.pk and connection.in_atomic_block:
+        original = self.instance.client_id
+        chosen = getattr(data.get("client"), "pk", None)
+        editor = None
+        if (original or chosen) and self.confirm_request and connection.in_atomic_block:
+            # After confirmation, hold the owner and account together. A move may
+            # lock two clients. Take the import lock first, as an import also does.
+            from clients.services import hold_directory
+
+            from .acting import close_access, hold_actor
+
+            actor = self.confirm_request.user
+            close_access([self.instance.pk, actor.pk])
+            editor = hold_actor(actor)
+            if not editor or not _owns_administration(editor):
+                raise PermissionDenied
+            if original and chosen and original != chosen and region_access_enabled():
+                hold_directory()
+        elif self.instance.pk and connection.in_atomic_block:
             # The account's access gate before any other lock this save takes (the owner rows
             # below, then the account): the save waits for the person's changes under way, which
             # may lock an owner's row themselves (accounts.acting).
@@ -354,6 +380,11 @@ class AccessRules:
             last_owner = leaving and not others.exists()
         if self.instance.pk and "drawn" in self.fields:
             self._check_drawn(data, owner)
+        if editor:
+            try:
+                directory.hold_organizations(editor, original, chosen)
+            except User.DoesNotExist:
+                raise Http404("No such account.") from None
         if last_owner:
             raise forms.ValidationError(
                 "Keep at least one active superuser with staff status, so someone can still "
@@ -641,6 +672,11 @@ class AccountPasswordForm(ConfirmIdentity, PasswordGuidance, AdminPasswordChange
     def save(self, commit=True):
         user = super().save(commit=False)
         if commit:
+            if user.client_id and self.confirm_request:
+                from .session_list import lock_endings
+
+                lock_endings(user.pk)
+                _hold_identity(self.confirm_request.user, user)
             user.save(update_fields=["password"])
         return user
 
@@ -690,6 +726,44 @@ def own_password_change(request, extra_context=None):
 admin.site.password_change = own_password_change
 
 
+def _hold_identity(actor, user):
+    """A portal password or authenticator change must still belong to an
+    organization the owner can read when the account gates open."""
+    from .acting import hold_actor, share_access
+
+    share_access([actor.pk, user.pk])
+    owner = hold_actor(actor)
+    if not owner or not _owns_administration(owner):
+        raise PermissionDenied
+    try:
+        current = User.objects.get(pk=user.pk)
+        directory.hold_organizations(owner, current.client_id)
+    except User.DoesNotExist:
+        raise Http404("No such account.") from None
+
+
+def _recent_actions(request):
+    """Django's home page retains old object names, even on a deleted factor.
+    With limits on, show identity actions only for a still visible account."""
+    from django.contrib.admin.models import LogEntry
+
+    entries = LogEntry.objects.select_related("content_type", "user")
+    if not region_access_enabled():
+        return entries
+    people = directory.accounts(request.user).annotate(key=Cast("pk", CharField()))
+    return entries.filter(
+        ~Q(content_type__app_label__in=("accounts", "mfa", "account"))
+        | Q(
+            content_type__app_label="accounts",
+            content_type__model="user",
+            object_id__in=people.values("key"),
+        )
+    )
+
+
+admin.site.get_log_entries = _recent_actions
+
+
 @admin.register(User)
 class AccountAdmin(SuperuserOnly, UserAdmin):
     form = AccountChangeForm
@@ -735,15 +809,29 @@ class AccountAdmin(SuperuserOnly, UserAdmin):
         "is_active",
         "is_superuser",
         "groups",
-        "client",
+        ("client", OrganizationFilter),
     )
     ordering = ("username",)
+
+    def formfield_for_foreignkey(self, db_field, request, **kwargs):
+        if db_field.name == "client":
+            kwargs["queryset"] = directory.organizations(request.user)
+        return super().formfield_for_foreignkey(db_field, request, **kwargs)
+
+    def get_changeform_initial_data(self, request):
+        initial = super().get_changeform_initial_data(request)
+        if initial.get("client"):
+            client_id = whole_number(initial["client"])
+            if not directory.organizations(request.user).filter(pk=client_id).exists():
+                raise Http404("No such organization.")
+        return initial
 
     def get_queryset(self, request):
         permissions = Permission.objects.select_related("content_type")
         return (
             super()
             .get_queryset(request)
+            .filter(pk__in=directory.accounts(request.user))
             .select_related("client")
             .prefetch_related(
                 "groups",
@@ -952,7 +1040,7 @@ class AccountAdmin(SuperuserOnly, UserAdmin):
         # A deactivated person stays nobody's assignee: the save returned their open requests to
         # their teams' queues in this transaction (desk.signals).
         released = getattr(obj, "released_assignments", 0)
-        if released:
+        if released and not region_access_enabled():
             self.message_user(
                 request,
                 f"{released} ticket{'s' if released != 1 else ''} returned to their team queues.",
@@ -1013,7 +1101,9 @@ class AccountAdmin(SuperuserOnly, UserAdmin):
             return "—"
         mark = open_mark(user.pk)
         if mark is not None:
-            when = formats.localize(timezone.localtime(mark.marked_at))
+            when = display_time(
+                mark.marked_at, getattr(user, "_vr_reader_zone", ""), "DATETIME_FORMAT"
+            )
             return (
                 f"Marked on {when} by {mark.marked_by.get_username()}. The person must choose a "
                 "new password before anything else; any new password lifts the mark."
@@ -1041,13 +1131,22 @@ class AccountAdmin(SuperuserOnly, UserAdmin):
         if user.pk is None or is_system_account(user):
             return "—"
         last = latest(user.pk)
+        viewer = getattr(user, "_vr_deactivation_viewer", None)
+        hidden = (
+            last
+            and last.held.get("portal")
+            and not directory.can_read_snapshot(viewer, last.held.get("organization_id"))
+        )
         own = user.pk == getattr(user, "_vr_admin_viewer", None)
         return render_to_string(
             "admin/accounts/user/deactivation_field.html",
             {
                 "account": user,
-                "last": last,
-                "by": _deactivated_by(last),
+                "last": None if hidden else last,
+                "reader_zone": getattr(user, "_vr_reader_zone", ""),
+                "hidden": hidden,
+                "show_returned": last and not region_access_enabled(),
+                "by": None if hidden else _deactivated_by(last),
                 "own": REFUSALS["own"] if own else "",
                 # The reason is for other superusers: not shown on the person's own account page.
                 "show_reason": not own,
@@ -1060,6 +1159,8 @@ class AccountAdmin(SuperuserOnly, UserAdmin):
         if user is not None:
             # Who is looking, for the Compromised password field (one's own cannot be marked).
             user._vr_admin_viewer = request.user.pk
+            user._vr_deactivation_viewer = request.user
+            user._vr_reader_zone = reader_zone(request)
         return user
 
     def get_urls(self):
@@ -1132,7 +1233,7 @@ class AccountAdmin(SuperuserOnly, UserAdmin):
                 form.add_error(None, error)
                 # Refused by the service as it saved: the page is drawn from the account as it is
                 # now, not as this request first read it (its name, and whether it can be marked).
-                user = User.objects.filter(pk=user.pk).first()
+                user = directory.accounts(request.user).filter(pk=user.pk).first()
                 if user is None:
                     raise Http404("No such account.") from None
                 user._vr_admin_viewer = request.user.pk
@@ -1254,7 +1355,11 @@ class AccountAdmin(SuperuserOnly, UserAdmin):
             except User.DoesNotExist:
                 raise Http404("No such account.") from None
             else:
-                returned = record.tickets_returned if record is not None else 0
+                returned = (
+                    record.tickets_returned
+                    if record is not None and not region_access_enabled()
+                    else 0
+                )
                 tickets = (
                     f" {returned} open ticket{'s' if returned != 1 else ''} returned to their "
                     "team queues."
@@ -1272,7 +1377,7 @@ class AccountAdmin(SuperuserOnly, UserAdmin):
             # it cannot be deactivated and what it holds are read once more, after the decision,
             # and the page's fingerprint is that of the list it now shows, so a save of it is
             # checked against that list, not the one first shown.
-            user = User.objects.filter(pk=user.pk).first()
+            user = directory.accounts(request.user).filter(pk=user.pk).first()
             held = holdings(user.pk) if user is not None else None
             if held is None:
                 raise Http404("No such account.")
@@ -1290,7 +1395,7 @@ class AccountAdmin(SuperuserOnly, UserAdmin):
             "refused": refused,
             "held": held,
             "open_count": open_count(user),
-            "open_tickets": open_tickets(user),
+            "open_tickets": open_tickets(user, request.user),
         }
         request.current_app = self.admin_site.name
         return TemplateResponse(request, "admin/accounts/user/deactivate.html", context)
@@ -1470,8 +1575,13 @@ class AuthenticatorRemovalForm(ConfirmIdentity, forms.Form):
 admin.site.unregister(Authenticator)
 
 
+class AccountIdentityAdmin(SuperuserOnly, admin.ModelAdmin):
+    def get_queryset(self, request):
+        return super().get_queryset(request).filter(user__in=directory.accounts(request.user))
+
+
 @admin.register(Authenticator)
-class AuthenticatorAdmin(SuperuserOnly, admin.ModelAdmin):
+class AuthenticatorAdmin(AccountIdentityAdmin):
     """Read-only factor records without their secrets; removal is the only change.
 
     Removing a lost authenticator is the account-recovery path, so a superuser may delete one
@@ -1527,6 +1637,8 @@ class AuthenticatorAdmin(SuperuserOnly, admin.ModelAdmin):
             raise PermissionDenied  # before the confirmation is checked, as Django refuses it
         form = AuthenticatorRemovalForm(request.POST if posted else None)
         if posted and not protected and form.is_valid():
+            if obj.user.client_id:
+                _hold_identity(request.user, obj.user)
             obj_display = str(obj)
             obj_id = obj.pk
             self.log_deletions(request, [obj])
@@ -1582,7 +1694,7 @@ admin.site.unregister(EmailAddress)
 
 
 @admin.register(EmailAddress)
-class EmailAddressAdmin(SuperuserOnly, admin.ModelAdmin):
+class EmailAddressAdmin(AccountIdentityAdmin):
     """Authentication email addresses, read only. Users manage their own addresses."""
 
     fields = ("user", "email", "verified", "primary")

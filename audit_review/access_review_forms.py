@@ -7,6 +7,7 @@ from django.views.decorators.debug import sensitive_variables
 from accounts import confirmation
 from clients.models import Client
 from core.forms import StyledForm
+from region_access.clients import staff_clients
 
 from . import access_reviews
 from .models import AccessScope, Decision
@@ -30,13 +31,24 @@ class ScopeForm(StyledForm, forms.Form):
         empty_label="Every organization",
     )
 
-    def __init__(self, *args, **kwargs):
+    def __init__(self, *args, reader, **kwargs):
         super().__init__(*args, **kwargs)
-        self.fields["organization"].queryset = Client.objects.order_by("name", "pk")
+        self.fields["organization"].queryset = staff_clients(reader).order_by("name", "pk")
+        self.limited = not access_reviews.all_organizations(reader)
+        if self.limited:
+            self.fields["organization"].empty_label = "Choose for client portal accounts"
+            self.fields["organization"].help_text = "Review one organization at a time."
 
     def clean(self):
         data = super().clean()
         data["scope"] = data.get("scope") or AccessScope.STAFF
+        if (
+            self.limited
+            and data["scope"] == AccessScope.PORTAL
+            and "organization" in data
+            and not data["organization"]
+        ):
+            self.add_error("organization", "Choose one client organization you can read.")
         if data.get("organization") is not None and data["scope"] != AccessScope.PORTAL:
             self.add_error(
                 "organization", "Choose an organization only for client portal accounts."

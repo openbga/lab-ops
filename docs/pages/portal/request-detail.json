@@ -68,7 +68,7 @@
         }
       ],
       "paragraphs": [
-        "A reply can cause the laboratory to change the team handling the ticket. The laboratory can use ticket rules for this. The rules cannot read your message text."
+        "A reply can trigger a rule that moves the ticket to another team at the same performing laboratory. The rule does not read your message text."
       ]
     },
     {
@@ -100,6 +100,10 @@
         {
           "label": "Follow-up of, Followed up in",
           "description": "Follow-up of links to the closed ticket this one follows up. Followed up in lists up to three follow-up tickets raised from this one. Both show only tickets your account can see."
+        },
+        {
+          "label": "Performing laboratory",
+          "description": "The laboratory handling the ticket. Shown when regions or multiple laboratories are configured. The displayed laboratory changes when staff transfer the ticket."
         }
       ]
     },
@@ -221,6 +225,8 @@
     "static/js/kept-typing.js",
     "templates/includes/kept_typing.html",
     "core/access.py",
-    "routing/actions.py"
+    "routing/actions.py",
+    "locations/models.py",
+    "desk/tests/test_ticket_locations.py"
   ]
 }

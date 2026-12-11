@@ -113,6 +113,9 @@
           "label": "Access history",
           "description": "Once access exists, the changes recorded for it are listed below the form, oldest first, with the reason for each."
         }
+      ],
+      "paragraphs": [
+        "You can open and save this form only for an organization you can read. The staff member's regions affect which accounts they can manage. Portal accounts keep their own organization and site limits."
       ]
     }
   ],
@@ -130,6 +133,8 @@
     "clients/tests/test_organization_structure.py",
     "clients/templates/clients/portal_access_form.html",
     "clients/templates/clients/_portal_scope.html",
-    "desk/portal_scope.py"
+    "desk/portal_scope.py",
+    "region_access/clients.py",
+    "clients/tests/test_client_regions.py"
   ]
 }

@@ -6,7 +6,7 @@ from django.shortcuts import redirect, resolve_url
 from django.urls import include, path
 from django.views.decorators.cache import never_cache
 
-from accounts import compromised, enrolment, session_views
+from accounts import compromised, enrolment, session_views, time_zone
 from core import (
     announcement_views,
     dashboard_settings_views,
@@ -47,6 +47,7 @@ urlpatterns = [
     ),
     path("health/", views.health, name="health"),
     path("whats-new/", views.whats_new, name="whats-new"),
+    path("account/time-zone/", time_zone.time_zone, name="account-time-zone"),
     path("account/notices/", email_notices, name="email-notices"),
     path("account/session/", session_views.session_status, name="account-session"),
     path(
@@ -156,6 +157,8 @@ urlpatterns = [
     path("teams/", include("teams.urls")),
     path("setup/rules/", include("routing.urls")),
     path("setup/rule-tables/", include("decision_tables.urls")),
+    path("setup/locations/", include("locations.urls")),
+    path("setup/region-access/", include("region_access.urls")),
     path("setup/categories/", include("taxonomy.urls")),
     path("setup/service-levels/", include("service_levels.urls")),
     path("setup/systems/", include("links.urls")),

@@ -1,0 +1,72 @@
+{
+  "id": "desk-request-country",
+  "routes": [
+    "desk:request-country"
+  ],
+  "title": "Correct country",
+  "purpose": "Correct the country on one ticket and record why it changed.",
+  "summary": "Choose a different country or clear a mistaken one. The ticket takes the region assigned to that country today. Its team and performing laboratory stay the same.",
+  "tasks": [
+    {
+      "title": "Correct a ticket's country",
+      "steps": [
+        "Choose the new [[Country]].",
+        "Explain the correction in [[Reason]], then select [[Correct country]]."
+      ]
+    },
+    {
+      "title": "Clear a country recorded by mistake",
+      "steps": [
+        "Choose No country recorded under [[Country]].",
+        "Enter a [[Reason]] and select [[Correct country]]. The ticket will also have no region."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "A correction changes only this ticket. It leaves the organization and site addresses alone.",
+    "A country can have no region. Changing the countries in a region never rewrites an earlier ticket.",
+    "You may lose access to the ticket if its new region is outside your scope.",
+    "To move the work to another laboratory, a supervisor or current team lead uses [[Assign]] on the ticket."
+  ],
+  "sections": [
+    {
+      "title": "Fields and actions",
+      "items": [
+        {
+          "label": "Country",
+          "description": "Starts with the recorded country. Choose another country or No country recorded. The ticket takes the active region that contains the new country at the time you save, or no region when there is no match."
+        },
+        {
+          "label": "Reason",
+          "description": "Required. Supervisors can read the reason in the ticket's audit history."
+        },
+        {
+          "label": "Correct country",
+          "description": "Records the old and new country and region with your account and the time. A ticket that changed while the form was open must be reviewed again. If you can no longer read the ticket after saving, you return to the list."
+        },
+        {
+          "label": "Cancel",
+          "description": "Returns to the ticket without a correction."
+        }
+      ]
+    },
+    {
+      "title": "Who can correct a country",
+      "paragraphs": [
+        "Available from More on a ticket once a region or a second performing laboratory has been added. Staff who can work the ticket can correct it until it closes. Portal accounts and staff reading through emergency access cannot make this change."
+      ]
+    }
+  ],
+  "sources": [
+    "desk/urls.py",
+    "desk/forms.py",
+    "desk/services.py",
+    "desk/views.py",
+    "desk/templates/desk/request_action.html",
+    "desk/templates/desk/request_detail.html",
+    "desk/timeline.py",
+    "locations/models.py",
+    "region_access/scope.py",
+    "desk/tests/test_ticket_locations.py"
+  ]
+}

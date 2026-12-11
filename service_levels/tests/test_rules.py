@@ -43,6 +43,9 @@ def new_clock():
         resolution_missed=False,
         paused_since=None,
         paused_seconds=0,
+        elapsed_before_transfer=timedelta(),
+        calendar_started_at=None,
+        paused_microseconds=0,
         calculated_at=None,
     )
 
@@ -335,7 +338,10 @@ LEVELS = [
 
 
 def candidates(levels):
-    return [SimpleNamespace(name=n, category_id=c, priority=p) for n, c, p in levels]
+    return [
+        SimpleNamespace(name=n, category_id=c, priority=p, laboratory_id=None, region_id=None)
+        for n, c, p in levels
+    ]
 
 
 @pytest.mark.parametrize("drop", range(len(LEVELS)))

@@ -15,7 +15,7 @@ inside a signed closing's section of the record's Closing panel).
   {% fact label="Source" value=nc.source %}
   {% fact label="Severity" value=nc.severity %}
   {% fact label="Area or section" value=nc.area empty="Not recorded" %}
-  {% fact label="Raised" %}<time datetime="{{ nc.raised_at }}">{{ nc.raised_at|signed_moment|date:"Y-m-d H:i" }}</time>{% endfact %}
+  {% fact label="Raised" %}<time datetime="{{ nc.raised_at }}">{% reader_time nc.raised_at|signed_moment %}</time>{% endfact %}
   {% fact label="What happened" wide=True value=nc.description|linebreaksbr %}
   {% fact label="Containment" wide=True value=nc.containment|linebreaksbr empty="Not recorded" %}
   {% fact label="Root cause" wide=True value=nc.root_cause|linebreaksbr empty="Not recorded" %}
@@ -24,26 +24,26 @@ inside a signed closing's section of the record's Closing panel).
 <h{{ level }} class="h6 mt-3">Reported results</h{{ level }}>
 <dl class="vr-facts">
   {% fact label="Decision on reported results" value=impact.decision empty="Not recorded" %}
-  {% if impact.decision %}{% fact label="Recorded" %}<time datetime="{{ impact.at }}">{{ impact.at|signed_moment|date:"Y-m-d H:i" }}</time> by {{ impact.by.name }}{% endfact %}{% endif %}
+  {% if impact.decision %}{% fact label="Recorded" %}<time datetime="{{ impact.at }}">{% reader_time impact.at|signed_moment %}</time> by {{ impact.by.name }}{% endfact %}{% endif %}
   {% fact label="What was reviewed and the conclusion" wide=True value=impact.reviewed|linebreaksbr empty="Not recorded" %}
   {% fact label="Client notice" value=impact.client_notice empty="Not recorded" %}
   {% if impact.client_told_on %}{% fact label="Told" %}<time datetime="{{ impact.client_told_on }}">{{ impact.client_told_on }}</time>{% if impact.client_told_how %}, {{ impact.client_told_how }}{% endif %}{% if impact.client_told_by %}, {{ impact.client_told_by.name }}{% endif %}{% endfact %}{% endif %}
 </dl>
 <h{{ level }} class="h6 mt-3">Actions ({{ facts.actions|length }})</h{{ level }}>
 <ul>
-  {% for item in facts.actions %}<li class="vr-break-anywhere">{{ item.description }} <span class="vr-muted small">({{ item.person.name }}, due {{ item.due_on }}, {{ item.status|lower }})</span>{% if item.finished %}<br><span class="small">{{ item.status }} <time datetime="{{ item.finished.at }}">{{ item.finished.at|signed_moment|date:"Y-m-d H:i" }}</time>{% if item.finished.by %} by {{ item.finished.by.name }}{% endif %}{% if item.finished.note %}: {{ item.finished.note }}{% endif %}</span>{% endif %}</li>
+  {% for item in facts.actions %}<li class="vr-break-anywhere">{{ item.description }} <span class="vr-muted small">({{ item.person.name }}, due {{ item.due_on }}, {{ item.status|lower }})</span>{% if item.finished %}<br><span class="small">{{ item.status }} <time datetime="{{ item.finished.at }}">{% reader_time item.finished.at|signed_moment %}</time>{% if item.finished.by %} by {{ item.finished.by.name }}{% endif %}{% if item.finished.note %}: {{ item.finished.note }}{% endif %}</span>{% endif %}</li>
   {% empty %}<li>No actions.</li>{% endfor %}
 </ul>
 <h{{ level }} class="h6 mt-3">Effectiveness check</h{{ level }}>
 <dl class="vr-facts">
   {% fact label="Result" value=effectiveness.result empty="Not recorded" %}
-  {% if effectiveness.result %}{% fact label="Checked" %}<time datetime="{{ effectiveness.at }}">{{ effectiveness.at|signed_moment|date:"Y-m-d H:i" }}</time> by {{ effectiveness.by.name }}{% endfact %}
+  {% if effectiveness.result %}{% fact label="Checked" %}<time datetime="{{ effectiveness.at }}">{% reader_time effectiveness.at|signed_moment %}</time> by {{ effectiveness.by.name }}{% endfact %}
   {% fact label="What was checked" wide=True value=effectiveness.note|linebreaksbr empty="Not recorded" %}{% endif %}
 </dl>
 <h{{ level }} class="h6 mt-3">CAPA</h{{ level }}>
 <dl class="vr-facts">
   {% fact label="CAPA decision" value=decision.decision empty="Not recorded" %}
-  {% if decision.decision %}{% fact label="Recorded" %}<time datetime="{{ decision.at }}">{{ decision.at|signed_moment|date:"Y-m-d H:i" }}</time> by {{ decision.by.name }}{% endfact %}{% endif %}
+  {% if decision.decision %}{% fact label="Recorded" %}<time datetime="{{ decision.at }}">{% reader_time decision.at|signed_moment %}</time> by {{ decision.by.name }}{% endfact %}{% endif %}
   {% if decision.note %}{% if decision.capas %}{% fact label="Note" wide=True value=decision.note|linebreaksbr %}{% else %}{% fact label="Why no CAPA is needed" wide=True value=decision.note|linebreaksbr %}{% endif %}{% endif %}
   {% fact label="Linked CAPAs" wide=True empty="None" class="vr-break-anywhere" %}{% for capa in decision.capas %}<span class="vr-id">{{ capa.number }}</span> {{ capa.title }} <span class="vr-muted small">({{ capa.status|lower }})</span>{% if not forloop.last %}<br>{% endif %}{% endfor %}{% endfact %}
 </dl>

@@ -52,6 +52,8 @@ import json
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import transaction
 
+from region_access.models import region_access_enabled
+
 from .models import Deactivation, User
 
 REASON_LENGTH = 1000
@@ -81,7 +83,7 @@ def holdings(user_id):
     if account is None:
         return None
     row = describe([account], history=False)[0]
-    return {
+    held = {
         "kind": row.kind,
         "organization": row.organization,
         "console": [item.text for item in row.console],
@@ -90,6 +92,21 @@ def holdings(user_id):
         "teams": [{"text": item.text, "note": item.note} for item in row.teams],
         "portal": row.portal,
     }
+    if account.client_id and region_access_enabled():
+        held["organization_id"] = account.client_id
+    if row.regions:
+        from .grant_ends import iso
+
+        held["regions"] = [
+            {
+                "id": item.grant_id,
+                "text": item.text,
+                "note": item.note,
+                "ends_at": iso(item.ends_at),
+            }
+            for item in row.regions
+        ]
+    return held
 
 
 def fingerprint(held):
@@ -145,12 +162,19 @@ def refusal(account, actor):
     return None
 
 
-def open_tickets(user):
+def open_tickets(user, viewer):
     """How many open tickets are assigned to the account now (the save returns them to their
     team queues): counted for the page, not part of what it holds."""
+    from accounts.roles import ROLES, effective_roles
+    from desk.selectors import staff_requests
     from desk.services import open_assignments
 
-    return open_assignments(user).count()
+    if not region_access_enabled():
+        return open_assignments(user).count()
+    roles = effective_roles(viewer)
+    if not roles.intersection(ROLES):
+        return None
+    return open_assignments(user).filter(pk__in=staff_requests(viewer, roles=roles)).count()
 
 
 def deactivate(*, actor, account_id, reason, drawn):
@@ -162,6 +186,7 @@ def deactivate(*, actor, account_id, reason, drawn):
 
     from .acting import close_access
     from .admin import ENDS, _end_labels, account_reading
+    from .directory import hold_organizations
     from .setup import seed_snapshot
 
     actor_id = getattr(actor, "pk", None)
@@ -192,6 +217,7 @@ def deactivate(*, actor, account_id, reason, drawn):
         current = User.objects.select_for_update(no_key=True).filter(pk=account_id).first()
         if current is None:
             raise User.DoesNotExist
+        hold_organizations(held_actor, current.client_id)
         refused = refusal(current, held_actor)
         if refused:
             raise ValidationError(refused)

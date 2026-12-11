@@ -4,6 +4,9 @@ docs/product.md "Service clocks". The arithmetic and rules are pure functions in
 `business_time.py` and `rules.py`; `clocks.py` applies them to these rows.
 """
 
+from datetime import timedelta
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
+
 from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.db import models
@@ -16,6 +19,7 @@ from .business_time import WEEKDAY_LABELS, Calendar, HoursError, format_time_of_
 
 class BusinessCalendar(models.Model):
     name = models.CharField(max_length=120, unique=True)
+    timezone = models.CharField("Time zone", max_length=64, blank=True, default="", db_default="")
     hours = models.JSONField(
         "weekly opening hours",
         default=dict,
@@ -33,6 +37,11 @@ class BusinessCalendar(models.Model):
         return self.name
 
     def clean(self):
+        if self.timezone:
+            try:
+                ZoneInfo(self.timezone)
+            except (ValueError, ZoneInfoNotFoundError) as error:
+                raise ValidationError({"timezone": "Choose a valid time zone."}) from error
         try:
             days = parse_hours(self.hours or {})
         except HoursError as error:
@@ -55,17 +64,17 @@ class BusinessCalendar(models.Model):
             for i, label in enumerate(WEEKDAY_LABELS)
         ]
 
-    def as_calendar(self, holidays=None):
-        """The pure Calendar value in the deployment time zone, with this calendar's holidays."""
+    @property
+    def effective_timezone(self):
+        return self.timezone or settings.TIME_ZONE
+
+    def as_calendar(self, holidays=None, *, timezone=""):
+        """Current hours and holidays in the saved clock zone or this calendar's zone."""
         if holidays is None:
             holidays = self.holidays.values_list("date", flat=True)
-        return Calendar(_zone(), self.days, frozenset(holidays))
-
-
-def _zone():
-    from zoneinfo import ZoneInfo
-
-    return ZoneInfo(settings.TIME_ZONE)
+        return Calendar(
+            ZoneInfo(timezone or self.effective_timezone), self.days, frozenset(holidays)
+        )
 
 
 class Holiday(models.Model):
@@ -89,9 +98,30 @@ class Holiday(models.Model):
         return f"{self.name} ({self.date:%Y-%m-%d})"
 
 
+DUPLICATE_SCOPE = (
+    "An active target already covers this category and priority for the same laboratory "
+    "and region. Change that one, or deactivate it first."
+)
+
+
 class ServiceTarget(models.Model):
     name = models.CharField(
         max_length=120, help_text="What staff see, for example “Urgent tickets”."
+    )
+    laboratory = models.ForeignKey(
+        "locations.PerformingLaboratory",
+        verbose_name="Performing laboratory",
+        null=True,
+        blank=True,
+        on_delete=models.PROTECT,
+        related_name="service_targets",
+    )
+    region = models.ForeignKey(
+        "locations.Region",
+        null=True,
+        blank=True,
+        on_delete=models.PROTECT,
+        related_name="service_targets",
     )
     category = models.ForeignKey(
         "taxonomy.RequestCategory",
@@ -141,15 +171,11 @@ class ServiceTarget(models.Model):
                 violation_error_message="Times must be longer than zero.",
             ),
             models.UniqueConstraint(
-                "category",
-                "priority",
+                fields=("laboratory", "region", "category", "priority"),
                 condition=Q(is_active=True),
                 nulls_distinct=False,
                 name="service_target_one_active_per_scope",
-                violation_error_message=(
-                    "An active target already covers this category and priority. "
-                    "Change that one, or deactivate it first."
-                ),
+                violation_error_message=DUPLICATE_SCOPE,
             ),
         ]
 
@@ -184,6 +210,11 @@ class RequestClock(models.Model):
     calendar = models.ForeignKey(
         BusinessCalendar, null=True, blank=True, on_delete=models.PROTECT, related_name="+"
     )
+    calendar_timezone = models.CharField(max_length=64, blank=True, default="", db_default="")
+    # Count from creation until the first transfer. Once moved, earlier business time
+    # (including pauses) is fixed and only this last interval uses the new calendar.
+    calendar_started_at = models.DateTimeField(null=True, blank=True)
+    elapsed_before_transfer = models.DurationField(default=timedelta, db_default=timedelta())
     pause_on_third_party = models.BooleanField(default=False)
     first_response_due_at = models.DateTimeField(null=True, blank=True, db_index=True)
     first_response_met_at = models.DateTimeField(null=True, blank=True)
@@ -195,6 +226,8 @@ class RequestClock(models.Model):
     paused_seconds = models.PositiveBigIntegerField(
         default=0, help_text="Business seconds paused or resolved before a reopening."
     )
+    # Preserve the fraction when a move splits a pause across calendars.
+    paused_microseconds = models.PositiveIntegerField(default=0, db_default=0)
     calculated_at = models.DateTimeField(null=True, blank=True)
     # When the scheduled job (service_levels.jobs) recorded the breach notices of each clock:
     # one notice per clock run. Resolving clears the resolution clock's, so a reopened request
@@ -208,6 +241,12 @@ class RequestClock(models.Model):
 
     class Meta:
         verbose_name = "ticket clock"
+
+    @property
+    def effective_timezone(self):
+        # An earlier writer during an upgrade leaves no snapshot. It counted in
+        # the organization zone, even if this calendar has since acquired a zone.
+        return (self.calendar_timezone or settings.TIME_ZONE) if self.calendar_id else ""
 
     def __str__(self):
         return f"Clock of ticket {self.request_id}"

@@ -22,7 +22,7 @@ Usage:
 {% endcomment %}
 <li class="vr-history-item">
   <div class="vr-timeline-head"><span class="vr-timeline-title">{{ title }}</span>{% if at %}
-    <time class="vr-timeline-meta" datetime="{{ at|date:'c' }}">{{ at|date:"Y-m-d H:i T" }}</time>{% endif %}</div>
+    <time class="vr-timeline-meta" datetime="{% reader_time at "c" %}">{% reader_time at "Y-m-d H:i T" %}</time>{% endif %}</div>
   {% if changes %}
   <ul class="vr-timeline-body vr-history-changes">
     {% for label, before, after in changes %}<li><strong>{{ label }}:</strong> <del class="vr-prior">{{ before|default:"blank" }}</del> <span aria-hidden="true">→</span><span class="visually-hidden">changed to</span> {{ after|default:"blank" }}</li>{% endfor %}

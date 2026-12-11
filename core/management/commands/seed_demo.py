@@ -255,6 +255,11 @@ class Command(BaseCommand):
                 reason="Demonstration laboratory created by seed_demo",
             )
         self._seed_profile()
+        if created:
+            from locations.bootstrap import initialize_laboratory
+
+            lab.refresh_from_db()
+            initialize_laboratory(lab)
         run_seed(
             SeedContext(
                 password=password,

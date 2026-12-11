@@ -21,9 +21,10 @@ from django.db.models import F, Max
 from django.forms.models import model_to_dict
 from django.utils import timezone
 
-from accounts.acting import acting_change
+from accounts.acting import acting_change, hold_actor
 from accounts.roles import require_role, require_staff
 from core.audit import record_event, snapshot
+from region_access.clients import staff_clients
 
 from . import definition, kinds
 from .models import (
@@ -176,19 +177,32 @@ def template_state(obj, client_ids=None):
     return data
 
 
-def _client_ids(clients):
-    return sorted({getattr(client, "pk", client) for client in clients or ()})
+def _client_ids(actor, clients, previous=()):
+    """Check both additions and removals. An empty list offers the form to everyone."""
+    chosen = {getattr(client, "pk", client) for client in clients or ()}
+    needed = chosen.union(previous)
+    if needed and staff_clients(actor).filter(pk__in=needed).count() != len(needed):
+        raise ValidationError({"clients": "Choose only organizations you can open."})
+    return sorted(chosen)
+
+
+def _template_admin(actor):
+    current = hold_actor(actor)
+    if current is None:
+        raise PermissionDenied
+    require_setup(current)
+    return current
 
 
 @transaction.atomic
 def create_template(*, actor, key, reason="", clients=(), **data):
-    require_setup(actor)
+    actor = _template_admin(actor)
     obj = RequestTemplate(key=key, **{k: v for k, v in data.items() if k in TEMPLATE_FIELDS})
     _strip(obj, ("name", "client_label", "description", "instructions"))
     _check_template(obj)
     obj.position = _next_position(RequestTemplate.objects.all())
     _save(obj, unique_message={"key": "A form with this key or name exists."})
-    obj.clients.set(_client_ids(clients))
+    obj.clients.set(_client_ids(actor, clients))
     record_event(
         actor=actor,
         action="request_form.created",
@@ -203,7 +217,7 @@ def create_template(*, actor, key, reason="", clients=(), **data):
 def update_template(*, actor, template_id, expected_revision, reason, clients=None, **data):
     """`clients` None leaves the organizations as they are; a list (empty: every
     organization) replaces them."""
-    require_setup(actor)
+    actor = _template_admin(actor)
     reason = _reason(reason)
     obj = _locked(RequestTemplate, template_id, expected_revision)
     before = template_state(obj)
@@ -212,7 +226,9 @@ def update_template(*, actor, template_id, expected_revision, reason, clients=No
             setattr(obj, name, data[name])
     _strip(obj, ("name", "client_label", "description", "instructions"))
     _check_template(obj)
-    client_ids = before["clients"] if clients is None else _client_ids(clients)
+    client_ids = (
+        before["clients"] if clients is None else _client_ids(actor, clients, before["clients"])
+    )
     if template_state(obj, client_ids) == before:
         raise ValidationError("Nothing changed.")
     obj.revision += 1
@@ -234,7 +250,7 @@ def clone_template(*, actor, template_id, key, name, reason=""):
     """Copy a form with all its fields (inactive ones too, keys kept) under a new key and name.
     The copy is active and offered like the original, but not on the service menu; its requests
     and history are its own."""
-    require_setup(actor)
+    actor = _template_admin(actor)
     source = RequestTemplate.objects.select_for_update().get(pk=template_id)
     copy = RequestTemplate(
         key=key,
@@ -249,7 +265,7 @@ def clone_template(*, actor, template_id, key, name, reason=""):
         position=_next_position(RequestTemplate.objects.all()),
     )
     _save(copy, unique_message={"key": "A form with this key or name exists."})
-    copy.clients.set(source.clients.values_list("pk", flat=True))
+    copy.clients.set(_client_ids(actor, source.clients.values_list("pk", flat=True)))
     for field in source.fields.order_by("position", "pk"):
         field.pk = None
         field.template = copy

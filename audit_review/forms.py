@@ -11,7 +11,6 @@ from clients.models import Client
 from core.forms import StyledForm
 from core.ids import whole_number
 from core.lookups import RemoteSelect
-from desk.models import ServiceRequest
 
 from . import hours
 from .models import Source
@@ -84,22 +83,25 @@ class ReviewFilter(StyledForm, forms.Form):
         help_text="A business calendar. Needs From and To.",
     )
 
-    def __init__(self, source, *args, **kwargs):
+    def __init__(self, source, *args, scope=None, **kwargs):
         super().__init__(*args, **kwargs)
         self.source = source
+        self.scope = scope
+        if scope:
+            self.fields["organization"].queryset = scope.clients
         for name in list(self.fields):
             if name not in FILTERS[source]:
                 del self.fields[name]
         label, empty = ACTION_LABELS[source]
         self.fields["action"].label = label
-        self.fields["action"].choices = [("", empty), *action_choices(source)]
+        self.fields["action"].choices = [("", empty), *action_choices(source, scope)]
 
     def clean_ticket(self):
         raw = self.cleaned_data.get("ticket", "").strip()
         if not raw:
             return None
         number = whole_number(raw.upper().removeprefix("REQ-").lstrip("0"))
-        ticket = ServiceRequest.objects.filter(pk=number).first() if number else None
+        ticket = self.scope.tickets.filter(pk=number).first() if number and self.scope else None
         if ticket is None:
             raise forms.ValidationError("No ticket has this number.")
         return ticket
@@ -210,9 +212,11 @@ class PeopleFilter(StyledForm, forms.Form):
 
     INLINE = ("date_from", "date_to", "activity")
 
-    def __init__(self, *args, reading=None, **kwargs):
+    def __init__(self, *args, reading=None, scope=None, **kwargs):
         super().__init__(*args, **kwargs)
         self.reading = reading or {}
+        if scope:
+            self.fields["organization"].queryset = scope.clients
         self.calendars = {str(calendar.pk): calendar for calendar in hours.calendars()}
         field = self.fields["calendar"]
         choices = [(pk, calendar.name) for pk, calendar in self.calendars.items()]

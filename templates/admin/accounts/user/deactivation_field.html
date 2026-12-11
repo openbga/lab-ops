@@ -1,4 +1,4 @@
-{% comment %}
+{% load ui %}{% comment %}
 The Deactivation line of an account's page (accounts.admin.AccountAdmin.deactivation): its latest
 deactivation record (accounts.models.Deactivation) with what it held then, and Deactivate for an
 active account. Context: account, last (the record or None), by (who saved it, as the account stands
@@ -7,10 +7,12 @@ on the superuser's own account: the reason is for other superusers), url (Deacti
 {% endcomment %}
 <div class="vr-deactivation">
 {% if last %}
-<p>{% if account.is_active %}Made active again since it was deactivated{% else %}Deactivated{% endif %} on <time datetime="{{ last.deactivated_at|date:'c' }}">{{ last.deactivated_at|date:"Y-m-d H:i" }}</time> by {% if by %}{{ by.get_username }}{% else %}an account that was not recorded{% endif %}.{% if last.tickets_returned %} {{ last.tickets_returned }} open ticket{{ last.tickets_returned|pluralize }} returned to {{ last.tickets_returned|pluralize:"its,their" }} team queue{{ last.tickets_returned|pluralize }}.{% endif %}</p>
+<p>{% if account.is_active %}Made active again since it was deactivated{% else %}Deactivated{% endif %} on <time datetime="{% reader_time last.deactivated_at "c" %}">{% reader_time last.deactivated_at %}</time> by {% if by %}{{ by.get_username }}{% else %}an account that was not recorded{% endif %}.{% if show_returned and last.tickets_returned %} {{ last.tickets_returned }} open ticket{{ last.tickets_returned|pluralize }} returned to {{ last.tickets_returned|pluralize:"its,their" }} team queue{{ last.tickets_returned|pluralize }}.{% endif %}</p>
 <p>{% if last.reason and not show_reason %}A reason was recorded. It is not shown on your own account's page.{% elif last.reason %}Reason: {{ last.reason }}{% else %}No reason was recorded: the account was deactivated by clearing Active, or by a path other than Deactivate.{% endif %}</p>
 <p>What it held when it was deactivated:</p>
 {% include "admin/accounts/user/includes/held.html" with held=last.held %}
+{% elif hidden %}
+<p>The previous deactivation belongs to a client organization outside your current access.</p>
 {% elif not account.is_active %}
 <p>Deactivated. What it held then was not recorded: it was deactivated before deactivations were recorded, or by a path that records none.</p>
 {% endif %}

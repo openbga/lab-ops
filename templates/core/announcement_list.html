@@ -31,8 +31,8 @@ Withdraw is the one row action; it asks for confirmation and posts to announceme
           <td>{% status label=a.state_label tone=a.state_tone plain=True %}</td>
           <td>{{ a.audience_labels|join:", " }}</td>
           <td>{{ a.get_tone_display }}</td>
-          <td class="vr-nowrap"><time datetime="{{ a.starts_at|date:'c' }}">{{ a.starts_at|date:"Y-m-d H:i" }}</time></td>
-          <td class="vr-nowrap">{% if a.ends_at %}<time datetime="{{ a.ends_at|date:'c' }}">{{ a.ends_at|date:"Y-m-d H:i" }}</time>{% else %}<span class="vr-muted">—</span>{% endif %}</td>
+          <td class="vr-nowrap"><time datetime="{% reader_time a.starts_at "c" %}">{% reader_time a.starts_at %}</time></td>
+          <td class="vr-nowrap">{% if a.ends_at %}<time datetime="{% reader_time a.ends_at "c" %}">{% reader_time a.ends_at %}</time>{% else %}<span class="vr-muted">—</span>{% endif %}</td>
           <td class="text-end vr-nowrap">{% if a.state != "withdrawn" %}<button class="btn btn-sm btn-outline-danger" type="button" data-bs-toggle="modal" data-bs-target="#withdraw-{{ a.pk }}">Withdraw<span class="visually-hidden"> {{ a.title }}</span></button>{% endif %}</td>
         </tr>
         {% endfor %}

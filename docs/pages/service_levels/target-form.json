@@ -6,12 +6,13 @@
   ],
   "title": "Service target form",
   "purpose": "Create a service target or change what it covers, its first-response and resolution times, its calendar and whether it is active. Editing needs a reason.",
-  "summary": "Set the first-response and resolution times for a category or group and a priority. Editing needs a reason. Only the admin role can open this form.",
+  "summary": "Set the times for a first response and resolution, and choose which tickets and calendar they apply to. Only administrators can change service targets.",
   "tasks": [
     {
       "title": "Add a target",
       "steps": [
         "Enter the [[Target name]], then choose the [[Category or group]] and [[Priority]] it covers, or leave them on any.",
+        "If shown, choose a [[Performing laboratory]] or [[Region]], or both. Leave them on any for a general target.",
         "Enter a [[First-response time]], a [[Resolution time]], or both, with their units.",
         "Choose a [[Calendar]] to count only opening hours, then select [[Create target]]."
       ]
@@ -37,7 +38,7 @@
     }
   ],
   "good_to_know": [
-    "Only one active target can cover a category and priority. Change the existing one, or deactivate it first.",
+    "Only one active target can cover the same laboratory, region, category and priority. Change the existing target or deactivate it first.",
     "Give at least one time. A target with only a first-response time, or only a resolution time, is fine.",
     "Changing a target never moves tickets that already have their times. Retiring one means new and recalculated tickets use the next most specific target.",
     "If someone else changed the target after you opened the form, saving is refused and your input stays."
@@ -49,6 +50,14 @@
         {
           "label": "Target name",
           "description": "Required, up to 120 characters. What staff see, such as Urgent tickets."
+        },
+        {
+          "label": "Performing laboratory",
+          "description": "Optional. Choose an active laboratory or Any laboratory. This field and Region appear once the organization adds a region or another laboratory. A matching named laboratory takes priority over Any laboratory."
+        },
+        {
+          "label": "Region",
+          "description": "Optional. Choose an active region or Any region. Among targets for the same laboratory choice, a matching named region comes first. Tickets with no recorded region match only Any region."
         },
         {
           "label": "Category or group",
@@ -72,7 +81,7 @@
         },
         {
           "label": "Calendar",
-          "description": "An active business calendar, or Around the clock. Times count only the calendar's opening hours, less its holidays."
+          "description": "Choose an active calendar to count only its opening hours and exclude holidays in its own time zone. With regional setup the zone appears beside the name. Around the clock counts every hour."
         },
         {
           "label": "Pause while waiting on a third party",
@@ -93,7 +102,7 @@
       "items": [
         {
           "label": "One active target per scope",
-          "description": "A second active target for the same category and priority is refused with a message to change that one or deactivate it first. Any category and any priority count as values of their own."
+          "description": "A second active target with the same laboratory, region, category and priority is refused. Each Any choice counts as its own value. Where two different targets match, check laboratory first, then region, category or group, then priority."
         },
         {
           "label": "At least one time",
@@ -101,11 +110,11 @@
         },
         {
           "label": "Inactive choices",
-          "description": "A new target cannot use an inactive category, group or calendar. When editing, the one already chosen stays selectable even if it is now inactive."
+          "description": "New choices must be active. When editing, you can keep a laboratory, region, group or category that has since become inactive. An active target must use an active calendar or run around the clock."
         },
         {
           "label": "When it takes effect",
-          "description": "A new target is used by tickets created after it, and by tickets whose category or priority changes after it. The success message says so."
+          "description": "New tickets and changes to category or priority use the current target. When a ticket moves between laboratories, an existing clock uses the destination target’s calendar for the time left. If no target applies there, it keeps its calendar."
         }
       ]
     },
@@ -139,6 +148,9 @@
     "service_levels/models.py",
     "service_levels/rules.py",
     "templates/core/record_form.html",
-    "service_levels/tests/test_setup.py"
+    "service_levels/tests/test_setup.py",
+    "service_levels/clocks.py",
+    "service_levels/tests/test_regional_calendars.py",
+    "locations/models.py"
   ]
 }

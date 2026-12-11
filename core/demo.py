@@ -4,8 +4,8 @@ Two states qualify, and nothing else:
 
 - **empty**: no business record at all. Every application table is empty except the schema's own
   descriptions (content types, permissions) and the rows this release's migrations create (the
-  default team, the starter external system), each exactly as the migration created it: a starter
-  row that was renamed, re-addressed or otherwise edited is the laboratory's own configuration;
+  default team, its laboratory and the starter external system), each exactly as created. A
+  starter row that was renamed or otherwise edited is the laboratory's own configuration;
 - **sealed**: the laboratory was created by `seed_demo` starting from an empty database, and the
   seed recorded a `demo.seeded` audit event carrying a seal: an HMAC of the laboratory's id and
   name and the seeding account, keyed with the deployment's SECRET_KEY (or one of
@@ -27,12 +27,14 @@ SCHEMA_TABLES = {ContentType._meta.db_table, Permission._meta.db_table}
 
 def migration_starters():
     """The rows this release's migrations create in an empty database, as unsaved instances
-    (teams/0002_default_team, links/0002_starter_system). Each field not named takes its
-    model default, as it did when the migration ran."""
+    (teams/0002_default_team, locations/0001_initial, links/0002_starter_system). Unnamed fields
+    take their model defaults, as they did when the migration ran."""
     from links.models import ExternalSystem, SystemKind
+    from locations.models import STARTER, PerformingLaboratory
     from teams.models import DEFAULT_TEAM_NAME, DEFAULT_TEAM_SLUG, Team
 
     return (
+        PerformingLaboratory(**STARTER),
         Team(slug=DEFAULT_TEAM_SLUG, name=DEFAULT_TEAM_NAME, is_default=True, is_active=True),
         ExternalSystem(key="lis", name="Laboratory information system", kind=SystemKind.LIS),
     )
@@ -125,11 +127,17 @@ def nonempty_tables():
     quote = connection.ops.quote_name
     found = []
     with connection.cursor() as cursor:
-        for table in business_tables():
+        tables = business_tables()
+        for table in tables:
             if table in starters:
                 starter = starters[table]
-                rows = [_content(row) for row in type(starter).objects.all()[:2]]
-                if rows not in ([], [_content(starter)]):
+                # During a rollback before locations.0001, the earlier team starter has
+                # exactly the same fields except for the performing laboratory.
+                expected = _content(starter)
+                if table == "teams_team" and "locations_performinglaboratory" not in tables:
+                    expected.pop("laboratory_id")
+                rows = list(type(starter).objects.values(*expected)[:2])
+                if rows not in ([], [expected]):
                     found.append(table)
                 continue
             cursor.execute(f"SELECT EXISTS (SELECT 1 FROM {quote(table)})")

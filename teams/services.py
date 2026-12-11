@@ -8,12 +8,15 @@ from django.db import transaction
 from django.db.models import F
 from django.utils.text import slugify
 
+from accounts.acting import hold_actor
 from accounts.roles import ROLES, has_role, require_role
 from core.audit import record_event, snapshot
+from locations.models import PerformingLaboratory, hold_locations, locations_enabled
+from region_access.models import hold_region_policy
 
 from .models import Team, TeamMembership
 
-TEAM_FIELDS = ("name", "description", "is_active", "is_default")
+TEAM_FIELDS = ("name", "description", "is_active", "is_default", "laboratory")
 MEMBERSHIP_ROLES = ("admin", "supervisor")
 
 
@@ -38,15 +41,34 @@ def _check_default(team):
         raise ValidationError({"is_active": "The default team must stay active."})
 
 
-@transaction.atomic
-def create_team(*, actor, name, description="", is_default=False):
+def _admin(actor):
+    actor = hold_actor(actor)
+    if actor is None:
+        raise PermissionDenied
     require_role(actor, "admin")
+    hold_locations()
+    return actor
+
+
+def _check_laboratory(team):
+    if not PerformingLaboratory.objects.filter(pk=team.laboratory_id, is_active=True).exists():
+        raise ValidationError({"laboratory": "Choose an active performing laboratory."})
+
+
+@transaction.atomic
+def create_team(*, actor, name, description="", is_default=False, laboratory=None):
+    actor = _admin(actor)
+    if laboratory is None and locations_enabled():
+        raise ValidationError({"laboratory": "Choose a performing laboratory."})
     team = Team(
         slug=_unique_slug(name),
         name=(name or "").strip(),
         description=(description or "").strip(),
         is_default=bool(is_default),
     )
+    if laboratory is not None:
+        team.laboratory = laboratory
+    _check_laboratory(team)
     # "One default team" holds by moving the default here, in this transaction; the database
     # constraint still guards the result. The other rules are validated as usual.
     team.full_clean(exclude=["is_default"])
@@ -62,7 +84,11 @@ def create_team(*, actor, name, description="", is_default=False):
 
 @transaction.atomic
 def update_team(*, actor, team_id, expected_revision, reason, **data):
-    require_role(actor, "admin")
+    if "laboratory" in data:
+        # A move changes which tickets each member can read. Take this before the account
+        # gates, as switching regional access does. Work already under way finishes first.
+        hold_region_policy(exclusive=True)
+    actor = _admin(actor)
     reason = (reason or "").strip()
     if not reason:
         raise ValidationError({"reason": "A reason is required."})
@@ -81,6 +107,15 @@ def update_team(*, actor, team_id, expected_revision, reason, **data):
             value = data[name]
             setattr(team, name, value.strip() if isinstance(value, str) else value)
     _check_default(team)
+    moving = before["laboratory"] != team.laboratory_id
+    if team.is_active or moving:
+        _check_laboratory(team)
+    # This invariant includes every ticket, even one outside the administrator's scope.
+    # Never change a ticket's laboratory or strand work as a side effect of a setup edit.
+    if moving and team.requests.exclude(status="closed").exists():
+        raise ValidationError(
+            {"laboratory": "Move or finish all remaining tickets before changing laboratories."}
+        )
     team.full_clean(exclude=["is_default"])  # the default moves below, as in create_team
     if snapshot(team) == before:
         raise ValidationError("Change at least one detail before saving.")
@@ -123,8 +158,6 @@ def _staff_member(user):
 
 @transaction.atomic
 def add_member(*, actor, team, user, is_lead=False):
-    from accounts.acting import hold_actor
-
     # The acting account first, as every change holds it (accounts.acting): ending their access
     # waits for this membership and the reading requests it writes, and they are decided from
     # the account as held.

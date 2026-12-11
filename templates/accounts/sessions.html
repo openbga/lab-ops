@@ -33,8 +33,8 @@ sessions as they stand when it is saved.
         <tr>
           <th scope="row" class="vr-wrap">{{ this_session.browser }} {% status label="This browser" tone="info" plain=True %}</th>
           <td class="vr-nowrap">{% if this_session.address %}{{ this_session.address }}{% else %}<span class="vr-muted">Not recorded</span>{% endif %}</td>
-          <td class="vr-nowrap"><time datetime="{{ this_session.started_at|date:'c' }}">{{ this_session.started_at|date:"Y-m-d H:i" }}</time></td>
-          <td class="vr-nowrap"><time datetime="{{ this_session.last_active_at|date:'c' }}">{{ this_session.last_active_at|date:"Y-m-d H:i" }}</time></td>
+          <td class="vr-nowrap"><time datetime="{% reader_time this_session.started_at "c" %}">{% reader_time this_session.started_at %}</time></td>
+          <td class="vr-nowrap"><time datetime="{% reader_time this_session.last_active_at "c" %}">{% reader_time this_session.last_active_at %}</time></td>
           <td class="text-end vr-muted small">Use Sign out in the account menu</td>
         </tr>
         {% endif %}
@@ -42,9 +42,9 @@ sessions as they stand when it is saved.
         <tr>
           <th scope="row" class="vr-wrap">{{ row.browser }}</th>
           <td class="vr-nowrap">{% if row.address %}{{ row.address }}{% else %}<span class="vr-muted">Not recorded</span>{% endif %}</td>
-          <td class="vr-nowrap"><time datetime="{{ row.started_at|date:'c' }}">{{ row.started_at|date:"Y-m-d H:i" }}</time></td>
-          <td class="vr-nowrap"><time datetime="{{ row.last_active_at|date:'c' }}">{{ row.last_active_at|date:"Y-m-d H:i" }}</time></td>
-          <td class="text-end vr-nowrap"><button class="btn btn-sm btn-outline-danger" type="button" data-bs-toggle="modal" data-bs-target="#sign-out-{{ row.id }}">Sign out<span class="visually-hidden"> {{ row.browser }}, signed in {{ row.started_at|date:"Y-m-d H:i" }}</span></button></td>
+          <td class="vr-nowrap"><time datetime="{% reader_time row.started_at "c" %}">{% reader_time row.started_at %}</time></td>
+          <td class="vr-nowrap"><time datetime="{% reader_time row.last_active_at "c" %}">{% reader_time row.last_active_at %}</time></td>
+          <td class="text-end vr-nowrap"><button class="btn btn-sm btn-outline-danger" type="button" data-bs-toggle="modal" data-bs-target="#sign-out-{{ row.id }}">Sign out<span class="visually-hidden"> {{ row.browser }}, signed in {% reader_time row.started_at %}</span></button></td>
         </tr>
         {% endfor %}
       </tbody>

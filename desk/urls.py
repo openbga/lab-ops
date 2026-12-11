@@ -18,6 +18,7 @@ urlpatterns = [
     path("<int:pk>/take/", views.request_take, name="request-take"),
     path("<int:pk>/assign/", views.request_assign, name="request-assign"),
     path("<int:pk>/status/", views.request_status, name="request-status"),
+    path("<int:pk>/country/", views.request_country, name="request-country"),
     path("<int:pk>/details/", views.request_properties, name="request-properties"),
     path("<int:pk>/complaint/", views.request_complaint_mark, name="complaint-mark"),
     path("<int:pk>/complaint/decision/", views.complaint_decision, name="complaint-decision"),

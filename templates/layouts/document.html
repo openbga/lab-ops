@@ -134,6 +134,9 @@ core/templatetags/navigation.py. Error pages (400/403/404) keep this shell for s
       {% include "includes/messages.html" %}
       {% block content %}{% endblock %}
       {% block record_foot %}{% endblock %}
+      {% if reader_zone and not session_held %}
+      <p class="vr-muted small mt-3 mb-0 text-break">Times in {{ reader_zone }}. Organization dates use {{ organization_zone }}.</p>
+      {% endif %}
       {% source_footer css="vr-page-only" %}
     </main>
   </div>

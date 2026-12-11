@@ -42,7 +42,7 @@
     }
   ],
   "good_to_know": [
-    "Every staff role can read this page. Editing the organization, sites, contacts and portal access is for account managers, client services staff and the admin role.",
+    "Staff can read organizations within their access. Account managers, client services staff and administrators can edit them and manage sites, contacts and portal access.",
     "Open tickets and their counts leave out tickets you are not allowed to read, so your numbers can differ from a colleague's.",
     "A contact is a record the laboratory keeps. It is not a sign-in account. Portal accounts are opened by a superuser in administration.",
     "[[New ticket for this organization]] is not offered for an inactive organization. An inactive organization stays readable with its history."
@@ -98,11 +98,11 @@
         },
         {
           "label": "Parent organization",
-          "description": "The health system, utility or sponsor this organization belongs to, as a link to its page, or None."
+          "description": "The health system, utility or sponsor this organization belongs to, or None. The name links to its page only if you can open it."
         },
         {
           "label": "Member organizations",
-          "description": "The organizations whose parent is this one, active ones first then by name, each a link; inactive members are marked (inactive). None when there are none."
+          "description": "The organizations you can open whose parent is this one. Active members come first, then inactive members marked inactive. None means no members are visible to you."
         },
         {
           "label": "Account owner",
@@ -118,18 +118,21 @@
         },
         {
           "label": "Mailing address",
-          "description": "Street address, suite or building, then city, state and ZIP code, or Not recorded when no part is entered."
+          "description": "Street address, suite or building, city, state or region and postal code, followed by the country when recorded. Not recorded appears for an empty address."
         },
         {
           "label": "Internal notes",
           "description": "Notes for laboratory staff, or None recorded. They are not shown to the client and do not appear on the client portal."
         }
+      ],
+      "paragraphs": [
+        "With region access on, you can open an organization in one of your regions through its own country or that of an active site. You can also open it through a ticket you can read. Every region includes organizations with no region."
       ]
     },
     {
       "title": "Open tickets",
       "paragraphs": [
-        "Tickets for this organization that are open or waiting. The panel reads tickets the way the service desk does for you, so a ticket in a restricted category is left out, together with its count, unless you are a member of the ticket's team or a supervisor."
+        "The panel includes only tickets you can read under the service desk's region and restricted-category rules. The table lists open or waiting tickets. The status counts also cover resolved and closed tickets."
       ],
       "items": [
         {
@@ -158,7 +161,7 @@
       "items": [
         {
           "label": "Site, Code, Kind, Phone, Address",
-          "description": "The site's name (marked Inactive when deactivated), its code, its kind, its phone (tap to call) and its street address line and city. Blank values show a dash. For account managers, client services staff and the admin role the name opens the site form."
+          "description": "The site's name (marked Inactive when deactivated), its code, its kind, its phone (tap to call) and its address, including the site’s own country when recorded. Blank values show a dash. For account managers, client services staff and the admin role the name opens the site form."
         },
         {
           "label": "Add site",
@@ -252,6 +255,10 @@
     "templates/includes/history_panel.html",
     "templates/includes/context_nav.html",
     "templates/layouts/document.html",
-    "static/js/sidebar.js"
+    "static/js/sidebar.js",
+    "core/addresses.py",
+    "core/countries.py",
+    "region_access/clients.py",
+    "clients/tests/test_client_regions.py"
   ]
 }

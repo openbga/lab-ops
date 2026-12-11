@@ -36,7 +36,7 @@
       "items": [
         {
           "label": "Close resolved tickets after",
-          "description": "Optional, in days: a whole number from 1 to 365. Empty means never: resolved tickets stay resolved until someone closes them. Each run of the scheduled jobs closes the tickets resolved at least this many days earlier, under the same rules as closing by hand, so a complaint closes only after its review. Other values are refused with a message under the field and your input kept."
+          "description": "Optional, in days: a whole number from 1 to 365. Empty means never: resolved tickets stay resolved until someone closes them. Each run of the scheduled jobs closes the tickets resolved at least this many days earlier, under the same rules as closing by hand, so a complaint closes only after its review. Other values are refused with a message under the field and your input kept. With one laboratory each day lasts 24 hours. With several, the ticket becomes eligible at the same local time that many days later in its performing laboratory’s current time zone. If the clock skips that time, the job adds the length of the gap. If the time occurs twice, the later one applies."
         }
       ]
     },
@@ -67,6 +67,7 @@
     "jobs/models.py",
     "jobs/templates/jobs/settings_form.html",
     "desk/jobs.py",
-    "desk/services.py"
+    "desk/services.py",
+    "desk/local_days.py"
   ]
 }

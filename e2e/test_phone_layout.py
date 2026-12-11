@@ -23,6 +23,8 @@ STAFF = [
     "/clients/{clinic}/contacts/new/",
     "/setup/rules/",
     "/setup/rule-tables/",
+    "/setup/locations/",
+    "/setup/region-access/",
     "/lab/profile/",
     "/lab/profile/edit/",
     "/lab/profile/logo/",

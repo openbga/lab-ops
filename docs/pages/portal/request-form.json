@@ -46,6 +46,10 @@
           "description": "Shown when your account can use at least one active site. It is required when your account sees only listed sites, or when your organization has more than one active site; otherwise it is optional and its empty choice reads Not about one site. A required site is preselected when your account can use only one. Only the sites your account may use are offered, shown with their code in brackets when they have one. When your organization has no active site the field is not shown. An account whose access the laboratory has not set yet is not asked for a site: its tickets are for the organization as a whole."
         },
         {
+          "label": "Country",
+          "description": "Optional. Shown when regions or multiple laboratories are configured and your organization has no country recorded. A country already recorded for your selected site takes precedence."
+        },
+        {
           "label": "Subject",
           "description": "Required, up to 120 characters. A few words you and the laboratory will recognize."
         },
@@ -96,7 +100,7 @@
         }
       ],
       "paragraphs": [
-        "When you send the ticket, the laboratory’s rules may select its team and priority. Those rules cannot read message text or answers marked as patient information."
+        "The laboratory chooses which team and laboratory handle your ticket. The recorded country can help route it. Ticket rules can also set the priority. These rules use selected details and never read your message or answers marked as patient information."
       ]
     }
   ],
@@ -116,6 +120,9 @@
     "static/js/kept-typing.js",
     "templates/includes/kept_typing.html",
     "routing/engine.py",
-    "routing/facts.py"
+    "routing/facts.py",
+    "desk/services.py",
+    "locations/models.py",
+    "desk/tests/test_ticket_locations.py"
   ]
 }

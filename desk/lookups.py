@@ -3,6 +3,7 @@ contact is labelled with its organization so a user can find it by either name. 
 check that a site or contact belongs to the request's organization."""
 
 from core.lookups import Lookup, model, register, staff
+from region_access.clients import staff_clients
 
 
 def _with_client(obj):
@@ -15,7 +16,9 @@ register(
         staff(
             lambda request: (
                 model("clients.ClientSite")
-                .objects.filter(is_active=True, client__is_active=True)
+                .objects.filter(
+                    is_active=True, client__is_active=True, client__in=staff_clients(request.user)
+                )
                 .select_related("client")
             )
         ),
@@ -30,7 +33,9 @@ register(
         staff(
             lambda request: (
                 model("clients.ClientContact")
-                .objects.filter(is_active=True, client__is_active=True)
+                .objects.filter(
+                    is_active=True, client__is_active=True, client__in=staff_clients(request.user)
+                )
                 .select_related("client")
             )
         ),

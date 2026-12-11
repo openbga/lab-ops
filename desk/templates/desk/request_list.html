@@ -12,7 +12,7 @@ values added from their saved settings, which desk.views.request_list adds again
 restorable (a saved view's filters or order changed on the page: Clear all restores them).
 {% endcomment %}
 {% block page_dateline %}{% timezone None %}{% include "includes/dateline.html" with counted_at=counted_at %}{% endtimezone %}{% endblock %}
-{% block page_intro %}<p class="vr-page-intro">{{ view_description }}</p>{% endblock %}
+{% block page_intro %}<p class="vr-page-intro">{{ view_description }}{% if reader_zone %} Ticket ages, waits in days and recent closures use each performing laboratory’s time zone. Date filters use {{ organization_zone }}.{% endif %}</p>{% endblock %}
 {% block page_actions %}
 <div class="dropdown d-xl-none">
   <button class="btn btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">Views{% icon name="chevron-down" class="vr-caret" %}</button>
@@ -54,9 +54,10 @@ restorable (a saved view's filters or order changed on the page: Clear all resto
         {% if bulk_form.errors %}<p class="vr-form-note mb-0">Review the selection and correct the action. Tickets that changed or left this page need to be selected again.</p>{% endif %}
         {{ bulk_form.action.as_field_group }}
         {{ bulk_form.assign_to.as_field_group }}
+        {% if bulk_form.reason %}{{ bulk_form.reason.as_field_group }}{% endif %}
         {{ bulk_form.status.as_field_group }}
         <button class="btn btn-outline-secondary" type="submit">Apply to selected</button>
-        <p class="vr-form-note mb-0"><span data-vr-select-count="requests" aria-live="polite">0 selected</span>. Close applies to resolved tickets; a complaint closes after its review.</p>
+        <p class="vr-form-note mb-0"><span data-vr-select-count="requests" aria-live="polite">0 selected</span>.{% if bulk_form.reason %} A move between laboratories needs a reason and a supervisor or current team lead.{% endif %} Close applies to resolved tickets; a complaint closes after its review.</p>
       </div>
     {% endsheet %}
   </form>
@@ -71,6 +72,10 @@ restorable (a saved view's filters or order changed on the page: Clear all resto
           {% sort_header label="Service clock" asc="clock" desc="-clock" col="clock" %}
           {% sort_header label="Priority" asc="priority" desc="-priority" col="priority" first="desc" %}
           {% sort_header label="Organization" asc="client" desc="-client" col="client" %}
+          {% if locations %}
+          {% sort_header label="Region" asc="region" desc="-region" col="region" priority="low" %}
+          {% sort_header label="Performing laboratory" asc="laboratory" desc="-laboratory" col="laboratory" %}
+          {% endif %}
           {% sort_header label="Assigned to" asc="assignee" desc="-assignee" col="assignee" priority="low" %}
           {% sort_header label="Updated" asc="updated_at" desc="-updated_at" col="updated_at" first="desc" priority="low" %}
         </tr>
@@ -80,6 +85,8 @@ restorable (a saved view's filters or order changed on the page: Clear all resto
         <tr>
           <td>{% with key=req.pk|stringformat:"s" seen=req.revision|stringformat:"s" %}{% row_select name="requests" value=key|add:":"|add:seen label="Select "|add:req.number form_id="bulk-form" selected_values=selected_rows %}{% endwith %}</td>
           <th scope="row">
+            {% if locations and group_by == "region" %}{% ifchanged req.region_id %}<span class="vr-sub align-self-center">{{ req.region.name|default:"No region" }}</span>{% endifchanged %}
+            {% elif locations and group_by == "laboratory" %}{% ifchanged req.laboratory_id %}<span class="vr-sub align-self-center">{{ req.laboratory.name }}</span>{% endifchanged %}{% endif %}
             {% if sort == "clock" or sort == "-clock" %}{% ifchanged req.clock_state %}
               {% request_clock_state req as group %}<span class="vr-ticket-group">{{ group.label }}</span>
             {% endifchanged %}{% endif %}
@@ -102,11 +109,15 @@ restorable (a saved view's filters or order changed on the page: Clear all resto
             {% if req.site %}<span class="vr-sub" title="{{ req.site.name }}">{{ req.site.name }}</span>{% endif %}
             {% else %}<span class="vr-muted">No organization</span>{% endif %}
           </div></td>
+          {% if locations %}
+          <td>{{ req.region.name|default:"No region" }}</td>
+          <td>{{ req.laboratory.name }}</td>
+          {% endif %}
           <td><div class="vr-clip">
             {% with name=req.assignee|person|default:"Nobody yet" %}<span class="vr-clip-main" title="{{ name }}">{{ name }}</span>{% endwith %}
             <span class="vr-sub" title="{{ req.team.name }}">{{ req.team.name }}</span>
           </div></td>
-          <td><time datetime="{{ req.updated_at|date:'c' }}">{{ req.updated_at|date:"Y-m-d H:i" }}</time></td>
+          <td><time datetime="{% reader_time req.updated_at "c" %}">{% reader_time req.updated_at %}</time></td>
         </tr>
         {% endfor %}
       </tbody>

@@ -5,6 +5,7 @@ from django import forms
 from accounts.confirmation import ConfirmIdentity
 from accounts.roles import ROLE_LABELS, ROLES
 
+from .address_forms import AddressFormMixin
 from .forms import StyledForm
 from .lab_profile import IDENTITY_FIELDS, MAX_LOGO_SIDE, MIN_LOGO_SIDE
 from .models import MAX_LOGO_BYTES, Lab, LabCertificate
@@ -20,21 +21,19 @@ class GroupedForm:
         return [(legend, [self[name] for name in names]) for legend, names in self.groups]
 
 
-class LabIdentityForm(GroupedForm, forms.ModelForm):
+class LabIdentityForm(AddressFormMixin, GroupedForm, forms.ModelForm):
     """Address and contact details, shown to staff and on the client portal."""
 
     groups = (
-        ("Address", ["address_line1", "address_line2", "city", "state", "postal_code"]),
+        ("Address", ["address_line1", "address_line2", "country", "city", "state", "postal_code"]),
         ("Contact details", ["phone", "email", "website"]),
     )
 
     class Meta:
         model = Lab
         fields = list(IDENTITY_FIELDS)
-        labels = {"state": "State"}
         help_texts = {
             "address_line1": "Optional. The laboratory's street address as clients should see it.",
-            "state": "Optional. US state or territory.",
             "phone": "Optional. As clients should see it, for example 555-0100.",
             "email": "Optional. An address clients can write to.",
             "website": "Optional. The full address, starting with https:// or http://.",

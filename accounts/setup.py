@@ -17,6 +17,7 @@ from django.db import transaction
 
 from core.audit import record_event, snapshot
 from core.models import Lab
+from locations.bootstrap import initialize_laboratory
 
 from .models import User
 from .passwords import laboratory_named
@@ -222,6 +223,9 @@ def setup_lab(
     if needs_lab:
         lab = Lab.objects.create(pk=1, name=lab_name.strip(), timezone=settings.TIME_ZONE)
         events.append(("setup.lab_created", lab, {}, snapshot(lab)))
+        laboratory = initialize_laboratory(lab)
+        if laboratory:
+            events.append(("performing_laboratory.created", laboratory, {}, snapshot(laboratory)))
         result.did(f"Created lab '{lab.name}' (time zone {lab.timezone}).")
     elif renames_lab or retime:
         before = snapshot(lab)

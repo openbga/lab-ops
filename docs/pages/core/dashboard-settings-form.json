@@ -55,11 +55,11 @@
         },
         {
           "label": "Waiting on the client too long after (days)",
-          "description": "Required. A whole number of days from 1 to 90. On My work, Waiting on the client too long counts the tickets assigned to a person whose status has been Waiting on client for more than this many whole laboratory days since the latest change to that status: with 7, a ticket that began waiting 8 or more days before today."
+          "description": "Required. A whole number of days from 1 to 90. On My work, Waiting on the client too long counts the tickets assigned to a person whose status has been Waiting on client for more than this many whole laboratory days since the latest change to that status: with 7, a ticket that began waiting 8 or more days before today. With several performing laboratories, each ticket uses its own laboratory’s dates."
         },
         {
           "label": "Complaint without a decision after (days)",
-          "description": "Required. Enter a whole number from 1 to 60. Desk oversight counts complaints in the teams you oversee that remain unclosed without a decision on whether to investigate more than this many laboratory days after logging. With 5 days, complaints logged 6 or more days ago qualify. Restricted categories are excluded."
+          "description": "Required. Enter 1 to 60 whole days. Desk oversight counts unclosed complaints in teams you oversee that have no investigation decision more than this many days after logging. With 5 days, complaints logged 6 or more days ago qualify. Each ticket uses its performing laboratory's dates when there are several laboratories. With one, the count uses the organization's dates. Restricted categories are excluded."
         },
         {
           "label": "Reason",
@@ -97,6 +97,9 @@
     "templates/core/dashboard.html",
     "accounts/roles.py",
     "accounts/acting.py",
-    "core/desk_oversight.py"
+    "core/desk_oversight.py",
+    "desk/local_days.py",
+    "desk/lists.py",
+    "locations/timezones.py"
   ]
 }

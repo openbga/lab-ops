@@ -32,7 +32,6 @@ from accounts.roles import require_staff
 from attachments.models import Attachment
 from attachments.selectors import with_files
 from attachments.services import add_entry_with_files, create_request_with_files
-from clients.models import Client
 from core import access
 from core.concurrency import one_reading, reading_account
 from core.grids import GridRequest, chosen_query
@@ -41,6 +40,9 @@ from core.lists import list_response
 from core.models import AccessKind, AuditEvent
 from core.preferences import apply_saved_grid, drop_unchosen
 from links.search import request_ids_for_identifier
+from locations.models import locations_enabled
+from locations.timezones import additional_laboratories
+from region_access.clients import staff_clients
 from service_levels.templatetags.clocks import clock_parts
 from taxonomy import terms
 from taxonomy.models import RequestCategory
@@ -52,6 +54,7 @@ from .forms import (
     ComplaintDecisionForm,
     ComplaintRecordForm,
     ComplaintReviewForm,
+    CountryCorrectionForm,
     EntryForm,
     PropertiesForm,
     ReasonForm,
@@ -64,22 +67,25 @@ from .forms import (
 )
 from .lists import (
     COLUMNS,
+    DAY_FILTERS,
     DEFAULT_SORT,
     DEFAULT_VIEW,
     INLINE,
+    LOCATION_FILTERS,
     MORE,
     SAVED_FILTERS,
     SEARCH_FIELDS,
     SYSTEM_VIEWS,
     RequestFilter,
     base_queryset,
+    grouped_columns,
     list_query,
     ordered_requests,
 )
 from .models import ComplaintReview, EntryKind, RequestEntry, SavedView, ServiceRequest, Status
 from .permissions import is_supervisor
 from .queues import queue_counts
-from .selectors import openable_requests, portal_audience, staff_requests
+from .selectors import emergency_requests, openable_requests, portal_audience, staff_requests
 from .timeline import audit_changes, describe
 
 NEIGHBOUR_WINDOW = 2000  # requests of the list scanned for previous and next
@@ -113,7 +119,15 @@ def _openable_or_404(user, pk):
         return (
             openable_requests(user)
             .select_related(
-                "client", "site", "contact", "category__parent", "team", "assignee", "created_by"
+                "region",
+                "laboratory",
+                "client",
+                "site",
+                "contact",
+                "category__parent",
+                "team",
+                "assignee",
+                "created_by",
             )
             .get(pk=pk)
         )
@@ -348,15 +362,20 @@ def _request_list_page(request, current_view, bulk_form, selected_rows):
         shown_sort = GridRequest.parse(request.GET, COLUMNS, DEFAULT_SORT).sort
     except ValueError:
         shown_sort = DEFAULT_SORT  # list_response refuses the page size and draws no rows
+    more = (*MORE, *LOCATION_FILTERS) if bulk_form.locations else MORE
+    if (bulk_form.locations and additional_laboratories().exists()) or any(
+        name in request.GET for name in DAY_FILTERS
+    ):
+        more = (*more, *DAY_FILTERS)
     return list_response(
         request,
         **list_query(user, now=now),
-        columns=COLUMNS,
+        columns=grouped_columns(request.GET.get("group_by")),
         default_sort=DEFAULT_SORT,
         template="desk/request_list.html",
         title=title,
         inline=INLINE,
-        more=MORE,
+        more=more,
         placeholder="Number, subject, organization, contact or reference",
         extra={
             "context_items": views + saved,
@@ -367,6 +386,8 @@ def _request_list_page(request, current_view, bulk_form, selected_rows):
             "current_view": current_view,
             "view_description": SYSTEM_VIEWS[current_view][1],
             "bulk_form": bulk_form,
+            "locations": bulk_form.locations,
+            "group_by": request.GET.get("group_by"),
             "selected_rows": selected_rows,
             "clear_url": clear_url,
             "refined": refined,
@@ -404,6 +425,7 @@ def _apply_bulk(request, form):
                 selected=selected,
                 team=data["team"],
                 assignee=data["assignee"],
+                reason=data.get("reason", ""),
             )
         elif data["action"] == "status":
             count = services.bulk_status(
@@ -485,19 +507,23 @@ def request_find(request):
     results, identifier_ids, organizations = [], [], []
     restricted = None  # a restricted ticket by its number, offered to open by emergency access
     if term and not errors:
-        organizations = Client.objects.filter(
-            Q(name__icontains=term)
-            | Q(account_number__icontains=term)
-            | Q(email__icontains=term)
-            | Q(phone__icontains=term)
-            | Q(city__icontains=term)
-        ).order_by("-is_active", "name")[:20]
+        organizations = (
+            staff_clients(user)
+            .filter(
+                Q(name__icontains=term)
+                | Q(account_number__icontains=term)
+                | Q(email__icontains=term)
+                | Q(phone__icontains=term)
+                | Q(city__icontains=term)
+            )
+            .order_by("-is_active", "name")[:20]
+        )
         number = _number(term)
         # A number opens the ticket, a restricted one opened by emergency access included.
         if number is not None and openable_requests(user).filter(pk=number).exists():
             return redirect("desk:request-detail", pk=number)
         if number is not None and emergency.may_offer_opening(user, number):
-            restricted = ServiceRequest.objects.only("pk", "number").get(pk=number)
+            restricted = emergency_requests(user).only("pk", "number").filter(pk=number).first()
         identifier_ids = [
             pk for pk in request_ids_for_identifier(user, term) if visible.filter(pk=pk).exists()
         ]
@@ -564,7 +590,9 @@ def request_create(request):
     # page tells one story and a page that fails to draw leaves the copy to the next one. The form
     # is built in the reading (its assignment choices are read there).
     def draw():
-        return _new_ticket_page(request, RequestCreateForm(initial=initial), None)
+        return _new_ticket_page(
+            request, RequestCreateForm(user=request.user, initial=initial), None
+        )
 
     if request.method != "POST" or not (request.POST or request.FILES):
         return _drawn_in_one_reading(request, draw)
@@ -578,7 +606,7 @@ def request_create(request):
 
 def _create_posted(request, initial):
     """request_create for a submitted form: created, or drawn again with what was posted."""
-    form = RequestCreateForm(request.POST, request.FILES, initial=initial)
+    form = RequestCreateForm(request.POST, request.FILES, user=request.user, initial=initial)
     # A request form's own fields (request_forms): validated with the form, saved in the
     # creation's transaction through on_created. Imported here: desk models never import it.
     from request_forms.intake import bound_intake, saver
@@ -624,6 +652,7 @@ def _create_posted(request, initial):
                     channel=data["channel"],
                     client=data.get("client"),
                     site=data.get("site"),
+                    country=data.get("country", ""),
                     contact=data.get("contact"),
                     reported_by=data.get("reported_by", ""),
                     priority=data.get("priority") or None,
@@ -750,13 +779,18 @@ def category_guidance(request):
     drawn = slot(category, request.user, query=request.GET)
     # The section carries the page's keep marker, drawn again with the ticket form's fields; a
     # section never gives a copy back (accounts.kept).
+    form = RequestCreateForm(user=request.user)
     contents = kept.prepare(
-        request, kept.Parts(RequestCreateForm(), *drawn), KEEP_NEW_TICKET, give=False
+        request,
+        kept.Parts(form, *drawn),
+        KEEP_NEW_TICKET,
+        give=False,
     )
     return render(
         request,
         "desk/_category_section.html",
         {
+            "form": form,
             "category": category,
             "category_terms": terms.drawn([category]),
             "data": QueryDict(),
@@ -824,6 +858,7 @@ def _detail_context(request, request_obj, composer=None):
     return {
         **_nonconformance_context(request, request_obj),
         "emergency": emergency_state,
+        "locations": locations_enabled(),
         "read_only": emergency_state["opened"] is not None,
         "page_title": f"{request_obj.number} {request_obj.subject}",
         "req": request_obj,
@@ -1059,6 +1094,8 @@ def request_assign(request, pk):
     request_obj = _request_or_404(request.user, pk)
     form = AssignForm(
         request.POST or None,
+        actor=request.user,
+        ticket=request_obj,
         initial={
             **_revision(request, request_obj),
             "assign_to": f"{request_obj.team_id}:{request_obj.assignee_id or ''}",
@@ -1117,6 +1154,26 @@ def request_status(request, pk):
 
     return _action_form(
         request, request_obj, form, title="Change status", submit_label="Change status", apply=apply
+    )
+
+
+@login_required
+def request_country(request, pk):
+    ticket = _request_or_404(request.user, pk)
+    if not locations_enabled():
+        raise Http404("Country corrections are not enabled.")
+    if ticket.status == Status.CLOSED:
+        raise PermissionDenied("A closed ticket cannot change.")
+    form = CountryCorrectionForm(
+        request.POST or None, initial={**_revision(request, ticket), "country": ticket.country}
+    )
+
+    def apply(data):
+        services.correct_country(actor=request.user, request=ticket, **data)
+        return "Country corrected."
+
+    return _action_form(
+        request, ticket, form, title="Correct country", submit_label="Correct country", apply=apply
     )
 
 
@@ -1413,7 +1470,7 @@ def request_history(request, pk):
         {
             "page_title": f"History of {request_obj.number}",
             "req": request_obj,
-            "events": audit_changes(events),
+            "events": audit_changes(events, request=request),
             "record_url": _record_url(request_obj, _back(request)),
             "list_url": _queue_url(_back(request)),
             "access_url": _ticket_page_url("desk:request-access", request_obj, _back(request)),
@@ -1469,13 +1526,13 @@ def request_access(request, pk):
 # ------------------------------------------------------------------------------ saved views
 
 
-def _filter_summary(params):
+def _filter_summary(params, user):
     """The filters a new view will store, as (label, value) pairs for the form page."""
     try:
-        stored = saved_views.clean_filters(params)
+        stored = saved_views.clean_filters(params, user)
     except ValidationError:
         return []
-    form = RequestFilter(stored)
+    form = RequestFilter(stored, user=user)
     form.is_valid()
     pairs = []
     for name, value in stored.items():
@@ -1526,7 +1583,7 @@ def view_create(request):
             "page_title": "Save view",
             "form": form,
             "list_query": list_query,
-            "filters": _filter_summary(params),
+            "filters": _filter_summary(params, request.user),
             "cancel_url": list_url,
             "submit_label": "Save view",
             "crumbs": [("Tickets", list_url), ("Save view", None)],

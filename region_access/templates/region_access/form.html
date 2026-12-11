@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block breadcrumbs %}{% breadcrumbs section="Region access" section_url=cancel_url %}{% endblock %}
+{% block content %}
+{% if missing %}
+  {% notice tone="warning" blocking=True label="Staff without a region or team" %}
+    Give each account a region or a team before turning region access on.
+    <ul>{% for account in missing %}<li>{{ account.username }}</li>{% endfor %}</ul>
+  {% endnotice %}
+{% endif %}
+{% form_page form=form cancel_url=cancel_url submit_label=submit_label destructive=remove %}
+  {% if grant %}
+    <p class="vr-form-note"><strong>{{ grant.user.username }}</strong> · {{ grant.region_name }} · {% if last_day %}Last day {{ last_day|date:"Y-m-d" }}{% else %}No end{% endif %}</p>
+    {% if remove %}<p class="vr-form-note">This grant will end immediately. The account keeps access through its other grants and teams.</p>{% endif %}
+  {% endif %}
+  {% form_sections form=form %}
+{% endform_page %}
+{% endblock %}

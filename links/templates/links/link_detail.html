@@ -33,7 +33,7 @@ is the record type, and its key is shown only through Reveal on a request.
     {% fact label="Identifier scheme" value=link.identifier_scheme empty="None" %}
     {% fact label="Address" %}{% if link.url and url_on_host %}<a href="{{ link.url }}" target="_blank" rel="noopener noreferrer">Record in {{ link.system.name }}<span class="visually-hidden"> (new tab)</span></a>{% elif link.url %}<span class="text-break">{{ link.url }}</span> <span class="vr-muted small">(not on the system's address; not opened from here)</span>{% endif %}{% endfact %}
     {% endif %}
-    {% fact label="Created" %}<time datetime="{{ link.created_at|date:'c' }}">{{ link.created_at|date:"Y-m-d H:i" }}</time>{% endfact %}
+    {% fact label="Created" %}<time datetime="{% reader_time link.created_at "c" %}">{% reader_time link.created_at %}</time>{% endfact %}
   </dl>
 {% endpanel %}
 {% panel title="Carried by" count=attachments|length table=True class="mb-3" %}
@@ -45,7 +45,7 @@ is the record type, and its key is shown only through Reveal on a request.
         <tr>
           <th scope="row"><a class="vr-row-link" href="{{ attachment.target_url }}">{% if attachment.request_id %}{{ attachment.request.number }}{% else %}{{ attachment.client.name }}{% endif %}</a></th>
           <td>{{ attachment.get_role_display }}</td>
-          <td class="vr-nowrap"><time datetime="{{ attachment.added_at|date:'c' }}">{{ attachment.added_at|date:"Y-m-d H:i" }}</time></td>
+          <td class="vr-nowrap"><time datetime="{% reader_time attachment.added_at "c" %}">{% reader_time attachment.added_at %}</time></td>
           <td class="vr-wrap">{% if attachment.removed_at %}{% status label="Removed" tone="neutral" plain=True %} <span class="vr-muted small vr-break-anywhere">{{ attachment.removal_reason }}</span>{% else %}{% status label="Current" tone="success" plain=True %}{% endif %}</td>
         </tr>
         {% endfor %}
@@ -62,7 +62,7 @@ is the record type, and its key is shown only through Reveal on a request.
       <tr>
         <th scope="row" class="vr-wrap"><a class="vr-row-link vr-id" href="{% url 'nonconformance:detail' row.nonconformance_id %}">{{ row.nonconformance.number }}</a><br><span class="small">{{ row.nonconformance.title }}</span></th>
         <td>{{ row.get_role_display }}</td>
-        <td class="vr-nowrap"><time datetime="{{ row.added_at|date:'c' }}">{{ row.added_at|date:"Y-m-d H:i" }}</time></td>
+        <td class="vr-nowrap"><time datetime="{% reader_time row.added_at "c" %}">{% reader_time row.added_at %}</time></td>
         <td class="vr-wrap">{% if row.removed_at %}{% status label="Removed" tone="neutral" plain=True %} <span class="vr-muted small vr-break-anywhere">{{ row.removal_reason }}</span>{% else %}{% status label="Current" tone="success" plain=True %}{% endif %}</td>
       </tr>
       {% endfor %}
@@ -79,7 +79,7 @@ is the record type, and its key is shown only through Reveal on a request.
       <tr>
         <th scope="row" class="vr-wrap"><a class="vr-row-link vr-id" href="{% url 'nonconformance:capa-detail' row.action.capa_id %}">{{ row.action.capa.number }}</a><br><span class="small">{{ row.action.capa.title }}</span></th>
         <td class="vr-wrap"><span class="vr-break-anywhere">{{ row.action.description|linebreaksbr }}</span></td>
-        <td class="vr-nowrap"><time datetime="{{ row.added_at|date:'c' }}">{{ row.added_at|date:"Y-m-d H:i" }}</time></td>
+        <td class="vr-nowrap"><time datetime="{% reader_time row.added_at "c" %}">{% reader_time row.added_at %}</time></td>
         <td class="vr-wrap">{% if row.removed_at %}{% status label="Removed" tone="neutral" plain=True %} <span class="vr-muted small vr-break-anywhere">{{ row.removal_reason }}</span>{% else %}{% status label="Current" tone="success" plain=True %}{% endif %}</td>
       </tr>
       {% endfor %}
@@ -96,7 +96,7 @@ is the record type, and its key is shown only through Reveal on a request.
       <tr>
         <th scope="row" class="vr-wrap"><a class="vr-row-link vr-id" href="{% url 'internal_audits:detail' row.audit_id %}">{{ row.audit.number }}</a><br><span class="small vr-break-anywhere">{{ row.audit.title }}</span></th>
         <td class="vr-wrap">{% if row.note %}<span class="vr-break-anywhere">{{ row.note|linebreaksbr }}</span>{% else %}<span class="vr-muted">No note</span>{% endif %}</td>
-        <td class="vr-nowrap"><time datetime="{{ row.added_at|date:'c' }}">{{ row.added_at|date:"Y-m-d H:i" }}</time></td>
+        <td class="vr-nowrap"><time datetime="{% reader_time row.added_at "c" %}">{% reader_time row.added_at %}</time></td>
         <td class="vr-wrap">{% if row.removed_at %}{% status label="Removed" tone="neutral" plain=True %} <span class="vr-muted small vr-break-anywhere">{{ row.removal_reason }}</span>{% else %}{% status label="Examined" tone="success" plain=True %}{% endif %}</td>
       </tr>
       {% endfor %}

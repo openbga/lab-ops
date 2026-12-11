@@ -24,7 +24,7 @@ from core.audit import record_event
 from core.models import AuditEvent, SecondFactorRule
 from teams.models import Team, TeamMembership
 
-from .conftest import PASSWORD, review_permission
+from .conftest import PASSWORD, enable_limits, review_permission
 
 ROUTES = (
     "access_review:accounts",
@@ -354,13 +354,16 @@ def test_covered_among_agrees_with_requires_for_each_account(make_user, reviewer
 
 
 @pytest.mark.django_db
-def test_a_page_reads_a_bounded_number_of_times(make_user, reviewer, clinic):
+@pytest.mark.parametrize("regional", [False, True])
+def test_a_page_reads_a_bounded_number_of_times(make_user, reviewer, clinic, regional):
     team = Team.objects.create(slug="intake", name="Intake")
     for number in range(30):
         account = make_user(f"person{number}", "client_services")
         TeamMembership.objects.create(team=team, user=account)
         portal = make_user(f"portal{number}", client=clinic)
         PortalAccess.objects.create(user=portal, client=clinic, whole_organization=True)
+    if regional:
+        enable_limits(reviewer)
     http = http_for(reviewer)
     http.get(reverse("access_review:accounts"))  # the saved preferences' first reading
     with CaptureQueriesContext(connection) as queries:

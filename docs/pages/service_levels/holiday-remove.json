@@ -10,7 +10,7 @@
     {
       "title": "Remove a holiday",
       "steps": [
-        "Check the holiday's name and date shown above the field.",
+        "Check the holiday’s name, date and calendar time zone if shown.",
         "Write the [[Reason for removal]] and select [[Remove holiday]]."
       ]
     },
@@ -33,7 +33,7 @@
       "items": [
         {
           "label": "Holiday summary",
-          "description": "The holiday's name and date, with a reminder that due times already worked out do not move."
+          "description": "The holiday’s name and date identify the closed day. Once your organization adds a region or another laboratory, the calendar time zone appears too. Existing deadlines stay in place."
         },
         {
           "label": "Reason for removal",
@@ -56,6 +56,7 @@
     "service_levels/forms.py",
     "service_levels/services.py",
     "service_levels/templates/service_levels/holiday_remove.html",
-    "service_levels/tests/test_setup.py"
+    "service_levels/tests/test_setup.py",
+    "locations/models.py"
   ]
 }

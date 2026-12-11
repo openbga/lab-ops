@@ -97,7 +97,7 @@
       "items": [
         {
           "label": "Organization",
-          "description": "Opens the matching organization’s record."
+          "description": "Opens the matching organization’s record. Search covers only organizations you may read. With regional access on, that includes organizations with a ticket you may read, and those in your regions by their own country or an active site’s country."
         },
         {
           "label": "Account code",
@@ -122,7 +122,7 @@
       "items": [
         {
           "label": "Restricted tickets",
-          "description": "Results, the number shortcut and identifier matches all start from the tickets you may read. Tickets in a restricted category are included only for members of the ticket's team and for supervisors. The number of a ticket you may not read does not open it, unless it is a restricted ticket you opened with emergency access and that use is in force; such a ticket still never appears in Results or identifier matches."
+          "description": "Results, the number shortcut and identifier matches all start from the tickets you may read. Tickets in a restricted category are included only for members of the ticket's team and for supervisors. The number of a ticket you may not read does not open it, unless it is a restricted ticket you opened with emergency access and that use is in force; such a ticket still never appears in Results or identifier matches. Emergency access cannot open a ticket outside your region and laboratory scope. Such a ticket shows no match and no emergency access option, even if you enter its exact number."
         },
         {
           "label": "Result size and order",
@@ -143,6 +143,9 @@
     "templates/includes/client_lookup.html",
     "templates/layouts/document.html",
     "desk/emergency.py",
-    "desk/tests/test_emergency_restricted.py"
+    "desk/tests/test_emergency_restricted.py",
+    "region_access/scope.py",
+    "region_access/clients.py",
+    "desk/tests/test_ticket_locations.py"
   ]
 }

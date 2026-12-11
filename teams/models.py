@@ -9,6 +9,8 @@ from django.db import models
 from django.db.models import Q
 from django.db.models.functions import Upper
 
+from locations.models import INITIAL_LABORATORY_ID, PerformingLaboratory
+
 DEFAULT_TEAM_SLUG = "client-services"
 DEFAULT_TEAM_NAME = "Client services"
 
@@ -17,6 +19,14 @@ class Team(models.Model):
     # A stable key: presets and seeds find a team by it, whatever the laboratory renames it to.
     slug = models.SlugField(max_length=60, unique=True)
     name = models.CharField(max_length=80)
+    laboratory = models.ForeignKey(
+        PerformingLaboratory,
+        on_delete=models.PROTECT,
+        related_name="teams",
+        verbose_name="Performing laboratory",
+        default=INITIAL_LABORATORY_ID,
+        db_default=INITIAL_LABORATORY_ID,
+    )
     description = models.TextField(blank=True)
     is_default = models.BooleanField(
         "default team",

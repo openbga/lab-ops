@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block page_meta %}{% page_meta %}
+  <li>{% if policy.is_enabled %}{% status label="On" tone="success" plain=True %}{% else %}{% status label="Off" tone="neutral" plain=True %}{% endif %}</li>
+  <li>{{ missing|length }} staff account{{ missing|length|pluralize }} without a region or team</li>
+{% endpage_meta %}{% endblock %}
+{% block page_actions %}
+  {% if missing and not policy.is_enabled %}<button class="btn btn-outline-secondary" disabled aria-describedby="missing-staff">Edit region access</button>
+  {% else %}<a class="btn btn-outline-secondary" href="{% url 'region_access:policy-edit' %}">Edit region access</a>{% endif %}
+{% endblock %}
+{% block content %}
+{% if missing %}
+  {% notice tone="warning" label="Staff without a region or team" id="missing-staff" blocking=True %}
+    {% if policy.is_enabled %}These accounts have no regional or laboratory access.{% else %}Give each of these accounts a region or a team before turning region access on.{% endif %}
+    Select a username to add a grant or open <a href="{% url 'teams:team-list' %}">Teams</a> to add a member.
+    <ul>{% for account in missing %}
+      <li><a href="{% url 'region_access:grant-add' %}?user={{ account.pk }}">{{ account.username }}</a>{% if account.get_full_name %} · {{ account.get_full_name }}{% endif %}</li>
+    {% endfor %}</ul>
+  {% endnotice %}
+{% endif %}
+<p>When region access is on, staff can read tickets in their regions and tickets handled by any laboratory where they belong to a team. Restricted categories still apply. <a href="{% url 'locations:overview' %}">Regions and laboratories</a></p>
+{% panel title="Region grants" count=grants.paginator.count heading_id="grants-heading" table=True class="mb-3" %}
+  {% fill actions %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'region_access:grant-add' %}">Add region grant</a>{% endfill %}
+  {% list_results items=grants noun="grants" empty_title="No region grants yet" empty_body="You can prepare grants while region access is off." %}
+  <div class="vr-table-wrap"><table class="table vr-table" aria-labelledby="grants-heading">
+    <thead><tr>
+      <th scope="col">Staff account</th><th scope="col">Region</th><th scope="col">Last day</th>
+      <th scope="col">Granted by</th><th scope="col">Granted on</th><th scope="col">Actions</th>
+    </tr></thead>
+    <tbody>
+      {% for grant in grants %}
+        <tr>
+          <th scope="row"><div class="vr-break-anywhere">{{ grant.user.username }}</div>{% if not grant.staff %} {% status label="No active staff role" tone="neutral" plain=True %}{% endif %}</th>
+          <td class="text-wrap vr-break-anywhere">{{ grant.region_name }}{% if grant.region_id and not grant.region.is_active %} {% status label="Inactive region" tone="neutral" plain=True %}{% endif %}</td>
+          <td><div>{% if grant.last_day %}<time datetime="{{ grant.last_day|date:'Y-m-d' }}">{{ grant.last_day|date:"Y-m-d" }}</time>{% if grant.ended %} {% status label="Ended" tone="warning" plain=True %}{% endif %}{% else %}No end{% endif %}</div></td>
+          <td class="text-wrap vr-break-anywhere">{{ grant.granted_by.username }}</td>
+          <td><time datetime="{% reader_time grant.granted_at "c" %}">{% reader_time grant.granted_at %}</time></td>
+          <td class="text-end">
+            {% more_actions label="Actions" small=True %}
+              {% if grant.staff %}<li><a class="dropdown-item" href="{% url 'region_access:grant-edit' grant.pk %}">Edit last day</a></li>{% endif %}
+              <li><a class="dropdown-item" href="{% url 'region_access:grant-remove' grant.pk %}">Remove region grant</a></li>
+            {% endmore_actions %}
+          </td>
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table></div>
+  {% endlist_results %}
+  {% fill footer %}<p class="vr-muted small mb-0">Dates use {{ zone }}. Ended grants stay listed until removed.</p>{% endfill %}
+{% endpanel %}
+{% history_panel events=history newest_first=True title="History" count="Latest 20 changes" empty_title="No changes recorded" %}{% endhistory_panel %}
+{% endblock %}

@@ -10,5 +10,5 @@ Parameters:
              schedule's "Due this week" filter does)
   today      optional reference date (a list computes it once)
   plain      truthy for the compact table-cell form
-Usage: {{ order.due_at|date:"Y-m-d H:i T" }} {% due_pill due=order.due_at soon_days=7 %}
+Usage: {% reader_time order.due_at "Y-m-d H:i T" %} {% due_pill due=order.due_at soon_days=7 %}
 {% endcomment %}{% load ui %}{% if kind == "overdue" or kind == "soon" %}{% status label=label tone=tone plain=plain %}{% endif %}

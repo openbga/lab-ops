@@ -78,7 +78,7 @@
         },
         {
           "label": "Teams created",
-          "description": "Client services, Accessioning, Technical, Billing, Logistics, Interfaces and IT, and Quality are created when missing. Each creation is recorded with the reason that a preset created it."
+          "description": "Client services, Accessioning, Technical, Billing, Logistics, Interfaces and IT, and Quality are created when missing. Each new team starts at the default team’s performing laboratory. The reason for creation is recorded. Existing teams keep their laboratory."
         },
         {
           "label": "Cancel",

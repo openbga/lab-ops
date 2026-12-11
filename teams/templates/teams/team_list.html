@@ -10,12 +10,13 @@ can_manage_teams (admin role).
   {% grid_toolbar label="Filter teams" grid="teams.teams" %}
   {% list_results items=teams noun="teams" filtered=active_filters invalid=filter_form.errors clear_url=request.path empty_title="No teams yet" empty_body="Create the teams tickets are routed to." action_url=create_url action_label="New team" %}
   <div class="vr-table-wrap"><table class="table table-hover vr-table" data-vr-grid="teams.teams" data-vr-grid-version="1">
-    <thead><tr><th scope="col">Team</th><th scope="col">Status</th><th scope="col">Members</th><th scope="col">Open or waiting tickets</th></tr></thead>
+    <thead><tr><th scope="col">Team</th><th scope="col">Status</th>{% if show_locations %}<th scope="col">Performing laboratory</th>{% endif %}<th scope="col">Members</th><th scope="col">Open or waiting tickets</th></tr></thead>
     <tbody>
       {% for team in teams %}
       <tr>
         <th scope="row"><a class="vr-row-link" href="{% url 'teams:team-detail' team.pk %}">{{ team.name }}</a>{% if team.is_default %} {% status label="Default" tone="info" plain=True %}{% endif %}</th>
         <td>{% if team.is_active %}{% status label="Active" tone="success" plain=True %}{% else %}{% status label="Inactive" tone="neutral" plain=True %}{% endif %}</td>
+        {% if show_locations %}<td class="vr-wrap">{{ team.laboratory.name }}</td>{% endif %}
         <td>{{ team.member_count }}</td>
         <td><a href="{% url 'desk:request-list' %}?view=all&amp;status=active&amp;team={{ team.pk }}">{{ team.open_count }}</a></td>
       </tr>

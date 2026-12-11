@@ -153,18 +153,25 @@ def _require_aware(*moments: datetime) -> None:
 def add_business_seconds(
     start: datetime, seconds: int, calendar: Calendar | None
 ) -> datetime | None:
-    """The instant at which `seconds` of open time have passed since `start`.
+    """The instant at which `seconds` of open time have passed since `start`."""
+    return add_business_duration(start, timedelta(seconds=seconds), calendar)
+
+
+def add_business_duration(
+    start: datetime, duration: timedelta, calendar: Calendar | None
+) -> datetime | None:
+    """Count exact open time, including the fraction of a second at a transfer.
 
     Without a calendar this is plain elapsed time. A due time that lands exactly on closing time
     stays there (17:00), not the next opening. Returns None when the calendar has no open time
     within SEARCH_DAYS (for example a calendar with no hours at all). The result is in UTC."""
     _require_aware(start)
-    if seconds < 0:
+    if duration < timedelta():
         raise ValueError("A clock cannot run backwards.")
     start = start.astimezone(UTC)
-    if calendar is None or seconds == 0:
-        return start + timedelta(seconds=seconds)
-    remaining = timedelta(seconds=seconds)
+    if calendar is None or not duration:
+        return start + duration
+    remaining = duration
     first = start.astimezone(calendar.tz).date() - timedelta(days=1)
     for begin, finish in open_intervals(calendar, first, first + timedelta(days=SEARCH_DAYS)):
         if finish <= start:
@@ -178,13 +185,20 @@ def add_business_seconds(
 
 def business_seconds_between(start: datetime, end: datetime, calendar: Calendar | None) -> int:
     """Whole seconds of open time from `start` to `end` (0 when end is not after start)."""
+    return business_duration_between(start, end, calendar) // timedelta(seconds=1)
+
+
+def business_duration_between(
+    start: datetime, end: datetime, calendar: Calendar | None
+) -> timedelta:
+    """Open time across actual UTC intervals, with no rounding at a transfer."""
     _require_aware(start, end)
     # Same-tzinfo subtraction is wall-clock arithmetic in Python; work in UTC.
     start, end = start.astimezone(UTC), end.astimezone(UTC)
     if end <= start:
-        return 0
+        return timedelta()
     if calendar is None:
-        return int((end - start).total_seconds())
+        return end - start
     first = start.astimezone(calendar.tz).date() - timedelta(days=1)
     last = end.astimezone(calendar.tz).date()
     total = timedelta(0)
@@ -192,4 +206,4 @@ def business_seconds_between(start: datetime, end: datetime, calendar: Calendar 
         low, high = max(begin, start), min(finish, end)
         if high > low:
             total += high - low
-    return int(total.total_seconds())
+    return total

@@ -15,7 +15,7 @@ crumbs.
 {% panel title="Approval" heading_id="approval-heading" class="mb-3" %}
   {% if facts %}<dl class="vr-facts">
     {% fact label="Signed by" %}<span class="vr-break-anywhere">{{ sign_off.signer_name }}</span> ({{ sign_off.signer_username }}{% if sign_off.signer_roles %}, {{ sign_off.signer_roles }}{% endif %}){% endfact %}
-    {% fact label="Signed" %}<time datetime="{{ sign_off.signed_at|date:'c' }}">{{ sign_off.signed_at|date:"Y-m-d H:i" }}</time>, meaning {{ sign_off.get_meaning_display }}{% endfact %}
+    {% fact label="Signed" %}<time datetime="{% reader_time sign_off.signed_at "c" %}">{% reader_time sign_off.signed_at %}</time>, meaning {{ sign_off.get_meaning_display }}{% endfact %}
     {% fact label="Checksum (SHA-256)" wide=True %}<span class="vr-break-anywhere">{{ sign_off.checksum }}</span>{% endfact %}
   </dl>
   {% else %}{% notice tone="danger" label="Does not match what was signed" %}The signature stored for this revision is not what approving the programme wrote, so what it holds is not shown.{% endnotice %}{% endif %}

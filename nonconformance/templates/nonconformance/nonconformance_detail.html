@@ -72,7 +72,7 @@ with the reason beside it. The server checks every change again.
       {% fact label="Source" value=nc.get_source_display %}
       {% fact label="Severity" value=nc.get_severity_display %}
       {% fact label="Area or section" value=nc.area empty="Not recorded" %}
-      {% fact label="Raised" %}<time datetime="{{ nc.raised_at|date:'c' }}">{{ nc.raised_at|date:"Y-m-d H:i" }}</time> by {{ nc.raised_by|person }}{% endfact %}
+      {% fact label="Raised" %}<time datetime="{% reader_time nc.raised_at "c" %}">{% reader_time nc.raised_at %}</time> by {{ nc.raised_by|person }}{% endfact %}
       {% fact label="Owner" value=nc.owner|person empty="No owner yet" %}
       {% if opened_from %}{% fact label="Opened from" %}<a class="vr-id" href="{% url 'desk:request-detail' opened_from.pk %}">{{ opened_from.number }}</a>{% endfact %}{% endif %}
       {% fact label="What happened" wide=True value=nc.description|linebreaksbr %}
@@ -105,7 +105,7 @@ with the reason beside it. The server checks every change again.
     {% if nc.impact == "affected" and not nc.client_notice %}{% notice tone="warning" label="Client not recorded" %}Reported results are affected: record whether the client was told.{% endnotice %}{% endif %}
     <dl class="vr-facts">
       {% fact label="Decision" empty="Not recorded yet" %}{% if nc.impact %}{{ nc.get_impact_display }}{% endif %}{% endfact %}
-      {% if nc.impact %}{% fact label="Recorded" %}<time datetime="{{ nc.impact_recorded_at|date:'c' }}">{{ nc.impact_recorded_at|date:"Y-m-d H:i" }}</time> by {{ nc.impact_recorded_by|person }}{% endfact %}{% endif %}
+      {% if nc.impact %}{% fact label="Recorded" %}<time datetime="{% reader_time nc.impact_recorded_at "c" %}">{% reader_time nc.impact_recorded_at %}</time> by {{ nc.impact_recorded_by|person }}{% endfact %}{% endif %}
       {% fact label="What was reviewed and the conclusion" wide=True value=nc.impact_assessment|linebreaksbr empty="Not recorded" %}
       {% fact label="Client told" wide=True empty="Not recorded" %}{% if nc.client_notice == "told" %}Told on <time datetime="{{ nc.client_told_on|date:'Y-m-d' }}">{{ nc.client_told_on|date:"Y-m-d" }}</time>, {{ nc.client_told_how }}, by {{ nc.client_told_by|person }}{% elif nc.client_notice %}{{ nc.get_client_notice_display }}{% endif %}{% endfact %}
     </dl>
@@ -265,7 +265,7 @@ with the reason beside it. The server checks every change again.
 
   {% panel title="CAPA" heading_id="capa-heading" count=capa_links|length table=True flush=True class="mb-3" %}
     {% fill actions %}{% if can_work %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'nonconformance:capa-from-nc' nc.pk %}">Start a CAPA</a> <a class="btn btn-sm btn-outline-secondary" href="{% url 'nonconformance:capa-decision' nc.pk %}">Record CAPA decision</a>{% endif %}{% endfill %}
-    {% panel_section %}<p class="vr-form-note mb-0">{% if capa_decision %}<strong>{{ capa_decision.get_decision_display }}</strong>, recorded <time datetime="{{ capa_decision.decided_at|date:'c' }}">{{ capa_decision.decided_at|date:"Y-m-d H:i" }}</time> by {{ capa_decision.decided_by|person }}{% if capa_decision.note %}: <span class="vr-wrap">{{ capa_decision.note }}</span>{% endif %}{% else %}Whether a CAPA is needed is not recorded yet{% if is_closed %}.{% else %}: it is recorded before the nonconformance closes.{% endif %}{% endif %}</p>{% endpanel_section %}
+    {% panel_section %}<p class="vr-form-note mb-0">{% if capa_decision %}<strong>{{ capa_decision.get_decision_display }}</strong>, recorded <time datetime="{% reader_time capa_decision.decided_at "c" %}">{% reader_time capa_decision.decided_at %}</time> by {{ capa_decision.decided_by|person }}{% if capa_decision.note %}: <span class="vr-wrap">{{ capa_decision.note }}</span>{% endif %}{% else %}Whether a CAPA is needed is not recorded yet{% if is_closed %}.{% else %}: it is recorded before the nonconformance closes.{% endif %}{% endif %}</p>{% endpanel_section %}
     {% list_results items=capa_links empty_title="No CAPA linked" empty_body="A CAPA linked here answers this nonconformance with a planned and approved set of actions." %}
     <div class="vr-table-wrap">
       <table class="table vr-table" aria-labelledby="capa-heading">
@@ -342,7 +342,7 @@ with the reason beside it. The server checks every change again.
     {% if can_work and not in_verification %}<p class="vr-form-note" id="effectiveness-unavailable">Record effectiveness: move it to Verification first.</p>{% endif %}
     <dl class="vr-facts">
       {% fact label="Result" empty="Not checked yet" %}{% if nc.effectiveness %}{{ nc.get_effectiveness_display }}{% endif %}{% endfact %}
-      {% if nc.effectiveness %}{% fact label="Checked" %}<time datetime="{{ nc.effectiveness_checked_at|date:'c' }}">{{ nc.effectiveness_checked_at|date:"Y-m-d H:i" }}</time> by {{ nc.effectiveness_checked_by|person }}{% endfact %}
+      {% if nc.effectiveness %}{% fact label="Checked" %}<time datetime="{% reader_time nc.effectiveness_checked_at "c" %}">{% reader_time nc.effectiveness_checked_at %}</time> by {{ nc.effectiveness_checked_by|person }}{% endfact %}
       {% fact label="What was checked" wide=True value=nc.effectiveness_note|linebreaksbr %}{% endif %}
     </dl>
   {% endpanel %}
@@ -351,7 +351,7 @@ with the reason beside it. The server checks every change again.
     {% fill actions %}{% if close_refusal %}<button class="btn btn-sm btn-outline-secondary" type="button" disabled aria-describedby="close-unavailable">Close nonconformance</button>{% endif %}{% endfill %}
     {% if is_closed %}
     <dl class="vr-facts">
-      {% fact label="Closed" %}<time datetime="{{ nc.closed_at|date:'c' }}">{{ nc.closed_at|date:"Y-m-d H:i" }}</time> by {{ nc.closed_by|person }}{% endfact %}
+      {% fact label="Closed" %}<time datetime="{% reader_time nc.closed_at "c" %}">{% reader_time nc.closed_at %}</time> by {{ nc.closed_by|person }}{% endfact %}
       {% fact label="Closing note" wide=True value=nc.closure_note|linebreaksbr %}
     </dl>
     {% if not closings %}<p class="vr-form-note">Closed before closings were signed: no signature is kept for this closing.</p>{% endif %}
@@ -365,7 +365,7 @@ with the reason beside it. The server checks every change again.
       {% if not closing.intact %}{% notice tone="danger" label="Does not match" %}The sign-off stored for this closing is not the closing as written: its checksum, its meaning, the nonconformance or the closing it names differ, or what it holds is incomplete or contradicts itself. What it signed cannot be shown. Tell the laboratory's administrator.{% endnotice %}{% endif %}
       {% if closing.sign_off %}<dl class="vr-facts">
         {% fact label=closing.intact|yesno:"Closed and signed by,Signed by" %}<span class="vr-break-anywhere">{{ closing.sign_off.signer_name }}</span> ({{ closing.sign_off.signer_username }}{% if closing.sign_off.signer_roles %}, {{ closing.sign_off.signer_roles }}{% endif %}){% endfact %}
-        {% fact label="Signed" %}<time datetime="{{ closing.sign_off.signed_at|date:'c' }}">{{ closing.sign_off.signed_at|date:"Y-m-d H:i" }}</time>, meaning {{ closing.sign_off.get_meaning_display }}{% endfact %}
+        {% fact label="Signed" %}<time datetime="{% reader_time closing.sign_off.signed_at "c" %}">{% reader_time closing.sign_off.signed_at %}</time>, meaning {{ closing.sign_off.get_meaning_display }}{% endfact %}
         {% fact label="Checksum (SHA-256)" wide=True %}<span class="vr-break-anywhere">{{ closing.sign_off.checksum }}</span>{% endfact %}
       </dl>{% endif %}
       {% if closing.intact %}<details class="vr-disclosure">

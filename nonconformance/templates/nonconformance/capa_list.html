@@ -36,7 +36,7 @@ matches, the default Open view included; with none at all the list says so, a se
           <td>{% status label=capa.get_status_display tone=capa.status|capa_status_tone plain=True %}</td>
           <td>{{ capa.get_origin_display }}</td>
           <td>{% if capa.owner %}{{ capa.owner|person }}{% else %}<span class="vr-muted">No owner yet</span>{% endif %}</td>
-          <td class="vr-nowrap"><time datetime="{{ capa.raised_at|date:'c' }}">{{ capa.raised_at|date:"Y-m-d H:i" }}</time></td>
+          <td class="vr-nowrap"><time datetime="{% reader_time capa.raised_at "c" %}">{% reader_time capa.raised_at %}</time></td>
           <td>{% if capa.has_overdue_actions %}{% status label="Overdue action" tone="danger" plain=True %}{% else %}<span class="vr-muted">—</span>{% endif %}</td>
         </tr>
         {% endfor %}

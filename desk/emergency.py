@@ -58,8 +58,9 @@ gives this only while the account may use emergency access and cannot read the t
 (`opening`, `opened_ticket_ids`), read in the statement that decides, as for the other kind. Each
 access record of a read that way names the use (core.models.AccessRecord.emergency_use_id), which
 its review page lists. Starting one decides from the account and the ticket as they stand: an
-eligible account (view_patient_information does not matter here), a ticket that exists and that it
-cannot read, with no use of this kind of its own in force on it. The page that starts one shows the
+eligible account (view_patient_information does not matter here), a ticket within the account's
+regions or performing laboratories that it cannot read, with no use of this kind of its own in
+force on it. The page that starts one shows the
 ticket's number and its team only, and only to an eligible account; to anyone else a ticket it
 cannot read answers 404, as everywhere.
 """
@@ -216,13 +217,13 @@ def open_grant(user, ticket_id):
     force there while the account may use emergency access, else None. A caller that decides
     access and records the read (core.access.note's `emergency_use`) takes both from this one
     decision, so the record names the use exactly when the use is what let the account in."""
-    from .selectors import staff_requests
+    from .selectors import emergency_requests, staff_requests
 
     if ticket_id is None:
         return None
     if staff_requests(user).filter(pk=ticket_id).exists():
         return BY_READING
-    if not is_eligible(user):
+    if not emergency_requests(user).filter(pk=ticket_id).exists():
         return None
     return in_force(user, ticket_id, kind=EmergencyKind.RESTRICTED_TICKET)
 
@@ -255,11 +256,9 @@ def may_offer_opening(user, ticket_id):
     emergency access, the ticket exists and the account cannot open it otherwise, a use of its own
     in force included. Says nothing to an account that may not use emergency access, so a ticket it
     cannot read stays indistinguishable from a missing one."""
-    from .selectors import openable_requests
+    from .selectors import emergency_requests, openable_requests
 
-    if ticket_id is None or not is_eligible(user):
-        return False
-    if not ServiceRequest.objects.filter(pk=ticket_id).exists():
+    if ticket_id is None or not emergency_requests(user).filter(pk=ticket_id).exists():
         return False
     return not openable_requests(user).filter(pk=ticket_id).exists()
 
@@ -327,6 +326,19 @@ def _lock_starts(user_id):
         cursor.execute("SELECT pg_advisory_xact_lock(%s, %s)", [START_LOCK, user_id % INT4])
 
 
+def _hold_ticket(scope, ticket_id):
+    """Two people can start uses on the same ticket. Hold its placement and category against
+    changes, then check scope again in a fresh statement after any lock wait."""
+    from jobs.locks import share_lock
+    from taxonomy.models import RequestCategory
+
+    ticket_id = scope.values_list("pk", flat=True).get(pk=ticket_id)
+    share_lock(ServiceRequest, [ticket_id])
+    category_id = scope.values_list("category_id", flat=True).get(pk=ticket_id)
+    share_lock(RequestCategory, [category_id])
+    return scope.get(pk=ticket_id)
+
+
 def clean_reason(reason):
     if reason not in EmergencyReason.values:
         raise ValidationError({"reason": REASON_REQUIRED})
@@ -366,7 +378,7 @@ def start(*, actor, ticket_id, reason, explanation, kind=EmergencyKind.PATIENT_I
     from core.request_logging import current_request_id
     from request_forms.selectors import may_see_patient_information
 
-    from .selectors import openable_requests, staff_requests
+    from .selectors import emergency_requests, openable_requests, staff_requests
     from .services import current_staff
 
     if kind not in EmergencyKind.values:
@@ -383,18 +395,14 @@ def start(*, actor, ticket_id, reason, explanation, kind=EmergencyKind.PATIENT_I
     if not has_capability(actor, EMERGENCY_CAPABILITY):
         raise PermissionDenied(NOT_ELIGIBLE)
     if kind == EmergencyKind.RESTRICTED_TICKET:
-        ticket = ServiceRequest.objects.filter(pk=ticket_id).first()
-        if ticket is None:
-            raise ServiceRequest.DoesNotExist("No such ticket.")
+        ticket = _hold_ticket(emergency_requests(actor), ticket_id)
         if staff_requests(actor).filter(pk=ticket.pk).exists():
             raise ValidationError(OPEN_NOT_NEEDED)
         existing = in_force(actor, ticket.pk, kind=kind, begun=False)
         if existing is not None:
             raise AlreadyInForce(existing)
     else:
-        ticket = openable_requests(actor).filter(pk=ticket_id).first()
-        if ticket is None:
-            raise ServiceRequest.DoesNotExist("No such ticket.")
+        ticket = _hold_ticket(openable_requests(actor), ticket_id)
         if may_see_patient_information(actor):
             raise ValidationError(ALREADY_HOLDS)
         existing = in_force(actor, ticket.pk, begun=False)
@@ -463,6 +471,8 @@ def told(use):
     from django.contrib.auth import get_user_model
 
     from jobs.actor import system_account_ids
+    from region_access.scope import policy_off, ticket_recipients
+    from teams.models import TeamMembership
 
     supervisors = set(
         get_user_model()
@@ -470,9 +480,15 @@ def told(use):
         .values_list("pk", flat=True)
     )
     ids = (supervisors | _holders(REVIEW_CAPABILITY)) - {use.user_id, *system_account_ids()}
-    return list(
-        get_user_model().objects.filter(pk__in=ids, is_active=True).exclude(email="").order_by("pk")
+    candidates = get_user_model().objects.filter(
+        ticket_recipients(use.ticket), pk__in=ids, is_active=True
     )
+    if use.ticket.category.is_restricted:
+        members = TeamMembership.objects.filter(team_id=use.ticket.team_id)
+        candidates = candidates.filter(
+            policy_off() | Q(pk__in=supervisors) | Q(pk__in=members.values("user_id"))
+        )
+    return list(candidates.exclude(email="").order_by("pk"))
 
 
 def _record_notices(use):
@@ -546,16 +562,24 @@ def prepare_emergency_notice(notice):
     from django.urls import reverse
 
     from accounts.roles import ROLES
+    from jobs.locks import share_lock
     from jobs.outbox import Prepared
+    from taxonomy.models import RequestCategory
 
     from . import notifications
     from .permissions import SUPERVISOR_ROLES
+    from .selectors import review_requests
 
-    use = EmergencyAccess.objects.select_related("ticket").filter(pk=notice.object_id).first()
+    use = EmergencyAccess.objects.filter(pk=notice.object_id).first()
     if use is None or notice.recipient_id == use.user_id:
         return None
+    notifications.hold_staff_recipient(notice.recipient_id)
+    share_lock(ServiceRequest, [use.ticket_id], nowait=True)
+    share_lock(RequestCategory, [use.ticket.category_id], nowait=True)
     recipient, roles, reviewer = _hold_recipient(notice.recipient_id)
     if recipient is None or not roles.intersection(ROLES):
+        return None
+    if not review_requests(recipient, roles=roles).filter(pk=use.ticket_id).exists():
         return None
     if reviewer:
         path = _review_path(use.pk)

@@ -31,6 +31,7 @@ from django.urls import reverse_lazy
 
 from core.forms import StyledForm
 from core.ids import whole_number
+from region_access.clients import staff_clients
 from taxonomy.models import RequestCategory
 
 from . import definition
@@ -207,6 +208,9 @@ def slot(category, user, *, intake=None, query=None):
         raw = query.get(PICKER)
         # The organization chosen when the section is drawn: only the forms offered to it.
         client = whole_number(query.get("client"))
+        if client and not staff_clients(user).filter(pk=client).exists():
+            # As for a missing organization, show only forms offered to everyone.
+            client = 0
         picker = RequestFormPicker(category, client=client)
         queryset = picker.fields[PICKER].queryset
         for _reading in range(READINGS):

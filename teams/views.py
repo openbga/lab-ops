@@ -16,6 +16,8 @@ from core.lists import list_rows, toolbar_context
 from core.models import AuditEvent
 from desk.lists import ACTIVE
 from desk.selectors import staff_requests
+from locations.models import locations_enabled
+from region_access.models import region_access_enabled
 
 from . import services
 from .forms import MemberForm, TeamEditForm, TeamFilter, TeamForm
@@ -76,6 +78,7 @@ def team_list(request):
     )
     teams = list(
         list_rows(request.GET, **query)
+        .select_related("laboratory")
         .annotate(member_count=Count("memberships"), open_count=Coalesce(Subquery(open_counts), 0))
         .order_by("-is_active", "name", "pk")
     )
@@ -86,6 +89,7 @@ def team_list(request):
         {
             "page_title": "Teams",
             "teams": teams,
+            "show_locations": locations_enabled(),
             "total": len(teams),
             "can_manage_teams": can_manage_teams,
             "create_url": reverse("teams:team-create") if can_manage_teams else "",
@@ -97,18 +101,16 @@ def team_list(request):
     )
 
 
-def _members_with_open_work(team):
-    """The team's members, each with `open_requests`: their requests in this team that are not
-    closed, which return to the team's queue if they are removed (the confirmation says so)."""
-    from desk.models import ServiceRequest
-
+def _members_with_open_work(team, viewer):
+    """The team's members, counting only the non-closed tickets the viewer may read."""
     members = list(
         team.memberships.select_related("user").order_by(
             "-is_lead", "user__first_name", "user__last_name", "user__username"
         )
     )
     counts = dict(
-        ServiceRequest.objects.filter(team=team, assignee__in=[m.user_id for m in members])
+        staff_requests(viewer)
+        .filter(team=team, assignee__in=[m.user_id for m in members])
         .exclude(status="closed")
         .values("assignee")
         .annotate(n=Count("pk"))
@@ -122,7 +124,7 @@ def _members_with_open_work(team):
 @login_required
 def team_detail(request, pk):
     require_staff(request.user)
-    team = get_object_or_404(Team, pk=pk)
+    team = get_object_or_404(Team.objects.select_related("laboratory"), pk=pk)
     can_members = services.can_manage_members(request.user)
     form = MemberForm(request.POST or None) if can_members else None
     if request.method == "POST":
@@ -147,7 +149,9 @@ def team_detail(request, pk):
         {
             "page_title": team.name,
             "team": team,
-            "members": _members_with_open_work(team),
+            "show_locations": locations_enabled(),
+            "members": _members_with_open_work(team, request.user),
+            "regional_access": region_access_enabled(),
             "member_form": form,
             "can_manage_members": can_members,
             "can_manage_teams": services.can_manage_teams(request.user),
@@ -232,7 +236,7 @@ def member_remove(request, pk, membership_pk):
             "Member removed."
             + (
                 f" {released} ticket{'s' if released != 1 else ''} returned to the team's queue."
-                if released
+                if released and not region_access_enabled()
                 else ""
             ),
         )

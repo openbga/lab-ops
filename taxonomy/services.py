@@ -15,6 +15,7 @@ from django.db.models.functions import Upper
 
 from accounts.roles import require_role
 from core.audit import record_event, snapshot
+from locations.models import INITIAL_LABORATORY_ID, hold_locations
 from teams.models import Team
 
 from . import presets as catalogue
@@ -211,7 +212,16 @@ def _team(slug, counts, actor):
         # A team the laboratory already keeps under that name serves, whatever its slug.
         team = Team.objects.filter(name__iexact=name).first()
     if team is None:
-        team = Team.objects.create(slug=slug, name=catalogue.TEAMS[slug])
+        # A preset has no laboratory picker. The default team always works at an active
+        # laboratory, even after the original laboratory is retired.
+        laboratory_id = (
+            Team.objects.filter(is_default=True).values_list("laboratory_id", flat=True).first()
+        )
+        team = Team.objects.create(
+            slug=slug,
+            name=catalogue.TEAMS[slug],
+            laboratory_id=laboratory_id or INITIAL_LABORATORY_ID,
+        )
         record_event(
             actor=actor,
             action="team.created",
@@ -261,6 +271,7 @@ def load_presets(*, actor, keys):
     ordered = [catalogue.ALWAYS] + [k for k in catalogue.PRESETS if k in keys and k != "all"]
     with connection.cursor() as cursor:
         cursor.execute("SELECT pg_advisory_xact_lock(%s)", [_PRESET_LOCK])
+    hold_locations()
     counts = {"groups": 0, "categories": 0, "teams": 0}
     groups = {}
     for preset_key in ordered:

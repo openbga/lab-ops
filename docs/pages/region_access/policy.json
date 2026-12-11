@@ -1,0 +1,39 @@
+{
+  "id": "region-access-setting",
+  "routes": ["region_access:policy-edit"],
+  "title": "Edit region access",
+  "purpose": "Set whether staff access depends on region grants and membership in a performing laboratory’s teams.",
+  "summary": "Only administrators can turn region access on or off. Check that each active staff account has a team or a region before turning it on.",
+  "tasks": [
+    {"title": "Turn on the limit", "steps": [
+      "Choose [[On]] in [[Limit staff access by region and performing laboratory]].",
+      "Enter the [[Reason]] and confirm your identity if asked.",
+      "Select [[Save changes]]."
+    ]},
+    {"title": "Resolve missing coverage", "steps": [
+      "If [[Staff without a region or team]] appears, take note of the usernames and select [[Cancel]].",
+      "On [[Region access]], give each account a regional grant or add it to a team through [[Teams]].",
+      "Open [[Edit region access]] again and choose [[On]]."
+    ]},
+    {"title": "Stop applying the limit", "steps": [
+      "Choose [[Off]] and enter the [[Reason]].",
+      "Confirm your identity if asked and select [[Save changes]]."
+    ]}
+  ],
+  "good_to_know": [
+    "With the limit on, a team gives access to tickets handled by that team’s performing laboratory, including tickets of its other teams. Restricted categories can still limit access.",
+    "A ticket without a region needs access through its performing laboratory or an explicit grant of every region.",
+    "Switching the limit off keeps the grants. Their last days still pass while it is off."
+  ],
+  "sections": [
+    {"title": "Setting", "items": [
+      {"label": "Limit staff access by region and performing laboratory", "description": "Required. Shows the current setting, initially Off. On limits staff to the regions they hold or laboratories where they belong to a team. Off removes this limit. Other permission and restricted category checks continue in either case. Client portal access is unchanged."},
+      {"label": "Staff without a region or team", "description": "Turning the setting on is blocked if any active staff account lacks both a team and an unexpired grant. The check includes administrators and supervisors and runs again at save. If it fails, the warning lists the usernames to address."},
+      {"label": "Reason", "description": "Required. Enter up to 2,000 characters. The reason is recorded with the setting change, your account and the time."},
+      {"label": "Confirm it is you", "description": "If asked, enter Your password and, if set up, an Authenticator or recovery code. Accounts without a password use the code alone. Recent confirmation in this session counts."},
+      {"label": "Save changes", "description": "Applies the new setting and returns to Region access. An unchanged setting cannot be saved. If another administrator saved first, compare the current setting with your input and reopen the form."},
+      {"label": "Cancel", "description": "Returns to Region access without saving."}
+    ]}
+  ],
+  "sources": ["region_access/urls.py", "region_access/views.py", "region_access/services.py", "region_access/models.py", "region_access/scope.py", "region_access/forms.py", "region_access/templates/region_access/form.html", "accounts/confirmation.py", "region_access/tests/test_grants.py"]
+}

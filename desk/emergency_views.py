@@ -32,22 +32,22 @@ from django.db import transaction
 from django.http import Http404
 from django.shortcuts import redirect, render
 from django.urls import reverse
-from django.utils import timezone
 from django.utils.cache import add_never_cache_headers
 from django.views.decorators.http import require_http_methods
 
 from accounts.roles import require_staff
 from core.concurrency import one_reading, reading_account
+from locations.timezones import display_time, reader_zone
 
 from . import emergency
 from .forms import EmergencyAccessForm
 from .models import EmergencyAccess, EmergencyKind, ServiceRequest
-from .selectors import openable_requests, staff_requests
+from .selectors import emergency_requests, openable_requests, staff_requests
 from .views import _back, _errors, _openable_or_404, _queue_url, _record_url
 
 
-def _local(moment):
-    return timezone.localtime(moment).strftime("%H:%M")
+def _local(request, moment):
+    return display_time(moment, reader_zone(request), "H:i")
 
 
 def _typed(request):
@@ -105,7 +105,7 @@ def request_emergency(request, pk):
             raise PermissionDenied(emergency.NOT_ELIGIBLE)
         grant = emergency.patient_grant(request.user, ticket.pk)
         if isinstance(grant, EmergencyAccess):
-            messages.info(request, _already(grant))
+            messages.info(request, _already(request, grant))
             return redirect(_record_url(ticket, _back(request)))
         if grant is not None or not emergency.has_hidden_patient_information(ticket):
             return _draw(request, pk, None, initial=_typed(request))
@@ -121,7 +121,7 @@ def request_emergency(request, pk):
         except ServiceRequest.DoesNotExist:
             raise Http404("No such ticket.") from None
         except emergency.AlreadyInForce as exc:
-            messages.info(request, _already(exc.use))
+            messages.info(request, _already(request, exc.use))
             return redirect(_record_url(exc.use.ticket, _back(request)))
         except ValidationError as exc:
             _errors(form, exc)
@@ -129,7 +129,7 @@ def request_emergency(request, pk):
             messages.success(
                 request,
                 f"Emergency access started. You can reveal the patient information on "
-                f"{use.ticket.number} until {_local(use.ends_at)}.",
+                f"{use.ticket.number} until {_local(request, use.ends_at)}.",
             )
             return redirect(_record_url(use.ticket, _back(request)))
     return _draw(request, pk, form)
@@ -144,19 +144,17 @@ def _open_access(account, pk):
     tickets exist) and for a missing one; 403 for one it can read but may not use emergency access
     for. Returns (ticket, openable)."""
     openable = openable_requests(account).filter(pk=pk).exists()
-    eligible = emergency.is_eligible(account)
-    if not openable and not eligible:
-        raise Http404("No such ticket.")
-    ticket = ServiceRequest.objects.select_related("team").filter(pk=pk).first()
+    if openable and not emergency.is_eligible(account):
+        raise PermissionDenied(emergency.NOT_ELIGIBLE)
+    ticket = emergency_requests(account).select_related("team").filter(pk=pk).first()
     if ticket is None:
         raise Http404("No such ticket.")
-    if not eligible:
-        raise PermissionDenied(emergency.NOT_ELIGIBLE)
     return ticket, openable
 
 
-def _already(use):
-    return f"Your emergency access to this ticket is already in force until {_local(use.ends_at)}."
+def _already(request, use):
+    end = _local(request, use.ends_at)
+    return f"Your emergency access to this ticket is already in force until {end}."
 
 
 def _draw_open(request, pk, form, initial=None):
@@ -207,7 +205,7 @@ def request_emergency_open(request, pk):
         if openable:
             use = emergency.opening(request.user, ticket.pk)
             if use is not None:
-                messages.info(request, _already(use))
+                messages.info(request, _already(request, use))
                 return redirect("desk:request-detail", pk=ticket.pk)
             return _draw_open(request, pk, None, initial=_typed(request))
     form = EmergencyAccessForm(request.POST) if request.method == "POST" else None
@@ -223,7 +221,7 @@ def request_emergency_open(request, pk):
         except ServiceRequest.DoesNotExist:
             raise Http404("No such ticket.") from None
         except emergency.AlreadyInForce as exc:
-            messages.info(request, _already(exc.use))
+            messages.info(request, _already(request, exc.use))
             return redirect("desk:request-detail", pk=exc.use.ticket_id)
         except ValidationError as exc:
             _errors(form, exc)
@@ -231,7 +229,7 @@ def request_emergency_open(request, pk):
             messages.success(
                 request,
                 f"Emergency access started. You can read {use.ticket.number} until "
-                f"{_local(use.ends_at)}.",
+                f"{_local(request, use.ends_at)}.",
             )
             return redirect("desk:request-detail", pk=use.ticket_id)
     return _draw_open(request, pk, form)

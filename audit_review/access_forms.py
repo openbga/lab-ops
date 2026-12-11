@@ -45,6 +45,13 @@ class ListFilter(StyledForm, forms.Form):
 class AccountFilter(ListFilter):
     """The Accounts tab's filters (access_report.accounts)."""
 
+    def __init__(self, *args, reader, **kwargs):
+        from region_access.clients import staff_clients
+
+        super().__init__(*args, **kwargs)
+        self.fields["organization"].queryset = staff_clients(reader)
+        self.fields["person"].queryset = access_report.report_accounts(reader)
+
     kind = forms.ChoiceField(required=False, choices=KINDS)
     status = forms.ChoiceField(
         required=False,

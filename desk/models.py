@@ -11,6 +11,7 @@ from django.conf import settings
 from django.db import models
 from django.db.models import Q
 
+from core.countries import country_choices
 from taxonomy.choices import Priority
 
 NUMBER_PREFIX = "REQ-"
@@ -89,6 +90,17 @@ class ServiceRequest(models.Model):
     priority = models.CharField(max_length=10, choices=Priority.choices, default=Priority.NORMAL)
     status = models.CharField(max_length=20, choices=Status.choices, default=Status.OPEN)
     team = models.ForeignKey("teams.Team", on_delete=models.PROTECT, related_name="requests")
+    # Taken at intake. Changes to the directory, regions or a team's laboratory never
+    # rewrite a ticket's country, region or performing laboratory.
+    country = models.CharField(
+        max_length=2, choices=country_choices, blank=True, default="", db_default=""
+    )
+    region = models.ForeignKey(
+        "locations.Region", null=True, blank=True, on_delete=models.PROTECT, related_name="requests"
+    )
+    laboratory = models.ForeignKey(
+        "locations.PerformingLaboratory", on_delete=models.PROTECT, related_name="requests"
+    )
     assignee = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         null=True,
@@ -149,6 +161,11 @@ class ServiceRequest(models.Model):
             models.Index(fields=["client", "-created_at"], name="request_client_created"),
             models.Index(fields=["status", "updated_at"], name="request_status_updated"),
         ]
+
+    def save(self, *args, **kwargs):
+        if self._state.adding and self.team_id:
+            self.laboratory_id = self.team.laboratory_id
+        return super().save(*args, **kwargs)
 
     def __str__(self):
         return self.number or f"Ticket {self.pk}"

@@ -104,7 +104,7 @@
     {
       "title": "Carried by",
       "paragraphs": [
-        "One row for each time the link was attached: the ticket number or organization name (opens it), the Role, when it was Added, and its Status. Status is Current, or Removed with the reason. Removed rows stay. Not on any ticket you can read means no readable ticket carries it. Only tickets you can read are listed, and the history and counts follow the same rule. A link carried only by nonconformances or CAPA actions shows Not on any ticket you can read here; they are listed under Nonconformances and CAPA evidence."
+        "One row for each time the link was attached: the ticket number or organization name (opens it), the Role, when it was Added, and its Status. Status is Current, or Removed with the reason. Removed rows stay. Not on any ticket you can read means no readable ticket carries it. Only tickets and organizations you can open are listed, and the history and counts follow the same rule. A link carried only by nonconformances or CAPA actions shows Not on any ticket you can read here; they are listed under Nonconformances and CAPA evidence."
       ]
     },
     {
@@ -152,6 +152,8 @@
     "nonconformance/capa_selectors.py",
     "internal_audits/selectors.py",
     "internal_audits/models.py",
-    "internal_audits/migrations/0002_examined.py"
+    "internal_audits/migrations/0002_examined.py",
+    "region_access/clients.py",
+    "clients/tests/test_client_regions.py"
   ]
 }

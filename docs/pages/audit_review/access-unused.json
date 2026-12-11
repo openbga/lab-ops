@@ -73,7 +73,7 @@
         },
         {
           "label": "Last sign-in",
-          "description": "The last accepted sign-in, in the laboratory's time zone, or Never."
+          "description": "The last accepted sign-in, in your display time zone, or Never."
         },
         {
           "label": "Created",
@@ -122,6 +122,7 @@
       "title": "Who can use this page",
       "paragraphs": [
         "Staff with a laboratory role who hold the capability Can review access and audit records, as for the Audit review workspace. Everyone else is refused, and nothing is recorded for them.",
+        "When region access is on, the list and export include portal accounts only for client organizations you can read now. Staff accounts remain visible.",
         "Each page shown and each export is recorded under Workspace use in Audit review, as Access review: unused accounts, before it is sent: the filters as applied, the period in days (or that none was set), the page, and how many accounts were listed. If the record cannot be written, nothing is shown or exported. These records are never changed or deleted."
       ]
     }
@@ -136,6 +137,9 @@
     "audit_review/sources.py",
     "audit_review/models.py",
     "audit_review/templates/audit_review/access_unused.html",
-    "audit_review/tests/test_access_report.py"
+    "audit_review/tests/test_access_report.py",
+    "audit_review/tests/test_regions.py",
+    "region_access/clients.py",
+    "desk/selectors.py"
   ]
 }

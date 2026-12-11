@@ -175,16 +175,6 @@ def examined_rows(user, audit, include_removed=True):
     )
 
 
-def readable_tickets(user, ids):
-    """The ids among `ids` of tickets `user` may open now."""
-    from desk.selectors import staff_requests
-
-    ids = [pk for pk in ids if pk]
-    if not ids:
-        return set()
-    return set(staff_requests(user).filter(pk__in=ids).values_list("pk", flat=True))
-
-
 def audit_files(audit):
     """The audit's files, withdrawn ones included, oldest first. The bytes are in another table
     (AuditFileBlob): nothing here loads them. The caller has read the audit through

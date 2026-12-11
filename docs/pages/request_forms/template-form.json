@@ -90,7 +90,7 @@
         },
         {
           "label": "Only for these organizations",
-          "description": "Leave it empty to offer the form to every client organization. Choose organizations by name or account code to offer it only to them, for example a supply order with one client's own items. Staff use it only for those organizations too: the new-ticket page refuses it for a ticket of another organization or of none."
+          "description": "Leave it empty to offer the form to every client organization. Choose organizations by name or account code to offer it only to them, for example a supply order with one client's own items. Staff use it only for those organizations too: the new-ticket page refuses it for a ticket of another organization or of none. You can select organizations you can open. When the current list includes organizations outside your access, you see only the ones you can open. The list is read-only and stays as it is when you save other changes."
         }
       ]
     },
@@ -122,6 +122,8 @@
     "request_forms/tests/test_setup.py",
     "request_forms/urls.py",
     "request_forms/views.py",
-    "templates/core/record_form.html"
+    "templates/core/record_form.html",
+    "region_access/clients.py",
+    "clients/tests/test_client_regions.py"
   ]
 }

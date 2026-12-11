@@ -5,18 +5,22 @@ the same transaction. Edits apply to requests created or recalculated afterwards
 keep the values they copied (`clocks.py`).
 """
 
-from django.core.exceptions import ValidationError
+from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import IntegrityError, transaction
 
+from accounts.acting import hold_actor
 from accounts.roles import require_role
 from core.audit import record_event, snapshot
+from locations.models import PerformingLaboratory, Region, hold_locations, locations_enabled
 
-from .models import BusinessCalendar, Holiday, ServiceTarget
+from .models import DUPLICATE_SCOPE, BusinessCalendar, Holiday, ServiceTarget
 
 SETUP_ROLE = "admin"
-CALENDAR_FIELDS = ("name", "hours", "is_active")
+CALENDAR_FIELDS = ("name", "timezone", "hours", "is_active")
 TARGET_FIELDS = (
     "name",
+    "laboratory",
+    "region",
     "category",
     "priority",
     "first_response_minutes",
@@ -29,6 +33,14 @@ TARGET_FIELDS = (
 
 def require_setup(user):
     require_role(user, SETUP_ROLE)
+
+
+def _admin(actor):
+    actor = hold_actor(actor)
+    if actor is None:
+        raise PermissionDenied
+    require_setup(actor)
+    return actor
 
 
 def _reason(reason):
@@ -55,7 +67,7 @@ def _save(obj, message, field=None):
 
 @transaction.atomic
 def create_calendar(*, actor, reason="", **data):
-    require_setup(actor)
+    actor = _admin(actor)
     obj = BusinessCalendar(**{k: v for k, v in data.items() if k in CALENDAR_FIELDS})
     obj.name = (obj.name or "").strip()
     obj.full_clean()
@@ -72,7 +84,7 @@ def create_calendar(*, actor, reason="", **data):
 
 @transaction.atomic
 def update_calendar(*, actor, calendar_id, expected_revision, reason, **data):
-    require_setup(actor)
+    actor = _admin(actor)
     reason = _reason(reason)
     obj = BusinessCalendar.objects.select_for_update().get(pk=calendar_id)
     if obj.revision != expected_revision:
@@ -104,7 +116,7 @@ def update_calendar(*, actor, calendar_id, expected_revision, reason, **data):
 
 @transaction.atomic
 def add_holiday(*, actor, calendar_id, date, name):
-    require_setup(actor)
+    actor = _admin(actor)
     calendar = BusinessCalendar.objects.select_for_update().get(pk=calendar_id)
     holiday = Holiday(calendar=calendar, date=date, name=(name or "").strip())
     holiday.full_clean(validate_constraints=False)
@@ -115,7 +127,7 @@ def add_holiday(*, actor, calendar_id, date, name):
 
 @transaction.atomic
 def remove_holiday(*, actor, holiday_id, reason):
-    require_setup(actor)
+    actor = _admin(actor)
     reason = _reason(reason)
     holiday = Holiday.objects.select_for_update().get(pk=holiday_id)
     BusinessCalendar.objects.select_for_update().get(pk=holiday.calendar_id)
@@ -126,25 +138,40 @@ def remove_holiday(*, actor, holiday_id, reason):
 
 # Targets -----------------------------------------------------------------------------------
 
-DUPLICATE_SCOPE = (
-    "An active target already covers this category and priority. Change that one, or "
-    "deactivate it first."
-)
-
 
 def _check_target(obj, before=None):
     if obj.first_response_minutes is None and obj.resolution_minutes is None:
         raise ValidationError("Give a first-response time, a resolution time, or both.")
     before = before or {}
+    # Read the choices again under the shared locations lock, including a choice
+    # that was active when the form was validated but has since been retired.
+    if obj.laboratory_id and (
+        not locations_enabled()
+        or (
+            before.get("laboratory") != obj.laboratory_id
+            and not PerformingLaboratory.objects.filter(
+                pk=obj.laboratory_id, is_active=True
+            ).exists()
+        )
+    ):
+        raise ValidationError({"laboratory": "Choose an active performing laboratory."})
+    if obj.region_id and before.get("region") != obj.region_id:
+        if not Region.objects.filter(pk=obj.region_id, is_active=True).exists():
+            raise ValidationError({"region": "Choose an active region."})
     if obj.category is not None and not obj.category.is_active:
         if before.get("category") != obj.category_id:
             raise ValidationError({"category": "Choose an active category or group."})
-    if obj.calendar is not None and not obj.calendar.is_active:
-        if before.get("calendar") != obj.calendar_id:
+    if obj.calendar_id and (obj.is_active or before.get("calendar") != obj.calendar_id):
+        calendar = BusinessCalendar.objects.select_for_update(no_key=True).get(pk=obj.calendar_id)
+        if not calendar.is_active:
             raise ValidationError({"calendar": "Choose an active calendar."})
     if obj.is_active:
         clash = ServiceTarget.objects.filter(
-            category_id=obj.category_id, priority=obj.priority, is_active=True
+            laboratory_id=obj.laboratory_id,
+            region_id=obj.region_id,
+            category_id=obj.category_id,
+            priority=obj.priority,
+            is_active=True,
         ).exclude(pk=obj.pk)
         if clash.exists():
             raise ValidationError(DUPLICATE_SCOPE)
@@ -152,7 +179,8 @@ def _check_target(obj, before=None):
 
 @transaction.atomic
 def create_target(*, actor, reason="", **data):
-    require_setup(actor)
+    actor = _admin(actor)
+    hold_locations()
     obj = ServiceTarget(**{k: v for k, v in data.items() if k in TARGET_FIELDS})
     obj.name = (obj.name or "").strip()
     obj.priority = obj.priority or ""
@@ -171,7 +199,8 @@ def create_target(*, actor, reason="", **data):
 
 @transaction.atomic
 def update_target(*, actor, target_id, expected_revision, reason, **data):
-    require_setup(actor)
+    actor = _admin(actor)
+    hold_locations()
     reason = _reason(reason)
     obj = ServiceTarget.objects.select_for_update().get(pk=target_id)
     if obj.revision != expected_revision:

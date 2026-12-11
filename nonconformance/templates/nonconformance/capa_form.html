@@ -36,26 +36,26 @@ revision.
     {% fact label="Person" value=action.owner|person %}
     {% fact label="Due" %}<time datetime="{{ action.due_on|date:'Y-m-d' }}">{{ action.due_on|date:"Y-m-d" }}</time>{% endfact %}
     {% fact label="What will show it is done" wide=True value=action.done_when|linebreaksbr %}
-    {% if verifying and action.finished_at %}{% fact label="Marked done" %}<time datetime="{{ action.finished_at|date:'c' }}">{{ action.finished_at|date:"Y-m-d H:i" }}</time> by {{ action.finished_by|person }}{% endfact %}
+    {% if verifying and action.finished_at %}{% fact label="Marked done" %}<time datetime="{% reader_time action.finished_at "c" %}">{% reader_time action.finished_at %}</time> by {{ action.finished_by|person }}{% endfact %}
     {% fact label="What was done" wide=True value=action.finish_note|linebreaksbr %}{% endif %}
-    {% if not verifying and action.state == "open" and action.returned_at %}{% fact label="Not verified" wide=True %}<time datetime="{{ action.returned_at|date:'c' }}">{{ action.returned_at|date:"Y-m-d H:i" }}</time> by {{ action.returned_by|person }}: {{ action.return_reason|linebreaksbr }}{% endfact %}
+    {% if not verifying and action.state == "open" and action.returned_at %}{% fact label="Not verified" wide=True %}<time datetime="{% reader_time action.returned_at "c" %}">{% reader_time action.returned_at %}</time> by {{ action.returned_by|person }}: {{ action.return_reason|linebreaksbr }}{% endfact %}
     {% fact label="What was done before it was returned" wide=True value=action.returned_finish_note|linebreaksbr %}{% endif %}
     {% if evidence %}{% fact label="Evidence" wide=True %}{% include "nonconformance/includes/capa_evidence.html" with files=evidence.0 records=evidence.1 %}{% endfact %}{% endif %}
   </dl>{% endif %}
   {% if evidence_file %}<dl class="vr-facts mt-3">
     {% fact label="File" %}<span class="vr-break-anywhere">{{ evidence_file.original_name }}</span>{% endfact %}
     {% fact label="Description" wide=True %}<span class="vr-break-anywhere">{{ evidence_file.description }}</span>{% endfact %}
-    {% fact label="Added" %}<time datetime="{{ evidence_file.added_at|date:'c' }}">{{ evidence_file.added_at|date:"Y-m-d H:i" }}</time> by {{ evidence_file.added_by|person }}{% endfact %}
+    {% fact label="Added" %}<time datetime="{% reader_time evidence_file.added_at "c" %}">{% reader_time evidence_file.added_at %}</time> by {{ evidence_file.added_by|person }}{% endfact %}
   </dl>{% endif %}
   {% if evidence_link %}<dl class="vr-facts mt-3">
     {% fact label="Record" %}<span class="vr-break-anywhere">{{ evidence_link.link.display_label }}</span>{% endfact %}
     {% fact label="Identifier" %}<span class="vr-verbatim">{{ evidence_link.link.identifier }}</span>{% if evidence_link.link.identifier_scheme %} <span class="vr-muted small">{{ evidence_link.link.identifier_scheme }}</span>{% endif %}{% endfact %}
     {% fact label="Type" value=evidence_link.link.get_record_type_display %}
     {% fact label="System" value=evidence_link.link.system.name %}
-    {% fact label="Linked" %}<time datetime="{{ evidence_link.added_at|date:'c' }}">{{ evidence_link.added_at|date:"Y-m-d H:i" }}</time> by {{ evidence_link.added_by|person }}{% endfact %}
+    {% fact label="Linked" %}<time datetime="{% reader_time evidence_link.added_at "c" %}">{% reader_time evidence_link.added_at %}</time> by {{ evidence_link.added_by|person }}{% endfact %}
   </dl>{% endif %}
   {% if extension %}<dl class="vr-facts mt-3">
-    {% fact label="Asked" %}<time datetime="{{ extension.asked_at|date:'c' }}">{{ extension.asked_at|date:"Y-m-d H:i" }}</time> by {{ extension.asked_by|person }}{% endfact %}
+    {% fact label="Asked" %}<time datetime="{% reader_time extension.asked_at "c" %}">{% reader_time extension.asked_at %}</time> by {{ extension.asked_by|person }}{% endfact %}
     {% fact label="Due date when asked" %}<time datetime="{{ extension.due_on_before|date:'Y-m-d' }}">{{ extension.due_on_before|date:"Y-m-d" }}</time>{% endfact %}
     {% fact label="Date asked for" %}<time datetime="{{ extension.new_due_on|date:'Y-m-d' }}">{{ extension.new_due_on|date:"Y-m-d" }}</time>{% endfact %}
     {% fact label="Reason" wide=True value=extension.reason|linebreaksbr %}

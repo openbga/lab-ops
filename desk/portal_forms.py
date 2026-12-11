@@ -5,7 +5,9 @@ from django import forms
 
 from attachments.forms import AttachmentsField
 from clients.models import ClientSite
+from core.countries import COUNTRIES
 from core.forms import SearchFilter, StyledForm
+from locations.models import locations_enabled
 
 from .models import CLIENT_STATUS_LABELS, Status
 from .portal_scope import portal_sites, site_required
@@ -71,6 +73,11 @@ class RaiseRequestForm(StyledForm, forms.Form):
         empty_label="Choose a topic",
     )
     site = SiteChoiceField(queryset=None, label="Site", empty_label="Choose a site")
+    country = forms.ChoiceField(
+        required=False,
+        choices=[("", "No country supplied"), *COUNTRIES],
+        help_text="Choose a country only if your site and organization have none recorded.",
+    )
     subject = forms.CharField(
         max_length=120, help_text="A few words the laboratory and you will recognize."
     )
@@ -96,6 +103,8 @@ class RaiseRequestForm(StyledForm, forms.Form):
 
     def __init__(self, *args, user, **kwargs):
         super().__init__(*args, **kwargs)
+        if not locations_enabled() or user.client.country:
+            del self.fields["country"]
         self.fields["category"].queryset = raisable_categories()
         sites = portal_sites(user)
         # The sites read once: whether one is required and the sites offered are the same reading,

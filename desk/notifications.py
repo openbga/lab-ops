@@ -354,6 +354,16 @@ def _batch(request):
 # Checked and worded at each sending attempt (jobs.outbox) --------------------------------------
 
 
+def hold_staff_recipient(user_id):
+    """Hold the region policy, team laboratories and grants through delivery. Access changes
+    take the gates before ticket and account locks, so never wait for a gate here."""
+    from accounts.acting import try_hold_access
+    from jobs.outbox import BusyRecipient
+
+    if not try_hold_access([user_id]):
+        raise BusyRecipient
+
+
 def hold_ticket_notice(notice, scope):
     """Hold, until the attempt's transaction ends, the rows the decision about `notice` rests on,
     and read the request and the recipient after them. A change to any of these rows waits until
@@ -382,6 +392,8 @@ def hold_ticket_notice(notice, scope):
 
     from .models import ServiceRequest
 
+    if scope != "portal":
+        hold_staff_recipient(notice.recipient_id)
     if not share_lock(ServiceRequest, [notice.object_id]):
         return None, None, None
     share_lock(User, [notice.recipient_id], nowait=True)

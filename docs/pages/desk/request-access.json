@@ -56,7 +56,7 @@
       "items": [
         {
           "label": "When",
-          "description": "The date and time to the second, in the laboratory's time zone, by the database's clock when the record was written, just after the page was drawn."
+          "description": "The date and time to the second, in your display time zone, by the database's clock when the record was written, just after the page was drawn."
         },
         {
           "label": "Person",

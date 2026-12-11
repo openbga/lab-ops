@@ -27,7 +27,7 @@ adds and removes them.
     <details>
       <summary>Removed links ({{ removed|length }})</summary>
       <ul class="list-unstyled mb-0 mt-2">
-        {% for row in removed %}<li class="mb-2"><a href="{% url 'link_records:link-detail' row.link_id %}">{{ row.label }}</a> <span class="vr-muted">· {{ row.record_type_label }} · removed by {{ row.removed_by }} <time datetime="{{ row.removed_at|date:'c' }}">{{ row.removed_at|date:"Y-m-d H:i" }}</time>: {{ row.removal_reason }}</span></li>{% endfor %}
+        {% for row in removed %}<li class="mb-2"><a href="{% url 'link_records:link-detail' row.link_id %}">{{ row.label }}</a> <span class="vr-muted">· {{ row.record_type_label }} · removed by {{ row.removed_by }} <time datetime="{% reader_time row.removed_at "c" %}">{% reader_time row.removed_at %}</time>: {{ row.removal_reason }}</span></li>{% endfor %}
       </ul>
     </details>
   {% endpanel_section %}

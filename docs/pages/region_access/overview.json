@@ -1,0 +1,48 @@
+{
+  "id": "region-access-overview",
+  "routes": ["region_access:overview"],
+  "title": "Region access",
+  "purpose": "Check staff coverage, manage region grants and switch limits by region and performing laboratory on or off.",
+  "summary": "Administrators can see which staff have region grants and who still needs a region or a team. This page also shows whether region access is on.",
+  "tasks": [
+    {"title": "Prepare staff accounts", "steps": [
+      "Under [[Staff without a region or team]], select a username to start a grant for that person.",
+      "Alternatively, open [[Teams]] and add the person to a team at their performing laboratory.",
+      "Use [[Add region grant]] to give someone another named region."
+    ]},
+    {"title": "Turn on region access", "steps": [
+      "Once the warning clears, select [[Edit region access]].",
+      "Choose [[On]], enter a reason and confirm your identity if asked.",
+      "Select [[Save changes]]."
+    ]},
+    {"title": "Change a grant", "steps": [
+      "Find the account and region under [[Region grants]].",
+      "In [[Actions]], choose [[Edit last day]] to change the end date or [[Remove region grant]] to withdraw it."
+    ]}
+  ],
+  "good_to_know": [
+    "When region access is on, a staff member can read a ticket through its region or through any team they belong to at its performing laboratory. Restricted categories still apply.",
+    "Administrators and supervisors also need a region or a team. Nobody gets every region from their role.",
+    "A grant that has ended stays on the list. Check the last day before relying on it.",
+    "You can prepare grants while the setting is off. Turning it off later keeps the grants and their history."
+  ],
+  "sections": [
+    {"title": "Staff coverage", "items": [
+      {"label": "On or Off", "description": "Off initially. Only an administrator can open this page and change the setting. The limit applies to staff. Portal accounts keep their existing client and site access."},
+      {"label": "Staff without a region or team", "description": "The count and warning cover active accounts with at least one staff role, including your own. They exclude client portal accounts. The warning lists usernames in order and names where recorded. Select a username to prefill Add region grant."},
+      {"label": "Edit region access", "description": "Opens the setting and reason form. Disabled while the setting is off and any active staff account lacks both a team and a region grant in force. Staff can lose access later if a grant ends or a membership changes. The warning then returns and the setting stays on."},
+      {"label": "Teams", "description": "Opens the team list to manage membership. A team at a laboratory that serves every region gives access through that laboratory alone."},
+      {"label": "Regions and laboratories", "description": "Opens the list of named regions and performing laboratories. A ticket keeps the region recorded on it when a country changes regions."}
+    ]},
+    {"title": "Region grants", "items": [
+      {"label": "Add region grant", "description": "Opens a form to grant an active staff account a named region or Every region. Every region includes tickets with no region. A named grant alone does not include them."},
+      {"label": "Staff account and Region", "description": "Each row shows one grant with its username and region. No active staff role means the account cannot use the grant. An inactive region can still apply to tickets already in it."},
+      {"label": "Last day", "description": "Inclusive in the time zone below the table. No end means the grant has no last day. Ended means the grant no longer gives access."},
+      {"label": "Granted by and Granted on", "description": "Username of the administrator who gave the grant and when they gave it. Editing the last day keeps these details."},
+      {"label": "Actions", "description": "Edit last day opens the date form for an active staff account. Remove region grant opens the removal form for any listed grant, including an ended one. Both changes require a reason."},
+      {"label": "Rows per page", "description": "Grants appear by username, then in the order added for that account. Choose 25, 50 or 100 and select Show. Use the page controls to move through the full list. An empty list means no grants are currently recorded on accounts."},
+      {"label": "History", "description": "The latest 20 setting and grant changes, oldest first, with the person, time and reason. Grant changes name the affected account and region. A last-day change shows both dates or No end. Earlier changes stay recorded."}
+    ]}
+  ],
+  "sources": ["region_access/urls.py", "region_access/views.py", "region_access/services.py", "region_access/models.py", "region_access/scope.py", "region_access/templates/region_access/overview.html", "accounts/grant_ends.py", "core/lookups.py", "core/grids.py", "templates/includes/pagination.html", "region_access/tests/test_grants.py"]
+}

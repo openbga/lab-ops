@@ -46,7 +46,7 @@
   ],
   "good_to_know": [
     "Staff status and Superuser status grant no laboratory role and no capability.",
-    "Clear the client link before giving an account staff flags, groups or permissions.",
+    "A portal account cannot become a staff account. With region access on, you need access to both organizations to move a portal account.",
     "You cannot deactivate the last active staff superuser or remove their Staff or Superuser status. Scheduled jobs and Automation rules are read-only.",
     "If someone else saved the account after you opened it, your save is refused and nothing changes. Open the account again and redo your change.",
     "Saving asks you to confirm it is you (your password, a code, or both, as the page asks), unless you confirmed in this browser in the last 5 minutes. Changes are audited without passwords."
@@ -57,7 +57,8 @@
       "paragraphs": [
         "The administration site requires an active account with Staff status. User and group pages additionally require Superuser status; a laboratory admin role alone or individual model permissions do not open them. These technical flags do not themselves confer operational roles or capabilities.",
         "Add user includes Username, Email address, Password-based authentication, Password, Password confirmation, Client, Groups, Staff status and Superuser status. New users default to Active even though Active is not on this add form. After creation the change form exposes the remaining account options. Change user groups fields into Personal info, Client access, Laboratory roles, Account status and technical access, Capability end dates, Important dates (read only) and Sessions (read only); Compromised password (read only) follows Password, and Deactivation (read only) opens Account status and technical access.",
-        "On both forms, while saving asks you to confirm it is you, a Confirm it is you section follows the fields, before the buttons (see Confirm it is you)."
+        "On both forms, while saving asks you to confirm it is you, a Confirm it is you section follows the fields, before the buttons (see Confirm it is you).",
+        "With region access on, the client list offers only organizations you can read now. To move a portal account, you must be able to read both its current organization and the new one when you save. If either leaves your access, the change cannot go ahead. You can still manage staff accounts across the laboratory."
       ]
     },
     {
@@ -98,7 +99,7 @@
       "items": [
         {
           "label": "Client",
-          "description": "Optional client selection. Blank means internal laboratory account; a selected client limits portal records to that client. Clear the link before granting staff flags, groups or permissions. Related-object maintenance shortcuts appear only when their registered model and permission allow them. Changing the client of an account that has portal access resets that access, recorded in its history: no linked contact, no sites, not the whole organization. The account then sees only the tickets it raised until staff set its access again on the organization's page. An account stays a laboratory account or a client portal account for life: setting a client on a laboratory account, or clearing it on a portal account, is refused; create a new account instead."
+          "description": "Optional client selection. Blank means internal laboratory account; a selected client limits portal records to that client. Create a separate account for staff duties. Related-object maintenance shortcuts appear only when their registered model and permission allow them. Changing the client of an account that has portal access resets that access, recorded in its history: no linked contact, no sites, not the whole organization. The account then sees only the tickets it raised until staff set its access again on the organization's page. An account stays a laboratory account or a client portal account for life: setting a client on a laboratory account, or clearing it on a portal account, is refused; create a new account instead."
         },
         {
           "label": "Groups",
@@ -106,11 +107,11 @@
         },
         {
           "label": "Deactivation",
-          "description": "Change only; read only, first under Account status and technical access. The account's latest deactivation record: Deactivated on a date and time (in the display time zone) by the username of whoever saved it, as that account is named now, or by an account that was not recorded when the save named nobody, with how many open tickets were returned to their team queues when there were any; Reason: the reason given on Deactivate (on your own account's page, A reason was recorded. It is not shown on your own account's page.), or No reason was recorded when the account was deactivated by clearing Active or by another path; and What it held when it was deactivated: its kind and organization, then its portal access, or its admin console access, roles, capabilities with how each was held, and teams, as they stood then. An account made active again since shows the same record, starting Made active again since it was deactivated on. An inactive account with no record says What it held then was not recorded: it was deactivated before deactivations were recorded, or by a path that records none. An active account shows the Deactivate link, which opens a page to see what it holds and deactivate it with a reason; on your own account the line says This is your own account. Another superuser can deactivate it. instead. The Scheduled jobs and Automation rules accounts show a dash. A record is never changed or deleted."
+          "description": "Change only; read only, first under Account status and technical access. The account's latest deactivation record: Deactivated on a date and time (in the display time zone) by the username of whoever saved it, as that account is named now, or by an account that was not recorded when the save named nobody, with how many open tickets were returned to their team queues when there were any; Reason: the reason given on Deactivate (on your own account's page, A reason was recorded. It is not shown on your own account's page.), or No reason was recorded when the account was deactivated by clearing Active or by another path; and What it held when it was deactivated: its kind and organization, then its portal access, or its admin console access, roles, capabilities with how each was held, and teams, as they stood then. An account made active again since shows the same record, starting Made active again since it was deactivated on. An inactive account with no record says What it held then was not recorded: it was deactivated before deactivations were recorded, or by a path that records none. An active account shows the Deactivate link, which opens a page to see what it holds and deactivate it with a reason; on your own account the line says This is your own account. Another superuser can deactivate it. instead. The Scheduled jobs and Automation rules accounts show a dash. A record is never changed or deleted. Each region or Every region is a separate grant. You see who gave it, when, the original reason if recorded and any last day in the laboratory’s time zone. With region access on, the number of tickets returned is hidden. You see a portal record only if you can read the original organization. A record that kept only the organization name requires Every region."
         },
         {
           "label": "Active",
-          "description": "Change only; controls whether the account may authenticate and have operational access. Deactivate the account (the Deactivate link under Deactivation) or clear this instead of deleting a historical contributor. Clearing it records what the account held just before this save, including roles and capabilities removed in the same save, without a reason, shown under Deactivation. Clearing it also returns the person's tickets that are not closed to their teams' queues, unassigned, and the confirmation says how many; a ticket assigned to them while you save is either returned with the others or refused. A change the person is saving at that moment, such as a note, finishes first and your save waits for it; one they start after it is refused. A client's reply on one of their tickets that is being saved at that moment is kept, and the ticket is still returned to the queue. Ticking it again makes a deactivated account active with every role, capability, team membership and portal access it kept, which then give access again, apart from a capability or portal access whose last day has passed; its sessions stay ended."
+          "description": "Change only; controls whether the account may authenticate and have operational access. Deactivate the account (the Deactivate link under Deactivation) or clear this instead of deleting a historical contributor. Clearing it records what the account held just before this save, including roles and capabilities removed in the same save, without a reason, shown under Deactivation. Clearing it also returns the person's tickets that are not closed to their teams' queues, unassigned, and the confirmation says how many when region access is off; a ticket assigned to them while you save is either returned with the others or refused. A change the person is saving at that moment, such as a note, finishes first and your save waits for it; one they start after it is refused. A client's reply on one of their tickets that is being saved at that moment is kept, and the ticket is still returned to the queue. Ticking it again makes a deactivated account active with every role, capability, region grant, team membership and portal access it kept, which then give access again, apart from a capability, region grant or portal access whose last day has passed; its sessions stay ended."
         },
         {
           "label": "Staff status",
@@ -255,6 +256,13 @@
     "desk/emergency.py",
     "documents/services.py",
     "documents/reading.py",
-    "routing/engine.py"
+    "routing/engine.py",
+    "audit_review/tests/test_regions.py",
+    "region_access/models.py",
+    "audit_review/access_report.py",
+    "region_access/clients.py",
+    "desk/selectors.py",
+    "accounts/directory.py",
+    "accounts/tests/test_region_admin.py"
   ]
 }

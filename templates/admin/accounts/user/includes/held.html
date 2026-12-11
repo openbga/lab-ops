@@ -13,5 +13,6 @@ teams. Each item is worded as the access report words it.
 <li>Roles: {% for item in held.roles %}{{ item }}{% if not forloop.last %}, {% endif %}{% empty %}none{% endfor %}</li>
 <li>Capabilities: {% for item in held.capabilities %}{{ item.text }} ({{ item.note }}){% if not forloop.last %}; {% endif %}{% empty %}none{% endfor %}</li>
 <li>Teams: {% for item in held.teams %}{{ item.text }}{% if item.note %} ({{ item.note|lower }}){% endif %}{% if not forloop.last %}, {% endif %}{% empty %}none{% endfor %}</li>
+{% if held.regions %}<li>Region access: {% for item in held.regions %}{{ item.text }} ({{ item.note }}){% if not forloop.last %}, {% endif %}{% endfor %}</li>{% endif %}
 {% endif %}
 </ul>

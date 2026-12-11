@@ -62,7 +62,7 @@
         },
         {
           "label": "Address",
-          "description": "Street address, suite or building, then city, state and ZIP code on one line. Not recorded when no part of the address is entered."
+          "description": "Street address, suite or building, then city, state or region and postal code together. Country follows on its own line when recorded. An empty address shows Not recorded."
         },
         {
           "label": "Phone, Email, Website",
@@ -219,6 +219,8 @@
     "core/templatetags/ui.py",
     "templates/core/_contacts_panel.html",
     "documents/templates/documents/document_detail.html",
-    "documents/templates/documents/version_approve.html"
+    "documents/templates/documents/version_approve.html",
+    "core/addresses.py",
+    "core/countries.py"
   ]
 }

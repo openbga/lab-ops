@@ -17,7 +17,7 @@ inside a signed closing's section of the CAPA's Closing panel).
   {% fact label="Signed closing" value=facts.closing.number %}
   {% fact label="Owner" value=capa.owner.name empty="Nobody" %}
   {% fact label="Opened for" value=capa.origin %}
-  {% fact label="Opened" %}<time datetime="{{ capa.raised_at }}">{{ capa.raised_at|signed_moment|date:"Y-m-d H:i" }}</time>{% endfact %}
+  {% fact label="Opened" %}<time datetime="{{ capa.raised_at }}">{% reader_time capa.raised_at|signed_moment %}</time>{% endfact %}
   {% fact label="Approved plan revision" value=capa.approved_revision %}
   {% fact label="Problem statement" wide=True value=capa.problem|linebreaksbr %}
   {% fact label="Extent" wide=True value=capa.extent|linebreaksbr empty="Not recorded" %}
@@ -30,9 +30,9 @@ inside a signed closing's section of the CAPA's Closing panel).
 <ul>
   {% for item in facts.actions %}<li class="vr-break-anywhere">{% if item.removed %}<s>{{ item.description }}</s>{% else %}{{ item.description }}{% endif %} <span class="vr-muted small">({{ item.kind }}, {{ item.person.name }}, due {{ item.due_on }}{% if item.extended %}, extended {{ item.extended.times }} time{{ item.extended.times|pluralize }}, first due {{ item.extended.first_due_on }}{% endif %}, {{ item.state|lower }})</span>
     <br><span class="vr-muted small">Done when: {{ item.done_when }}</span>
-    {% if item.removed %}<br><span class="small">Removed <time datetime="{{ item.removed.at }}">{{ item.removed.at|signed_moment|date:"Y-m-d H:i" }}</time> by {{ item.removed.by.name }}: {{ item.removed.reason }}</span>{% endif %}
-    {% if item.done %}<br><span class="small">Done <time datetime="{{ item.done.at }}">{{ item.done.at|signed_moment|date:"Y-m-d H:i" }}</time> by {{ item.done.by.name }}: {{ item.done.note }}</span>{% endif %}
-    {% if item.verified %}<br><span class="small">Verified <time datetime="{{ item.verified.at }}">{{ item.verified.at|signed_moment|date:"Y-m-d H:i" }}</time> by {{ item.verified.by.name }}{% if item.verified.note %}: {{ item.verified.note }}{% endif %}</span>{% endif %}
+    {% if item.removed %}<br><span class="small">Removed <time datetime="{{ item.removed.at }}">{% reader_time item.removed.at|signed_moment %}</time> by {{ item.removed.by.name }}: {{ item.removed.reason }}</span>{% endif %}
+    {% if item.done %}<br><span class="small">Done <time datetime="{{ item.done.at }}">{% reader_time item.done.at|signed_moment %}</time> by {{ item.done.by.name }}: {{ item.done.note }}</span>{% endif %}
+    {% if item.verified %}<br><span class="small">Verified <time datetime="{{ item.verified.at }}">{% reader_time item.verified.at|signed_moment %}</time> by {{ item.verified.by.name }}{% if item.verified.note %}: {{ item.verified.note }}{% endif %}</span>{% endif %}
     {% if item.evidence %}<br><span class="small">Evidence: {% if not item.evidence.files and not item.evidence.records %}none{% endif %}</span>{% if item.evidence.files or item.evidence.records %}<ul class="small mb-0">
       {% for file in item.evidence.files %}<li class="vr-break-anywhere">{% if file.withdrawn %}<s>{{ file.description }}</s>{% else %}{{ file.description }}{% endif %} <span class="vr-muted vr-break-anywhere">({{ file.name }}, {{ file.size|file_size }}, {{ file.size }} bytes{% if file.withdrawn %}, withdrawn{% endif %}; SHA-256 {{ file.sha256 }})</span></li>{% endfor %}
       {% for record in item.evidence.records %}<li class="vr-break-anywhere">{{ record.label }}<br><span class="vr-muted">{{ record.record_type }} in {{ record.system }}</span>{% if record.scheme %}<br><span class="vr-muted">Scheme: {{ record.scheme }}</span>{% endif %}<br><span class="vr-muted">Identifier: <span class="vr-verbatim">{{ record.identifier }}</span></span></li>{% endfor %}
@@ -44,12 +44,12 @@ inside a signed closing's section of the CAPA's Closing panel).
   {% if facts.planned_check %}{% fact label="What was to be checked" wide=True value=facts.planned_check.what|linebreaksbr empty="Not planned: the plan was approved before checks were planned" %}
   {% fact label="Could be done from" value=facts.planned_check.from empty="Not planned" %}{% endif %}
   {% fact label="Result" value=effectiveness.result empty="Not recorded" %}
-  {% if effectiveness.result %}{% fact label="Checked" %}<time datetime="{{ effectiveness.at }}">{{ effectiveness.at|signed_moment|date:"Y-m-d H:i" }}</time> by {{ effectiveness.by.name }}{% endfact %}
+  {% if effectiveness.result %}{% fact label="Checked" %}<time datetime="{{ effectiveness.at }}">{% reader_time effectiveness.at|signed_moment %}</time> by {{ effectiveness.by.name }}{% endfact %}
   {% fact label="What was checked" wide=True value=effectiveness.note|linebreaksbr %}{% endif %}
 </dl>
 {% if facts.earlier_checks %}<h{{ level }} class="h6 mt-3">Earlier checks ({{ facts.earlier_checks|length }})</h{{ level }}>
 <ul>
-  {% for check in facts.earlier_checks %}<li class="vr-break-anywhere">Check {{ check.number }}, plan revision {{ check.plan_revision }}: {{ check.result|lower }} <span class="vr-muted small">(<time datetime="{{ check.at }}">{{ check.at|signed_moment|date:"Y-m-d H:i" }}</time> by {{ check.by.name }})</span><br><span class="small">{{ check.note|linebreaksbr }}</span></li>{% endfor %}
+  {% for check in facts.earlier_checks %}<li class="vr-break-anywhere">Check {{ check.number }}, plan revision {{ check.plan_revision }}: {{ check.result|lower }} <span class="vr-muted small">(<time datetime="{{ check.at }}">{% reader_time check.at|signed_moment %}</time> by {{ check.by.name }})</span><br><span class="small">{{ check.note|linebreaksbr }}</span></li>{% endfor %}
 </ul>{% endif %}
 <h{{ level }} class="h6 mt-3">Linked nonconformances ({{ facts.nonconformances|length }})</h{{ level }}>
 <ul>

@@ -80,9 +80,9 @@ def _use(request, kind, rows, **filters):
     )
 
 
-def _upto(request):
+def _upto(request, uses):
     """What the list is drawn as of: `upto` from the address, never beyond the newest use now."""
-    now = EmergencyAccess.objects.order_by("-pk").values_list("pk", flat=True).first() or 0
+    now = uses.values_list("pk", flat=True).first() or 0
     upto = whole_number(request.GET.get("upto", ""), max_digits=19)
     return now if upto is None else min(upto, now)
 
@@ -90,7 +90,7 @@ def _upto(request):
 def uses_list_query(user):
     require_reviewer(user)
     return {
-        "queryset": emergency.uses(),
+        "queryset": emergency.uses(user),
         "form_class": StatusForm,
         "refine": lambda queryset, cleaned: emergency.filter_uses(queryset, cleaned["status"]),
     }
@@ -108,7 +108,7 @@ def uses_page(request):
     with one_reading():
         account = reading_account(request)
         query = uses_list_query(account)
-        upto = _upto(request)
+        upto = _upto(request, query["queryset"])
         page_obj, total = [], 0
         if not invalid:
             rows = list_rows(request.GET, **query).filter(pk__lte=upto)
@@ -118,7 +118,7 @@ def uses_page(request):
                 use.status_label = emergency.STATUS_LABELS[use.status]
             total = page_obj.paginator.count
         # With no use at all, the list says so whatever the status chosen.
-        any_use = EmergencyAccess.objects.filter(pk__lte=upto).exists()
+        any_use = query["queryset"].filter(pk__lte=upto).exists()
         query = request.GET.copy()
         query["upto"] = str(upto)
         request.GET = query  # the pager's links carry the reading's moment
@@ -133,7 +133,7 @@ def uses_page(request):
                 "filtered": bool(status) and any_use,
                 "page_obj": page_obj,
                 "total": total,
-                "waiting": emergency.waiting_count(),
+                "waiting": emergency.uses(account, emergency.Status.WAITING).count(),
             },
         )
     if invalid:
@@ -150,7 +150,7 @@ def _draw_use(request, pk, form):
     with one_reading():
         account = reading_account(request)
         require_reviewer(account)
-        use = emergency.uses().filter(pk=pk).first()
+        use = emergency.uses(account).filter(pk=pk).first()
         if use is None:
             raise Http404("No such use of emergency access.")
         status = emergency.status_of(use)

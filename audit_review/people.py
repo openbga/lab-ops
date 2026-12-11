@@ -23,7 +23,7 @@ from django.urls import reverse
 from django.utils import timezone
 
 from accounts.models import SignInEvent
-from core.models import AccessKind, AccessRecord, AuditEvent
+from core.models import AccessKind
 
 from . import hours
 from .forms import READING_PARAMS
@@ -36,6 +36,7 @@ from .sources import (
     _day_start,
     _person,
     from_marker,
+    records_for,
     to_marker,
 )
 
@@ -89,14 +90,15 @@ def sort_value(raw, judged=True):
     return raw
 
 
-def newest_change():
+def newest_change(scope=None):
     """The Changes marker of a reading (sources.to_marker): the time of the newest change event
     its snapshot holds that is not timed ahead of this server's clock, or 0 when there is none
     (or none since 1970). The marker is a time, so a later reading with it can still take a
     change saved while this reading ran, or by a server whose clock is behind, ahead of or set back
     from this one's (documented). A change timed ahead is counted from the time it names."""
     latest = (
-        AuditEvent.objects.filter(occurred_at__lte=timezone.now())
+        records_for(Source.CHANGES, scope)
+        .filter(occurred_at__lte=timezone.now())
         .order_by("-occurred_at")
         .values_list("occurred_at", flat=True)
         .first()
@@ -152,7 +154,7 @@ class Summary:
         return [self.totals[measure.key] for measure in MEASURES]
 
 
-def summarize(effective, marks):
+def summarize(effective, marks, scope):
     """The summary for `effective` (PeopleFilter.effective) as of `marks`, unsorted: for each list
     (LISTS) the moment it is drawn as of (sources.newest), as views._people_marks reads them."""
     start = _day_start(effective["date_from"])
@@ -216,7 +218,7 @@ def summarize(effective, marks):
         (row.pop("account_id"), row)
         for row in counted(
             scoped(
-                AccessRecord.objects.filter(
+                records_for(Source.ACCESS, scope).filter(
                     pk__lte=marks[Source.ACCESS],
                     kind__in=[AccessKind.TICKET, AccessKind.FILE, *shown],
                 ),
@@ -234,7 +236,9 @@ def summarize(effective, marks):
         (row.pop("actor_id"), row)
         for row in counted(
             scoped(
-                AuditEvent.objects.filter(occurred_at__lte=from_marker(marks[Source.CHANGES])),
+                records_for(Source.CHANGES, scope).filter(
+                    occurred_at__lte=from_marker(marks[Source.CHANGES])
+                ),
                 "actor_id",
             ),
             "actor_id",
@@ -245,7 +249,7 @@ def summarize(effective, marks):
     found = {}
     for account_id, counts in rows:
         found.setdefault(account_id, {}).update(counts)
-    accounts = _accounts(set(found))
+    accounts = _accounts(set(found), scope)
     people = []
     totals = {measure.key: 0 for measure in MEASURES}
     if opening is not None:

@@ -46,7 +46,7 @@
       "items": [
         {"label": "Browser", "description": "The browser and system, such as Firefox on Windows, worked out from how the browser described itself when the session signed in. Unknown browser when it gave nothing recognizable. This browser marks the session you are using now; it is always listed first."},
         {"label": "Address at sign-in", "description": "The network address the session signed in from, as the deployment reports it. Behind a proxy the deployment must be told which proxy to trust, or every session shows the proxy's address (see Security settings). Not recorded for a session that signed in before this was recorded, or when no address was available."},
-        {"label": "Signed in", "description": "When the session signed in, in the laboratory's time zone."},
+        {"label": "Signed in", "description": "When the session signed in, in your display time zone."},
         {"label": "Last activity", "description": "When the session last opened a page, saved, searched or chose Stay signed in. Reading or typing does not count, and neither do the page's own checks of how long remains."},
         {"label": "Open sessions", "description": "The number in the panel header counts the rows shown."},
         {"label": "Sign-in history", "description": "A link under the list to Sign-in history, which lists your sign-ins of the last 90 days, the sessions that ended and why, and the attempts to sign in to your account that failed or were refused."}

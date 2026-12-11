@@ -11,7 +11,7 @@
       "title": "Check whether the removals are done",
       "steps": [
         "Read [[To remove]]. [[Still held]] means the account still holds the grant now; [[No longer held]] means it does not.",
-        "For one still held, ask a superuser to remove it on the account's page in the admin console."
+        "An administrator removes a region grant on Region access. A superuser removes other grants in the admin console."
       ]
     },
     {
@@ -99,7 +99,7 @@
         },
         {
           "label": "Still held",
-          "description": "The account holds the grant now: it is active and still has the admin console access or superuser status, the membership of that role or group, or the capability given directly while its last day has not passed. A portal account is held while it is active in the organization it was reviewed in, whatever sites it may see now."
+          "description": "The account holds the grant now: it is active and still has the admin console access or superuser status, the membership of that role or group, or the capability given directly while its last day has not passed. A portal account is held while it is active in the organization it was reviewed in, whatever sites it may see now. For a region, the same grant must still be in force. Removing it and giving a new grant ends the old one."
         },
         {
           "label": "No longer held",
@@ -107,7 +107,7 @@
         },
         {
           "label": "How a grant is removed",
-          "description": "Nothing on this page changes an account. A superuser removes roles, capabilities and admin console access, and deactivates a portal account, on the account's page in the admin console. Each such change is recorded in the change history."
+          "description": "Nothing on this page changes an account. A superuser removes roles, capabilities and admin console access, and deactivates a portal account, on the account's page in the admin console. Each such change is recorded in the change history. An administrator removes a region grant on Region access."
         }
       ]
     },
@@ -120,7 +120,7 @@
         },
         {
           "label": "A grant",
-          "description": "Its words as the form showed them: Admin console, Superuser, a role such as Technical staff role, a group such as Group “night shift”, a capability with Given directly, or Portal account with what of its organization it could see; and Gives with the capability when a role or group gave one."
+          "description": "Its words as the form showed them: Admin console, Superuser, a role such as Technical staff role, a group such as Group “night shift”, a capability with Given directly, or Portal account with what of its organization it could see; and Gives with the capability when a role or group gave one. Each region or Every region is a separate grant. You see who gave it, when, the original reason if recorded and any last day in the laboratory’s time zone."
         },
         {
           "label": "Keep or Remove",
@@ -145,7 +145,7 @@
         },
         {
           "label": "Signed",
-          "description": "The date and time of the signing, to the second, by the application's clock, in the laboratory's time zone. The grants were read just before it."
+          "description": "The date and time of the signing, to the second, by the application's clock, in your display time zone. The grants were read just before it."
         },
         {
           "label": "SHA-256 checksum",
@@ -161,6 +161,7 @@
       "title": "Who can use this page",
       "paragraphs": [
         "Staff with a laboratory role who hold the capability Can review access and audit records. Everyone else is refused. A number that names no access review shows Not found.",
+        "When region access is on, you can open and export staff reviews and reviews of one client organization you can read now. A review covering every organization requires the Every region grant. The signed record always stays whole.",
         "Each time the page is shown and each export is recorded under Workspace use in Audit review, with the source Access review: reviews and the access review's number. If the record cannot be written, nothing is shown or exported."
       ]
     }
@@ -173,6 +174,11 @@
     "audit_review/sources.py",
     "audit_review/seed.py",
     "audit_review/reviews.py",
-    "audit_review/templates/audit_review/access_review_detail.html"
+    "audit_review/templates/audit_review/access_review_detail.html",
+    "audit_review/tests/test_regions.py",
+    "region_access/models.py",
+    "audit_review/access_report.py",
+    "region_access/clients.py",
+    "desk/selectors.py"
   ]
 }

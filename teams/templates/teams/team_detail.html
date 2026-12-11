@@ -4,13 +4,14 @@
 One team: its members (with the lead flag) and its history. Admins and supervisors add and remove
 members and set leads; the admin role edits the team. Context: team, members (TeamMembership),
 member_form (teams.forms.MemberForm, or None), each member's open_requests (their requests in
-this team that are not closed; removal returns them to the team's queue), can_manage_members, can_manage_teams, history
+this team that the viewer may read and that are not closed), regional_access, can_manage_members, can_manage_teams, history
 (AuditEvent, oldest first).
 {% endcomment %}
 {% block breadcrumbs %}{% url 'teams:team-list' as list_url %}{% breadcrumbs section="Teams" section_url=list_url current=team.name %}{% endblock %}
 {% block page_meta %}{% page_meta %}
   <li>{% if team.is_active %}{% status label="Active" tone="success" plain=True %}{% else %}{% status label="Inactive" tone="neutral" plain=True %}{% endif %}</li>
   {% if team.is_default %}<li>Default team</li>{% endif %}
+  {% if show_locations %}<li>Performing laboratory · {{ team.laboratory.name }}</li>{% endif %}
   <li>{{ members|length }} member{{ members|length|pluralize }}</li>
 {% endpage_meta %}{% endblock %}
 {% block page_actions %}{% if can_manage_teams %}<a class="btn btn-outline-secondary" href="{% url 'teams:team-edit' team.pk %}">Edit team</a>{% endif %}<a class="btn btn-outline-secondary" href="{% url 'desk:request-list' %}?view=all&amp;status=active&amp;team={{ team.pk }}">The team's tickets</a>{% endblock %}
@@ -44,7 +45,13 @@ this team that are not closed; removal returns them to the team's queue), can_ma
 {% endif %}
 {% for m in members %}{% if can_manage_members %}
 {% url 'teams:member-remove' team.pk m.pk as remove_url %}{% with pk_text=m.pk|stringformat:"s" %}
-{% if m.open_requests %}{% with count=m.open_requests|stringformat:"s" %}{% confirm_dialog id="remove-member-"|add:pk_text label="Remove" object=m.user|person body=count|add:" ticket(s) assigned to them in this team that are not closed return to the team's queue, unassigned. They stop seeing this team's unassigned work in their views." action=remove_url %}{% endwith %}{% else %}{% confirm_dialog id="remove-member-"|add:pk_text label="Remove" object=m.user|person body="They have no open tickets in this team. They stop seeing this team's unassigned work in their views." action=remove_url %}{% endif %}{% endwith %}
+{% if regional_access %}
+  {% confirm_dialog id="remove-member-"|add:pk_text label="Remove" object=m.user|person body="All their open tickets in this team return to the queue, including any you cannot see. They lose the access this membership gives them." action=remove_url %}
+{% elif m.open_requests %}
+  {% with count=m.open_requests|stringformat:"s" %}{% confirm_dialog id="remove-member-"|add:pk_text label="Remove" object=m.user|person body=count|add:" ticket(s) assigned to them in this team that are not closed return to the team's queue, unassigned. They stop seeing this team's unassigned work in their views." action=remove_url %}{% endwith %}
+{% else %}
+  {% confirm_dialog id="remove-member-"|add:pk_text label="Remove" object=m.user|person body="They have no open tickets in this team. They stop seeing this team's unassigned work in their views." action=remove_url %}
+{% endif %}{% endwith %}
 {% endif %}{% endfor %}
 {% history_panel events=history empty_title="No recorded changes" %}{% endhistory_panel %}
 {% endblock %}

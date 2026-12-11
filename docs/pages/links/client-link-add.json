@@ -5,7 +5,7 @@
   ],
   "title": "Add link to a client organization",
   "purpose": "Link a client organization to a record in another system, such as an account, project or study, by typing its identifier.",
-  "summary": "Link a client organization to an account, project, study or other record in another system. Every staff role can add these links. Person-level records cannot be linked here.",
+  "summary": "Link an organization you can open to an account, project, study or other record in another system. Every staff role can add these links. Person-level records cannot be linked here.",
   "tasks": [
     {
       "title": "Link an account or project",
@@ -76,6 +76,9 @@
           "label": "Links panel",
           "description": "Lists Record (opens the link's page), Type, System (opens the record in a new tab when an address is set), Role and a Remove button. Removed links are kept in a collapsed list with who, when and why."
         }
+      ],
+      "paragraphs": [
+        "The organization must still be in your access when you save. If it has moved out of your regions and you have no other way to open it, the page answers as missing."
       ]
     }
   ],
@@ -89,6 +92,8 @@
     "links/templatetags/record_links.py",
     "links/templates/links/link_form.html",
     "links/templates/links/client_links_panel.html",
-    "links/tests/test_links.py"
+    "links/tests/test_links.py",
+    "region_access/clients.py",
+    "clients/tests/test_client_regions.py"
   ]
 }

@@ -61,7 +61,7 @@
     {
       "title": "Access",
       "paragraphs": [
-        "Every staff role can remove a link that is not person-level, on a ticket it can read or on any organization. A ticket you cannot read, or a person-level link without the permission, answers not found. Client portal accounts are refused."
+        "Every staff role can remove a link that is not person-level, on a ticket it can read or on an organization it can open. A ticket you cannot read, or a person-level link without the permission, answers not found. Client portal accounts are refused."
       ]
     }
   ],
@@ -73,6 +73,8 @@
     "links/services.py",
     "links/templates/links/link_remove.html",
     "links/tests/test_links.py",
-    "links/tests/test_person_links.py"
+    "links/tests/test_person_links.py",
+    "region_access/clients.py",
+    "clients/tests/test_client_regions.py"
   ]
 }

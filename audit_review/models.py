@@ -286,6 +286,7 @@ class GrantKind(models.TextChoices):
     CONSOLE = "console", "Admin console access"
     GROUP = "group", "Role or group"
     CAPABILITY = "capability", "Capability given directly"
+    REGION = "region", "Region access"
     PORTAL = "portal", "Portal access"
 
 
@@ -383,8 +384,9 @@ class AccessReviewItem(models.Model):
     """One grant an account held when an access review was signed, and the reviewer's decision:
     keep it or remove it. Part of what was signed. The account is kept by id and by its name and
     username as they stood; the grant by its kind, its code (the flag, the group's id, the
-    capability's codename, or the portal organization with the sites granted) and the words the
-    form showed. The database refuses to change or delete a row (migration 0005)."""
+    capability's codename, the region grant's id, or the portal organization with the sites
+    granted) and the words the form showed. The database refuses to change or delete a row
+    (migration 0005)."""
 
     Kind = GrantKind
     Decision = Decision

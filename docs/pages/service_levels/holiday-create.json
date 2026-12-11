@@ -23,7 +23,7 @@
   ],
   "good_to_know": [
     "A calendar can have only one holiday on a date.",
-    "A holiday closes the whole day. Intervals written for that date do not count.",
+    "A holiday closes the whole date in the calendar’s time zone. Check the zone beside [[Date]] if shown.",
     "An overnight shift written as 22:00-24:00 on the evening before is not closed by a holiday on the next day.",
     "Due times already worked out are not recounted. The holiday applies when a due time is worked out afterwards."
   ],
@@ -33,7 +33,7 @@
       "items": [
         {
           "label": "Date",
-          "description": "Required. A calendar date, chosen with the date picker."
+          "description": "Required. Choose a local date for this calendar. The zone under the field sets the start and end of the day. Until your organization adds a region or another laboratory, this zone is the organization’s and stays hidden."
         },
         {
           "label": "Holiday name",
@@ -63,6 +63,7 @@
     "service_levels/models.py",
     "service_levels/business_time.py",
     "templates/core/record_form.html",
-    "service_levels/tests/test_setup.py"
+    "service_levels/tests/test_setup.py",
+    "locations/models.py"
   ]
 }

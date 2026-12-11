@@ -22,7 +22,7 @@ from audit_review.models import Source, UseKind, WorkspaceUse
 from core.models import AccessKind, AccessRecord, AuditEvent
 from service_levels.models import BusinessCalendar, Holiday
 
-from .conftest import review_permission
+from .conftest import enable_limits, review_permission
 
 WEEKDAYS_9_TO_5 = {day: [["09:00", "17:00"]] for day in ("mon", "tue", "wed", "thu", "fri")}
 
@@ -497,8 +497,9 @@ def test_sorting_by_a_count_puts_the_most_first_and_ties_by_name(
     assert response.context["sort"] == people.DEFAULT_SORT
 
 
+@pytest.mark.parametrize("regional", [False, True])
 def test_pages_hold_fifty_people_and_a_page_keeps_a_query_budget(
-    client, reviewer, make_user, clinic, make_ticket, calendar
+    client, reviewer, make_user, clinic, make_ticket, calendar, regional
 ):
     ticket = make_ticket(clinic)
     moment = at(timezone.localdate(), 0, 1)
@@ -506,6 +507,8 @@ def test_pages_hold_fifty_people_and_a_page_keeps_a_query_budget(
         account = make_user(f"person{number:02d}", "client_services")
         read(account, ticket, moment)
         sign_in(account, moment)
+    if regional:
+        enable_limits(reviewer)
     client.force_login(reviewer)
     with CaptureQueriesContext(connection) as queries:
         response = client.get(url())

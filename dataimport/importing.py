@@ -41,8 +41,11 @@ from accounts.roles import ROLES, has_role
 from clients import services
 from clients.models import Client, ClientContact, ClientSite, OrganizationType, Responsibility
 from clients.permissions import MANAGE_ROLES, require_client_manager
+from core.addresses import POSTAL_LENGTH, REGION_LENGTH, US_CODES, US_FORMAT, ZIP_LENGTH
+from core.countries import country_code
 from core.models import AuditEvent
-from core.vocabulary import US_STATES
+from locations.models import hold_locations
+from region_access.clients import staff_clients
 
 MAX_BYTES = 1024 * 1024
 MAX_ROWS = 2000
@@ -65,7 +68,6 @@ PATIENT_HEADERS = {
     "social_security_number",
 }
 _BOOLEAN = {"yes": True, "no": False, "true": True, "false": False}
-_STATES = {code for code, _ in US_STATES}
 logger = logging.getLogger(__name__)
 
 
@@ -82,7 +84,7 @@ class Column:
     name: str
     help: str
     attr: str = ""  # the service's argument; "" for a key column
-    kind: str = "text"  # text | choice | boolean | state | user | code | list
+    kind: str = "text"  # text | choice | boolean | country | state | user | code | list
     key: bool = False
     optional: bool = False  # a key column that may be blank (contacts: email)
     required_on_create: bool = False
@@ -148,8 +150,13 @@ class RecordType:
             return requirement, f"Any of {values}, separated by '{LIST_SEPARATOR}'"
         if column.kind == "boolean":
             return requirement, "yes or no"
+        if column.kind == "country":
+            return requirement, "ISO 3166-1 two-letter code or country name, such as CA or Canada"
         if column.kind == "state":
-            return requirement, "Two-letter US state or territory code, such as NY"
+            return requirement, (
+                "US or no country: two-letter state or territory code, such as NY. "
+                f"Other countries: text up to {REGION_LENGTH} characters"
+            )
         if column.kind == "user":
             return requirement, "Username of an active laboratory staff account"
         if column.kind == "code":
@@ -310,10 +317,10 @@ def _cell(column, text, accounts=None):
         if text.casefold() not in _BOOLEAN:
             raise RowError(f"{name}: '{text}' is not yes or no.")
         return _BOOLEAN[text.casefold()]
-    if column.kind == "state":
-        code = text.upper()
-        if code not in _STATES:
-            raise RowError(f"{name}: '{text}' is not a two-letter US state or territory code.")
+    if column.kind == "country":
+        code = country_code(text)
+        if code is None:
+            raise RowError(f"{name}: '{text}' did not match a country name or two-letter code.")
         return code
     if column.kind == "user":
         if accounts is not None:
@@ -362,21 +369,33 @@ class ParentCode(str):
     resolved = None
 
 
-def _organization(code, lock=False):
+OUTSIDE_DIRECTORY = "Choose an organization you can open. This row cannot be imported."
+
+
+def _organization(code, scope, lock=False):
+    # The key belongs to the whole directory. A matching organization outside
+    # the importer's scope must never be mistaken for a new one, even if this
+    # row gives it an address inside the importer's regions.
+
     organizations = Client.objects.filter(account_number__iexact=code)
     if lock:
         organizations = organizations.select_for_update()
-    found = list(organizations[:2])
+    found = list(organizations.values_list("pk", flat=True)[:2])
     if len(found) > 1:
         raise RowError(
             f"account_code: '{code}' matches more than one organization (codes differing only "
             "in letter case); fix them in the application first."
         )
-    return found[0] if found else None
+    if not found:
+        return None
+    organization = scope.filter(pk=found[0]).first()
+    if organization is None:
+        raise RowError(OUTSIDE_DIRECTORY)
+    return organization
 
 
-def _known_organization(code):
-    organization = _organization(code)
+def _known_organization(code, context):
+    organization = _organization(code, context["clients"])
     if organization is None:
         raise RowError(
             f"account_code: no organization with account code '{code}'. Import the "
@@ -387,10 +406,10 @@ def _known_organization(code):
 
 def find_organization(keys, data, context):
     code = keys["account_code"]
-    existing = _organization(code)
+    existing = _organization(code, context["clients"])
     parent = data.get("parent")
     if parent:
-        known_parent = _organization(parent, lock=True)  # held until the import commits
+        known_parent = _organization(parent, context["clients"], lock=True)
         context["bound"][code] = {"parent": known_parent.pk if known_parent else None}
         data["parent"] = ParentCode(parent)
         data["parent"].resolved = known_parent
@@ -410,8 +429,10 @@ def find_organization(keys, data, context):
             )
         context["new_names"].add(name.casefold())
         twins = list(
-            Client.objects.filter(name__iexact=name).values_list("account_number", flat=True)
+            context["clients"].filter(name__iexact=name).values_list("account_number", flat=True)
         )
+        if name and not twins and Client.objects.filter(name__iexact=name).exists():
+            raise RowError("name: this name is unavailable. Check the organization first.")
         if name and twins:
             codes = ", ".join(c or "no account code" for c in twins)
             raise RowError(
@@ -429,7 +450,7 @@ def organization_before(existing, column):
     return show(getattr(existing, column.attr))
 
 
-def _resolve_parent(data):
+def _resolve_parent(actor, data):
     if "parent" not in data:
         return data
     code = data["parent"]
@@ -439,11 +460,17 @@ def _resolve_parent(data):
         return {**data, "parent": code.resolved}  # resolved and locked when the file was read
     # Not in the database when the file was read: created by an earlier row of this file, in
     # this same transaction.
-    return {**data, "parent": _organization(code)}
+    try:
+        parent = _organization(code, staff_clients(actor))
+    except RowError as exc:
+        raise ValidationError({"parent": exc.messages}) from exc
+    if parent is None:
+        raise ValidationError({"parent": "Check the earlier row for this parent."})
+    return {**data, "parent": parent}
 
 
 def write_organization(actor, existing, new_fields, data, reason):
-    data = _resolve_parent(data)
+    data = _resolve_parent(actor, data)
     if existing is None:
         active = data.pop("is_active", True)
         created = services.create_client(actor=actor, reason=reason, **new_fields, **data)
@@ -481,8 +508,14 @@ ADDRESS = (
     Column("address_line1", "Street address.", "address_line1", max_length=160),
     Column("address_line2", "Suite, building or PO box.", "address_line2", max_length=160),
     Column("city", "City.", "city", max_length=80),
-    Column("state", "Two-letter state code.", "state", kind="state"),
-    Column("postal_code", "ZIP code.", "postal_code", max_length=12),
+    Column("country", "Country of this address.", "country", kind="country"),
+    Column("state", "State, province or region.", "state", kind="state", max_length=REGION_LENGTH),
+    Column(
+        "postal_code",
+        f"Postal code. For the US or no country, ZIP code up to {ZIP_LENGTH} characters.",
+        "postal_code",
+        max_length=POSTAL_LENGTH,
+    ),
 )
 
 ORGANIZATIONS = RecordType(
@@ -535,6 +568,7 @@ ORGANIZATIONS = RecordType(
         "address_line1": "1 Example Street",
         "address_line2": "",
         "city": "Exampleville",
+        "country": "US",
         "state": "NY",
         "postal_code": "00000",
         "notes": "Synthetic example row: replace it with your own.",
@@ -551,7 +585,7 @@ ORGANIZATIONS = RecordType(
 
 def find_site(keys, data, context):
     code, site_code = keys["account_code"], keys["site_code"]
-    organization = _known_organization(code)
+    organization = _known_organization(code, context)
     found = list(ClientSite.objects.filter(client=organization, code__iexact=site_code)[:2])
     existing = found[0] if found else None
     label = f"{organization.account_number} · {site_code}"
@@ -641,6 +675,7 @@ SITES = RecordType(
         "address_line1": "1 Example Street",
         "address_line2": "",
         "city": "Exampleville",
+        "country": "US",
         "state": "NY",
         "postal_code": "00000",
         "phone": "555-0198",
@@ -658,7 +693,7 @@ SITES = RecordType(
 
 def find_contact(keys, data, context):
     code, email = keys["account_code"], keys["email"]
-    organization = _known_organization(code)
+    organization = _known_organization(code, context)
     contacts = ClientContact.objects.filter(client=organization)
     name = data.get("name", "")
     if email:
@@ -788,7 +823,7 @@ def find_external_id(keys, data, context):
         RecordType,
     )
 
-    organization = _known_organization(keys["account_code"])
+    organization = _known_organization(keys["account_code"], context)
     record_type = keys["record_type"].strip().lower()
     if is_person_type(record_type):
         raise RowError(
@@ -1055,6 +1090,21 @@ def _identity(row):
     return ("new", row.label.casefold())
 
 
+def _read_state(row, data):
+    """An absent country column keeps the address's country, including on a site."""
+    if not data.get("state"):
+        return
+    country = data.get("country", getattr(row.existing, "country", ""))
+    if country in US_FORMAT:
+        code = data["state"].upper()
+        if code not in US_CODES:
+            row.errors.append(
+                f"state: '{data['state']}' is not a two-letter US state or territory code."
+            )
+        else:
+            data["state"] = code
+
+
 def _read_row(record_type, row, present, seen, context):
     keys = {}
     for column in record_type.key_columns:
@@ -1077,12 +1127,25 @@ def _read_row(record_type, row, present, seen, context):
             row.errors.append(f"{column.name}: cannot be blank.")
         else:
             data[column.attr] = _blank(column)
+    if not row.errors:
+        try:
+            row.existing, row.new_fields, row.label = record_type.find(keys, data, context)
+        except RowError as exc:
+            row.errors += exc.messages
+            return
+    elif data.get("state") and "country" not in present:
+        # Still report state errors alongside other invalid cells, without adding
+        # a failed row to the directory of names and parents available to later rows.
+        try:
+            if record_type is ORGANIZATIONS:
+                row.existing = _organization(keys["account_code"], context["clients"])
+            elif record_type is SITES:
+                row.existing, _, _ = find_site(keys, data, context)
+        except RowError:
+            return
+    if "country" not in present or "country" in data:
+        _read_state(row, data)
     if row.errors:
-        return
-    try:
-        row.existing, row.new_fields, row.label = record_type.find(keys, data, context)
-    except RowError as exc:
-        row.errors += exc.messages
         return
     row.notes += context["notes"].pop(row.label, [])
     row.not_applied += context["not_applied"].pop(row.label, [])
@@ -1107,7 +1170,16 @@ def _read_row(record_type, row, present, seen, context):
     for column in record_type.data_columns:
         if column.attr not in data:
             continue
-        before = record_type.before(row.existing, column)
+        if (
+            column.attr == "parent"
+            and row.existing.parent_id
+            and not context["clients"].filter(pk=row.existing.parent_id).exists()
+        ):
+            # A parent outside scope is named, but its private account code
+            # must never be printed as the stored value in a preview.
+            before = f"{row.existing.parent.name} (outside your regions)"
+        else:
+            before = record_type.before(row.existing, column)
         after = _display(column, data[column.attr])
         if before.casefold() == after.casefold() and column.attr == "parent":
             del data[column.attr]  # account codes compare without letter case
@@ -1163,7 +1235,7 @@ def _hold_named_accounts(record_type, names, text):
     }
 
 
-def parse(record_type, data, filename):
+def parse(record_type, data, filename, *, actor):
     """Read and resolve the uploaded bytes. Reads the database; writes nothing."""
     preview = Preview(
         record_type, filename=filename, file_hash=file_digest(data), file_bytes=len(data)
@@ -1201,6 +1273,7 @@ def parse(record_type, data, filename):
     seen = {}
     context = {"new_codes": set(), "new_names": set(), "notes": {}, "not_applied": {}, "bound": {}}
     context["accounts"] = accounts
+    context["clients"] = staff_clients(actor)
     line = reader.line_num + 1
     try:
         for raw in reader:
@@ -1331,17 +1404,18 @@ def _importing(actor):
             raise PermissionDenied("Your account no longer has a staff role.")
         require_client_manager(current)
         services.hold_directory()
+        hold_locations()
         yield current
 
 
 def preview_file(record_type, *, actor, data, filename):
     """What importing the file would do, row by row. Always rolled back: stores nothing."""
     require_client_manager(actor)
-    with transaction.atomic(), _importing(actor):
-        preview = parse(record_type, data, filename)
+    with transaction.atomic(), _importing(actor) as current:
+        preview = parse(record_type, data, filename, actor=current)
         if not preview.file_errors:
             with services.owners_scope(preview.held_owners):
-                _apply(record_type, actor, preview, "")
+                _apply(record_type, current, preview, "")
         transaction.set_rollback(True)
     return preview
 
@@ -1354,8 +1428,8 @@ def commit_file(record_type, *, actor, data, filename, reason, state_token):
     """
     require_client_manager(actor)
     reason = (reason or "").strip()
-    with transaction.atomic(), _importing(actor):
-        preview = parse(record_type, data, filename)
+    with transaction.atomic(), _importing(actor) as current:
+        preview = parse(record_type, data, filename, actor=current)
         if not preview.ok:
             raise ValidationError(
                 f"The file has {preview.error_count} error(s). Nothing was imported."
@@ -1368,7 +1442,7 @@ def commit_file(record_type, *, actor, data, filename, reason, state_token):
         if preview.needs_reason and not reason:
             raise ValidationError({"reason": "Give the reason for changing existing records."})
         with services.owners_scope(preview.held_owners):
-            _apply(record_type, actor, preview, reason)
+            _apply(record_type, current, preview, reason)
         if not preview.ok:
             transaction.set_rollback(True)
             if preview.file_errors:  # refused as a whole (LOCKS_REFUSED): say why

@@ -47,7 +47,7 @@
       "items": [
         {
           "label": "Status line",
-          "description": "Under the title: Active or Inactive, the category's name, the portal state (On the service menu, Offered in the portal or Staff only) and how many tickets were raised with the form."
+          "description": "Under the title: Active or Inactive, the category's name, the portal state (On the service menu, Offered in the portal or Staff only) and how many tickets you can read were raised with the form."
         },
         {
           "label": "Not offered",
@@ -100,7 +100,7 @@
         },
         {
           "label": "Offered to",
-          "description": "Every client organization, or the organizations the form is limited to. Set it with Edit form."
+          "description": "Every client organization, or the names of the selected organizations you can open. A notice tells you if others are outside your access. To edit the list or copy this form you must be able to open all selected organizations."
         },
         {
           "label": "Key",
@@ -132,7 +132,7 @@
         },
         {
           "label": "Values",
-          "description": "How many values tickets hold for the field, counting corrected and replaced values too. Hidden first on narrow screens."
+          "description": "How many values the tickets you can read hold for the field, counting corrected and replaced values too. Hidden first on narrow screens."
         },
         {
           "label": "Move",
@@ -158,6 +158,8 @@
     "request_forms/selectors.py",
     "request_forms/models.py",
     "request_forms/templates/request_forms/template_detail.html",
-    "request_forms/tests/test_pages.py"
+    "request_forms/tests/test_pages.py",
+    "region_access/clients.py",
+    "clients/tests/test_client_regions.py"
   ]
 }

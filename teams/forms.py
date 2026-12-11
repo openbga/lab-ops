@@ -1,26 +1,46 @@
 from django import forms
+from django.db.models import Q
 
 from core.forms import REASON_HELP, ActiveFilter, GroupedForm, StaffChoiceField, StyledForm
+from locations.models import PerformingLaboratory, locations_enabled
 
 from .models import Team
 
 
 class TeamForm(GroupedForm, StyledForm, forms.ModelForm):
     groups = (
-        ("Team", (("name", "col-md-6"), ("description", "col-12"))),
+        ("Team", (("name", "col-md-6"), ("laboratory", "col-md-6"), ("description", "col-12"))),
         ("Routing", (("is_default", "col-12"), ("is_active", "col-12"))),
         ("Change record", (("reason", "col-12"),)),
     )
 
     class Meta:
         model = Team
-        fields = ["name", "description", "is_default"]
+        fields = ["name", "laboratory", "description", "is_default"]
         widgets = {"description": forms.Textarea(attrs={"rows": 2})}
         labels = {"is_default": "Default team"}
         help_texts = {
             "is_default": "Receives tickets whose category names no team. Choosing it moves "
             "the default here."
         }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        if not locations_enabled():
+            self.fields.pop("laboratory")
+            return
+        field = self.fields["laboratory"]
+        choices = Q(is_active=True)
+        if self.instance.pk:
+            choices |= Q(pk=self.instance.laboratory_id)
+            field.help_text = (
+                "Move or finish outstanding tickets first. Closed tickets keep their laboratory. "
+                "With region access on, moving the team also changes what its members can read."
+            )
+        else:
+            self.initial["laboratory"] = None
+            field.empty_label = "Choose a laboratory"
+        field.queryset = PerformingLaboratory.objects.filter(choices)
 
     def _get_validation_exclusions(self):
         """Every model rule except "one default team": choosing the default moves it here

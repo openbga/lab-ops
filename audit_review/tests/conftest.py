@@ -8,6 +8,7 @@ from accounts.models import User
 from clients.models import Client
 from desk.models import Channel, EntryKind
 from desk.services import create_request
+from region_access.models import RegionGrant, RegionPolicy
 from taxonomy.models import RequestCategory
 
 PASSWORD = "test-password-729!"
@@ -19,6 +20,11 @@ def plain_static_storage(settings):
         **settings.STORAGES,
         "staticfiles": {"BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"},
     }
+
+
+def enable_limits(reader, region=None):
+    RegionGrant.objects.create(user=reader, granted_by=reader, region=region)
+    RegionPolicy.objects.create(is_enabled=True)
 
 
 def review_permission():

@@ -1,6 +1,8 @@
 {
   "id": "admin-user-sessions",
-  "routes": ["admin:accounts_user_sessions"],
+  "routes": [
+    "admin:accounts_user_sessions"
+  ],
   "title": "End sessions",
   "purpose": "End every open session of one account, with a reason, so that each of its browsers has to sign in again.",
   "summary": "End every session of the selected account that is open when you save, with a reason. Each of its browsers goes to the sign-in page at its next request.",
@@ -30,21 +32,34 @@
     {
       "title": "Access",
       "paragraphs": [
-        "The administration site requires an active account with Staff status. This page additionally requires an active Superuser with Staff status, checked again when you save; a laboratory admin role alone does not open it. The Scheduled jobs and Automation rules accounts have no End sessions page."
+        "The administration site requires an active account with Staff status. This page additionally requires an active Superuser with Staff status, checked again when you save; a laboratory admin role alone does not open it. The Scheduled jobs and Automation rules accounts have no End sessions page.",
+        "When region access is on, you can open a portal account only while you can read its client organization. Staff accounts remain available across the laboratory."
       ]
     },
     {
       "title": "What the page shows",
       "items": [
-        {"label": "Open now", "description": "How many sessions of the account are open and inside the session limits when the page opens, counted only. On your own account, the count leaves out the session you are using."},
-        {"label": "Reason", "description": "Required, at most 1,000 characters; spaces alone are refused. Recorded with the ending in the audit history."}
+        {
+          "label": "Open now",
+          "description": "How many sessions of the account are open and inside the session limits when the page opens, counted only. On your own account, the count leaves out the session you are using."
+        },
+        {
+          "label": "Reason",
+          "description": "Required, at most 1,000 characters; spaces alone are refused. Recorded with the ending in the audit history."
+        }
       ]
     },
     {
       "title": "Actions",
       "items": [
-        {"label": "End sessions", "description": "Ends every session of the account open when you save, including any that signed in after the page opened. Each browser goes to the sign-in page at its next request, with a notice that an administrator ended its session, and anything typed there and not saved is lost. A session that has passed a session limit when it is ended, including one that passes it while a change of the person's finishes, is recorded as ended by that limit and not counted. Returns to the account's page with how many sessions ended. When none was open, none is ended and nothing is recorded in the audit history, though a session found past a session limit is still closed as ended by that limit; on your own account the message says your other sessions were not open."},
-        {"label": "Breadcrumbs", "description": "Return to the administration home, the Accounts section, the user list or the account's page without ending anything."}
+        {
+          "label": "End sessions",
+          "description": "Ends every session of the account open when you save, including any that signed in after the page opened. Each browser goes to the sign-in page at its next request, with a notice that an administrator ended its session, and anything typed there and not saved is lost. A session that has passed a session limit when it is ended, including one that passes it while a change of the person's finishes, is recorded as ended by that limit and not counted. Returns to the account's page with how many sessions ended. When none was open, none is ended and nothing is recorded in the audit history, though a session found past a session limit is still closed as ended by that limit; on your own account the message says your other sessions were not open."
+        },
+        {
+          "label": "Breadcrumbs",
+          "description": "Return to the administration home, the Accounts section, the user list or the account's page without ending anything."
+        }
       ]
     },
     {
@@ -69,6 +84,8 @@
     "accounts/signin_history.py",
     "accounts/tests/test_sign_in_history.py",
     "accounts/confirmation.py",
-    "accounts/tests/test_confirm_identity.py"
+    "accounts/tests/test_confirm_identity.py",
+    "accounts/directory.py",
+    "accounts/tests/test_region_admin.py"
   ]
 }

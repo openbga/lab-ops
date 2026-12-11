@@ -15,7 +15,7 @@ may not open the ticket), mail_enabled.
 {% if scheduler == "never" %}
 {% notice tone="warning" label="Not running" class="mb-3" %}The scheduled jobs have never run on this deployment. Email notices are still sent right after each change, but retries, service target notices, timed ticket rules and automatic closing need a scheduler that runs <code>python manage.py run_scheduled_jobs</code> every few minutes. See the operations guide.{% endnotice %}
 {% elif scheduler == "stale" %}
-{% notice tone="warning" label="Not running" class="mb-3" %}No scheduled job has run in the last 30 minutes. The last run started <time datetime="{{ latest_start|date:'c' }}">{{ latest_start|date:"Y-m-d H:i" }}</time>. Check that the scheduler still runs <code>python manage.py run_scheduled_jobs</code> every few minutes.{% endnotice %}
+{% notice tone="warning" label="Not running" class="mb-3" %}No scheduled job has run in the last 30 minutes. The last run started <time datetime="{% reader_time latest_start "c" %}">{% reader_time latest_start %}</time>. Check that the scheduler still runs <code>python manage.py run_scheduled_jobs</code> every few minutes.{% endnotice %}
 {% endif %}
 
 {% panel title="Jobs" heading_id="jobs-heading" count=jobs|length table=True class="mb-3" %}
@@ -33,7 +33,7 @@ may not open the ticket), mail_enabled.
       <tr>
         <th scope="row">{{ job.label }}</th>
         <td class="vr-wrap">{{ job.summary }}</td>
-        <td class="vr-nowrap">{% if job.started_at %}<time datetime="{{ job.started_at|date:'c' }}">{{ job.started_at|date:"Y-m-d H:i" }}</time>{% else %}<span class="vr-muted">Never</span>{% endif %}</td>
+        <td class="vr-nowrap">{% if job.started_at %}<time datetime="{% reader_time job.started_at "c" %}">{% reader_time job.started_at %}</time>{% else %}<span class="vr-muted">Never</span>{% endif %}</td>
         <td>{% if job.outcome %}<div>{% status label=job.outcome tone=job.tone %}{% if job.error %}<span class="vr-sub">{{ job.error }}{% if job.failures > 1 %}, {{ job.failures }} runs in a row{% endif %}</span>{% endif %}</div>{% else %}<span class="vr-muted">—</span>{% endif %}</td>
         <td class="vr-wrap">{% if job.did %}{{ job.did }}{% else %}<span class="vr-muted">—</span>{% endif %}</td>
       </tr>
@@ -48,6 +48,7 @@ may not open the ticket), mail_enabled.
   <dl class="vr-facts">
     {% fact label="Close resolved tickets after" wide=True %}{% if settings.close_resolved_after_days %}{{ settings.close_resolved_after_days }} day{{ settings.close_resolved_after_days|pluralize }}{% else %}Never (tickets stay resolved until someone closes them){% endif %}{% endfact %}
   </dl>
+  {% if reader_zone %}<p class="vr-form-note">Automatic closing uses each ticket’s performing laboratory time zone.</p>{% endif %}
 {% endpanel %}
 
 {% panel title="Email notices" heading_id="notices-heading" table=True class="mb-3" %}
@@ -76,14 +77,14 @@ may not open the ticket), mail_enabled.
     <tbody>
       {% for notice in notices %}
       <tr>
-        <th scope="row" class="vr-nowrap"><time datetime="{{ notice.created_at|date:'c' }}">{{ notice.created_at|date:"Y-m-d H:i" }}</time></th>
+        <th scope="row" class="vr-nowrap"><time datetime="{% reader_time notice.created_at "c" %}">{% reader_time notice.created_at %}</time></th>
         <td class="vr-nowrap">{% if notice.ticket_id %}<a class="vr-id" href="{% url 'desk:request-detail' notice.ticket_id %}">{{ notice.reference }}</a>{% elif notice.trend_id %}<a class="vr-id" href="{% url 'nonconformance:trend-detail' notice.trend_id %}">{{ notice.reference }}</a>{% elif notice.capa_id %}<a class="vr-id" href="{% url 'nonconformance:capa-detail' notice.capa_id %}">{{ notice.reference }}</a>{% elif notice.account %}<span class="vr-muted">Account notice</span>{% else %}<span class="vr-muted">Not available to you</span>{% endif %}</td>
         <td>{% if notice.ticket_id or notice.trend_id or notice.capa_id %}{{ notice.recipient }}{% else %}<span class="vr-muted">—</span>{% endif %}</td>
         <td>{{ notice.events }}</td>
         <td class="vr-nowrap">{% if notice.failed %}{% status label="Failed" tone="danger" plain=True %}{% else %}{% status label="Waiting to retry" tone="progress" plain=True %}{% endif %}</td>
         <td class="text-end">{{ notice.attempts }}</td>
         <td>{% if notice.last_error %}<span class="vr-id">{{ notice.last_error }}</span>{% else %}<span class="vr-muted">—</span>{% endif %}</td>
-        <td class="vr-nowrap">{% if notice.next_attempt_at %}<time datetime="{{ notice.next_attempt_at|date:'c' }}">{{ notice.next_attempt_at|date:"Y-m-d H:i" }}</time>{% else %}<span class="vr-muted">—</span>{% endif %}</td>
+        <td class="vr-nowrap">{% if notice.next_attempt_at %}<time datetime="{% reader_time notice.next_attempt_at "c" %}">{% reader_time notice.next_attempt_at %}</time>{% else %}<span class="vr-muted">—</span>{% endif %}</td>
       </tr>
       {% endfor %}
     </tbody>

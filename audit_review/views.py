@@ -39,6 +39,7 @@ from .sources import (
     COLUMNS,
     EXPORT_LIMIT,
     PAGE_SIZE,
+    ReviewScope,
     describe,
     newest,
     rows_for,
@@ -77,6 +78,14 @@ INTROS = {
     Source.USES: "Each page of this workspace's lists and of the Access review lists shown, each "
     "review opened and each export, with its filters.",
 }
+REGIONAL_INTROS = {
+    Source.CHANGES: "Changes to tickets and client organizations appear here only while you can "
+    "read those records. Other changes, including settings, remain visible.",
+    Source.ACCESS: "Sensitive reads of tickets you can read now. If a ticket moves out of your "
+    "scope, its earlier reads leave this list and its exports.",
+    Source.USES: "Workspace activity excludes filters and records outside your current access. "
+    "Earlier row counts are hidden when they could include records you cannot read.",
+}
 # Parameters that are not filters: they never make a chip or a use's filters.
 NOT_FILTERS = ("page", "upto")
 
@@ -88,10 +97,12 @@ def _before_reading(source):
     return newest(source) if source == Source.CHANGES else None
 
 
-def _upto(request, source, before):
+def _upto(request, source, before, scope):
     """What the reading is drawn as of: `upto` from the address, never beyond what is newest now
     (`before`, or the newest id in the reading)."""
-    now = before if before is not None else newest(source)
+    now = before
+    if now is None:
+        now = newest(source, scope) if scope.enabled else newest(source)
     upto = whole_number(request.GET.get("upto", ""), max_digits=19)
     return now if upto is None else min(upto, now)
 
@@ -135,13 +146,14 @@ def workspace(request, source):
     with one_reading():
         account = reading_account(request)
         require_reviewer(account)
-        form = ReviewFilter(source, request.GET)
-        upto = _upto(request, source, before)
+        scope = ReviewScope(account)
+        form = ReviewFilter(source, request.GET, scope=scope)
+        upto = _upto(request, source, before, scope)
         chips = _chips(request, form)
         if form.is_valid():
-            records = rows_for(source, form.cleaned_data, upto)
+            records = rows_for(source, form.cleaned_data, upto, scope)
             page_obj = Paginator(records, PAGE_SIZE).get_page(request.GET.get("page"))
-            page_obj.object_list = describe(source, page_obj.object_list)
+            page_obj.object_list = describe(source, page_obj.object_list, scope)
             total = page_obj.paginator.count
         else:
             page_obj, total = [], 0
@@ -158,7 +170,9 @@ def workspace(request, source):
                 "source": source,
                 "grid": f"audit_review.{source.value}",
                 "noun": NOUNS[source],
-                "intro": INTROS[source],
+                "intro": REGIONAL_INTROS.get(source, INTROS[source])
+                if scope.enabled
+                else INTROS[source],
                 "columns": COLUMNS[source],
                 "page_obj": page_obj,
                 "filter_form": form,
@@ -185,14 +199,15 @@ def export(request, source):
     with one_reading():
         account = reading_account(request)
         require_reviewer(account)
-        form = ReviewFilter(source, request.GET)
-        upto = _upto(request, source, before)
+        scope = ReviewScope(account)
+        form = ReviewFilter(source, request.GET, scope=scope)
+        upto = _upto(request, source, before, scope)
         back = request.GET.copy()
         back["upto"] = str(upto)
         back_url = f"{reverse(ROUTES[source])}?{back.urlencode()}"
         if not form.is_valid():
             return redirect(back_url)
-        records = rows_for(source, form.cleaned_data, upto)
+        records = rows_for(source, form.cleaned_data, upto, scope)
         total = records.count()
         if total > EXPORT_LIMIT:
             messages.error(
@@ -201,7 +216,7 @@ def export(request, source):
                 f"{total:,}. Narrow the filters, then export again.",
             )
             return redirect(back_url)
-        content = _csv(source, describe(source, records[:EXPORT_LIMIT]))
+        content = _csv(source, describe(source, records[:EXPORT_LIMIT], scope))
     response = HttpResponse(content, content_type="text/csv; charset=utf-8")
     stamp = timezone.localtime().strftime("%Y%m%d-%H%M%S")
     name = f"audit-review-{source.value.replace('_', '-')}-{stamp}.csv"
@@ -255,7 +270,7 @@ PEOPLE_NOT_FILTERS = (
 )
 
 
-def _people_marks(request):
+def _people_marks(request, scope):
     """What each list is counted as of (people.summarize): the marker its own name in the address
     carries (people.MARKER_PARAMS), never beyond what is newest in this reading. Read inside the
     reading, after its first query: for Changes, the time of the newest change the reading's
@@ -263,7 +278,10 @@ def _people_marks(request):
     what the snapshot holds and a change begun after it is never counted later."""
     marks = {}
     for source, name in people.MARKER_PARAMS.items():
-        now = people.newest_change() if source == Source.CHANGES else newest(source)
+        if source == Source.CHANGES:
+            now = people.newest_change(scope) if scope.enabled else people.newest_change()
+        else:
+            now = newest(source, scope)
         given = whole_number(request.GET.get(name, ""), max_digits=19)
         marks[source] = now if given is None else min(given, now)
     return marks
@@ -296,8 +314,11 @@ def people_page(request):
     with one_reading():
         account = reading_account(request)  # the reading's first query: its snapshot
         require_reviewer(account)
-        marks = _people_marks(request)
-        form = PeopleFilter(request.GET, reading=PeopleFilter.reading_from(request.GET))
+        scope = ReviewScope(account)
+        marks = _people_marks(request, scope)
+        form = PeopleFilter(
+            request.GET, reading=PeopleFilter.reading_from(request.GET), scope=scope
+        )
         chips = _chips(request, form, PEOPLE_NOT_FILTERS)
         for chip in chips:
             if chip["name"] == "calendar":
@@ -308,7 +329,7 @@ def people_page(request):
             effective = form.effective()
             sort = people.sort_value(request.GET.get("sort"), judged=effective["calendar"])
             period = _people_period(form, effective)
-            summary = people.summarize(effective, marks)
+            summary = people.summarize(effective, marks, scope)
             rows = people.ordered(summary.people, sort)
             page_obj = Paginator(rows, people.PAGE_SIZE).get_page(request.GET.get("page"))
             people.link(page_obj.object_list, form, marks, request.path)
@@ -367,8 +388,11 @@ def people_export(request):
     with one_reading():
         account = reading_account(request)  # the reading's first query: its snapshot
         require_reviewer(account)
-        marks = _people_marks(request)
-        form = PeopleFilter(request.GET, reading=PeopleFilter.reading_from(request.GET))
+        scope = ReviewScope(account)
+        marks = _people_marks(request, scope)
+        form = PeopleFilter(
+            request.GET, reading=PeopleFilter.reading_from(request.GET), scope=scope
+        )
         back = chosen_query(request)  # never a sort added from the saved settings
         for name, value in people.marker_params(marks).items():
             back[name] = value
@@ -380,7 +404,7 @@ def people_export(request):
             request.GET.get(people.READING_SORT) or request.GET.get("sort"),
             judged=effective["calendar"],
         )
-        summary = people.summarize(effective, marks)
+        summary = people.summarize(effective, marks, scope)
         rows = people.ordered(summary.people, sort)
         content = _people_csv(effective, summary, rows)
     response = HttpResponse(content, content_type="text/csv; charset=utf-8")

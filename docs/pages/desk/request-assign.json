@@ -4,21 +4,28 @@
     "desk:request-assign"
   ],
   "title": "Assign ticket",
-  "purpose": "Give a ticket to a team and, optionally, to one of its active members, with an optional reason that goes in the ticket's timeline.",
+  "purpose": "Give a ticket to a team and optionally to one of its active members. Moving between performing laboratories requires a reason.",
   "summary": "Choose the team and person who work this ticket. A person is only offered with the team they belong to, so choosing a team on its own leaves the ticket unassigned within it.",
   "tasks": [
     {
       "title": "Assign a ticket to a person",
       "steps": [
         "Choose the person under their team in [[Assign to]].",
-        "Add a [[Reason (optional)]] if it helps, then select [[Assign]]."
+        "Enter a reason if needed, then select [[Assign]]."
       ]
     },
     {
       "title": "Move a ticket to another team",
       "steps": [
-        "Choose the other team's entry that ends in (nobody yet) in [[Assign to]], then select [[Assign]].",
+        "Choose a team entry that ends in (nobody yet) in [[Assign to]]. Give a reason if it moves the ticket to another laboratory, then select [[Assign]].",
         "Or choose a person of that team to move it and assign it in one step."
+      ]
+    },
+    {
+      "title": "Transfer work to another laboratory",
+      "steps": [
+        "As a supervisor or lead of the current team, choose a team at the destination laboratory in [[Assign to]].",
+        "Enter a [[Reason]] and select [[Assign]]."
       ]
     },
     {
@@ -29,10 +36,10 @@
     }
   ],
   "good_to_know": [
-    "Any staff role who may read the ticket can reassign it. You do not need to be in the team to move it to another.",
+    "Any staff member who can work the ticket can reassign it within its laboratory. Only a supervisor or a lead of its current team can move it to another laboratory.",
     "Moving a ticket to a team you do not belong to can hide it from you if its category is restricted.",
     "A closed ticket cannot be reassigned. Choosing what is already set is refused: choose another team or person.",
-    "Every change is a timeline event with who made it and the reason, if you gave one."
+    "The audit history keeps both laboratory names and your reason for a transfer. You may lose access after the move."
   ],
   "sections": [
     {
@@ -43,11 +50,11 @@
       "items": [
         {
           "label": "Assign to",
-          "description": "Required. Active teams, each listing Team (nobody yet) followed by the team's active staff members. It starts on the ticket's current team and person. A person is always assigned together with their own team."
+          "description": "Required. Active teams, each listing Team (nobody yet) followed by the team's active staff members. It starts on the ticket's current team and person. A person is always assigned together with their own team. Once a region or a second performing laboratory has been added, each team also shows its laboratory. A person must be able to read the ticket after assignment."
         },
         {
-          "label": "Reason (optional)",
-          "description": "Why the ticket moved. Kept with the change in the ticket's audit history."
+          "label": "Reason",
+          "description": "Required for a move to a different performing laboratory. Optional within the current laboratory. The field is labeled Reason (optional) when selection is limited to teams at the current laboratory or when locations have not been added. The audit history keeps the reason."
         },
         {
           "label": "Assign",
@@ -64,7 +71,7 @@
       "items": [
         {
           "label": "Who may assign",
-          "description": "Every active staff role, for tickets they may read. Taking a ticket (Take it on the ticket page) is limited to members of its team."
+          "description": "Every active staff role, for tickets they may read. Taking a ticket (Take it on the ticket page) is limited to members of its team. Only supervisors and leads of the team giving up the ticket may move it to another performing laboratory. The move keeps the country and region."
         },
         {
           "label": "Refusals",
@@ -80,11 +87,11 @@
         },
         {
           "label": "History",
-          "description": "The change is recorded as a timeline event and in the audit history, with the old and new team and person and your reason."
+          "description": "The change is recorded as a timeline event and in the audit history, with the old and new team and person and your reason. A move between laboratories records both names as they stood on the day."
         }
       ],
       "paragraphs": [
-        "An assignment rule can move the ticket to another team, leaving it unassigned there. Check the saved team and person after assigning or taking a ticket. If a change puts the ticket outside your access, you return to the ticket list."
+        "An assignment rule can move the ticket to another team within the performing laboratory and leave it unassigned there. Check the saved team and person. If the assignment puts the ticket outside your access, you return to Tickets."
       ]
     }
   ],
@@ -95,6 +102,10 @@
     "desk/services.py",
     "desk/selectors.py",
     "desk/templates/desk/request_action.html",
-    "routing/actions.py"
+    "routing/actions.py",
+    "desk/permissions.py",
+    "locations/models.py",
+    "region_access/scope.py",
+    "desk/tests/test_ticket_locations.py"
   ]
 }

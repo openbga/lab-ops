@@ -32,7 +32,8 @@
       "paragraphs": [
         "The administration site requires an active account with Staff status. User and group pages additionally require Superuser status; a laboratory admin role alone or individual model permissions do not open them. These technical flags do not themselves confer operational roles or capabilities.",
         "Project user changes and administrator password changes also create separate attributed account audit events without password values.",
-        "Shows only this object’s Django administration LogEntry records, oldest action first, 100 per page. It is read only and is not a full scientific provenance or authentication-usage history."
+        "Shows only this object’s Django administration LogEntry records, oldest action first, 100 per page. It is read only and is not a full scientific provenance or authentication-usage history.",
+        "When region access is on, you can open a portal account only while you can read its client organization. Staff accounts remain available across the laboratory."
       ]
     },
     {
@@ -76,6 +77,8 @@
     "accounts/roles.py",
     "core/admin.py",
     "config/settings.py",
-    "uv.lock"
+    "uv.lock",
+    "accounts/directory.py",
+    "accounts/tests/test_region_admin.py"
   ]
 }

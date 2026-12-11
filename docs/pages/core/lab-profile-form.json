@@ -10,7 +10,7 @@
     {
       "title": "Update the address",
       "steps": [
-        "Change the address lines, city, state or ZIP code.",
+        "Choose [[Country]] if known, then enter the address, city, state or region and postal code.",
         "Select [[Save changes]]."
       ]
     },
@@ -44,8 +44,16 @@
           "description": "Up to 160 characters, the second address line."
         },
         {
+          "label": "Country",
+          "description": "Optional. Choose a country by name or leave it blank if unknown. Earlier addresses stay blank until someone records a country."
+        },
+        {
           "label": "City, State, ZIP code",
-          "description": "Shown together on the last address line, for example Testville, NY 10000. State is chosen from the US states and territories; ZIP code takes up to 12 characters."
+          "description": "City is optional and takes up to 80 characters. With United States or a blank country, choose a US state or territory and enter a ZIP code of up to 12 characters. Both are optional."
+        },
+        {
+          "label": "State, province or region, Postal code",
+          "description": "For other countries, type the state, province or region in up to 80 characters and the postal code in up to 32 characters. Both are optional. No postal format is required."
         },
         {
           "label": "Phone",
@@ -86,6 +94,11 @@
     "core/lab_profile.py",
     "core/models.py",
     "core/concurrency.py",
-    "templates/core/lab_profile_form.html"
+    "templates/core/lab_profile_form.html",
+    "core/addresses.py",
+    "core/countries.py",
+    "core/address_forms.py",
+    "templates/django/forms/widgets/address_region.html",
+    "static/js/controls.js"
   ]
 }

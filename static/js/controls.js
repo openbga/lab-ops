@@ -224,8 +224,11 @@
 
   function remoteSettings(select) {
     var base = select.getAttribute("data-vr-lookup");
+    var ownerFor = select.getAttribute("data-vr-owner-for");
+    var country = ownerFor && select.form.elements.country;
     function url(query, page) {
-      return base + (base.indexOf("?") === -1 ? "?" : "&") + "q=" + encodeURIComponent(query) + "&page=" + page;
+      var scope = country ? "&owner_for=" + encodeURIComponent(ownerFor) + "&country=" + encodeURIComponent(country.value) : "";
+      return base + (base.indexOf("?") === -1 ? "?" : "&") + "q=" + encodeURIComponent(query) + "&page=" + page + scope;
     }
     return {
       valueField: "value",
@@ -241,6 +244,10 @@
         fetch(address, { credentials: "same-origin", headers: { Accept: "application/json" } })
           .then(function (response) { return response.ok ? response.json() : Promise.reject(response.status); })
           .then(function (data) {
+            if (country && new URL(address, window.location.href).searchParams.get("country") !== country.value) {
+              callback();
+              return;
+            }
             if (data.more) {
               var page = Number(new URL(address, window.location.href).searchParams.get("page")) || 1;
               picker.setNextUrl(query, url(query, page + 1));
@@ -401,6 +408,15 @@
     }
     var picker = new window.TomSelect(select, settings);
     if (remote) {
+      if (select.hasAttribute("data-vr-owner-for")) {
+        // The organization may gain or lose eligible owners as its address changes.
+        // Keep the selection for validation and refresh the choices on the next open.
+        select.form.elements.country.addEventListener("change", function () {
+          picker.clearOptions();
+          picker.clearPagination();
+          picker.vrLoaded = false;
+        });
+      }
       // The first page loads when the menu opens, not on focus: a load that finishes while the
       // control has focus would open the menu by itself (a dialog's first field is focused).
       picker.on("dropdown_open", function () {
@@ -1126,6 +1142,56 @@
     }
   });
 
+  // Keep one state control in the form and the other in an inert template. Swapping
+  // the actual nodes preserves typed values and Tom Select's bindings across changes.
+  function initAddress(country) {
+    if (country.vrAddress || settling(country)) {
+      return;
+    }
+    var section = country.closest("fieldset") || country.form;
+    var region = section.querySelector("[data-vr-address-region]");
+    var postal = section.querySelector("[data-vr-postal-length]");
+    if (!region || !postal) {
+      return;
+    }
+    // HTMX can parse a noscript as live markup before inserting a dialog.
+    region.querySelector("noscript")?.remove();
+    var alternate = region.querySelector("template");
+    var label = region.closest(".vr-field").querySelector("label");
+    var postalLabel = postal.closest(".vr-field").querySelector("label");
+    function update() {
+      var international = country.value !== "" && country.value !== "US";
+      var active = region.firstElementChild;
+      if (international !== active.matches("input")) {
+        var replacement = alternate.content.firstElementChild;
+        var current = document.createDocumentFragment();
+        while (region.firstElementChild !== alternate) {
+          current.append(region.firstElementChild);
+        }
+        region.insertBefore(alternate.content, alternate);
+        alternate.content.append(current);
+        label.htmlFor = replacement.tomselect ? replacement.tomselect.focus_node.id : replacement.id;
+        label.textContent = international ? "State, province or region" : "State";
+        if (replacement.matches("select")) {
+          initSelect(replacement);
+        }
+      }
+      postalLabel.textContent = international ? "Postal code" : "ZIP code";
+      var length = international ? postal.dataset.vrPostalLength : postal.dataset.vrZipLength;
+      postal.maxLength = Number(length);
+    }
+    // The inactive state select is inside a template, outside HTMX's cleanup walk.
+    region.addEventListener("htmx:beforeCleanupElement", function (event) {
+      var state = alternate.content.querySelector("select");
+      if (event.target === region && state && state.tomselect) {
+        state.tomselect.destroy();
+      }
+    });
+    country.vrAddress = true;
+    country.addEventListener("change", update);
+    update();
+  }
+
   // ---------------------------------------------------------------- teardown
 
   // Before HTMX removes content: release enhancements that hold listeners or open popups.
@@ -1149,6 +1215,7 @@
     scope = scope || document;
     each(scope, "form", function (form) { form.noValidate = true; });
     each(scope, "select", initSelect);
+    each(scope, "[data-vr-address-country]", initAddress);
     each(scope, "input[data-vr-suggest]", initSuggest);
     each(scope, "input[data-vr-date]", initDate);
     each(scope, "[data-vr-file]", initFile);

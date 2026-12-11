@@ -31,6 +31,8 @@ from core import access
 from core.concurrency import one_reading, reading_account
 from core.grids import chosen_query, shown
 from core.lists import list_rows, toolbar_context
+from locations.models import locations_enabled
+from locations.timezones import reader_zone
 
 from . import access_report
 from .access_forms import AccountFilter, PeriodForm, UnusedFilter
@@ -102,13 +104,15 @@ def accounts_page(request):
     with one_reading():
         account = reading_account(request)  # the reading's first query: its snapshot
         require_reviewer(account)
-        form = AccountFilter(request.GET)
+        form = AccountFilter(request.GET, reader=account)
         chips = _chips(request, form, NOT_FILTERS)
         sort = _sort(request.GET.get("sort"))
         if form.is_valid():
-            records = access_report.accounts(form.cleaned_data, sort)
+            records = access_report.accounts(form.cleaned_data, sort, reader=account)
             page_obj = Paginator(records, PAGE_SIZE).get_page(request.GET.get("page"))
-            page_obj.object_list = access_report.describe(list(page_obj.object_list))
+            page_obj.object_list = access_report.describe(
+                list(page_obj.object_list), zone=reader_zone(request)
+            )
             total = page_obj.paginator.count
             # Its sort may be saved, once the record of this page is (core.preferences).
             shown(request, SimpleNamespace(per_page=None, sort=sort))
@@ -124,6 +128,7 @@ def accounts_page(request):
             {
                 "page_title": ACCOUNTS_TITLE,
                 "grid": "access_review.accounts",
+                "show_regions": locations_enabled() or any(row.regions for row in page_obj),
                 "sort": sort,
                 "page_obj": page_obj,
                 "filter_form": form,
@@ -168,13 +173,13 @@ def accounts_export(request):
     with one_reading():
         account = reading_account(request)
         require_reviewer(account)
-        form = AccountFilter(request.GET)
+        form = AccountFilter(request.GET, reader=account)
         sort = _sort(request.GET.get("sort"))
         back = chosen_query(request)
         back_url = f"{reverse('access_review:accounts')}?{back.urlencode()}"
         if not form.is_valid():
             return redirect(back_url)
-        records = access_report.accounts(form.cleaned_data, sort)
+        records = access_report.accounts(form.cleaned_data, sort, reader=account)
         total = records.count()
         if total > EXPORT_LIMIT:
             messages.error(
@@ -185,7 +190,8 @@ def accounts_export(request):
             return redirect(back_url)
         rows = access_report.describe(list(records[:EXPORT_LIMIT]))
         out, writer = _writer()
-        writer.writerow(ACCOUNT_HEADER)
+        show_regions = locations_enabled() or any(row.regions for row in rows)
+        writer.writerow([*ACCOUNT_HEADER, "Region access"] if show_regions else ACCOUNT_HEADER)
         for row in rows:
             line = [
                 row.name,
@@ -203,6 +209,7 @@ def accounts_export(request):
                 "Yes" if row.required else "No",
                 _when(row.last_sign_in),
                 _when(row.joined),
+                *([_items(row.regions)] if show_regions else []),
             ]
             writer.writerow([_cell(value) for value in line])
     response = _csv_response(out.getvalue(), "access-review-accounts")
@@ -216,7 +223,7 @@ def accounts_export(request):
 def unused_list_query(user, days, now):
     require_reviewer(user)
     return {
-        "queryset": access_report.unused_accounts(days, {}, now),
+        "queryset": access_report.unused_accounts(days, {}, now, reader=user),
         "form_class": UnusedFilter,
         "refine": access_report.filter_unused_accounts,
     }
@@ -237,7 +244,9 @@ def unused_page(request):
         if form.is_valid() and period.days:
             records = list_rows(request.GET, **unused_list_query(account, period.days, now))
             page_obj = Paginator(records, PAGE_SIZE).get_page(request.GET.get("page"))
-            page_obj.object_list = access_report.describe(list(page_obj.object_list), history=False)
+            page_obj.object_list = access_report.describe(
+                list(page_obj.object_list), history=False, zone=reader_zone(request)
+            )
             total = page_obj.paginator.count
         else:
             page_obj, total = [], 0

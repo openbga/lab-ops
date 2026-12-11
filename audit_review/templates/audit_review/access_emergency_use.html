@@ -27,8 +27,8 @@ was not recorded, when the form is no longer offered), list_url. Showing it is r
     {% fact label="What it gave" value=use.get_kind_display %}
     {% fact label="Reason" value=use.get_reason_display %}
     {% fact label="Explanation" wide=True %}<span class="vr-break-anywhere">{{ use.explanation|linebreaksbr }}</span>{% endfact %}
-    {% fact label="Started" %}<time datetime="{{ use.started_at|date:'c' }}">{{ use.started_at|date:"Y-m-d H:i" }}</time>{% endfact %}
-    {% fact label="Ends" %}<time datetime="{{ use.ends_at|date:'c' }}">{{ use.ends_at|date:"Y-m-d H:i" }}</time>{% endfact %}
+    {% fact label="Started" %}<time datetime="{% reader_time use.started_at "c" %}">{% reader_time use.started_at %}</time>{% endfact %}
+    {% fact label="Ends" %}<time datetime="{% reader_time use.ends_at "c" %}">{% reader_time use.ends_at %}</time>{% endfact %}
   </dl>
   {% fill footer %}<p class="vr-muted small mb-0">The person's name and roles are as they stood when they started. A use cannot be changed or removed.</p>{% endfill %}
 {% endpanel %}
@@ -36,7 +36,7 @@ was not recorded, when the form is no longer offered), list_url. Showing it is r
 {% panel title="Opened during the use" heading_id="reveals-heading" count=reveals|length class="mb-3" %}
   {% if reveals %}
   <ul class="list-unstyled mb-0">
-    {% for when, what in reveals %}<li><time class="vr-nowrap" datetime="{{ when|date:'c' }}">{{ when|date:"Y-m-d H:i:s" }}</time> · <span class="vr-break-anywhere">{{ what }}</span></li>{% endfor %}
+    {% for when, what in reveals %}<li><time class="vr-nowrap" datetime="{% reader_time when "c" %}">{% reader_time when "Y-m-d H:i:s" %}</time> · <span class="vr-break-anywhere">{{ what }}</span></li>{% endfor %}
   </ul>
   {% else %}
   <p class="vr-muted mb-0">Nothing has been opened under this use.</p>
@@ -47,7 +47,7 @@ was not recorded, when the form is no longer offered), list_url. Showing it is r
 {% panel title="Revealed during the use" heading_id="reveals-heading" count=reveals|length class="mb-3" %}
   {% if reveals %}
   <ul class="list-unstyled mb-0">
-    {% for when, what in reveals %}<li><time class="vr-nowrap" datetime="{{ when|date:'c' }}">{{ when|date:"Y-m-d H:i:s" }}</time> · <span class="vr-break-anywhere">{{ what }}</span></li>{% endfor %}
+    {% for when, what in reveals %}<li><time class="vr-nowrap" datetime="{% reader_time when "c" %}">{% reader_time when "Y-m-d H:i:s" %}</time> · <span class="vr-break-anywhere">{{ what }}</span></li>{% endfor %}
   </ul>
   {% else %}
   <p class="vr-muted mb-0">Nothing has been revealed under this use.</p>
@@ -62,10 +62,10 @@ was not recorded, when the form is no longer offered), list_url. Showing it is r
     {% fact label="Outcome" value=review.get_outcome_display %}
     {% fact label="Note" wide=True %}<span class="vr-break-anywhere">{{ review.note|linebreaksbr }}</span>{% endfact %}
     {% fact label="Reviewed by" %}<span class="vr-break-anywhere">{{ review.reviewer_name }} <span class="vr-muted">{{ review.reviewer_username }}</span></span>{% if review.reviewer_roles %}<span class="d-block vr-muted small">{{ review.reviewer_roles }}</span>{% endif %}{% endfact %}
-    {% fact label="Reviewed" %}<time datetime="{{ review.reviewed_at|date:'c' }}">{{ review.reviewed_at|date:"Y-m-d H:i" }}</time>{% endfact %}
+    {% fact label="Reviewed" %}<time datetime="{% reader_time review.reviewed_at "c" %}">{% reader_time review.reviewed_at %}</time>{% endfact %}
   </dl>
   {% elif status == "in_force" %}
-  <p class="mb-0">This use is in force until <time datetime="{{ use.ends_at|date:'c' }}">{{ use.ends_at|date:"H:i" }}</time>. It can be reviewed once it has ended.</p>
+  <p class="mb-0">This use is in force until <time datetime="{% reader_time use.ends_at "c" %}">{% reader_time use.ends_at "H:i" %}</time>. It can be reviewed once it has ended.</p>
   {% elif own %}
   <p class="mb-0">You used this emergency access, so someone else reviews it.</p>
   {% elif form %}

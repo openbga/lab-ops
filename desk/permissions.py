@@ -10,3 +10,8 @@ SUPERVISOR_ROLES = ("supervisor",)
 
 def is_supervisor(user):
     return has_role(user, *SUPERVISOR_ROLES)
+
+
+def may_transfer(user, request):
+    """A supervisor or a lead of the team handing over the ticket."""
+    return is_supervisor(user) or request.team.memberships.filter(user=user, is_lead=True).exists()

@@ -95,15 +95,15 @@
         },
         {
           "label": "Page header",
-          "description": "Shows when the page counted its tickets in the laboratory's time zone, how many tickets are open and, when any are waiting for you, how many."
+          "description": "Shows the count time in your display time zone, how many tickets are open and, when any are waiting for you, how many."
         },
         {
           "label": "Resolved tickets",
-          "description": "Shows up to ten recently resolved tickets with their numbers, subjects and resolution dates. A reply reopens the ticket. All resolved tickets opens the full filtered list."
+          "description": "Shows up to ten recently resolved tickets with their numbers, subjects and resolution dates. With multiple performing laboratories, the date uses the ticket's performing laboratory's time zone. A reply reopens the ticket. All resolved tickets opens the full filtered list."
         },
         {
           "label": "Auto-close from",
-          "description": "The first day when the laboratory's scheduled job can close the ticket. A dash appears when the laboratory has no automatic close period or the ticket does not qualify. The job may run after the day shown."
+          "description": "The first day the scheduled job can close this ticket. With multiple performing laboratories, the date uses the ticket's performing laboratory's time zone. A dash appears when the laboratory has no automatic close period or the ticket does not qualify. The job may run after the day shown."
         }
       ]
     },
@@ -120,7 +120,7 @@
         },
         {
           "label": "Mailing address",
-          "description": "The address the laboratory has on file, or Not recorded."
+          "description": "Your organization’s address, including the country when recorded. An empty address shows Not recorded."
         },
         {
           "label": "Account",
@@ -149,7 +149,7 @@
         },
         {
           "label": "Laboratory, Phone, Email, Address",
-          "description": "Select the laboratory’s phone number to call or its email address to write. Blank values are left empty or shown as Not recorded."
+          "description": "Select the laboratory’s phone number to call or its email address to write. Blank values are left empty or shown as Not recorded. The laboratory’s address includes its country when recorded."
         }
       ]
     },
@@ -175,6 +175,11 @@
     "templates/layouts/portal.html",
     "desk/portal_dashboard.py",
     "desk/jobs.py",
-    "accounts/grant_ends.py"
+    "accounts/grant_ends.py",
+    "desk/portal_views.py",
+    "core/addresses.py",
+    "core/countries.py",
+    "desk/local_days.py",
+    "locations/timezones.py"
   ]
 }

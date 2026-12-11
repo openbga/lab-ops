@@ -36,10 +36,11 @@ when the request was raised with a request form, and "Request again" while the f
     <dl class="vr-facts">
       {% fact label="Ticket" value=service_request.number class="vr-id" %}
       {% fact label="Topic" value=service_request.category.portal_label %}
+      {% if locations %}{% fact label="Performing laboratory" value=service_request.laboratory.name %}{% endif %}
       {% fact label="Site" value=service_request.site.name empty="Not about one site" %}
       {% fact label="Your reference" value=service_request.client_reference class="vr-id" empty="None given" %}
-      {% fact label="Raised" class="vr-nowrap" %}<time datetime="{{ service_request.created_at|date:'c' }}">{{ service_request.created_at|date:"Y-m-d H:i" }}</time>{% endfact %}
-      {% fact label="Last update" class="vr-nowrap" %}<time datetime="{{ service_request.updated_at|date:'c' }}">{{ service_request.updated_at|date:"Y-m-d H:i" }}</time>{% endfact %}
+      {% fact label="Raised" class="vr-nowrap" %}<time datetime="{% reader_time service_request.created_at "c" %}">{% reader_time service_request.created_at %}</time>{% endfact %}
+      {% fact label="Last update" class="vr-nowrap" %}<time datetime="{% reader_time service_request.updated_at "c" %}">{% reader_time service_request.updated_at %}</time>{% endfact %}
       {% if follow_up_of %}{% fact label="Follow-up of" %}<a class="vr-id" href="{% url 'portal:request-detail' follow_up_of.number %}">{{ follow_up_of.number }}</a>{% endfact %}{% endif %}
       {% if follow_ups %}{% fact label="Followed up in" %}{% for item in follow_ups %}<a class="vr-id" href="{% url 'portal:request-detail' item.number %}">{{ item.number }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}{% endfact %}{% endif %}
     </dl>

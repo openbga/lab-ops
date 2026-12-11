@@ -3,20 +3,20 @@ decided, for each grant, to keep it or remove it (docs/product.md "Access review
 §164.308(a)(3)(ii)(B) and §164.308(a)(4)(ii)(C), both addressable).
 
 Who. Holders of "Can review access and audit records" with a laboratory role (audit_review.
-permissions) record and sign an access review, and read every one. Nobody changes or removes a
-signed access review or its decisions: the database refuses it (migration 0005).
+permissions) record and sign access reviews. Portal reviews follow the current scope of the
+reader when region access is on. Nobody changes or removes a signed access review or its decisions:
+the database refuses it (migration 0005).
 
 What is reviewed. A review covers one scope (AccessScope): the active staff accounts, excluding
 automated accounts, or the active client portal accounts, of every organization or of one; at most
 MOST_ACCOUNTS accounts. For each account, every grant it holds as it stands (Grant, read_grants):
 admin console access and superuser status, each group it is a member of (a role, or another group,
 with the capabilities the group gives), each capability given to it directly whose end has not
-passed (with its last day, if it has one), and for a client portal account the portal account
-itself, with what of its organization it may see and the last day of that access. Ends are read by
+passed (with its last day, if it has one), region grants in force, and the portal account itself,
+with what of its organization it may see and the last day of that access. Ends are read by
 the database's clock at the start of the signing's transaction (accounts.grant_ends), so a grant
 whose end passes between the form being drawn and the signing is a changed grant. An account that
-holds none of these (a staff account with no group, capability or admin console access) is not
-listed: it opens nothing but its own account pages.
+holds none of these is not listed.
 
 Decisions. The reviewer decides Keep or Remove for every grant listed; there is no default. The
 review records the decision; it removes nothing. A grant is removed where it is given: roles,
@@ -59,7 +59,7 @@ from datetime import UTC
 
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Group
-from django.core.exceptions import ValidationError
+from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import connection, transaction
 from django.db.models import Exists, OuterRef, Q
 from django.utils import timezone
@@ -69,6 +69,10 @@ from accounts.grant_ends import has_ended, iso
 from accounts.roles import CAPABILITIES, ROLE_LABELS, ROLES, direct_grants
 from clients.models import PortalAccess
 from core.audit import record_event
+from locations.models import hold_locations
+from region_access.clients import staff_clients
+from region_access.models import RegionGrant
+from region_access.scope import unrestricted_regions
 
 from . import access_report
 from .models import (
@@ -174,6 +178,29 @@ def fingerprint(grants, scope, organization=None):
     return hashlib.sha256(_json(shown).encode()).hexdigest()
 
 
+def all_organizations(reader):
+    """Only an unrestricted reviewer can sign or read a single review of all clients."""
+    return get_user_model().objects.filter(unrestricted_regions(reader), pk=reader.pk).exists()
+
+
+def visible_reviews(reader, roles=None):
+    """A signed review is one record. Never cut a grant out of the signed content."""
+    return AccessReview.objects.filter(
+        Q(scope=AccessScope.STAFF)
+        | unrestricted_regions(reader)
+        | Q(organization__in=staff_clients(reader, roles=roles))
+    )
+
+
+def check_portal_scope(reader, organization):
+    if organization is None:
+        allowed = all_organizations(reader)
+    else:
+        allowed = staff_clients(reader).filter(pk=organization.pk).exists()
+    if not allowed:
+        raise PermissionDenied("Choose one client organization you can read.")
+
+
 def scope_accounts(scope, organization=None):
     """The active accounts `scope` covers, in the order the form lists them (the name shown, then
     the username, then the id: access_report.ordered)."""
@@ -193,7 +220,7 @@ def scope_accounts(scope, organization=None):
 
 
 def _holds_something():
-    """Admin console access, superuser status, a group, or a capability given directly: what
+    """Admin console access, superuser status, a group, a capability or a region grant: what
     read_grants lists for a staff account."""
     User = get_user_model()
     groups = User.groups.through.objects.filter(user_id=OuterRef("pk"))
@@ -201,7 +228,14 @@ def _holds_something():
         user_id=OuterRef("pk"),
         permission__in=access_report._capability_permissions(list(CAPABILITIES)),
     )
-    return Q(is_staff=True) | Q(is_superuser=True) | Q(Exists(groups)) | Q(Exists(direct))
+    regions = RegionGrant.objects.in_force().filter(user_id=OuterRef("pk"))
+    return (
+        Q(is_staff=True)
+        | Q(is_superuser=True)
+        | Q(Exists(groups))
+        | Q(Exists(direct))
+        | Q(Exists(regions))
+    )
 
 
 def _group_words(name):
@@ -232,7 +266,7 @@ def _portal(account, access):
 def read_grants(accounts_list):
     """Every grant of each account of `accounts_list` (in that order), as it stands: admin console
     access, superuser status, groups (roles first, in accounts.roles.ROLES order, then other groups
-    by name), capabilities given directly, and a client portal account's portal account."""
+    by name), capabilities given directly, region grants, and a portal account's portal access."""
     User = get_user_model()
     ids = [account.pk for account in accounts_list]
     memberships = {}
@@ -262,6 +296,7 @@ def read_grants(accounts_list):
         .annotate(over=has_ended())
         .prefetch_related("sites")
     }
+    regions = access_report.region_items([a.pk for a in accounts_list if a.client_id is None])
     grants = []
     for account in accounts_list:
         name = access_report.person_name(account)
@@ -291,6 +326,11 @@ def read_grants(accounts_list):
                 until = f", last day {access_report._day(ends_at)}" if ends_at else ""
                 grants.append(
                     grant(GrantKind.CAPABILITY, codename, label, f"Given directly{until}", ends_at)
+                )
+        for item in regions.get(account.pk, ()):
+            if not item.ended:
+                grants.append(
+                    grant(GrantKind.REGION, str(item.grant_id), item.text, item.note, item.ends_at)
                 )
         if account.client_id is not None:
             access = portal.get(account.pk)
@@ -481,6 +521,8 @@ def sign_access_review(
         raise ValidationError(
             {"organization": "Only client portal accounts are reviewed by organization."}
         )
+    if scope == AccessScope.PORTAL:
+        check_portal_scope(actor, organization)
     # The accounts the scope covers, before any lock; their gates, with the signer's, in key order.
     ids = list(
         scope_accounts(scope, organization).values_list("pk", flat=True)[: MOST_ACCOUNTS + 1]
@@ -495,6 +537,9 @@ def sign_access_review(
     follow_up = text_value(follow_up, "follow_up", "Follow-up", TEXT_LIMIT)
     # What is recorded is read first, the grants and then the signer's roles, and the moment of
     # signing is taken after it: everything the review holds was read before that moment.
+    hold_locations()
+    if scope == AccessScope.PORTAL:
+        check_portal_scope(signer, organization)
     current = reading(scope, organization)
     if current.too_many:
         raise ValidationError(TOO_MANY)
@@ -511,6 +556,8 @@ def sign_access_review(
     chosen = _decisions(current.grants, decisions)
     with connection.cursor() as cursor:
         cursor.execute("SELECT pg_advisory_xact_lock(%s, %s)", list(SIGNING_LOCK))
+    if scope == AccessScope.PORTAL:
+        check_portal_scope(signer, organization)
     pk = _next_id()
     review = AccessReview(
         id=pk,
@@ -611,6 +658,12 @@ def still_held(items):
             ),
         ).values_list("user_id", "permission__codename")
     )
+    regions = {
+        (user_id, str(pk))
+        for user_id, pk in RegionGrant.objects.in_force()
+        .filter(user_id__in={item.account_id for item in items if item.kind == GrantKind.REGION})
+        .values_list("user_id", "pk")
+    }
     held = {}
     for item in items:
         account = accounts.get(item.account_id)
@@ -624,11 +677,13 @@ def still_held(items):
             held[item.pk] = item.code.isdigit() and (item.account_id, int(item.code)) in members
         elif item.kind == GrantKind.CAPABILITY:
             held[item.pk] = (item.account_id, item.code) in direct
+        elif item.kind == GrantKind.REGION:
+            held[item.pk] = account.client_id is None and (item.account_id, item.code) in regions
         else:
             held[item.pk] = str(account.client_id) == item.code.split(":", 1)[0]
     return held
 
 
-def latest():
+def latest(reader):
     """The access review signed most recently (numbers follow the order of signing), or None."""
-    return AccessReview.objects.order_by("-id").first()
+    return visible_reviews(reader).order_by("-id").first()

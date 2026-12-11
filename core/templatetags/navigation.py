@@ -63,6 +63,7 @@ STAFF_NAV = (
             "desk:request-assign",
             "desk:request-status",
             "desk:request-properties",
+            "desk:request-country",
             "desk:complaint-mark",
             "desk:complaint-decision",
             "desk:complaint-record",
@@ -304,6 +305,30 @@ STAFF_NAV = (
             "access_review:emergency-use",
         ),
     ),
+    NavItem(
+        "locations",
+        "Regions and laboratories",
+        "locations:overview",
+        "building",
+        (
+            "locations:region-create",
+            "locations:region-edit",
+            "locations:laboratory-create",
+            "locations:laboratory-edit",
+        ),
+    ),
+    NavItem(
+        "region-access",
+        "Region access",
+        "region_access:overview",
+        "key",
+        (
+            "region_access:policy-edit",
+            "region_access:grant-add",
+            "region_access:grant-edit",
+            "region_access:grant-remove",
+        ),
+    ),
     # Setup
     NavItem(
         "ticket-rules",
@@ -469,6 +494,8 @@ STAFF_SECTIONS = (
             "business-calendars",
             "external-systems",
             "request-forms",
+            "locations",
+            "region-access",
             "lab-profile",
             "security-settings",
             "record-retention",
@@ -501,6 +528,8 @@ STAFF_MENU_ROLES = {
     "business-calendars": ("admin",),
     "external-systems": ("admin",),
     "request-forms": ("admin",),
+    "locations": ("admin",),
+    "region-access": ("admin",),
     "lab-profile": ROLES,  # every staff role reads it; the admin role changes it
     "security-settings": ("admin",),  # core.security_settings.SECURITY_ROLES
     "record-retention": ("admin",),
@@ -571,6 +600,7 @@ ACCOUNT_ROUTES = frozenset(
         "email-notices",
         "account-sessions",
         "account-sign-ins",
+        "account-time-zone",
         "account-second-factor",
         "account-new-password",
         "account-confirm-reveal",

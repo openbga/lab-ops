@@ -45,7 +45,7 @@ come from the signed-in account's own organization and effective grant.
             <th scope="row"><a class="vr-row-link vr-id" href="{% url 'portal:request-detail' item.number %}">{{ item.number }}</a></th>
             <td>{{ item.subject }}</td>
             <td>{{ item.reply_team }}</td>
-            <td class="vr-nowrap"><time datetime="{{ item.new_reply_at|date:'c' }}">{{ item.new_reply_at|date:"Y-m-d H:i" }}</time></td>
+            <td class="vr-nowrap"><time datetime="{% reader_time item.new_reply_at "c" %}">{% reader_time item.new_reply_at %}</time></td>
           </tr>
           {% endfor %}
         </tbody>
@@ -71,7 +71,7 @@ come from the signed-in account's own organization and effective grant.
             <th scope="row"><a class="vr-row-link vr-id" href="{% url 'portal:request-detail' item.number %}">{{ item.number }}</a></th>
             <td>{{ item.subject }}</td>
             <td class="vr-nowrap">{% status label=item.client_status_label tone=item.client_status_tone plain=True %}</td>
-            <td class="vr-nowrap"><time datetime="{{ item.updated_at|date:'c' }}">{{ item.updated_at|date:"Y-m-d H:i" }}</time></td>
+            <td class="vr-nowrap"><time datetime="{% reader_time item.updated_at "c" %}">{% reader_time item.updated_at %}</time></td>
           </tr>
           {% endfor %}
         </tbody>
@@ -94,7 +94,7 @@ come from the signed-in account's own organization and effective grant.
           <tr>
             <th scope="row"><a class="vr-row-link vr-id" href="{% url 'portal:request-detail' item.number %}">{{ item.number }}</a></th>
             <td>{{ item.subject }}</td>
-            <td class="vr-nowrap"><time datetime="{{ item.resolved_at|date:'c' }}">{{ item.resolved_at|date:"j F Y" }}</time></td>
+            <td class="vr-nowrap"><time datetime="{{ item.resolved_day|date:'Y-m-d' }}">{{ item.resolved_day|date:"j F Y" }}</time></td>
             <td class="vr-nowrap">{% if item.auto_close_day %}<time datetime="{{ item.auto_close_day|date:'Y-m-d' }}">{{ item.auto_close_day|date:"j F Y" }}</time>{% else %}—{% endif %}</td>
           </tr>
           {% endfor %}
@@ -102,7 +102,7 @@ come from the signed-in account's own organization and effective grant.
       </table></div>
     {% endlist_results %}
   {% endif %}
-  {% fill footer %}{% if resolved.rows %}A reply reopens a resolved ticket.{% endif %}{% endfill %}
+  {% fill footer %}{% if resolved.rows %}A reply reopens a resolved ticket.{% if reader_zone %} Both dates use the ticket’s performing laboratory time zone.{% endif %}{% endif %}{% endfill %}
 {% endpanel %}
 {% endwith %}
 

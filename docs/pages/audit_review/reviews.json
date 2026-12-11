@@ -99,7 +99,7 @@
         },
         {
           "label": "Signed",
-          "description": "The date and time of the signing, in the laboratory's time zone, by the application's clock."
+          "description": "The date and time of the signing, in your display time zone, by the application's clock."
         },
         {
           "label": "Notes",
