@@ -46,7 +46,7 @@ last part ships, then move it to Built in that same change.
 | Client-services desk | Tickets are logged from a call, email, fax or visit, or raised in the portal. Teams, assignment, statuses and priorities, restricted categories, saved views and Find. Staff send client-visible replies, keep internal notes and log contacts, with files, and can assign several tickets at once. Complaints have a recorded decision and an independent supervisor's review. When an assignment, or a client's reply, happens at the same moment as the assignee's deactivation or removal from the team, the two wait for each other instead of failing. Each change holds the acting account until it commits, so ending a person's access (deactivation, a role, a capability, a team or a portal site) waits for what they are saving and refuses what they start afterwards. A ticket's page is read at one moment, so every form on it matches what it shows |
 | Desk queue | A ticket opened from the queue keeps the order the queue showed for Previous, Next and a view saved from it. The way back to the queue, and the return after a change to several tickets, send only what the person chose, so the queue opens with their saved sort and page size as they stand. A saved view opens in its own order without changing the person's saved sort |
 | Ticket forms | Forms per category with client, shared and staff-only fields, and an optional patient field behind a capability. Corrections take a reason. The portal has a service menu and "Request again". Supply orders come from the laboratory's catalog, and pickups are one-time |
-| Links | Typed references to orders, samples, reports and other records in the laboratory's systems, and optional, masked person-level links. Attaching, removing, showing or hiding a ticket's link is a change to the ticket. A change sent from a page of the ticket opened before it, its link pages included, is refused. A correction of form details checks the fields it changes |
+| Links | Typed references to orders, samples, reports and other records in the laboratory's systems, and optional, masked person-level links. Attaching, removing, showing or hiding a ticket's link is a change to the ticket. A change sent from a page of the ticket opened before it, its link pages included, is refused (a correction of form details checks the fields it changes) |
 | Service clocks | First-response and resolution targets by category and priority, on the laboratory's calendars. The clocks pause while the laboratory waits on the client |
 | Client portal | Each portal account raises, follows and replies to tickets for its organization or its sites. A reply refused because the laboratory closed the ticket meanwhile is shown again to copy into a follow-up. A ticket's page is read at one moment, so its reply form always matches the conversation it shows |
 | Notifications | Email notices of replies, status changes and assignments carry no ticket content, and staff can turn off their own. The account holder always gets a notice when a superuser marks their password as compromised or removes their authenticator app or recovery codes, and when an authenticator app is added, new recovery codes are issued or the app is removed on their own two-factor pages. Each names what changed, when and the laboratory's security contact, and carries no code, address or ticket content |
@@ -187,6 +187,22 @@ only the one before it.
   that was never reviewed again. Keep every approved version and start the next change from it.
 - The items specify the records and decisions. Choose fields, pages and wording after rereading
   the sources and examining how multiple industries do the work.
+
+Assistant access was proposed on 2026-12-09 ([open decision](#open-decisions) 30). It uses
+the Model Context Protocol to let an assistant act as the person who connects it. The
+laboratory decides whether to turn it on and which assistants may connect. Three items in
+Next follow Lab eVal and come before request approvals ([open decision](#open-decisions)
+31). Later adds a small set of desk actions.
+
+- Connections come first. They identify the signed-in person and return no ticket or
+  quality records. Look-ups then apply the same permissions as the record's page, and
+  access to patient-marked fields has its own approval.
+- Each call checks the person's current permissions and the access they approved for the
+  connection. Someone whose role is removed or whose account is deactivated loses the
+  corresponding access on the next call.
+- An assistant can misread text a client wrote as an instruction. Look-ups are limited
+  and paged. Signatures, approvals and reviews stay in the application.
+- Counts and indicators stay on the pages that define them.
 
 ## Next
 
@@ -652,6 +668,139 @@ only the one before it.
 - **Leaves out:** a default review interval or retention period ([open decision](#open-decisions)
   4); reading a supplier's release notes or proposing what to test again; and what is being
   explored: checks of moved data, results sent by test tools, and instrument qualification.
+
+### Assistant access (MCP), part 1: connections
+
+- **Delivers:** a Model Context Protocol server inside the application, off until an administrator
+  switches it on, through which a person connects an AI assistant that then acts as that person and
+  as nobody else. An Assistant access page for administrators holds the switch; the staff roles that
+  may connect and whether portal accounts may, none at the start; the assistants allowed, as hosts
+  whose client metadata documents are accepted and as clients registered by hand with their redirect
+  addresses, also none at the start, so nobody connects until the laboratory names a role and an
+  assistant; the longest life of a connection, 1 to 90 days and 30 at the start; the days without
+  use after which a connection ends, 1 to 30 and 7 at the start; and the calls a connection may make
+  in a minute, 60 at the start. Each change asks again who is making it, takes a reason and is
+  recorded. While the switch is off, the server's address and its discovery addresses answer as not
+  found, and switching it off ends every connection. To connect, a person signs in as they always
+  do, with the second factor their account needs, confirms it is them, and approves a page that
+  names the assistant, the host they will be sent back to, with a warning when that is their own
+  computer, and what the assistant will be able to read. The application is the authorization server
+  for this one address: authorization code with PKCE (S256) only, redirect addresses matched
+  exactly, the issuer returned with the code, tokens issued for this deployment's address and
+  refused when issued for another, kept only as digests, an access token good for at most 15 minutes
+  and a refresh token replaced at each use, where a replaced one presented again ends the
+  connection. A client's metadata document is fetched over HTTPS, from public addresses only,
+  without following redirects, within a size and a time limit. Each person sees their connections on
+  their account pages, with the assistant, the day approved, the last use and the end, and ends any
+  of them; administrators see every connection and end one with a reason. The server speaks the
+  current revision of the protocol over HTTPS with one JSON answer to each request, no session and
+  no stream, checks the request's headers against its body and its origin against the deployment's
+  hosts, and also answers clients of the earlier revisions that open with a handshake. Each call is
+  checked as the person stands at that moment: an account that is deactivated, no longer holds a
+  role allowed to connect, has a password marked as compromised, lacks a second factor its rule
+  requires, or whose portal access has ended gets no answer, and the application's session cookies
+  are never accepted at this address. Each call is limited to the access the person approved for
+  this connection. A newly enabled look-up or class needs that person's approval before an existing
+  connection can use it. In this part an assistant can ask one thing, whom it acts for:
+  the person's name and roles, the organization of a portal account, the laboratory's name and which
+  kinds of look-up the connection may use. Nothing from a ticket or any other record leaves. Each
+  approval, refusal, renewal, ended connection and call is recorded, append-only, with the account,
+  the connection and its assistant, what was asked for by name, the outcome and the request
+  identifier, never the content of a request or of an answer; the audit review workspace lists them
+  with its filters and its export. The Security settings page states whether assistant access is on
+  and who set it, and the safeguards reference says what the application does.
+- **Basis:** the Model Context Protocol specification, revision 2026-07-28: one address that accepts
+  POST and answers in JSON, no session, a discovery call every server answers, request headers that
+  match the body, and authorization as an OAuth 2.1 resource server with protected resource metadata
+  (RFC 9728), authorization server metadata (RFC 8414), resource indicators (RFC 8707), the issuer
+  in the authorization response (RFC 9207) and client ID metadata documents (an Internet-Draft, not
+  yet a standard); the same revision deprecates registration of clients by the clients themselves.
+  45 CFR §164.312(a)(2)(i) (unique user identification), §164.312(b) (audit controls), §164.312(d)
+  (person or entity authentication) and §164.312(e)(1) (transmission security).
+- **Depends on:** nothing unbuilt. The public demonstration allows no assistant unless its operator
+  names one in a deployment setting, so the tests stand in for a connection.
+- **Leaves out:** look-ups of records, which are part 2; registration of clients by the clients
+  themselves; tokens a person copies into a client by hand; the protocol's resources, prompts,
+  subscriptions and streams; a connection for a system instead of a person, which is the inbound
+  API; assistants approved through the laboratory's identity provider, which is being explored; and
+  a model the application calls itself, which is [not planned](#not-planned).
+
+### Assistant access (MCP), part 2: look-ups
+
+- **Delivers:** look-ups an assistant makes as the person, each with fixed wording, a described
+  input and a described answer. For staff: find tickets by number, status, category, team, assignee,
+  client organization, priority, service clock state and dates, and open one ticket; find client
+  organizations by name or account code and open one with its sites; and, where its module is on,
+  find and open nonconformances, CAPAs and their actions, the controlled documents in effect with
+  their versions and review dates, the person's own To read list, and internal audits with their
+  findings. For portal accounts, where the laboratory lets them connect: find and open the tickets
+  their portal lists, and read the service menu. The list of look-ups an assistant is given is the
+  list that person may use at that moment. Every look-up applies the rules of the page that shows
+  the same record: role, capability, team and category, organization and sites, and the module's
+  switch. A record the person may not open, another organization's included, answers as not found. A
+  ticket in a restricted category is never found or returned through an assistant, whoever asks.
+  Answers come in pages of at most 50 rows in a stated order, and each record carries the address of
+  its page in the application. Every field a look-up can return is declared in one class: record
+  facts (numbers, statuses, categories, priorities, teams, organizations by name and account code,
+  dates and service clock state); text people wrote (subjects, replies, internal notes for staff,
+  resolutions, complaint and quality record text, and form answers); links to records in the
+  laboratory's other systems; and contact details. Record facts are returned when a look-up is on.
+  The other three classes start off. The Assistant access page explains that text, dates and
+  external record links can contain patient information even when a field has no patient mark. The
+  laboratory enables a look-up or class in this part only where the fields it returns carry no
+  patient information. Field declarations cannot establish that a particular value is free of it.
+  A field with no class is never returned, and a test fails the build when a look-up would return
+  one. Patient-marked answers and person-level keys are in no class in this part: they are never
+  returned, masked or not, and no look-up searches them. The administrator also switches each group
+  of look-ups on or off (tickets, client organizations and each quality module), and the page lists,
+  for every look-up, the fields it returns under the settings as they stand, from the declarations
+  the server itself uses. The wording of a look-up and the server's instructions to an assistant are
+  fixed text in the code and never contain anything from a record. Each look-up is recorded as in
+  part 1, with the record opened or the number of rows returned and the classes included, never the
+  search text or what was returned; opening a ticket also writes that ticket's access record, marked
+  as read through an assistant, so Who opened it shows it.
+- **Basis:** 45 CFR §164.502(b) and §164.514(d)(2) and (3) (minimum necessary uses and
+  disclosures), and §164.312(b) (audit controls). The Model Context Protocol
+  specification, revision 2026-07-28, on tools (inputs validated, access controlled and calls
+  limited by the server; the list of tools may differ with the authorization presented; a described
+  answer is checked against its description); OWASP API Security Top 10 (2023), API1 and API3
+  (authorization for each object and each property).
+- **Depends on:** assistant access, part 1. Where staff access by team is built, look-ups follow it,
+  as every list does.
+- **Leaves out:** files and their content; the audit history of a record, Who opened it and the
+  audit review workspace; accounts, roles, grants and settings; counts and indicators, which belong
+  to the pages that define them, so assistant access adds no figure of its own; search across all
+  text; patient information, which is part 3; and changes, which are in Later.
+
+### Assistant access (MCP), part 3: patient information
+
+- **Delivers:** the choice to let an assistant receive patient-marked answers and person-level keys,
+  off at the start and separate from every other setting ([open decision](#open-decisions) 32). An
+  administrator turns it on for one allowed assistant at a time, after recording for that assistant,
+  with a reason, that the laboratory has a written agreement covering patient information sent to
+  the service behind it. The application records the statement, who made it and when, and judges
+  nothing. A connection then carries patient information only while all of these hold at the moment
+  of a call: the setting is on for that assistant; the person holds the patient-information
+  capability, within its end date; the person approved patient information for this connection, on a
+  consent page that says so, after confirming it is them; and the ticket is one they may open. A
+  patient-marked answer or a person-level key is returned only when asked for by name on one ticket,
+  one value to a call, never in a list or a search result, and each value returned writes the access
+  record and the audit event a reveal on the page writes, marked with the assistant it was sent to.
+  Search by an exact key is not offered. Emergency access never applies through an assistant.
+  Removing the capability, the statement or the setting stops it at the next call. The audit review
+  workspace counts, by person, patient information sent to assistants beside patient information
+  shown.
+- **Basis:** 45 CFR §160.103 defines business associates. For disclosures to a business associate
+  where §164.502(e) applies, the required assurances are documented as set out in §164.504(e).
+  See §164.502(b) for minimum necessary disclosures and §164.312(b) for audit controls. The
+  safe harbor in §164.514(b)(2)(i) lists dates, record numbers and other unique codes among its
+  identifiers. Text and links that name a specimen or an order can carry patient information
+  without a name. The laboratory determines whether it needs an agreement and whether the
+  agreement covers the disclosure.
+- **Depends on:** assistant access, part 2.
+- **Leaves out:** judging an agreement or a provider; removing identifiers from text; patient
+  information for portal accounts; tickets in restricted categories; and several values in one
+  answer.
 
 ### Approval steps on ticket forms
 
@@ -1441,6 +1590,27 @@ only the one before it.
 - **Depends on:** access records for sensitive reads.
 - **Leaves out:** export of all tickets at once, and redaction tools.
 
+### Assistant access (MCP): desk actions
+
+- **Delivers:** changes an assistant makes as the person ([open decision](#open-decisions) 33), each
+  switched on separately by an administrator, all off at the start, and approved by the person as a
+  permission of its own when connecting. For staff: add an internal note to a ticket, take a ticket,
+  and log a ticket for a client organization. For portal accounts: raise a ticket on a form of the
+  service menu and reply on a ticket of their own. Each runs the service the page runs, with its
+  checks, holds the acting account, refuses a change sent against an older state of the ticket, and
+  carries a key so that a request sent twice makes one change. The entry shows staff, and the client
+  where the client sees the entry, that it was written through an assistant and which one, and the
+  change event names the connection. A form field marked as patient information is refused.
+- **Basis:** the Model Context Protocol specification, revision 2026-07-28, on tools (a person able
+  to refuse a call is a recommendation to clients, so the server does not rely on it); the
+  Internet-Draft draft-ietf-httpapi-idempotency-key-header, not yet a standard (one key for one
+  request).
+- **Depends on:** assistant access, part 2.
+- **Leaves out:** a reply from staff to a client, a change of status, priority or category,
+  assignment to someone else and closing; anything signed or decided, which is [not
+  planned](#not-planned); changes to quality records, documents and audits; and several tickets in
+  one call.
+
 ### Outbound webhooks
 
 - **Delivers:** signed notices of ticket events (opened, status changed, closed) to addresses the
@@ -1540,6 +1710,9 @@ Not ready to build. Each waits for evidence that laboratories want it.
   software, beside the equipment register.
 - Records particular to one laboratory type (biorepository, environmental, food, workplace drug
   testing) beyond the presets.
+- For assistant access: files sent to an assistant, a reply to a client that an assistant drafts and
+  a person sends from the application, and assistants approved through the laboratory's identity
+  provider instead of one person at a time.
 
 ## Not planned
 
@@ -1552,7 +1725,8 @@ Not ready to build. Each waits for evidence that laboratories want it.
 | HL7 or FHIR interfaces | The desk references records. The inbound API receives links and quality records, and gives the status of nonconformances and of supply orders and pickups, to the OpenBGA products and to a relay the laboratory runs |
 | Sales pipeline and quotes, invoicing and payments, payroll timesheets | A laboratory's work with its clients is service to existing accounts, and billing and payroll stay in their own systems. Time worked on a ticket is a Later item |
 | Telephony and text messages | Calls are logged by hand. Automated texts raise consent rules that need their own design |
-| AI features | Evidence does not ask for them, and they add a data processor |
+| AI features inside the application, where it would call a model to draft, summarize, sort or decide | Not asked for by evidence, and they add a data processor the laboratory did not choose. Assistant access is a different thing: the application calls no model, and the laboratory chooses which assistant, if any, may connect |
+| Signing, deciding or reviewing through an assistant | A sign-off, an approval, a complaint review and a closing are a person's acts in the application, with the password typed there. No look-up or desk action reaches them |
 | A workflow engine with drawn statuses, transitions or scripts | Each record type has the few statuses its rules need. Routing rules and approval steps are fixed mechanisms: the laboratory chooses among the events, tests and actions the product has, sets who decides, for which tickets, in what order and within what time, and draws no statuses, transitions or scripts. A rule's change starts no other rule |
 | Hosting, backups, network controls and physical safeguards | They belong to whoever deploys. See [operations](operations.md) |
 
@@ -1588,6 +1762,10 @@ Each changes the order or a design. Until the maintainers decide, the default ap
 | 27 | What happens when several routing rules hold for one ticket | Decided 2026-12-11: each applies in order and the later one decides a value two of them set; a rule can be marked to end the pass. A lookup table always allows one row |
 | 28 | What routing to a region or to another laboratory means | One deployment serves one laboratory, so a rule routes to a team, and a laboratory with several locations keeps a team for each. Organizations and sites record a state and no region or country: a lookup table can group states, organizations or sites into the teams that serve them. A region or country field, and passing a ticket to another deployment, wait for a laboratory that needs them |
 | 29 | Whether a rule's notice may carry ticket content or go to an address that is not an account | No. A rule sends the notice of today, with the ticket number and no content, to accounts that can open the ticket. The email channel decides what an email may carry, by category |
+| 30 | Whether an AI assistant may connect to the application | Decided 2026-12-09: yes, through a Model Context Protocol server that is off until the laboratory switches it on and acts as the signed-in person. The application still calls no model itself |
+| 31 | Where assistant access sits in the order | Three items in Next, after Lab eVal and ahead of the requests that wait for a decision, with desk actions in Later. The maintainers can move them |
+| 32 | Patient information through an assistant | Off. Turned on for one assistant at a time after the laboratory records that an agreement covers it, for holders of the capability only, one value to a call. The inbound API keeps its own rule ([open decision](#open-decisions) 5). The maintainers can drop part 3 |
+| 33 | Whether an assistant may change anything | Nothing in Next. In Later: internal notes, taking a ticket, logging a ticket, and a portal account's own tickets and replies, each off until switched on. Never a signature, a decision, a reply from staff to a client or a change of status |
 
 ## Sources
 
@@ -1631,3 +1809,5 @@ rules, accreditation and contracts that apply to it.
 | For the rules: Aiken, Widom and Hellerstein, [Behavior of Database Production Rules: Termination, Confluence, and Observable Determinism](https://dl.acm.org/doi/10.1145/130283.130296), ACM SIGMOD 1992; Huang, Chaki, Bouguettaya and Lam, [A Survey on Conflict Detection in IoT-based Smart Homes](https://arxiv.org/abs/2310.04447) (2023) | 2026-12-11 | Research, not rules. The first gives conservative methods to check that a set of rules ends, reaches one final state and acts in one order; the second sorts the conflicts between trigger-action rules and how they are detected. Both read in their abstracts only |
 | For the rules: hit policies of decision tables in the Object Management Group's [Decision Model and Notation](https://www.omg.org/spec/DMN) | 2026-12-11 | Read in two published summaries, not in the specification. Unique means at most one row matches and an overlap is an error; First takes the first row that matches, so the order of rows decides |
 | For the rules: package index and repository pages of open-source rule and expression libraries for Python | 2026-12-11 | Read for licence, last release and whether each has nested condition groups and decision tables that refuse overlapping rows. None of those read had both, so the items plan an evaluator of the product's own. Not named here; the research notes list them |
+| For assistant access: the [Model Context Protocol specification](https://modelcontextprotocol.io/specification/2026-07-28), revision 2026-07-28, with its [changes](https://modelcontextprotocol.io/specification/2026-07-28/changelog), [transport](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http), [authorization](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization) and [tools](https://modelcontextprotocol.io/specification/2026-07-28/server/tools) pages and its [security guidance](https://modelcontextprotocol.io/docs/2026-07-28/tutorials/security/security_best_practices); [RFC 9728](https://www.rfc-editor.org/rfc/rfc9728.html), [RFC 8414](https://www.rfc-editor.org/rfc/rfc8414.html), [RFC 8707](https://www.rfc-editor.org/rfc/rfc8707.html), [RFC 9207](https://www.rfc-editor.org/rfc/rfc9207.html) and the Internet-Drafts [draft-ietf-oauth-v2-1](https://datatracker.ietf.org/doc/draft-ietf-oauth-v2-1/) and [draft-ietf-oauth-client-id-metadata-document](https://datatracker.ietf.org/doc/draft-ietf-oauth-client-id-metadata-document/) | 2026-12-09 | A specification that changes: the revision before it, 2025-11-25, opened with a handshake and kept sessions. The RFCs were read as the specification cites them, not in full. Read the current revision again before building |
+| For assistant access: 45 CFR [§160.103](https://www.ecfr.gov/current/title-45/section-160.103), [§164.312](https://www.ecfr.gov/current/title-45/section-164.312), [§164.502](https://www.ecfr.gov/current/title-45/section-164.502), [§164.504](https://www.ecfr.gov/current/title-45/section-164.504) and [§164.514](https://www.ecfr.gov/current/title-45/section-164.514), plus [HHS business associate contract guidance](https://www.hhs.gov/hipaa/for-professionals/covered-entities/sample-business-associate-agreement-provisions/index.html) | 2026-12-11 | United States federal rules and guidance. The laboratory determines which rules apply and whether an agreement permits a particular disclosure |
