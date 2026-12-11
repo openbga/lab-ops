@@ -262,12 +262,11 @@ rest for the next run.
 Run `python manage.py run_scheduled_jobs` every five minutes from the host's scheduler, with the
 same image, settings and database as the web service. One run retries waiting notices, sends
 service target notices, checks timed ticket rules (`ticket_rule_timers`), closes resolved tickets
-after the period an administrator sets (none by default), counts the nonconformance module's trend rules (`count_trends`, before
-`send_notices`, so the supervisors' notices of a trend it reaches go out in the same run; nothing
-while the module is off) and removes typing kept across a sign-out once 24 hours have passed since
-that sign-out. Without it, notices are still attempted once right after each change, and timed
-rules and automatic closing do not run. A trend rule is counted only when a supervisor saves it
-and kept typing expires after 24 hours but stays in the database until a run removes it.
+after the period an administrator sets, counts active trend rules when the nonconformance
+module is on, and removes typing kept across a sign-out after 24 hours. `count_trends` runs
+before `send_notices` so its notices can go out in the same run. Without the scheduler, notices
+are attempted once after a change, and a trend rule is counted only when a supervisor saves it.
+Typing expires after 24 hours and stays in the database until a job removes it.
 
 - Overlap is safe: a run that starts while another holds the lock prints that nothing was done and
   exits normally.

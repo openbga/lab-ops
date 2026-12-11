@@ -26,8 +26,8 @@ directory never grants someone portal access.
 An administrator groups countries into regions. Each country belongs to at most one region.
 The organization starts with one performing laboratory and no regions. Each team belongs to
 one performing laboratory. A laboratory has its own address and time zone and can record
-the regions it serves. Its coverage describes the clients it serves. Access follows the
-ticket's saved region and performing laboratory as described below.
+the regions it serves, either named regions or all regions. The placement rules choose the
+destination team, and access follows the ticket's saved region and performing laboratory.
 
 At intake, a ticket records the site's country, then the client organization's country if
 the site has none, then the country entered at intake if available. It records the active
@@ -108,9 +108,9 @@ staff at intake takes precedence over a rule's destination.
 ### Placement at intake
 
 After adding a region or a second laboratory, administrators can configure **Placement rules**
-for new desk and portal tickets. A rule chooses a team and, through it, the performing
+for new desk and portal tickets. The application assigns the team at intake. A rule chooses a team and, through it, the performing
 laboratory. It can match a country or region, a category or category group, and one answer
-from a non-patient choice field. Empty conditions accept any value. Rules are tried by
+from a choice field that does not hold patient information. Empty conditions accept any value. Rules are tried by
 specificity, first country, region or any place, then category, group or any category, then
 whether a form answer is required. Rules of equal specificity keep their publication order.
 The first match with an active destination ends the intake pass. If none places the ticket,
@@ -520,8 +520,8 @@ answers, and its history records each one linked. Every staff role reads the rul
 the records each trend still shows; only supervisors write, change and retire rules and record
 decisions. When a trend is reached, the notice goes to active supervisors who can read it and
 have email notices enabled, excluding whoever saved the rule that reached it. The
-notice carries the trend's number, a fixed sentence, the laboratory's name and a sign-in link, and
-nothing else; it is not sent once the decision is recorded. The period, the threshold, the
+notice carries the trend's number, a fixed sentence, the laboratory's name and a sign-in link. It is
+sent only while the trend awaits a decision. The period, the threshold, the
 groupings and counting each record once per rule are this product's choices, not requirements of a
 source the roadmap cites; what to watch for, over which period and from which count is the
 laboratory's decision. The application suggests no rule.
@@ -1021,7 +1021,7 @@ administrator can set this interval to 1 through 60 days with a reason. Both row
 restricted tickets. Open work and age tables follow the reader's ticket access.
 
 The service measures compare the last four full weeks with the previous four. Weeks run
-Monday through Sunday in the laboratory's time zone. The comparison uses the totals for each
+Monday through Sunday in the deployment time zone. The comparison uses the totals for each
 period. A missing denominator gives no percentage. Tickets without targets and tickets in
 restricted categories are excluded.
 

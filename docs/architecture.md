@@ -102,8 +102,9 @@ the new zone.
 Use the same scoped query in lists, pages, lookups, counts and actions. Staff ticket
 queries start with `staff_requests`. A ticket's own page and what it shows (its files, form
 details, links and the reveals of its patient information) start from `openable_requests`, which
-adds each restricted ticket the account opened with emergency access within their location scope; every list, search, count,
-timeline, notice and change stays on `staff_requests`. Portal queries start with `portal_requests`, which combines
+adds each restricted ticket the account opened with emergency access within its location scope.
+Every list, search, count, timeline, notice and change stays on `staff_requests`. Portal queries
+start with `portal_requests`, which combines
 organization, site grants, the originating account and the ticket's restriction. Client-visible
 conversation is defined in `desk/visibility.py`. Checking the ticket URL alone is insufficient
 for a file download. It must also pass the visibility rules for the entry and file.
@@ -115,8 +116,9 @@ Migrations create the original laboratory from the deployment profile, assign ex
 and tickets to it and leave existing ticket countries and regions blank. A ticket stores the
 intake country, the region of that country at intake and the laboratory of the selected team.
 The saved ticket location changes through a country correction or a laboratory transfer.
-A country correction resolves the current region in the same transaction. An authorized team transfer changes the
-laboratory and service clock together and records both laboratories and the reason.
+A country correction resolves the current region in the same transaction. An authorized team
+transfer changes the laboratory and service clock together and records both laboratories and
+the reason.
 
 `region_access.scope.ticket_scope` is an additional staff predicate. The query checks the current
 policy, effective region grants and team membership at the ticket's saved laboratory. A named
