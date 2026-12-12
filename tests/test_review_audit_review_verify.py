@@ -1026,6 +1026,7 @@ def test_each_registered_lookup_returns_its_scoped_option(client):
 
     from accounts.models import User
     from attachments.inspection import inspect_bytes
+    from client_notices.tests.factories import post_notice
     from clients.models import Client as Organization
     from clients.models import ClientContact, ClientSite
     from core.lookups import LOOKUPS
@@ -1115,6 +1116,7 @@ def test_each_registered_lookup_returns_its_scoped_option(client):
         "nonconformance",
         "management_reviews",
         "checklists",
+        "continuity",
         "equipment",
         "agreements",
     ):
@@ -1134,6 +1136,12 @@ def test_each_registered_lookup_returns_its_scoped_option(client):
 
     instruction = new_document(
         admin, team, number="VERIFY-DOC-03", doc_type=DocumentType.CLIENT_INSTRUCTION
+    )
+    notice = post_notice(
+        admin,
+        client=org,
+        title="Verification notice",
+        starts_on=laboratory_today() + timedelta(days=1),
     )
 
     session = create_record(
@@ -1189,6 +1197,12 @@ def test_each_registered_lookup_returns_its_scoped_option(client):
             site,
             site.name,
             f"{site.name} · {org.name} ({org.account_number})",
+        ),
+        "continuity-notices": (
+            admin,
+            notice,
+            notice.number.lower(),
+            f"{notice.number} · {notice.title}",
         ),
         "external-assessment-owners": (admin, staff, staff.username, staff.username),
         "management-action-owners": (admin, staff, staff.username, staff.username),

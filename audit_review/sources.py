@@ -43,6 +43,7 @@ from attachments.models import Attachment
 from checklists.onboarding import selectors as onboarding
 from checklists.onboarding.models import OnboardingRun, OnboardingStep
 from clients.models import ClientContact, ClientSite, PortalAccess
+from continuity import selectors as continuity
 from core.ids import whole_number
 from core.models import AccessKind, AccessRecord, AuditEvent, LabModule
 from core.templatetags.ui import action_label
@@ -499,6 +500,10 @@ def organization_objects(clients, tickets, *, include_private=False):
     return condition
 
 
+CONTINUITY_EVENTS = Q(object_type__startswith="continuity.") | Q(action__startswith="continuity.")
+CONTINUITY_FILTERS = Q(
+    source=Source.CHANGES, filters__has_key="action", filters__action__startswith="continuity."
+)
 AGREEMENT_EVENTS = Q(object_type__startswith="agreements.") | Q(action__startswith="agreements.")
 ONBOARDING_EVENTS = Q(object_type__startswith="checklists.onboarding") | Q(
     action__startswith="checklists.onboarding_"
@@ -667,6 +672,7 @@ class ReviewScope:
                     self.private_events,
                     _personnel_events(self.reader),
                     self.agreement_and_onboarding_events,
+                    ~CONTINUITY_EVENTS | Exists(continuity.managers(self.reader)),
                 ).exclude(MAIL_EVENTS),
                 self.inbound_activity,
             )
@@ -779,11 +785,14 @@ class ReviewScope:
         records = (
             WorkspaceUse.objects.annotate(
                 private_scope=Exists(
-                    LabModule.objects.filter(key__in=("training", "agreements", "checklists"))
+                    LabModule.objects.filter(
+                        key__in=("training", "agreements", "checklists", "continuity")
+                    )
                 )
             )
             .alias(inbound_ticket=KT("filters__ticket"), mail_action=KT("filters__action"))
             .filter(
+                ~CONTINUITY_FILTERS | Exists(continuity.managers(self.reader)),
                 ~AGREEMENT_FILTERS | all_agreements,
                 ~ONBOARDING_FILTERS | all_onboarding,
                 ~PERSONNEL_FILTERS
@@ -827,6 +836,7 @@ def records_for(source, scope):
         return AuditEvent.objects.filter(
             ~MAIL_EVENTS,
             ~PERSONNEL_EVENTS,
+            ~CONTINUITY_EVENTS,
             ~AGREEMENT_EVENTS,
             ~ONBOARDING_EVENTS,
             ticket_limits_off(),
@@ -839,7 +849,11 @@ def records_for(source, scope):
         )
         return (
             records.exclude(
-                MAIL_FILTERS | PERSONNEL_FILTERS | AGREEMENT_FILTERS | ONBOARDING_FILTERS
+                MAIL_FILTERS
+                | PERSONNEL_FILTERS
+                | AGREEMENT_FILTERS
+                | ONBOARDING_FILTERS
+                | CONTINUITY_FILTERS
             )
             if source == Source.USES
             else records

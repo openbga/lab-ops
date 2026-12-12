@@ -162,6 +162,8 @@ def test_shared_form_routes_resolve_to_one_guide_for_create_and_edit():
         ("agreements:create", "agreements:edit"),
         ("agreements:client-create", "agreements:change"),
         ("agreements:supplier-create", "agreements:change"),
+        ("continuity:create", "continuity:edit"),
+        ("continuity:exercise-create", "continuity:exercise-edit"),
     ):
         guide = document_for_route(create, {})
         assert guide is not None, create

@@ -7,6 +7,7 @@ from django.urls import reverse
 from agreements.models import Agreement, Supplier
 from checklists.models import ChecklistRun
 from checklists.onboarding.models import OnboardingRun
+from continuity.models import Disruption, Exercise
 from core.concurrency import one_reading
 from documents.changes.models import ChangeRecord, ChangeState
 from documents.models import Version
@@ -73,6 +74,8 @@ def _record_pages():
     agreement = Agreement.objects.get(client__isnull=False)
     return {
         **_software_pages(),
+        "continuity:detail": (Disruption.objects.get().pk,),
+        "continuity:exercise": (Exercise.objects.get().pk,),
         "agreements:supplier": (Supplier.objects.get().pk,),
         "agreements:detail": (agreement.pk,),
         "agreements:client-list": (agreement.client_id,),

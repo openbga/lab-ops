@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% load ui navigation %}
+{% block page_actions %}
+<a class="btn btn-primary" href="{% url 'continuity:exercise-create' %}">{% icon name="plus-lg" %}Record exercise</a>
+{% endblock %}
+{% block content %}
+{% section_tabs "continuity" %}
+{% url 'continuity:exercise-create' as create_url %}
+{% panel title=page_title table=True hidden_title=True %}
+  {% grid_toolbar label="Filter continuity exercises" grid="continuity.exercises" invalid=filter_form.errors chips=active_filters sort=sort %}
+  {% list_results items=page_obj noun="exercises" filtered=active_filters|default:q invalid=filter_form.errors clear_url=request.path empty_title="No continuity exercises yet" empty_body="Record a continuity exercise and what the team learned." action_url=create_url action_label="Record exercise" %}
+    <div class="vr-table-wrap">
+      <table class="table table-hover vr-table" data-vr-grid="continuity.exercises" data-vr-grid-version="1" aria-label="Continuity exercises">
+        <thead>
+          <tr>
+            {% sort_header label="Exercise" asc="number" desc="-number" col="number" locked=True first="desc" %}
+            {% sort_header label="Exercise date" asc="occurred_on" desc="-occurred_on" col="occurred_on" first="desc" %}
+            {% sort_header label="Scenario" asc="scenario" desc="-scenario" col="scenario" %}
+          </tr>
+        </thead>
+        <tbody>
+          {% for exercise in page_obj %}
+          <tr>
+            <th scope="row"><a class="vr-row-link vr-id" href="{% url 'continuity:exercise' exercise.pk %}">{{ exercise.number }}</a></th>
+            <td class="vr-nowrap"><time datetime="{{ exercise.occurred_on|date:'Y-m-d' }}">{{ exercise.occurred_on|date:"Y-m-d" }}</time></td>
+            <td class="vr-wrap">
+              {% if exercise.scenario|length > 120 %}
+                <span class="vr-break-anywhere" title="{{ exercise.scenario }}">
+                  <span aria-hidden="true">{{ exercise.scenario|truncatechars:120 }}</span>
+                  <span class="visually-hidden">{{ exercise.scenario }}</span>
+                </span>
+              {% else %}<span class="vr-break-anywhere">{{ exercise.scenario }}</span>{% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% endlist_results %}
+{% endpanel %}
+{% endblock %}

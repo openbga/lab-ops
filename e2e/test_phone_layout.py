@@ -18,6 +18,8 @@ pytestmark = pytest.mark.django_db(transaction=True)
 PHONES = [{"width": 360, "height": 780}, {"width": 430, "height": 900}]
 ANONYMOUS = ["/accounts/login/", "/accounts/password/reset/"]
 STAFF = [
+    "/continuity/",
+    "/continuity/exercises/",
     "/agreements/",
     "/lab/ticket-email/",
     "/privacy/settings/",
@@ -105,6 +107,7 @@ def test_frame_pages_fit_a_phone_with_44px_targets(page: Page, demo: Lab, phone)
     from checklists.models import ChecklistRun
     from checklists.onboarding.models import OnboardingRun
     from clients.models import Client
+    from continuity.models import Disruption, Exercise
     from documents.changes.models import ChangeRecord, ChangeState
     from equipment.models import Asset
     from training.declarations.models import DeclarationResponse
@@ -129,6 +132,8 @@ def test_frame_pages_fit_a_phone_with_44px_targets(page: Page, demo: Lab, phone)
     agreement = Agreement.objects.get(client__isnull=False)
     for route, args in (
         ("checklists:templates", []),
+        ("continuity:detail", [Disruption.objects.get().pk]),
+        ("continuity:exercise", [Exercise.objects.get().pk]),
         ("agreements:supplier", [Supplier.objects.get().pk]),
         ("agreements:client-list", [clinic]),
         ("agreements:detail", [agreement.pk]),
@@ -200,6 +205,8 @@ def test_frame_pages_fit_a_phone_with_44px_targets(page: Page, demo: Lab, phone)
 
 # Every list page of the frame (one with a filter toolbar). Add a list here when you add one.
 LISTS = [
+    "/continuity/",
+    "/continuity/exercises/",
     "/agreements/",
     "/agreements/clients/{clinic}/",
     "/portal/instructions/",

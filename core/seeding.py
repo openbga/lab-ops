@@ -43,6 +43,7 @@ SEED_APPS = (
     # Staff approval and tasks have their own example. The client decides a change on a desk ticket.
     "approvals",
     "client_notices",
+    "continuity",
     "privacy",
     # Publish example rules after all the story tickets. Only subsequent work should run them.
     "routing",

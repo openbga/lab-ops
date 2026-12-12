@@ -1,0 +1,95 @@
+{
+  "id": "continuity-exercise-form",
+  "routes": [
+    "continuity:exercise-create",
+    "continuity:exercise-edit"
+  ],
+  "title": "Record or correct an exercise",
+  "purpose": "Save the date, scenario and lessons from a continuity exercise.",
+  "summary": "Record an exercise that took place or correct its date, scenario or lessons. Give a reason when correcting an existing record.",
+  "tasks": [
+    {
+      "title": "Record an exercise",
+      "steps": [
+        "Fill in [[Exercise date]], [[Scenario]] and [[Lessons learned]].",
+        "Select [[Record exercise]] to save a new entry."
+      ]
+    },
+    {
+      "title": "Correct an exercise",
+      "steps": [
+        "On [[Correct exercise]], update the details that need correction.",
+        "Fill in [[Reason for change]] and select [[Save changes]]."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "The laboratory’s time zone determines today for [[Exercise date]].",
+    "The exercise number stays the same when you save a correction.",
+    "Each correction adds a revision to the history with your reason."
+  ],
+  "sections": [
+    {
+      "title": "Exercise details",
+      "items": [
+        {
+          "label": "Exercise date",
+          "description": "Required. Enter the day the exercise took place. It cannot be later than today in the laboratory’s time zone."
+        },
+        {
+          "label": "Scenario",
+          "description": "Required, up to 1,000 characters. Describe what was exercised, such as a Desk rota exercise."
+        },
+        {
+          "label": "Lessons learned",
+          "description": "Required, up to 2,000 characters. Describe what staff learned from the exercise."
+        }
+      ]
+    },
+    {
+      "title": "Actions",
+      "paragraphs": [
+        "Active staff supervisors and administrators with access to every region can use this page while Service disruptions is on.",
+        "Correct highlighted fields and submit again if the form is refused. If someone else saved a change while the form was open, return to the record and review the latest values before trying again."
+      ],
+      "items": [
+        {
+          "label": "Record exercise",
+          "description": "Saves a new exercise with a permanent number and opens its details."
+        },
+        {
+          "label": "Reason for change",
+          "description": "Required when editing, up to 2,000 characters. Explain why the details changed. Where available, Insert a saved reason adds editable wording. The history keeps the final reason with the revision."
+        },
+        {
+          "label": "Save changes",
+          "description": "Saves the revised record and returns to its details. Change at least one detail to save. Earlier values stay in Record history."
+        },
+        {
+          "label": "Cancel",
+          "description": "Closes the dialog or returns to the related record or register from the full-page form. It discards the current changes."
+        },
+        {
+          "label": "Signed out by a time limit",
+          "description": "Sign in again in the same browser within 24 hours to get your typing back, while you still have access. A dialog reopens on its own page. A stale edit preserves your input so you can copy it before reopening the form."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "continuity/urls.py",
+    "continuity/views.py",
+    "continuity/models.py",
+    "continuity/selectors.py",
+    "continuity/templates/continuity/form.html",
+    "continuity/forms.py",
+    "continuity/services.py",
+    "core/form_surfaces.py",
+    "accounts/kept.py",
+    "templates/includes/kept_notice.html",
+    "continuity/tests/test_pages.py",
+    "core/change_reasons.py",
+    "templates/django/forms/widgets/change_reason.html",
+    "templates/includes/grouped_fields.html"
+  ]
+}

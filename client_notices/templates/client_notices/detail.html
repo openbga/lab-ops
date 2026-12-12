@@ -10,6 +10,7 @@
   {% if notice.requires_acknowledgement %}<li>{{ acknowledged_count }} acknowledged</li>{% endif %}
 {% endpage_meta %}{% endblock %}
 {% block page_actions %}
+  {% if disruptions %}<a class="btn btn-outline-secondary" href="{% url 'continuity:create' %}?notice={{ notice.pk }}">{% icon name="plus-lg" %}Log disruption</a>{% endif %}
   {% if can_withdraw %}<a class="btn btn-outline-danger" href="{% url 'client_notices:withdraw' notice.pk %}">Withdraw notice</a>{% endif %}
 {% endblock %}
 {% block content %}
@@ -27,6 +28,31 @@
     </dl>
   {% endpanel %}
   {% endfill %}
+
+  {% if disruptions.count %}
+    {% panel title="Service disruptions" heading_id="disruptions-heading" count=disruptions.count table=True %}
+      {% fill actions %}
+        {% if disruptions.count > disruptions.recent|length %}
+          <a class="btn btn-sm btn-outline-secondary" href="{% url 'continuity:list' %}?notice={{ notice.pk }}">All disruptions</a>
+        {% endif %}
+      {% endfill %}
+      <div class="vr-table-wrap">
+        <table class="table table-hover vr-table" aria-labelledby="disruptions-heading">
+          <thead><tr><th scope="col">Disruption</th><th scope="col">Title</th><th scope="col">Status</th><th scope="col">Started at</th></tr></thead>
+          <tbody>
+            {% for disruption in disruptions.recent %}
+              <tr>
+                <th scope="row"><a class="vr-row-link vr-id" href="{% url 'continuity:detail' disruption.pk %}">{{ disruption.number }}</a></th>
+                <td class="vr-wrap vr-break-anywhere">{{ disruption.title }}</td>
+                <td>{% include "continuity/status.html" with disruption=disruption plain=True only %}</td>
+                <td>{% include "continuity/time.html" with moment=disruption.started_at only %}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% endpanel %}
+  {% endif %}
 
   {% panel title="Recipients" heading_id="recipients-heading" table=True %}
     {% grid_toolbar label="Filter recipients" q=filter_form.q.value search_id="recipient-search" placeholder="Portal account or organization" inline=inline grid="client_notices.recipients" invalid=filter_form.errors chips=active_filters sort=sort %}

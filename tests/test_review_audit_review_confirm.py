@@ -157,6 +157,7 @@ def test_each_option_directory_handles_the_first_last_and_missing_page(client):
 
     from accounts.models import User
     from attachments.inspection import inspect_bytes
+    from client_notices.tests.factories import post_notice
     from clients.models import Client as Organization
     from clients.models import ClientContact, ClientSite
     from core.lookups import LOOKUPS
@@ -257,6 +258,7 @@ def test_each_option_directory_handles_the_first_last_and_missing_page(client):
     )
     for key in (
         "checklists",
+        "continuity",
         "equipment",
         "agreements",
         "documents",
@@ -269,6 +271,10 @@ def test_each_option_directory_handles_the_first_last_and_missing_page(client):
     approver = grant(reader, "approve_procedures")
     pdf = inspect_bytes("directory.pdf", PDF)
     today = laboratory_today()
+    notices = [
+        post_notice(admin, client=lab, title=label, starts_on=today + timedelta(days=1))
+        for label in reversed(labels)
+    ]
     document_prefix = f"{prefix}-DOC"
     documents = [
         new_document(admin, team, number=f"{document_prefix}-{n:02}") for n in range(len(labels))
@@ -321,6 +327,7 @@ def test_each_option_directory_handles_the_first_last_and_missing_page(client):
         "personnel-positions": (admin, versions),
         "notice-clients": (admin, organizations),
         "notice-sites": (admin, sites),
+        "continuity-notices": (admin, notices[::-1]),
         "ticket-mention-colleagues": (admin, people),
         "ticket-form-instructions": (admin, instructions),
         "external-assessment-owners": (admin, matching_staff),

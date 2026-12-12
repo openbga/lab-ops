@@ -1,0 +1,1 @@
+{% load tz %}{% timezone None %}<time datetime="{{ moment|date:'c' }}">{% if moment.second %}{{ moment|date:"Y-m-d H:i:s T" }}{% else %}{{ moment|date:"Y-m-d H:i T" }}{% endif %}</time>{% endtimezone %}
