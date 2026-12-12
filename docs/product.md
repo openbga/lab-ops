@@ -133,7 +133,8 @@ The ticket keeps the rule revision behind a change. Administrators and superviso
 runs for tickets they can open. A run records the outcome, including the table version
 and row when one was used, without message text or form answers.
 
-Assignment, status, priority, category, a portal reply or a form correction can also start
+Assignment, status, priority, category, a client reply (through the portal or ticket email)
+or a form correction can also start
 a pass. A scheduled job checks elapsed time in a status or without an assignee, and passed
 service targets. For these events, rules
 can also add an internal note or send a notice. An automated team change stays within the
@@ -1340,14 +1341,44 @@ and a reminder in the last 30 days of the account's grant use the same scope. A 
 ticket eligible for automatic closing shows the day it can close, when the laboratory has
 set a period. A client reply before closing reopens it.
 
+## Ticket email
+
+An administrator with access to every region can enable **Ticket email** after the deployment
+configures the mail route. The channel starts off. An administrator chooses the category for
+new tickets. It must be an active, unrestricted client category with no ticket form. Privacy
+categories are excluded, including descendants of a privacy or restricted group.
+
+A new plain-text email to the ticket mailbox can open a ticket. The sender must match exactly
+one active contact at an active client organization and pass sender verification. A contact
+with one eligible site opens work for that site. A contact with no sites opens work for the
+organization. When several sites are recorded, the desk holds the message for review.
+Replies are matched to a previously sent staff reply. They follow the same ticket and site
+access checks, reopen eligible tickets like a portal reply and never reopen a closed ticket.
+A contact's email address grants no portal access.
+
+Staff replies visible to the client can be emailed to the ticket's recorded contact. The email
+has the ticket number, a fixed event description, the laboratory name, a sign-in link and a
+reply address. The laboratory may allow the staff reply's plain text in selected eligible
+categories. Patient-marked answers and person-level links disallow copying the text. Files,
+form answers and link values stay in the application. When the same address is eligible for a
+portal notice about the reply, one contact delivery can cover it. The portal notice waits
+while delivery is pending and can still go out if the contact delivery is dropped or fails
+and the portal account still has access.
+
+**Held email** is available to supervisors who can view patient information and have access
+to every region. They can release a message held for sender verification only after checking
+the sender independently, with the original contact, ticket or intake category, and site
+still eligible. Files must pass inspection again. Other holds can only be dismissed. Both
+decisions require a reason and leave a record. See [Ticket email setup and recovery](operations.md#ticket-email).
+
 ## Notifications
 
 When email is configured, client recipients with access can receive a notice after a staff
 reply or a change to Waiting on client or Resolved. Assignment and client replies can notify the
 assignee, and a passed service target notifies the people responsible (see Service clocks).
 Notices use the ticket number, a fixed event description, the laboratory's name and a sign-in
-link. Conversation text and attachments stay in the application. Staff may disable their own
-notices. Supervisors are also told when a trend rule reaches a trend, with the trend's number only
+link. Standard notices carry only those details. The optional ticket email policy governs
+the separate delivery to a ticket's contact. Staff may disable their own notices. Supervisors are also told when a trend rule reaches a trend, with the trend's number only
 (Trends, above), and a CAPA's owner when a new nonconformance may be a recurrence of its problem,
 with the two records' numbers only (Recurrence watch, above). The demonstration disables email.
 

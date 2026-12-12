@@ -4,9 +4,26 @@
 
 Changes to OpenBGA Lab Ops, grouped by month and impact.
 
-## December 2026 (2026-12-01 to 2026-12-11)
+## December 2026 (2026-12-01 to 2026-12-12)
 
 ### High impact
+
+- **Added:** Exchange ticket replies by email (2026-12-12, Ticket email)
+
+  When the laboratory enables Ticket email, recorded contacts can send a new ticket or reply
+  to an existing one by email. Staff replies send a sign-in notice by default. The laboratory
+  can allow plain-text replies in eligible categories. Authorized supervisors can review held
+  messages and release them after independent sender verification when the original contact
+  and destination are still eligible.
+
+  <details><summary>Technical notes</summary>
+
+  Apply the ticket email migration. The channel starts off and requires a dedicated receiving
+  domain, signed SendGrid Inbound Parse, the `TICKET_MAIL_ADDRESS` and `SENDGRID_PARSE_PUBLIC_KEY`
+  settings, and SMTP for outbound notices. Follow the ticket email setup in the operations guide
+  before enabling the channel.
+
+  </details>
 
 - **Added:** Act on ticket changes and elapsed time (2026-12-11, Ticket rules)
 

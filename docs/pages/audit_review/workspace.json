@@ -78,6 +78,10 @@
           "description": "Calls made by connected systems, with the system, public token ID, operation, outcome, record numbers and request ID. Changes made by connected systems follow the same target access in Changes. Policy and token management changes show a summary in Changes."
         },
         {
+          "label": "Ticket email changes",
+          "description": "Administrators with access to every region can review settings changes. Receipt and held email events need an active mailbox, a supervisor role, access to all regions and the patient information grant. The change list and export omit message content."
+        },
+        {
           "label": "People",
           "description": "People counts sign-ins, failed or refused sign-ins, tickets opened, files downloaded, patient information shown, patient information sent to assistants and changes made. Open a count to see the records behind it. Outside business hours opens People for that person with only activity outside the selected hours."
         },
@@ -258,6 +262,7 @@
     "audit_review/tests/test_assistants.py",
     "privacy/permissions.py",
     "privacy/incident_selectors.py",
-    "audit_review/tests/test_privacy.py"
+    "audit_review/tests/test_privacy.py",
+    "audit_review/tests/test_ticket_mail.py"
   ]
 }

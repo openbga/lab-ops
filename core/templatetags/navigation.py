@@ -434,6 +434,20 @@ STAFF_NAV = (
         ("privacy:incident-create", "privacy:incident-detail", "privacy:incident-update"),
     ),
     NavItem(
+        "ticket-email",
+        "Ticket email",
+        "ticket_mail:settings",
+        "envelope",
+        ("ticket_mail:edit",),
+    ),
+    NavItem(
+        "held-email",
+        "Held email",
+        "ticket_mail:held",
+        "inbox",
+        ("ticket_mail:review", "ticket_mail:release", "ticket_mail:dismiss"),
+    ),
+    NavItem(
         "privacy-settings",
         "Privacy settings",
         "privacy:settings",
@@ -653,7 +667,7 @@ PORTAL_NAV = (
 # effective_roles. A section key is also its accent line (--vr-line-<key> in static/css/app.css).
 STAFF_SECTIONS = (
     ("home", "", ("dashboard",)),
-    ("desk", "Service desk", ("requests", "to-decide", "my-tasks", "teams")),
+    ("desk", "Service desk", ("requests", "to-decide", "my-tasks", "held-email", "teams")),
     ("clients", "Clients", ("clients", "import")),
     (
         "quality",
@@ -675,6 +689,7 @@ STAFF_SECTIONS = (
             "locations",
             "region-access",
             "privacy-settings",
+            "ticket-email",
             "team-access",
             "lab-profile",
             "assistant-access",
@@ -718,6 +733,8 @@ STAFF_MENU_ROLES = {
     "privacy-requests": ROLES,
     "disclosures": ROLES,
     "incidents": ("supervisor",),
+    "ticket-email": ("admin",),
+    "held-email": ("supervisor",),
     "privacy-settings": ("admin",),
     "team-access": ("admin",),
     "lab-profile": ROLES,  # every staff role reads it; the admin role changes it
@@ -745,6 +762,7 @@ MODULE_ITEMS = {
 # Items that also need an explicit capability (accounts.roles.CAPABILITIES): shown only to an
 # account that holds it, directly or through a group.
 CAPABILITY_ITEMS = {
+    "held-email": "view_patient_information",
     "privacy-requests": "view_patient_information",
     "disclosures": "view_patient_information",
     "incidents": "view_patient_information",
@@ -767,6 +785,15 @@ def visible_staff_items(user, roles=None, request=None, capabilities=None):
     for key, module in MODULE_ITEMS.items():
         if key in visible and not enabled_for(request, module):
             visible.discard(key)
+    if "ticket-email" in visible or "held-email" in visible:
+        from accounts.models import User
+        from region_access.scope import unrestricted_regions
+        from ticket_mail import policy
+
+        if not User.objects.filter(unrestricted_regions(user), pk=user.pk).exists():
+            visible.difference_update(("ticket-email", "held-email"))
+        elif "held-email" in visible and not policy.active():
+            visible.discard("held-email")
     if (
         user.is_authenticated
         and user.is_active

@@ -7,6 +7,7 @@ import re
 import pytest
 from conftest import Lab, View
 from helpers import contrast_ratio, grid_search, sign_in
+from mail_dialogs import seed_mail_pages
 from playwright.sync_api import Page, expect
 
 pytestmark = pytest.mark.django_db(transaction=True)
@@ -14,6 +15,7 @@ pytestmark = pytest.mark.django_db(transaction=True)
 PHONES = [{"width": 360, "height": 780}, {"width": 430, "height": 900}]
 ANONYMOUS = ["/accounts/login/", "/accounts/password/reset/"]
 STAFF = [
+    "/lab/ticket-email/",
     "/privacy/settings/",
     "/",
     "/clients/",
@@ -137,6 +139,7 @@ def test_frame_pages_fit_a_phone_with_44px_targets(page: Page, demo: Lab, phone)
 
 # Every list page of the frame (one with a filter toolbar). Add a list here when you add one.
 LISTS = [
+    "/lab/ticket-email/held/",
     "/privacy/requests/",
     "/privacy/disclosures/",
     "/privacy/incidents/",
@@ -168,7 +171,8 @@ LISTS = [
 # the demonstration gives demo_supervisor. They have no search box, and only People sorts.
 LIST_ACCOUNTS = {url: "demo_supervisor" for url in LISTS if url.startswith("/audit-review/")}
 UNSORTED = (set(LIST_ACCOUNTS) - {"/audit-review/people/"}) | {"/teams/", "/setup/categories/"}
-NO_SEARCH = set(LIST_ACCOUNTS) | {"/setup/categories/"}
+NO_SEARCH = set(LIST_ACCOUNTS) | {"/setup/categories/", "/lab/ticket-email/held/"}
+LIST_ACCOUNTS["/lab/ticket-email/held/"] = "demo_supervisor"
 # To read lists the signed-in person's own requests: client services is asked to read the privacy
 # policy. It has a search box and sorts like the others.
 LIST_ACCOUNTS["/documents/to-read/"] = "demo_client_services"
@@ -241,7 +245,9 @@ def post_announcement():
 
 
 @pytest.mark.parametrize("phone", PHONES, ids=lambda size: f"{size['width']}px")
-def test_list_rows_come_first_behind_one_filter_and_sort_button(page: Page, demo: Lab, phone):
+def test_list_rows_come_first_behind_one_filter_and_sort_button(
+    page: Page, demo: Lab, phone, settings, monkeypatch
+):
     """Owner requirement: on a phone the rows come first. The toolbar and the sort row collapse
     behind one "Filter and sort" button that opens a bottom sheet holding the whole toolbar and
     the sort links."""
@@ -250,6 +256,7 @@ def test_list_rows_come_first_behind_one_filter_and_sort_button(page: Page, demo
 
     post_announcement()
     record_inbound_read()
+    seed_mail_pages(settings, monkeypatch)
     # A fresh demo has no connected assistants. Exercise the populated list in isolation.
     reviewer = User.objects.get(username="demo_supervisor")
     Activity.objects.create(

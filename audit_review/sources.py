@@ -59,9 +59,11 @@ from privacy.models import Disclosure as PrivacyDisclosure
 from privacy.models import PrivacyRequest, Verification
 from privacy.permissions import can_work
 from region_access.clients import staff_clients
+from region_access.scope import unrestricted_regions
 from request_forms.models import FilledForm
 from service_levels.models import BusinessCalendar, RequestClock
 from teams.models import Team
+from ticket_mail import policy as mail_policy
 
 from . import hours, inbound
 from .models import (
@@ -474,6 +476,14 @@ def organization_objects(clients, tickets):
     return condition
 
 
+MAIL_EVENTS = Q(action__startswith="ticket_mail.") | Q(object_type__startswith="ticket_mail.")
+MAIL_FILTERS = Q(
+    source=Source.CHANGES,
+    filters__has_key="action",
+    filters__action__startswith="ticket_mail.",
+)
+
+
 class ReviewScope:
     """One authorized workspace reading. Even an old page or CSV link reads today's scope."""
 
@@ -532,11 +542,41 @@ class ReviewScope:
                 )
         return allowed
 
+    @cached_property
+    def mail_events(self):
+        # Configuration history stays available to administrators even after
+        # disabling mail. ReviewScope already holds the current staff roles.
+        allowed = Q(pk__in=[])
+        if "admin" in self.roles:
+            allowed |= unrestricted_regions(self.reader) & Q(
+                action="ticket_mail.configured", object_type="ticket_mail.mailbox"
+            )
+        if "supervisor" in self.roles:
+            mailbox = mail_policy.active()
+            if mailbox and mail_policy.can_review(self.reader):
+                # The mailbox records receipts as a machine account. This exception
+                # to the inbound API check applies only to its receipt events.
+                allowed |= Q(
+                    actor_id=mailbox.actor_id,
+                    action="ticket_mail.received",
+                    object_type="ticket_mail.receipt",
+                )
+                allowed |= Q(action="ticket_mail.read", object_type="ticket_mail.heldmessage")
+                allowed |= Q(
+                    action__in=("ticket_mail.released", "ticket_mail.dismissed"),
+                    object_type="ticket_mail.review",
+                )
+        return AuditEvent.objects.filter(allowed)
+
     def changes(self):
         from nonconformance.trends import visible_trends
 
-        records = inbound.visible_changes(
-            AuditEvent.objects.filter(self.private_events), self.inbound_activity
+        records = (
+            inbound.visible_changes(
+                AuditEvent.objects.filter(self.private_events).exclude(MAIL_EVENTS),
+                self.inbound_activity,
+            )
+            | self.mail_events
         )
         if not self.enabled:
             return records
@@ -632,9 +672,12 @@ class ReviewScope:
 
     def uses(self):
         """An old filter or an individual review may point outside today's scope."""
-        records = WorkspaceUse.objects.alias(inbound_ticket=KT("filters__ticket")).filter(
+        records = WorkspaceUse.objects.alias(
+            inbound_ticket=KT("filters__ticket"), mail_action=KT("filters__action")
+        ).filter(
+            ~MAIL_FILTERS | Q(mail_action__in=self.mail_events.order_by().values("action")),
             ~Q(source=Source.INBOUND, filters__has_key="ticket")
-            | Q(inbound_ticket__in=_text_ids(self.inbound_tickets))
+            | Q(inbound_ticket__in=_text_ids(self.inbound_tickets)),
         )
         if not self.enabled:
             return records
@@ -662,14 +705,16 @@ def records_for(source, scope):
         if scope:
             return scope.changes()
         return AuditEvent.objects.filter(
+            ~MAIL_EVENTS,
             ticket_limits_off(),
             ~Exists(LabModule.objects.filter(key="privacy")),
             actor__is_machine=False,
         ).exclude(object_type=InboundActivity._meta.label_lower)
     if scope is None and source != Source.SIGN_INS:
-        return MODELS[source].objects.filter(
+        records = MODELS[source].objects.filter(
             ticket_limits_off(), ~Exists(LabModule.objects.filter(key="privacy"))
         )
+        return records.exclude(MAIL_FILTERS) if source == Source.USES else records
     if source == Source.USES and scope:
         return scope.uses()
     if scope and scope.enabled:

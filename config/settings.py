@@ -66,6 +66,7 @@ INSTALLED_APPS = [
     "assistants",
     "inbound",
     "privacy",
+    "ticket_mail",
 ]
 MIDDLEWARE = [
     # Outermost: marks every answer to a signed-in session not to be stored, whichever layer drew
@@ -211,6 +212,8 @@ EMAIL_BACKEND = os.environ.get(
     else "django.core.mail.backends.dummy.EmailBackend",
 )
 STARTUP_EMAIL_BACKEND = EMAIL_BACKEND
+TICKET_MAIL_ADDRESS = os.environ.get("TICKET_MAIL_ADDRESS", "").strip()
+SENDGRID_PARSE_PUBLIC_KEY = os.environ.get("SENDGRID_PARSE_PUBLIC_KEY", "").strip()
 EMAIL_HOST = os.environ.get("EMAIL_HOST", "")
 EMAIL_PORT = int(os.environ.get("EMAIL_PORT", "587"))
 EMAIL_HOST_USER = os.environ.get("EMAIL_HOST_USER", "")

@@ -6,8 +6,8 @@ cover recovery, access controls and the optional public demonstration.
 ## What is protected
 
 PostgreSQL holds the application state, including accounts and MFA credentials, client
-records, tickets and conversations, form answers, attachment bytes, lab logos and audit
-events. Back up the entire database. The container filesystem is disposable.
+records, tickets and conversations, form answers, attachment bytes, held ticket email, lab logos
+and audit events. Back up the entire database. The container filesystem is disposable.
 
 Keep the database backup encrypted and restrict access. It contains the authentication
 secrets and recovery codes stored by django-allauth. Back up the deployment configuration
@@ -357,7 +357,7 @@ Production mail is disabled until configured. Set the SMTP values in [.env.examp
 and verify delivery with a test account. Store credentials in the host's secret settings.
 Set `PUBLIC_URL` to the external HTTPS origin so sign-in links reach the correct deployment.
 
-Ticket notices include the number, a fixed event description, the laboratory name and a
+Standard ticket notices include the number, a fixed event description, the laboratory name and a
 sign-in link. Each is recorded with the change and sent after the change commits. An SMTP
 failure leaves the ticket change in place: the notice waits and the scheduled jobs retry it. The
 `lab_ops.notifications` logger records each failed attempt with the notice id, the ticket number,
@@ -370,6 +370,72 @@ server does not take, and once one timeout has been spent, so a slow server dela
 action over many tickets included) by about one timeout, and the rest wait for the scheduled
 jobs. A run of `send_notices` stops after three failed sends in a row and leaves the
 rest for the next run.
+
+### Ticket email
+
+Ticket email starts off. This release provisions no mail domain, mailbox, DNS records or
+live SendGrid service. Its public demonstration keeps the channel unavailable. The laboratory
+chooses which messages can use email and which belong in the portal. Review transport,
+provider and recipient mailbox handling, and database and backup protection before enabling
+the channel. For US deployments subject to HIPAA, transmission security and its addressable
+integrity and encryption specifications are in 45 CFR §164.312(e), checked in the eCFR on
+2026-12-12 UTC. The laboratory determines what applies to its deployment and which safeguards
+to use. [US eCFR, 45 CFR §164.312(e)](https://www.ecfr.gov/current/title-45/subtitle-A/subchapter-C/part-164/subpart-C/section-164.312#p-164.312(e))
+
+1. Use a dedicated, authenticated receiving hostname such as `tickets.example.org`. Publish
+   an MX record for that hostname with priority 10 and target `mx.sendgrid.net`. Reserve the
+   hostname for Inbound Parse, which receives mail for every address on it. Use a separate
+   sending domain and an authorized `DEFAULT_FROM_EMAIL`. Lab Ops uses its configured Django
+   SMTP backend for outgoing replies. If using SendGrid as the SMTP relay, use its SMTP
+   integration. [Twilio Inbound Parse setup](https://www.twilio.com/docs/sendgrid/for-developers/parsing-email/setting-up-the-inbound-parse-webhook), [Twilio SMTP integration](https://www.twilio.com/docs/sendgrid/for-developers/sending-email/integrating-with-the-smtp-api).
+2. In SendGrid Inbound Parse, use the dedicated hostname and the exact HTTPS endpoint
+   `https://lab-ops.example.org/api/v1/mail/receive/`, including the trailing slash. Use the
+   default parsed multipart format and leave **Send Raw** off. Create a webhook security
+   policy with signature verification enabled and attach it to the Parse setting. The
+   reverse proxy must preserve the body and signature headers and report HTTPS correctly
+   to Django. [Twilio signed Inbound Parse guide](https://www.twilio.com/docs/sendgrid/for-developers/parsing-email/securing-your-parse-webhooks).
+3. Set `TICKET_MAIL_ADDRESS=desk@tickets.example.org` and set `SENDGRID_PARSE_PUBLIC_KEY`
+   to the signing policy's base64-encoded DER public key. Apply migrations and deploy the
+   same settings and secret key to the web and scheduled jobs services. Keep their clocks
+   synchronized. Lab Ops accepts a webhook timestamp within 300 seconds of server time
+   and verifies the signature before reading the multipart fields. The request size
+   limit above applies to the entire payload.
+4. Sign in as an administrator with access to every region. In **Setup → Ticket email**,
+   choose **Edit ticket email**, select **Enable ticket email** and choose **New ticket
+   category**. Use an active client category in an active group, with no ticket form.
+   Restricted and privacy categories and groups are ineligible. Save with a reason.
+   Leave **Categories that can email reply text** empty for sign-in notices only. Add
+   categories only under the laboratory's email policy. Automatic patient-information checks
+   cover patient-marked fields and person-level links only. The laboratory and the sender
+   are responsible for what the sender writes in a reply.
+5. Verify the route with synthetic data and a test contact. Send a new plain-text message
+   to the base address, check the resulting ticket's organization and site, add a staff
+   reply and reply to its email from the same contact. Check **Service desk → Held email**
+   with a supervisor who has **Can view patient information** and access to every region.
+   Check a sender-verification hold and the dismissal of a message with no usable text.
+   Check **Scheduled jobs** for waiting or failed deliveries. Verify this before publishing
+   the address for clients.
+
+#### Review and recovery
+
+| Symptom | What to check or do |
+| --- | --- |
+| No ticket or reply appears | Confirm the provider's webhook status and check **Held email**. A `204` means the POST was handled and can represent a ticket write, a hold, an ignored automatic message or a duplicate. A `404` can mean the channel is disabled or unavailable. A `401` means the signature check failed. Verify the Parse policy, public key, unmodified request bytes and server time. A `413` means the payload exceeded the request limit. A `503` means the attempt could not finish and can be retried. Use the exact URL. SendGrid retries 5xx responses and discards undeliverable messages after three days. [Twilio Inbound Parse delivery behavior](https://www.twilio.com/docs/sendgrid/for-developers/parsing-email/inbound-email). |
+| The message is held for sender verification | Confirm the sender through an independent, approved method using existing contact information. Only a message with one matching active contact, readable plain text, acceptable files and its original destination still available can be released. Opening a message is recorded. Choose **Release held email** or **Dismiss held email** and give a reason. The release checks the contact, site, ticket or category and files again. Neither decision emails the sender. |
+| The message is unreadable or the reply cannot be matched | Unusable plain text, unsafe or oversized files and unknown or conflicting reply references can prevent delivery. There is no HTML fallback. Held files cannot be opened or downloaded from the review page. Unreleasable messages can only be dismissed. Ask the contact through an approved channel to use valid plain text with a new Message-ID, reply to a current notice or use the portal. Never treat a failed reply as a fresh request unless the client is starting separate work. |
+| The staff reply was not delivered | Verify the SMTP configuration and check the notice status in **Scheduled jobs**. The matching portal notice waits while the contact send is pending. If the contact send fails or no longer applies, an eligible portal account can still receive its ordinary notice. A sent status means SMTP accepted the message. Its final delivery depends on the mail systems. SMTP can accept a message before Lab Ops records the outcome, so a retry can deliver a second copy. |
+| The route needs to be stopped | Clear **Enable ticket email** in **Ticket email** and save with a reason. The application stops intake, held review and contact dispatch while disabled. Held data and earlier decisions remain in the database. Reconcile expected messages through the laboratory's approved channel. Check the provider and pending outbox before enabling the route again. |
+| The database or secret key changed | Compare the restored database's receipt and outbox history with confirmed messages before allowing traffic. Restoring an older database can lose the receipts used to recognize retries. Rotating Django's `SECRET_KEY` invalidates earlier signed reply addresses and keyed matches for earlier deliveries. Use the portal or send a new eligible staff reply to start a usable email thread. |
+
+Lab Ops stores accepted mail text in the ticket conversation and inspected files as ticket
+attachments. Held messages can retain sender, subject, plain text and, for messages eligible
+for release, inspected files in PostgreSQL. A review decision leaves the stored material in
+place. Treat the database and backups accordingly. The outbound message exists in the receiving
+mail systems and can be forwarded or retained there. The SMTP console backend prints the whole
+message, including the address, reply address and any enabled reply text. Use synthetic data
+with that backend. Keep webhook bodies, mail addresses, headers with reply addresses or
+credentials, and message content out of provider diagnostics, error reports and operational
+logs.
 
 ## Scheduled jobs
 

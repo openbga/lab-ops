@@ -60,7 +60,8 @@ last part ships, then move it to Built in that same change.
 | Service clocks | First-response and resolution targets can vary by performing laboratory, region, category and priority. Business calendars use local opening hours and holidays. The resolution clock pauses while the laboratory waits on the client. On transfer, time already counted stays on the earlier calendar and time remaining can use the destination calendar |
 | Local ticket days and display time zone | Once a second laboratory is added, ticket age, waits and automatic closing use the performing laboratory's time zone. Staff can follow their active teams' common zone or choose a display zone. Organization-wide dates and the portal use the deployment zone |
 | Client portal | Each portal account raises, follows and replies to tickets for its organization or its sites. A reply refused because the laboratory closed the ticket meanwhile is shown again to copy into a follow-up. A ticket's page is read at one moment, so its reply form always matches the conversation it shows |
-| Notifications | Email notices of replies, status changes and assignments carry no ticket content, and staff can turn off their own. The account holder always gets a notice when a superuser marks their password as compromised or removes their authenticator app or recovery codes, and when an authenticator app is added, new recovery codes are issued or the app is removed on their own two-factor pages. Each names what changed, when and the laboratory's security contact, and carries no code, address or ticket content |
+| Notifications | Standard email notices of replies, status changes and assignments carry no ticket content, and staff can turn off their own. The account holder always gets a notice when a superuser marks their password as compromised or removes their authenticator app or recovery codes, and when an authenticator app is added, new recovery codes are issued or the app is removed on their own two-factor pages. Each names what changed, when and the laboratory's security contact, and carries no code, address or ticket content |
+| Ticket email | An optional channel sends staff replies to a ticket's recorded contact through the SMTP outbox. The message is a sign-in notice by default. The laboratory can allow plain-text replies in eligible categories. Signed SendGrid Inbound Parse mail can open a ticket or append a reply for a verified contact. Authorized supervisors review held mail. Activation requires deployment settings and a laboratory decision. The public demonstration has no mail route. [Ticket email setup](operations.md#ticket-email) |
 | Safeguards: access control and history | Roles and explicit capabilities for patient information, for access and audit review and for emergency access, checked on the server. Change history is attributed and append-only, and change events keep the request identifier. Person-level keys are masked, and each reveal is audited. Files are inspected and given checksums. The application uses HTTPS and a content security policy, and its logs carry no ticket content. Signed-in pages are marked not to be stored by the browser. A Security settings page lists what protects sign-in, sessions and patient information and who sets it. The laboratory's security and privacy contacts are on its profile. A [safeguards reference](safeguards.md) describes what the application does for each safeguard this page cites |
 | Safeguards: access records and audit review | The application writes an access record each time a staff or client portal account opens a ticket, its audit history, its form details or its complaint forms, downloads a file, is shown a patient-marked answer or a person-level key, or is shown its entries on a client organization's timeline. The record has who, when, in which capacity, which record and the request identifier, and never what was shown. Access records are append-only and kept apart from the change history. Supervisors read them on the ticket's Who opened it page. An Audit review workspace is for holders of the review capability. They filter the change history, the access records and every account's sign-in history by person, ticket, client organization, action, dates and activity outside a business calendar's hours, and export them without values, reasons or what was shown. They also count, by person over a period, each account's sign-ins, failed or refused sign-ins, tickets opened, files downloaded, patient information shown, changes and how many fell outside business hours. Each count opens the rows it counted. Each page shown and each export is recorded, append-only. A signed review record covers each period reviewed: what was examined, the findings and follow-up, the reviewer's signature and a checksum of what was signed. It is never changed and is corrected by notes. The next review falls due at the interval the laboratory sets. An access report lists every account with who gave each role and capability, and the accounts unused for a period the laboratory sets. A signed access review records each grant as kept or to be removed. A capability given directly, and portal access, can have an optional last day, after which the grant gives nothing at every check. When the application deactivates an account, it records what the account held, who deactivated it, when and, from the Deactivate page, the reason. The database refuses to change that record |
 | Privacy requests and identity verification | An optional Privacy records module provides six restricted staff intake categories and forms for any laboratory. Register the date received and calculate a due date from the laboratory's period. Record one extension, the decision and when the person was told. Staff record identity and authority checks against an authorized ticket or logged contact using the laboratory's methods. Corrections keep the original history |
@@ -266,24 +267,6 @@ A small set of desk actions remains in Later.
 - **Depends on:** scheduled jobs and the notification outbox; access records for sensitive reads;
   sign-in history and re-authentication.
 - **Leaves out:** an external timestamping or notary service.
-
-### Email channel: replies out, inbound by webhook
-
-- **Delivers:** staff replies reach a ticket's contact by email as well as the portal. By default
-  the email is the notice sent today, with no ticket content. It carries the reply text only where
-  the laboratory allows it for a category, and never for a restricted category or a patient-marked
-  value.
-- **Inbound email:** it arrives through a provider webhook with a verified signature, threaded by
-  message headers and then a signed reply address, with loop and sender checks. Mail from an
-  unverified sender is held for review, and a new message from a known contact can open a ticket.
-  Files that arrive are inspected like uploads.
-- **Basis:** 45 CFR §164.312(e) (transmission security; encryption addressable). What an email may
-  carry is the laboratory's decision.
-- **Depends on:** scheduled jobs and the notification outbox.
-- **Leaves out:** mailbox polling, which is a Later item, rich-text composing, and email to people
-  who are not a recorded contact. Also a mail route on the public demonstration, which waits for the
-  maintainers to connect a provider and a domain: build and test against synthetic payloads in the
-  provider's documented format.
 
 ### Reminders and due lists
 
@@ -717,7 +700,7 @@ A small set of desk actions remains in Later.
 
 - **Delivers:** inbound email from a mailbox the laboratory keeps, polled by the scheduled job, for
   laboratories that do not route mail through a provider webhook.
-- **Depends on:** email channel.
+- **Depends on:** Ticket email.
 - **Leaves out:** shared-mailbox rules and folders.
 - **Skip until:** an application registration with a mail provider for a test mailbox, which is new
   access.
