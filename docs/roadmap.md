@@ -97,6 +97,7 @@ last part ships, then move it to Built in that same change.
 | [Inbound API](inbound-api.md) | Administrators with access to every region connect a system and issue scoped, expiring tokens. A system can open nonconformances, read statuses and add references. When the module is off its API is hidden. A system can also attach typed references and temporary values to eligible tickets and read permitted order and pickup fields. Grants are explicit. Restricted tickets and patient-marked answers are excluded. Person references need separate permission and are never returned. Audit review shows recorded calls. The laboratory can rotate tokens and revoke them with a reason |
 | [Assistant access](assistant-access.md) | A laboratory can allow selected assistants to read a limited set of records with the signed-in person’s permission. The connection can be ended by the person or an administrator. Patient information has separate controls. Reviewers can trace each call. |
 | [Ticket approvals and tasks](product.md#ticket-approvals-and-tasks) | A form can ask for up to three decisions in order, using conditions and staff, team, table or client organization approvers. Staff have decisions and tasks with deadlines and reminders. Portal approvers can decide the current client step. A configured margin can ask again after an amount increases. Staff can request a client decision on a change or record a decision received elsewhere when no portal approver is eligible. Administrators can start from twelve tracking presets. |
+| [Signed approval decisions](product.md#signed-staff-decisions) | An administrator can require an electronic signature on a staff approval step for future tickets. The approver reviews the disclosed answers and uses fresh signing credentials. Staff see verified evidence in Step history, and ordinary ticket access includes the signed decision in printable and CSV ticket form history. Portal approvals remain attributed decisions. |
 | [Reminders and due lists](product.md#dated-work-and-reminders) | Staff see dated work from the modules in use, subject to the access rules of each source. Team leads see their teams, and supervisors can choose an active team or Oversight. Due includes dated ticket approvals and tasks, corrective actions and CAPA work, audits and findings, document reviews and reading, training renewals, competency reassessments, software reviews, scheduled activity and access reviews, privacy requests, and laboratory certificates. Staff and all-portal access review schedules start off. The laboratory can turn on email reminders and one notice to an eligible supervisor per overdue item and deadline. Ticket approval reminders are scheduled separately. |
 | Scheduled jobs | One management command, run by a scheduler every few minutes, sends email notices from a durable outbox with retries. It sends service target notices to the people currently responsible, evaluates timed ticket rules and closes resolved tickets after any configured period. An administrators' page shows the jobs' last runs and the notices that need attention. Ordinary jobs and timed ticket rules use separate non-sign-in accounts. The public demonstration has no scheduler and keeps email off |
 | Release checks | Weekly checks cover application code and workflows, locked and vendored dependencies, committed secrets and the container image. Every push gets a secret scan. Each image scan produces a software bill of materials, which is attached to published releases. The security policy lists which changes trigger each check. Penetration testing, a bug bounty and scanning of deployments are outside the project |
@@ -133,9 +134,9 @@ named in the HIPAA Security Rule.
 The 2026-12-07 request study added five items in Next after document control and before signatures,
 the API and privacy records. Approval steps work on their own. Conditions and ordered steps come
 next, then time targets and reminders. Tasks are independent. Presets use all four. Approval by
-a client organization, signed decisions and counts come in Later after their dependencies. Example
-requests include clinical send-outs, add-ons, new tests and amended reports, and industrial, contract
-or research requests for analysis, rush work, retests and technical support.
+a client organization and signed staff decisions followed their dependencies. Counts remain in Later.
+Example requests include clinical send-outs, add-ons, new tests and amended reports, and industrial,
+contract or research requests for analysis, rush work, retests and technical support.
 
 - Each laboratory sets who approves, the triggers, the sequence and the deadline on each form.
   The research found send-outs approved by pathologists, trainees, directors, genetic counselors,
@@ -245,20 +246,6 @@ A small set of desk actions remains in Later.
 
 ## Next
 
-### Signed approval decisions
-
-- **Delivers:** a setting on an approval step that makes its decision a signature. The approver signs
-  as signatures at the level of OpenBGA QM LIMS ask, with the meaning Approved, or Rejected for a
-  decline, over the form answers and the step as shown. The sign-off is listed on the ticket and in
-  its export, and its checksum is taken again with the others. The setting is off by default.
-- **Basis:** where a laboratory's own rules ask for a signed approval, such as the quality unit's
-  approval of a retest under drug CGMP or a director's approval of a change to a test. Where Part
-  11 applies, 21 CFR §11.50 and §11.70, as for signatures at the level of OpenBGA QM LIMS.
-- **Depends on:** approval steps on ticket forms; signatures at the level of OpenBGA QM LIMS.
-- **Leaves out:** signatures by portal accounts, and what that item leaves out.
-
-## Later
-
 ### Client instructions library
 
 - **Delivers:** a document type "instruction for clients" (collection, packaging, shipping,
@@ -300,6 +287,8 @@ A small set of desk actions remains in Later.
 - **Depends on:** ticket time records and access records for sensitive reads that record exports.
   Both are built.
 - **Leaves out:** charts beyond simple trends, delivery on a schedule, and a report builder.
+
+## Later
 
 ### Request and approval counts
 
@@ -513,6 +502,8 @@ A small set of desk actions remains in Later.
   document, and with its files as an archive, for a records request or an inspection.
   Patient-marked values and person-level keys appear only for staff with the capability and only
   when asked for. The output names who produced it and when, and each export is recorded.
+  Staff already have [ticket form record history](product.md#record-history) in print and CSV,
+  with authorized answers and verified staff approval signatures.
 - **Basis:** 42 CFR §493.1773 (records retrievable for inspection); 45 CFR §164.524 (copies for an
   access request, where the laboratory decides the ticket is in scope).
 - **Depends on:** access records for sensitive reads.
@@ -685,7 +676,7 @@ Each changes the order or a design. Until the maintainers decide, the default ap
 | 14 | Who may see counts of tickets in restricted categories, in trend rules and summaries | Decided 2026-12-11. Exclude restricted tickets from all trend counts for every role |
 | 15 | Whether the person working a ticket may decide an approval step on it | Yes, when the step names them: the staff who work a specimen decide most add-on tests. Only the person who raised a ticket with no client organization is refused. A laboratory that wants the two apart names approvers who do not work the tickets |
 | 16 | Whether an approval step may ever be decided by time passing | No. A step past its time stays waiting, its approvers are reminded and a supervisor is told |
-| 17 | Where requests that wait for a decision sit in the order | Ticket approvals, tasks and tracking presets followed assistant look-ups. Client organization approvals, signed ticket decisions and reporting remain in Later. |
+| 17 | Where requests that wait for a decision sit in the order | Ticket approvals, tasks and tracking presets followed assistant look-ups. Client organization approvals and signed staff decisions followed. Reporting remains in Later. |
 | 18 | Where software validation records sit in the order, and what the module is called | Decided 2026-12-08. The module is Lab eVal. The five parts were built after document control and before ticket approvals. |
 | 19 | Where the role dashboards sit in the order | Built after document control and before Lab eVal. |
 | 23 | Where the staff shell, the tickets workspace and the nonconformance record's progress strip sit in the order | Built after the role dashboards and before Lab eVal |

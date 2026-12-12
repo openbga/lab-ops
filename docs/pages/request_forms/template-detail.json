@@ -37,7 +37,7 @@
     {
       "title": "Set up reviews and follow-up work",
       "steps": [
-        "Select [[Add approval step]] and choose what needs checking and who can decide.",
+        "Select [[Add approval step]] and choose what to check and who can decide. Tick [[Require signature]] if this staff decision should be signed.",
         "Save the step, then select [[Try approvals]].",
         "Enter invented values and select [[Try approvals]] to check the order.",
         "On the ticket form, select [[Add form task]] to give staff work when a ticket is raised or after final approval."
@@ -163,7 +163,7 @@
       "items": [
         {
           "label": "Add approval step",
-          "description": "Enter a name and instructions, choose a position and select approvers. A form can have up to three active steps. At the limit, deactivate a step to add another."
+          "description": "Enter a name and instructions, choose a position and select approvers. Staff steps can require a signature. A form can have up to three active steps. At the limit, deactivate a step to add another."
         },
         {
           "label": "Step",
@@ -176,6 +176,10 @@
         {
           "label": "Approvers",
           "description": "Choose named staff, an active team or both, or use a published approval table for this form. The table name and version identify the lookup. Client organization uses live portal permissions on the ticket. One eligible person decides. On a restricted ticket the approver needs ordinary ticket access. Nobody can decide a ticket they raised without a client organization."
+        },
+        {
+          "label": "Signature required",
+          "description": "In Approvers, identifies a staff step that requires signing on future tickets. Open the step to change Require signature. Existing tickets keep their original requirement."
         },
         {
           "label": "Amount field and Margin",

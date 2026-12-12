@@ -5,7 +5,10 @@ Use it to group answers saved together, without copying values or reasons into a
 second store. Apply the patient-information rule before building any revision.
 """
 
+from collections import defaultdict
+
 from django.core.exceptions import PermissionDenied
+from django.db.models import Q
 from django.http import Http404
 from django.shortcuts import get_object_or_404
 
@@ -44,7 +47,7 @@ def _authorize(actor, pk):
     return history.Subject(ticket, f"{ticket.number} · {filled.template_name}", request_url(ticket))
 
 
-def _ordinary_values(filled):
+def ordinary_values(filled):
     # Even a staff member who can reveal an answer must never receive that
     # answer or its note in a comparison or download. Exclude the entire field
     # if any of its captured values was protected.
@@ -68,10 +71,41 @@ def _answer(row):
     return "\n".join(answers.display(row.kind, row.value))
 
 
+def _approval_signatures(ticket):
+    from approvals import signing
+    from approvals.runtime_models import HUMAN, End
+
+    decisions = (
+        End.objects.filter(
+            Q(attempt__slot__require_signature=True, outcome__in=HUMAN) | Q(sign_off__isnull=False),
+            attempt__ticket=ticket,
+        )
+        .select_related("sign_off", "attempt__slot")
+        .order_by("sign_off__signed_at", "pk")
+    )
+    signatures = []
+    by_answers = defaultdict(list)
+    missing = False
+    for end in decisions:
+        shown = signing.shown_ids(end)
+        if shown is None:
+            # A corrupt link must not reveal a signer from another record.
+            missing = True
+            continue
+        signature = history.Signature.from_row(
+            end.sign_off,
+            intact=True,
+            action=f"{end.attempt.slot.name} · {end.get_outcome_display()}",
+        )
+        signatures.append(signature)
+        by_answers[frozenset(shown)].append(signature)
+    return tuple(signatures), by_answers, missing
+
+
 def _read(actor, subject, *, kinds=None):
     ticket = subject.record
     filled = ticket.filled_form
-    rows = {row.pk: row for row in _ordinary_values(filled)}
+    rows = {row.pk: row for row in ordinary_values(filled)}
     # Ordinary fields edited together share one typed reason. Hide that text
     # too if one of the fields is subsequently marked as patient information.
     reclassified = set(
@@ -102,7 +136,12 @@ def _read(actor, subject, *, kinds=None):
     # Writes hold the same ticket lock. Value IDs give their order even across
     # a clock adjustment or a tie in the event timestamps.
     batches.sort(key=lambda item: 0 if item[1] else item[2][0].pk)
+    # Use immutable IDs rather than display text. A later correction may
+    # restore the same text. A newly protected field can also make the
+    # precise signed revision unavailable without invalidating the decision.
+    signatures, by_answers, missing = _approval_signatures(ticket)
     labels = {}
+    latest_ids = {}
     current = {}
     revisions = []
     seen = set()
@@ -112,6 +151,7 @@ def _read(actor, subject, *, kinds=None):
             # Anchor comparisons to the first captured label. The stable key
             # disambiguates identical labels and survives definition changes.
             label = labels.setdefault(row.field_id, f"{row.label} [{row.key}]")
+            latest_ids[row.field_id] = row.pk
             current[label] = _answer(row)
             seen.add(row.pk)
         reason = ""
@@ -125,7 +165,7 @@ def _read(actor, subject, *, kinds=None):
                 at=event.occurred_at,
                 reason=reason,
                 changes=history.diff(previous, current),
-                signatures=(),
+                signatures=tuple(by_answers.get(frozenset(latest_ids.values()), ())),
                 event_ids=(str(event.pk),),
                 partial=not created and not reason,
             )
@@ -144,7 +184,8 @@ def _read(actor, subject, *, kinds=None):
         title=subject.title,
         url=subject.url,
         entries=entries,
-        signatures=(),
+        signatures=signatures,
+        missing_signature=missing,
         since=entries,
         boundary="",
         incomplete=not batches

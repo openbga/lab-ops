@@ -7,8 +7,8 @@
   "tasks": [
     {"title": "Make a decision", "steps": [
       "Select a ticket number and review the request and the instructions under [[Approval steps]].",
-      "Select [[Record approval decision]].",
-      "Choose the decision, enter any required reason and select [[Record approval decision]]."
+      "Select [[Record approval decision]] or [[Sign approval decision]] as shown.",
+      "Enter the decision and any required reason. If signing, review [[Form answers]] and fill in [[Your signature]] before submitting."
     ]},
     {"title": "Find overdue decisions", "steps": [
       "On a phone, open [[Filter and sort]].",
@@ -23,6 +23,7 @@
     "Any one eligible staff approver can decide. Client approvers decide in the portal.",
     "You cannot decide an internal ticket you raised without a client organization.",
     "A missed target does not change the decision or close the ticket.",
+    "On steps that require a signature, the current signing policy can require an approver who did not contribute to the work.",
     "A team lead or supervisor can review a team’s waits. The team view does not give permission to decide."
   ],
   "sections": [
@@ -46,5 +47,5 @@
       {"label": "Due", "description": "The deadline from the step’s target and optional business calendar. No target means there is no deadline. Overdue means the deadline has passed."}
     ]}
   ],
-  "sources": ["teams/access.py", "approvals/work_urls.py", "approvals/work.py", "approvals/work_forms.py", "approvals/work_views.py", "approvals/eligibility.py", "approvals/templates/approvals/work_list.html", "core/grids.py"]
+  "sources": ["teams/access.py", "approvals/work_urls.py", "approvals/work.py", "approvals/work_forms.py", "approvals/work_views.py", "approvals/eligibility.py", "approvals/templates/approvals/work_list.html", "approvals/templates/approvals/work_action.html", "approvals/signing.py", "core/grids.py"]
 }

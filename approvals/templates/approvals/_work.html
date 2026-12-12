@@ -11,8 +11,10 @@
       {% endif %}
       {% if step.stranded %}{% notice tone="warning" label="No eligible client approver" %}Check the organization's portal access.{% if step.record_external %} If the client gave a decision another way, record it here.{% endif %}{% endnotice %}{% endif %}
     {% elif step.stranded %}{% notice tone="warning" label="No eligible approver" %}The ticket still needs a decision. Ask a supervisor to check the approval assignments.{% endnotice %}{% endif %}
+    {% if step.signature_intact == False %}{% notice tone="danger" label="Signature could not be verified" %}Tell the laboratory’s administrator before relying on this decision.{% endnotice %}{% endif %}
     {% if step.corrected %}{% notice tone="warning" label="Decision made before a correction" %}A form answer has changed since this decision. Check the earlier answers in the step history.{% endnotice %}{% endif %}
     <dl class="vr-facts">
+      {% if ask.slot.require_signature and ask.current.state == "waiting" %}{% fact label="Decision" value="Signature required" %}{% endif %}
       {% if ask.slot.client_approval %}{% fact label="Approver" value="Client organization" %}{% endif %}
       {% if step.review.amount_label %}{% fact label="Amount for approval" wide=True %}{{ step.review.amount_label }} · <strong>{{ step.review.amount }}</strong>{% endfact %}{% endif %}
       {% if ask.slot.instructions %}{% fact label="What to check" wide=True value=ask.slot.instructions|linebreaksbr %}{% endif %}
@@ -34,7 +36,7 @@
     <div class="d-flex flex-wrap gap-2">
       {% if step.withdraw %}<a class="btn btn-sm btn-outline-danger" href="{% url 'approvals:withdraw' ask.pk %}?revision={{ ticket.revision|unlocalize }}">Withdraw request</a>{% endif %}
       {% if step.record_external %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'client_approvals:record-external' ask.pk %}?revision={{ ticket.revision|unlocalize }}">Record client decision</a>{% endif %}
-      {% if step.decide %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'approvals:decide' ask.pk %}?revision={{ ticket.revision|unlocalize }}">Record approval decision</a>{% endif %}
+      {% if step.decide %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'approvals:decide' ask.pk %}?revision={{ ticket.revision|unlocalize }}">{% if ask.slot.require_signature %}Sign approval decision{% else %}Record approval decision{% endif %}</a>{% endif %}
       {% if step.ask_again %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'approvals:ask-again' ask.pk %}?revision={{ ticket.revision|unlocalize }}">Ask again</a>{% endif %}
     </div>
     {% endif %}
@@ -50,6 +52,19 @@
           <div><strong>{{ record.end.get_outcome_display }}</strong> · <time datetime="{% reader_time record.end.created_at 'c' %}">{% reader_time record.end.created_at %}</time> · {{ record.end.actor|person }}</div>
           {% if record.end.received_from %}<div>Received from {{ record.end.received_from }} via {{ record.end.received_via }}</div>{% endif %}
           {% if record.end.reason %}<div>{{ record.end.reason|linebreaksbr }}</div>{% endif %}
+          {% if event.signature_intact %}
+          {% with signature=record.end.sign_off %}
+          <dl class="vr-facts">
+            {% fact label="Signed by" wide=True class="vr-break-anywhere" %}{{ signature.signer_name }}{% if signature.signer_roles %} ({{ signature.signer_roles }}){% endif %}{% endfact %}
+            {% fact label="Signed" %}<time datetime="{% reader_time signature.signed_at 'c' %}">{% reader_time signature.signed_at 'exact' %}</time>{% endfact %}
+            {% fact label="Meaning" value=signature.get_meaning_display %}
+            {% fact label="Checksum (SHA-256)" wide=True class="vr-break-anywhere" value=signature.checksum %}
+          </dl>
+          {% endwith %}
+          {% if event.withheld %}<p class="vr-form-note">Some answers are withheld.</p>{% endif %}
+          {% elif event.signature_intact == False and not forloop.last %}
+          {% notice tone="danger" label="Signature could not be verified" %}Tell the laboratory’s administrator before relying on this decision.{% endnotice %}
+          {% endif %}
           {% if event.corrected %}{% status label="Decision made before a correction" tone="warning" plain=True %}{% endif %}
           {% endif %}
           {% if event.answers %}

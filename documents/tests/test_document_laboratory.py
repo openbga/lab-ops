@@ -89,7 +89,9 @@ def test_create_edit_and_history_freeze_the_original_name(client, lead, team, la
         },
     )
     assert saved.status_code == 302 and fresh(document).laboratory_id is None
-    event = AuditEvent.objects.filter(action="document.edited").latest("pk")
+    event = AuditEvent.objects.get(
+        action="document.edited", object_id=str(document.pk), after__laboratory=None
+    )
     assert event.before["laboratory"] == laboratory.pk and event.after["laboratory"] is None
     assert event.reason == "Applies everywhere."
     record = history.read_history(lead, "document", document.pk)

@@ -111,9 +111,14 @@ def test_new_quality_mutations_are_reviewed_for_history():
 
 
 def test_each_signing_workflow_with_a_saved_draft_checks_its_history():
+    from approvals import signing
     from core import history, signing_policy
+    from request_forms import record_history
 
-    # Both review workflows sign a new immutable record with no prior draft.
-    kinds = signing_policy.KIND_LABELS.keys() - {"audit_review", "access_review"}
+    # The two reviews sign a new record. Ticket decisions pin their exact
+    # answer IDs and verify them in the ticket form's own history adapter.
+    assert signing.KIND in signing_policy.KIND_LABELS
+    assert record_history.ADAPTERS["ticket-form"].read is not None
+    kinds = signing_policy.KIND_LABELS.keys() - {"audit_review", "access_review", signing.KIND}
     assert kinds == history._SIGNING.keys()
     assert all(history.owner_module(family) for family in history._SIGNING.values())

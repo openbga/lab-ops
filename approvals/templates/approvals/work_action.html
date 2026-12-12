@@ -9,7 +9,35 @@
     {% if action == 'withdraw' %}<p>Ends this approval request and stops later steps. The ticket stays open.</p>
     {% elif action == 'ask-again' %}<p>The previous decision stays in the history. Any later step still waiting will pause.</p>
     {% else %}<p>{{ attempt.slot.instructions|linebreaksbr }}</p>{% endif %}
+    {% if form.signing_history %}
+    <p class="vr-form-note">Step {{ attempt.slot.position }}, revision {{ attempt.slot.step_revision }} · Ticket revision {{ attempt.ticket.revision }}</p>
+  </fieldset>
+  <fieldset class="vr-form-section">
+    <legend>Form answers</legend>
+    {% if form.signing_history.answers %}
+    <dl class="vr-facts">
+      {% for label, lines in form.signing_history.answers %}
+        {% fact label=label wide=True %}{% for line in lines %}{{ line|linebreaksbr }}{% if not forloop.last %}<br>{% endif %}{% endfor %}{% endfact %}
+      {% endfor %}
+    </dl>
+    {% elif not form.signing_history.has_withheld %}<p>No answers recorded.</p>{% endif %}
+    {% if form.signing_history.has_withheld %}<p class="vr-form-note">Protected answers are withheld.</p>{% endif %}
+  </fieldset>
+  <fieldset class="vr-form-section">
+    <legend>Your decision</legend>
+    {{ form.outcome.as_field_group }}
+    {{ form.reason.as_field_group }}
+    {% if form.reply %}{{ form.reply.as_field_group }}{% endif %}
+  </fieldset>
+  <fieldset class="vr-form-section">
+    <legend>Your signature</legend>
+    <p class="vr-form-note">You sign as <strong class="vr-break-anywhere">{{ form.request.user.get_full_name|default:form.request.user.username }}</strong>. Your signature covers this step, the answers shown, your decision and your reason. Both approval options mean <strong>Approved</strong>. Declining means <strong>Rejected</strong>.</p>
+    {{ form.confirm_username.as_field_group }}
+    {{ form.confirm_password.as_field_group }}
+    {% if form.confirm_code %}{{ form.confirm_code.as_field_group }}{% endif %}
+    {% else %}
     {% for field in form.visible_fields %}{{ field.as_field_group }}{% endfor %}
+    {% endif %}
     {% for field in form.hidden_fields %}{{ field }}{% endfor %}
   </fieldset>
 {% endform_page %}

@@ -20,6 +20,7 @@
     <legend>Approvers</legend>
     <p class="vr-form-note">One eligible approver decides.{% if form.privacy %} Privacy tickets can use staff approvers only.{% elif template.category.is_restricted %} This category is restricted. Approvers need access to the ticket.{% endif %}{% if form.step.preset %} Leave all approver choices blank to keep the preset dormant.{% endif %}</p>
     {% if form.client_approval %}{{ form.client_approval.as_field_group }}{% endif %}
+    {{ form.require_signature.as_field_group }}
     {{ form.people.as_field_group }}
     {{ form.team.as_field_group }}
     {{ form.table.as_field_group }}
