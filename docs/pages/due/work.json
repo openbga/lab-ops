@@ -139,6 +139,13 @@
       ]
     },
     {
+      "title": "Equipment dates",
+      "paragraphs": [
+        "Choose Equipment calibration or Equipment maintenance. Each date comes from the equipment record. An item can appear twice with the same equipment number, once for each date. A blank date or retired item has no entry.",
+        "My work shows items in your care. Team lists follow the custodians on the selected team. Supervisors and administrators with access to every region can see all current dates in Oversight."
+      ]
+    },
+    {
       "title": "Checklist runs",
       "paragraphs": [
         "When Checklists is on, choose Checklist run under Work type. My work shows open runs assigned to you or an active team you belong to. Team views show the selected team's runs and any runs for individual members that you can open.",
@@ -210,6 +217,7 @@
     "training/personnel/selectors.py",
     "due/quality.py",
     "management_reviews/selectors.py",
+    "equipment/selectors.py",
     "checklists/selectors.py",
     "checklists/onboarding/selectors.py",
     "due/indicators.py",

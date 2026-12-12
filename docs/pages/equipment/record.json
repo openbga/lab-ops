@@ -1,0 +1,92 @@
+{
+  "id": "equipment-record",
+  "routes": [
+    "equipment:record"
+  ],
+  "title": "Record event",
+  "purpose": "Add a calibration or maintenance event to current equipment and set or clear the next date for its type.",
+  "summary": "Record a calibration or maintenance event and enter the next due date when the laboratory has set one.",
+  "tasks": [
+    {
+      "title": "Record work that took place",
+      "steps": [
+        "Choose the [[Event type]] and enter the [[Event date]].",
+        "Enter a [[Note]], such as a service report reference."
+      ]
+    },
+    {
+      "title": "Update the schedule with the event",
+      "steps": [
+        "Enter the [[Next due date]] for this type, or leave it blank to clear that due date.",
+        "Select [[Record event]]."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "The current custodian or a supervisor or administrator with access to every region can record events.",
+    "An event can share the last event’s date for that type. It cannot have an earlier date.",
+    "Leaving [[Next due date]] blank clears the current due date for that type. The other type keeps its date."
+  ],
+  "sections": [
+    {
+      "title": "Event fields",
+      "items": [
+        {
+          "label": "Event type",
+          "description": "Required. Calibration and Maintenance have separate event sequences and due dates."
+        },
+        {
+          "label": "Event date",
+          "description": "Required. Enter the date the work took place. Use today or an earlier date. Today follows the deployment time zone."
+        },
+        {
+          "label": "Note",
+          "description": "Required, up to 2,000 characters. Describe the event or give a document reference for it."
+        },
+        {
+          "label": "Next due date",
+          "description": "Optional. Enter the next date set by the laboratory. It must be later than the event date."
+        },
+        {
+          "label": "Calibration due and Maintenance due",
+          "description": "The current due dates appear above the form for reference. The equipment number, tag and name identify the item."
+        }
+      ]
+    },
+    {
+      "title": "Actions",
+      "paragraphs": [
+        "The current custodian or a supervisor or administrator with access to every region can save events while the equipment is current.",
+        "For the same event type, use the last event's date or a later date. Correct an existing entry from Events if it was recorded with the wrong date or note.",
+        "If the equipment changes while the form is open, saving is refused. Return to the record and review the latest details before opening the form again."
+      ],
+      "items": [
+        {
+          "label": "Record event",
+          "description": "Adds the event with your name and the time you saved it, sets its type's due date to the date you entered or clears it if blank, and opens the equipment record."
+        },
+        {
+          "label": "Cancel",
+          "description": "Returns to the page where you opened the form without saving."
+        },
+        {
+          "label": "Signed out by a time limit",
+          "description": "Typing comes back in the same browser when you sign in again within 24 hours. If the equipment changed since you opened the form, the form preserves your input and refuses the save. Copy what you need, then return to the record and review the latest details. A form that was open in a dialog reopens on its own page if the action is still available."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "equipment/urls.py",
+    "equipment/views.py",
+    "equipment/models.py",
+    "equipment/selectors.py",
+    "equipment/forms.py",
+    "equipment/services.py",
+    "equipment/templates/equipment/form.html",
+    "equipment/tests/test_pages.py",
+    "core/form_surfaces.py",
+    "accounts/kept.py",
+    "templates/includes/kept_notice.html"
+  ]
+}

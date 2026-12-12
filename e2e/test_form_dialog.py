@@ -11,6 +11,7 @@ from conftest import NARROW
 from declaration_dialogs import declaration_surfaces
 from disclosure_dialogs import disclosure_surfaces
 from django.urls import reverse
+from equipment_dialogs import equipment_surfaces
 from helpers import field, sign_in
 from incident_dialogs import incident_surfaces
 from indicator_dialogs import indicator_surfaces
@@ -1481,6 +1482,7 @@ def form_examples(settings, monkeypatch) -> dict[str, dict[str, str]]:
         management_surfaces(),
         change_surfaces(),
         checklist_surfaces(),
+        equipment_surfaces(),
         personnel_surfaces(),
         declaration_surfaces(),
         privacy_surfaces(),

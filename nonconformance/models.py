@@ -338,6 +338,44 @@ class TicketLink(models.Model):
         ]
 
 
+class EquipmentLink(models.Model):
+    """An equipment reference kept with the nonconformance, including after removal."""
+
+    nonconformance = models.ForeignKey(
+        Nonconformance, on_delete=models.PROTECT, related_name="equipment_links"
+    )
+    asset = models.ForeignKey(
+        "equipment.Asset", on_delete=models.PROTECT, related_name="nonconformance_links"
+    )
+    added_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+"
+    )
+    added_at = models.DateTimeField(auto_now_add=True)
+    removed_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )
+    removed_at = models.DateTimeField(null=True, blank=True)
+    removal_reason = models.TextField(blank=True)
+
+    class Meta:
+        ordering = ["added_at", "pk"]
+        default_permissions = ()
+        constraints = [
+            models.UniqueConstraint(
+                fields=["nonconformance", "asset"],
+                condition=Q(removed_at__isnull=True),
+                name="nonconformance_equipment_link_once",
+            ),
+            models.CheckConstraint(
+                condition=Q(removed_at__isnull=True, removed_by__isnull=True, removal_reason="")
+                | Q(
+                    removed_at__isnull=False, removed_by__isnull=False, removal_reason__regex=r"\S"
+                ),
+                name="nonconformance_equipment_removal_complete",
+            ),
+        ]
+
+
 class LinkRole(models.TextChoices):
     """What a linked record in another system is to the nonconformance."""
 

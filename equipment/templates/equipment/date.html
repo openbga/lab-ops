@@ -1,0 +1,1 @@
+{% load ui %}{% if due %}<span><time class="vr-nowrap" datetime="{{ due|date:'Y-m-d' }}">{{ due|date:"Y-m-d" }}</time>{% if today and not retired %} {% due_pill due=due today=today plain=plain %}{% endif %}</span>{% else %}<span class="vr-muted">Not set</span>{% endif %}

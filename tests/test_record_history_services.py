@@ -36,6 +36,7 @@ SERVICES = (
     "labeval.register",
     "labeval.release",
     "labeval.testing",
+    "equipment.services",
     "management_reviews.services",
     "nonconformance.capa_services",
     "nonconformance.indicators",
@@ -118,6 +119,7 @@ def test_new_quality_mutations_are_reviewed_for_history():
     for app in (
         "checklists",
         "checklists.onboarding",
+        "equipment",
         "documents",
         "documents.changes",
         "internal_audits",

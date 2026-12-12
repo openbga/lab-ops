@@ -13,8 +13,9 @@ from accounts.roles import require_staff
 from client_notices.models import notice_number
 from core.history import Adapter, Subject, locked
 from core.models import AuditEvent, SignOff
-from core.modules import require_enabled
+from core.modules import is_enabled, require_enabled
 from desk.selectors import staff_requests
+from equipment import selectors as equipment_access
 
 from . import capa_selectors, services, signing, trends
 from . import models as m
@@ -29,6 +30,7 @@ def _authorize(model, route, title=None):
         if model is m.Trend:
             get_object_or_404(trends.staff_trends(current), pk=pk)
         elif model is m.Nonconformance:
+            row.equipment_visible = is_enabled("equipment") and equipment_access.can_read(current)
             row.readable_tickets = set(
                 row.ticket_links.filter(request__in=staff_requests(current)).values_list(
                     "request_id", flat=True
@@ -94,6 +96,8 @@ def _visible_event(actor, record, event):
     values = event.after or event.before or {}
     if event.action in ("nonconformance.ticket_linked", "nonconformance.ticket_unlinked"):
         return values.get("request_id") in record.readable_tickets
+    if event.action in services.EQUIPMENT_EVENTS:
+        return record.equipment_visible
     if event.action == "capa.trend_linked":
         return values.get("trend_id") in record.readable_trends
     return True
@@ -102,6 +106,8 @@ def _visible_event(actor, record, event):
 def _project(actor, record, fields):
     for key, value in list(fields.items()):
         if key.startswith("Ticket link ") and int(value) not in record.readable_tickets:
+            del fields[key]
+        elif key.startswith("Equipment link ") and not record.equipment_visible:
             del fields[key]
         elif key.startswith("Linked trend ") and int(value) not in record.readable_trends:
             del fields[key]
@@ -134,6 +140,7 @@ _FIELDS = {
         removed_after""".split(),
     m.CapaLink: _LINK + ["nonconformance", "capa"],
     m.Relation: _LINK + ["earlier", "later", "kind"],
+    m.EquipmentLink: _LINK + ["asset"],
     m.ExternalLink: _LINK + ["link", "role"],
     m.CapaEvidenceLink: _LINK + ["link"],
     m.RecordFile: _FILE,
@@ -196,6 +203,8 @@ def _fields(record):
     if isinstance(record, m.Nonconformance):
         for row in record.ticket_links.filter(removed_at__isnull=True):
             fields[f"Ticket link {row.pk}"] = row.request_id
+        for row in record.equipment_links.all():
+            _add(fields, row, f"Equipment link {row.pk}")
         for row in record.files.all():
             _add(fields, row, f"File {row.pk}")
         for row in record.external_links.all():

@@ -425,6 +425,23 @@ Credential files and earlier copies stay in PostgreSQL. Include them in capacity
 and limit access to backups. Check assignments before recording credentials or enabling
 Due emails. Once personnel records exist the migration refuses reversal.
 
+## Upgrade for the equipment register
+
+Take a [database backup](#take-a-backup), drain web workers and pause scheduled jobs.
+Apply `python manage.py migrate` and run `python manage.py check_history` before restarting
+them. Both the equipment and nonconformance applications have migrations. Never mix
+workers from different revisions while writing nonconformances or signing their closings.
+
+**Equipment** starts off. Before enabling it, choose custodians and agree which equipment
+tags to use. A tag identifies one item across the organization, including after retirement.
+The register reserves numbers in the form `EQ-000001`. Only dates entered by the
+laboratory appear in Due. A supervisor with access to every region can use Oversight
+to catch work that needs a new custodian.
+
+Both Equipment and Nonconformance and corrective action must be on to link the
+records. Switching off either module preserves existing links. Plan a restore from
+backup for rollback once equipment or links have been recorded.
+
 ## Upgrade for client onboarding
 
 Take a [database backup](#take-a-backup), drain web workers and pause scheduled jobs.
@@ -855,6 +872,8 @@ staff member's dispatch certificate, which expires in 25 days. Under **Change co
 the supervisor can review a draft callback schedule and an approved planned deviation for
 temporary cover. Under **Staff declarations**, the technical staff member has a dispatch
 statement to sign and the supervisor can review a disclosed outside commitment.
+A fresh demo enables **Equipment** with a dispatch office scale assigned to the
+technical staff member. It has a maintenance event and two example due dates.
 A fresh demo also turns on **Checklists**. The technical staff member has a dispatch
 desk run with one failed item to follow up. The account manager has started an
 onboarding checklist for Example Family Clinic with two steps for the supervisor.

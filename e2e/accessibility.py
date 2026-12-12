@@ -22,6 +22,7 @@ GROUPS = {
         "internal_audits",
         "management_reviews",
         "checklists",
+        "equipment",
         "documents",
         "training",
         "privacy",

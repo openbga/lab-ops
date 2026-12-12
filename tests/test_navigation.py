@@ -313,6 +313,7 @@ COMMON_MENU = {
     "staff-declarations",
     "internal-audits",
     "external-assessments",
+    "equipment",
     "checklists",
     "management-reviews",
     "lab-eval",

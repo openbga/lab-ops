@@ -33,6 +33,7 @@ served locally. [Browser dependency versions and licenses](../static/vendor/READ
 | `internal_audits` | The optional internal audits module: audits with their auditors and statements, checklists, what was examined and its files, findings and the nonconformances or CAPAs linked to each finding, the report signed by the lead auditor and its acknowledgement by the manager, the laboratory's finding classes, the audit programme with its items, approved revisions and coverage, and the audit summary for management review |
 | `management_reviews` | Optional meeting minutes, decisions, assigned follow-up and live counts across enabled modules |
 | `checklists` | Optional recurring checklist schedules, dated runs, result history, sign-offs and linked follow-up, plus client onboarding runs with dated step assignments and attributed results |
+| `equipment` | Optional equipment register, calibration and maintenance events and current due dates, attributed history and nonconformance links |
 | `audit_review` | The audit review workspace over the change history, access records and sign-in history, its counts by person, its exports and the record of its own use, and the signed review records with their notes and the review interval; the Access review section (`access_review` URLs at `/access-review/`): the access report, the unused accounts with their period, the signed access reviews and their schedules, and the uses of emergency access with their reviews |
 
 Views and forms handle HTTP input, display and validation. Domain services use the Django ORM,
@@ -84,7 +85,7 @@ current logo. [Deployment upgrade](operations.md#upgrade-for-laboratory-profiles
 ## Performing laboratories on quality records
 
 Each nonconformance, CAPA, internal audit, audit programme item, external assessment, controlled
-document and recurring checklist template can reference one performing laboratory. A null reference represents
+document, equipment record and recurring checklist template can reference one performing laboratory. A null reference represents
 **Whole organization**. It is the default for existing records and for creates that supply no
 location. The migrations add
 the reference without backfilling earlier records or changing their signed facts. An inactive
@@ -1181,6 +1182,30 @@ closed records are protected by database invariants.
 [Onboarding selectors](../checklists/onboarding/selectors.py)
 [Onboarding services](../checklists/onboarding/services.py)
 [Onboarding history](../checklists/onboarding/history.py)
+
+### Equipment register
+
+The Equipment switch gates the register, event forms, record history and dated work. Active
+human staff can read the register across performing laboratories. Supervisors and administrators
+need access to every region to register, edit or retire equipment. The current custodian can
+record and correct events on their assigned equipment, as can staff who manage the register.
+An equipment record's performing laboratory identifies the equipment independently of access.
+
+Writes recheck the module, actor, access and record revision under locks. PostgreSQL protects
+equipment and event identity and retention. Equipment and event changes commit with the
+attributed history. Event order is independent for calibration and maintenance. Each new
+event sets or clears the current date for its type. A correction can change the current date
+only when it changes the latest event's next date and the stored due date still matches the
+previous next date on that event. Other corrections preserve the current date.
+
+Link changes belong to the nonconformance's revision and history and use its current work
+permissions. Both modules must be on to see or change the links. Link changes recheck both
+switches under locks. An existing link survives equipment retirement. The history projects
+equipment link changes only while both modules are on.
+
+[Equipment selectors](../equipment/selectors.py)
+[Equipment services](../equipment/services.py)
+[Equipment history](../equipment/history.py)
 
 ## Ticket queues and split view
 

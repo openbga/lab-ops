@@ -1,0 +1,123 @@
+{
+  "id": "equipment-edit",
+  "routes": [
+    "equipment:edit"
+  ],
+  "title": "Edit equipment",
+  "purpose": "Change the current details, custodian or schedule of an equipment record and state why.",
+  "summary": "Update equipment details or change a due date directly, with a reason. Supervisors and administrators with access to every region can edit current equipment.",
+  "tasks": [
+    {
+      "title": "Change details or assign a new custodian",
+      "steps": [
+        "Find the field you need and enter its new value.",
+        "Explain the change in [[Reason]] and select [[Save changes]]."
+      ]
+    },
+    {
+      "title": "Change a due date",
+      "steps": [
+        "Update or clear [[Calibration due]] or [[Maintenance due]].",
+        "Give the [[Reason]] and select [[Save changes]]."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "The record keeps its permanent equipment number if you change its tag.",
+    "The new custodian can record or correct events. The earlier custodian’s entries stay attributed to that person.",
+    "Use [[Record event]] on the equipment record when you need to record work that took place."
+  ],
+  "sections": [
+    {
+      "title": "Equipment details",
+      "items": [
+        {
+          "label": "Tag",
+          "description": "Required, up to 64 characters. Use the laboratory's unique identifier, such as DISP-01. Capitalization does not distinguish tags. EQ- followed by six or more digits is reserved for equipment numbers."
+        },
+        {
+          "label": "Name",
+          "description": "Required, up to 160 characters. Use the name staff recognize, such as Dispatch scale."
+        },
+        {
+          "label": "Custodian",
+          "description": "Required. Choose the active staff member responsible for the equipment. They can record and correct its events. Choose a replacement if the current custodian is inactive. Search the staff directory by name or username."
+        },
+        {
+          "label": "Performing laboratory",
+          "description": "Choose a performing laboratory, or leave Whole organization for equipment shared across the organization. You can keep the laboratory already saved on this record if it is inactive."
+        },
+        {
+          "label": "Location",
+          "description": "Optional, up to 160 characters. Describe where the equipment is kept."
+        },
+        {
+          "label": "Manufacturer",
+          "description": "Optional, up to 160 characters. Enter the name shown in your equipment records."
+        },
+        {
+          "label": "Model",
+          "description": "Optional, up to 160 characters. Enter the model shown in your equipment records."
+        },
+        {
+          "label": "Serial number",
+          "description": "Optional, up to 160 characters. Enter the serial number used to identify this item."
+        }
+      ]
+    },
+    {
+      "title": "Next dates",
+      "paragraphs": [
+        "Enter a new date or clear the current one when you change the schedule. These edits leave the recorded events intact."
+      ],
+      "items": [
+        {
+          "label": "Calibration due",
+          "description": "Optional. Enter the next calibration date set by the laboratory or leave it blank if no date is recorded."
+        },
+        {
+          "label": "Maintenance due",
+          "description": "Optional. Enter the next maintenance date set by the laboratory or leave it blank if no date is recorded."
+        }
+      ]
+    },
+    {
+      "title": "Actions",
+      "paragraphs": [
+        "Supervisors and administrators with access to every region can use this form on current equipment.",
+        "If the equipment changes while the form is open, saving is refused. Return to the record and review the latest details before opening the form again."
+      ],
+      "items": [
+        {
+          "label": "Reason",
+          "description": "Required, up to 2,000 characters. The record history keeps the reason with your name and the time."
+        },
+        {
+          "label": "Save changes",
+          "description": "Saves the revised details and returns to the equipment record. The history keeps the prior values and your reason."
+        },
+        {
+          "label": "Cancel",
+          "description": "Returns to the page where you opened the form without saving."
+        },
+        {
+          "label": "Signed out by a time limit",
+          "description": "Typing comes back in the same browser when you sign in again within 24 hours. If the equipment changed since you opened the form, the form preserves your input and refuses the save. Copy what you need, then return to the record and review the latest details. A form that was open in a dialog reopens on its own page if the action is still available."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "equipment/urls.py",
+    "equipment/views.py",
+    "equipment/models.py",
+    "equipment/selectors.py",
+    "equipment/forms.py",
+    "equipment/services.py",
+    "equipment/templates/equipment/form.html",
+    "equipment/tests/test_pages.py",
+    "core/form_surfaces.py",
+    "accounts/kept.py",
+    "templates/includes/kept_notice.html"
+  ]
+}

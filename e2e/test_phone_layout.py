@@ -40,6 +40,7 @@ STAFF = [
     "/quality/proficiency/",
     "/quality/indicators/",
     "/audits/assessments/",
+    "/equipment/",
     "/checklists/",
     "/management-reviews/",
     "/management-reviews/actions/",
@@ -103,6 +104,7 @@ def test_frame_pages_fit_a_phone_with_44px_targets(page: Page, demo: Lab, phone)
     from checklists.onboarding.models import OnboardingRun
     from clients.models import Client
     from documents.changes.models import ChangeRecord, ChangeState
+    from equipment.models import Asset
     from training.declarations.models import DeclarationResponse
     from training.models import TrainingRevision, TrainingType
     from training.personnel.models import Credential
@@ -125,6 +127,7 @@ def test_frame_pages_fit_a_phone_with_44px_targets(page: Page, demo: Lab, phone)
     for route, args in (
         ("checklists:templates", []),
         ("checklists:template", [ChecklistRun.objects.get().template_id]),
+        ("equipment:detail", [Asset.objects.get(tag="DISP-01").pk]),
         ("checklists:detail", [ChecklistRun.objects.get().pk]),
         ("checklists:onboarding-list", [OnboardingRun.objects.get().client_id]),
         ("checklists:onboarding-detail", [OnboardingRun.objects.get().pk]),
@@ -199,6 +202,7 @@ LISTS = [
     "/quality/proficiency/",
     "/quality/indicators/",
     "/audits/assessments/",
+    "/equipment/",
     "/checklists/",
     "/management-reviews/",
     "/management-reviews/actions/",

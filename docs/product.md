@@ -59,7 +59,7 @@ statement and the deployment time zone apply to the organization.
 ### Quality records by performing laboratory
 
 Nonconformances, CAPAs, proficiency testing events, internal audits, audit programme items,
-external assessments, controlled documents and recurring checklist templates record the
+external assessments, controlled documents, equipment and recurring checklist templates record the
 performing laboratory concerned.
 **Whole organization** applies across laboratories and is the default for earlier records. New
 records start there unless the
@@ -502,7 +502,7 @@ record still show the number of a nonconformance, without a link. The desk works
 module off. A new installation starts with every module off. The optional modules are
 nonconformance and corrective action (including CAPA, quality indicators and proficiency testing),
 controlled documents, training records, internal audits, management reviews, Privacy records,
-Lab eVal for software validation and Checklists.
+Lab eVal for software validation, Equipment and Checklists.
 
 ### Privacy records
 
@@ -1618,6 +1618,27 @@ Finishing records the manager and time without a signature. The checklist record
 laboratory's work. Staff carry out portal account changes or other work in the relevant
 workspace. [Workflow](workflows.md#client-onboarding-checklists)
 
+### Equipment register
+
+With Equipment on, active staff can read the register across performing laboratories. Supervisors
+and administrators with access to every region register, edit and retire equipment. Each record
+has a permanent equipment number, a unique tag, a name, a custodian and optional identifying
+details. Equipment can name a performing laboratory or apply to the whole organization.
+
+The current custodian and staff who manage equipment can record and correct calibration and
+maintenance events. Each event has a date, a note and an optional next due date. Recording an
+event sets or clears the date for its own type. A staff member who manages the register can
+also change either date directly. The laboratory sets the dates.
+
+Corrections keep earlier values and a reason in the history. Correcting an earlier event leaves
+the current schedule in place. Correcting the latest event's next date updates the current date
+only if it still matches the event's previous next date. Retirement removes
+equipment from current work and preserves its record, events and history.
+
+With Nonconformance and corrective action also on, the owner or a supervisor can link equipment
+from an open nonconformance. Staff can open the linked record from either page. Retirement
+keeps those links. [Workflow](workflows.md#equipment-register)
+
 ## Dashboards
 
 Staff land on **My work** unless they have the supervisor role, including through the
@@ -2005,6 +2026,7 @@ as scheduled access reviews, and appears in personal or oversight views for elig
 | Internal audits | Planned audit starts and open finding response deadlines. A planned audit becomes overdue after its planned end. |
 | External assessments | Open finding deadlines in the owner's My work, eligible team views and supervisors' Oversight, while Internal audits is on. |
 | Management reviews | Open action deadlines in the owner's My work and in team views and Oversight for supervisors and administrators with access to every region. |
+| Equipment | Calibration and maintenance due dates for current equipment. Each date appears in the custodian's My work and in eligible team views for the custodian's active teams. Supervisors and administrators with access to every region can see all current equipment dates in Oversight. |
 | Controlled documents | Document reviews in the module's due or overdue window and requests to read effective versions. Reading uses the day asked. |
 | Training and Lab eVal | Training expiry or repeat dates, current competency assessment repeat dates for active staff, and periodic reviews of active software. |
 | Personnel credentials | Last valid day for open credentials with end dates for active staff. My work includes your credentials and those of staff you directly supervise. Team views follow authorized records of members of the selected team. Administrators see all dated open credentials for active staff in Oversight. |
