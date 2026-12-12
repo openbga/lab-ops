@@ -9,6 +9,7 @@ row posts "<id>:<revision>", so a request changed since the list was opened is r
 (desk.views._queue_list: what the person chose and the order shown, carried to each request page
 and to Save view), chosen_query (the bulk form's address: what the person chose, without the
 values added from their saved settings, which desk.views.request_list adds again to the post),
+export_queue (signed filters and order for a staff download when can_export),
 restorable (a saved view's filters or order changed on the page: Clear all restores them).
 {% endcomment %}
 {% block page_dateline %}{% timezone None %}{% include "includes/dateline.html" with counted_at=counted_at %}{% endtimezone %}{% endblock %}
@@ -132,6 +133,19 @@ restorable (a saved view's filters or order changed on the page: Clear all resto
     </table>
   </div>
   {% endlist_results %}
+  {% fill footer %}
+    {% if can_export and not filter_form.errors %}
+      {% if export_queue %}
+        {% url 'desk:ticket-export' as export_url %}
+        <div class="d-flex align-items-center flex-wrap gap-2">
+          {% post_button action=export_url label="Export CSV" icon="download" name="queue" value=export_queue describedby="ticket-export-scope" %}
+          <span class="vr-form-note" id="ticket-export-scope">The file includes all matching tickets on every page and uses fixed columns. Each download is recorded.</span>
+        </div>
+      {% else %}
+        <span class="vr-form-note">To export tickets, choose an available view and apply your filters again.</span>
+      {% endif %}
+    {% endif %}
+  {% endfill %}
 {% endpanel %}
 </div>
 <section id="ticket-pane" aria-label="Ticket" tabindex="0" hidden>

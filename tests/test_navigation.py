@@ -72,6 +72,8 @@ NON_PAGE_ROUTES = {
     "mfa_download_recovery_codes",
     # Desk
     "desk:request-bulk",
+    "desk:report-export",  # POST a single monthly table
+    "desk:ticket-export",  # POST from the current ticket list
     "desk:request-entry",
     "desk:request-templates",  # Staff composer JSON
     "desk:request-take",
@@ -308,7 +310,7 @@ COMMON_MENU = {
     "lab-eval",
 }
 ROLE_MENUS = {
-    "supervisor": COMMON_MENU | {"ticket-rules"},
+    "supervisor": COMMON_MENU | {"ticket-rules", "desk-reports"},
     "client_services": COMMON_MENU | {"import"},  # spreadsheet import (M2-A)
     "account_manager": COMMON_MENU | {"import"},
     "technical": COMMON_MENU,
@@ -388,6 +390,25 @@ def test_training_management_comes_from_the_laboratory_role(client, staff):
     client.force_login(staff("training-supervisor", "supervisor"))
     assert client.get(create).status_code == 200
     assert client.get(switch).status_code == 403
+
+
+def test_report_link_follows_current_team_leadership(client, staff):
+    from teams.models import Team, TeamMembership
+
+    user = staff("team-report-menu", "technical")
+    team = Team.objects.create(name="Example support", slug="example-support")
+    membership = TeamMembership.objects.create(team=team, user=user, is_lead=True)
+    client.force_login(user)
+    url = reverse("desk:reports")
+    dashboard = reverse("dashboard")
+    response = client.get(dashboard, {"dashboard": "desk-oversight"})
+    assert url in sidebar_links(response)
+    assert response.content.count(f'href="{url}"'.encode()) >= 2
+    assert client.get(url).status_code == 200
+    membership.is_lead = False
+    membership.save(update_fields=["is_lead"])
+    assert url not in sidebar_links(client.get(dashboard))
+    assert client.get(url).status_code == 403
 
 
 def test_combined_roles_and_revocations_change_the_next_menu(client, staff):

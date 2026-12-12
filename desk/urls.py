@@ -1,10 +1,13 @@
 from django.urls import path
 
-from . import emergency_views, views
+from . import emergency_views, exports, report_views, views
 
 app_name = "desk"
 urlpatterns = [
     path("", views.request_list, name="request-list"),
+    path("export/", exports.ticket_export, name="ticket-export"),
+    path("reports/", report_views.reports, name="reports"),
+    path("reports/<slug:report>/export/", report_views.report_export, name="report-export"),
     path("new/", views.request_create, name="request-create"),
     path("new/guidance/", views.category_guidance, name="category-guidance"),
     path("find/", views.request_find, name="request-find"),

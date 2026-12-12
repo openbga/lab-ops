@@ -35,6 +35,19 @@ AGES = (
 )
 
 
+def report_readers(user, roles):
+    """For menu visibility only. Reports re-evaluate the reader and every ticket."""
+    from accounts.directory import human_accounts
+    from accounts.models import User
+
+    if not roles.intersection(ROLES):
+        return User.objects.none()
+    readers = human_accounts(User.objects.filter(pk=user.pk, is_active=True, client=None))
+    if "supervisor" not in roles:
+        readers = readers.filter(team_memberships__is_lead=True)
+    return readers
+
+
 def _undecided(reading):
     minimum = reading.settings.complaint_days + 1
     cutoff = (
