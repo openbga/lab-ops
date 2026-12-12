@@ -27,6 +27,7 @@ def test_new_client_organization_and_its_portal_user(page: Page, demo, viewport)
 
     sign_in(page, "e2e_owner", demo.password)
     expect(page.get_by_role("heading", level=1, name="Dashboard")).to_be_visible()
+    page.get_by_role("link", name="My work", exact=True).click()
     # The primary navigation; on a phone it is a drawer, which Bootstrap gives the dialog role.
     nav = page.locator("#vr-nav")
     if phone:
@@ -58,6 +59,7 @@ def test_new_client_organization_and_its_portal_user(page: Page, demo, viewport)
             page.locator("tbody tr").first.locator("[data-vr-label='Account code']")
         ).to_be_visible()
         page.goto("/")
+        page.get_by_role("link", name="My work", exact=True).click()
 
     # Create the organization from the dashboard's primary action.
     page.get_by_role("link", name="New organization").first.click()
