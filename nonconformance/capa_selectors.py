@@ -31,6 +31,7 @@ from .models import (
     CapaEvidenceLink,
     CapaLink,
     ExtensionState,
+    ExternalLink,
     PlanApproval,
 )
 
@@ -138,6 +139,20 @@ def linked_nonconformances(capa, include_removed=False):
     if not include_removed:
         rows = rows.filter(removed_at__isnull=True)
     return rows.select_related("nonconformance", "added_by").order_by("added_at", "pk")
+
+
+def nonconformance_records(capa):
+    """Current references on the nonconformances this CAPA still answers, separate from evidence."""
+    return (
+        ExternalLink.objects.filter(
+            nonconformance__capa_links__capa=capa,
+            nonconformance__capa_links__removed_at__isnull=True,
+            removed_at__isnull=True,
+            link__is_person=False,
+        )
+        .select_related("nonconformance", "link__system")
+        .order_by("added_at", "pk")
+    )
 
 
 def capas_of(nc, include_removed=False):

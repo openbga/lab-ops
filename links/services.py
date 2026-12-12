@@ -8,7 +8,7 @@ event or an exception message: audit snapshots go through `_link_snapshot`.
 """
 
 from django.conf import settings
-from django.core.exceptions import ValidationError
+from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import IntegrityError, transaction
 from django.db.models.functions import Upper
 from django.utils import timezone
@@ -165,8 +165,19 @@ def create_system(*, actor, key, reason="", **data):
 
 @transaction.atomic
 def update_system(*, actor, system_id, expected_revision, reason, **data):
+    from accounts.acting import hold_actor
+    from inbound.models import Connection
+    from inbound.services import can_manage, lock_system
+
+    actor = hold_actor(actor)
+    if actor is None:
+        raise PermissionDenied
     require_setup(actor)
     reason = _reason(reason)
+    # A deactivation or a change of address waits for calls using the old policy to finish.
+    lock_system(system_id)
+    if Connection.objects.filter(system_id=system_id).exists() and not can_manage(actor):
+        raise PermissionDenied
     obj = ExternalSystem.objects.select_for_update().get(pk=system_id)
     if obj.revision != expected_revision:
         raise ValidationError("This system changed after you opened it. Reload and review it.")
@@ -282,6 +293,43 @@ def _find_or_create_link(actor, *, system, record_type, scheme, identifier, labe
     return link, True
 
 
+def _link_values(
+    system, record_type, identifier, identifier_scheme, display_label, url, shown_to_client
+):
+    person = is_person_type(record_type)
+    if not system.is_active:
+        raise ValidationError({"system": "This system is inactive and takes no new links."})
+    errors = {}
+    try:
+        identifier = clean_identifier(identifier)
+    except ValidationError as error:
+        errors["identifier"] = error.messages
+    try:
+        url = check_link_url(url, system.base_url)
+    except ValidationError as error:
+        errors["url"] = error.messages
+    scheme = (identifier_scheme or "").strip()
+    label = (display_label or "").strip()
+    if person:
+        if (url or "").strip():
+            errors["url"] = (
+                "Person-level links have no web address. Open the person in the source system."
+            )
+        if shown_to_client:
+            errors["shown_to_client"] = "Person-level links are never shown to clients."
+        if "identifier" not in errors:
+            label = label or propose_label(record_type, identifier)
+            try:
+                label = check_label(label, identifier)
+            except ValidationError as error:
+                errors["display_label"] = error.messages
+    else:
+        label = _plain_label(label, identifier, errors)
+    if errors:
+        raise ValidationError(errors)
+    return identifier, scheme, label, url
+
+
 @acting_change
 def add_link(
     *,
@@ -330,36 +378,9 @@ def add_link(
             require_capability(actor, CAPABILITY)
         # The page's revision, after who asks (the capability included) as it stands now.
         _check_revision(request, expected_revision)
-    if not system.is_active:
-        raise ValidationError({"system": "This system is inactive and takes no new links."})
-    errors = {}
-    try:
-        identifier = clean_identifier(identifier)
-    except ValidationError as error:
-        errors["identifier"] = error.messages
-    try:
-        url = check_link_url(url, system.base_url)
-    except ValidationError as error:
-        errors["url"] = error.messages
-    scheme = (identifier_scheme or "").strip()
-    label = (display_label or "").strip()
-    if person:
-        if (url or "").strip():
-            errors["url"] = (
-                "Person-level links have no web address. Open the person in the source system."
-            )
-        if shown_to_client:
-            errors["shown_to_client"] = "Person-level links are never shown to clients."
-        if "identifier" not in errors:
-            label = label or propose_label(record_type, identifier)
-            try:
-                label = check_label(label, identifier)
-            except ValidationError as error:
-                errors["display_label"] = error.messages
-    else:
-        label = _plain_label(label, identifier, errors)
-    if errors:
-        raise ValidationError(errors)
+    identifier, scheme, label, url = _link_values(
+        system, record_type, identifier, identifier_scheme, display_label, url, shown_to_client
+    )
     if (
         request is not None
         and person
@@ -396,6 +417,10 @@ def add_link(
             f"This {'ticket' if request else 'organization'} already carries this link "
             "in that role."
         )
+    return _attach(actor, link, role, request, client, shown_to_client), created
+
+
+def _attach(actor, link, role, request, client=None, shown_to_client=False):
     attachment = LinkAttachment(
         link=link,
         request=request,
@@ -421,7 +446,75 @@ def add_link(
     if request is not None:
         _timeline(request, actor, "link.attached", attachment)
         _advance(request)
-    return attachment, created
+    return attachment
+
+
+def _receive_ticket_link(
+    call,
+    *,
+    system,
+    request,
+    record_type,
+    identifier,
+    identifier_scheme,
+    display_label,
+    url,
+    role,
+    snapshot,
+):
+    """After inbound.tickets authorizes and locks all targets. A shared record's label and
+    address stay as entered. Person links are insert-only, even for the same key, so a second
+    call cannot test a key against a ticket. A replay never reaches this writer."""
+    from inbound.models import Scope
+
+    call.require(Scope.LINKS)
+    actor = call.actor
+    require_open(request)
+    identifier, scheme, label, url = _link_values(
+        system, record_type, identifier, identifier_scheme, display_label, url, False
+    )
+    current = LinkAttachment.objects.filter(request=request, removed_at__isnull=True)
+    if is_person_type(record_type) and current.filter(is_person=True).exists():
+        raise ValidationError("This ticket already has a person-level link.")
+    link, created = _find_or_create_link(
+        actor,
+        system=system,
+        record_type=record_type,
+        scheme=scheme,
+        identifier=identifier,
+        label=label,
+        url=url,
+    )
+    if created:
+        record_event(
+            actor=actor, action="external_link.created", obj=link, after=_link_snapshot(link)
+        )
+    matches = list(current.filter(link=link)[:2])
+    if not matches:
+        return _attach(actor, link, role or LinkRole.RELATED, request)
+    if len(matches) > 1:
+        raise ValidationError("More than one role is attached to this ticket.")
+    attachment = matches[0]
+    before = _attachment_snapshot(attachment)
+    if role and role != attachment.role:
+        attachment.role = role
+        attachment.save(update_fields=["role"])
+    elif snapshot is None:
+        return attachment
+    after = _attachment_snapshot(attachment)
+    if snapshot is not None:
+        after["snapshot"] = "replaced" if snapshot else "cleared"
+    record_event(
+        actor=actor,
+        action="external_link.attachment_updated",
+        obj=attachment,
+        before=before,
+        after=after,
+        reason="The connected system refreshed its ticket reference.",
+    )
+    _timeline(request, actor, "link.updated", attachment)
+    _advance(request)
+    return attachment
 
 
 QUALITY_PERSON_REFUSED = (

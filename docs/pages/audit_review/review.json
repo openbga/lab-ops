@@ -42,7 +42,7 @@
         },
         {
           "label": "Lists examined",
-          "description": "The workspace lists the reviewer said they went through: Changes, Access records, Sign-ins, Assistants, People, Workspace use. Each opens on the period covered (From and To set), as the list stands now. None when only other records were examined."
+          "description": "The workspace lists the reviewer said they went through: Changes, Access records, Sign-ins, Assistants, Inbound API, People, Workspace use. Each opens on the period covered (From and To set), as the list stands now. None when only other records were examined."
         },
         {
           "label": "Other records examined",

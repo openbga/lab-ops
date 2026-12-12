@@ -758,6 +758,34 @@ def capa_surfaces():
     }
 
 
+def _inbound_surfaces():
+    """Configure a synthetic caller and a separate system still awaiting connection."""
+    from datetime import timedelta
+
+    from django.utils import timezone
+
+    from accounts.models import User
+    from inbound import services
+    from inbound.models import Scope
+    from links.models import ExternalSystem
+
+    actor = User.objects.get(username="demo_admin")
+    source = ExternalSystem.objects.create(key="dialog-source", name="Example orders")
+    other = ExternalSystem.objects.create(key="dialog-other", name="Example collections")
+    connection = services.connect(actor=actor, system_id=source.pk)
+    token, _ = services.issue_token(
+        actor=actor,
+        connection_id=connection.pk,
+        scopes=[Scope.ORDERS],
+        expires_at=timezone.now() + timedelta(days=2),
+    )
+    return {
+        "inbound_admin:connect": reverse("inbound_admin:connect", args=[other.pk]),
+        "inbound_admin:policy": reverse("inbound_admin:policy", args=[source.pk]),
+        "inbound_admin:revoke": reverse("inbound_admin:revoke", args=[source.pk, token.pk]),
+    }
+
+
 def setup_and_link_surfaces(client):
     """Form surfaces of setup and links, on records the demo seed made."""
     from accounts.models import User
@@ -765,6 +793,8 @@ def setup_and_link_surfaces(client):
     from links.models import LinkAttachment
     from service_levels.models import BusinessCalendar, ServiceTarget
     from taxonomy.models import RequestCategory
+
+    api = _inbound_surfaces()
 
     calendar = BusinessCalendar.objects.first()
     attachment = LinkAttachment.objects.filter(client=client).first()
@@ -794,6 +824,7 @@ def setup_and_link_surfaces(client):
         "service_levels:holiday-remove": reverse(
             "service_levels:holiday-remove", args=[calendar.holidays.first().pk]
         ),
+        **api,
         "links:system-create": reverse("links:system-create"),
         "links:system-edit": reverse("links:system-edit", args=[attachment.link.system_id]),
         "link_records:request-link-add": reverse(

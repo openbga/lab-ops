@@ -63,6 +63,7 @@ COUNT_WORDS = {
     "retrying": ("notice to retry", "notices to retry"),
     "failed": ("notice failed", "notices failed"),
     "not_sent": ("notice not sent", "notices not sent"),
+    "snapshots_removed": ("snapshot removed", "snapshots removed"),
     "kept_removed": ("kept copy of typing removed", "kept copies of typing removed"),
     "ticket_rules": ("ticket rule checked", "ticket rules checked"),
     "reminders": ("approval reminder", "approval reminders"),

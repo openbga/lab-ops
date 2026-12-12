@@ -765,9 +765,9 @@ def test_the_changes_moment_is_the_newest_change_the_reading_holds(
         order.append("account")
         return original_account(request)
 
-    def newest_change():
+    def newest_change(scope):
         order.append("changes")
-        return original_newest()
+        return original_newest(scope)
 
     monkeypatch.setattr(views, "reading_account", account)
     monkeypatch.setattr(people_module, "newest_change", newest_change)

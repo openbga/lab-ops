@@ -1,0 +1,30 @@
+{
+  "id": "inbound-admin-revoke",
+  "routes": ["inbound_admin:revoke"],
+  "title": "Revoke token",
+  "purpose": "Stop an issued token and record the reason for revocation.",
+  "summary": "Confirm which live token should stop working and say why. The token stays in the system's history.",
+  "tasks": [
+    {"title": "Stop a live token", "steps": [
+      "Check the [[System]] and [[Token ID]] against the token you mean to revoke.",
+      "Enter a [[Reason]] and select [[Revoke token]]."
+    ]},
+    {"title": "Keep the token live", "steps": ["Select [[Cancel]] to leave the token as it is."]}
+  ],
+  "good_to_know": [
+    "Revocation is permanent and new calls using the token are refused.",
+    "Other tokens for the same system can still be used if they are live and the connection is available.",
+    "A token that has expired or was already revoked cannot be revoked on this page."
+  ],
+  "sections": [
+    {"title": "Token and decision", "items": [
+      {"label": "System", "description": "The name of the connected external system that owns this token."},
+      {"label": "Token ID", "description": "The public identifier of the token that will be stopped."},
+      {"label": "Reason", "description": "Required, up to 500 characters. The reason, administrator and time are kept in History."},
+      {"label": "Revoke token", "description": "Permanently stops this token. The action returns to the connected system."},
+      {"label": "Action unavailable", "description": "Already revoked or expired tokens have no revoke action."},
+      {"label": "Cancel", "description": "Returns to the system without revoking the token."}
+    ]}
+  ],
+  "sources": ["inbound/admin_forms.py", "inbound/admin_views.py", "inbound/services.py", "inbound/templates/inbound/admin/form.html"]
+}

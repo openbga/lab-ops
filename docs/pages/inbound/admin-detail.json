@@ -1,0 +1,51 @@
+{
+  "id": "inbound-admin-detail",
+  "routes": ["inbound_admin:detail"],
+  "title": "Connected system",
+  "purpose": "Review a connected system's access policy, tokens and setup history.",
+  "summary": "See the system's ticket grants and tokens. Administrators with access to this page can change the policy, issue new tokens and revoke live tokens.",
+  "tasks": [
+    {"title": "Limit the system's ticket access", "steps": [
+      "Select [[Edit access policy]].",
+      "Choose the organizations, sites and categories this system needs."
+    ]},
+    {"title": "Replace a token without interrupting calls", "steps": [
+      "Select [[Issue token]] while one token is live.",
+      "Save the new token in the connected system and check that it can call the API.",
+      "In [[Tokens]], find the old Token ID and select [[Revoke token]]."
+    ]},
+    {"title": "Set up the calling system", "steps": ["Follow [[Inbound API reference]] for the request formats and examples."]},
+    {"title": "Find who changed this connection", "steps": ["Check [[History]] for the administrator, time and action."]}
+  ],
+  "good_to_know": [
+    "A token's scopes and the system's current policy both apply to its calls.",
+    "A ticket needs a selected organization, site and category. Tickets without a site and restricted tickets are excluded.",
+    "Two tokens can be live at once so you can replace one while the other remains usable.",
+    "The Token ID identifies a token in history. The bearer secret appears only when the token is issued.",
+    "If the external system is inactive, has an ineligible kind, or its API identity can no longer act for it, its calls are refused."
+  ],
+  "sections": [
+    {"title": "Access policy", "items": [
+      {"label": "Client organizations", "description": "Saved organizations the system may access for ticket operations. Current eligibility also applies."},
+      {"label": "Client sites", "description": "Saved site grants within the selected organizations. A ticket without a site is excluded."},
+      {"label": "Ticket categories", "description": "Saved grants for ordinary ticket search and linking. Restricted categories are excluded from API access."},
+      {"label": "Order and pickup categories", "description": "The subset of ticket categories available to a token with the orders scope."},
+      {"label": "Order and pickup fields", "description": "Form fields the system may read on eligible orders and pickups. Current and captured visibility rules still apply."},
+      {"label": "Allow person links", "description": "Whether the system can send masked person links to tickets. The API never returns those links."},
+      {"label": "Snapshot keys and Snapshot lifetime", "description": "Which snapshot keys may be sent with links, and for how many days new values are available to eligible staff."},
+      {"label": "Inbound API reference", "description": "Opens the published integration reference with routes, scope requirements and examples."},
+      {"label": "Edit access policy", "description": "Change the access policy shared by every token for this connection."}
+    ]},
+    {"title": "Tokens and history", "items": [
+      {"label": "Kind and live token count", "description": "The header shows the system kind and how many tokens are unexpired and unrevoked. A live token still needs the connection to be available."},
+      {"label": "Issue token", "description": "Open the issuance form. Issuance requires HTTPS, an available connection and fewer than two live tokens."},
+      {"label": "Token ID", "description": "Public identifier for matching a token to its history. It cannot authenticate an API call."},
+      {"label": "Status", "description": "Live means unexpired and unrevoked. Expired means the expiry time has passed. Revoked means an administrator stopped the token."},
+      {"label": "Scopes", "description": "Operations selected at issue. To use different scopes, issue a replacement token."},
+      {"label": "Expires at", "description": "Date and time the token stops working unless it is revoked first."},
+      {"label": "Action", "description": "Use Revoke token on a live token to stop it with a recorded reason. Expired and revoked tokens remain visible without a revoke action."},
+      {"label": "History", "description": "Lists registration, policy changes, issues and revocations with the administrator and time. Token events show the public ID. Policy changes show previous and new settings. Policy changes and revocations show their reasons."}
+    ]}
+  ],
+  "sources": ["docs/inbound-api.md", "inbound/admin_views.py", "inbound/models.py", "inbound/services.py", "inbound/templates/inbound/admin/detail.html"]
+}

@@ -137,6 +137,7 @@ LISTS = [
     "/audit-review/changes/",
     "/audit-review/access/",
     "/audit-review/assistants/",
+    "/audit-review/inbound/",
     "/audit-review/sign-ins/",
     "/audit-review/people/",
     "/audit-review/uses/",

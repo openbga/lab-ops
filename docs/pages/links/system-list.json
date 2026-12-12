@@ -21,6 +21,13 @@
       ]
     },
     {
+      "title": "Connect a system to the inbound API",
+      "steps": [
+        "Add an active system of kind OpenBGA product or Other.",
+        "Open [[Inbound API]] and choose the system to set its access and issue a token."
+      ]
+    },
+    {
       "title": "Rename the starter system",
       "steps": [
         "Open Laboratory information system, change its name and address, give the reason and save."
@@ -44,6 +51,10 @@
         {
           "label": "Status",
           "description": "All statuses and All show active and inactive systems. Active or Inactive filters on the Active setting."
+        },
+        {
+          "label": "Inbound API",
+          "description": "Administrators with access to all regions can connect systems, set limits and issue or revoke tokens. Only they can edit a connected system. Deactivating a system blocks its calls."
         },
         {
           "label": "New external system",

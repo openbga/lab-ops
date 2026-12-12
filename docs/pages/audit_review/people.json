@@ -88,7 +88,7 @@
         },
         {
           "label": "Changes made",
-          "description": "Every change event the account made, of any action."
+          "description": "Every change event the account made. A connected system can contribute more than one event for a single call, including the API call and changes to individual records. These events count only while all the call’s targets are in your access."
         },
         {
           "label": "Outside business hours",
