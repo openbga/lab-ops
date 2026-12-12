@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block page_actions %}
+  <a class="btn btn-primary" href="{% url 'problem_reasons:create' %}">{% icon name="plus-lg" %}New problem reason</a>
+{% endblock %}
+{% block content %}
+{% url 'problem_reasons:create' as create_url %}
+{% panel title="Problem reasons" table=True hidden_title=True %}
+  {% grid_toolbar label="Filter problem reasons" grid="desk.problem-reasons" %}
+  {% list_results items=page_obj noun="problem reasons" filtered=active_filters invalid=filter_form.errors clear_url=request.path empty_title="No problem reasons yet" empty_body="Create a problem reason that staff can record on tickets." action_url=create_url action_label="New problem reason" %}
+    <div class="vr-table-wrap">
+      <table class="table table-hover vr-table" data-vr-grid="desk.problem-reasons" data-vr-grid-version="1" aria-label="Problem reasons">
+        <thead><tr>
+          {% sort_header label="Problem reason" asc="name" desc="-name" sort=sort col="name" locked=True %}
+          {% sort_header label="Ticket category" asc="category" desc="-category" sort=sort col="category" %}
+          {% sort_header label="Status" asc="status" desc="-status" sort=sort col="status" %}
+          {% sort_header label="Last changed" asc="updated_at" desc="-updated_at" sort=sort col="updated_at" priority="low" %}
+        </tr></thead>
+        <tbody>
+          {% for reason in page_obj %}
+            <tr>
+              <th scope="row"><a class="vr-row-link vr-break-anywhere" href="{% url 'problem_reasons:detail' reason.pk %}">{{ reason.name }}</a></th>
+              <td>{{ reason.category.name }}</td>
+              <td>{% include "desk/problem_reasons/_status.html" with reason=reason only %}</td>
+              <td><time datetime="{% reader_time reason.updated_at 'c' %}">{% reader_time reason.updated_at %}</time></td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% endlist_results %}
+{% endpanel %}
+{% endblock %}

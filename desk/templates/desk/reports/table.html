@@ -10,30 +10,7 @@
       {% url 'desk:report-export' table.slug as export_url %}
       {% post_button action=export_url label="Download CSV" name="month" value=month_key icon="download" small=True describedby=heading_id %}
     {% endfill %}
-    {% list_results items=table.rows empty_title="No activity this month" %}
-      <div class="vr-table-wrap">
-        <table class="table vr-table" aria-labelledby="{{ heading_id }}">
-          <thead>
-            <tr>
-              {% for column in table.headers %}
-                <th scope="col"{% if not forloop.first %} class="text-end"{% endif %}>{{ column }}</th>
-              {% endfor %}
-            </tr>
-          </thead>
-          <tbody>
-            {% for row in table.rows %}
-              <tr>
-                <th scope="row" class="vr-wrap vr-break-anywhere">{{ row.0 }}</th>
-                {% for value in row|slice:"1:" %}
-                  <td class="text-end">{% if value is None %}<span aria-hidden="true">—</span><span class="visually-hidden">{% if table.slug == "elapsed" %}No duration{% else %}Not applicable{% endif %}</span>{% else %}{{ value }}{% endif %}</td>
-                {% endfor %}
-              </tr>
-            {% endfor %}
-          </tbody>
-        </table>
-      </div>
-      {% if report.page_obj %}{% pagination page_obj=report.page_obj noun=report.noun page_parameter=report.page_parameter fixed_size=True anchor=heading_id %}{% endif %}
-    {% endlist_results %}
+    {% include "desk/reports/results.html" with report=report table=table heading_id=heading_id %}
     {% fill footer %}<p class="vr-muted small mb-0">{{ table.definition }}</p>{% endfill %}
   {% endpanel %}
 {% endwith %}

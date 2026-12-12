@@ -73,6 +73,16 @@ Changes to OpenBGA Lab Ops, grouped by month and impact.
 
   </details>
 
+- **Added:** Record and review ticket problem reasons (2026-12-12, Desk reports)
+
+  Staff can record a reason on sample problem and requisition information tickets and review monthly counts in Desk reports and client organization details.
+
+  <details><summary>Technical notes</summary>
+
+  Apply the Desk migration to add Problem reasons and the optional reason field on tickets. Existing tickets start with no reason recorded.
+
+  </details>
+
 - **Added:** Record competency and task authorizations (2026-12-12, Training)
 
   Supervisors can record staff assessments and task authorizations. Staff can see their own history and upcoming reassessments.

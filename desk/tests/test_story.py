@@ -106,6 +106,14 @@ def test_the_story_covers_what_a_visitor_should_see(monkeypatch):
     assert set(requests.values_list("channel", flat=True)) == set(Channel.values)
     example = requests.get(subject="Result not received for order ORD-TEST-000042")
     assert example.tag_assignments.get().tag.name == "Delivery issue"
+    assert set(
+        requests.filter(problem_reason__isnull=False).values_list(
+            "category__key", "problem_reason__name"
+        )
+    ) == {
+        ("sample-problem", "Follow-up requested"),
+        ("requisition-information", "Missing provider information"),
+    }
     assert list(
         example.time_entries.order_by("minutes").values_list(
             "minutes", "entry__kind", "person__username"

@@ -89,6 +89,8 @@ from .lists import (
 )
 from .models import ComplaintReview, EntryKind, RequestEntry, SavedView, ServiceRequest, Status
 from .permissions import is_supervisor
+from .problem_reasons.models import CATEGORY_KEYS as PROBLEM_REASON_CATEGORIES
+from .problem_reasons.services import applied_version
 from .queues import queue_counts
 from .selectors import (
     emergency_requests,
@@ -115,7 +117,14 @@ def _request_or_404(user, pk):
         return (
             staff_requests(user)
             .select_related(
-                "client", "site", "contact", "category__parent", "team", "assignee", "created_by"
+                "client",
+                "site",
+                "contact",
+                "category__parent",
+                "team",
+                "assignee",
+                "created_by",
+                "problem_reason",
             )
             .get(pk=pk)
         )
@@ -149,6 +158,7 @@ def _openable_or_404(user, pk):
                 "team",
                 "assignee",
                 "created_by",
+                "problem_reason",
             )
             .get(pk=pk)
         )
@@ -951,6 +961,7 @@ def _detail_context(request, request_obj, composer=None):
         "is_following": is_following,
         "follow_version": follow_version,
         "ticket_tags": ticket_tags,
+        "uses_problem_reasons": request_obj.category.key in PROBLEM_REASON_CATEGORIES,
         "time_worked": None if read_only else time_summary(request_obj, user, supervisor),
         "page_title": f"{request_obj.number} {request_obj.subject}",
         "req": request_obj,
@@ -1346,6 +1357,7 @@ def request_properties(request, pk):
             **_revision(request, request_obj),
             "category": request_obj.category_id,
             "priority": request_obj.priority,
+            "original_problem_reason": applied_version(request_obj.problem_reason),
         },
     )
 
@@ -1357,6 +1369,7 @@ def request_properties(request, pk):
             priority=data["priority"],
             category=data["category"],
             reason=data["reason"],
+            original_problem_reason=data["original_problem_reason"],
         )
         return "Details changed."
 
@@ -1367,6 +1380,7 @@ def request_properties(request, pk):
         title="Edit category and priority",
         submit_label="Save changes",
         apply=apply,
+        template="desk/request_properties.html",
     )
 
 

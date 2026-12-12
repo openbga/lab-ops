@@ -62,6 +62,7 @@ STAFF_NAV = (
             "desk:request-find",
             "desk:request-detail",
             "desk:request-tags",
+            "desk:request-problem-reason",
             "client_approvals:record-external",
             "client_approvals:request-change",
             "desk:request-assign",
@@ -544,6 +545,18 @@ STAFF_NAV = (
         ),
     ),
     NavItem(
+        "problem-reasons",
+        "Problem reasons",
+        "problem_reasons:list",
+        "exclamation-triangle",
+        (
+            "problem_reasons:create",
+            "problem_reasons:detail",
+            "problem_reasons:edit",
+            "problem_reasons:retire",
+        ),
+    ),
+    NavItem(
         "ticket-tags",
         "Ticket tags",
         "ticket_tags:list",
@@ -728,6 +741,7 @@ STAFF_SECTIONS = (
             "service-targets",
             "work-time",
             "ticket-tags",
+            "problem-reasons",
             "reply-templates",
             "business-calendars",
             "external-systems",
@@ -774,6 +788,7 @@ STAFF_MENU_ROLES = {
     "service-targets": ("admin",),
     "work-time": ("admin",),
     "ticket-tags": ("admin",),
+    "problem-reasons": ("admin",),
     "reply-templates": ("admin",),
     "business-calendars": ("admin",),
     "external-systems": ("admin",),
@@ -847,6 +862,7 @@ def visible_staff_items(user, roles=None, request=None, capabilities=None, *, re
         "work-time",
         "reply-templates",
         "ticket-tags",
+        "problem-reasons",
     }
     if visible.intersection(unrestricted_items):
         from accounts.directory import human_accounts

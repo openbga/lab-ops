@@ -3,7 +3,7 @@
   "routes": ["desk:reports"],
   "title": "Desk reports",
   "purpose": "Review monthly ticket activity and download individual report tables.",
-  "summary": "Review ticket volumes, targets, elapsed times, complaints and time worked by month. Supervisors, administrators and current team leads can use these reports.",
+  "summary": "Review ticket volumes, targets, elapsed times, complaints, time worked and problem reasons by month. Supervisors, administrators and current team leads can use these reports.",
   "tasks": [
     {
       "title": "Review a month's desk activity",
@@ -11,6 +11,13 @@
         "Choose a [[Month]] and select [[Apply]].",
         "Check [[Service targets]] and [[Elapsed time]] for deadlines and how long completed work took.",
         "Use the ticket and time worked tables to see where the work fell."
+      ]
+    },
+    {
+      "title": "Count problem reasons for a month",
+      "steps": [
+        "Choose a [[Month]] and select [[Apply]].",
+        "Open [[Problem reasons]] to see how many tickets opened for each organization, site, category and reason."
       ]
     },
     {
@@ -76,6 +83,35 @@
         {
           "label": "Tickets opened by channel",
           "description": "Channel is how the ticket was received, such as Phone or Client portal. Tickets counts eligible tickets opened during the selected month."
+        }
+      ]
+    },
+    {
+      "title": "Problem reasons",
+      "paragraphs": [
+        "Tickets counts each eligible ticket once in the month it opened, including closed tickets. The grouping uses the client organization, site, category and reason currently on the ticket. Only the sample problem and requisition information categories are eligible. Retired reasons still count when saved on a ticket.",
+        "The largest groups appear first. Groups with equal counts sort by client organization, site, category and problem reason. The total covers every group for the month."
+      ],
+      "items": [
+        {
+          "label": "Client organization",
+          "description": "The organization currently on the ticket. No client organization covers tickets without one. The account code or organization record number distinguishes organizations."
+        },
+        {
+          "label": "Site",
+          "description": "The site currently on the ticket, with its code or site record number. No site covers tickets without a site."
+        },
+        {
+          "label": "Category",
+          "description": "The ticket's current category and its group."
+        },
+        {
+          "label": "Problem reason",
+          "description": "The current name of the saved reason. Renaming the reason changes its label while keeping its counts together. No reason recorded covers eligible tickets with no saved reason."
+        },
+        {
+          "label": "Tickets",
+          "description": "The number of openings for this combination of organization, site, category and problem reason in the selected month."
         }
       ]
     },
@@ -147,6 +183,8 @@
     "desk/report_forms.py",
     "desk/templates/desk/reports/index.html",
     "desk/templates/desk/reports/table.html",
+    "desk/templates/desk/reports/month_form.html",
+    "desk/templates/desk/reports/results.html",
     "templates/includes/pagination.html",
     "desk/reporting.py",
     "desk/exports.py",

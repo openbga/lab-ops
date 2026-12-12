@@ -1,0 +1,5 @@
+{% load ui %}
+{% fact label="Problem reason" wide=True class="vr-break-anywhere" %}
+  {% if req.problem_reason_id %}{{ req.problem_reason }}{% else %}<span class="vr-muted">No problem reason</span>{% endif %}
+  {% if not is_closed %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'desk:request-problem-reason' req.pk %}?list={{ list_query|urlencode }}">Change problem reason</a>{% endif %}
+{% endfact %}

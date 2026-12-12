@@ -206,6 +206,7 @@ urlpatterns = [
     path("time/", include("work_time.urls")),
     path("due/", include("due.urls")),
     path("setup/ticket-tags/", include("desk.tagging.urls")),
+    path("setup/problem-reasons/", include("desk.problem_reasons.urls")),
     path("setup/reply-templates/", include("desk.reply_templates.urls")),
     path("setup/request-forms/", include("request_forms.urls")),
     path("request-forms/", include("request_forms.request_urls")),

@@ -1,0 +1,16 @@
+{% extends "desk/request_action.html" %}
+{% load ui %}
+{% block content %}
+  {% if form.options or req.problem_reason_id or form.is_bound %}
+    {{ block.super }}
+  {% else %}
+    {% form_page form=form cancel_url=cancel_url no_submit=True no_required_note=True %}
+      {% notice label="No problem reasons available" %}An administrator can create problem reasons for this ticket category in Problem reasons.{% endnotice %}
+    {% endform_page %}
+  {% endif %}
+{% endblock %}
+{% block action_intro %}
+  {% if req.problem_reason.retired_at %}
+    {% notice label="Retired problem reason" %}This ticket still has <strong class="vr-break-anywhere">{{ req.problem_reason.name }}</strong>. Cancel to keep it.{% endnotice %}
+  {% endif %}
+{% endblock %}

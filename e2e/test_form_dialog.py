@@ -1209,9 +1209,82 @@ def assistant_surfaces():
     }
 
 
-def test_every_form_surface_opens_as_a_dialog_and_cancel_leaves_it(
-    page: Page, sign_in_as, demo, settings, monkeypatch
-):
+def ticket_setup_surfaces() -> dict[str, dict[str, str]]:
+    """Administrators manage the lists. Client services edits the seeded tickets."""
+    from desk.problem_reasons.models import ProblemReason
+    from desk.reply_templates.models import ReplyTemplate
+    from desk.tagging.models import TicketTag
+
+    tag = TicketTag.objects.get(name="Delivery issue")
+    reason = ProblemReason.objects.get(name="Missing provider information")
+    template = ReplyTemplate.objects.get(name="Confirm receipt")
+    return {
+        "demo_admin": {
+            "ticket_tags:create": reverse("ticket_tags:create"),
+            "ticket_tags:edit": reverse("ticket_tags:edit", args=[tag.pk]),
+            "ticket_tags:retire": reverse("ticket_tags:retire", args=[tag.pk]),
+            "problem_reasons:create": reverse("problem_reasons:create"),
+            "problem_reasons:edit": reverse("problem_reasons:edit", args=[reason.pk]),
+            "problem_reasons:retire": reverse("problem_reasons:retire", args=[reason.pk]),
+            "reply_templates:create": reverse("reply_templates:create"),
+            "reply_templates:edit": reverse("reply_templates:edit", args=[template.pk]),
+            "reply_templates:retire": reverse("reply_templates:retire", args=[template.pk]),
+        },
+        "demo_client_services": {
+            "desk:request-tags": reverse(
+                "desk:request-tags", args=[tag.assignments.get().ticket_id]
+            ),
+            "desk:request-problem-reason": reverse(
+                "desk:request-problem-reason", args=[reason.tickets.get().pk]
+            ),
+        },
+    }
+
+
+def competence_surfaces() -> dict[str, str]:
+    """Keep the seeded authorization active for withdrawal and regrant a separate one."""
+    from accounts.models import User
+    from documents.services import laboratory_today
+    from training.competence import services
+    from training.competence.models import AssessmentRecord, AuthorizationRecord
+
+    supervisor = User.objects.get(username="demo_supervisor")
+    agent = User.objects.get(username="demo_client_services")
+    assessment = AssessmentRecord.objects.get(person=agent, area="Dispatch desk")
+    active = AuthorizationRecord.objects.get(person=agent, task="Dispatch handoff")
+    today = laboratory_today()
+    temporary = services.grant_authorization(
+        actor=supervisor,
+        person=agent,
+        task="Cover the dispatch desk",
+        authorizer="Alex Example",
+        granted_on=today,
+    )
+    services.withdraw_authorization(
+        actor=supervisor,
+        record_id=temporary.record_id,
+        expected_revision=temporary.revision,
+        withdrawn_by="Alex Example",
+        withdrawn_on=today,
+        reason="The temporary shift ended.",
+    )
+    return {
+        "training:competence:record": reverse("training:competence:record"),
+        "training:competence:reassess": reverse(
+            "training:competence:reassess", args=[assessment.pk]
+        ),
+        "training:competence:correct": reverse("training:competence:correct", args=[assessment.pk]),
+        "training:competence:void": reverse("training:competence:void", args=[assessment.pk]),
+        "training:competence:grant": reverse("training:competence:grant"),
+        "training:competence:regrant": reverse(
+            "training:competence:regrant", args=[temporary.record_id]
+        ),
+        "training:competence:withdraw": reverse("training:competence:withdraw", args=[active.pk]),
+    }
+
+
+def form_examples(settings, monkeypatch) -> dict[str, dict[str, str]]:
+    """Build one actionable example per form, grouped by username, on a fresh demo fixture."""
     from accounts.models import User
     from clients.models import Client, ClientContact
     from core.announcements import save_announcement
@@ -1220,7 +1293,6 @@ def test_every_form_surface_opens_as_a_dialog_and_cancel_leaves_it(
     from desk.models import ServiceRequest
     from desk.selectors import staff_requests
 
-    sign_in_as("admin")
     client = Client.objects.get(name="Example Family Clinic")
     contact = ClientContact.objects.filter(client=client).first()
     announcement, _changed = save_announcement(
@@ -1315,18 +1387,64 @@ def test_every_form_surface_opens_as_a_dialog_and_cancel_leaves_it(
         **training_surfaces(),
         **internal_audit_surfaces(),
     }
-    by_role = labeval_surfaces()
-    for username, routes in mail_surfaces(settings, monkeypatch).items():
-        by_role.setdefault(username, {}).update(routes)
-    for surfaces in (approval_surfaces, privacy_surfaces, disclosure_surfaces, incident_surfaces):
-        for username, routes in surfaces().items():
-            by_role.setdefault(username, {}).update(routes)
-    assert set(by_role) <= {"demo_admin", "demo_technical", "demo_supervisor", "demo_client"}
-    covered = set(paths).union(*by_role.values())
-    assert covered == set(FORM_SURFACES), "A form route was added or removed: update this test."
-    dialog = page.locator("#vr-form-dialog")
+    # The supervisor reviews access and audit records and leads the demonstration audits.
+    # The administrator issues the report and the named account manager acknowledges it.
+    manager = {"internal_audits:acknowledge": paths.pop("internal_audits:acknowledge")}
+    supervisor = {
+        name: paths.pop(name)
+        for name in list(paths)
+        if name.startswith(("audit_review:", "access_review:", "internal_audits:"))
+        and name != "internal_audits:report"
+    }
+    supervisor.update(competence_surfaces())
+    # Client services has emergency access and the assignment to read the privacy policy.
+    agent = {
+        name: paths.pop(name)
+        for name in (
+            "desk:request-emergency",
+            "desk:request-emergency-open",
+            "documents:acknowledge",
+        )
+    }
+    approver = {
+        name: paths.pop(name)
+        for name in (
+            "documents:version-approve",
+            "documents:version-review",
+            "documents:version-return",
+        )
+    }
+    by_role = {
+        "demo_admin": paths,
+        "demo_client_services": agent,
+        "demo_supervisor": supervisor,
+        "demo_account_manager": manager,
+        "demo_technical": approver,
+        "demo_client": {},
+    }
+    for examples in (
+        ticket_setup_surfaces(),
+        labeval_surfaces(),
+        mail_surfaces(settings, monkeypatch),
+        approval_surfaces(),
+        privacy_surfaces(),
+        disclosure_surfaces(),
+        incident_surfaces(),
+    ):
+        for username, routes in examples.items():
+            by_role[username].update(routes)
 
-    def open_and_cancel(surfaces):
+    covered = set().union(*by_role.values())
+    assert covered == set(FORM_SURFACES), "A form route was added or removed: update this test."
+    return by_role
+
+
+def test_every_form_surface_opens_as_a_dialog_and_cancel_leaves_it(
+    page: Page, demo, settings, monkeypatch
+):
+    dialog = page.locator("#vr-form-dialog")
+    for username, surfaces in form_examples(settings, monkeypatch).items():
+        sign_in(page, username, demo.password)
         for name, path in surfaces.items():
             page.goto(path)
             expect(dialog, name).to_be_visible()
@@ -1334,74 +1452,6 @@ def test_every_form_surface_opens_as_a_dialog_and_cancel_leaves_it(
             dialog.get_by_role("link", name="Cancel", exact=True).click()
             expect(dialog, name).to_be_hidden()
             expect(page, name).not_to_have_url(re.compile(re.escape(path) + r"$"))
-
-    reviewer_only = {
-        name: path
-        for name, path in paths.items()
-        if name.startswith(("audit_review:", "access_review:"))
-    }
-    audit_staff_only = {
-        name: path for name, path in paths.items() if name.startswith("internal_audits:")
-    }
-    admin_report = {"internal_audits:report": audit_staff_only.pop("internal_audits:report")}
-    acknowledger_only = {
-        "internal_audits:acknowledge": audit_staff_only.pop("internal_audits:acknowledge")
-    }
-    approver_only = {
-        name: paths[name]
-        for name in (
-            "documents:version-approve",
-            "documents:version-review",
-            "documents:version-return",
-        )
-    }
-    reader_only = {"documents:acknowledge": paths["documents:acknowledge"]}
-    agent_only = {
-        name: paths[name] for name in ("desk:request-emergency", "desk:request-emergency-open")
-    }
-    open_and_cancel(admin_report)
-    open_and_cancel(by_role.get("demo_admin", {}))
-    open_and_cancel(
-        {
-            name: path
-            for name, path in paths.items()
-            if name not in reviewer_only
-            and name not in agent_only
-            and name not in reader_only
-            and name not in approver_only
-            and not name.startswith("internal_audits:")
-        }
-    )
-    page.wait_for_load_state("networkidle")
-    page.context.clear_cookies()
-    sign_in(page, "demo_client_services", demo.password)
-    open_and_cancel(agent_only)
-    # Acknowledging is for the person asked to read: the demonstration asks client services to
-    # read version 2 of the privacy policy.
-    open_and_cancel(reader_only)
-    # The review forms need the capability "Can review access and audit records", which the
-    # demonstration gives its supervisor.
-    page.wait_for_load_state("networkidle")
-    page.context.clear_cookies()
-    sign_in(page, "demo_supervisor", demo.password)
-    open_and_cancel(reviewer_only)
-    open_and_cancel(by_role.get("demo_supervisor", {}))
-    # Internal audits are planned and run by the supervisor, who leads each demonstration audit.
-    open_and_cancel(audit_staff_only)
-    # The manager named on the reported audit acknowledges its report.
-    page.wait_for_load_state("networkidle")
-    page.context.clear_cookies()
-    sign_in(page, "demo_account_manager", demo.password)
-    open_and_cancel(acknowledger_only)
-    # Approving a version needs the capability that approves its type, which the demonstration
-    # gives demo_technical.
-    page.wait_for_load_state("networkidle")
-    page.context.clear_cookies()
-    sign_in(page, "demo_technical", demo.password)
-    open_and_cancel(approver_only)
-    open_and_cancel(by_role.get("demo_technical", {}))
-    page.wait_for_load_state("networkidle")
-    page.context.clear_cookies()
-    sign_in(page, "demo_client", demo.password)
-    open_and_cancel(by_role["demo_client"])
+        page.wait_for_load_state("networkidle")
+        page.context.clear_cookies()
     assert page.console_errors == []

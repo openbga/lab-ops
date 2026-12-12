@@ -1,0 +1,56 @@
+{
+  "id": "problem-reasons-detail",
+  "routes": ["problem_reasons:detail"],
+  "title": "Problem reason",
+  "purpose": "Check a problem reason's category, status and history, and manage it while active.",
+  "summary": "Check the reason's category, status and history. You can rename or retire an active reason here.",
+  "tasks": [
+    {
+      "title": "Check who changed a reason",
+      "steps": [
+        "Read [[History]] for the person, time and explanation for each change."
+      ]
+    },
+    {
+      "title": "Rename or retire a reason",
+      "steps": [
+        "Select [[Edit problem reason]] to rename an active reason.",
+        "To stop offering the reason on tickets, select [[Retire problem reason]]."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "A rename updates the label staff see on tickets and in monthly counts.",
+    "Retirement is permanent. A ticket that already carries the reason keeps it until staff replace or clear it.",
+    "The history keeps earlier names and the explanations recorded for changes."
+  ],
+  "sections": [
+    {
+      "title": "Reason details and actions",
+      "items": [
+        {"label": "Name, ticket category and status", "description": "The page title is the current name. The category identifies which tickets can use it. Active reasons can be selected on tickets in that category. Retired reasons remain on tickets where already recorded."},
+        {"label": "Revision", "description": "Starts at 1 and advances with each rename or retirement."},
+        {"label": "Last changed", "description": "The time the reason was created, last renamed or retired."},
+        {"label": "Changed by", "description": "The person who made the latest change."},
+        {"label": "Edit problem reason", "description": "Opens the rename form for an active reason. The name changes on tickets that carry the reason and in the monthly figures. Disabled when the reason is retired."},
+        {"label": "Retire problem reason", "description": "Opens the confirmation for an active reason. Give an explanation to retire it permanently. Disabled when the reason is retired."},
+        {"label": "Retired", "description": "Retirement is permanent. Existing tickets keep their saved reason and can still count under it."},
+        {"label": "Problem reasons", "description": "Returns to the setup list."}
+      ]
+    },
+    {
+      "title": "History",
+      "paragraphs": [
+        "Administrators with unrestricted region access can see who created, renamed or retired the reason and when. A rename shows both names. Renames and retirement include the explanation."
+      ]
+    }
+  ],
+  "sources": [
+    "desk/problem_reasons/urls.py",
+    "desk/problem_reasons/views.py",
+    "desk/problem_reasons/models.py",
+    "desk/problem_reasons/services.py",
+    "desk/templates/desk/problem_reasons/detail.html",
+    "desk/templates/desk/problem_reasons/_status.html"
+  ]
+}

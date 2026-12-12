@@ -1,0 +1,25 @@
+{% load ui %}
+{% list_results items=table.rows empty_title="No activity this month" %}
+  <div class="vr-table-wrap">
+    <table class="table vr-table{% if table.slug == 'problem-reasons' %} vr-table-compact{% endif %}" aria-labelledby="{{ heading_id }}">
+      <thead>
+        <tr>
+          {% for column in table.headers %}
+            <th scope="col"{% if not forloop.first and table.slug != "problem-reasons" or forloop.last %} class="text-end"{% endif %}>{{ column }}</th>
+          {% endfor %}
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in table.rows %}
+          <tr>
+            <th scope="row" class="vr-wrap vr-break-anywhere">{{ row.0 }}</th>
+            {% for value in row|slice:"1:" %}
+              <td class="{% if table.slug == 'problem-reasons' and not forloop.last %}vr-wrap vr-break-anywhere{% else %}text-end{% endif %}">{% if value is None %}<span aria-hidden="true">—</span><span class="visually-hidden">{% if table.slug == "elapsed" %}No duration{% else %}Not applicable{% endif %}</span>{% else %}{{ value }}{% endif %}</td>
+            {% endfor %}
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% if report.page_obj %}{% pagination page_obj=report.page_obj noun=report.noun page_parameter=report.page_parameter fixed_size=True anchor=heading_id %}{% endif %}
+{% endlist_results %}

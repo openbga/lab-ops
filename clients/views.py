@@ -13,6 +13,8 @@ from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils.text import Truncator
+from django.views.decorators.cache import never_cache
+from django.views.decorators.http import require_safe
 
 from accounts.grant_ends import has_ended, last_day_of
 from accounts.models import User
@@ -286,16 +288,15 @@ def _portal_accounts(client):
 
 def _toc(**counts):
     """On-this-page anchors of the organization page, in page order, with counts."""
-    items = [("organization-heading", "Organization")]
-    for anchor, label, count in (
-        ("requests-heading", "Open tickets", counts["requests"]),
-        ("sites-heading", "Sites", counts["sites"]),
-        ("contacts-heading", "Contacts", counts["contacts"]),
-        ("portal-heading", "Portal accounts", counts["portal"]),
-    ):
-        items.append((anchor, f"{label} ({count})"))
-    items.append(("history-heading", "History"))
-    return items
+    return [
+        ("organization-heading", "Organization"),
+        ("requests-heading", f"Open tickets ({counts['requests']})"),
+        ("problem-reasons", "Problem reasons"),
+        ("sites-heading", f"Sites ({counts['sites']})"),
+        ("contacts-heading", f"Contacts ({counts['contacts']})"),
+        ("portal-heading", f"Portal accounts ({counts['portal']})"),
+        ("history-heading", "History"),
+    ]
 
 
 def staff_request_url(request_id):
@@ -308,13 +309,14 @@ def new_request_url(client):
     return f"{reverse('desk:request-create')}?client={client.pk}"
 
 
-def _requests_overview(user, client):
+def _requests_overview(request, client):
     """Open requests and counts by status for one organization, read through staff_requests so
     restricted categories stay hidden from staff who may not read them (C5)."""
     from desk.models import Status
+    from desk.report_views import client_problem_panel
     from desk.selectors import staff_requests
 
-    requests = staff_requests(user).filter(client=client)
+    requests = staff_requests(request.user).filter(client=client)
     counts = dict(requests.values("status").annotate(n=Count("pk")).values_list("status", "n"))
     open_statuses = (Status.OPEN, Status.WAITING_CLIENT, Status.WAITING_THIRD_PARTY)
     open_requests = list(
@@ -329,10 +331,13 @@ def _requests_overview(user, client):
         "open_count": sum(counts.get(code, 0) for code in open_statuses),
         "total_requests": sum(counts.values()),
         "open_requests": open_requests,
+        "problem_report": client_problem_panel(request, client, requests),
     }
 
 
+@never_cache
 @_directory_page
+@require_safe
 def client_detail(request, pk):
     scope = staff_clients(request.user)
     client = get_object_or_404(
@@ -344,7 +349,7 @@ def client_detail(request, pk):
     contacts = list(client.contacts.prefetch_related("sites"))
     portal_users = list(_portal_accounts(client))
     sites = list(client.sites.order_by("-is_active", "name", "pk"))
-    overview = _requests_overview(request.user, client)
+    overview = _requests_overview(request, client)
     return render(
         request,
         "clients/client_detail.html",

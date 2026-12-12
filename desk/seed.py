@@ -7,6 +7,7 @@ from teams.models import Team
 
 from . import oversight_seed, performance_seed, portal_seed
 from .models import EntryKind
+from .problem_reasons import services as reasons
 from .reply_templates import services as templates
 from .story import tell
 from .tagging import services as tags
@@ -26,6 +27,25 @@ def seed_records(ctx):
         if ctx.fresh_demo:
             _reply_templates()
             _ticket_tags(ctx.created["requests"]["missing-result"])
+            _problem_reasons(ctx.created["requests"])
+
+
+def _problem_reasons(tickets):
+    admin = User.objects.get(username="demo_admin")
+    agent = User.objects.get(username="demo_client_services")
+    for key, label in (
+        ("recollection", "Follow-up requested"),
+        ("requisition", "Missing provider information"),
+    ):
+        ticket = tickets[key]
+        ticket.refresh_from_db()
+        reason = reasons.create(actor=admin, category=ticket.category, name=label)
+        reasons.set_problem_reason(
+            actor=agent,
+            ticket_id=ticket.pk,
+            expected_revision=ticket.revision,
+            problem_reason=reason,
+        )
 
 
 def _ticket_tags(ticket):

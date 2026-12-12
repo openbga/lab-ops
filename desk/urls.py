@@ -1,6 +1,7 @@
 from django.urls import path
 
 from . import emergency_views, exports, follow_views, report_views, views
+from .problem_reasons import views as reason_views
 from .tagging import views as tag_views
 
 app_name = "desk"
@@ -19,6 +20,7 @@ urlpatterns = [
     path("views/<int:pk>/move/", views.view_move, name="view-move"),
     path("<int:pk>/", views.request_detail, name="request-detail"),
     path("<int:pk>/tags/", tag_views.ticket_tags, name="request-tags"),
+    path("<int:pk>/problem-reason/", reason_views.ticket_reason, name="request-problem-reason"),
     path("<int:pk>/follow/", follow_views.follow, name="request-follow"),
     path("<int:pk>/templates/", views.request_templates, name="request-templates"),
     path("<int:pk>/entries/", views.request_entry, name="request-entry"),
