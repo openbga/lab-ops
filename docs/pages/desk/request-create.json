@@ -17,6 +17,14 @@
       ]
     },
     {
+      "title": "Choose an order form for an organization",
+      "steps": [
+        "Choose the [[Category]] and [[Organization]]. You can choose them in either order.",
+        "Open [[Ticket form]] and choose an available order form.",
+        "Enter the quantities and the other ticket details before you select [[Log ticket]]."
+      ]
+    },
+    {
       "title": "Log a ticket from an unknown caller",
       "steps": [
         "Leave [[Contact]] empty and write the caller's name and role in [[Reported by]].",
@@ -70,7 +78,7 @@
         },
         {
           "label": "Ticket form",
-          "description": "Shown when the chosen category has ticket forms. Pick the form for this kind of ticket, or No form. A category with exactly one form starts with it chosen. Changing it shows that form's fields below. Saving uses the form shown: one retired, moved to another category, or changed since the page opened (its fields, item lists, items or its category's settings, such as restricted) is refused with one message: beside the category when the category changed, on Ticket form when the form was retired, moved, or is no longer offered to the ticket's organization (Ticket form returns to No form and its fields are no longer shown: choose a form again), at the top otherwise. The form's fields are then shown again as the form is now, empty; the ticket's own fields keep what you typed. The form's instructions are always the ones of the form as its fields show it; a form retired, moved or withdrawn from the chosen organization while the section loads is not shown. When you choose a category before an organization, forms limited by type or name are marked (selected organizations only). When you choose the organization first, the picker lists forms offered to it. Saving checks the ticket’s organization or the organization of the site or contact you chose. A form limited by type or name must match the organization’s current type or name selection. A ticket without an organization takes only forms offered to everyone. A ticket's organization does not change after it is logged."
+          "description": "Shown when the chosen category has ticket forms. Pick a form or No form. A sole eligible form can be selected automatically when choosing a category or first eligible organization. Changing the organization, site or contact refreshes the picker and preserves your answers if the same form remains eligible and selected. A form using an active catalog for named organizations appears only after you choose an eligible organization, site or contact. The organization must qualify for the form and every active catalog on its active item-list fields. When you start with a category, other forms limited by type or name are marked (selected organizations only). A ticket without an organization needs the form and all its active catalogs to be offered to everyone. A form no longer offered returns the picker to No form. Choose a form again. If its definition changed since you opened the page, review the current questions and answer them again. The ticket’s own fields keep what you typed. The ticket’s organization cannot change after it is logged."
         },
         {
           "label": "The form's fields",
@@ -198,6 +206,7 @@
     "locations/models.py",
     "region_access/clients.py",
     "desk/tests/test_ticket_locations.py",
-    "routing/actions.py"
+    "routing/actions.py",
+    "request_forms/selectors.py"
   ]
 }

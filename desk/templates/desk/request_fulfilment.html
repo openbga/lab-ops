@@ -1,0 +1,28 @@
+{% extends "desk/request_action.html" %}
+{% load ui %}
+{% block content %}
+  {% if form.outdated %}
+    {% form_page form=form cancel_url=cancel_url no_submit=True no_required_note=True %}
+      {% if form.is_bound %}
+        <fieldset class="vr-form-section">
+          <legend>Unsaved update</legend>
+          {{ form.status.as_field_group }}
+          {{ form.reason.as_field_group }}
+        </fieldset>
+      {% else %}
+        {% notice tone="warning" label="Order changed" %}Return to the ticket and review the current items before updating fulfilment.{% endnotice %}
+      {% endif %}
+    {% endform_page %}
+  {% else %}
+    {{ block.super }}
+  {% endif %}
+{% endblock %}
+{% block action_intro %}
+  {% if form.state.needs_review %}
+    {% notice tone="warning" label="Review fulfilment" %}The items changed since the last update. Check the current order before choosing a status.{% endnotice %}
+  {% endif %}
+  <p>Fulfilment is <strong>{{ form.state.status.label }}</strong>. The client sees the status for the whole order.</p>
+  {% if not form.state.can_fill %}
+    {% notice tone="info" label="Approval required" %}Partly filled and Filled are available once all required approvals cover the current items.{% endnotice %}
+  {% endif %}
+{% endblock %}

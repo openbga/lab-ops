@@ -13,10 +13,11 @@ from taxonomy.choices import Priority
 from taxonomy.models import RequestCategory
 from teams.models import Team
 
-from .models import Channel, ComplaintDecision, EntryKind, Status
+from .models import Channel, ComplaintDecision, EntryKind, FulfilmentStatus, Status
 
 COUNTRY = {"": "No country recorded", **dict(COUNTRIES)}
 STATUS = dict(Status.choices)
+FULFILMENT = dict(FulfilmentStatus.choices)
 PRIORITY = dict(Priority.choices)
 CHANNEL = dict(Channel.choices)
 DECISION = dict(ComplaintDecision.choices)
@@ -134,6 +135,8 @@ def _phrase(action, data, teams, users, laboratories):
         return f"Assigned to {_name(person)}" if person else "Assignee cleared"
     if action == "duplicate_linked":
         return "A duplicate ticket was linked"
+    if action == "fulfilment_changed":
+        return f"Fulfilment changed from {FULFILMENT[data['old']]} to {FULFILMENT[data['new']]}"
     if action == "status_changed":
         phrase = f"Status: {STATUS.get(data.get('old'))} → {STATUS.get(data.get('new'))}"
         if data.get("duplicate"):
@@ -229,6 +232,7 @@ def audit_changes(events, *, request):
         "request.country_corrected": ("country", "region_id"),
         "request.updated": ("category_id", "priority"),
         "request.status_changed": ("status",),
+        "request.fulfilment_changed": ("fulfilment",),
         "request.complaint_marked": ("is_complaint",),
         "request.complaint_unmarked": ("is_complaint",),
         "complaint.decided": ("decision",),
@@ -260,6 +264,7 @@ def audit_changes(events, *, request):
         "category_id": ("Category", names(RequestCategory, "category_id")),
         "priority": ("Priority", PRIORITY),
         "status": ("Status", STATUS),
+        "fulfilment": ("Fulfilment", FULFILMENT),
         "is_complaint": ("Complaint", {True: "Yes", False: "No"}),
         "decision": ("Investigation decision", {"": "No decision", **DECISION}),
         "reviewed_by": ("Independent reviewer", {None: "No reviewer", **people}),

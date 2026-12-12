@@ -150,6 +150,7 @@ def _openable_or_404(user, pk):
                 has_approvals=Exists(Current.objects.filter(ticket_id=OuterRef("pk"))),
             )
             .select_related(
+                "filled_form",
                 "region",
                 "laboratory",
                 "client",
@@ -763,13 +764,13 @@ def _new_ticket_page(request, form, intake):
     from request_forms.intake import PICKER, slot
 
     taken = None
-    query = request.GET if request.method == "GET" else {"client": request.POST.get("client")}
+    query = request.GET if request.method == "GET" else request.POST
     if not form.is_bound:
         taken = kept.take(request, KEEP_NEW_TICKET)
         if taken is not None:
             kept.draw(form, taken)  # the category and organization, as still offered
             picked = taken.values.get(PICKER)
-            query = {"client": form["client"].value() or ""}
+            query = {name: form[name].value() or "" for name in form.kept_fetched}
             if isinstance(picked, str):
                 query[PICKER] = picked
     chosen = form["category"].value()
@@ -829,6 +830,7 @@ def category_guidance(request):
         .first()
     )
     drawn = slot(category, request.user, query=request.GET)
+    choice_cleared = bool(category and request.GET.get("request_form") and drawn[1] is None)
     # The section carries the page's keep marker, drawn again with the ticket form's fields; a
     # section never gives a copy back (accounts.kept).
     form = RequestCreateForm(user=request.user)
@@ -846,6 +848,7 @@ def category_guidance(request):
             "category": category,
             "category_terms": terms.drawn([category]),
             "data": QueryDict(),
+            "choice_cleared": choice_cleared,
             "intake_drawn": drawn,
             "kept": contents,
         },
@@ -912,6 +915,8 @@ def _detail_context(request, request_obj, composer=None):
     from approvals import eligibility, work
     from approvals.selectors import overall_state
 
+    from .fulfilment import staff_fulfilment
+
     emergency_state = emergency.ticket_state(user, request_obj)
     work_only = getattr(request_obj, "work_only", False)
     read_only = emergency_state["opened"] is not None or work_only
@@ -966,6 +971,7 @@ def _detail_context(request, request_obj, composer=None):
         "is_following": is_following,
         "follow_version": follow_version,
         "ticket_tags": ticket_tags,
+        "fulfilment": None if read_only else staff_fulfilment(actor=user, request=request_obj),
         "uses_problem_reasons": request_obj.category.key in PROBLEM_REASON_CATEGORIES,
         "time_worked": None if read_only else time_summary(request_obj, user, supervisor),
         "page_title": f"{request_obj.number} {request_obj.subject}",

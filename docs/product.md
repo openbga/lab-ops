@@ -324,11 +324,18 @@ details. Staff taking a call can record that a required detail is missing and fi
 
 In **Ticket forms** under **Setup**, an administrator can offer a form to selected
 **Organization types**, **Named organizations**, or both. A client qualifies if its current
-type is selected or the organization is named. With both lists empty, every organization
-qualifies and staff can use the form for a ticket without an organization. An organization
+type is selected or the organization is named. With both lists empty, the form itself
+allows every organization and tickets without an organization. An organization
 without a recorded type qualifies by name or when both lists are empty. The same choices
 apply to staff intake and, when enabled, to the portal. A portal account uses its own
 organization. Changing an organization's type can change the forms it can use for new tickets.
+
+An administrator can offer a catalog to everyone or name the organizations that can use
+it. For a new ticket, the organization must qualify for both the form and every active
+catalog used by its active item-list fields, including staff-only fields. A catalog with
+named organizations requires a matching organization before staff can open the form.
+Separate forms in the same category can offer different catalogs. For example, one form
+for Cedar Office can offer envelopes while another for Elm Office can offer labels.
 
 An administrator can link one [instruction for clients](#client-instructions-library) to a ticket
 form while Controlled documents is on. The form offers a download when the instruction has an
@@ -341,7 +348,9 @@ entering answers to review the current form. A closed ticket's form values are f
 Deactivating a form, field or item preserves historical tickets. **Request again** copies only
 eligible client answers from a ticket the account may read, while the account's organization
 can still use the form. Dates, times, confirmations and patient information must be entered
-again.
+again. After an organization loses a catalog offer, existing tickets keep their ordered
+items and history. Staff can keep those quantities, reduce or remove them, and correct
+other details. Adding or increasing items from that catalog requires a current offer.
 
 A laboratory can mark a form field as holding patient information. Staff need an explicit
 grant to enter, reveal or correct it; emergency access (below) lets staff the laboratory names
@@ -350,6 +359,25 @@ first reveal in a session also asks the person to confirm it is them (Security s
 contacts, below). A portal account may see a
 patient-marked value if it may read the ticket and the field was, and still is, visible to
 clients. Enable those fields only when that audience should see the information.
+
+### Supply order fulfilment
+
+A ticket shows **Fulfilment** when it has a current item list with quantities that clients
+could see when it was recorded and can still see, and that is clear of patient-information
+marks both at capture and now. This works on custom forms and existing tickets. The order
+starts as **Requested**. Staff with ordinary access can use **Update fulfilment** to record
+**In progress**, **Partly filled**, **Filled** or **Cancelled**, or correct it back to
+**Requested**, on an open, waiting or resolved ticket. Each change keeps the staff
+member, time and reason in the ticket history. The ticket's status and its approval
+workflow have their own actions.
+
+When the ticket has approval steps, **Partly filled** and **Filled** require every step
+to be skipped or to have a successful approval covering the current item answers.
+**Approved with changes** qualifies where that outcome is available. Changing the item
+answers starts the current order at **Requested** again. Staff see **Review fulfilment**
+when there is a decision on a different set of answers. The portal shows the current
+fulfilment label on tickets the client can read. The laboratory handles stock, purchasing
+and shipping.
 
 ### Links to external records
 

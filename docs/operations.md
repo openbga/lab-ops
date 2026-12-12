@@ -550,6 +550,21 @@ while any form, including an inactive form, still selects a type. For rollback, 
 review every affected audience. Preserve any restrictions with explicit names before
 clearing types, or restore a backup made before the change.
 
+## Upgrade for supply orders
+
+Take a [database backup](#take-a-backup), drain web workers and pause scheduled jobs.
+Run `python manage.py migrate` with the new release, then run
+`python manage.py check_history` before restarting the application and jobs.
+`request_forms.0008_catalog_clients` starts catalog organization lists empty.
+`desk.0016_fulfilment` adds fulfilment history. Existing item answers and decisions
+stay as recorded. An existing ticket with eligible items shows **Requested** until
+staff records a fulfilment change.
+
+Older code ignores named catalog audiences and cannot record fulfilment. Use a forward
+fix to keep those protections during recovery. Reversing the catalog migration is blocked
+while any catalog names an organization. Reversing the fulfilment migration is blocked
+once a fulfilment change exists.
+
 ## Upgrade for service disruptions
 
 Take a [database backup](#take-a-backup), drain web workers and pause jobs. Apply

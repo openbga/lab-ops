@@ -1,6 +1,14 @@
 from django.urls import path
 
-from . import duplicates, emergency_views, exports, follow_views, report_views, views
+from . import (
+    duplicates,
+    emergency_views,
+    exports,
+    follow_views,
+    fulfilment_views,
+    report_views,
+    views,
+)
 from .problem_reasons import views as reason_views
 from .record import views as record_views
 from .tagging import views as tag_views
@@ -28,6 +36,7 @@ urlpatterns = [
     path("<int:pk>/", views.request_detail, name="request-detail"),
     path("<int:pk>/export/", record_views.request_export, name="request-export"),
     path("<int:pk>/duplicate/", duplicates.request_duplicate, name="request-duplicate"),
+    path("<int:pk>/fulfilment/", fulfilment_views.request_fulfilment, name="request-fulfilment"),
     path("<int:pk>/tags/", tag_views.ticket_tags, name="request-tags"),
     path("<int:pk>/problem-reason/", reason_views.ticket_reason, name="request-problem-reason"),
     path("<int:pk>/follow/", follow_views.follow, name="request-follow"),

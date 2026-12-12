@@ -27,6 +27,7 @@ from .models import (
     CLIENT_SEES,
     NO_VALUE_KINDS,
     Audience,
+    Catalog,
     FieldKind,
     FieldValue,
     RequestTemplate,
@@ -95,11 +96,39 @@ _USABLE = Q(
 ANY_ORGANIZATION = object()
 
 
+def _unavailable_catalogs(client_id):
+    named = Catalog.clients.through.objects.filter(catalog_id=OuterRef("pk"))
+    restricted = Catalog.objects.filter(Exists(named))
+    if client_id is ANY_ORGANIZATION or not client_id:
+        return restricted
+    return restricted.exclude(Exists(named.filter(client_id=client_id)))
+
+
+def unavailable_item_lists(client_id):
+    """Active lists withheld from this organization. Retired catalogs take no new orders."""
+    return TemplateField.objects.filter(
+        is_active=True,
+        kind=FieldKind.ITEMS,
+        catalog__in=_unavailable_catalogs(client_id).filter(is_active=True),
+    )
+
+
+def catalog_access_changed(defn, client_id):
+    """An offer was withdrawn after this reading. Check original catalogs even when a field
+    has moved, before showing the earlier controls again after a validation error."""
+    shown = [pk for pk in defn.catalogs if defn.catalog_offered_to(pk, client_id)]
+    return _unavailable_catalogs(client_id).filter(pk__in=shown).exists()
+
+
 def offered_templates(client_id):
-    """Filter by organization only. Callers apply activation, category and account scope."""
+    """Intersect the form's offer with every active catalog offer in a single statement."""
     listed = RequestTemplate.clients.through.objects.filter(requesttemplate_id=OuterRef("pk"))
-    templates = RequestTemplate.objects.annotate(
-        offered_to_some=Exists(listed) | ~Q(organization_types=[])
+    restricted = Exists(listed) | ~Q(organization_types=[])
+    templates = RequestTemplate.objects.exclude(
+        Exists(unavailable_item_lists(client_id).filter(template_id=OuterRef("pk")))
+    ).annotate(
+        offered_to_some=restricted
+        | Exists(unavailable_item_lists(ANY_ORGANIZATION).filter(template_id=OuterRef("pk")))
     )
     if client_id is ANY_ORGANIZATION:
         return templates
@@ -114,7 +143,7 @@ def offered_templates(client_id):
         .values("organization_type")
     )
     return templates.filter(
-        Q(offered_to_some=False)
+        ~restricted
         | Exists(listed.filter(client_id=client_id))
         | Q(organization_types__overlap=ArraySubquery(current_type))
     )
@@ -140,7 +169,8 @@ def portal_menu(user):
 
 def staff_templates(category=None, client=None, *, user=None):
     """Active templates for staff intake, optionally only those filing under `category`, and
-    only those offered to `client` (a Client or its id) when one is given. Each carries
+    only those offered to `client` (a Client or its id) when one is given. Without a choice,
+    staff can start with any form whose catalogs have no restrictions. Each carries
     `offered_to_some`: offered to selected organizations only."""
     from taxonomy.services import allows_privacy_intake
 
@@ -293,13 +323,22 @@ def staff_values(service_request, user, *, defn=None, current=None, opened=False
     # information field reads as needed, never with a value). An item list whose catalog is
     # retired is no longer asked for.
     required = (
-        [template_field for template_field in defn.value_fields() if template_field.required]
+        [
+            template_field
+            for template_field in defn.value_fields()
+            if template_field.required
+            and (
+                template_field.kind != FieldKind.ITEMS
+                or defn.catalog_offered_to(template_field.catalog_id, service_request.client_id)
+            )
+        ]
         if defn is not None
         else TemplateField.objects.filter(
             template_id=filled.template_id, is_active=True, required=True
         )
         .exclude(kind__in=NO_VALUE_KINDS)
         .exclude(kind=FieldKind.ITEMS, catalog__is_active=False)
+        .exclude(pk__in=unavailable_item_lists(service_request.client_id).values("pk"))
         .order_by("position", "pk")
     )
     missing = [
@@ -406,6 +445,8 @@ def repeat_from(template, user, number, defn=None):
     if earlier is None:
         return None
     defn = defn or definition.read(template)
+    if not defn.catalogs_offered_to(user.client_id):
+        return None
     fields = {
         field.pk: field
         for field in defn.fillable(user)
@@ -482,7 +523,7 @@ def revealable(user, value_id):
     return row, grant
 
 
-def kept_eligible_fields(template_id, user_id):
+def kept_eligible_fields(template_id, user_id, *, choices=None):
     """For keeping what was typed across a sign-out (accounts.kept): the form field names a new
     request form of this template would draw for this account as it stands now (definition.read,
     its fillable fields and an item list's orderable items, as the portal page draws them), less
@@ -494,6 +535,7 @@ def kept_eligible_fields(template_id, user_id):
 
     from . import definition
     from .forms import NOT_KNOWN, field_name
+    from .intake import _picker_client
 
     template = RequestTemplate.objects.filter(pk=template_id).first()
     user = get_user_model().objects.filter(pk=user_id).first()
@@ -503,6 +545,12 @@ def kept_eligible_fields(template_id, user_id):
         defn = definition.read(template)
     except ObjectDoesNotExist:
         return None  # removed while this waited for its lock
+    if not defn.catalogs_offered_to(None):
+        client_id = (
+            user.client_id if is_portal_account(user) else _picker_client(user, choices or {})
+        )
+        if not defn.catalogs_offered_to(client_id):
+            return None
     names = []
     fillable = defn.fillable(user, new_request=True)
     if not is_portal_account(user) and (

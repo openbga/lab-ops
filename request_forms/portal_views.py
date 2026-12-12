@@ -23,7 +23,7 @@ from taxonomy.choices import Priority
 
 from . import definition
 from .forms import PortalRaiseForm
-from .selectors import portal_templates, repeat_from
+from .selectors import catalog_access_changed, portal_templates, repeat_from
 from .services import (
     FORM_CHANGED,
     OfferWithdrawn,
@@ -198,9 +198,9 @@ def raise_request(request, key):
     # if the page draws: a page that fails leaves it to the next one.
     with one_reading():
         # Even an invalid submission can outlive an offer while its fields are checked.
-        if (
-            request.method == "POST"
-            and not portal_templates(request.user).filter(pk=template.pk).exists()
+        if request.method == "POST" and (
+            not portal_templates(request.user).filter(pk=template.pk).exists()
+            or catalog_access_changed(form.definition, request.user.client_id)
         ):
             return _not_offered(request)
         instruction_id = form.template.instruction_id

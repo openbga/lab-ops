@@ -8,6 +8,7 @@ and desk.portal_scope (client portal). docs/product.md "Requests: life cycle and
 """
 
 from django.conf import settings
+from django.contrib.postgres.fields import ArrayField
 from django.db import models
 from django.db.models import Q
 
@@ -193,6 +194,44 @@ class ServiceRequest(models.Model):
     @property
     def client_status_label(self):
         return CLIENT_STATUS_LABELS[self.status]
+
+
+class FulfilmentStatus(models.TextChoices):
+    REQUESTED = "requested", "Requested"
+    IN_PROGRESS = "in_progress", "In progress"
+    PARTLY_FILLED = "partly_filled", "Partly filled"
+    FILLED = "filled", "Filled"
+    CANCELLED = "cancelled", "Cancelled"
+
+
+class FulfilmentChange(models.Model):
+    """One staff decision on the exact item answers effective at this ticket revision."""
+
+    ticket = models.ForeignKey(
+        ServiceRequest, on_delete=models.PROTECT, related_name="fulfilment_changes"
+    )
+    ticket_revision = models.PositiveIntegerField()
+    actor = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+")
+    created_at = models.DateTimeField(auto_now_add=True)
+    status = models.CharField(max_length=16, choices=FulfilmentStatus)
+    reason = models.TextField()
+    answer_ids = ArrayField(models.PositiveBigIntegerField())
+    approval_end_ids = ArrayField(models.PositiveBigIntegerField())
+    skipped_attempt_ids = ArrayField(models.PositiveBigIntegerField())
+
+    class Meta:
+        default_permissions = ()
+        constraints = [
+            models.UniqueConstraint(
+                fields=["ticket", "ticket_revision"], name="desk_fulfilment_revision"
+            ),
+            models.CheckConstraint(
+                condition=Q(status__in=FulfilmentStatus.values)
+                & Q(answer_ids__len__gt=0)
+                & Q(reason__regex=r"\S"),
+                name="desk_fulfilment_decision",
+            ),
+        ]
 
 
 class EntryKind(models.TextChoices):

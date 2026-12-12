@@ -5,7 +5,7 @@
   ],
   "title": "Catalog",
   "purpose": "See one catalog with the forms that use it, its items and its history, and add, reorder or open its items.",
-  "summary": "One catalog of orderable items: its description, the forms that use it, its items in the order clients see them, and its change history. Only the admin role can open this page.",
+  "summary": "See who the catalog is offered to, the forms that use it, its items in order and its change history. Only the admin role can open this page.",
   "tasks": [
     {
       "title": "Add an item",
@@ -32,13 +32,20 @@
       "steps": [
         "Select [[Edit catalog]], change it, write the reason and save."
       ]
+    },
+    {
+      "title": "Check who can order from this catalog",
+      "steps": [
+        "Read [[Named organizations]].",
+        "Select [[Edit catalog]] to change the selection."
+      ]
     }
   ],
   "good_to_know": [
     "Clients see only active items. An item you switch off disappears from new tickets but stays on tickets that ordered it.",
-    "Other names are shown under an item's name on the form, so clients find it by a cap color or a common name.",
+    "Other names appear under an item's name on the form, so clients can find it by a common name.",
     "A catalog that is inactive cannot be chosen by new item-list fields.",
-    "The product records the order. The laboratory fills it."
+    "An organization must qualify for the ticket form and for every active catalog it uses."
   ],
   "sections": [
     {
@@ -66,8 +73,12 @@
           "description": "The staff note about what the catalog holds. None when empty."
         },
         {
+          "label": "Named organizations",
+          "description": "Shows Every client organization when no organization is named. Otherwise it lists the named organizations you can open. A notice indicates when the list includes organizations outside your access. You need access to every named organization to change the list."
+        },
+        {
           "label": "Used by",
-          "description": "The active item-list fields that use the catalog, each as the form's name (linked) and the field's label in brackets. No form uses it when there are none."
+          "description": "The active item-list fields that use the catalog, each as the form's name (linked) and the field's label in brackets. No form uses it when there are none. When a catalog names organizations, each listed form requires the ticket organization to match the catalog as well as the form offer."
         },
         {
           "label": "Key",
@@ -114,7 +125,7 @@
     {
       "title": "History",
       "paragraphs": [
-        "The latest recorded changes to the catalog itself, newest first, with who made them, when and the reason. Changes to its items are in each item's history in the audit log."
+        "The latest recorded changes to the catalog itself, newest first, with who made them and when. The reason is shown when you can open every organization named on that change. Changes to items are in each item's audit history."
       ]
     }
   ],

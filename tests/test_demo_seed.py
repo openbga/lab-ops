@@ -25,6 +25,7 @@ from documents.changes import selectors as changes
 from documents.changes import signing as change_signing
 from documents.changes.models import ChangeRecord, ChangeState
 from equipment.models import Asset, Kind
+from jobs.actor import system_account_id
 from jobs.models import NoticeStatus, NotSentReason
 from training.declarations import signing as declaration_signing
 from training.declarations.models import DeclarationAssignment, DeclarationResponse
@@ -326,12 +327,17 @@ def test_fresh_seed_announces_the_demo_accounts_without_the_admin(monkeypatch):
     assert notice.body.endswith("Anyone can use these accounts. Erased every day at 08:00 UTC.")
     assert "demo_admin" not in notice.body and ADMIN_ONLY not in notice.body
     listed = set(re.findall(r"^\*\*(demo_\w+)\*\*: ", notice.body, flags=re.MULTILINE))
-    # Every account but the administrator is published, except the Access review's example of an
-    # unused account (audit_review.seed), which has no password: nobody signs in as it.
+    # Neither the unused access-review example nor the actor that created today's
+    # checklist run can sign in. Keep both out of the published account list.
     unused = User.objects.get(username=UNUSED_USERNAME)
     assert not unused.has_usable_password() and not unused.credentials_locked
+    scheduled = User.objects.get(pk=system_account_id())
+    assert not scheduled.is_active and not scheduled.has_usable_password()
+    assert not scheduled.groups.exists() and scheduled.username not in notice.body
     assert listed == set(
-        User.objects.exclude(pk__in=[admin.pk, unused.pk]).values_list("username", flat=True)
+        User.objects.exclude(pk__in=[admin.pk, unused.pk, scheduled.pk]).values_list(
+            "username", flat=True
+        )
     ) and all(User.objects.get(username=name).check_password(SHARED) for name in listed)
     assert AuditEvent.objects.get(action="announcement.posted").actor == admin
     # Published accounts cannot change their own credentials; the administrator's can.

@@ -12,7 +12,7 @@ whatever changed. The definition is:
 - every field of the form, active or not: its revision and every setting that affects what an
   answer means or how it is protected (key, label, help text, kind, audience, required, the
   patient-information flag, options, number limits, catalog, copy on repeat, active);
-- every catalog an item-list field uses, and every item of those catalogs;
+- every catalog an item-list field uses, its named organizations and every item;
 - on a correction, the items it keeps from a catalog the form no longer uses (`retained`: those
   on the value rows the page drew, which never change, so a colleague's later correction of the
   values is not a change of the form), with their catalogs: the page shows them, so they are
@@ -151,6 +151,7 @@ class Definition:
     fields: tuple  # every field, in the form's order, each with its catalog attached
     catalogs: dict  # id -> Catalog (the fields' catalogs, and the catalogs of retained items)
     items: tuple  # every item of the fields' catalogs and the retained items, each with its catalog
+    catalog_client_ids: dict  # catalog id -> named organizations, absent for unrestricted catalogs
     client_ids: tuple
     organization_types: tuple[str, ...]
     digest: str = field(repr=False)
@@ -167,6 +168,24 @@ class Definition:
         return isinstance(raw, str) and constant_time_compare(raw, self.token)
 
     # What the definition offers a person ------------------------------------------------------
+
+    def catalog_offered_to(self, catalog_id, client_id):
+        named = self.catalog_client_ids.get(catalog_id)
+        return not named or client_id in named
+
+    def catalogs_offered_to(self, client_id):
+        """Every active list must be available, even if optional or filled by staff only."""
+        return not self.catalog_client_ids or all(
+            self.catalog_offered_to(f.catalog_id, client_id)
+            for f in self.value_fields()
+            if f.kind == FieldKind.ITEMS
+        )
+
+    @property
+    def offered_to_some(self):
+        return bool(
+            self.client_ids or self.organization_types or not self.catalogs_offered_to(None)
+        )
 
     def value_fields(self, *, headings=False, new_request=True):
         out = []
@@ -230,6 +249,33 @@ class Definition:
         catalog = self.catalogs.get(template_field.catalog_id)
         return catalog is not None and catalog.is_active
 
+    def correction_items(self, template_field, client_id, row):
+        """A withdrawn offer keeps only the lines already held, with their recorded labels.
+        Check both the current catalog and the original one if the field has moved."""
+        allowed = self.catalog_offered_to(template_field.catalog_id, client_id)
+        # A retained choice or its quantity limit can reveal a hidden answer.
+        if template_field.holds_patient_information or (row and row.holds_patient_information):
+            row = None
+        lines = {line["item"]: line for line in row.value or []} if row else {}
+        items = []
+        for item in self.orderable_items(template_field, lines):
+            if allowed and self.catalog_offered_to(item.catalog_id, client_id):
+                items.append(item)
+            elif item.pk in lines:
+                line = lines[item.pk]
+                items.append(
+                    CatalogItem(
+                        pk=item.pk,
+                        name=line["name"],
+                        unit=line["unit"],
+                        code=line["code"],
+                        position=item.position,
+                        is_active=False,
+                        max_quantity=line["quantity"],
+                    )
+                )
+        return items
+
 
 def _lock(model, ids, mode):
     """Lock rows by id, in id order: `share` (FOR SHARE) or `key` (FOR NO KEY UPDATE)."""
@@ -281,6 +327,12 @@ def read(template, *, for_write=False, category=None, retained=()):
         if moved:  # an item moved to another catalog in between (only outside the services)
             _lock(Catalog, moved, "share")
             catalogs |= {c.pk: c for c in Catalog.objects.filter(pk__in=moved)}
+        # Setup changes hold the same catalog locks through the membership update.
+        catalog_client_ids = {}
+        for catalog_id, client_id in Catalog.clients.through.objects.filter(
+            catalog_id__in=catalogs
+        ).values_list("catalog_id", "client_id"):
+            catalog_client_ids.setdefault(catalog_id, set()).add(client_id)
         if for_write or category is None or category.pk != own.category_id:
             _lock(RequestCategory, [own.category_id], "key" if for_write else "share")
             parent_id = RequestCategory.objects.values_list("parent_id", flat=True).get(
@@ -315,12 +367,17 @@ def read(template, *, for_write=False, category=None, retained=()):
             category.parent.is_active if category.parent_id else None,
         ],
     }
+    if catalog_client_ids:  # Keep tokens for unrestricted catalogs valid.
+        state["catalog_clients"] = sorted(
+            (pk, sorted(ids)) for pk, ids in catalog_client_ids.items()
+        )
     text = json.dumps(state, cls=DjangoJSONEncoder, sort_keys=True, separators=(",", ":"))
     return Definition(
         template=own,
         category=category,
         fields=tuple(fields),
         catalogs=catalogs,
+        catalog_client_ids=catalog_client_ids,
         items=tuple(items),
         client_ids=client_ids,
         organization_types=organization_types,

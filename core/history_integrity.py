@@ -94,6 +94,7 @@ TRIGGERS = {
     ("desk_emergencyaccess", "emergency_access_immutable"): BEFORE_CHANGE,
     ("desk_emergencyreview", "emergency_review_allowed"): BEFORE | INSERT,
     ("desk_emergencyreview", "emergency_review_immutable"): BEFORE_CHANGE,
+    ("desk_fulfilmentchange", "desk_fulfilment_immutable"): BEFORE_CHANGE,
     ("desk_notemention", "desk_note_mention_immutable"): BEFORE_CHANGE,
     ("desk_problemreason", "desk_problem_reason_history"): BEFORE_CHANGE,
     ("desk_replytemplate", "desk_reply_template_history"): BEFORE_CHANGE,

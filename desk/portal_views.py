@@ -152,7 +152,7 @@ def _signature(service_request):
 def _portal_request(user, number):
     return get_object_or_404(
         with_approval_state(portal_requests(user)).select_related(
-            "category", "site", "team", "laboratory", "follow_up_of"
+            "category", "site", "team", "laboratory", "follow_up_of", "filled_form"
         ),
         number=number,
     )
@@ -175,6 +175,8 @@ def request_detail(request, number, reply_form=None):
 def _request_page(request, number, reply_form):
     from approvals.runtime_models import State
     from approvals.work import portal_review
+
+    from .fulfilment import portal_fulfilment
 
     service_request = _portal_request(request.user, number)
     # Also drawn by a refused reply: the help is this page's (core.page_docs).
@@ -203,6 +205,7 @@ def _request_page(request, number, reply_form):
         {
             "page_title": f"{service_request.number} {service_request.subject}",
             "service_request": service_request,
+            "fulfilment": portal_fulfilment(actor=request.user, request=service_request),
             "client_review": portal_review(request.user, service_request)
             if service_request.approval_state == State.WAITING
             else None,

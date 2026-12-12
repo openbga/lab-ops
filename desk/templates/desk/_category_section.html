@@ -12,4 +12,5 @@ fields drawn with it; intake_drawn is the slot as the view drew it.
 {% endcomment %}{% if kept %}{% include "includes/kept_marker.html" with kept=kept only %}{% endif %}
 {% if category_terms %}<input type="hidden" name="category_terms" value="{{ category_terms }}">{% endif %}
 {% include "desk/_category_guidance.html" %}
+{% if choice_cleared %}{% load ui %}{% notice tone="warning" %}The previous ticket form is unavailable. Its answers have been cleared.{% endnotice %}{% endif %}
 {% include "desk/_intake_fields.html" %}

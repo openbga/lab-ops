@@ -31,6 +31,7 @@
       "title": "Check why clients do not see the form",
       "steps": [
         "Read the portal status under the title. Check [[Offered to]] for the organization types and named organizations that can use the form.",
+        "If the form has an item-list field, check who can order from its catalog. The organization must qualify for both.",
         "Select [[Edit form]] to change the audience or portal settings."
       ]
     },
@@ -120,7 +121,7 @@
         },
         {
           "label": "Offered to",
-          "description": "Shows the selected organization types and the names of selected organizations you can open. An organization qualifies by its current type or by name. If both lists are empty, every client organization qualifies and staff can use the form on a ticket without an organization. A notice tells you when some names are outside your access. To change the named list or copy the form, you must be able to open every named organization."
+          "description": "Shows the selected organization types and the names of selected organizations you can open. An organization qualifies by its current type or by name. Empty lists offer the form to everyone, subject to its catalogs. Every active catalog on an active item-list field must also be offered to the ticket organization, including when the field is staff only or optional. A ticket without an organization needs an offer open to everyone on the form and each active catalog. A notice tells you when some names are outside your access. To change the named list or copy the form, you must be able to open every named organization."
         },
         {
           "label": "Number field for approval totals",

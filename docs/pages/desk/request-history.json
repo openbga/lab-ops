@@ -58,6 +58,10 @@
           "description": "Creation, status, assignment, category and priority changes, and complaint marking."
         },
         {
+          "label": "Ticket fulfilment changed",
+          "description": "Shows the earlier and new fulfilment status, who recorded the change, when and the reason. An order can have several changes. Return to the ticket for its current status."
+        },
+        {
           "label": "Duplicate tickets",
           "description": "Both tickets keep a record of who closed the duplicate, when and why. The closure and link records appear here when you can read both tickets through ordinary access."
         },

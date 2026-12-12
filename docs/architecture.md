@@ -1112,9 +1112,11 @@ required details are not known yet" is kept only while the form would draw it. N
 setup change and its reversal both committed between two reads of one page (a form retired and
 restored with other instructions) look like no change, so that page can show the list of one
 moment with the instructions of the other; the next submit is checked against the current
-definition as always. A refused save lists every form of the category (those for selected
-organizations marked), as it did before; the offer to the ticket's organization is checked when it
-is saved. When three readings in a row each see a setup change, the form is not drawn and the page
+definition as always. A refused save uses the current organization to rebuild the picker.
+Staff can start with a category, but a form with a restricted catalog needs a known,
+eligible organization before it appears. A change to the organization, site or contact
+redraws the picker and keeps values for a form that stays eligible and selected.
+When three readings in a row each see a setup change, the form is not drawn and the page
 shows the last reading's list with the category as read at its start. A page drawn in its own
 reading makes its small writes (the first What's new visit) once
 the reading has ended, so a failure of such a write comes after a copy of kept typing was taken. A copy taken for a form grown past 200 fields since is still
@@ -2399,7 +2401,12 @@ current stored type. Capture checks again after locking the ticket's organizatio
 reclassification and a ticket save have an unambiguous order. Portal intake checks against
 the account's organization. Setup history records changes to the offer. Only named organizations within the staff
 member's scope are shown. Changing the named list or copying the form requires access to
-every named organization.
+every named organization. A catalog may also name organizations. New-ticket intake
+requires the organization's eligibility for the form and its active catalogs, including
+catalogs used by staff-only fields. The offer is rechecked at capture. The signed
+definition binds catalog eligibility alongside the catalog choices. Changing an offer
+keeps existing answer snapshots. A correction may retain, reduce or remove a line from
+a catalog that no longer admits the organization.
 [Offer selectors](../request_forms/selectors.py) and [intake services](../request_forms/services.py)
 
 A filled ticket keeps snapshots of field labels, types, audiences and patient marks. A correction
@@ -2408,6 +2415,17 @@ stricter of the recorded and current field rules. A staff reveal of a protected 
 a scoped ticket and a current value. It writes an audit event without the answer and returns a
 response marked `no-store`. [Form services](../request_forms/services.py) and
 [value visibility](../request_forms/selectors.py)
+
+## Order fulfilment
+
+Fulfilment changes are append-only ticket records bound to the current nonempty,
+client-visible item-answer records that carry quantities and have no patient-information
+mark. Eligibility follows both the captured and current field rules. Each change checks
+ordinary ticket mutation access and the ticket revision under locks and commits with its
+audit event. A fill decision requires applicable approval decisions for those same answer
+records. A changed answer set starts at Requested. Staff can see that the prior decision
+needs review, while the portal receives the current status label.
+[Fulfilment service](../desk/fulfilment.py)
 
 ## Field encryption at rest
 

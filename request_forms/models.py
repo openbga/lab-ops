@@ -112,6 +112,13 @@ class Catalog(models.Model):
     key = models.SlugField(max_length=60, unique=True, help_text="Stable code; never changes.")
     name = models.CharField(max_length=120)
     description = models.CharField(max_length=300, blank=True)
+    clients = models.ManyToManyField(
+        "clients.Client",
+        blank=True,
+        related_name="request_catalogs",
+        verbose_name="client organizations",
+        help_text="Leave empty to offer this catalog to every client organization.",
+    )
     preset = models.CharField(max_length=40, blank=True)
     is_active = models.BooleanField(default=True)
     revision = models.PositiveIntegerField(default=1)

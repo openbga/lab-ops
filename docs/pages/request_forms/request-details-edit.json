@@ -43,7 +43,7 @@
     "Patient information fields appear only for staff who hold Can view patient information. Without it you cannot fill, see or correct them.",
     "If someone changes an item list you also edited, the whole save is refused. Your entries stay on screen so you can compare them before reloading.",
     "Patient-information values are never filled into this form or listed under Earlier values. To replace one, type the new value; leaving the box empty keeps it. See it with Reveal on the ticket.",
-    "An item list also shows items the ticket already ordered that the laboratory has since retired, marked No longer offered. They stay on the ticket until you change that field."
+    "Items no longer offered to this organization can stay at their current quantity or be reduced or removed."
   ],
   "sections": [
     {
@@ -55,7 +55,7 @@
       "items": [
         {
           "label": "The form's fields",
-          "description": "One input for each active field you may fill, with the field's label, help text and rules as on the form: short and long text, number, date, date and time, time of day, one choice or several, yes or no, a confirmation box, or quantities for an item list. Staff without Can view patient information do not get the patient information fields. A recorded patient-information value is never filled in: see it with Reveal on the ticket, where the laboratory may ask you to confirm it is you before the first reveal in a session."
+          "description": "One input for each active field you may fill, with the field's label, help text and rules as on the form: short and long text, number, date, date and time, time of day, one choice or several, yes or no, a confirmation box, or quantities for an item list. Staff without Can view patient information do not get the patient information fields. A recorded patient-information value is never filled in: see it with Reveal on the ticket, where the laboratory may ask you to confirm it is you before the first reveal in a session. An item list marks existing lines from an item or catalog with No longer offered when the ticket’s organization can no longer order them. You can keep, reduce or remove those quantities. New or increased quantities require a current offer."
         },
         {
           "label": "Patient information",
@@ -99,7 +99,7 @@
       "items": [
         {
           "label": "Save form details",
-          "description": "Records each changed answer and its author. The timeline names the fields that changed. The audit event records their names and any patient information reason code. On success you return to the ticket and see how many values were saved. Nothing changed means every submitted answer matched the one shown. A missing reason is flagged on the form. If the form definition changed, the page reopens with current fields and values and discards what you typed. Definition changes include field labels, patient-information marks, audiences, types, choices, required settings, catalogs, catalog items and category settings. This also covers an item the ticket still holds from a former catalog. An administrator changing the approval steps or form tasks can also require you to reload."
+          "description": "Records each changed answer and its author. The timeline names the fields that changed. The audit event records their names and any patient information reason code. On success you return to the ticket and see how many values were saved. Nothing changed means every submitted answer matched the one shown. A missing reason is flagged on the form. If the form definition changed, the page reopens with current fields and values and discards what you typed. Definition changes include field labels, patient-information marks, audiences, types, choices, required settings, catalogs, catalog items and category settings. This also covers an item the ticket still holds from a former catalog. An administrator changing the approval steps or form tasks can also require you to reload. A change to catalog offers also requires a current definition. Correcting order lines can return fulfilment to Requested and require updated approval decisions before a fill can be recorded."
         },
         {
           "label": "Cancel",
@@ -154,6 +154,7 @@
     "request_forms/record_history.py",
     "core/change_reasons.py",
     "core/record_history_views.py",
-    "request_forms/tests/test_record_history.py"
+    "request_forms/tests/test_record_history.py",
+    "desk/fulfilment.py"
   ]
 }

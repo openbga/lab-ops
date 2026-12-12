@@ -28,11 +28,15 @@ from clients.models import Client, OrganizationType
 from clients.portal import current_access
 from core.audit import record_event, snapshot
 from core.change_reasons import resolve_reason
+from core.ids import whole_number
 from core.models import AuditEvent
 from core.modules import ModuleOff, lock_enabled
 from documents.models import Document, DocumentType
 from documents.services import MODULE as DOCUMENTS_MODULE
+from jobs.locks import share_lock
+from locations.models import hold_locations
 from region_access.clients import staff_clients
+from region_access.models import region_access_enabled
 
 from . import definition, kinds
 from .models import (
@@ -550,42 +554,88 @@ def move_field(*, actor, field_id, direction):
 # Catalogs ------------------------------------------------------------------------------------
 
 
+def _catalog_state(catalog, client_ids):
+    return {**model_to_dict(catalog, exclude=["clients"]), "clients": client_ids}
+
+
+def _catalog_client_ids(actor, clients, previous=()):
+    invalid = ValidationError({"clients": "Choose active organizations you can open."})
+    if isinstance(clients, (str, bytes, dict)):
+        raise invalid
+    try:
+        chosen = {whole_number(getattr(client, "pk", client)) for client in clients}
+    except TypeError:
+        raise invalid from None
+    if any(pk is None or not 0 < pk < 2**63 for pk in chosen):
+        raise invalid
+    needed = chosen.union(previous)
+    if not needed:
+        return []
+    if region_access_enabled():
+        hold_locations()
+    scope = staff_clients(actor).filter(pk__in=needed)
+    if scope.count() != len(needed):
+        raise invalid
+    # Catalog, then client rows, as in form intake. Recheck active status and directory scope
+    # after waiting for an organization or any of its sites to finish changing.
+    share_lock(Client, needed)
+    available = dict(scope.values_list("pk", "is_active"))
+    if available.keys() != needed or any(not available[pk] for pk in chosen.difference(previous)):
+        raise invalid
+    return sorted(chosen)
+
+
 @transaction.atomic
-def create_catalog(*, actor, key, reason="", **data):
-    require_setup(actor)
+def create_catalog(*, actor, key, reason="", clients=(), **data):
+    actor = _template_admin(actor)
+    client_ids = _catalog_client_ids(actor, clients)
     obj = Catalog(key=key, **{k: v for k, v in data.items() if k in CATALOG_FIELDS})
     _strip(obj, ("name", "description"))
     _save(obj, unique_message={"key": "A catalog with this key or name exists."})
+    obj.clients.set(client_ids)
     record_event(
         actor=actor,
         action="catalog.created",
         obj=obj,
-        after=snapshot(obj),
+        after=_catalog_state(obj, client_ids),
         reason=(reason or "").strip(),
     )
     return obj
 
 
 @transaction.atomic
-def update_catalog(*, actor, catalog_id, expected_revision, reason, **data):
-    require_setup(actor)
+def update_catalog(*, actor, catalog_id, expected_revision, reason, clients=None, **data):
+    """Keep the organization list when omitted. An empty list opens it to everyone."""
+    actor = _template_admin(actor)
     reason = _reason(reason)
+    if expected_revision is None:
+        raise ValidationError(STALE)
     obj = _locked(Catalog, catalog_id, expected_revision)
-    before = snapshot(obj)
+    previous_clients = sorted(obj.clients.values_list("pk", flat=True))
+    before = _catalog_state(obj, previous_clients)
+    client_ids = (
+        previous_clients
+        if clients is None
+        else _catalog_client_ids(actor, clients, previous_clients)
+    )
     for name in CATALOG_FIELDS:
         if name in data:
             setattr(obj, name, data[name])
     _strip(obj, ("name", "description"))
-    if snapshot(obj) == before:
+    after = _catalog_state(obj, client_ids)
+    if after == before:
         raise ValidationError("Nothing changed.")
     obj.revision += 1
     _save(obj, unique_message={"name": "A catalog with this name exists."})
+    if client_ids != previous_clients:
+        obj.clients.set(client_ids)
+    after["revision"] = obj.revision
     record_event(
         actor=actor,
         action="catalog.updated",
         obj=obj,
         before=before,
-        after=snapshot(obj),
+        after=after,
         reason=reason,
     )
     return obj
@@ -654,21 +704,6 @@ def move_item(*, actor, item_id, direction):
 # Values on requests --------------------------------------------------------------------------
 
 
-def _items_for(defn, fields, retained=None):
-    """The catalog items each item-list field takes, by field id then item id, from the
-    definition: active items of an active catalog, plus, on a correction, the items the request
-    already holds (`retained`, by field id)."""
-    retained = retained or {}
-    return {
-        template_field.pk: {
-            item.pk: item
-            for item in defn.orderable_items(template_field, retained.get(template_field.pk))
-        }
-        for template_field in fields
-        if template_field.kind == FieldKind.ITEMS
-    }
-
-
 def _check_keys(values, allowed, defn):
     """Refuse a key the actor may not fill on this form. Says which key, never its value."""
     unknown = sorted(set(values) - set(allowed))
@@ -697,7 +732,9 @@ HIDDEN_REQUIRED = (
 )
 
 
-def validate_values(defn, actor, values, *, enforce_required=True, new_request=True, retained=None):
+def validate_values(
+    defn, actor, values, *, enforce_required=True, new_request=True, current=None, client_id=None
+):
     """Check `values` (field key -> cleaned value) against the fields of the definition `defn`
     (request_forms.definition.read) this actor may fill. Returns [(field, JSON value or None)]
     in field order, and the keys of required fields left empty. Raises ValidationError keyed by
@@ -705,23 +742,39 @@ def validate_values(defn, actor, values, *, enforce_required=True, new_request=T
     was compared.
 
     On a new request, a required patient-information field that this staff account cannot fill
-    counts as left empty: refused unless required details may stay unknown. `retained` (a
-    correction) maps item-list field ids to the item ids the request already holds."""
+    counts as left empty: refused unless required details may stay unknown. On a correction
+    `current` holds the ticket's locked answers by field id."""
+    if is_portal_account(actor):
+        client_id = actor.client_id
+    if new_request and not defn.catalogs_offered_to(client_id):
+        raise ValidationError(NOT_OFFERED, code="not_offered")
     fields = defn.fillable(actor, new_request=new_request)
     by_key = {template_field.key: template_field for template_field in fields}
     values = dict(values or {})
     if new_request:
         _refuse_retired_catalogs(defn, values)
     _check_keys(values, by_key, defn)
-    items = _items_for(defn, fields, retained)
     errors, out, missing = {}, [], []
     for template_field in fields:
+        items = None
+        if template_field.kind == FieldKind.ITEMS:
+            choices = (
+                defn.orderable_items(template_field)
+                if new_request
+                else defn.correction_items(
+                    template_field, client_id, (current or {}).get(template_field.pk)
+                )
+            )
+            items = {item.pk: item for item in choices}
         try:
             stored = kinds.normalize(
                 template_field,
                 values.get(template_field.key),
-                items=items.get(template_field.pk),
+                items=items,
             )
+            # Distinct keys such as 1 and "1" must not bypass a retained quantity limit.
+            if items and stored and len(kinds.item_ids(stored)) != len(stored):
+                raise ValidationError("Give one quantity per item.")
         except ValidationError as exc:
             errors[template_field.key] = exc.messages
             continue
@@ -781,9 +834,13 @@ def offered_to(template, client):
 
 def offered_in(defn, client):
     """Match the signed audience against the organization's current directory record."""
-    if not defn.client_ids and not defn.organization_types:
-        return True
+    from .selectors import ANY_ORGANIZATION
+
     client_id = getattr(client, "pk", client)
+    if not defn.catalogs_offered_to(client_id):
+        return False
+    if client is ANY_ORGANIZATION or (not defn.client_ids and not defn.organization_types):
+        return True
     if not client_id:
         return False
     if client_id in defn.client_ids:
@@ -963,7 +1020,9 @@ def attach_values(
         raise RuntimeError("Form values are stored with the ticket, in its transaction.")
     defn = _usable_definition(actor, template, details_not_known, expected_definition, locked)
     _check_offer(defn, request)
-    rows, missing = validate_values(defn, actor, values, enforce_required=not details_not_known)
+    rows, missing = validate_values(
+        defn, actor, values, enforce_required=not details_not_known, client_id=request.client_id
+    )
     return _store(actor, request, defn, rows, missing, details_not_known)
 
 
@@ -1080,13 +1139,22 @@ def create_request_with_form(
     )
     defn = _usable_definition(actor, template, details_not_known, expected_definition)
     if assistant_connection_id is not None:
-        rows, missing = _assistant_rows(defn, actor, values)
         create_request_kwargs["assistant_connection_id"] = assistant_connection_id
-    else:
-        rows, missing = validate_values(defn, actor, values, enforce_required=not details_not_known)
 
     def store(request):
+        # Validate quantities only after the desk has authorized and locked the organization.
+        # A limit error can name an item.
         _check_offer(defn, request)
+        if assistant_connection_id is not None:
+            rows, missing = _assistant_rows(defn, actor, values)
+        else:
+            rows, missing = validate_values(
+                defn,
+                actor,
+                values,
+                enforce_required=not details_not_known,
+                client_id=request.client_id,
+            )
         return _store(actor, request, defn, rows, missing, details_not_known)
 
     label = defn.template.portal_label
@@ -1189,18 +1257,14 @@ def correct_values(
             old = current.get(template_field.pk)
             if (expected or {}).get(template_field.key) != (old.pk if old else None):
                 raise ValidationError(STALE)
-    retained = {
-        row.field_id: kinds.item_ids(row.value)
-        for row in current.values()
-        if row.kind == FieldKind.ITEMS
-    }
     rows, _missing = validate_values(
         defn,
         actor,
         values,
         enforce_required=False,
         new_request=False,
-        retained=retained,
+        current=current,
+        client_id=locked.client_id,
     )
     changes = []
     for template_field, value in rows:

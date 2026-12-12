@@ -12,6 +12,7 @@ from clients.models import Client, ClientContact
 from core import modules
 from core.announcements import announcements_for, save_announcement, withdraw_announcement
 from core.models import Announcement, AuditEvent, Lab
+from jobs.actor import system_account_id
 from training.models import Review, TrainingRevision
 
 pytestmark = pytest.mark.django_db
@@ -29,9 +30,20 @@ def demo(monkeypatch):
 
 
 def state():
+    # The opening checklist creates the scheduled account. Its login is randomized
+    # independently on every reset, so compare its identity and access separately.
+    scheduled = User.objects.get(pk=system_account_id())
     return {
         "lab": list(Lab.objects.values_list("name", flat=True)),
-        "accounts": sorted(User.objects.values_list("username", "credentials_locked")),
+        "accounts": sorted(
+            User.objects.exclude(pk=scheduled.pk).values_list("username", "credentials_locked")
+        ),
+        "scheduled": (
+            scheduled.get_full_name(),
+            scheduled.is_active,
+            scheduled.has_usable_password(),
+            scheduled.credentials_locked,
+        ),
         "clients": sorted(Client.objects.values_list("account_number", "name", "is_active")),
         "contacts": ClientContact.objects.count(),
         "audit": sorted(AuditEvent.objects.values_list("action", flat=True)),

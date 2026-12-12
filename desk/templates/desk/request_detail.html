@@ -64,6 +64,7 @@ follows the conversation. In the pane it opens just above the conversation.
 {% if emergency.opened %}{% notice tone="warning" label="Emergency access" %}You opened this restricted ticket with emergency access until <time datetime="{% reader_time emergency.opened.ends_at "c" %}">{% reader_time emergency.opened.ends_at "H:i" %}</time>. You can read it and download its files; changes are left to its team and supervisors. What you open is recorded, and this use waits for a review by someone other than you.{% endnotice %}{% endif %}
 {% if emergency.use %}{% notice tone="warning" label="Emergency access" %}You can reveal the patient information on this ticket until <time datetime="{% reader_time emergency.use.ends_at "c" %}">{% reader_time emergency.use.ends_at "H:i" %}</time>. Each reveal is recorded, and this use waits for a review by someone other than you.{% endnotice %}
 {% elif emergency.offer %}{% notice tone="neutral" label="Patient information hidden" %}<p class="mb-2">Patient information on this ticket is hidden from you. In an emergency, when nobody who can see it is available, you can reveal it for a short time after giving a reason.</p><a class="btn btn-sm btn-outline-secondary" href="{% url 'desk:request-emergency' req.pk %}?list={{ list_query|urlencode }}">Use emergency access</a>{% endnotice %}{% endif %}
+{% if fulfilment.needs_review %}{% notice tone="warning" label="Review fulfilment" %}The order changed. The last fulfilment update applies to earlier items.{% endnotice %}{% endif %}
 {% if placement_correction %}{% notice tone="warning" label="Review placement" %}This ticket was placed before {{ placement_correction }}. A supervisor should check whether the current team and laboratory are still appropriate.{% endnotice %}{% endif %}
 {% record_layout aside_label=composer_title stacked_lead=True %}
   {% fill lead %}
@@ -90,6 +91,12 @@ follows the conversation. In the pane it opens just above the conversation.
         <h3 id="ticket-intake-heading">Intake</h3>
         <dl class="vr-facts">
           {% fact label="Category" %}{{ req.category.parent.name }} › {{ req.category.name }}{% endfact %}
+          {% if fulfilment %}
+          {% fact label="Fulfilment" wide=True %}
+            {{ fulfilment.status.label }}
+            {% if fulfilment.can_edit %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'desk:request-fulfilment' req.pk %}?order={{ fulfilment.token|urlencode }}&amp;list={{ list_query|urlencode }}">Update fulfilment</a>{% endif %}
+          {% endfact %}
+          {% endif %}
           {% if not read_only and uses_problem_reasons %}{% include "desk/problem_reasons/_ticket_fact.html" with req=req list_query=list_query is_closed=is_closed only %}{% endif %}
           {% if not read_only %}{% include "desk/tagging/_tags.html" with ticket_tags=ticket_tags req=req list_query=list_query is_closed=is_closed only %}{% endif %}
           {% if locations %}{% fact label="Performing laboratory" value=req.laboratory.name %}{% endif %}

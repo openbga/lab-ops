@@ -3,7 +3,9 @@
 {% comment %}
 One catalog (F3) and its items in the order clients see them. Context: catalog, items (CatalogItem in
 order; inactive ones only with show="all"), show, inactive_count, used_by (active TemplateFields
-that order from it, with their template), history (its AuditEvents, newest first). Admin only.
+that order from it, with their template), named_organizations (assigned names the reader can open),
+hidden_named_organizations (some assigned organizations are outside the reader's access), history
+(newest first, with reasons for the assignments the reader can open). Admin only.
 Items have no page of their own: the name opens the edit form.
 {% endcomment %}
 {% block breadcrumbs %}{% url 'request_forms:catalog-list' as list_url %}{% breadcrumbs section="Catalogs" section_url=list_url current=catalog.name %}{% endblock %}
@@ -21,6 +23,14 @@ Items have no page of their own: the name opens the edit form.
   {% panel title="Catalog" heading_id="catalog-heading" class="mb-3" %}
     <dl class="vr-facts">
       {% fact label="Description" value=catalog.description empty="None" wide=True %}
+      {% fact label="Named organizations" wide=True %}
+        {% if named_organizations or hidden_named_organizations %}
+          {% if named_organizations %}<div>{{ named_organizations|join:", " }}</div>{% endif %}
+          {% if hidden_named_organizations %}<div class="vr-muted">Some named organizations are outside your access.</div>{% endif %}
+        {% else %}
+          Every client organization
+        {% endif %}
+      {% endfact %}
       {% fact label="Used by" wide=True empty="No form uses it" %}{% for field in used_by %}<a href="{% url 'request_forms:template-detail' field.template_id %}">{{ field.template.name }}</a> ({{ field.label }}){% if not forloop.last %}, {% endif %}{% endfor %}{% endfact %}
       {% fact label="Key" value=catalog.key class="vr-id" %}
     </dl>

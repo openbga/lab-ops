@@ -13,6 +13,7 @@ from accounts.roles import require_capability
 from core import access, reveal_confirmation
 from core.audit import record_event
 from core.models import AccessKind
+from desk.fulfilment import staff_fulfilment
 from desk.models import ServiceRequest
 from desk.services import locked_staff_request, settle
 from jobs.actor import is_system_account
@@ -82,6 +83,7 @@ def export_record(
                 "exported_at": exported_at,
                 "include_patient": include_patient,
                 "answers": answers,
+                "fulfilment": staff_fulfilment(actor=actor, request=ticket),
                 "conversation": conversation,
                 "files": files,
             },

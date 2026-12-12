@@ -165,7 +165,7 @@ def test_exhausted_team_and_list_readings_do_not_render_a_pair_that_never_existe
         assert (shown, guidance) in coherent
 
 
-def test_an_extra_restricted_choice_on_refusal_is_marked_and_rechecked_on_save(
+def test_unavailable_choice_stays_hidden_on_refusal_and_is_rechecked_on_save(
     agent, pickup, clinic, other_org
 ):
     spare = c.alternate(pickup)
@@ -176,9 +176,10 @@ def test_an_extra_restricted_choice_on_refusal_is_marked_and_rechecked_on_save(
     values = prior.submission(browser, pickup, client=str(clinic.pk))
     refused = browser.post(r.PAGE, values)
     assert refused.status_code == 200 and refused.context["form"].has_error("subject")
-    assert c.options(refused).get(str(spare.pk)) == f"{spare.name} (selected organizations only)"
-    # The operator draws that form with no organization selected and then selects the clinic.
+    assert c.options(refused) == c.options(offered)
+    # A category-first choice from an earlier page still cannot be used for the clinic.
     alternate = r.section(browser, spare)
+    assert c.options(alternate)[str(spare.pk)] == f"{spare.name} (selected organizations only)"
     values.update(
         subject=r.SUBJECT,
         request_form=str(spare.pk),
