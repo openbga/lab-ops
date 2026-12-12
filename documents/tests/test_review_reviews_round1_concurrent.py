@@ -116,7 +116,11 @@ def test_conflicting_saves_commit_one_attributed_change(
         other_action = "document.retired"
     else:
         other = partial(
-            services.schedule_version, **args, version_id=replacement.pk, effective_from=today
+            services.schedule_version,
+            **args,
+            version_id=replacement.pk,
+            effective_from=today,
+            reason="Bring the replacement into effect.",
         )
         other_action = "document.version_scheduled"
     primary = partial(sign, director, doc, version)

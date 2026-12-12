@@ -628,6 +628,7 @@ def test_demo_reseed_preserves_opening_until_reset(client, monkeypatch, settings
     holder = User.objects.get(username="demo_client_services")
     ticket = (
         ServiceRequest.objects.filter(category__is_restricted=True)
+        .exclude(category__preset="privacy")
         .exclude(pk__in=staff_requests(holder).values("pk"))
         .first()
     )
@@ -647,6 +648,7 @@ def test_demo_reseed_preserves_opening_until_reset(client, monkeypatch, settings
     holder = User.objects.get(username="demo_client_services")
     restored = (
         ServiceRequest.objects.filter(category__is_restricted=True)
+        .exclude(category__preset="privacy")
         .exclude(pk__in=staff_requests(holder).values("pk"))
         .first()
     )

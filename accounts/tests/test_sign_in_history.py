@@ -501,22 +501,24 @@ def test_a_session_open_at_the_upgrade_records_its_sign_out_and_reversal_removes
     executor = MigrationExecutor(connection)
     latest = executor.loader.graph.leaf_nodes()
     before = [("accounts", "0008_compromised_password")]
-    executor.migrate(before)
+    historical = executor.loader.project_state(before).apps
+    then = historical.get_model("accounts", "AccountSession")
     try:
-        then = executor.loader.project_state(before).apps.get_model("accounts", "AccountSession")
-        account = User.objects.create_user("history-upgrade")
-        opened = then.objects.create(user_id=account.pk)
+        executor.migrate(before)
+        legacy = historical.get_model("accounts", "User").objects.create_user("history-upgrade")
+        opened = then.objects.create(user_id=legacy.pk)
     finally:
         MigrationExecutor(connection).migrate(latest)
 
+    account = User.objects.get(pk=legacy.pk)
     assert events(account) == []
     sessions.end_sessions(account, Ending.ADMINISTRATOR)
     assert events(account) == [(Kind.SIGNED_OUT, "", Ending.ADMINISTRATOR)]
     assert SignInEvent.objects.get(user=account).session == opened.pk
 
     executor = MigrationExecutor(connection)
-    executor.migrate(before)
     try:
+        executor.migrate(before)
         with connection.cursor() as cursor:
             assert "accounts_signinevent" not in connection.introspection.table_names(cursor)
             cursor.execute(

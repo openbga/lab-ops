@@ -42,7 +42,7 @@ from nonconformance.models import (
     CapaStatus,
     NonconformanceClosing,
 )
-from nonconformance.tests.conftest import PASSWORD
+from nonconformance.tests.conftest import PASSWORD, starter_lis
 from nonconformance.tests.pages import assert_counted_panel
 from nonconformance.tests.test_capa_services import (
     CLOSED,
@@ -101,7 +101,7 @@ def upload(name=NAME, data=LOG):
 
 @pytest.fixture
 def lis(db):
-    return ExternalSystem.objects.get(key="lis")
+    return starter_lis()
 
 
 @pytest.fixture

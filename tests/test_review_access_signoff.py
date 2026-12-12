@@ -9,6 +9,7 @@ import re
 import time
 from concurrent.futures import Future, ThreadPoolExecutor
 from datetime import datetime, timedelta
+from importlib import import_module
 from io import StringIO
 
 import pytest
@@ -25,7 +26,7 @@ from django.utils import timezone
 from accounts.acting import close_access
 from accounts.models import SignInEvent, User
 from accounts.roles import ROLES
-from audit_review import access_review_views, access_reviews, seed
+from audit_review import access_review_views, access_reviews, reviews, seed
 from audit_review.access_review_forms import AccessReviewForm, ScopeForm
 from audit_review.models import (
     AccessReview,
@@ -47,7 +48,6 @@ from audit_review.tests.conftest import reviewer as reviewer
 from audit_review.tests.conftest import water as water
 from audit_review.tests.test_access_report import account_change, group_change, http_for
 from audit_review.tests.test_access_reviews import form_page, key, patient_permission, posted, sign
-from audit_review.tests.test_reviews import sign as sign_activity_review
 from clients.models import ClientSite, PortalAccess
 from clients.services import set_portal_access, update_client, update_site
 from core.models import AuditEvent
@@ -1507,15 +1507,12 @@ def test_email_address_promise_accounts_for_a_valid_email_as_username(client, re
 
 
 def _move_review_schema(name):
-    executor = MigrationExecutor(connection)
-    target = [("audit_review", name)]
-    executor.migrate(target)
-    return executor.loader.project_state(target).apps
+    return MigrationExecutor(connection).migrate([("audit_review", name)]).apps
 
 
 def _restore_review_schema():
     executor = MigrationExecutor(connection)
-    executor.migrate(executor.loader.graph.leaf_nodes("audit_review"))
+    executor.migrate(executor.loader.graph.leaf_nodes())
 
 
 @pytest.mark.django_db(transaction=True)
@@ -1543,8 +1540,25 @@ def test_upgrade_and_empty_reverse_preserve_previous_review_and_all_earlier_use_
                 rows=2,
                 request_ref="old-release-page",
             )
-        signed = sign_activity_review(reviewer, findings="Synthetic earlier review")
-        original_review = Review.objects.values().get(pk=signed.pk)
+        old_reviews = old_apps.get_model("audit_review", "Review")
+        today = timezone.localdate()
+        signed = old_reviews(
+            id=1,
+            number="AR-000001",
+            period_from=today - timedelta(days=30),
+            period_to=today - timedelta(days=1),
+            examined=["changes", "access"],
+            outcome="nothing",
+            findings="Synthetic earlier review",
+            signed_by_id=reviewer.pk,
+            signer_name=reviewer.get_full_name(),
+            signer_username=reviewer.username,
+            signer_roles="Supervisor",
+            signed_at=timezone.now(),
+        )
+        signed.checksum = reviews.checksum(signed)
+        signed.save(force_insert=True)
+        original_review = old_reviews.objects.values().get(pk=signed.pk)
 
         def use_rows():
             # xmin and ctid distinguish untouched rows from copies with the same column values.
@@ -1556,17 +1570,19 @@ def test_upgrade_and_empty_reverse_preserve_previous_review_and_all_earlier_use_
                 return cursor.fetchall()
 
         original_uses = use_rows()
-        _move_review_schema(new)
-        assert not AccessReview.objects.exists()
+        new_apps = _move_review_schema(new)
+        assert not new_apps.get_model("audit_review", "AccessReview").objects.exists()
         assert use_rows() == original_uses
-        assert Review.objects.values().get(pk=signed.pk) == original_review
+        assert old_reviews.objects.values().get(pk=signed.pk) == original_review
         _move_review_schema(previous)
         assert "audit_review_accessreview" not in connection.introspection.table_names()
         assert "audit_review_accessreviewitem" not in connection.introspection.table_names()
         assert use_rows() == original_uses
-        assert Review.objects.values().get(pk=signed.pk) == original_review
+        assert old_reviews.objects.values().get(pk=signed.pk) == original_review
     finally:
         _restore_review_schema()
+    restored = Review.objects.get(pk=signed.pk)
+    assert restored.sign_off_id is None and reviews.intact(restored)
 
 
 @pytest.mark.django_db(transaction=True)
@@ -1580,18 +1596,33 @@ def test_migration_refuses_to_reverse_with_signoff_history_and_preserves_it(revi
             account=reviewer, source="grant_review", kind="viewed", rows=0
         )
     try:
-        with pytest.raises(DatabaseError, match="Access reviews or their uses are recorded"):
+        refusal = "audit_review 0005 cannot be reversed"
+        if history != "use":
+            # A linked signature stops the normal rollback at 0009. Exercise 0005 directly too.
+            reverse_sql = import_module("audit_review.migrations.0005_access_reviews").REVERSE
+            with (
+                pytest.raises(DatabaseError, match=refusal),
+                transaction.atomic(),
+                connection.cursor() as cursor,
+            ):
+                cursor.execute(reverse_sql)
+                transaction.set_rollback(True)
+            refusal = "Audit review 0009 cannot be reversed"
+        with pytest.raises(DatabaseError, match=refusal):
             _move_review_schema("0004_access_report")
-        assert ("audit_review", "0005_access_reviews") in MigrationExecutor(
-            connection
-        ).loader.applied_migrations
+        applied = MigrationExecutor(connection).loader.applied_migrations
+        assert ("audit_review", "0005_access_reviews") in applied
         if history in {"review", "both"}:
-            assert AccessReview.objects.get().checksum == signed.checksum
-            assert list(AccessReview.objects.get().items.values()) == decisions
-        if history in {"use", "both"}:
-            assert WorkspaceUse.objects.get().pk == use.pk
+            assert ("audit_review", "0009_unified_review_signatures") in applied
     finally:
         _restore_review_schema()
+    if history in {"review", "both"}:
+        restored = AccessReview.objects.get(pk=signed.pk)
+        assert restored.sign_off_id == signed.sign_off_id
+        assert restored.checksum == signed.checksum and access_reviews.intact(restored)
+        assert list(restored.items.values()) == decisions
+    if history in {"use", "both"}:
+        assert WorkspaceUse.objects.get().pk == use.pk
 
 
 def _run_signoff_demo(monkeypatch, command="seed_demo"):

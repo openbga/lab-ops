@@ -15,6 +15,15 @@ PASSWORD = "test-password-729!"
 CHECK_WHAT = "A month of sample labels, compared with the receiving list."
 
 
+def starter_lis():
+    """A transaction test's database flush removes the row installed by links.0002."""
+    from links.models import ExternalSystem
+
+    return ExternalSystem.objects.get_or_create(
+        key="lis", defaults={"name": "Laboratory information system", "kind": "lis"}
+    )[0]
+
+
 def plan_check_for(actor, capa, day=None, what=CHECK_WHAT):
     """Plan the effectiveness check of a CAPA that has none, so its plan can be sent for approval
     (from `day`, today by default). The given record is refreshed. Does nothing once planned."""

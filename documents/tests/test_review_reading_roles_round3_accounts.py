@@ -117,7 +117,7 @@ def test_only_the_first_account_writer_records_the_role_grant(effective, lead, m
     if first == "account page":
         assert earlier_result.status_code == 302
         assert not later_result.changed
-        actor, action, reason = owner, "account.updated", ""
+        actor, action, reason = owner, "account.updated", reading.READING_DELIVERY_REASON
     else:
         assert earlier_result.changed
         assert later_result.status_code == 200

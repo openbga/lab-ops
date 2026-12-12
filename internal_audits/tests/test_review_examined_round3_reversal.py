@@ -2,6 +2,7 @@
 
 from concurrent.futures import ThreadPoolExecutor
 from functools import partial
+from importlib import import_module
 
 import pytest
 from django.db import DatabaseError, connection, transaction
@@ -12,7 +13,7 @@ from internal_audits import selectors, services
 from internal_audits.tests.conftest import fresh, go, prepare_and_sign
 from internal_audits.tests.test_examined import add, capa, nc, record_args  # noqa: F401
 from internal_audits.tests.test_examined_files import add as add_file
-from internal_audits.tests.test_pages import url
+from internal_audits.tests.test_pages import record, url
 from internal_audits.tests.test_review_examined_round1_database import downgrade
 from nonconformance.tests.test_review_recurrence_round1_concurrency import submit
 from nonconformance.tests.test_review_recurrence_round2_transactions import (
@@ -104,59 +105,62 @@ def test_an_audit_detail_read_finishes_its_evidence_panels_before_reversal(
         MigrationExecutor(connection).migrate(latest)
 
 
-# Adopted (round 3) as a documented limit (docs/architecture.md, internal audits migration 0002):
-# reversing it is a maintenance step run with the application stopped; beside live traffic a page
-# that reads links and then audits can meet it in the other order (PostgreSQL ends one of the two;
-# nothing is lost).
-@pytest.mark.xfail(
-    strict=True, reason="Documented limit: reverse 0002 with the application stopped"
-)
 def test_reversal_leaves_the_audit_available_to_a_quality_page_already_reading_links(
-    modules_on, request, sup, client, monkeypatch
+    running, request, sup, client, monkeypatch
 ):
     parent = request.getfixturevalue("nc")
+    services.save_settings(
+        actor=sup, expected_revision=0, action_classes="", other_classes="Observation"
+    )
+    finding = record(running, sup)
+    go(
+        services.link_record,
+        sup,
+        running,
+        finding=finding,
+        number=parent.number,
+        reason="Track follow-up from the audit.",
+    )
     client.force_login(sup)
-    latest = MigrationExecutor(connection).loader.graph.leaf_nodes()
+    reverse_sql = import_module("internal_audits.migrations.0002_examined").REVERSE
     read_findings = selectors.answering_links
     lock_pairs = []
 
     def bounded_reversal():
-        with connection.cursor() as cursor:
-            cursor.execute("SET lock_timeout = '3s'")
-        downgrade()
+        # Exercise the documented 0002 lock order directly. Later reversals can wait first.
+        with transaction.atomic(), connection.cursor() as cursor:
+            cursor.execute("SET LOCAL lock_timeout = '3s'")
+            cursor.execute(reverse_sql)
+            transaction.set_rollback(True)
 
-    try:
-        with ThreadPoolExecutor(1) as pool:
+    with ThreadPoolExecutor(1) as pool:
 
-            def before_finding_read(*args, **kwargs):
-                # The actual GET has read its linked records in its normal one_reading.
-                # Observe which tables the reversal holds and needs before letting the
-                # page continue. The bounded DDL wait keeps both transactions independent.
-                pid, reversal = submit(pool, bounded_reversal)
-                if wait_until_finished_or_blocked(pid, reversal) == "blocked":
-                    with connection.cursor() as cursor:
-                        cursor.execute(
-                            """
-                            SELECT held.relname, waiting.relname, w.mode
-                            FROM pg_locks h
-                            JOIN pg_class held ON held.oid = h.relation
-                            JOIN pg_locks w ON w.pid = h.pid AND NOT w.granted
-                            JOIN pg_class waiting ON waiting.oid = w.relation
-                            WHERE h.pid = %s AND h.granted AND h.mode = 'AccessExclusiveLock'
-                              AND held.relname = 'internal_audits_audit'
-                            """,
-                            [pid],
-                        )
-                        lock_pairs.extend(cursor.fetchall())
-                error = reversal.exception(timeout=15)
-                assert error is None or "lock timeout" in str(error)
-                return read_findings(*args, **kwargs)
+        def before_finding_read(*args, **kwargs):
+            # The GET still holds the links table from its earlier read in the same transaction.
+            pid, reversal = submit(pool, bounded_reversal)
+            assert wait_until_finished_or_blocked(pid, reversal) == "blocked"
+            with connection.cursor() as cursor:
+                cursor.execute(
+                    """
+                    SELECT held.relname, waiting.relname, w.mode
+                    FROM pg_locks h
+                    JOIN pg_class held ON held.oid = h.relation
+                    JOIN pg_locks w ON w.pid = h.pid AND NOT w.granted
+                    JOIN pg_class waiting ON waiting.oid = w.relation
+                    WHERE h.pid = %s AND h.granted AND h.mode = 'AccessExclusiveLock'
+                      AND held.relname = 'internal_audits_audit'
+                    """,
+                    [pid],
+                )
+                lock_pairs.extend(cursor.fetchall())
+            error = reversal.exception(timeout=15)
+            assert isinstance(error, DatabaseError)
+            assert error.__cause__.sqlstate == "55P03", error
+            return read_findings(*args, **kwargs)
 
-            monkeypatch.setattr(selectors, "answering_links", before_finding_read)
-            response = client.get(reverse("nonconformance:detail", args=[parent.pk]))
-            assert response.status_code == 200 and parent.number in response.text
-    finally:
-        MigrationExecutor(connection).migrate(latest)
-    assert lock_pairs == [], (
-        f"Reversal held the page's next table while waiting on it: {lock_pairs}"
-    )
+        monkeypatch.setattr(selectors, "answering_links", before_finding_read)
+        response = client.get(reverse("nonconformance:detail", args=[parent.pk]))
+    assert response.status_code == 200
+    assert f"{url('detail', running.pk)}#finding-{finding.number}" in response.text
+    expected = ("internal_audits_audit", "links_externalrecordlink", "AccessExclusiveLock")
+    assert expected in lock_pairs, lock_pairs

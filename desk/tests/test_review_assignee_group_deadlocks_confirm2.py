@@ -507,10 +507,13 @@ def confirmation_seed_options(settings, monkeypatch):
     return {"stdout": io.StringIO(), "stderr": io.StringIO()}
 
 
-def test_second_seed_leaves_the_first_seeds_portal_setup_gate_available(confirmation_seed_options):
-    """Two real seed commands encounter an existing portal account awaiting its first grant."""
+def test_second_seed_leaves_the_first_seeds_portal_setup_gate_available(
+    confirmation_seed_options, monkeypatch
+):
+    """A waiting seed must not block a portal account's first grant in the other seed."""
 
     from accounts.acting import ACCESS_GATE, INT4
+    from clients import seed as client_seed
     from clients.models import PortalAccess
 
     class GateUnavailable(Exception):
@@ -519,18 +522,26 @@ def test_second_seed_leaves_the_first_seeds_portal_setup_gate_available(confirma
     call_command("seed_demo", **confirmation_seed_options)
     former = User.objects.get(username="demo_client_water")
     former.username = "former_water_account"
-    former.save(update_fields=["username"])
-    portal = User.objects.create_user(
-        username="demo_client_water", email="new-water@example.invalid", client_id=former.client_id
-    )
-    assert not PortalAccess.objects.filter(user=portal).exists()
+    former.email = "former-water@example.invalid"
+    former.save(update_fields=["username", "email"])
+    # The seed now grants access only when it creates the account. Capture the
+    # new identity before the real grant takes the account's exclusive gate.
+    grant = client_seed.set_portal_access
+    target = []
+
+    def first_grant(**kwargs):
+        target.append(kwargs["user_id"])
+        assert not PortalAccess.objects.filter(user_id=target[-1]).exists()
+        return grant(**kwargs)
+
+    monkeypatch.setattr(client_seed, "set_portal_access", first_grant)
     before_grant = Gate()
-    gate_key = (ACCESS_GATE, portal.pk % INT4)
 
     def probe(execute, sql, params, many, context):
         if (
-            "pg_advisory_xact_lock(" in sql
-            and tuple(params or ()) == gate_key
+            target
+            and "pg_advisory_xact_lock(" in sql
+            and tuple(params or ()) == (ACCESS_GATE, target[-1] % INT4)
             and not before_grant.arrived.is_set()
         ):
             before_grant.stop()
@@ -567,6 +578,8 @@ def test_second_seed_leaves_the_first_seeds_portal_setup_gate_available(confirma
         if second is not None:
             second.join()
     assert first.outcome == second.outcome == "done", (first.error, second.error)
+    portal = User.objects.get(username="demo_client_water")
+    assert target == [portal.pk]
     assert PortalAccess.objects.filter(user=portal, client_id=former.client_id).count() == 1
     assert first.result == "saved", (first.result, sql)
 

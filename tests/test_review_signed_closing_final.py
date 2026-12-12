@@ -382,11 +382,15 @@ def test_every_written_key_and_json_kind_in_a_populated_closing(
     stored = SignOff.objects.get(pk=row.sign_off_id)
     facts = signoffs.signed(stored)["record"]
     assert detached_holds(record, row, stored, facts)
+    # Both v1 and v2 closings predate performing-laboratory labels. The whole
+    # snapshot can be absent on an older receipt, but never one of its fields.
+    location = ("capa" if record_type == "capa" else "nonconformance", "laboratory")
+    assert parent_at(facts, location)["laboratory"]["label"]
     for path, value in paths_in(facts):
         changed = deepcopy(facts)
         parent = parent_at(changed, path)
         del parent[path[-1]]
-        assert not detached_holds(record, row, stored, changed), ("absent", path)
+        assert detached_holds(record, row, stored, changed) is (path == location), ("absent", path)
         for bad in {
             bool: [1],
             int: [True, -1, 1.0],

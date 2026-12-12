@@ -365,63 +365,39 @@ def test_0006_upgrades_existing_closed_and_reopened_records_without_inventing_si
         cursor.execute("ALTER TABLE nonconformance_capacheck DISABLE TRIGGER capa_check_immutable")
         cursor.execute("DELETE FROM nonconformance_capacheck")
         cursor.execute("ALTER TABLE nonconformance_capacheck ENABLE TRIGGER capa_check_immutable")
-    model, pk = type(kind.record()), kind.pk
-    # The columns of the record at 0005: the model's own reads would name the planned check's
-    # columns (migration 0008), which do not exist there, so the CAPA is written and read through
-    # its columns of 0005 only (its id taken before).
-    columns = [
-        field.attname
-        for field in model._meta.concrete_fields
-        if field.attname not in {"check_plan", "check_from"}
-    ]
-
-    def stored():
-        return model.objects.filter(pk=pk).values(*columns).get()
-
-    MigrationExecutor(connection).migrate([old])
-    try:
-        if kind.key == "capa":
-            # Closed and, for the second case, reopened as the services before 0006 did it.
-            Capa.objects.filter(pk=pk).update(
-                status=CapaStatus.CLOSED,
-                closed_at=timezone.now(),
-                closed_by=kind.closer,
-                closure_note="Closed long ago.",
+    pk = kind.pk
+    model_name = "Capa" if family == "capa" else "Nonconformance"
+    # Roll back the schema changes if setup or the upgrade raises.
+    with transaction.atomic():
+        state = MigrationExecutor(connection).migrate([old])
+        records = state.apps.get_model("nonconformance", model_name).objects.filter(pk=pk)
+        # Record the closure and optional reopening using the fields available in 0005.
+        records.update(
+            status="closed",
+            closed_at=timezone.now(),
+            closed_by_id=kind.closer.pk,
+            closure_note="Closed long ago.",
+        )
+        if reopened_before_upgrade:
+            status = "investigating"
+            if family == "capa" and records.values_list("approved_revision", flat=True).get():
+                status = "implementing"
+            records.update(
+                status=status,
+                closed_at=None,
+                closed_by_id=None,
+                closure_note="",
+                effectiveness="",
+                effectiveness_note="",
+                effectiveness_checked_by_id=None,
+                effectiveness_checked_at=None,
+                revision=F("revision") + 1,
             )
-            if reopened_before_upgrade:
-                approved = Capa.objects.filter(pk=pk).values_list("approved_revision", flat=True)
-                Capa.objects.filter(pk=pk).update(
-                    status=CapaStatus.IMPLEMENTING if approved.get() else CapaStatus.INVESTIGATING,
-                    closed_at=None,
-                    closed_by=None,
-                    closure_note="",
-                    effectiveness="",
-                    effectiveness_note="",
-                    effectiveness_checked_by=None,
-                    effectiveness_checked_at=None,
-                    revision=F("revision") + 1,
-                )
-        else:
-            kind.legacy_close()
-            if reopened_before_upgrade:
-                # Only the fields present at 0005. The current service would also read
-                # recurrence marks and links added in later migrations.
-                Nonconformance.objects.filter(pk=pk).update(
-                    status="investigating",
-                    closed_at=None,
-                    closed_by=None,
-                    closure_note="",
-                    effectiveness="",
-                    effectiveness_note="",
-                    effectiveness_checked_by=None,
-                    effectiveness_checked_at=None,
-                    revision=F("revision") + 1,
-                )
-        legacy = stored()
-    finally:
+        legacy = records.values().get()
         MigrationExecutor(connection).migrate(leaves)
-    assert stored() == legacy
+    assert records.values().get() == legacy
     assert kind.closings() == []
+    assert kind.closing_sign_offs() == []
     client.force_login(kind.closer)
     main = page_of(client.get(kind.detail_url()))
     assert ("Closed before closings were signed" in main) == (not reopened_before_upgrade)

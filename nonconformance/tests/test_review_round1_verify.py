@@ -231,7 +231,7 @@ def test_switch_off_during_save_still_hides_module_page(
     client.force_login(agent)
     if operation == "ticket-link":
         url = nc_url(operation, owned.pk)
-        data = {"ticket": complaint.number}
+        data = {"ticket": complaint.number, "reason": "Link the reported problem."}
     else:
         url = nc_url(operation, owned.pk, linked.pk)
         data = {"reason": "Remove synthetic link"}

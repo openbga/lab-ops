@@ -1203,7 +1203,7 @@ PREVIOUS = [("nonconformance", "0009_trends")]
 
 
 def migrate_previous():
-    MigrationExecutor(connection).migrate(PREVIOUS)
+    return MigrationExecutor(connection).migrate(PREVIOUS)
 
 
 def restore(leaves):
@@ -1215,12 +1215,14 @@ def test_the_migration_reverses_when_no_watch_exists_and_no_period_is_set(ctx): 
     leaves = MigrationExecutor(connection).loader.graph.leaf_nodes()
     nc = raise_nc(ctx.lead)
     try:
-        migrate_previous()
-        assert Nonconformance.objects.get(pk=nc.pk).number == nc.number
+        state = migrate_previous()
+        previous_nc = state.apps.get_model("nonconformance", "Nonconformance")
+        assert previous_nc.objects.get(pk=nc.pk).number == nc.number
         tables = connection.introspection.table_names()
         assert "nonconformance_recurrencewatch" not in tables
     finally:
         restore(leaves)
+    assert Nonconformance.objects.get(pk=nc.pk).number == nc.number
     assert "nonconformance_recurrencewatch" in connection.introspection.table_names()
     assert not RecurrenceWatch.objects.exists()
 
