@@ -126,7 +126,7 @@ def certificates(request):
             "per_page": grid.per_page,
             "filter_form": form,
             "active_filters": chips,
-            **toolbar_context(form, chips, inline=("certificates",)),
+            **toolbar_context(form, chips, inline=CertificateFilter.base_fields),
             **menu_reading(request, user),
         }
     return render(request, "locations/certificates.html", context)

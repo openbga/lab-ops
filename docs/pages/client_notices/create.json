@@ -1,0 +1,123 @@
+{
+  "id": "client-notices-create",
+  "routes": [
+    "client_notices:create"
+  ],
+  "title": "New client notice",
+  "purpose": "Write a general update, choose who should see it, and review it before posting.",
+  "summary": "Write a notice for selected client organizations, sites or organization types. Review the wording and check which portal accounts will receive it before posting.",
+  "tasks": [
+    {
+      "title": "Write a notice and choose its audience",
+      "steps": [
+        "Fill in [[Title]], [[Notice text]] and [[Starts on]]. Set [[Ends on]] if the notice should stop showing after a day.",
+        "Select [[Request acknowledgement]] if you want each recipient to confirm reading the notice.",
+        "Choose the audience in one of [[Client organizations]], [[Sites]] or [[Organization types]].",
+        "Select [[Review notice]]."
+      ]
+    },
+    {
+      "title": "Check and post the notice",
+      "steps": [
+        "Read the wording and check the recipients.",
+        "Select [[Edit notice]] to make changes, or [[Post notice]] to post the notice as shown."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Use general updates such as a change to opening hours. Keep patient information, results, reports and other sensitive information out of the notice.",
+    "Posting fixes the recipient list, even when the first day is in the future. An account added later does not join it.",
+    "If the audience changes after review, check the updated recipients before trying to post again.",
+    "A posted notice cannot be edited. Use Withdraw notice on its staff page if it needs to come out of the portal."
+  ],
+  "sections": [
+    {
+      "title": "Wording and dates",
+      "paragraphs": [
+        "Only administrators and supervisors with unrestricted region access can create a client notice."
+      ],
+      "items": [
+        {
+          "label": "Title",
+          "description": "Required, up to 160 characters. Use a short description recipients can recognize in the portal."
+        },
+        {
+          "label": "Notice text",
+          "description": "Required, up to 5,000 characters. This is the full message in the signed-in portal. Use this for general client updates and keep sensitive information out of it."
+        },
+        {
+          "label": "Starts on",
+          "description": "Required. Defaults to today. Choose today or a future date in the deployment time zone."
+        },
+        {
+          "label": "Ends on",
+          "description": "Optional. The last day clients can see the notice, in the deployment time zone. It must be on or after Starts on. Leave it empty for a notice with no end date."
+        },
+        {
+          "label": "Request acknowledgement",
+          "description": "Optional and off by default. When selected, each portal recipient can acknowledge the notice once while it is in effect. Staff can then see each account’s acknowledgement status."
+        }
+      ]
+    },
+    {
+      "title": "Audience",
+      "paragraphs": [
+        "Fill in one audience field. Each active human portal account that qualifies is counted once. You need at least one recipient to post."
+      ],
+      "items": [
+        {
+          "label": "Client organizations",
+          "description": "Select one or more active organizations. Their active portal accounts qualify, including accounts with site-only access or no access grant. Search by organization name or account code."
+        },
+        {
+          "label": "Sites",
+          "description": "Select one or more active sites. Active portal accounts at the sites' organizations qualify with current access to at least one selected site or to their whole organization. Search by site name or code, or by organization name or account code."
+        },
+        {
+          "label": "Organization types",
+          "description": "Select one or more types. Active portal accounts at active organizations of those types qualify, including accounts with site-only access or no access grant."
+        }
+      ]
+    },
+    {
+      "title": "Review and post",
+      "items": [
+        {
+          "label": "Review notice",
+          "description": "Checks the form and opens a preview of the notice and recipients. The notice is still unposted. A validation error keeps the entered values and explains what needs attention. The preview shows the wording, dates and whether acknowledgement is Requested or Not requested."
+        },
+        {
+          "label": "Selected targets, Portal accounts",
+          "description": "Selected targets lists the organizations, sites or organization types you chose. Portal accounts is the total number of accounts that qualify. A notice can reach up to 500 accounts. For a larger group, post to smaller, separate audiences."
+        },
+        {
+          "label": "Recipients",
+          "description": "Shows the usernames and client organizations for up to 25 eligible accounts. If there are more, the preview says how many it shows and the total. Posting includes all accounts in that total."
+        },
+        {
+          "label": "Edit notice",
+          "description": "Returns to the form with the wording, dates, acknowledgement choice and audience selection still filled in."
+        },
+        {
+          "label": "Post notice",
+          "description": "Checks the wording and audience against the review and opens the posted notice on success. If a recipient or an audience selection has changed, review it again. Posting records who posted and when, and fixes the wording and recipient list. A review can post only one notice."
+        },
+        {
+          "label": "Cancel",
+          "description": "Returns to Client notices without posting. The Client notices breadcrumb also takes you back to the list."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "client_notices/urls.py",
+    "client_notices/views.py",
+    "client_notices/forms.py",
+    "client_notices/models.py",
+    "client_notices/selectors.py",
+    "client_notices/services.py",
+    "client_notices/tests/test_staff.py",
+    "client_notices/templates/client_notices/create.html",
+    "client_notices/templates/client_notices/review.html"
+  ]
+}

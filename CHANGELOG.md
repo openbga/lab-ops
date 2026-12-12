@@ -73,6 +73,16 @@ Changes to OpenBGA Lab Ops, grouped by month and impact.
 
   </details>
 
+- **Added:** Post client notices and track acknowledgements (2026-12-12, Client notices)
+
+  Post updates to selected clients, request portal acknowledgements, and open follow-up tickets for accounts that have yet to acknowledge.
+
+  <details><summary>Technical notes</summary>
+
+  Drain old web workers and pause scheduled jobs before migrating. An older worker could omit a linked notice when signing a nonconformance closing. Run the web service and scheduled jobs on the same new release. Use a forward fix once notices are in use.
+
+  </details>
+
 - **Added:** Record and review ticket problem reasons (2026-12-12, Desk reports)
 
   Staff can record a reason on sample problem and requisition information tickets and review monthly counts in Desk reports and client organization details.
@@ -155,6 +165,16 @@ Changes to OpenBGA Lab Ops, grouped by month and impact.
   Apply the database migration with `python manage.py migrate`. PostgreSQL refuses to reverse the
   migration once the register contains an assessment. The register uses the existing Internal
   audits switch. Creating linked nonconformances and CAPAs also requires the nonconformance module.
+
+  </details>
+
+- **Added:** Track licences, accreditations and evidence by laboratory (2026-12-12, Regions and laboratories)
+
+  Select a laboratory to record the type, owner and file for each entry. Owners can follow expiry dates in Due. Editing or removing an entry requires a reason. Earlier evidence stays on file.
+
+  <details><summary>Technical notes</summary>
+
+  Drain older workers before migrating and restart the web service and scheduler together. Existing listings keep their dates and start as Certificate, with no owner or file. Check the type when reviewing a listing.
 
   </details>
 
@@ -658,6 +678,10 @@ Changes to OpenBGA Lab Ops, grouped by month and impact.
 - **Added:** Export the filtered ticket list (2026-12-12, Tickets)
 
   Download ticket numbers, status, assignment teams and other operational fields for the current queue and filters as a CSV.
+
+- **Fixed:** Hear file limits and calendar controls more clearly (2026-12-12)
+
+  Date fields announce their calendars and the Theme button names the current choice. File controls describe the upload limits separately. Form errors receive focus after the page loads, unless you have already moved elsewhere. Inline links and some text in dark mode are easier to distinguish.
 
 - **Added:** Choose your display time zone (2026-12-11)
 

@@ -55,8 +55,18 @@ DEMO_LAB_CONTACTS = {
 }
 # (issuing authority, program or scope, certificate or laboratory ID, has validity dates)
 DEMO_LAB_CERTIFICATES = (
-    ("Example Federal Program", "Laboratory certificate", "EX-0000000000", True),
-    ("Example Accreditation Body", "Testing laboratory", "EX-ACC-0000", False),
+    (
+        "Example Federal Program",
+        "Laboratory certificate",
+        "EX-0000000000",
+        LabCertificate.Kind.CERTIFICATE,
+    ),
+    (
+        "Example Accreditation Body",
+        "Testing laboratory",
+        "EX-ACC-0000",
+        LabCertificate.Kind.ACCREDITATION,
+    ),
 )
 ACCOUNTS_ANNOUNCEMENT = "Demo accounts"
 # Listed on the sign-in page by --announce-accounts. demo_admin manages announcements and
@@ -321,10 +331,13 @@ class Command(BaseCommand):
             uploaded=SimpleUploadedFile(DEMO_LAB_LOGO.name, DEMO_LAB_LOGO.read_bytes()),
         )
         today = timezone.localdate()
-        for position, (authority, program, number, dated) in enumerate(DEMO_LAB_CERTIFICATES, 1):
+        for position, (authority, program, number, kind) in enumerate(DEMO_LAB_CERTIFICATES, 1):
+            dated = kind == LabCertificate.Kind.CERTIFICATE
             lab_profile.save_certificate(
                 actor=admin,
                 instance=LabCertificate(
+                    kind=kind,
+                    owner=admin,
                     authority=authority,
                     program=program,
                     number=number,

@@ -50,6 +50,7 @@ FORM_SURFACES = {
     "lab-logo-edit": "lg",
     "lab-certificate-create": "lg",
     "lab-certificate-edit": "lg",
+    "lab-certificate-remove": "lg",
     "jobs:settings-edit": "lg",
     "dashboard-settings": "lg",
     "lab-contact-edit": "lg",
@@ -126,6 +127,10 @@ FORM_SURFACES = {
     "internal_audits:programme-item-edit": "lg",
     "internal_audits:programme-item-remove": "lg",
     "internal_audits:programme-approve": "lg",
+    # Client notices
+    "client_notices:create": "lg",
+    "client_notices:withdraw": "lg",
+    "client_notices:follow-up": "lg",
     # Request desk
     "desk:request-create": "lg",
     "desk:request-assign": "lg",

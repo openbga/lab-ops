@@ -30,6 +30,7 @@ STAFF = [
     "/setup/rules/",
     "/setup/reply-templates/",
     "/setup/ticket-tags/",
+    "/client-notices/",
     "/setup/problem-reasons/",
     "/setup/rule-tables/",
     "/setup/locations/",
@@ -154,6 +155,8 @@ def test_frame_pages_fit_a_phone_with_44px_targets(page: Page, demo: Lab, phone)
     sign_in(page, "demo_client", demo.password)
     page.goto("/portal/")
     check(page, "/portal/", problems)
+    page.goto("/portal/notices/")
+    check(page, "/portal/notices/", problems)
 
     assert not problems, "\n".join(problems)
 
@@ -173,6 +176,7 @@ LISTS = [
     "/setup/categories/",
     "/setup/reply-templates/",
     "/setup/ticket-tags/",
+    "/client-notices/",
     "/setup/problem-reasons/",
     "/setup/locations/certificates/",
     "/lab/announcements/",

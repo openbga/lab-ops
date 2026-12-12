@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block page_intro %}<p class="vr-page-intro">Post notices to selected client portal accounts and track acknowledgements.</p>{% endblock %}
+{% block page_actions %}<a class="btn btn-primary" href="{% url 'client_notices:create' %}">{% icon name="plus-lg" %}New client notice</a>{% endblock %}
+{% block content %}
+{% url 'client_notices:create' as create_url %}
+{% panel title="Client notices" heading_id="notices-heading" table=True hidden_title=True %}
+  {% grid_toolbar label="Filter client notices" q=filter_form.q.value placeholder="Notice number or title" inline=inline grid="client_notices.list" invalid=filter_form.errors chips=active_filters sort=sort %}
+  {% list_results items=page_obj noun="notices" filtered=filtered invalid=filter_form.errors clear_url=request.path empty_title="No client notices yet" empty_body="Post a notice for selected client organizations, sites or organization types." action_url=create_url action_label="New client notice" %}
+    <div class="vr-table-wrap">
+      <table class="table table-hover vr-table" aria-labelledby="notices-heading" data-vr-grid="client_notices.list" data-vr-grid-version="1">
+        <thead><tr>
+          {% sort_header label="Notice" asc="notice" desc="-notice" first="desc" col="notice" locked=True %}
+          {% sort_header label="Status" asc="state" desc="-state" col="state" %}
+          {% sort_header label="Starts on" asc="starts_on" desc="-starts_on" col="starts_on" %}
+          {% sort_header label="Ends on" asc="ends_on" desc="-ends_on" col="ends_on" priority="low" %}
+          {% sort_header label="Recipients" asc="recipients" desc="-recipients" col="recipients" class="text-end" %}
+          <th scope="col" class="text-end" data-vr-col="acknowledged" data-vr-col-label="Acknowledged">Acknowledged</th>
+        </tr></thead>
+        <tbody>
+          {% for notice in page_obj %}
+          <tr>
+            <th scope="row" class="vr-wrap">
+              <a class="vr-row-link" href="{% url 'client_notices:detail' notice.pk %}">
+                <span>
+                  <span class="vr-id">{{ notice.number }}</span>
+                  <span class="d-block vr-muted small vr-break-anywhere">{{ notice.title }}</span>
+                </span>
+              </a>
+            </th>
+            <td>{% status label=notice.state tone=notice.state_tone plain=True %}</td>
+            <td class="vr-nowrap"><time datetime="{{ notice.starts_on|date:'Y-m-d' }}">{{ notice.starts_on|date:"Y-m-d" }}</time></td>
+            <td class="vr-nowrap">{% if notice.ends_on %}<time datetime="{{ notice.ends_on|date:'Y-m-d' }}">{{ notice.ends_on|date:"Y-m-d" }}</time>{% else %}<span class="vr-muted">No end date</span>{% endif %}</td>
+            <td class="text-end">{{ notice.recipient_count }}</td>
+            <td class="text-end">{% if notice.requires_acknowledgement %}{{ notice.acknowledged_count }}{% else %}<span class="vr-muted">Not requested</span>{% endif %}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% endlist_results %}
+{% endpanel %}
+{% endblock %}

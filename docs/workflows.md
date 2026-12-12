@@ -222,9 +222,11 @@ When the laboratory uses the nonconformance module, open **Nonconformances** and
 nonconformance**, or choose **Open nonconformance** in a complaint's record. Describe what happened
 and refer to orders, samples or reports by their numbers, never by patient. A supervisor chooses
 the owner. The owner records containment, root cause and similar cases, the decision on results
-already reported and whether the client was told. Add actions with a person and a due date and
-move the record through its statuses. In Verification, record the effectiveness check. Before it
-closes, record under CAPA whether it needs a corrective and preventive action: **Record CAPA
+already reported and whether the client was told. If you can manage notices, you can also enter a
+**Client notice number** in **Record impact** with **Client told**. Verify who was told before
+saving. The notice must have been posted and started by **Told on**. Add actions with a person
+and a due date and move the record through its statuses. In Verification, record the effectiveness
+check. Before it closes, record under CAPA whether it needs a corrective and preventive action: **Record CAPA
 decision** with the reason none is needed or the number of a CAPA to link, or **Start a CAPA**
 (journey 16). Another supervisor then selects **Close nonconformance**, reads **What you sign**,
 writes the **Closing note**, enters **Your password** and selects **Sign and close**. The signed
@@ -826,6 +828,27 @@ link, use **Remove link** on the assessment and give a reason.
    changes as they occur. In **Review schedule**, choose **Owned by me** to find the reviews
    of your systems.
 
+### Post and follow up a client notice
+
+1. As an administrator or supervisor with access to every region, open **Client notices** and
+   select **New client notice**.
+2. Enter the **Title** and **Notice text**. For example, tell clients about a change to front
+   desk hours. Keep patient information, results, reports and other sensitive details out of
+   the notice.
+3. Enter **Starts on** and, if the notice should stop showing after a day, **Ends on**.
+   The dates use the deployment time zone. Select **Request acknowledgement** if you want
+   each recipient to confirm they read the notice.
+4. Choose the audience using one of **Client organizations**, **Sites** or **Organization types**.
+   Select **Review notice**, read the wording and check the recipients, then select **Post
+   notice**. Review again if the audience changed while you were reviewing.
+
+Open the posted notice to see its recipients and acknowledgement status. For an eligible
+recipient with an acknowledgement outstanding, select **New follow-up ticket** to open
+internal work for the desk. The ticket follows normal desk access rules.
+
+To take a notice out of the portal, select **Withdraw notice** and give a reason. The staff
+record keeps the original notice, recipients and acknowledgements.
+
 ## Client journeys
 
 ### 20. Sign in and see open tickets
@@ -867,6 +890,13 @@ On the portal home, select **Instructions** when available. Search by number or 
 select the document number to download the version in effect. If a ticket form offers a
 **Client instruction**, select **Download** followed by its title, or **Browse instructions** to open the
 library.
+
+### 25. Read a notice from the laboratory
+
+From the portal home, open a notice or select **All notices** for the full list. Open a title to
+read it. If the laboratory asks you to confirm you read it, select **Acknowledge notice**.
+The page shows when your account acknowledged it. An email about a new notice opens the
+portal after you sign in.
 
 ## Time zones and notifications
 

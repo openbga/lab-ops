@@ -80,9 +80,9 @@ def test_changes_are_audited_with_values_before_and_after(lab, admin):
     lab_profile.remove_logo(actor=admin)
     listed, _ = lab_profile.save_certificate(actor=admin, instance=certificate())
     listed.number = "EX-00001"
-    lab_profile.save_certificate(actor=admin, instance=listed)
+    lab_profile.save_certificate(actor=admin, instance=listed, reason="Correct number")
     assert lab_profile.save_certificate(actor=admin, instance=listed)[1] is False
-    lab_profile.remove_certificate(actor=admin, pk=listed.pk)
+    lab_profile.remove_certificate(actor=admin, pk=listed.pk, reason="Superseded")
 
     events = list(AuditEvent.objects.order_by("occurred_at"))
     assert [event.action for event in events] == [
@@ -112,7 +112,7 @@ def test_a_change_and_its_audit_event_commit_together(lab, admin):
         with pytest.raises(RuntimeError):
             lab_profile.set_logo(actor=admin, uploaded=image_file())
         with pytest.raises(RuntimeError):
-            lab_profile.remove_certificate(actor=admin, pk=listed.pk)
+            lab_profile.remove_certificate(actor=admin, pk=listed.pk, reason="Superseded")
     lab.refresh_from_db()
     assert lab.phone == "" and lab.logo_id is None and not LabLogo.objects.exists()
     assert LabCertificate.objects.filter(pk=listed.pk).exists()
@@ -133,7 +133,7 @@ def test_an_edit_based_on_values_that_changed_since_is_refused(lab, admin):
     listed, _ = lab_profile.save_certificate(actor=admin, instance=certificate())
     opened = record_token(listed)
     listed.number = "EX-00001"
-    lab_profile.save_certificate(actor=admin, instance=listed)
+    lab_profile.save_certificate(actor=admin, instance=listed, reason="Correct number")
     listed.number = "EX-00002"
     with pytest.raises(ValidationError, match="changed after you opened it"):
         lab_profile.save_certificate(actor=admin, instance=listed, expected_state=opened)
@@ -374,7 +374,9 @@ def test_certificate_ownership_limits_and_history_survive_removal(lab, other, ad
         lab_profile.remove_certificate(actor=admin, pk=second.pk)
     second.refresh_from_db()
     assert second.laboratory == other and second.number == "SECOND"
-    lab_profile.remove_certificate(actor=admin, laboratory_id=other.pk, pk=second.pk)
+    lab_profile.remove_certificate(
+        actor=admin, laboratory_id=other.pk, pk=second.pk, reason="Superseded"
+    )
     assert [event.object_id for event in lab_profile.history()] == [str(first.pk)]
     assert [event.action for event in lab_profile.history(laboratory_id=other.pk)] == [
         "lab.certificate_removed",

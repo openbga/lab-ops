@@ -1319,6 +1319,7 @@ def competence_surfaces() -> dict[str, str]:
 def form_examples(settings, monkeypatch) -> dict[str, dict[str, str]]:
     """Build one actionable example per form, grouped by username, on a fresh demo fixture."""
     from accounts.models import User
+    from client_notices.models import Notice
     from clients.models import Client, ClientContact
     from core.announcements import save_announcement
     from core.change_reasons import save_reason
@@ -1351,6 +1352,7 @@ def form_examples(settings, monkeypatch) -> dict[str, dict[str, str]]:
     desk_request.refresh_from_db()
     site = client.sites.first()
     portal_account = User.objects.get(username="demo_client")
+    pending = Notice.objects.get().recipients.get(user=portal_account)
     # Emergency access needs the capability, which the demonstration gives client services, on a
     # ticket that holds patient information hidden from them.
     emergency_ticket = hidden_patient_row().filled_form.request_id
@@ -1363,6 +1365,9 @@ def form_examples(settings, monkeypatch) -> dict[str, dict[str, str]]:
         .first()
     )
     paths = {
+        "client_notices:create": reverse("client_notices:create"),
+        "client_notices:withdraw": reverse("client_notices:withdraw", args=[pending.notice_id]),
+        "client_notices:follow-up": reverse("client_notices:follow-up", args=[pending.pk]),
         "clients:client-create": reverse("clients:client-create"),
         "clients:client-edit": reverse("clients:client-edit", args=[client.pk]),
         "clients:contact-create": reverse("clients:contact-create", args=[client.pk]),
@@ -1379,6 +1384,9 @@ def form_examples(settings, monkeypatch) -> dict[str, dict[str, str]]:
         "lab-certificate-create": reverse("lab-certificate-create", args=[laboratory_id]),
         "lab-certificate-edit": reverse(
             "lab-certificate-edit", args=[laboratory_id, certificate.pk]
+        ),
+        "lab-certificate-remove": reverse(
+            "lab-certificate-remove", args=[laboratory_id, certificate.pk]
         ),
         "jobs:settings-edit": reverse("jobs:settings-edit"),
         "dashboard-settings": reverse("dashboard-settings"),

@@ -3,7 +3,8 @@
 {% comment %}
 Client portal home (clients.portal.home). The ticket queues are declared in desk.portal_dashboard
 and contain only tickets this account can open. The organization, contacts, and access notice
-come from the signed-in account's own organization and effective grant.
+come from the signed-in account's own organization and effective grant. Notices are scoped
+to the account's fixed audience and current access.
 {% endcomment %}
 {% block page_dateline %}{% include "includes/dateline.html" with counted_at=counted_at reader_zone=reader_zone only %}{% endblock %}
 {% block page_meta %}
@@ -38,6 +39,14 @@ come from the signed-in account's own organization and effective grant.
 {% elif decisions.count %}
   {% notice tone="warning" label=decisions.queue.title id=decisions.queue.anchor %}You can decide {{ decisions.count }} pending approval{{ decisions.count|pluralize }}. <a href="{{ decisions.url }}">Review approval{{ decisions.count|pluralize }}</a>.{% endnotice %}
 {% endif %}
+
+{% panel title="Notices" heading_id="portal-notices-heading" table=True class="mb-3" %}
+  {% fill actions %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'portal:notices' %}">All notices</a>{% endfill %}
+  {% fill count %}{% include "client_notices/portal/_pending_count.html" with count=pending_notice_count only %}{% endfill %}
+  {% list_results items=latest_notices empty_title="No current notices" %}
+    {% include "client_notices/portal/_table.html" with recipients=latest_notices only %}
+  {% endlist_results %}
+{% endpanel %}
 
 {% panel title=replies.queue.title heading_id=replies.queue.anchor count=replies.count table=True class="mb-3" %}
   {% fill actions %}<a class="btn btn-sm btn-outline-secondary" href="{{ replies.url }}">All new replies</a>{% endfill %}

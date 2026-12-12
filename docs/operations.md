@@ -356,6 +356,34 @@ Reversal is guarded when it would discard newly recorded laboratory contact deta
 or leave contacts or certificates on another laboratory. Use a forward fix to preserve newer
 profile data during recovery.
 
+## Upgrade for client notices
+
+1. Take a [database backup](#take-a-backup). Stop routing requests to the old web workers,
+   drain in-flight writes and pause the scheduled job runner. A worker from the previous
+   release can omit the linked notice number when signing a nonconformance closing.
+2. Run `python manage.py migrate` and `python manage.py check_history` with the new release.
+3. Start web and scheduled workers on the same revision. Check **Client notices** with an
+   authorized account and review **Scheduled jobs** after the next run.
+
+Existing nonconformances have no linked notice. Previously signed facts stay unchanged.
+Use a forward fix after recording notices or linking them as evidence. Earlier code cannot
+include that evidence in a signature or handle the new outbox messages. The migrations guard
+against dropping recorded notices, deliveries, follow-ups or current links during reversal.
+
+## Upgrade for laboratory certificates, licences and accreditations
+
+Take a [database backup](#take-a-backup). Drain older web workers and pause the scheduler
+before running `python manage.py migrate` and `python manage.py check_history`. Older
+versions can edit a listing without a reason. Start the web application and the scheduled
+job runner together on the new revision.
+
+Existing entries start as Certificate with their original details and dates. An administrator
+can correct the type, assign an owner and attach a document on the selected laboratory's
+profile. Review any unassigned expiry dates in **Laboratory setup**. Files are kept in the
+database, including earlier copies after changes or removals. Include them when planning
+backup capacity. Migration `core.0023` protects the new records during reversal. Once the
+new fields or files are in use, use a forward fix.
+
 ## Upgrade for staff team access
 
 Apply the migrations and replace web and scheduled-job workers before enabling **Team access**.
@@ -477,6 +505,15 @@ action over many tickets included) by about one timeout, and the rest wait for t
 jobs. A run of `send_notices` stops after three failed sends in a row and leaves the
 rest for the next run.
 
+### Client notice email
+
+Client notice email uses the same outbox and `PUBLIC_URL`. It tells a recipient a notice is
+available and links to the authenticated portal notices list. The title, text and audience
+details stay in the application. Before each attempt, the application checks that the notice is
+in effect and the account can still read it. The Scheduled jobs page shows **Client notice
+available** for failures and retries only to administrators with unrestricted region access.
+It keeps the specific notice and recipient private on that page.
+
 ### Ticket email
 
 Ticket email starts off. This release provisions no mail domain, mailbox, DNS records or
@@ -552,9 +589,13 @@ service target notices, checks timed ticket rules (`ticket_rule_timers`) and app
 after the period an administrator sets, counts active trend rules when the nonconformance
 module is on, removes typing kept across a sign-out after 24 hours, checks stored signatures,
 and verifies and extends the chain of audit seals.
-`due_reminders` and `count_trends` run before `send_notices` so their notices can go out in the
-same run. Without the scheduler, notices triggered by changes are attempted once after each
-change, and a trend rule is counted only when a supervisor saves it.
+`due_reminders`, `count_trends` and `queue_client_notices` run before `send_notices` so their
+emails can go out in the same run. **Queue client notices** prepares email for client notices
+that have come into effect, processing up to 500 recipients per scheduled run. A notice can
+start sending when posted if it is already in effect. Future-dated notice email and retries
+need the scheduler. Portal availability follows effective dates regardless of the scheduler.
+Without the scheduler, other changes can still trigger an initial send, and a trend rule is
+counted on save.
 Approval requests remain open when a target passes. A delayed run sends the latest due
 reminder and records any outstanding supervisor escalation. The scheduler never decides a step.
 Typing expires after 24 hours and stays in the database until a job removes it.

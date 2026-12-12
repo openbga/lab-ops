@@ -1,0 +1,30 @@
+{% extends "layouts/portal.html" %}
+{% load ui %}
+{% block breadcrumbs %}
+{% url 'portal:notices' as notices_url %}{% breadcrumbs section="Notices" section_url=notices_url current=notice.number %}
+{% endblock %}
+{% block page_heading %}<span class="vr-break-anywhere">{{ page_title }}</span>{% endblock %}
+{% block page_meta %}
+{% page_meta %}
+  <li>{% include "client_notices/portal/_acknowledgement.html" with recipient=recipient only %}</li>
+  <li>Effective from <time datetime="{{ notice.starts_on|date:'Y-m-d' }}">{{ notice.starts_on|date:"Y-m-d" }}</time></li>
+  <li>{% if notice.ends_on %}Effective through <time datetime="{{ notice.ends_on|date:'Y-m-d' }}">{{ notice.ends_on|date:"Y-m-d" }}</time>{% else %}No end date{% endif %}</li>
+  {% if acknowledgement %}
+  <li>Recorded <time datetime="{% reader_time acknowledgement.acknowledged_at 'c' %}">{% reader_time acknowledgement.acknowledged_at %}</time></li>
+  {% endif %}
+{% endpage_meta %}
+{% endblock %}
+{% block page_actions %}
+{% if can_acknowledge %}
+  {% url 'portal:notice' notice.pk as notice_url %}
+  {% post_button action=notice_url label="Acknowledge notice" variant="primary" %}
+{% endif %}
+{% endblock %}
+{% block content %}
+{% if acknowledgement_error %}
+  {% notice tone="danger" label="Acknowledgement not recorded" blocking=True %}{{ acknowledgement_error }}{% endnotice %}
+{% endif %}
+{% panel title="Notice text" %}
+  <div class="vr-entry-body vr-break-anywhere">{{ notice.body|linebreaks }}</div>
+{% endpanel %}
+{% endblock %}

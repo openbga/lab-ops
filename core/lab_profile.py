@@ -2,8 +2,8 @@
 people it names as its security contact and its privacy contact.
 
 Only admins edit profiles. Every change holds the actor, locks the laboratory and is audited
-in the same transaction with the values before and after. A change to a contact also needs a
-reason, kept with its audit event.
+in the same transaction with the values before and after. Changes to contacts and edits or removals
+of certificates, licences and accreditations also need a reason, kept with the audit event.
 
 Certificates are listed as the laboratory recorded them, with their state on today's date.
 Nothing is checked against a certificate and nothing here is a certification or accreditation
@@ -20,15 +20,26 @@ from datetime import timedelta
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import transaction
 from django.db.models import Q
+from django.http import Http404
 from PIL import Image, ImageFile, ImageOps
 
-from accounts.acting import hold_actor
-from accounts.roles import has_role, require_role
+from accounts.acting import hold_actor, share_access
+from accounts.roles import has_role, require_role, require_staff
+from attachments.downloads import file_response
 from locations.models import INITIAL_LABORATORY_ID, PerformingLaboratory
 
 from .audit import record_event, snapshot
 from .concurrency import check_original_state
-from .models import MAX_LOGO_BYTES, AuditEvent, Lab, LabCertificate, LabContact, LabLogo
+from .lookups import role_holders
+from .models import (
+    MAX_LOGO_BYTES,
+    AuditEvent,
+    Lab,
+    LabCertificate,
+    LabCertificateFile,
+    LabContact,
+    LabLogo,
+)
 
 PROFILE_ROLES = ("admin",)
 IDENTITY_FIELDS = (
@@ -249,6 +260,38 @@ def remove_logo(*, actor, expected_state=None, laboratory_id=INITIAL_LABORATORY_
     return lab, True
 
 
+def certificate_owners():
+    return role_holders()
+
+
+def _file_facts(evidence):
+    return {
+        "size": evidence.size,
+        "content_type": evidence.content_type,
+        "sha256": evidence.sha256,
+    }
+
+
+def _certificate_facts(row):
+    facts = snapshot(row)
+    if row.evidence_id:
+        facts["file"] = _file_facts(row.evidence)
+    return facts
+
+
+def _certificate_upload(files):
+    from attachments.services import check_batch  # the client portal imports logo_facts
+
+    files = list(files)
+    if len(files) > 1:
+        raise ValidationError({"files": "Choose only one file."})
+    try:
+        # Reinspect the bytes under the current upload limits, even after form validation.
+        return check_batch(files)[0] if files else None
+    except ValidationError as exc:
+        raise ValidationError({"files": exc.messages}) from exc
+
+
 def _lock_certificate(lab, pk):
     row = lab.certificates.select_for_update().filter(pk=pk).first()
     if row is None:
@@ -257,8 +300,19 @@ def _lock_certificate(lab, pk):
 
 
 @transaction.atomic
-def save_certificate(*, actor, instance, expected_state=None, laboratory_id=INITIAL_LABORATORY_ID):
-    """Add a certificate or change one. Returns (certificate, changed)."""
+def save_certificate(
+    *,
+    actor,
+    instance,
+    files=(),
+    reason="",
+    expected_state=None,
+    laboratory_id=INITIAL_LABORATORY_ID,
+):
+    """Add or edit a certificate, licence or accreditation. Returns (certificate, changed)."""
+    # Take both access gates in order before holding the actor or locking the laboratory.
+    if instance.owner_id is not None:
+        share_access([getattr(actor, "pk", None), instance.owner_id])
     actor, lab = _lock_lab(actor, laboratory_id)
     old = None
     if instance.pk is not None:
@@ -267,35 +321,103 @@ def save_certificate(*, actor, instance, expected_state=None, laboratory_id=INIT
     else:
         check_original_state(lab, expected_state)
         if lab.certificates.count() >= MAX_CERTIFICATES:
-            raise ValidationError(f"A laboratory can list at most {MAX_CERTIFICATES} certificates.")
+            raise ValidationError(
+                f"A laboratory can list at most {MAX_CERTIFICATES} certificates, licences "
+                "and accreditations in total."
+            )
     instance.laboratory = lab
     for name in ("authority", "program", "number"):
         setattr(instance, name, (getattr(instance, name) or "").strip())
-    before = snapshot(old) if old else {}
+    if instance.owner_id is not None and (not old or instance.owner_id != old.owner_id):
+        owner = certificate_owners().filter(pk=instance.owner_id).first()
+        if owner is None:
+            raise ValidationError(
+                {"owner": "Choose an active member of staff with a laboratory role."}
+            )
+        instance.owner = owner
+    # An incoming instance cannot clear the evidence or reference a different stored file.
+    instance.evidence = old.evidence if old else None
     instance.full_clean()
-    if old and snapshot(instance) == before:
-        return instance, False
+    upload = _certificate_upload(files)
+    if upload and instance.evidence_id and upload.sha256 == instance.evidence.sha256:
+        upload = None
+    reason = (reason or "").strip()
+    before = _certificate_facts(old) if old else {}
+    if old:
+        if not upload and _certificate_facts(instance) == before:
+            return instance, False
+        if not reason:
+            raise ValidationError({"reason": "A reason is required."})
+    if upload:
+        instance.evidence = LabCertificateFile.objects.create(
+            laboratory=lab,
+            uploaded_by=actor,
+            data=upload.data,
+            extension=upload.extension,
+            **_file_facts(upload),
+        )
     instance.save()
     record_event(
         actor=actor,
         action="lab.certificate_changed" if old else "lab.certificate_added",
         obj=instance,
         before=before,
-        after=snapshot(instance),
+        after=_certificate_facts(instance),
+        reason=reason,
     )
     return instance, True
 
 
 @transaction.atomic
-def remove_certificate(*, actor, pk, expected_state=None, laboratory_id=INITIAL_LABORATORY_ID):
+def remove_certificate(
+    *, actor, pk, reason="", expected_state=None, laboratory_id=INITIAL_LABORATORY_ID
+):
     """Remove a certificate from the list and return what it held, which the audit event keeps."""
     actor, lab = _lock_lab(actor, laboratory_id)
     row = _lock_certificate(lab, pk)
     check_original_state(row, expected_state)
-    removed = snapshot(row)
-    record_event(actor=actor, action="lab.certificate_removed", obj=row, before=removed, after={})
+    reason = (reason or "").strip()
+    if not reason:
+        raise ValidationError({"reason": "A reason is required."})
+    removed = _certificate_facts(row)
+    record_event(
+        actor=actor, action="lab.certificate_removed", obj=row, before=removed, reason=reason
+    )
     row.delete()
     return removed
+
+
+@transaction.atomic
+def download_certificate(*, actor, laboratory_id, file_id):
+    """Every staff role may read current and historical files on the selected profile."""
+    actor = hold_actor(actor)
+    if actor is None:
+        raise PermissionDenied
+    require_staff(actor)
+    evidence = (
+        LabCertificateFile.objects.defer(None)
+        .filter(laboratory_id=laboratory_id, pk=file_id)
+        .first()
+    )
+    if (
+        evidence is None
+        or len(evidence.data) != evidence.size
+        or hashlib.sha256(evidence.data).hexdigest() != evidence.sha256
+    ):
+        raise Http404("No such file.")
+    response = file_response(
+        evidence.data,
+        content_type=evidence.content_type,
+        size=evidence.size,
+        filename=f"laboratory-credential-{evidence.pk}.{evidence.extension}",
+    )
+    record_event(
+        actor=actor,
+        action="lab.certificate_file_downloaded",
+        obj=evidence,
+        after={"laboratory": evidence.laboratory_id, **_file_facts(evidence)},
+    )
+    return response
 
 
 def certificate_state(certificate, on):
@@ -324,7 +446,11 @@ def certificates_with_state(on, queryset=None, *, laboratory_id=INITIAL_LABORATO
     """The certificates in list order, each with `state` on that date."""
     if queryset is None:
         queryset = LabCertificate.objects.all()
-    rows = list(queryset.filter(laboratory_id=laboratory_id))
+    rows = list(
+        queryset.filter(laboratory_id=laboratory_id)
+        .select_related("owner", "evidence")
+        .defer("evidence__data")
+    )
     for row in rows:
         row.state = certificate_state(row, on)
     return rows

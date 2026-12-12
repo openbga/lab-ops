@@ -115,6 +115,9 @@ with the reason beside it. The server checks every change again.
       {% if nc.impact %}{% fact label="Recorded" %}<time datetime="{% reader_time nc.impact_recorded_at "c" %}">{% reader_time nc.impact_recorded_at %}</time> by {{ nc.impact_recorded_by|person }}{% endfact %}{% endif %}
       {% fact label="What was reviewed and the conclusion" wide=True value=nc.impact_assessment|linebreaksbr empty="Not recorded" %}
       {% fact label="Client told" wide=True empty="Not recorded" %}{% if nc.client_notice == "told" %}Told on <time datetime="{{ nc.client_told_on|date:'Y-m-d' }}">{{ nc.client_told_on|date:"Y-m-d" }}</time>, {{ nc.client_told_how }}, by {{ nc.client_told_by|person }}{% elif nc.client_notice %}{{ nc.get_client_notice_display }}{% endif %}{% endfact %}
+      {% if evidence_number %}
+        {% fact label="Client notice number" %}{% if evidence %}<a href="{% url 'client_notices:detail' evidence.pk %}">{{ evidence_number }}</a>{% if evidence.withdrawal %} (withdrawn){% endif %}{% else %}{{ evidence_number }}{% endif %}{% endfact %}
+      {% endif %}
     </dl>
   {% endpanel %}
 

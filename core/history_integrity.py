@@ -9,7 +9,8 @@ from accounts.roles import require_role
 
 from .security_settings import SECURITY_ROLES
 
-# pg_trigger.tgtype: all these triggers run for each row (bit 1).
+# pg_trigger.tgtype: the low bit denotes a row trigger rather than a statement trigger.
+AFTER_STATEMENT = 0
 AFTER = 1
 BEFORE = 1 | 2
 INSERT = 4
@@ -42,11 +43,20 @@ TRIGGERS = {
     ("audit_review_review", "review_immutable"): BEFORE_CHANGE,
     ("audit_review_reviewnote", "review_note_immutable"): BEFORE_CHANGE,
     ("audit_review_workspaceuse", "workspace_use_immutable"): BEFORE_CHANGE,
+    ("client_notices_acknowledgement", "client_notices_acknowledgement_history"): BEFORE_CHANGE,
+    ("client_notices_delivery", "client_notice_delivery_immutable"): BEFORE_CHANGE,
+    ("client_notices_followup", "client_notices_follow_up_immutable"): BEFORE_CHANGE,
+    ("client_notices_notice", "client_notices_notice_history"): BEFORE_CHANGE,
+    ("client_notices_notice", "client_notices_audience"): AFTER | INSERT,
+    ("client_notices_recipient", "client_notices_recipient_history"): BEFORE_CHANGE,
+    ("client_notices_recipient", "client_notices_recipients"): AFTER_STATEMENT | INSERT,
+    ("client_notices_withdrawal", "client_notices_withdrawal_history"): BEFORE_CHANGE,
     ("core_accessrecord", "access_record_immutable"): BEFORE_CHANGE,
     ("core_auditevent", "audit_immutable"): BEFORE_CHANGE,
     ("core_auditseal", "audit_seal_immutable"): BEFORE_CHANGE,
     ("core_auditsealmember", "audit_member_immutable"): BEFORE_CHANGE,
     ("core_changereason", "change_reason_no_delete"): BEFORE | DELETE,
+    ("core_labcertificatefile", "lab_certificate_file_immutable"): BEFORE_CHANGE,
     ("core_lablogo", "lab_logo_immutable"): BEFORE_CHANGE,
     ("core_recordrevision", "record_revision_immutable"): BEFORE_CHANGE,
     ("core_signoff", "sign_off_immutable"): BEFORE_CHANGE,

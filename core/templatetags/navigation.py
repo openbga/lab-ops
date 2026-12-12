@@ -143,6 +143,18 @@ STAFF_NAV = (
             "clients:client-timeline",
         ),
     ),
+    NavItem(
+        "client-notices",
+        "Client notices",
+        "client_notices:list",
+        "megaphone",
+        (
+            "client_notices:detail",
+            "client_notices:create",
+            "client_notices:withdraw",
+            "client_notices:follow-up",
+        ),
+    ),
     # Import (milestone 2, M2-A): spreadsheet import of organizations, sites and contacts
     NavItem(
         "import",
@@ -445,6 +457,7 @@ STAFF_NAV = (
             "lab-logo-edit",
             "lab-certificate-create",
             "lab-certificate-edit",
+            "lab-certificate-remove",
             "lab-module",
             "lab-contact-edit",
         ),
@@ -729,6 +742,7 @@ PORTAL_NAV = (
             "portal_forms:raise",
         ),
     ),
+    NavItem("portal-notices", "Notices", "portal:notices", "", ("portal:notice",)),
     NavItem(
         "portal-instructions",
         "Instructions",
@@ -748,7 +762,7 @@ STAFF_SECTIONS = (
         "Service desk",
         ("requests", "desk-reports", "to-decide", "my-tasks", "held-email", "teams"),
     ),
-    ("clients", "Clients", ("clients", "import")),
+    ("clients", "Clients", ("clients", "client-notices", "import")),
     (
         "quality",
         "Quality",
@@ -800,6 +814,7 @@ STAFF_MENU_ROLES = {
     "to-decide": ROLES,
     "my-tasks": ROLES,
     "teams": ROLES,
+    "client-notices": ("supervisor",),
     "clients": ROLES,  # every staff role reads client organizations; CLIENT_ROLES change them
     "import": ("account_manager", "client_services"),  # clients.permissions.MANAGE_ROLES
     # Quality: every staff role raises and reads nonconformances, while the module is on
@@ -890,6 +905,7 @@ def visible_staff_items(user, roles=None, request=None, capabilities=None, *, re
         if key in visible and not enabled_for(request, module):
             visible.discard(key)
     unrestricted_items = {
+        "client-notices",
         "ticket-email",
         "held-email",
         "work-time",

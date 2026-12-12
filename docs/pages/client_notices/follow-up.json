@@ -1,0 +1,81 @@
+{
+  "id": "client-notices-follow-up",
+  "routes": [
+    "client_notices:follow-up"
+  ],
+  "title": "New follow-up ticket",
+  "purpose": "Open a desk ticket to follow up with a portal account whose acknowledgement is outstanding.",
+  "summary": "Choose a category to open a desk ticket for this recipient. For a site notice, choose a site the account can still access.",
+  "tasks": [
+    {
+      "title": "Open a ticket for an outstanding acknowledgement",
+      "steps": [
+        "Check the notice, account and organization.",
+        "Choose a [[Category]] and, if shown, a [[Site]].",
+        "Select [[Create ticket]]."
+      ]
+    },
+    {
+      "title": "Return to the notice without opening a ticket",
+      "steps": [
+        "Select [[Cancel]]."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "A follow-up ticket is available only while the notice is in effect and the recipient can still read it.",
+    "Opening a ticket leaves the acknowledgement outstanding. The recipient acknowledges the notice in the portal.",
+    "Each recipient can have one follow-up ticket per notice. Ordinary ticket access applies."
+  ],
+  "sections": [
+    {
+      "title": "Ticket details",
+      "items": [
+        {
+          "label": "Client notice",
+          "description": "The number of the notice. The breadcrumb opens that notice."
+        },
+        {
+          "label": "Portal account, Organization",
+          "description": "The account with an outstanding acknowledgement and the organization recorded for it when the notice was posted."
+        },
+        {
+          "label": "Category",
+          "description": "Required. Choose an available ticket category. It sets the ticket’s visibility, proposed priority and routing. If there are no categories available, an administrator needs to set one up before you can create a ticket."
+        },
+        {
+          "label": "Site",
+          "description": "Required for a site notice. Choose a site from the notice that the recipient can still access. The only eligible site is selected for you when there is one. An organization or organization type notice opens a ticket for the organization."
+        }
+      ]
+    },
+    {
+      "title": "Create or cancel",
+      "items": [
+        {
+          "label": "Create ticket",
+          "description": "Creates an ordinary desk ticket with the subject Client notice follow-up and an internal first note. Clients who can read the ticket can see the subject and any later replies. The subject and note omit the notice text. The ticket opens if you can read it. Otherwise you return to the notice."
+        },
+        {
+          "label": "Cancel",
+          "description": "Returns to the notice without creating a ticket."
+        },
+        {
+          "label": "Eligibility changed",
+          "description": "Creation requires an administrator or supervisor with unrestricted region access and an eligible recipient still waiting to acknowledge the notice. If the recipient acknowledges it, loses access or already has a ticket, review the notice and its current state."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "client_notices/urls.py",
+    "client_notices/views.py",
+    "client_notices/follow_up.py",
+    "client_notices/follow_up_models.py",
+    "client_notices/selectors.py",
+    "client_notices/templates/client_notices/follow_up.html",
+    "desk/services.py",
+    "taxonomy/services.py",
+    "client_notices/tests/test_follow_up.py"
+  ]
+}

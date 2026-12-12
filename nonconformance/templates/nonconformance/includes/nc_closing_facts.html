@@ -29,6 +29,7 @@ inside a signed closing's section of the record's Closing panel).
   {% fact label="What was reviewed and the conclusion" wide=True value=impact.reviewed|linebreaksbr empty="Not recorded" %}
   {% fact label="Client notice" value=impact.client_notice empty="Not recorded" %}
   {% if impact.client_told_on %}{% fact label="Told" %}<time datetime="{{ impact.client_told_on }}">{{ impact.client_told_on }}</time>{% if impact.client_told_how %}, {{ impact.client_told_how }}{% endif %}{% if impact.client_told_by %}, {{ impact.client_told_by.name }}{% endif %}{% endfact %}{% endif %}
+  {% if impact.notice_evidence %}{% fact label="Client notice number" value=impact.notice_evidence %}{% endif %}
 </dl>
 <h{{ level }} class="h6 mt-3">Actions ({{ facts.actions|length }})</h{{ level }}>
 <ul>

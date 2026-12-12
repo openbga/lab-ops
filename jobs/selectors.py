@@ -73,7 +73,9 @@ def scheduler_status(rows, now=None):
 
 def _notices(viewer):
     """Apply scope before counting or taking the first page, including notices whose object
-    is an emergency access record. Other topics keep their own display rules."""
+    is an emergency access record. Client notices require full notice management access."""
+    from client_notices.delivery import TOPIC as CLIENT_NOTICE_TOPIC
+    from client_notices.selectors import staff_notices
     from desk.models import EmergencyAccess
     from desk.selectors import staff_requests, ticket_limits_off
     from nonconformance import trends
@@ -87,7 +89,7 @@ def _notices(viewer):
         | Q(topic=trends.TOPIC, object_id__in=visible_trends)
         | Q(topic__in=TICKET_TOPICS, object_id__in=tickets)
         | Q(topic=EMERGENCY_TOPIC, object_id__in=uses.values("pk"))
-    )
+    ).filter(~Q(topic=CLIENT_NOTICE_TOPIC) | Q(object_id__in=staff_notices(viewer)))
 
 
 def notice_counts(viewer, now=None):

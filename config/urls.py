@@ -142,6 +142,11 @@ urlpatterns = [
         lab_profile_views.lab_certificate_remove,
         name="lab-certificate-remove",
     ),
+    path(
+        "setup/locations/laboratories/<int:laboratory_id>/certificates/files/<int:file_id>/",
+        lab_profile_views.lab_certificate_file,
+        name="lab-certificate-file",
+    ),
     path("lab/modules/<slug:key>/", lab_profile_views.lab_module, name="lab-module"),
     path(
         "setup/locations/laboratories/<int:laboratory_id>/contacts/<slug:kind>/",
@@ -187,6 +192,7 @@ urlpatterns = [
     path("accounts/", include("allauth.urls")),
     path("admin/", admin.site.urls),
     path("clients/", include("clients.urls")),
+    path("client-notices/", include("client_notices.urls")),
     path("portal/", include("clients.portal_urls")),
     path("requests/", include("desk.urls")),
     path("teams/", include("teams.urls")),

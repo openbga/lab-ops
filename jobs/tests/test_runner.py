@@ -44,6 +44,9 @@ def calls(monkeypatch):
     monkeypatch.setattr("approvals.reminders.notice_reminders", fake("approval_reminders"))
     monkeypatch.setattr("due.reminders.notice_reminders", fake("due_reminders"))
     monkeypatch.setattr("nonconformance.trends.count_trends", fake("count_trends"))
+    monkeypatch.setattr(
+        "client_notices.delivery.queue_client_notices", fake("queue_client_notices")
+    )
     monkeypatch.setattr("jobs.outbox.deliver_due", fake("send_notices"))
     monkeypatch.setattr("inbound.snapshots.remove_snapshots", fake("remove_snapshots"))
     monkeypatch.setattr("accounts.kept.remove_expired", fake("remove_kept_typing"))
@@ -60,6 +63,7 @@ def test_jobs_are_registered_in_run_order():
         "approval_reminders",
         "due_reminders",
         "count_trends",
+        "queue_client_notices",
         "send_notices",
         "remove_snapshots",
         "remove_kept_typing",

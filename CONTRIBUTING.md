@@ -83,6 +83,14 @@ uv run --group e2e pytest -c e2e/pytest.ini e2e
 
 On Linux, add `--with-deps` to the browser installation command.
 
+The full browser suite includes the [accessibility checks](docs/accessibility.md).
+To review just these checks, including the items axe needs a person to evaluate, run
+`uv run --group e2e pytest -c e2e/pytest.ini -rP e2e/test_accessibility_*.py` after
+collecting static files. Keep a navigable example for every Help route. Add new form
+examples to `form_examples` in `e2e/test_form_dialog.py` and other pages to the relevant
+accessibility journey. Keep conditional screens separate from pages reached through a
+real workflow. Check keyboard focus, error recovery and speech for changed interactions.
+
 ### What CI runs
 
 Run the unit tests and browser journeys that cover your change locally and report the results

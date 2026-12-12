@@ -10,6 +10,7 @@ from django.shortcuts import get_object_or_404
 from django.urls import reverse
 
 from accounts.roles import require_staff
+from client_notices.models import notice_number
 from core.history import Adapter, Subject, locked
 from core.models import AuditEvent, SignOff
 from core.modules import require_enabled
@@ -121,7 +122,7 @@ _FIELDS = {
     m.Nonconformance: _RECORD
     + """description source severity area containment similar_cases
         impact impact_assessment impact_recorded_by impact_recorded_at client_notice client_told_on
-        client_told_how client_told_by""".split(),
+        client_told_how client_told_by notice_evidence""".split(),
     m.Capa: _RECORD
     + """problem origin extent risk_level risk_reasoning root_cause_method
         plan_changed approved_revision check_plan check_from""".split(),
@@ -161,6 +162,11 @@ def _values(model, data, prefix=""):
             continue
         field = model._meta.get_field(name)
         value = data[name]
+        if name == "notice_evidence":
+            # No key for an absent link, preserving existing history fingerprints.
+            if value is not None:
+                yield prefix + "Client notice number", notice_number(value)
+            continue
         if name == "laboratory" and value is None:
             # Whole-organization records predate this field. Keep their original fingerprint.
             continue

@@ -65,46 +65,56 @@ Every staff role can read the profile. Only administrators see the actions.
 {% panel title="Certificates" heading_id="certificates-heading" count=certificates|length table=True flush=True class="mb-3" %}
   {% fill actions %}{% if create_url %}<a class="btn btn-sm btn-outline-secondary" href="{{ create_url }}">Add certificate</a>{% endif %}{% endfill %}
   {% grid_toolbar label="Filter certificates" no_search=True clear_url=request.path|add:"#certificates-heading" %}
-  {% list_results items=certificates noun="certificates" filtered=active_filters invalid=filter_form.errors clear_url=request.path|add:"#certificates-heading" no_results_body="Change the validity filter to see other certificates." empty_title="No certificates recorded" empty_body="Record the certifications and accreditations the laboratory holds, with their identifiers." action_url=create_url action_label="Add certificate" %}
+  {% list_results items=certificates noun="certificates" filtered=active_filters invalid=filter_form.errors clear_url=request.path|add:"#certificates-heading" no_results_body="Change or clear the type and validity filters." empty_title="No certificates recorded" empty_body="Record the certificates, licences and accreditations the laboratory holds." action_url=create_url action_label="Add certificate" %}
   <div class="vr-table-wrap">
     <table class="table vr-table vr-table-compact" aria-labelledby="certificates-heading">
       <thead><tr>
         <th scope="col">Issuing authority</th>
-        <th scope="col">Program or scope</th>
         <th scope="col">Certificate or laboratory ID</th>
+        <th scope="col">Owner</th>
         <th scope="col">Valid from</th>
         <th scope="col">Valid until</th>
         <th scope="col">Status</th>
+        <th scope="col">Evidence file</th>
         {% if can_manage %}<th scope="col" class="text-end"><span class="visually-hidden">Actions</span></th>{% endif %}
       </tr></thead>
       <tbody>
         {% for c in certificates %}
-        <tr>
-          <th scope="row" class="vr-wrap">{% if can_manage %}<a class="vr-row-link" href="{% url 'lab-certificate-edit' laboratory.pk c.pk %}">{{ c.authority }}</a>{% else %}{{ c.authority }}{% endif %}</th>
-          <td class="vr-wrap">{% if c.program %}{{ c.program }}{% else %}<span class="vr-muted">—</span>{% endif %}</td>
-          <td><span class="vr-id">{{ c.number }}</span></td>
+        <tr id="certificate-{{ c.pk }}">
+          <th scope="row" class="text-wrap vr-break-anywhere">
+            {% if can_manage %}<a class="vr-row-link vr-break-anywhere" href="{% url 'lab-certificate-edit' laboratory.pk c.pk %}">{{ c.authority }}</a>{% else %}{{ c.authority }}{% endif %}
+            {% if c.program %}<span class="vr-sub"><span class="visually-hidden">Program or scope </span>{{ c.program }}</span>{% endif %}
+          </th>
+          <td class="text-wrap">
+            <div>
+              <span class="vr-id vr-id-wrap">{{ c.number }}</span>
+              <span class="vr-sub"><span class="visually-hidden">Type </span>{{ c.get_kind_display }}</span>
+            </div>
+          </td>
+          <td class="text-wrap">{% firstof c.owner.get_full_name c.owner.get_username "—" %}</td>
           <td class="vr-nowrap">{% if c.valid_from %}<time datetime="{{ c.valid_from|date:'Y-m-d' }}">{{ c.valid_from|date:"Y-m-d" }}</time>{% else %}<span class="vr-muted">—</span>{% endif %}</td>
           <td class="vr-nowrap">{% if c.valid_until %}<time datetime="{{ c.valid_until|date:'Y-m-d' }}">{{ c.valid_until|date:"Y-m-d" }}</time>{% else %}<span class="vr-muted">—</span>{% endif %}</td>
           <td>{% status label=c.state_label tone=c.state_tone plain=True %}</td>
-          {% if can_manage %}<td class="text-end vr-nowrap"><button class="btn btn-sm btn-outline-danger" type="button" data-bs-toggle="modal" data-bs-target="#remove-certificate-{{ c.pk }}">Remove<span class="visually-hidden"> {{ c.label }}</span></button></td>{% endif %}
+          <td class="text-wrap">{% if c.evidence_id %}<a href="{% url 'lab-certificate-file' laboratory.pk c.evidence_id %}">Download evidence<span class="visually-hidden"> for {{ c }}</span></a>{% else %}<span class="vr-muted">—</span>{% endif %}</td>
+          {% if can_manage %}<td class="text-end vr-nowrap"><a class="btn btn-sm btn-outline-danger" href="{% url 'lab-certificate-remove' laboratory.pk c.pk %}">Remove<span class="visually-hidden"> certificate {{ c }}</span></a></td>{% endif %}
         </tr>
         {% endfor %}
       </tbody>
     </table>
   </div>
   {% endlist_results %}
-  {% fill footer %}<p class="vr-muted small mb-0">Status uses the recorded dates, including both end points. A blank date sets no limit. The application does not verify certificates.</p>{% endfill %}
+  {% fill footer %}<p class="vr-muted small mb-0">Status uses the recorded dates, including both end points. A blank date sets no limit.</p>{% endfill %}
 {% endpanel %}
 
-{% history_panel events=history newest_first=True empty_title="No changes recorded" empty_body="Changes to contact details, the logo, contacts, director and certificates appear here." %}{% endhistory_panel %}
+{% history_panel events=history empty_title="No changes recorded" empty_body="Changes to contact details, the logo, contacts, director and certificates appear here." %}
+  {% for event in history reversed %}
+    {% history_item title=event.action|action_label at=event.occurred_at actor=event.actor reason=event.reason detail=event.detail extra=event.history_extra %}
+  {% endfor %}
+{% endhistory_panel %}
 {% endrecord_layout %}
 
 {% if can_manage %}
 {% if logo %}{% url 'lab-logo-remove' laboratory.pk as remove_logo_url %}{% confirm_dialog id="remove-logo" label="Remove logo" action=remove_logo_url body="The logo will disappear from the profile. The image stays on file." hidden_name="original_state" hidden_value=lab_token %}{% endif %}
-{% for c in certificates %}
-{% url 'lab-certificate-remove' laboratory.pk c.pk as remove_url %}
-{% with pk_text=c.pk|stringformat:"s" %}{% with dialog_id="remove-certificate-"|add:pk_text %}{% confirm_dialog id=dialog_id label="Remove certificate" object=c.label action=remove_url body="It is no longer listed. Its details stay in the profile history." hidden_name="original_state" hidden_value=c.token %}{% endwith %}{% endwith %}
-{% endfor %}
 {% endif %}
 {% endif %}
 {% endblock %}
