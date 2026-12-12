@@ -138,7 +138,7 @@
         },
         {
           "label": "Split view",
-          "description": "From 1200 pixels wide, open a ticket number beside the compact queue. Each side scrolls separately. The application records the same opening as on the ticket page. Below this width, the number opens the ticket page."
+          "description": "From 1200 pixels wide, open a ticket number beside the compact queue. When locations are configured, each row shows its performing laboratory and region. Tickets without a region show No region. Each side scrolls separately. The application records the same opening as on the ticket page. Below this width, the number opens the ticket page."
         },
         {
           "label": "Filter and sort",
@@ -455,6 +455,7 @@
     "static/js/grid.js",
     "static/css/app.css",
     "e2e/test_ticket_queues.py",
+    "e2e/test_ticket_locations.py",
     "static/js/ticket-workspace.js",
     "static/js/ticket-draft.js",
     "static/js/kept-typing.js",
