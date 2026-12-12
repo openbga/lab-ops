@@ -157,6 +157,7 @@ def test_frame_pages_fit_a_phone_with_44px_targets(page: Page, demo: Lab, phone)
 
 # Every list page of the frame (one with a filter toolbar). Add a list here when you add one.
 LISTS = [
+    "/portal/instructions/",
     "/lab/ticket-email/held/",
     "/privacy/requests/",
     "/privacy/disclosures/",
@@ -199,6 +200,7 @@ NO_SEARCH = set(LIST_ACCOUNTS) | {
     "/setup/locations/certificates/",
     "/lab/ticket-email/held/",
 }
+LIST_ACCOUNTS["/portal/instructions/"] = "demo_client"
 LIST_ACCOUNTS["/lab/ticket-email/held/"] = "demo_supervisor"
 # To read lists the signed-in person's own requests: client services is asked to read the privacy
 # policy. It has a search box and sorts like the others.
@@ -304,7 +306,7 @@ def test_list_rows_come_first_behind_one_filter_and_sort_button(
             page.context.clear_cookies()
             sign_in(page, account, demo.password)
             signed_in = account
-            if url in LIST_ACCOUNTS:  # a ticket opened, so that Access records has a row
+            if url.startswith("/audit-review/"):  # ensure Access records has a row
                 from desk.models import ServiceRequest
 
                 page.goto(f"/requests/{ServiceRequest.objects.order_by('pk').first().pk}/")
@@ -346,15 +348,25 @@ def test_list_rows_come_first_behind_one_filter_and_sort_button(
 
         # Choosing a sort reloads the list sorted, and the summary says so.
         chips = sheet.locator(".vr-sort-chips a")
-        assert chips.count() >= 2, url
-        chip = sheet.locator(".vr-sort-chips a:not([aria-current])").first
-        label = chip.inner_text().strip()
+        if url == "/due/":
+            # The date is the only sortable field. Choosing it reverses the order.
+            expect(chips).to_have_count(1)
+            chip = chips.first
+            label = "Date"
+            expect(chip).to_have_attribute("data-vr-sort-direction", "ascending")
+        else:
+            assert chips.count() >= 2, url
+            chip = sheet.locator(".vr-sort-chips a:not([aria-current])").first
+            label = chip.inner_text().strip()
         chip.click()
         expect(page).to_have_url(re.compile(r"[?&]sort="))
         expect(page.locator(".vr-filter-summary")).to_contain_text(f"Sorted by {label}")
         expect(page.locator(".vr-filter-summary")).to_contain_text("No filters")
         sheet = open_filter_sheet(page)
-        expect(sheet.locator(".vr-sort-chips a[aria-current]")).to_have_text(re.compile(label))
+        current = sheet.locator(".vr-sort-chips a[aria-current]")
+        expect(current).to_have_text(re.compile(label))
+        if url == "/due/":
+            expect(current).to_have_attribute("data-vr-sort-direction", "descending")
 
         # Close returns focus to the button, by the Close button and by Escape.
         sheet.get_by_role("button", name=f"Close {SHEET}").click()

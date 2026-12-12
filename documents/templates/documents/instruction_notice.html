@@ -1,0 +1,4 @@
+{% load ui %}
+{% if document.doc_type == "client_instruction" %}
+  {% notice tone="warning" label="Client portal" %}When this version takes effect, signed-in users from every active client organization can see the approved title and download the file.{% endnotice %}
+{% endif %}

@@ -16,6 +16,9 @@ from django.core.exceptions import ObjectDoesNotExist, ValidationError
 from django.db.models import Exists, OuterRef, Q
 
 from accounts.roles import ROLES, has_capability, has_role
+from core.modules import is_enabled
+from documents.models import Document, DocumentType
+from documents.services import MODULE as DOCUMENTS_MODULE
 
 from . import kinds
 from .models import (
@@ -30,6 +33,19 @@ from .models import (
 
 PATIENT_CAPABILITY = "view_patient_information"
 WIDE_KINDS = frozenset({FieldKind.LONG_TEXT, FieldKind.ITEMS, FieldKind.MULTIPLE_CHOICE})
+
+
+def selectable_instructions():
+    """Choices for authorized ticket form setup. A retirement already scheduled bars a new link."""
+    if not is_enabled(DOCUMENTS_MODULE):
+        return Document.objects.none()
+    return Document.objects.filter(
+        doc_type=DocumentType.CLIENT_INSTRUCTION, retired_on__isnull=True
+    )
+
+
+def instruction_choice_label(document):
+    return f"{document.number} · {document.title}"
 
 
 def is_portal_account(user):

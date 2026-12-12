@@ -536,3 +536,27 @@ def test_the_ended_help_is_drawn_again_on_a_refused_page(owner, make_user, clien
     refused = response.context["adminform"].form
     assert refused.fields[end_field(PATIENT)].help_text.startswith("Ended:")
     assert not refused.fields[end_field(REVIEW)].help_text.startswith("Ended:")
+
+
+@pytest.mark.django_db(transaction=True)
+def test_instruction_approval_grants_do_not_survive_rollback(make_user):
+    from django.db import connection
+    from django.db.migrations.executor import MigrationExecutor
+
+    codename = "approve_client_instructions"
+    user = make_user("editor", "technical")
+    group = Group.objects.get(name="technical")
+    assert not has_capability(user, codename)
+    with transaction.atomic():
+        give(user, codename, future())
+        group.permissions.add(capability(codename))
+    assert has_capability(user, codename)
+    leaves = MigrationExecutor(connection).loader.graph.leaf_nodes()
+    try:
+        MigrationExecutor(connection).migrate([("accounts", "0019_team_access")])
+        assert not user.user_permissions.filter(codename=codename).exists()
+        assert not group.permissions.filter(codename=codename).exists()
+        assert not user.capability_ends.exists()
+        assert not Permission.objects.filter(codename=codename).exists()
+    finally:
+        MigrationExecutor(connection).migrate(leaves)

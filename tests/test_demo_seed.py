@@ -47,15 +47,16 @@ def test_demo_seed_creates_synthetic_records_and_preserves_existing_data(
         for code in CAPABILITIES
         if has_capability(user, code)
     }
-    software_grants = {
+    fresh_grants = {
+        ("demo_technical", "approve_client_instructions"),
         ("demo_supervisor", "approve_validation_plans"),
         ("demo_supervisor", "approve_software_releases"),
     }
-    assert holders == (set() if existing_group else software_grants) | {
+    assert holders == (set() if existing_group else fresh_grants) | {
         ("demo_supervisor", "view_patient_information"),
         ("demo_supervisor", "review_audit_records"),
         ("demo_client_services", "use_emergency_access"),
-        # documents.seed: technical staff approve every type of controlled document
+        # Only a fresh demonstration adds the portal publication grant above.
         ("demo_technical", "approve_procedures"),
         ("demo_technical", "approve_policies"),
         ("demo_technical", "approve_forms"),

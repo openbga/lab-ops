@@ -104,10 +104,10 @@ invalidate the other between validation and commit.
 Role and capability checks live in [accounts/roles.py](../accounts/roles.py). An admin role
 includes the operational roles. A person or group needs an explicit grant for patient
 information; emergency access (below) gives what it gives on one ticket, for a fixed time, to an
-account holding another explicit grant, `use_emergency_access`. Four more grants, one for each
+account holding another explicit grant, `use_emergency_access`. Separate grants, one for each
 type of controlled document (`approve_procedures`, `approve_policies`, `approve_forms`,
-`approve_external_documents`), let an account with a laboratory role approve versions of that
-type. A superuser can administer accounts. Portal accounts have a client organization
+`approve_external_documents`, `approve_client_instructions`), let an account with a laboratory
+role approve versions of that type. A superuser can administer accounts. Portal accounts have a client organization
 and cannot hold staff roles or capabilities.
 
 A capability given directly (`accounts.models.CapabilityEnd`) and a portal access

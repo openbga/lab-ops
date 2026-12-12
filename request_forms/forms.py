@@ -7,8 +7,11 @@ from django.utils.text import slugify
 from core.change_reasons import reason_field
 from core.forms import REASON_HELP, GroupedForm, StyledForm
 from core.ids import whole_number
-from core.lookups import RemoteSelectMultiple
+from core.lookups import RemoteSelect, RemoteSelectMultiple
+from core.modules import is_enabled
 from desk.portal_forms import RaiseRequestForm as PortalRaiseBase
+from documents.models import Document, DocumentType
+from documents.services import MODULE as DOCUMENTS_MODULE
 from region_access.clients import staff_clients
 from taxonomy.models import RequestCategory
 
@@ -24,7 +27,13 @@ from .models import (
     RequestTemplate,
     TemplateField,
 )
-from .selectors import current_values, is_portal_account, kept_item_values
+from .selectors import (
+    current_values,
+    instruction_choice_label,
+    is_portal_account,
+    kept_item_values,
+    selectable_instructions,
+)
 from .services import FORM_CHANGED, HIDDEN_REQUIRED
 
 NOT_KNOWN = "details_not_known"
@@ -376,9 +385,63 @@ class CategoryField(forms.ModelChoiceField):
         return f"{category.parent.name}: {category.name}"
 
 
-class TemplateForm(_KeyMixin, GroupedForm, StyledForm, forms.ModelForm):
+class InstructionChoiceField(forms.ModelChoiceField):
+    def __init__(self):
+        super().__init__(
+            queryset=Document.objects.none(),
+            label="Client instruction",
+            required=False,
+            empty_label="No client instruction",
+            help_text="Clients see a link when an approved version is in effect.",
+            widget=RemoteSelect("ticket-form-instructions"),
+        )
+
+    def label_from_instance(self, document):
+        label = instruction_choice_label(document)
+        return f"{label} (retirement recorded)" if document.retired_on else label
+
+
+class _InstructionChoiceMixin:
+    def configure_instruction(self, template, *, copying=False):
+        self.current_instruction_id = None if copying else template.instruction_id
+        if not is_enabled(DOCUMENTS_MODULE):
+            self.fields.pop("instruction")
+            return
+        field = self.fields["instruction"]
+        field.queryset = selectable_instructions()
+        current = template.instruction_id
+        if current is None:
+            return
+        if copying:
+            if field.queryset.filter(pk=current).exists():
+                self.initial["instruction"] = current
+        else:
+            # The existing link can be kept or cleared even after retirement. The lookup
+            # never offers a retired document as a new choice.
+            field.queryset |= Document.objects.filter(
+                pk=current, doc_type=DocumentType.CLIENT_INSTRUCTION
+            )
+
+    def clean(self):
+        data = super().clean()
+        name = self.add_prefix("instruction")
+        if name not in self.data:
+            # An edit drawn while the module was off, or before this field existed, preserves
+            # the selection. An explicit empty value clears it.
+            data.pop("instruction", None)
+        elif "instruction" not in self.fields:
+            posted = self.data.get(name)
+            if posted != str(self.current_instruction_id or ""):
+                self.add_error(
+                    None, "The controlled documents module is off. Review the form and try again."
+                )
+        return data
+
+
+class TemplateForm(_InstructionChoiceMixin, _KeyMixin, GroupedForm, StyledForm, forms.ModelForm):
     key = forms.SlugField(max_length=60, required=False, help_text=KEY_HELP)
     category = CategoryField(queryset=None, label="Category")
+    instruction = InstructionChoiceField()
     groups = (
         (
             "Form",
@@ -397,6 +460,7 @@ class TemplateForm(_KeyMixin, GroupedForm, StyledForm, forms.ModelForm):
                 ("client_label", "col-md-6"),
                 ("icon", "col-md-6"),
                 ("description", "col-12"),
+                ("instruction", "col-12"),
                 ("clients", "col-12"),
             ),
         ),
@@ -415,6 +479,7 @@ class TemplateForm(_KeyMixin, GroupedForm, StyledForm, forms.ModelForm):
             "client_label",
             "icon",
             "description",
+            "instruction",
             "clients",
         ]
         labels = {
@@ -445,6 +510,7 @@ class TemplateForm(_KeyMixin, GroupedForm, StyledForm, forms.ModelForm):
 
     def __init__(self, *args, user=None, **kwargs):
         super().__init__(*args, **kwargs)
+        self.configure_instruction(self.instance)
         if user is not None:
             scope = staff_clients(user)
             field = self.fields["clients"]
@@ -772,7 +838,7 @@ class PortalRaiseForm(ValuesMixin, PortalRaiseBase):
         return [field for field in self.visible_fields() if field.name not in own]
 
 
-class CopyForm(_KeyMixin, StyledForm, forms.Form):
+class CopyForm(_InstructionChoiceMixin, _KeyMixin, StyledForm, forms.Form):
     name = forms.CharField(
         label="Name of the copy",
         max_length=120,
@@ -780,3 +846,8 @@ class CopyForm(_KeyMixin, StyledForm, forms.Form):
         "menu. Its client label starts empty.",
     )
     key = forms.SlugField(max_length=60, required=False, help_text=KEY_HELP)
+    instruction = InstructionChoiceField()
+
+    def __init__(self, *args, template, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.configure_instruction(template, copying=True)

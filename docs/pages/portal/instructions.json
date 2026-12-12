@@ -1,0 +1,121 @@
+{
+  "id": "portal-instructions",
+  "routes": [
+    "portal:instructions"
+  ],
+  "title": "Instructions",
+  "purpose": "Find and download the laboratory's current instructions for clients.",
+  "summary": "Find instructions from the laboratory and download the version currently in effect.",
+  "tasks": [
+    {
+      "title": "Find an instruction",
+      "steps": [
+        "Enter part of the document number or title in [[Search]] and select [[Apply]].",
+        "Select [[Clear all]] to see every available instruction again."
+      ]
+    },
+    {
+      "title": "Download the current file",
+      "steps": [
+        "Check the [[Version]] and [[Effective from]] beside the instruction.",
+        "Select its document number to download the file."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Each download gives you the version in effect when you select the number. Return here for a fresh copy if you saved one earlier.",
+    "When the laboratory retires an instruction, it drops out on its retirement date.",
+    "All signed-in portal accounts at active client organizations can use the library, including accounts with access to only certain sites."
+  ],
+  "sections": [
+    {
+      "title": "Search and actions",
+      "items": [
+        {
+          "label": "Search",
+          "description": "Find an instruction by all or part of its number or title as signed at approval. Enter up to 200 characters. Letter case does not matter."
+        },
+        {
+          "label": "Apply",
+          "description": "Show the instructions that match your search."
+        },
+        {
+          "label": "Clear all",
+          "description": "Remove the search to see every available instruction again."
+        },
+        {
+          "label": "Filter and sort",
+          "description": "On a phone, open the search, sorting and table controls."
+        }
+      ]
+    },
+    {
+      "title": "Columns",
+      "items": [
+        {
+          "label": "Number",
+          "description": "The laboratory's document number. Select the number to download the version in effect. The download checks access and which version is in effect again."
+        },
+        {
+          "label": "Title",
+          "description": "The title as the approver signed it for this version."
+        },
+        {
+          "label": "Version",
+          "description": "The laboratory's label for the version in effect."
+        },
+        {
+          "label": "Effective from",
+          "description": "The day this version took effect in the laboratory's time zone."
+        }
+      ]
+    },
+    {
+      "title": "Table controls",
+      "items": [
+        {
+          "label": "Sorting",
+          "description": "The table starts in document number order. Select a column heading to sort by that column or reverse its order."
+        },
+        {
+          "label": "Columns",
+          "description": "Show, hide or reorder optional columns. Number always stays. Changes are saved for your account."
+        },
+        {
+          "label": "Rows per page and pagination",
+          "description": "The table starts at 25 rows per page. Choose 25, 50 or 100 and select Show. First page, Previous page, Next page and Last page keep the search and sort. The footer gives the range and total."
+        },
+        {
+          "label": "No instructions available",
+          "description": "The laboratory has no instruction with an approved version in effect that can be downloaded. Contact the laboratory if you need help."
+        },
+        {
+          "label": "No instructions match",
+          "description": "No available instruction matches your search. Change the search or select Clear all."
+        },
+        {
+          "label": "Invalid search",
+          "description": "An invalid search shows an error with no rows. Change the search and apply it again."
+        }
+      ]
+    },
+    {
+      "title": "Access",
+      "paragraphs": [
+        "The library is available to signed-in portal accounts at active client organizations while Controlled documents is on. A whole-organization or site ticket grant is unnecessary.",
+        "The library lists only the approved version now in effect with a valid approval and intact file. If a file is no longer available, reopen Instructions to see what is current."
+      ]
+    }
+  ],
+  "sources": [
+    "clients/portal_urls.py",
+    "documents/client_instructions.py",
+    "documents/instruction_views.py",
+    "documents/templates/documents/instructions.html",
+    "templates/includes/grid_toolbar.html",
+    "core/grids.py",
+    "core/lists.py",
+    "templates/layouts/portal.html",
+    "clients/templates/clients/portal/home.html"
+  ]
+}
