@@ -30,6 +30,7 @@
     {% fill lead %}
       {% panel title="Compare revisions" class="mb-3" %}
         {% if comparison_form %}
+          {# form: filter #}
           <form class="vr-form" method="get" action="#compare-revisions-heading">
             {% required_note %}
             <div class="row g-3">

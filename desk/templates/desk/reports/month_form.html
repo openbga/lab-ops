@@ -1,4 +1,5 @@
 {% load ui %}
+{# form: filter #}
 <form class="vr-form" method="get" action="{{ action }}" novalidate>
   {% for hidden in form.hidden_fields %}{{ hidden }}{% endfor %}
   {% form_errors form=form %}
