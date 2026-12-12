@@ -80,6 +80,7 @@ core/templatetags/navigation.py. Error pages (400/403/404) keep this shell for s
 </head>
 <body class="{% block body_class %}vr-app vr-staff{% endblock %}" hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'{% if user.is_authenticated %} data-vr-user="{{ user.pk }}"{% endif %} data-vr-icons="{% static 'img/icons.svg' %}">
   <a class="visually-hidden-focusable vr-skip" href="#main">Skip to main content</a>
+  {% include "includes/script_icons.html" %}
   {% block body %}
   {% url 'dashboard' as dashboard_url %}
   {% block topbar %}
