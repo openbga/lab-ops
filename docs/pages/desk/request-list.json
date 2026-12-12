@@ -12,7 +12,7 @@
       "steps": [
         "The list opens on My open: tickets assigned to you that are not resolved or closed.",
         "Select a ticket's number to open it.",
-        "Choose a view under [[Queues]] or, on smaller screens, open [[Views]]. Choose [[Shift handovers]] for next steps your teams need to pick up.",
+        "Choose another view under [[Queues]] or, on smaller screens, open [[Views]]. Choose [[Shift handovers]] for next steps your teams need to pick up.",
         "To work beside the queue, choose [[Display]] and turn on [[Split view]]. Choose [[Full page]] for the whole screen or press Escape to return to the list."
       ]
     },
