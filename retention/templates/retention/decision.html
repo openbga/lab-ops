@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% load ui %}
+{% comment %}
+An administrator sets the period for a class (label, current) or places or releases a hold
+on one record (item). History is oldest first within the form so it stays in the dialog.
+{% endcomment %}
+{% block breadcrumbs %}
+{% url 'record-retention' as overview %}
+{% if item %}{% breadcrumbs section="Record retention" section_url=overview tab="Retention review" tab_url=cancel_url record=item.reference %}
+{% else %}{% breadcrumbs section="Record retention" section_url=overview record=label %}{% endif %}
+{% endblock %}
+{% block content %}
+{% form_page form=form cancel_url=cancel_url submit_label=page_title no_submit=unavailable no_required_note=unavailable %}
+  <dl class="vr-facts">
+    {% if item %}
+      {% fact label="Record" value=item.reference class="vr-break-anywhere" %}
+      {% fact label="Record type" value=item.source.label %}
+      {% fact label="Hold" %}{% if item.held %}{% status label="On hold" tone="hold" plain=True %}{% else %}None{% endif %}{% endfact %}
+      {% fact label="Period end" empty="No date" %}{% if item.due_on %}<time datetime="{{ item.due_on|date:'Y-m-d' }}">{{ item.due_on|date:"Y-m-d" }}</time>{% endif %}{% endfact %}
+    {% else %}
+      {% fact label="Record class" value=label %}
+      {% fact label="Current period" value=current empty="Not set" %}
+    {% endif %}
+  </dl>
+  {% if unavailable %}
+    {% notice tone="warning" label="Unavailable" %}{% if item.held %}This record is already on hold.{% else %}This record has no hold to release.{% endif %}{% endnotice %}
+  {% elif item %}
+    <p class="vr-form-note">{% if item.held %}Releasing this hold keeps the record and its history.{% else %}This hold stays in effect until someone releases it, even after the period ends.{% endif %}</p>
+  {% else %}
+    <p class="vr-form-note">The new period applies to existing and future records across the laboratory. It never changes holds or deletes records.</p>
+  {% endif %}
+  {% if history %}
+  <details class="vr-disclosure" open>
+    <summary>{% if item %}Hold history{% else %}Period history{% endif %} ({{ history|length }})</summary>
+    {% history_panel embedded=True events=history %}
+      {% for event in history %}
+        {% if item %}{% history_item title=event.held|yesno:"Hold placed,Hold released" actor=event.actor at=event.occurred_at reason=event.reason %}
+        {% else %}{% history_item title=event actor=event.actor at=event.occurred_at reason=event.reason %}{% endif %}
+      {% endfor %}
+    {% endhistory_panel %}
+  </details>
+  {% endif %}
+  {% if not unavailable or form.is_bound %}
+  <fieldset class="vr-form-section"{% if unavailable %} disabled{% endif %}>
+    {% if not item %}
+    <div class="row g-3">
+      <div class="col-md-6">{{ form.amount.as_field_group }}</div>
+      <div class="col-md-6">{{ form.unit.as_field_group }}</div>
+    </div>
+    {% endif %}
+    {{ form.reason.as_field_group }}
+    {{ form.expected_revision }}
+  </fieldset>
+  {% endif %}
+{% endform_page %}
+{% endblock %}

@@ -69,6 +69,7 @@ GROUPS = {
         "email-notices",
         "lab-profile",
         "record-retention",
+        "retention",
         "security-settings",
         "whats-new",
     },

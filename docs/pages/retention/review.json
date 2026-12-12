@@ -1,0 +1,169 @@
+{
+  "id": "retention-review",
+  "routes": ["retention:review"],
+  "title": "Retention review",
+  "purpose": "Review the records in one class and place or release holds on individual records.",
+  "summary": "Administrators can find accessible records past their review period, look up individual records and manage holds.",
+  "tasks": [
+    {
+      "title": "Find a record past its period",
+      "steps": [
+        "On a phone, open [[Filter and sort]].",
+        "Choose [[Past period]] under [[Show]].",
+        "If needed, choose a [[Record type]] to narrow the list and select [[Apply]]."
+      ]
+    },
+    {
+      "title": "Look up an individual record",
+      "steps": [
+        "Choose [[All records]] under [[Show]].",
+        "Enter the full reference or ID in [[Search]] and select [[Apply]]."
+      ]
+    },
+    {
+      "title": "Hold a record",
+      "steps": [
+        "Find the record and select [[Place hold]].",
+        "Check the reference, enter a [[Reason]] and select [[Place hold]]."
+      ]
+    },
+    {
+      "title": "Review or release a hold",
+      "steps": [
+        "Choose [[On hold]] under [[Show]] and select [[Apply]].",
+        "Select [[Release hold]] to see the history or record a release."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Past period shows unheld records starting the day after their period ends, by the deployment calendar.",
+    "You can place a hold before a period starts or when no period is set.",
+    "Access to results and hold history follows the current access rules of the underlying records.",
+    "The records stay in the application after a period ends or a hold is released."
+  ],
+  "sections": [
+    {
+      "title": "Filters and actions",
+      "items": [
+        {
+          "label": "Record retention",
+          "description": "Returns to the retention statement and review periods. Select a class there to open another review list."
+        },
+        {
+          "label": "Set review period",
+          "description": "Opens the form for the current class. Available to administrators with access to every region."
+        },
+        {
+          "label": "Search",
+          "description": "Optional, up to 200 characters. Enter the full record reference or exact ID, for example REQ-000012 for a ticket. Matching ignores letter case and checks records in the chosen class, type and state."
+        },
+        {
+          "label": "Record type",
+          "description": "The available types in the current class follow your access and the modules that are on. All types includes every available type in the class."
+        },
+        {
+          "label": "Show",
+          "description": "Past period is the default and shows unheld records with a period end before today. On hold shows records with a current hold, regardless of their dates. All records includes every accessible record, including those without a period end and those whose holds were released."
+        },
+        {
+          "label": "Apply",
+          "description": "Applies the selected filters and opens the first page of matching records."
+        },
+        {
+          "label": "Filter and sort",
+          "description": "On a phone, opens the search, filters, sort and column controls."
+        },
+        {
+          "label": "Clear all / Clear filters",
+          "description": "Clears the search and type filter and returns to Past period for the same class. Remove a filter chip to clear only that filter."
+        },
+        {
+          "label": "Columns",
+          "description": "Choose which columns to display or change their order. Record and Action remain visible."
+        }
+      ]
+    },
+    {
+      "title": "Review results",
+      "items": [
+        {
+          "label": "Record",
+          "description": "A short reference for the record. A link, where available, opens the related record through its ordinary page. File references use record numbers and the review page shows metadata only."
+        },
+        {
+          "label": "Record type",
+          "description": "The kind of record, such as Ticket attachments or Nonconformances."
+        },
+        {
+          "label": "Period start",
+          "description": "The date used to work out the period end, with the event that supplies it. For example, a closed ticket uses its closing date. Not yet means the relevant event date is absent. A record with no applicable start date can still be held. Select this heading to change the order from oldest to newest or the reverse. The default is oldest first."
+        },
+        {
+          "label": "Period end",
+          "description": "The period start plus the current review period for the class. Not set means the class has no period. Not started means there is a period but this record has no start date. The end date is included in the period. Past period beside the date indicates that day has passed, including for a held row shown under On hold or All records."
+        },
+        {
+          "label": "Hold",
+          "description": "On hold means the record has an active hold. None means it has no active hold."
+        },
+        {
+          "label": "Action",
+          "description": "Place hold opens the form for an unheld record. Release hold opens the form for a held record. The forms show the history for that record and require a reason to save."
+        },
+        {
+          "label": "Rows per page",
+          "description": "Choose 25, 50 or 100 and select the Show button below the list. The count covers the current filters and access. Page links keep the current filters and sort."
+        }
+      ]
+    },
+    {
+      "title": "Access and timing",
+      "paragraphs": [
+        "Only active staff administrators can review records and manage holds. The list, reference search, counts and links follow the current restrictions of the original record, including organization, region, team, module and explicit grants where applicable. Privacy needs the patient-information grant and audit and access records need Can review access and audit records.",
+        "Past period uses the deployment time zone. Days are calendar days. Months and years go to the matching calendar day, or the final valid day when the destination month is shorter. For example, one month after January 31 ends on the last day of February.",
+        "No review period set means you can still choose All records to find and hold individual records. No record types available means your access and the modules currently enabled give you no record types in that class. An empty On hold list means the current filters and access include no active holds. For an invalid search, correct the highlighted field or clear the filters.",
+        "You need current mailbox review access to see held email attachments. Once a message leaves the queue, only attachments with active retention holds remain here. You see the file reference and receipt date and can release the hold. The message stays closed. After release the original attachment leaves this list."
+      ]
+    },
+    {
+      "title": "Starting dates by record type",
+      "items": [
+        {
+          "label": "Tickets",
+          "description": "Closed on uses the closing date while the ticket is closed. Open tickets have no period start."
+        },
+        {
+          "label": "Files",
+          "description": "Uploaded on uses each file's own upload date, including earlier accessible versions. Held email attachments use Received on, the date the message arrived. File holds are separate from inspection and mailbox review decisions."
+        },
+        {
+          "label": "Quality records",
+          "description": "Nonconformances, CAPAs and internal audits use closure. Proficiency events use evaluation. Quality indicators, controlled documents, equipment, checklist templates and Lab eVal systems and versions use retirement. Audit programmes use their period's final date, external assessments use the visit date and management reviews use the meeting date. Changes and planned deviations use closure or withdrawal, and checklist runs use sign-off or cancellation."
+        },
+        {
+          "label": "Privacy records",
+          "description": "Privacy requests use the notification date. Incidents, disclosures and identity and authority checks use the latest recording date, including a later correction. Holds stay with the original record when a correction changes the date."
+        },
+        {
+          "label": "Audit and access records",
+          "description": "Occurred on uses the event date for changes, access records, sign-ins, assistant activity, inbound API activity and workspace use."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "retention/urls.py",
+    "retention/views.py",
+    "retention/forms.py",
+    "retention/templates/retention/review.html",
+    "templates/includes/grid_toolbar.html",
+    "templates/includes/list_results.html",
+    "templates/includes/pagination.html",
+    "retention/catalog.py",
+    "retention/workspace.py",
+    "retention/services.py",
+    "retention/sources/files.py",
+    "retention/sources/private.py",
+    "retention/sources/quality.py"
+  ]
+}

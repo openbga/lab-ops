@@ -1,0 +1,87 @@
+{
+  "id": "retention-period",
+  "routes": ["retention:period"],
+  "title": "Set review period",
+  "purpose": "Set, change or clear the deployment-wide review period for one record class.",
+  "summary": "Set or clear the review period for this class. This requires the admin role and access to every region.",
+  "tasks": [
+    {
+      "title": "Set or change the review period",
+      "steps": [
+        "Confirm the record class shown on the form.",
+        "Enter a whole number in [[Amount]] and choose a [[Unit]].",
+        "Enter a [[Reason]] and select [[Set review period]]."
+      ]
+    },
+    {
+      "title": "Clear the review period",
+      "steps": [
+        "Empty [[Amount]].",
+        "Explain why in [[Reason]] and select [[Set review period]]."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "The laboratory chooses the period. Every class starts with its period unset.",
+    "Changing the period recalculates end dates for earlier records too.",
+    "Clearing the period keeps the records and their holds available to review.",
+    "If someone changes the period while you have the form open, reopen it and read the latest decision before saving."
+  ],
+  "sections": [
+    {
+      "title": "Fields and actions",
+      "items": [
+        {
+          "label": "Record class",
+          "description": "Names the class whose review period you are editing."
+        },
+        {
+          "label": "Current period",
+          "description": "The saved period in days, months or years, or Not set."
+        },
+        {
+          "label": "Amount",
+          "description": "A whole number of at least 1. The upper bound is 36,525 days, 1,200 months or 100 years. Leave empty to clear the period."
+        },
+        {
+          "label": "Unit",
+          "description": "Select Days, Months or Years when entering an amount. Leaving the amount blank clears the unit too."
+        },
+        {
+          "label": "Reason",
+          "description": "Required, up to 2,000 characters. Explain why the period is being set, changed or cleared. Keep patient information and other sensitive details out of the reason."
+        },
+        {
+          "label": "Set review period",
+          "description": "Saves a changed period and returns to the page that opened the form. Saved decisions apply across the deployment. Each record stays in place."
+        },
+        {
+          "label": "Cancel",
+          "description": "Returns to the page that opened the form without saving."
+        }
+      ]
+    },
+    {
+      "title": "Period history",
+      "paragraphs": [
+        "Shown after the first change. Each entry shows its value, the actor, the time and the reason, from oldest to newest. Clearing a period adds a Not set entry. Earlier changes stay in permanent history. The general change history uses a fixed description for period changes."
+      ]
+    },
+    {
+      "title": "Access and validation",
+      "paragraphs": [
+        "Only active staff administrators with access to every region can open this form and save a period. Access is checked again at save time.",
+        "The submitted period must differ from the current one. If the period changed since you opened the form, the save is refused. Reopen the form and read the current period before trying again."
+      ]
+    }
+  ],
+  "sources": [
+    "retention/urls.py",
+    "retention/views.py",
+    "retention/forms.py",
+    "retention/templates/retention/decision.html",
+    "retention/services.py",
+    "retention/models.py",
+    "retention/migrations/0001_initial.py"
+  ]
+}

@@ -23,7 +23,7 @@
     }
   ],
   "good_to_know": [
-    "The statement does not delete any records automatically.",
+    "Administrators set review periods and manage holds from [[Record retention]] in the staff application.",
     "If someone else saved first, the save is refused. Reload and review their statement.",
     "The statement must actually change, and the reason is required.",
     "Open a performing laboratory from [[Regions and laboratories]] in the application to change its profile."
@@ -33,7 +33,7 @@
       "title": "Access and fields",
       "paragraphs": [
         "Requires an active staff superuser with the laboratory admin role.",
-        "This maintenance form changes only the retention statement. Open a performing laboratory from Regions and laboratories to change its address, contact details, logo or certificates."
+        "This maintenance form changes the written retention statement. Use Record retention in the staff application for review periods and holds. Open a performing laboratory from Regions and laboratories to change its address, contact details, logo or certificates."
       ],
       "items": [
         {
@@ -99,6 +99,7 @@
     "uv.lock",
     "core/models.py",
     "core/retention.py",
+    "templates/core/record_retention.html",
     "core/lab_profile_views.py"
   ]
 }

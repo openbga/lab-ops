@@ -300,9 +300,9 @@ no account, or several, adds none; on re-authentication it belongs to the signed
 sign-in the failed sign-in limit bounds the passwords and the second factor's codes checked, and
 each emailed sign-in allows a few wrong codes in all, resends included; the account menu's Change
 password has a limit of its own (five a minute for each account), and the admin console's own
-Change password has none. Entries are kept, with
-no retention period and no setting to remove them; accounts are deactivated, not deleted, and an
-account deleted by other means leaves its history in place, under its id. Do not delete accounts:
+Change password has none. The application keeps sign-in entries permanently. Accounts are
+deactivated, not deleted, and an account deleted by other means leaves its history in place,
+under its id. Do not delete accounts:
 if one were deleted and the account id sequence then reset (Django's `loaddata` does), a new
 account could be given the deleted one's id and would list its entries. Reversing migration 0009 deletes the whole history. The
 browser and address recorded are those the request reported; the address follows
@@ -423,6 +423,20 @@ organization's. [Workflow setup](workflows.md#12-set-up-the-desk)
 Reversal is guarded when it would discard newly recorded laboratory contact details or logos,
 or leave contacts or certificates on another laboratory. Use a forward fix to preserve newer
 profile data during recovery.
+
+## Upgrade for record retention review
+
+Take a [database backup](#take-a-backup). Apply migrations with `python manage.py migrate`
+before starting the new web revision, then run `python manage.py check_history` to verify the
+new history protections. With an administrator account, open **Setup > Record retention**.
+Verify that the statement and its recent changes are available and that the review periods
+start as **Not set**. Open **Tickets** in the schedule and check what the review list displays
+with that account's ordinary record access.
+
+Migration `retention.0001_initial` adds review period and hold history. The upgrade uses existing
+records and leaves their history intact. Periods and holds are part of the regular database backup
+and restore. Once a period or hold has been recorded, the migration guards against reversal. Use
+a forward fix to preserve that history.
 
 ## Upgrade for client notices
 
@@ -703,8 +717,8 @@ shown and each new ticket opened with Request again, so the table grows by about
 page view, plus one for each patient-marked answer a portal ticket page shows, plus one for each
 ticket whose entries a client organization's timeline page shows (up to 25 for a page). It holds
 account and ticket ids, two short codes, the file, answer or link id and the request ID, never
-content. Records are kept with no retention period and no setting to remove them; accounts and
-tickets are never deleted by the application, and a record of an account deleted by other means
+content. The application keeps access records permanently. Accounts and tickets are never
+deleted by the application, and a record of an account deleted by other means
 stays under its id. If a record cannot be written (the database refuses the insert), the page is
 not sent and the request fails with a server error, logged by `lab_ops.request` with its request
 ID. Reversing migration 0009 deletes every access record and every change event's request ID.

@@ -75,6 +75,7 @@ INSTALLED_APPS = [
     "assistants",
     "inbound",
     "webhooks",
+    "retention",
     "privacy",
     "due",
     "ticket_mail",

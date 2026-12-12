@@ -318,6 +318,16 @@ Changes to OpenBGA Lab Ops, grouped by month and impact.
 
   </details>
 
+- **Added:** Set review periods and place holds on individual records (2026-12-12, Record retention)
+
+  Administrators can review tickets, files, quality records, privacy records, and audit and access records. Administrators with access to every region can set a review period for each class. A hold keeps a record off the past-period list until someone releases it. Each decision keeps the reason, date and person responsible. Nothing is deleted.
+
+  <details><summary>Technical notes</summary>
+
+  Apply the retention migration before serving requests. All periods start unset. Once a period or hold is recorded, the migration cannot be reversed. See `docs/operations.md` for the upgrade procedure.
+
+  </details>
+
 - **Added:** Sign in with a passkey or use a security key as a second factor (2026-12-12, Accounts)
 
   Staff and clients can add, rename and remove keys under Two-factor authentication. Choose Passwordless when adding a passkey to sign in without typing a password. Keep recovery codes somewhere safe in case a key is lost. Sign-in history shows how each session started.

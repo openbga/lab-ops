@@ -2378,10 +2378,9 @@ password, emailed code or passkey was accepted, or whose staff sign-on identity 
 An unsuccessful passwordless passkey attempt does not identify an account. Refusals by the
 limit are kept at most once a minute for the same step and address. No entry holds a password,
 a code, key details, or the username or email address as typed. A shared demonstration account sees its entries, with
-the browser and address only for the session it is using. Entries are kept with no retention
-period and are never changed or deleted. Apart from the person, only staff who hold the capability
-to review access and audit records read an account's history, every entry of it, in the Audit
-review workspace (below); no other page shows it.
+the browser and address only for the session it is using. The application keeps these entries
+permanently and protects them against changes. Staff with the capability to review access and
+audit records can read an account's full history in the Audit review workspace (below).
 The history starts at the upgrade that added it.
 
 Before a change to access or security settings, the application asks the person making it to
@@ -2440,8 +2439,8 @@ emergency access, that use (Emergency access, below). A record never holds what 
 file name, key or content. A read that is refused records nothing, nor does a HEAD request or a
 page replaced before it was sent (a session signed out in another tab while it was drawn); a page
 whose record cannot be written is not shown. Records are kept apart from the change history, so a
-ticket's audit history still lists only its changes; the database refuses to change or delete
-them, and they have no retention period. Supervisors read a ticket's records, newest first, on its
+ticket's audit history still lists only its changes. The database protects access records
+against changes and deletion. Supervisors read a ticket's records, newest first, on its
 Who opened it page, from the ticket's More menu. Rows shown in a list or a search, the search text
 and the action pages that show only a ticket's number are not recorded. A download of a
 nonconformance's file is recorded on that record instead (Nonconformance and corrective action,
@@ -2714,6 +2713,20 @@ protections. [Activation, rotation and recovery](operations.md#activate-field-en
 The laboratory sets its own targets, retention policy and procedures. The software records
 actions and changes with an actor and time. Ticket history, recorded answers, complaints and
 uploaded files can contain sensitive information. The demonstration uses synthetic records.
+
+Staff can read the laboratory's retention statement and its recent changes in **Record
+retention**. Administrators can open a review list for tickets, files, quality records,
+privacy records, or audit and access records. Each list follows the current access rules of
+its records. An administrator with access to every region can set or clear the review period
+for each class. All periods start unset. The current period applies to records already in
+that class as well as new records. A record is past its period starting the day after its
+period end in the deployment time zone.
+
+An administrator can place a hold on an individual record in their scope, including one that
+has yet to reach its period end or has no end date. A hold can be released with a reason.
+Period changes, hold placements and releases keep the actor, time and reason in permanent
+history. Records stay in the application when a period ends or a hold is released.
+[Review records and holds](workflows.md#review-record-retention)
 
 These US references explain design decisions in this release, checked November 18, 2026.
 Complaint records provide space to document a reported problem and a decision on investigation.

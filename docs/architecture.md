@@ -38,6 +38,7 @@ served locally. [Browser dependency versions and licenses](../static/vendor/READ
 | `continuity` | Optional service disruption and continuity exercise registers, attributed history and references to posted client notices |
 | `agreements` | Optional supplier register, supplier and client agreements, versioned files and assigned client agreement reviews |
 | `audit_review` | The audit review workspace over the change history, access records and sign-in history, its counts by person, its exports and the record of its own use, and the signed review records with their notes and the review interval; the Access review section (`access_review` URLs at `/access-review/`): the access report, the unused accounts with their period, the signed access reviews and their schedules, and the uses of emergency access with their reviews |
+| `retention` | Optional review periods by record class, the scoped review list and permanent history of holds on individual records |
 
 Views and forms handle HTTP input, display and validation. Domain services use the Django ORM,
 database constraints and explicit transactions. An action that affects multiple records checks
@@ -84,6 +85,24 @@ documents. Documents with a recorded laboratory use that laboratory's director. 
 to `/lab/profile/` redirect to this laboratory's profile. The logo image route lets staff
 read stored images for history, and allows portal accounts to fetch the original laboratory's
 current logo. [Deployment upgrade](operations.md#upgrade-for-laboratory-profiles)
+
+## Record retention review
+
+The existing `core.Lab` statement describes the laboratory's policy. The `retention` application
+keeps the deployment-wide review periods and per-record holds in PostgreSQL as append-only
+history. Holds use the source and a stable record ID so a change in date or reference does not
+move a hold onto another record. The review list reads the source records in place and works out
+period end dates against the deployment calendar. Its users must be active human administrators.
+Only administrators with access to every region can change a period.
+
+The retention catalog uses each source's ordinary authorization rules for the review list and
+for direct access to a hold or its history. Staff who lose access to a source record also lose
+access to its hold history. Changes check the current actor and record scope and the submitted
+revision before appending history and writing an audit event in the same transaction. The general
+change event is limited to audit reviewers with administrative access to every region.
+Detailed reasons and the held record's identity
+are available through the authorized retention workflow. The list and its actions leave the
+source records intact. [Deployment upgrade](operations.md#upgrade-for-record-retention-review)
 
 ## Performing laboratories on quality records
 

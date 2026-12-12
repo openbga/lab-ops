@@ -1,0 +1,87 @@
+{
+  "id": "retention-release",
+  "routes": ["retention:release"],
+  "title": "Release hold",
+  "purpose": "End the current hold on the named record and record the reason.",
+  "summary": "Review the current hold and release it with a reason. The record and earlier hold decisions stay in the application.",
+  "tasks": [
+    {
+      "title": "Release the current hold",
+      "steps": [
+        "Check the record reference and read the hold history.",
+        "Enter the reason for release in [[Reason]].",
+        "Select [[Release hold]]."
+      ]
+    },
+    {
+      "title": "Review the hold and leave it in place",
+      "steps": [
+        "Read who recorded the hold, when and why.",
+        "Select [[Cancel]] to return to the list without releasing it."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "A release ends the hold. The record and its files stay in the application.",
+    "If the record is already past its period, you can find it again under Past period.",
+    "To correct a hold placed in error, record that reason for the release. The earlier decision stays in history.",
+    "Give the administrative reason and keep patient information and other sensitive details out of it."
+  ],
+  "sections": [
+    {
+      "title": "Fields and actions",
+      "items": [
+        {
+          "label": "Record",
+          "description": "The item whose hold will end. Each release applies to one record."
+        },
+        {
+          "label": "Record type",
+          "description": "The kind of item, such as Tickets or Ticket attachments."
+        },
+        {
+          "label": "Hold",
+          "description": "Shows On hold while the hold is active or None if the record has no current hold."
+        },
+        {
+          "label": "Period end",
+          "description": "The date the class's current period ends for the record, or No date when the record has no start date or the class has no period. Releasing a hold leaves this date in place."
+        },
+        {
+          "label": "Reason",
+          "description": "Required, up to 2,000 characters. Explain why the hold is being released. The reason is available in the authorized hold history."
+        },
+        {
+          "label": "Release hold",
+          "description": "Records the release with your account, the time and the reason, and returns to the review list. The record leaves On hold. You can find it under All records while you still have access. An attachment from a completed email review leaves the register after release."
+        },
+        {
+          "label": "Cancel",
+          "description": "Returns to the review list without saving."
+        }
+      ]
+    },
+    {
+      "title": "Hold history",
+      "paragraphs": [
+        "Hold placed and Hold released list the actor, time and reason from oldest to newest. A release adds an entry. The general change event uses a fixed description and omits the held record and the detailed reason."
+      ]
+    },
+    {
+      "title": "Access and validation",
+      "paragraphs": [
+        "An active staff administrator needs current access to the record to open this page, read the hold history and save. The record must currently be on hold to save a release.",
+        "A bookmarked Release hold form for a record with no hold shows Unavailable with no save action. If the hold changes while this form is open, return to the list and open its current action."
+      ]
+    }
+  ],
+  "sources": [
+    "retention/urls.py",
+    "retention/views.py",
+    "retention/forms.py",
+    "retention/templates/retention/decision.html",
+    "retention/catalog.py",
+    "retention/services.py",
+    "retention/models.py"
+  ]
+}

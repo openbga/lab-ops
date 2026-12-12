@@ -1,14 +1,39 @@
 {% extends "base.html" %}
 {% load ui %}
 {% comment %}
-Laboratory record-retention statement, read-only for staff.
+Laboratory retention statement for staff and review periods for administrators.
 Context: lab (or None), statement (possibly blank), policy_events (AuditEvent newest first: actor,
-occurred_at, reason), can_manage_policy (edit happens in Django admin).
+occurred_at, reason), can_manage_policy (edit happens in Django admin), schedule (class key,
+label, current period) and can_manage_periods (requires access to all regions).
 {% endcomment %}
 {% block page_actions %}
 {% if can_manage_policy and lab %}{% url 'admin:core_lab_change' lab.pk as edit_url %}{% if edit_url %}<a class="btn btn-outline-secondary" href="{{ edit_url }}">Edit in administration</a>{% endif %}{% endif %}
 {% endblock %}
 {% block content %}
+{% if schedule %}
+{% panel title="Review periods" table=True class="mb-3 vr-narrow" %}
+  <div class="vr-table-wrap">
+    <table class="table table-hover vr-table" aria-label="Review periods">
+      <thead><tr>
+        <th scope="col">Record class</th>
+        <th scope="col">Review period</th>
+        {% if can_manage_periods %}<th scope="col">Action</th>{% endif %}
+      </tr></thead>
+      <tbody>
+        {% for category, label, period in schedule %}
+        <tr>
+          <th scope="row"><a class="vr-row-link" href="{% url 'retention:review' %}?category={{ category }}">{{ label }}</a></th>
+          <td>{% if period.amount %}{{ period }}{% else %}<span class="vr-muted">Not set</span>{% endif %}</td>
+          {% if can_manage_periods %}<td><a class="btn btn-sm btn-outline-secondary" href="{% url 'retention:period' category %}">Set review period</a></td>{% endif %}
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% fill footer %}<p class="vr-muted small mb-0">Choose a record class to review records or manage holds. Records stay in the application after the period ends.</p>{% endfill %}
+{% endpanel %}
+{% endif %}
+
 {% panel title="Retention statement" heading_id="retention-heading" count=lab.name class="vr-narrow" %}
   {% fill footer %}<p class="vr-muted small mb-0">This is the laboratory's own statement. The application never deletes or purges records automatically.</p>{% endfill %}
     {% if not lab %}

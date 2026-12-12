@@ -1390,7 +1390,22 @@ def form_examples(settings, monkeypatch) -> dict[str, dict[str, str]]:
         .values_list("pk", flat=True)
         .first()
     )
+    from retention.services import change_hold
+
+    retention_admin = User.objects.get(username="demo_admin")
+    held_ticket = staff_requests(retention_admin).exclude(pk=desk_request.pk).order_by("pk").first()
+    change_hold(
+        actor=retention_admin,
+        source="tickets",
+        record_id=str(held_ticket.pk),
+        held=True,
+        expected_revision=0,
+        reason="Keep this ticket for a review.",
+    )
     paths = {
+        "retention:period": reverse("retention:period", args=["tickets"]),
+        "retention:hold": reverse("retention:hold", args=["tickets", desk_request.pk]),
+        "retention:release": reverse("retention:release", args=["tickets", held_ticket.pk]),
         "client_notices:create": reverse("client_notices:create"),
         "client_notices:withdraw": reverse("client_notices:withdraw", args=[pending.notice_id]),
         "client_notices:follow-up": reverse("client_notices:follow-up", args=[pending.pk]),

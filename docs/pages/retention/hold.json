@@ -1,0 +1,87 @@
+{
+  "id": "retention-hold",
+  "routes": ["retention:hold"],
+  "title": "Place hold",
+  "purpose": "Record a hold on the named record with a reason.",
+  "summary": "Place a hold on this record and explain why it needs to stay on hold. Administrators can act on records they can currently access.",
+  "tasks": [
+    {
+      "title": "Place the hold",
+      "steps": [
+        "Check the record reference.",
+        "Enter the reason for the hold in [[Reason]].",
+        "Select [[Place hold]]."
+      ]
+    },
+    {
+      "title": "Check earlier decisions",
+      "steps": [
+        "Read the time, actor and reason for any earlier hold or release.",
+        "Select [[Cancel]] to return to the list when you only need to read the history."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "You can place a hold even when the record has no review period or end date.",
+    "A hold applies to this record. Hold each record separately, such as a ticket and an attached file.",
+    "Use a release to correct a hold entered on the wrong record. The placement and release both stay in history.",
+    "Give the administrative reason and keep patient information and other sensitive details out of it."
+  ],
+  "sections": [
+    {
+      "title": "Fields and actions",
+      "items": [
+        {
+          "label": "Record",
+          "description": "The item the hold will apply to. The hold stays with that record even if the laboratory changes its review period."
+        },
+        {
+          "label": "Record type",
+          "description": "The kind of item, such as Tickets or Ticket attachments."
+        },
+        {
+          "label": "Hold",
+          "description": "Shows None before placing a hold or On hold if another hold is already in effect."
+        },
+        {
+          "label": "Period end",
+          "description": "The end date under the class's current period, or No date when the record has no start date or the class has no period."
+        },
+        {
+          "label": "Reason",
+          "description": "Required, up to 2,000 characters. Explain why the individual record is being held. The reason is available in the authorized hold history."
+        },
+        {
+          "label": "Place hold",
+          "description": "Records the hold with your account, the time and the reason, and returns to the review list. Find current holds under On hold or All records."
+        },
+        {
+          "label": "Cancel",
+          "description": "Returns to the review list without saving."
+        }
+      ]
+    },
+    {
+      "title": "Hold history",
+      "paragraphs": [
+        "Shown after the first decision. Hold placed and Hold released list the actor, time and reason from oldest to newest. The general change event uses a fixed description and omits the held record and the detailed reason."
+      ]
+    },
+    {
+      "title": "Access and validation",
+      "paragraphs": [
+        "An active staff administrator needs current access to the record to use this page, see its hold history and save. The same check applies when following a bookmark or submitting a form that was already open.",
+        "A record can have only one current hold. A bookmarked Place hold form for a held record shows Unavailable with no save action. If its hold state changes while the form is open, return to the list and open its current action."
+      ]
+    }
+  ],
+  "sources": [
+    "retention/urls.py",
+    "retention/views.py",
+    "retention/forms.py",
+    "retention/templates/retention/decision.html",
+    "retention/catalog.py",
+    "retention/services.py",
+    "retention/models.py"
+  ]
+}
