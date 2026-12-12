@@ -1,10 +1,9 @@
 """Controlled documents: an optional module (core.modules key "documents").
 
-A document is one procedure, policy, form or external document the laboratory controls, under
-the number the laboratory gives it. Its content is a file, uploaded as a version with a change
-summary. A version goes from Draft to In review, is approved by someone allowed to approve that
-type of document (a sign-off, core.signoffs), and takes effect on
-a date; the version it replaces is retired on that date. A version that will not be used is
+A document has a permanent type and number assigned by the laboratory. Its content is a file,
+uploaded as a version with a change summary. A version goes from Draft to In review, is approved
+by someone allowed to approve that type of document (a sign-off, core.signoffs), and takes
+effect on a date. The version it replaces is retired on that date. An unused version is
 withdrawn with a reason. Nothing is deleted, and a version's file and facts never change after
 upload (database triggers, migration 0001).
 
@@ -26,6 +25,7 @@ class DocumentType(models.TextChoices):
     POLICY = "policy", "Policy"
     FORM = "form", "Form"
     EXTERNAL = "external", "External document"
+    CLIENT_INSTRUCTION = "client_instruction", "Instruction for clients"
 
 
 # The capability (accounts.roles.CAPABILITIES) that allows approving each type.
@@ -34,6 +34,7 @@ APPROVER_CAPABILITIES = {
     DocumentType.POLICY: "approve_policies",
     DocumentType.FORM: "approve_forms",
     DocumentType.EXTERNAL: "approve_external_documents",
+    DocumentType.CLIENT_INSTRUCTION: "approve_client_instructions",
 }
 
 

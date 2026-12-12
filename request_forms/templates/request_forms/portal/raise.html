@@ -6,13 +6,20 @@ to this account: request_forms.selectors.portal_templates), form (request_forms.
 the site when the account has sites, the form's client fields, then the usual reference, subject,
 description and urgent box), asks_patient_information (an active client field of this form holds
 patient information), again (the earlier request's number when "Request again" copied its answers,
-else empty). Staff-only fields are never on it. The send button ends the one-column form.
+else empty), instruction (published client instruction if available). Staff-only fields are
+never on it. The send button ends the one-column form.
 {% endcomment %}
 {% block breadcrumbs %}{% url 'portal:request-list' as list_url %}{% url 'portal_forms:choose' as choose_url %}{% breadcrumbs section="Tickets" section_url=list_url record="New ticket" record_url=choose_url current=template.portal_label %}{% endblock %}
 {% block page_intro %}{% if template.description %}<p class="vr-page-intro">{{ template.description }}</p>{% endif %}{% endblock %}
 {% block content %}
 {% if again %}{% notice tone="info" label="Copied" %}Answers copied from {{ again }}. Check each one before you send. Dates, times, confirmations, patient details and order or sample numbers are not copied.{% endnotice %}{% endif %}
 {% if template.instructions %}{% notice tone="info" label="Before you send" %}{{ template.instructions|linebreaksbr }}{% endnotice %}{% endif %}
+{% if instruction %}
+{% notice tone="info" label="Client instruction" %}
+  <p><a href="{% url 'portal:instruction-file' instruction.document_id %}">Download {{ instruction.title }}</a> ({{ instruction.number }}, version {{ instruction.label }})</p>
+  <p><a href="{% url 'portal:instructions' %}">Browse instructions</a></p>
+{% endnotice %}
+{% endif %}
 {% if asks_patient_information %}
 {% notice tone="neutral" label="Patient details" %}Enter patient details only in the fields that ask for them. Everywhere else, use an order, accession or sample number.{% endnotice %}
 {% else %}

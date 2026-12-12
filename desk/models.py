@@ -558,3 +558,6 @@ class EmergencyReview(models.Model):
 
     def __str__(self):
         return f"Review of {self.use_id}"
+
+
+from .reply_templates.models import ReplyTemplate  # noqa: E402,F401

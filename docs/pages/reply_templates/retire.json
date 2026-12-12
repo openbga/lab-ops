@@ -1,0 +1,53 @@
+{
+  "id": "reply-templates-retire",
+  "routes": ["reply_templates:retire"],
+  "title": "Retire reply template",
+  "purpose": "Permanently remove a template from the ticket picker and record why.",
+  "summary": "Retire a template when staff should stop using it. The template and its history remain available in Setup.",
+  "tasks": [
+    {
+      "title": "Retire the template",
+      "steps": [
+        "Check the name to confirm this is the template you want to retire.",
+        "Explain why in [[Reason]], then select [[Retire reply template]]."
+      ]
+    },
+    {
+      "title": "Keep the template active",
+      "steps": [
+        "Select [[Cancel]] to return to the template."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Retirement is permanent. To offer different wording, you can edit an active template or create a new one.",
+    "Retiring does not change a draft that already contains the text or an entry already saved.",
+    "The reason is recorded with the person and time under History."
+  ],
+  "sections": [
+    {
+      "title": "Fields and actions",
+      "paragraphs": [
+        "The confirmation names the template you are about to retire. An administrator with unrestricted region access can retire an active template."
+      ],
+      "items": [
+        {"label": "Reason", "description": "Required. Explain why the template should no longer be offered on tickets."},
+        {"label": "Retire reply template", "description": "Removes the template from the picker, records the retirement as a new revision, and returns to the template's page."},
+        {"label": "Cancel", "description": "Returns to the template's page and leaves it active."}
+      ]
+    },
+    {
+      "title": "If the template changed",
+      "paragraphs": [
+        "If someone updated or retired the template while this form was open, retirement is refused and the form shows your input. Return to the template and review its current state before trying again."
+      ]
+    }
+  ],
+  "sources": [
+    "desk/reply_templates/urls.py",
+    "desk/reply_templates/views.py",
+    "desk/reply_templates/forms.py",
+    "desk/reply_templates/services.py",
+    "desk/templates/desk/reply_templates/retire.html"
+  ]
+}

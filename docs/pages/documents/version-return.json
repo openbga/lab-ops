@@ -51,7 +51,7 @@
         },
         {
           "label": "Type",
-          "description": "Procedure, Policy, Form or External document."
+          "description": "Procedure, Policy, Form, External document or Instruction for clients."
         },
         {
           "label": "Performing laboratory",

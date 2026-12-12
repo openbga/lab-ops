@@ -12,6 +12,7 @@ None), submit_label, cancel_url, crumbs.
 {% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
 {% block content %}
 {% form_page form=form cancel_url=cancel_url submit_label=submit_label multipart=True %}
+  {% include "documents/instruction_notice.html" with document=document only %}
   <dl class="vr-facts">
     {% fact label="Document" %}<span class="vr-break-anywhere">{{ document.number }}</span> {{ document.title }}{% endfact %}
     {% fact label="Performing laboratory" value=document.laboratory_label %}

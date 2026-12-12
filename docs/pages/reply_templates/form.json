@@ -1,0 +1,69 @@
+{
+  "id": "reply-templates-form",
+  "routes": ["reply_templates:create", "reply_templates:edit"],
+  "title": "Reply template form",
+  "purpose": "Write, preview and save wording for ticket replies or internal notes.",
+  "summary": "Write or update a template for staff. Set who can use it, choose replies or internal notes, and preview the wording with example values.",
+  "tasks": [
+    {
+      "title": "Write a template",
+      "steps": [
+        "Enter a [[Name]], select [[Use for]] and choose a [[Team]] or [[All staff]].",
+        "Write the reusable wording in [[Template text]].",
+        "Select [[Preview template]] to check the wording with example values.",
+        "Select [[Create template]]."
+      ]
+    },
+    {
+      "title": "Update a template",
+      "steps": [
+        "Open an active template and select [[Edit reply template]].",
+        "Change the settings or wording, then enter the [[Reason]].",
+        "Select [[Save changes]]."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Preview uses example names and a sample ticket number. It saves nothing.",
+    "If a ticket lacks a value a template uses, staff will not see that template on the ticket.",
+    "Within the same audience and message type, each active template needs a different name.",
+    "Choose another team or All staff if the template's team has become inactive.",
+    "Staff see the new wording when they next open the picker and choose the template."
+  ],
+  "sections": [
+    {
+      "title": "Fields",
+      "items": [
+        {"label": "Name", "description": "Required, up to 120 characters. Staff see this name in the ticket picker. Active names must be unique for the same audience and message type. Uppercase and lowercase variants count as the same name."},
+        {"label": "Use for", "description": "Required. Reply is for a client-facing draft. Internal note is for a staff-only draft. New templates start with Reply."},
+        {"label": "Team", "description": "Choose one active team to limit the picker to its current members, including administrators and supervisors. Leave All staff selected to offer it to staff with ordinary access to the ticket. When editing a template whose team became inactive, choose another active team or All staff."},
+        {"label": "Template text", "description": "Required, up to 5,000 characters of plain text. Use {ticket_number} for the ticket number, {client_name} for the client organization's name and {laboratory_name} for the performing laboratory's name. Spelling, case and braces must match these examples exactly. Other braces are rejected. If any placeholder has no value on a ticket, the template is omitted from its picker."},
+        {"label": "Reason", "description": "Required when saving an edit. Explain why you changed the template. History shows the reason with the change."}
+      ]
+    },
+    {
+      "title": "Actions",
+      "items": [
+        {"label": "Preview template", "description": "Validates the fields and shows the result with REQ-000123, Example Clinic and Example Laboratory. The preview accepts a blank Reason. It keeps what you entered on the form and returns focus to Template text."},
+        {"label": "Create template", "description": "Creates revision 1 and opens the template's page."},
+        {"label": "Save changes", "description": "Saves the revision and opens the template's page. Change at least one field besides Reason."},
+        {"label": "Cancel", "description": "Returns to Reply templates when creating or to the template's page when editing."}
+      ]
+    },
+    {
+      "title": "Access and errors",
+      "paragraphs": [
+        "Only an active staff administrator with unrestricted region access can use this form. Only active templates can be edited. If someone else saved or retired the template while you were editing it, the save is refused. Review the current template before trying again. The refused form shows your input."
+      ]
+    }
+  ],
+  "sources": [
+    "desk/reply_templates/urls.py",
+    "desk/reply_templates/views.py",
+    "desk/reply_templates/forms.py",
+    "desk/reply_templates/models.py",
+    "desk/reply_templates/services.py",
+    "desk/reply_templates/selectors.py",
+    "desk/templates/desk/reply_templates/form.html"
+  ]
+}

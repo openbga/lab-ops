@@ -24,7 +24,8 @@
   "good_to_know": [
     "The preview is for reading. The fields are disabled and no ticket is created.",
     "Only active fields that clients fill are shown. Fields that staff fill or that are staff only do not appear.",
-    "The portal adds the site, a reference, a subject, a description and the urgent box around these fields. They are not part of the preview."
+    "The portal adds the site, a reference, a subject, a description and the urgent box around these fields. They are not part of the preview.",
+    "When an instruction linked to this form is available to clients, you can check its approved title and version under [[Client instruction]]."
   ],
   "sections": [
     {
@@ -33,6 +34,10 @@
         {
           "label": "Instructions",
           "description": "The form's instructions, when it has any, above the fields."
+        },
+        {
+          "label": "Client instruction",
+          "description": "Shows the title as signed, document number and version of any linked instruction currently available to clients on this form. The preview identifies the file. Open the controlled document in the staff workspace to download it."
         },
         {
           "label": "Fields",
@@ -55,6 +60,7 @@
     "request_forms/selectors.py",
     "request_forms/kinds.py",
     "request_forms/templates/request_forms/template_preview.html",
-    "request_forms/tests/test_pages.py"
+    "request_forms/tests/test_pages.py",
+    "documents/client_instructions.py"
   ]
 }

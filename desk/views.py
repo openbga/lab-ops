@@ -17,7 +17,7 @@ from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import OperationalError, connection, transaction
 from django.db.models import Exists, OuterRef, Q, Subquery
-from django.http import Http404, HttpResponseBadRequest, QueryDict
+from django.http import Http404, HttpResponseBadRequest, JsonResponse, QueryDict
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
@@ -1020,6 +1020,55 @@ def request_detail(request, pk):
     # key masked again (static/js/app.js, e2e/test_links_journey.py).
     patch_cache_control(response, private=True)
     return response
+
+
+@transaction.non_atomic_requests  # for_ticket opens its own reading
+@never_cache
+@login_required
+@require_GET
+def request_templates(request, pk):
+    """Offer names for this entry kind, or expand one selection against a fresh reading."""
+    from .reply_templates.selectors import for_ticket
+
+    # A different account may have signed in since the composer opened in this tab.
+    if request.headers.get("X-VR-User") != str(request.user.pk):
+        raise PermissionDenied
+    query = request.GET
+    revision = whole_number(query.get("expected_revision"))
+    selected = whole_number(query.get("template"))
+    version = whole_number(query.get("revision"))
+    selecting = "template" in query or "revision" in query
+    if not revision or (selecting and not (selected and version)):
+        return HttpResponseBadRequest()
+    try:
+        choices = for_ticket(
+            actor=request.user,
+            ticket_id=pk,
+            kind=query.get("kind"),
+            expected_revision=revision,
+            template_id=selected,
+        )
+    except ServiceRequest.DoesNotExist:
+        raise Http404("No such ticket.") from None
+    except ValidationError as exc:
+        return JsonResponse({"error": exc.messages[0]}, status=400)
+    if selected:
+        if not choices or choices[0]["revision"] != version:
+            raise Http404("Template unavailable.")
+        return JsonResponse({"text": choices[0]["text"]})
+    return JsonResponse(
+        {
+            "templates": [
+                {
+                    "id": str(item["id"]),
+                    "revision": item["revision"],
+                    "name": item["name"],
+                    "team": item["team"],
+                }
+                for item in choices
+            ]
+        }
+    )
 
 
 @transaction.non_atomic_requests  # the service opens its own; the redraw its own reading
