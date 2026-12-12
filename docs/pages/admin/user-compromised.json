@@ -18,15 +18,16 @@
     {
       "title": "Tell the person what to do",
       "steps": [
-        "A deactivated account cannot sign in until it is made active again; you can set a new password for it on its password page either way.",
-        "With a second factor, they can use it with their password, or sign in with an enrolled passwordless passkey, then choose a new password.",
-        "They can also use staff single sign-on if linked, or use an emailed sign-in code or password reset where offered. You can also set a new password on the account's password page."
+        "If the account is deactivated, tell the person they cannot sign in until it is active again.",
+        "They can sign in with their password and a second factor, an enrolled passwordless passkey or a linked staff single sign-on account.",
+        "If the laboratory sends email, they can select Forgot your password? for a reset link. If the sign-in page offers Email me a sign-in code, they can use that option instead.",
+        "After signing in, they must set up a second factor if required and choose a new password. You can also set a new password on the account’s password page, even for an inactive account."
       ]
     }
   ],
   "good_to_know": [
     "The page says whether the person will get an email notice of the mark with what to do next. Tell them yourself either way.",
-    "A sign-in with the marked password alone is signed out at once. Staff single sign-on can reach Choose a new password for a linked account.",
+    "The marked password alone cannot sign the person in. An emailed sign-in code lets them reach Choose a new password after any required second-factor setup. The code itself does not lift the mark.",
     "Any new password lifts the mark, and the marked password cannot be chosen again.",
     "The reason is kept in the audit history and is not shown to the person. Do not put patient information in it.",
     "Marking asks you to confirm it is you (your password, a code, or both, as the page asks), unless you confirmed in this browser in the last 5 minutes. Your reason stays if it is refused."

@@ -12,7 +12,6 @@ from django.db.models.functions import Now
 from accounts import oidc
 from accounts import staff_identities as links
 from accounts.models import (
-    OIDC_FACTORS,
     AccountSession,
     SignInEvent,
     SignInFactor,
@@ -179,8 +178,16 @@ def test_removal_with_provider_off_closes_only_this_staff_members_provider_sessi
     owner, staff, settings
 ):
     identity = links.link(subject=SUBJECT, **edit(owner, staff))
-    for factor in OIDC_FACTORS:
-        AccountSession.objects.create(user=staff, factor=factor)
+    provider_sessions = [
+        AccountSession.objects.create(user=staff, factor=factor).pk
+        for factor in (
+            SignInFactor.OIDC,
+            SignInFactor.OIDC_AUTHENTICATOR,
+            SignInFactor.OIDC_RECOVERY_CODE,
+            SignInFactor.OIDC_WEBAUTHN,
+            SignInFactor.OIDC_TRUSTED,
+        )
+    ]
     local = AccountSession.objects.create(user=staff, factor=SignInFactor.PASSWORD_AUTHENTICATOR)
     another = AccountSession.objects.create(user=owner, factor=SignInFactor.OIDC)
     settings.STAFF_OIDC_ISSUER = ""
@@ -188,16 +195,14 @@ def test_removal_with_provider_off_closes_only_this_staff_members_provider_sessi
     assert removed == identity and removed.revoked_by == owner and removed.revoked_at
     assert not links.active(staff)
     assert set(AccountSession.objects.filter(ended_at=None)) == {local, another}
-    assert (
-        SignInEvent.objects.filter(
-            user=staff, kind=SignInEvent.Kind.SIGNED_OUT, ending=AccountSession.Ending.IDENTITY
-        ).count()
-        == 4
+    endings = SignInEvent.objects.filter(
+        user=staff, kind=SignInEvent.Kind.SIGNED_OUT, ending=AccountSession.Ending.IDENTITY
     )
+    assert sorted(endings.values_list("session", flat=True)) == sorted(provider_sessions)
     event = AuditEvent.objects.get(action=links.REMOVED)
     assert event.actor == owner and event.object_id == str(staff.pk)
     assert event.before == {"identity": identity.pk}
-    assert event.after == {"count": 4} and event.reason == REASON
+    assert event.after == {"count": len(provider_sessions)} and event.reason == REASON
     with pytest.raises(ValidationError):
         links.link(subject=SUBJECT, **edit(owner, staff))
 
