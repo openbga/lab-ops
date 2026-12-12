@@ -13,6 +13,7 @@ from django.urls import reverse
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods, require_safe
 
+from accounts.roles import require_staff
 from core.concurrency import one_reading, reading_account
 from core.forms import SearchFilter, StyledForm
 from core.lists import list_response
@@ -91,6 +92,7 @@ class StockCountForm(StyledForm, forms.Form):
 
 
 def _lead_team(actor, team_id):
+    require_staff(actor)
     if is_system_account(actor):
         raise PermissionDenied
     member = get_object_or_404(

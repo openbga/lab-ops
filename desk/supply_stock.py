@@ -12,7 +12,9 @@ from django.utils import timezone
 from django.utils.crypto import constant_time_compare, salted_hmac
 
 from accounts.acting import acting_change
-from accounts.roles import require_staff
+from accounts.directory import human_accounts
+from accounts.models import User
+from accounts.roles import ROLES
 from core.audit import record_event, snapshot
 from jobs.actor import is_system_account
 from jobs.locks import share_lock
@@ -29,18 +31,27 @@ STALE = "The stock count or its setup changed. Review the current details before
 
 
 def lead_memberships(actor):
-    require_staff(actor)
+    """Keep leadership and staff eligibility live in a containing query."""
+    staff = human_accounts(
+        User.objects.filter(
+            pk=actor.pk, is_active=True, client__isnull=True, groups__name__in=ROLES
+        )
+    )
     return TeamMembership.objects.filter(
-        user=actor, is_lead=True, team__is_active=True, team__laboratory__is_active=True
+        Exists(staff),
+        user=actor,
+        is_lead=True,
+        team__is_active=True,
+        team__laboratory__is_active=True,
     )
 
 
-def available_items(actor):
+def available_items(actor, *, clients=None):
     """A named catalog is available through at least one organization the lead can open."""
+    if clients is None:
+        clients = staff_clients(actor)
     named = Catalog.clients.through.objects.filter(catalog_id=OuterRef("catalog_id"))
-    return CatalogItem.objects.filter(
-        ~Exists(named) | Exists(named.filter(client__in=staff_clients(actor)))
-    )
+    return CatalogItem.objects.filter(~Exists(named) | Exists(named.filter(client__in=clients)))
 
 
 def stock_history(*, laboratory_id, item_id):

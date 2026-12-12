@@ -32,7 +32,7 @@ from django.utils import timezone
 
 from accounts import signin_history
 from accounts.models import SignInEvent
-from accounts.roles import expand_roles
+from accounts.roles import ROLES, expand_roles
 from accounts.session_list import browser_label
 from agreements import selectors as agreement_selectors
 from agreements.models import Agreement, AgreementFile
@@ -54,6 +54,7 @@ from desk.models import (
     EmergencyAccess,
     RequestEntry,
 )
+from desk.permissions import SUPERVISOR_ROLES
 from desk.selectors import review_requests, staff_requests, ticket_limits_enabled, ticket_limits_off
 from inbound.models import Activity as InboundActivity
 from inbound.models import Scope as InboundScope
@@ -708,9 +709,21 @@ class ReviewScope:
 
     @cached_property
     def supply_stock_counts(self):
+        clients = self.clients
+        if self.roles.intersection(SUPERVISOR_ROLES):
+            # A named catalog may be reachable only through a supervisor's ticket access.
+            # Keep the ordinary directory scope if the reader loses the elevated role.
+            elevated_roles = ("admin", *SUPERVISOR_ROLES)
+            still_elevated = get_user_model().groups.through.objects.filter(
+                user_id=self.reader.pk, group__name__in=elevated_roles
+            )
+            ordinary_clients = staff_clients(
+                self.reader, roles=set(ROLES).difference(elevated_roles)
+            )
+            clients = ordinary_clients | clients.filter(Exists(still_elevated))
         return SupplyStockCount.objects.filter(
             laboratory_id__in=self.supply_stock_leads.values("team__laboratory_id"),
-            item__in=supply_stock.available_items(self.reader),
+            item__in=supply_stock.available_items(self.reader, clients=clients),
         )
 
     @cached_property

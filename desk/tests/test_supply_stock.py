@@ -25,6 +25,7 @@ from teams import services as team_services
 from teams.models import Team, ensure_default_team
 
 from .test_assignment_lock_order import _until_waiting_or_ended
+from .test_contract import new_request
 from .test_fulfilment_pages import action, detail, portal, submission
 from .test_portal import main
 
@@ -342,6 +343,105 @@ def test_audit_readers_need_the_same_location_and_lead_scope(lead, team, boxes, 
     assert not records_for(Source.CHANGES, ReviewScope(other)).filter(pk=event.pk).exists()
     join(other, team, lead=True)
     assert records_for(Source.CHANGES, ReviewScope(other)).filter(pk=event.pk).exists()
+
+
+@pytest.mark.parametrize("ending", ["deactivation", "role", "demotion", "removal"])
+def test_held_audit_queries_drop_stock_and_keep_public_rows(
+    lead, team, boxes, make_user, join, ending
+):
+    from audit_review.models import Source, UseKind, WorkspaceUse
+    from audit_review.sources import ReviewScope, records_for
+
+    admin = make_user("stock_audit_admin", "admin")
+    reviewer = make_user("stock_audit_reviewer", "supervisor")
+    membership = join(reviewer, team, lead=True)
+    count = record_count(**count_data(lead, team, boxes))
+    stock = AuditEvent.objects.get(action="supply_stock.counted", object_id=str(count.pk))
+    public = AuditEvent.objects.create(
+        actor=admin,
+        object_type="accounts.user",
+        object_id=str(admin.pk),
+        action="record_history.exported",
+    )
+    stock_use, public_use = (
+        WorkspaceUse.objects.create(
+            account=reviewer,
+            kind=UseKind.VIEWED,
+            source=Source.CHANGES,
+            filters={"action": event.action},
+            rows=1,
+        )
+        for event in (stock, public)
+    )
+
+    scope = ReviewScope(reviewer)
+    changes = records_for(Source.CHANGES, scope).filter(pk__in=(stock.pk, public.pk))
+    uses = records_for(Source.USES, scope).filter(pk__in=(stock_use.pk, public_use.pk))
+    assert set(changes.values_list("pk", flat=True)) == {stock.pk, public.pk}
+    assert set(uses.values_list("pk", flat=True)) == {stock_use.pk, public_use.pk}
+
+    if ending == "deactivation":
+        reviewer.is_active = False
+        reviewer.save(update_fields=["is_active"])
+        fresh_scope = ReviewScope(reviewer)
+        assert (
+            records_for(Source.CHANGES, fresh_scope).filter(pk__in=(stock.pk, public.pk)).get()
+            == public
+        )
+    elif ending == "role":
+        reviewer.groups.clear()
+    elif ending == "demotion":
+        team_services.set_lead(actor=admin, membership=membership, is_lead=False)
+    else:
+        team_services.remove_member(actor=admin, membership=membership, reason="Reassigned")
+
+    assert changes.get() == public
+    assert uses.get() == public_use
+
+
+def test_held_audit_queries_recheck_catalog_access_after_loss_of_supervisor_role(
+    lead, team, boxes, clinic, category, accessioning, make_user, join
+):
+    from audit_review.models import Source, UseKind, WorkspaceUse
+    from audit_review.sources import ReviewScope, records_for
+    from region_access.clients import staff_clients
+
+    admin = make_user("directory_admin", "admin")
+    reviewer = make_user("directory_reviewer", "supervisor", "technical")
+    join(reviewer, team, lead=True)
+    boxes.catalog.clients.add(clinic)
+    ordinary_item = Catalog.objects.create(key="common", name="Common catalog").items.create(
+        name="Envelopes"
+    )
+    named = record_count(**count_data(lead, team, boxes))
+    ordinary = record_count(**count_data(lead, team, ordinary_item))
+
+    category.is_restricted = True
+    category.client_may_raise = False
+    category.default_team = accessioning
+    category.save(update_fields=["is_restricted", "client_may_raise", "default_team"])
+    new_request(admin, category, client=clinic)
+    RegionPolicy.objects.create(is_enabled=True)
+    assert staff_clients(reviewer).filter(pk=clinic.pk).exists()
+
+    use = WorkspaceUse.objects.create(
+        account=reviewer,
+        kind=UseKind.VIEWED,
+        source=Source.CHANGES,
+        filters={"action": "supply_stock.counted"},
+        rows=2,
+    )
+    scope = ReviewScope(reviewer)
+    changes = records_for(Source.CHANGES, scope).filter(action="supply_stock.counted")
+    uses = records_for(Source.USES, scope).filter(pk=use.pk)
+    assert set(changes.values_list("object_id", flat=True)) == {str(named.pk), str(ordinary.pk)}
+    assert uses.exists()
+
+    reviewer.groups.remove(reviewer.groups.get(name="supervisor"))
+    assert supply_stock.lead_memberships(reviewer).filter(team=team).exists()
+    assert not staff_clients(reviewer).filter(pk=clinic.pk).exists()
+    assert changes.get().object_id == str(ordinary.pk)
+    assert not uses.exists()
 
 
 @pytest.mark.django_db(transaction=True)
