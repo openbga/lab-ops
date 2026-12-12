@@ -47,7 +47,8 @@ def test_roadmap_page_shows_the_roadmap_of_this_branch(site):
     for section in sections:
         assert f'id="{section.slug}"' in page
         names = [item.title for item in section.items]
-        names += [row[0] for kind, *rest in section.blocks if kind == "table" for row in rest[1]]
+        for part in [section, *section.items]:
+            names += [row[0] for kind, *rest in part.blocks if kind == "table" for row in rest[1]]
         for name in names:
             assert builder.plain(name) in words, name
     assert "<!-- roadmap:" not in page
@@ -106,6 +107,30 @@ def test_roadmap_summary_names_each_stage_and_counts_the_rest():
     assert '<li class="more">and 3 more</li>' in board
     # A stage with neither shows its opening sentence.
     assert "<p>Not ready to build.</p>" in builder.render_roadmap(FRAME, ITEMS)
+
+
+def test_stacked_tables_repeat_column_labels_only_for_multiple_values():
+    table = """## Built
+
+| Area | Owner & contact | **Stage** |
+| --- | --- | --- |
+| Team | Pat | Active |
+"""
+    page = builder.render_roadmap(FRAME, table)
+    assert '<span class="cell-label" aria-hidden="true">Owner &amp; contact</span>Pat' in page
+    assert '<span class="cell-label" aria-hidden="true">Stage</span>Active' in page
+    assert 'class="cell-label"' not in builder.render_roadmap(FRAME, ITEMS)
+
+
+def test_feature_index_links_every_built_topic_beyond_the_board_preview():
+    topics = "\n\n".join(f"### Topic & {n}\n\nDescription." for n in range(8))
+    page = builder.render_roadmap(FRAME, f"## Built\n\n{topics}")
+    board = page.split('aria-label="Roadmap at a glance">')[1].split("</nav>")[0]
+    assert '<a href="#built">All 8 topics</a>' in board and "Topic &amp; 7" not in board
+    index = page.split('<nav class="feature-index"', 1)[1].split("</nav>", 1)[0]
+    for n in range(8):
+        assert f'<a href="#topic--{n}">Topic &amp; {n}</a>' in index
+        assert f'<li id="topic--{n}">' in page
 
 
 @pytest.mark.parametrize(
