@@ -107,6 +107,7 @@ RELEASE = {
             "accounts.sessions.NoStoreMiddleware",
             "core.security_headers.SecurityHeadersMiddleware",
             "core.request_logging.RequestLogMiddleware",
+            "inbound.middleware.ApiBoundaryMiddleware",
             "core.request_limits.RequestBodyLimitMiddleware",
             "core.access.AccessRecordMiddleware",
             "core.modules.ModuleAddressMiddleware",
