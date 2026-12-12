@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% load ui desk %}
+{% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
+{% block page_meta %}{% page_meta %}
+  <li>{% if schedule.retired_at %}{% include "checklists/status.html" with state="Retired" only %}{% else %}{% include "checklists/status.html" with state="Active" only %}{% endif %}</li>
+  <li class="vr-break-anywhere">{{ schedule.title }}</li>
+  <li>{{ schedule.get_frequency_display }}</li>
+{% endpage_meta %}{% endblock %}
+{% block page_actions %}
+  {% if not schedule.retired_at %}<a class="btn btn-outline-danger" href="{% url 'checklists:retire' schedule.pk %}">Retire template</a>{% endif %}
+  {% include "includes/record_history_link.html" with history_family="checklist_template" history_pk=schedule.pk only %}
+  {% if schedule.retired_at %}<a class="btn btn-primary" href="{% url 'checklists:create' %}">{% icon name="plus-lg" %}New template</a>{% endif %}
+{% endblock %}
+{% block content %}
+{% record_layout %}
+  {% fill lead %}
+    {% panel title="Schedule" %}
+      <dl class="vr-facts">
+        {% fact label="First due date" %}<time datetime="{{ schedule.first_due_on|date:'Y-m-d' }}">{{ schedule.first_due_on|date:"Y-m-d" }}</time>{% endfact %}
+        {% fact label="Frequency" value=schedule.get_frequency_display %}
+        {% include "checklists/assignment.html" with schedule=schedule assignment=assignment laboratory=laboratory document=document only %}
+        {% if schedule.retired_at %}
+          {% fact label="Retired by" value=schedule.retired_by|person %}
+          {% fact label="Retired at" %}<time datetime="{% reader_time schedule.retired_at 'c' %}">{% reader_time schedule.retired_at %}</time>{% endfact %}
+          {% fact label="Reason for retiring" class="vr-verbatim" value=schedule.retirement_reason wide=True %}
+        {% endif %}
+      </dl>
+      {% if not schedule.retired_at %}<p class="vr-muted">To change the schedule, assignment or items, retire this template and create a new one.</p>{% endif %}
+    {% endpanel %}
+  {% endfill %}
+  {% panel title="Items" count=schedule.items|length class="mb-3" %}
+    <ol>{% for label in schedule.items %}<li class="vr-break-anywhere">{{ label }}</li>{% endfor %}</ol>
+  {% endpanel %}
+  {% panel title="Runs" count=runs.paginator.count table=True class="mb-3" %}
+    {% list_results items=runs paginate=False empty_title="No runs yet" empty_body="The scheduled job creates runs as they fall due while the template is active." %}
+      <div class="vr-table-wrap">
+        <table class="table table-hover vr-table vr-table-compact" aria-label="Runs">
+          <thead><tr><th scope="col">Number</th><th scope="col">Status</th><th scope="col">Due date</th></tr></thead>
+          <tbody>
+            {% for run in runs %}
+            <tr>
+              <th scope="row"><a class="vr-row-link vr-id" href="{% url 'checklists:detail' run.pk %}">{{ run.number }}</a></th>
+              <td>{% include "checklists/status.html" with state=run.status plain=True only %}</td>
+              <td>{% include "checklists/due.html" with run=run today=today plain=True only %}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% if runs.has_other_pages %}{% pagination page_obj=runs noun="runs" page_parameter="runs" fixed_size=True anchor="runs-heading" %}{% endif %}
+    {% endlist_results %}
+  {% endpanel %}
+{% endrecord_layout %}
+{% history_panel events=events %}
+  {% for title, at, actor, reason in events %}{% history_item title=title at=at actor=actor reason=reason %}{% endfor %}
+{% endhistory_panel %}
+{% endblock %}
+{% block record_foot %}{% record_foot identifier=schedule.number %}{% endblock %}

@@ -59,6 +59,7 @@ EVENT_LABELS = {
 
 # A job's last-run counts in words: key -> (one, many). Keys not listed are left out.
 COUNT_WORDS = {
+    "created": ("checklist run created", "checklist runs created"),
     "closed": ("ticket closed", "tickets closed"),
     "kept_open": (
         "ticket kept open until its complaint review",

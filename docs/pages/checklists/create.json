@@ -1,0 +1,105 @@
+{
+  "id": "checklists-create",
+  "routes": [
+    "checklists:create"
+  ],
+  "title": "New template",
+  "purpose": "Write the items and schedule for a recurring checklist.",
+  "summary": "Set up recurring work, such as opening the dispatch desk. Write the items, choose the dates and assign the runs.",
+  "tasks": [
+    {
+      "title": "Write the checklist",
+      "steps": [
+        "Enter a descriptive [[Title]].",
+        "Enter each line under [[Items]] in the order people should work through it."
+      ]
+    },
+    {
+      "title": "Set the dates and assignment",
+      "steps": [
+        "Choose [[Frequency]] and enter [[First due date]].",
+        "Choose either a [[Staff member]] or [[Team]].",
+        "Choose a [[Performing laboratory]] if the work belongs to one laboratory."
+      ]
+    },
+    {
+      "title": "Save the schedule",
+      "steps": [
+        "Optionally choose a [[Controlled document]] when that field is available.",
+        "Select [[Create template]]."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "The first due date anchors every repeat. A monthly schedule uses the last day in short months and returns to its original day when possible.",
+    "The scheduled job creates dated runs as they become due, including missed dates on an active schedule.",
+    "Choose an active staff member or team. Current assignment controls who can work each run.",
+    "The template is fixed once saved. To change it, retire it with a reason and create a replacement."
+  ],
+  "sections": [
+    {
+      "title": "Access",
+      "paragraphs": [
+        "Only supervisors and administrators with access to every region can manage templates. Checklists must be on."
+      ]
+    },
+    {
+      "title": "Schedule and assignment",
+      "items": [
+        {
+          "label": "Title",
+          "description": "Required, up to 160 characters. Shown on the template and every run."
+        },
+        {
+          "label": "Items",
+          "description": "Required, with 1 to 100 items. Enter one per line, up to 200 characters each. Use unique labels. Labels that differ only in capitalization count as duplicates. Blank lines are ignored. Runs show the same order."
+        },
+        {
+          "label": "Frequency",
+          "description": "Required. Daily uses every calendar day. Weekly returns to the same weekday. Monthly uses the same day of each month, or the last day when the month is shorter."
+        },
+        {
+          "label": "First due date",
+          "description": "Required. The calendar date of the first run in the deployment's time zone. Later dates follow this anchor. Use a past date if the schedule should also generate earlier runs."
+        },
+        {
+          "label": "Staff member",
+          "description": "Choose one active staff member for a personal assignment, or leave this clear and choose a Team."
+        },
+        {
+          "label": "Team",
+          "description": "Choose one active team for a shared assignment, or leave this clear and choose a Staff member. Team members work runs while the team and their membership are current."
+        },
+        {
+          "label": "Performing laboratory",
+          "description": "Optional. Choose an active laboratory to identify where the checklist work is performed. The default is Whole organization."
+        },
+        {
+          "label": "Controlled document",
+          "description": "Optional and available while Controlled documents is on. Select a document you can open, including a retired document marked as such. Readers need current document access to follow the link."
+        }
+      ]
+    },
+    {
+      "title": "Saving",
+      "items": [
+        {
+          "label": "Create template",
+          "description": "Saves the fixed schedule and opens the template. The scheduler creates the runs. If a required choice is missing or an option is no longer available, correct the marked fields and submit again."
+        },
+        {
+          "label": "Cancel",
+          "description": "Returns to Checklist templates without saving."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "checklists/urls.py",
+    "checklists/views.py",
+    "checklists/forms.py",
+    "checklists/selectors.py",
+    "checklists/services.py",
+    "checklists/templates/checklists/form.html"
+  ]
+}

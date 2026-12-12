@@ -155,6 +155,10 @@ def _hold_work(source, ids):
         share_lock(RequestCategory, categories, nowait=True)
         if source.key == "ticket-task":
             share_lock(Team, work.values_list("team_id", flat=True), nowait=True)
+    elif source.key == "checklist-run":
+        # Assignments are immutable. The run lock covers signing and cancellation,
+        # and the recipient access gate covers membership changes.
+        share_lock(Team, work.values_list("template__team_id", flat=True), nowait=True)
     elif source.key == "personnel-credential":
         from training.personnel.models import PersonnelFile
 

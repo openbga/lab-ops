@@ -1,0 +1,104 @@
+{% extends "base.html" %}
+{% load ui desk %}
+{% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
+{% block page_meta %}{% page_meta %}
+  <li>{% include "checklists/status.html" with state=run.status only %}</li>
+  <li class="vr-break-anywhere">{{ schedule.title }}</li>
+  <li>Due {% include "checklists/due.html" with run=run today=today only %}</li>
+  <li>{{ recorded }} of {{ items|length }} recorded</li>
+  {% if failed %}<li>{% status label=failed|stringformat:"s"|add:" failed" tone="danger" %}</li>{% endif %}
+{% endpage_meta %}{% endblock %}
+{% block page_actions %}
+  {% if can_manage and run.status == "Open" %}<a class="btn btn-outline-danger" href="{% url 'checklists:cancel' run.pk %}">Cancel run</a>{% endif %}
+  {% include "includes/record_history_link.html" with history_family="checklist_run" history_pk=run.pk only %}
+  {% if can_sign %}<a class="btn btn-primary" href="{% url 'checklists:sign' run.pk %}">Sign run</a>{% endif %}
+{% endblock %}
+{% block content %}
+{% if run.sign_off_id and not intact %}
+  {% notice tone="danger" label="Signature mismatch" blocking=True %}This run does not match what was signed.{% endnotice %}
+{% elif run.status == "Open" and complete and not can_sign %}
+  {% notice tone="warning" label="Independent signature required" %}A staff member who did not record or correct any results must sign this run.{% endnotice %}
+{% endif %}
+{% record_layout %}
+  {% fill lead %}
+    {% panel title="Assignment" %}
+      <dl class="vr-facts">
+        {% include "checklists/assignment.html" with schedule=schedule assignment=assignment laboratory=laboratory document=document only %}
+        {% if can_manage %}{% fact label="Template" %}<a class="vr-id" href="{% url 'checklists:template' schedule.pk %}">{{ schedule.number }}</a>{% if schedule.retired_at %} {% status label="Retired" tone="neutral" plain=True %}{% endif %}{% endfact %}{% endif %}
+        {% if run.cancelled_at %}
+          {% fact label="Cancelled by" value=run.cancelled_by|person %}
+          {% fact label="Cancelled at" %}<time datetime="{% reader_time run.cancelled_at 'c' %}">{% reader_time run.cancelled_at %}</time>{% endfact %}
+          {% fact label="Reason for cancelling" class="vr-verbatim" value=run.cancel_reason wide=True %}
+        {% endif %}
+      </dl>
+      {% if run.status == "Open" and not complete %}<p class="vr-muted">Record a result for each item before signing.</p>{% endif %}
+    {% endpanel %}
+  {% endfill %}
+  {% panel title="Items" count=items|length table=True class="mb-3" %}
+    <div class="vr-table-wrap">
+      <table class="table table-hover vr-table" aria-label="Items">
+        <thead><tr>
+          <th scope="col">Item</th><th scope="col">Result</th>
+          <th scope="col">Comment</th><th scope="col">Recorded by</th>
+          {% if has_actions %}<th scope="col" class="text-end">Actions</th>{% endif %}
+        </tr></thead>
+        <tbody>
+          {% for position, label, result, actions in items %}
+          <tr>
+            <th scope="row" class="vr-wrap vr-break-anywhere">{{ position }}. {{ label }}</th>
+            <td>{% if result %}{% include "checklists/status.html" with state=result.get_outcome_display plain=True only %}{% else %}<span class="vr-muted">Not recorded</span>{% endif %}</td>
+            <td class="vr-wrap vr-break-anywhere">
+              <span>{% if result.comment %}<span class="vr-verbatim">{{ result.comment }}</span>{% else %}<span class="vr-muted">—</span>{% endif %}
+              {% if result.reason %}<br><strong>Reason for correction</strong><br><span class="vr-verbatim">{{ result.reason }}</span>{% endif %}
+              {% if result.has_followup %}<br>{% include "checklists/link.html" with result=result only %}{% endif %}</span>
+            </td>
+            <td class="vr-wrap vr-break-anywhere">
+              {% if result %}<span>{{ result.recorded_by|person }}<br><time datetime="{% reader_time result.recorded_at 'c' %}">{% reader_time result.recorded_at %}</time></span>{% else %}<span class="vr-muted">—</span>{% endif %}
+            </td>
+            {% if has_actions %}
+            <td class="text-end">
+              {% if actions|length > 1 %}
+                {% more_actions label="Actions" small=True %}
+                  {% for action, url in actions %}<li><a class="dropdown-item" href="{{ url }}">{{ action }}<span class="visually-hidden"> for item {{ position }}</span></a></li>{% endfor %}
+                {% endmore_actions %}
+                <noscript>{% for action, url in actions %}<a class="btn btn-sm btn-outline-secondary" href="{{ url }}">{{ action }}</a> {% endfor %}</noscript>
+              {% elif actions %}
+                <a class="btn btn-sm btn-outline-secondary" href="{{ actions.0.1 }}">{{ actions.0.0 }}<span class="visually-hidden"> for item {{ position }}</span></a>
+              {% else %}<span class="vr-muted">—</span>{% endif %}
+            </td>
+            {% endif %}
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% endpanel %}
+  {% if previous_links %}
+    {% panel title="Follow-ups on earlier results" count=previous_links|length class="mb-3" %}
+      <ul>{% for result in previous_links %}<li>Item {{ result.position }} · {% include "checklists/link.html" with result=result only %}</li>{% endfor %}</ul>
+    {% endpanel %}
+  {% endif %}
+  {% if run.sign_off_id %}
+    {% with receipt=run.sign_off %}
+    {% panel title="Signature" class="mb-3" %}
+      <dl class="vr-facts">
+        {% fact label="Signed by" class="vr-break-anywhere" %}{{ receipt.signer_name }} ({{ receipt.signer_username }}){% endfact %}
+        {% fact label="Signed at" %}<time datetime="{% reader_time receipt.signed_at 'c' %}">{% reader_time receipt.signed_at "Y-m-d H:i:s T" %}</time>{% endfact %}
+        {% fact label="Meaning" value=receipt.get_meaning_display %}
+        {% fact label="Verification" %}{% if intact %}{% status label="Matches what was signed" tone="success" plain=True %}{% else %}{% status label="Signature mismatch" tone="danger" plain=True %}{% endif %}{% endfact %}
+      </dl>
+    {% endpanel %}
+    {% endwith %}
+  {% endif %}
+{% endrecord_layout %}
+{% history_panel events=events %}
+  {% for title, at, actor, reason in events %}
+    {% if actor %}
+      {% history_item title=title at=at actor=actor reason=reason %}
+    {% else %}
+      {% history_item title=title at=at actor_name=run.sign_off.signer_name %}
+    {% endif %}
+  {% endfor %}
+{% endhistory_panel %}
+{% endblock %}
+{% block record_foot %}{% record_foot identifier=run.number %}{% endblock %}

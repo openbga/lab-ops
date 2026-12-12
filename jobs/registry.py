@@ -51,6 +51,12 @@ JOBS = (
         "approvals.reminders.notice_reminders",
     ),
     Job(
+        "generate_checklists",
+        "Generate checklist runs",
+        "Creates dated runs for active checklist schedules. Does nothing while Checklists is off.",
+        "checklists.schedule.generate_runs",
+    ),
+    Job(
         "due_reminders",
         "Due reminders",
         "Reminds staff of dated work and tells one supervisor when it is overdue. "

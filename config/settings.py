@@ -67,6 +67,7 @@ INSTALLED_APPS = [
     "training",
     "internal_audits",
     "management_reviews",
+    "checklists",
     "labeval",
     "assistants",
     "inbound",

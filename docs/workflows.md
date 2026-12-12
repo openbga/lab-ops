@@ -927,6 +927,29 @@ An eligible supervisor or administrator can correct the meeting and action detai
 completion outcome or withdraw an open action. Enter the reason for the change. Use
 **Record history** on the review or action to read its attributed changes.
 
+### Recurring checklists
+
+1. Turn on **Checklists** in **Regions and laboratories** as an administrator. A supervisor or
+   administrator with access to every region opens **Checklists** under **Quality**, selects
+   **Checklist templates**, then selects **New template**.
+2. Enter a title such as `Dispatch desk opening`. In **Items**, put `Confirm cover for the desk`
+   and `Check the callback queue` on separate lines. Set **Frequency** and **First due date**.
+   Choose a **Staff member** or **Team**, then select **Create template**.
+3. When the scheduler creates the dated run, open it from **Checklists** or **Due**. Use
+   **Record result** on each item. Explain a failed or inapplicable result in **Comment**.
+   Use **Correct result** with a reason if an entry needs to change before signing.
+4. When all items have a result, select **Sign run**, review the entries, and sign. If the
+   laboratory requires an independent signer, another eligible staff member who entered none
+   of the results signs.
+
+On a current failed item, select **Open ticket** or **Raise nonconformance** when available.
+Enter the follow-up details in the form and submit it. The run links to the record for readers
+who can open it. You can record this follow-up before or after signing.
+
+To change future work, retire the template with a reason and create a replacement. Staff can
+finish runs already created. An eligible supervisor or administrator can use **Cancel run**
+with a reason on an open run.
+
 ### Record a proficiency testing event
 
 1. As a supervisor or administrator, open **Proficiency testing** under **Quality** and select

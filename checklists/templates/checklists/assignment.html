@@ -1,0 +1,10 @@
+{% load ui %}
+{% if schedule.person_id %}
+  {% fact label="Staff member" value=assignment class="vr-break-anywhere" %}
+{% else %}
+  {% fact label="Team" value=assignment class="vr-break-anywhere" %}
+{% endif %}
+{% fact label="Performing laboratory" value=laboratory class="vr-break-anywhere" %}
+{% if document %}
+  {% fact label="Controlled document" wide=True class="vr-break-anywhere" %}<a href="{% url 'documents:detail' document.pk %}">{{ document.number }} · {{ document.title }}</a>{% if document.retired_on %} {% status label="Retired" tone="neutral" plain=True %}{% endif %}{% endfact %}
+{% endif %}

@@ -1,0 +1,182 @@
+{
+  "id": "checklists-detail",
+  "routes": [
+    "checklists:detail"
+  ],
+  "title": "Checklist run",
+  "purpose": "Record item results, review the run and follow up on failed items.",
+  "summary": "Work through the items for this date. Record each result, check any failures and sign the run once every item has a result.",
+  "tasks": [
+    {
+      "title": "Record a result",
+      "steps": [
+        "Select [[Record result]] for an item.",
+        "Choose the result and explain a failure or inapplicable item in [[Comment]]."
+      ]
+    },
+    {
+      "title": "Correct a result",
+      "steps": [
+        "Select [[Correct result]], looking under [[Actions]] if shown.",
+        "Enter the corrected details and a [[Reason for correction]]."
+      ]
+    },
+    {
+      "title": "Sign the finished run",
+      "steps": [
+        "When every item has a result, select [[Sign run]].",
+        "Read the results you are about to sign and enter your signing details."
+      ]
+    },
+    {
+      "title": "Follow up on a failed item",
+      "steps": [
+        "Select [[Open ticket]] or [[Raise nonconformance]] when available.",
+        "Enter the follow-up details and submit the form."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "A signed or cancelled run keeps its results and stops further edits.",
+    "A correction keeps the original entry in Record history.",
+    "A current failed item can have one follow-up, including after signing. The new record follows its own access rules.",
+    "If independent signing is required, anyone who entered a result on the run needs another eligible signer."
+  ],
+  "sections": [
+    {
+      "title": "Access",
+      "paragraphs": [
+        "Active staff can open runs assigned to them or to an active team they currently belong to. Supervisors and administrators with access to every region can open any run. Checklists must be on."
+      ]
+    },
+    {
+      "title": "Run details",
+      "items": [
+        {
+          "label": "Run number and title",
+          "description": "Identify the generated run and its template."
+        },
+        {
+          "label": "Due date",
+          "description": "The calendar date assigned by the schedule."
+        },
+        {
+          "label": "Staff member or Team",
+          "description": "The staff member or team responsible for this run."
+        },
+        {
+          "label": "Performing laboratory",
+          "description": "The work location, or Whole organization if no laboratory was selected."
+        },
+        {
+          "label": "Controlled document",
+          "description": "Opens the linked document when Controlled documents is on and you currently have access."
+        },
+        {
+          "label": "Status",
+          "description": "Open accepts results until signed or cancelled. Signed shows the recorded sign-off. Cancelled shows who stopped the run, when and why."
+        },
+        {
+          "label": "Template",
+          "description": "Managers can open the schedule where this run originated. Retired appears if the schedule has since ended."
+        },
+        {
+          "label": "Cancelled by, Cancelled at and Reason for cancelling",
+          "description": "The account, time and reason recorded when a manager cancels the run."
+        },
+        {
+          "label": "Recorded and failed counts",
+          "description": "The header counts how many items have results and, when any are failed, how many currently show Failed."
+        }
+      ]
+    },
+    {
+      "title": "Items and results",
+      "items": [
+        {
+          "label": "Item",
+          "description": "Each item in template order."
+        },
+        {
+          "label": "Result",
+          "description": "The latest entry for the item. Done records work completed. Failed or Not applicable requires an explanation. Not recorded identifies an item that still needs a result."
+        },
+        {
+          "label": "Comment and Reason for correction",
+          "description": "The comment saved with the current result. A corrected result also shows the separate reason for the correction."
+        },
+        {
+          "label": "Recorded by",
+          "description": "The account that entered the latest result and the time it was recorded."
+        },
+        {
+          "label": "Record result and Correct result",
+          "description": "Available while the run is open. Correct result requires a reason and keeps the earlier entry."
+        },
+        {
+          "label": "Actions",
+          "description": "On items with several actions, opens a menu of the available choices."
+        },
+        {
+          "label": "Open ticket and Raise nonconformance",
+          "description": "Open a form for a current failed result on an open or signed run when it has no follow-up. Nonconformance and corrective action must be on for the second action."
+        },
+        {
+          "label": "Follow-up recorded",
+          "description": "A saved follow-up links to the target when you can open it. Follow-up recorded appears in place of the link when the target is outside your current access."
+        },
+        {
+          "label": "Follow-ups on earlier results",
+          "description": "Each earlier result that has a follow-up stays listed by item number. A new failed result on the same item can have its own follow-up."
+        }
+      ]
+    },
+    {
+      "title": "Run actions and signature",
+      "items": [
+        {
+          "label": "Checklists",
+          "description": "Returns to the runs list."
+        },
+        {
+          "label": "Sign run and Independent signature required",
+          "description": "Sign run appears once every item has a result and you are eligible to sign. Independent signature required asks for an eligible signer who entered none of the results on the run."
+        },
+        {
+          "label": "Cancel run",
+          "description": "Opens the cancellation form for managers on open runs. Cancellation requires a reason and locks result entry."
+        },
+        {
+          "label": "Signed by, Signed at and Meaning",
+          "description": "The Signature panel shows the signer's name and username at signing, the time with its time zone and the meaning Reviewed."
+        },
+        {
+          "label": "Record history",
+          "description": "Opens earlier revisions with who saved each change, when and any reason. You can compare revisions or download the history."
+        },
+        {
+          "label": "Verification",
+          "description": "Matches what was signed confirms the stored facts match the receipt. Signature mismatch also appears as a warning. Ask an administrator to investigate if you see it."
+        },
+        {
+          "label": "History",
+          "description": "Shows the run's recorded changes with the account and time, including entry, correction, signing and cancellation events."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "checklists/urls.py",
+    "checklists/views.py",
+    "checklists/forms.py",
+    "checklists/selectors.py",
+    "checklists/models.py",
+    "checklists/records.py",
+    "checklists/signing.py",
+    "checklists/followups.py",
+    "checklists/history.py",
+    "checklists/templates/checklists/detail.html",
+    "checklists/templates/checklists/assignment.html",
+    "checklists/templates/checklists/link.html"
+  ]
+}

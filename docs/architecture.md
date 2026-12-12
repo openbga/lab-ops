@@ -32,6 +32,7 @@ served locally. [Browser dependency versions and licenses](../static/vendor/READ
 | `labeval` | Optional software register, evaluation plans, evidence, releases and signed reviews. |
 | `internal_audits` | The optional internal audits module: audits with their auditors and statements, checklists, what was examined and its files, findings and the nonconformances or CAPAs linked to each finding, the report signed by the lead auditor and its acknowledgement by the manager, the laboratory's finding classes, the audit programme with its items, approved revisions and coverage, and the audit summary for management review |
 | `management_reviews` | Optional meeting minutes, decisions, assigned follow-up and live counts across enabled modules |
+| `checklists` | Optional recurring checklist schedules, dated runs, result history, sign-offs and linked follow-up |
 | `audit_review` | The audit review workspace over the change history, access records and sign-in history, its counts by person, its exports and the record of its own use, and the signed review records with their notes and the review interval; the Access review section (`access_review` URLs at `/access-review/`): the access report, the unused accounts with their period, the signed access reviews and their schedules, and the uses of emergency access with their reviews |
 
 Views and forms handle HTTP input, display and validation. Domain services use the Django ORM,
@@ -82,8 +83,8 @@ current logo. [Deployment upgrade](operations.md#upgrade-for-laboratory-profiles
 
 ## Performing laboratories on quality records
 
-Each nonconformance, CAPA, internal audit, audit programme item, external assessment and
-controlled document can reference one performing laboratory. A null reference represents
+Each nonconformance, CAPA, internal audit, audit programme item, external assessment, controlled
+document and recurring checklist template can reference one performing laboratory. A null reference represents
 **Whole organization**. It is the default for existing records and for creates that supply no
 location. The migrations add
 the reference without backfilling earlier records or changing their signed facts. An inactive
@@ -1130,6 +1131,31 @@ The archive contains a manifest for checking its files. A new evaluation can reu
 previous plan without inheriting its approval. Review dates use the organization’s day.
 The document and nonconformance modules have separate switches. Hiding a linked module
 never erases its history.
+
+### Recurring checklists
+
+Checklist access requires an active staff account and the module switch. Supervisors and
+administrators with access to every region manage templates and see every run. Other staff
+see their own runs and runs assigned to their active teams. Due, record history and exports
+use current checklist scope. Performing laboratory identifies the work and the document link
+uses current controlled-document access. Neither the document contents nor linked follow-up
+details enter the signed record.
+
+Templates are fixed at creation and may be retired once. Generation uses the deployment's
+calendar day and the original first date as the schedule's anchor. Bounded catch-up and
+uniqueness by template and due date allow scheduler retries without duplicate runs.
+The scheduler records created runs under the scheduled jobs account. Turning the module off
+pauses generation, and retirement stops a template's future generation.
+
+Run mutations recheck current access and the submitted revision under locks. Result entries
+are append-only and the latest entry per item supplies the current outcome. Sign-off binds the
+previewed facts and signing policy in the same transaction as the run change and its history.
+Canceling or signing closes result entry. Follow-up rechecks the current failed entry in the
+same transaction that opens the target and records the link. The target remains subject to its
+own module and visibility rules. General audit events use references without checklist text.
+
+[Checklist services](../checklists/services.py) [Run generation](../checklists/schedule.py)
+[Run signing](../checklists/signing.py) [Follow-up](../checklists/followups.py)
 
 ## Ticket queues and split view
 

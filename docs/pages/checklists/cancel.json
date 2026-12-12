@@ -1,0 +1,70 @@
+{
+  "id": "checklists-cancel",
+  "routes": [
+    "checklists:cancel"
+  ],
+  "title": "Cancel run",
+  "purpose": "Stop an open checklist run and record why.",
+  "summary": "Cancel this run when it should stop. The run and the results already entered stay in the record.",
+  "tasks": [
+    {
+      "title": "Stop the run",
+      "steps": [
+        "Check that you have the right run.",
+        "Explain the decision in [[Reason for cancelling]].",
+        "Select [[Cancel run]]."
+      ]
+    },
+    {
+      "title": "Return to the run",
+      "steps": [
+        "Select [[Cancel]] to keep the run open."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Cancellation is final. You can still read the run and its existing results.",
+    "Cancelling one run keeps the template's other due dates in effect.",
+    "If the run changes while the form is open, check the current run before you try again."
+  ],
+  "sections": [
+    {
+      "title": "Access",
+      "paragraphs": [
+        "Supervisors and administrators with access to every region can cancel an open run while Checklists is on."
+      ]
+    },
+    {
+      "title": "Fields and actions",
+      "paragraphs": [
+        "If the run changed while the form was open, return to it and check the latest entries before trying again."
+      ],
+      "items": [
+        {
+          "label": "Reason for cancelling",
+          "description": "Required, up to 2,000 characters. The run shows the reason, who cancelled it and when."
+        },
+        {
+          "label": "Cancel run",
+          "description": "Stops this run, prevents new result entries and returns to the run. The template can continue to generate runs for other dates."
+        },
+        {
+          "label": "Cancel",
+          "description": "Returns to the run without saving."
+        },
+        {
+          "label": "Action unavailable",
+          "description": "The run has already been signed or cancelled. Return to the run to check its status."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "checklists/urls.py",
+    "checklists/views.py",
+    "checklists/forms.py",
+    "checklists/selectors.py",
+    "checklists/records.py",
+    "checklists/templates/checklists/form.html"
+  ]
+}

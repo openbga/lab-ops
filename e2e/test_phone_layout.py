@@ -40,6 +40,7 @@ STAFF = [
     "/quality/proficiency/",
     "/quality/indicators/",
     "/audits/assessments/",
+    "/checklists/",
     "/management-reviews/",
     "/management-reviews/actions/",
     "/documents/changes/",
@@ -98,6 +99,7 @@ def check(page: Page, where: str, problems: list):
 @pytest.mark.parametrize("phone", PHONES, ids=lambda size: f"{size['width']}px")
 def test_frame_pages_fit_a_phone_with_44px_targets(page: Page, demo: Lab, phone):
     from accounts.models import User
+    from checklists.models import ChecklistRun
     from clients.models import Client
     from documents.changes.models import ChangeRecord, ChangeState
     from training.declarations.models import DeclarationResponse
@@ -120,6 +122,9 @@ def test_frame_pages_fit_a_phone_with_44px_targets(page: Page, demo: Lab, phone)
 
     credential = Credential.objects.get()
     for route, args in (
+        ("checklists:templates", []),
+        ("checklists:template", [ChecklistRun.objects.get().template_id]),
+        ("checklists:detail", [ChecklistRun.objects.get().pk]),
         ("documents:changes:detail", [ChangeRecord.objects.get(state=ChangeState.DRAFT).pk]),
         ("training:declarations:detail", [DeclarationResponse.objects.get().assignment_id]),
         ("training:person", [credential.person_id]),
@@ -191,6 +196,7 @@ LISTS = [
     "/quality/proficiency/",
     "/quality/indicators/",
     "/audits/assessments/",
+    "/checklists/",
     "/management-reviews/",
     "/management-reviews/actions/",
     "/documents/changes/",
