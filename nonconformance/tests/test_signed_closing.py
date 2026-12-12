@@ -143,14 +143,19 @@ class CapaKind(Kind):
     stale = capa_services.STALE
     closed_status = CapaStatus.CLOSED
 
-    def __init__(self, world):
+    def __init__(self, world, *, legacy=False):
         super().__init__(world)
         investigate(world)
         world.action = add_capa_action(world, description="Retrain the receiving bench.")
         submit(world)
         approve_plan(world)
         finish(world)
-        verify(world)
+        if legacy:
+            from nonconformance.tests.test_recurrence import legacy_verification
+
+            legacy_verification(world)
+        else:
+            verify(world)
         world.nc = make_nc(world)
         world.link = capa_services.link_nonconformance(
             actor=world.agent, capa=cur(world), expected_revision=cur(world).revision, nc=world.nc

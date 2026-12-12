@@ -70,7 +70,7 @@ def reverse_or_reason():
 @pytest.mark.django_db(transaction=True)
 @pytest.mark.parametrize("operation", ["decision", "notice"])
 def test_ineligible_reversal_leaves_unfinished_recurrence_work_to_commit(ctx, operation):
-    watched(ctx)
+    watched(ctx, legacy=True)
     [mark] = marks_of(raise_nc(ctx.tech))
     notice = Notice.objects.get(topic=recurrence.TOPIC, object_id=mark.pk)
     leaves = MigrationExecutor(connection).loader.graph.leaf_nodes()
@@ -175,7 +175,7 @@ def test_new_zone_and_interval_constraint_return_after_an_eligible_downgrade(ctx
 
 @pytest.mark.django_db(transaction=True)
 def test_reversal_sees_the_rollback_of_the_only_new_watch_and_period(ctx):
-    prepare(ctx, (AREA, "internal"))
+    prepare(ctx, (AREA, "internal"), legacy=True)
     leaves = MigrationExecutor(connection).loader.graph.leaf_nodes()
     try:
         with ThreadPoolExecutor(1) as pool:

@@ -159,14 +159,19 @@ def _evidence_matches(row, document):
     )
 
 
-def intact(sign_off):
+def intact(sign_off, *, strict_decode=False):
     """Whether the sign-off as stored still matches its checksum, and its columns match the
-    content that was signed (signer, meaning, time and record)."""
+    content that was signed (signer, meaning, time and record). A closing reader that logs
+    unexpected decoding failures itself can request that a depth error reach it."""
     if checksum_of(sign_off.content) != sign_off.checksum:
         return False
     try:
         content = signed(sign_off)
-    except ValueError, RecursionError:
+    except RecursionError:
+        if strict_decode:
+            raise
+        return False
+    except ValueError:
         return False
     if not isinstance(content, dict) or not isinstance(content.get("signer"), dict):
         return False  # well-formed JSON of another shape is not a sign-off as written
