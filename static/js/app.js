@@ -49,6 +49,7 @@
       option.setAttribute("aria-pressed", option.getAttribute("data-vr-theme-value") === choice ? "true" : "false");
     });
     document.querySelectorAll("[data-vr-theme-button]").forEach(function (button) {
+      button.setAttribute("aria-label", "Theme: " + label);
       button.setAttribute("title", "Theme: " + label);
     });
     // The visible label names the current choice (the server cannot know the stored one).
@@ -453,8 +454,16 @@
     }
   });
 
-  // After a failed submission, focus the first invalid field or the form-level error.
-  document.addEventListener("DOMContentLoaded", function () {
+  // On a new document, let assistive technology receive the page before moving
+  // to an error. Keep focus where the user or a dialog has already placed it.
+  window.addEventListener("load", function () {
+    window.requestAnimationFrame(focusValidationError);
+  });
+
+  function focusValidationError() {
+    if (document.activeElement !== document.body) {
+      return;
+    }
     var invalid = document.querySelector("form [aria-invalid=true]");
     if (invalid && invalid.tagName === "FIELDSET") {
       invalid = invalid.querySelector("input, select, textarea");
@@ -471,7 +480,7 @@
         error.focus();
       }
     }
-  });
+  }
 
   // Native POST forms: block double submission while the request is in flight.
   // Buttons are disabled after the submit event so their name/value is still sent.

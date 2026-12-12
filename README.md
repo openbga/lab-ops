@@ -148,6 +148,7 @@ job, see [Public demonstration](docs/operations.md#public-demonstration).
 | [Safeguards reference](docs/safeguards.md) | What the application records or enforces for each cited safeguard, and what stays with the laboratory and its host |
 | [Architecture](docs/architecture.md) | Application boundaries, storage and integrity |
 | [UI standards](docs/ui-standards.md) | Interface conventions and phone support |
+| [Accessibility](docs/accessibility.md) | Keyboard use, checks and known gaps |
 
 ## Contributing
 

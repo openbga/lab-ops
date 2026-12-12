@@ -1,6 +1,7 @@
 """File picker and authenticated download journeys at desktop and phone widths."""
 
 import io
+import re
 
 import pytest
 from conftest import View
@@ -50,7 +51,12 @@ def test_picker_lists_adds_removes_and_checks_before_sending(page: Page, demo, v
     expect(field.get_by_text("Files are not scanned for viruses.")).to_be_visible()
 
     picker = page.locator("#id_files")
-    picker.set_input_files(
+    expect(picker).to_have_accessible_name("Add photos or files")
+    expect(picker).to_have_accessible_description(re.compile(r"Up to .*files.*not scanned"))
+    # Clicking anywhere on the drop target, including the limits, opens the chooser.
+    with page.expect_file_chooser() as opened:
+        field.locator(".vr-files-drop").click(position={"x": 12, "y": 12})
+    opened.value.set_files(
         {"name": "requisition-scan.png", "mimeType": "image/png", "buffer": png()}
     )
     # A second pick adds to the first (a photo, then another), it does not replace it.

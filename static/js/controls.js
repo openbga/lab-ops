@@ -604,6 +604,7 @@
     native.spellcheck = false;
     native.placeholder = format;
     native.setAttribute("inputmode", "numeric");
+    native.setAttribute("role", "combobox");
     native.setAttribute("aria-haspopup", "dialog");
     native.setAttribute("aria-expanded", "false");
     if (native.required) {
@@ -616,7 +617,10 @@
     button.type = "button";
     button.className = "vr-date-icon";
     button.tabIndex = -1; // Keyboard: Alt+Down, or Enter in an empty field, opens the calendar.
-    button.setAttribute("aria-hidden", "true");
+    var label = native.labels && native.labels[0];
+    var choose = datetime ? "Choose a date and time" : "Choose a date";
+    button.setAttribute("aria-label", label ? choose + " for " + label.textContent.trim() : choose);
+    button.setAttribute("aria-haspopup", "dialog");
     button.append(icon("calendar3"));
     button.disabled = native.disabled || native.readOnly;
 
@@ -766,6 +770,8 @@
     popover.className = "vr-popover vr-datepicker vr-floating" + (this.datetime ? " vr-datetime" : "");
     popover.setAttribute("role", "dialog");
     popover.setAttribute("aria-label", this.datetime ? "Choose a date and time" : "Choose a date");
+    popover.id = (this.input.id || this.hidden.name) + "_calendar";
+    this.input.setAttribute("aria-controls", popover.id);
     popover.hidden = true;
     var host = document.createElement("div");
     host.className = "vr-cal-host";

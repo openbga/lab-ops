@@ -658,6 +658,10 @@ Changes to OpenBGA Lab Ops, grouped by month and impact.
 
   Download ticket numbers, status, assignment teams and other operational fields for the current queue and filters as a CSV.
 
+- **Fixed:** Hear file limits and calendar controls more clearly (2026-12-12)
+
+  Date fields announce their calendars and the Theme button names the current choice. File controls describe the upload limits separately. Form errors receive focus after the page loads, unless you have already moved elsewhere. Inline links and some text in dark mode are easier to distinguish.
+
 - **Added:** Choose your display time zone (2026-12-11)
 
   With multiple performing laboratories, staff can follow their teams’ time zone or choose one from the account menu.

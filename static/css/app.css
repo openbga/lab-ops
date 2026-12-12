@@ -445,6 +445,7 @@
   --bs-body-bg: var(--vr-paper);
   --bs-emphasis-color: var(--vr-text-strong);
   --bs-heading-color: var(--vr-text-strong);
+  --bs-code-color: var(--vr-text-strong);
   --bs-secondary-color: var(--vr-text-muted);
   --bs-secondary-bg: var(--vr-surface-2);
   --bs-tertiary-bg: var(--vr-surface-2);
@@ -697,7 +698,8 @@ a:where(:not([class]), .vr-row-link, .vr-id, .vr-entry-file-name):hover {
   text-decoration: underline;
 }
 
-:is(p, .alert, .form-text) a:where(:not([class]), .vr-id) {
+:is(p, dd, .alert, .form-text) a:where(:not([class]), .vr-id),
+.vr-table a.vr-id:has(+ .vr-break-anywhere) {
   text-decoration: underline;
 }
 
