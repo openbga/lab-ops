@@ -67,7 +67,7 @@
         },
         {
           "label": "Sign-ins",
-          "description": "Every account's sign-ins, sign-outs (with why the session ended), refused sign-ins, failed attempts at a password or code, refusals after too many failed attempts, and failed re-authentications. Attempts that named no single account are not here: they stay in the server's sign-in log."
+          "description": "Every account's sign-ins, sign-outs (with why the session ended), refused sign-ins, failed attempts at a password or code, refusals after too many failed attempts, failed re-authentications and refused signings. Attempts that named no single account are not here: they stay in the server's sign-in log."
         },
         {
           "label": "Assistants",

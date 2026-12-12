@@ -6,7 +6,7 @@ import pytest
 from django.urls import reverse
 from helpers import field, sign_in
 from playwright.sync_api import expect
-from test_review_audits_round1_browser import audit_url, change, show_help
+from test_review_audits_round1_browser import audit_url, change, review_report, show_help
 
 from accounts.models import User
 from internal_audits import services
@@ -52,11 +52,7 @@ def ready(demo):
 
 def preview(page, demo, ready, route):
     audit, lead = ready
-    if route == "acknowledge":
-        change(audit, services.sign_report, lead, summary="The equipment logs were checked.")
-        signer = audit.manager
-    else:
-        signer = lead
+    signer = review_report(audit, lead, demo, route)
     sign_in(page, signer.username, demo.password)
     page.goto(audit_url(route, audit))
     facts = services.report_facts(audit)
@@ -115,6 +111,9 @@ def test_start_audits_common_tasks_allow_an_empty_checklist(page, demo):
     dialog.get_by_role("button", name="Start audit", exact=True).click()
     expect(dialog).to_be_hidden()
     change(audit, services.state_independence, lead, reason="Reviewed another team member's work.")
+    signer = review_report(audit, lead, demo, "report")
+    page.context.clear_cookies()
+    sign_in(page, signer.username, demo.password)
     page.goto(audit_url("report", audit))
     expect(dialog.get_by_role("group", name="What you sign")).to_contain_text("No questions.")
     expect(dialog.get_by_role("button", name="Sign report", exact=True)).to_be_enabled()

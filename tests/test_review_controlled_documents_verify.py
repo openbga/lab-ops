@@ -24,12 +24,15 @@ from accounts.models import CapabilityEnd, User
 from accounts.tests.test_confirm_identity import account_change, page_data
 from clients.models import Client as ClientOrganization
 from core import lab_profile, modules, signoffs
+from core import signing as signing_service
 from core.management.commands import seed_demo
 from core.models import Announcement, AuditEvent, Lab, LabContact, SignOff, UserPreference
-from documents import forms, services, views
+from documents import services, views
 from documents.models import Document, Version
 from documents.tests import test_flow as flow_examples
 from documents.tests import test_pages as page_examples
+from documents.tests.conftest import signed_submission
+from documents.tests.test_review_reviews_round2_signing import HiddenInputs
 from teams import services as team_services
 from tests import test_review_controlled_documents as first_round
 
@@ -122,11 +125,16 @@ def test_open_workflow_form_after_refusal(
     monkeypatch,
 ):
     document, version = at_stage(FORM_STAGES[action], signer=director)
-    actor = director if action in ("version-approve", "version-withdraw") else lead
+    actor = director if action == "version-approve" else lead
     editor = review_session(actor)
     address = document_url(action, document, version)
-    revision = form_revision(editor.get(address))
-    data = action_data(action, revision, team, pdf)
+    opened = editor.get(address)
+    revision = form_revision(opened)
+    data = (
+        signed_submission(opened)
+        if action == "version-approve"
+        else action_data(action, revision, team, pdf)
+    )
     invalid_field = {
         "edit": "title",
         "retire": "retired_on",
@@ -159,8 +167,8 @@ def test_open_workflow_form_after_refusal(
         )
 
     before = doc_state(document)
-    check = Mock(wraps=forms.signing_refusal)
-    monkeypatch.setattr(forms, "signing_refusal", check)
+    check = Mock(wraps=signing_service.check_factors)
+    monkeypatch.setattr(signing_service, "check_factors", check)
     response = editor.post(address, data)
     assert doc_state(document) == before
     assert check.call_count == 0
@@ -192,10 +200,15 @@ def test_competing_state_change_refuses_each_open_workflow_form(
     action,
 ):
     document, version = at_stage(FORM_STAGES[action], signer=director)
-    first = review_session(director if action in ("version-approve", "version-withdraw") else lead)
+    first = review_session(director if action == "version-approve" else lead)
     second = review_session(admin)
     address = document_url(action, document, version)
-    data = action_data(action, form_revision(first.get(address)), team, pdf)
+    opened = first.get(address)
+    data = (
+        signed_submission(opened)
+        if action == "version-approve"
+        else action_data(action, form_revision(opened), team, pdf)
+    )
     if version is None:
         other_action = "retire"
     elif action == "version-withdraw":
@@ -204,7 +217,11 @@ def test_competing_state_change_refuses_each_open_workflow_form(
     else:
         other_action = "version-withdraw"
     other_url = document_url(other_action, document, version)
-    other_data = action_data(other_action, form_revision(second.get(other_url)), team, pdf)
+    other_data = (
+        signed_submission(second.get(other_url))
+        if other_action == "version-approve"
+        else action_data(other_action, form_revision(second.get(other_url)), team, pdf)
+    )
     assert second.post(other_url, other_data).status_code == 302
     before = doc_state(document)
     result = first.post(address, data)
@@ -218,7 +235,7 @@ def test_competing_state_change_refuses_each_open_workflow_form(
         assert status in form_body(result)
 
 
-@pytest.mark.parametrize("action", ["version-withdraw", "version-approve"])
+@pytest.mark.parametrize("action", ["version-return", "version-approve"])
 def test_form_opened_by_a_technical_approver_loses_access_after_grant_removal(
     at_stage,
     director,
@@ -230,10 +247,12 @@ def test_form_opened_by_a_technical_approver_loses_access_after_grant_removal(
     document, version = at_stage("in_review")
     session = review_session(director)
     address = document_url(action, document, version)
-    data = action_data(action, form_revision(session.get(address)), team, pdf)
+    data = signed_submission(session.get(address))
+    if action == "version-return":
+        data["reason"] = "Correct the table."
     director.user_permissions.clear()
-    check = Mock(wraps=forms.signing_refusal)
-    monkeypatch.setattr(forms, "signing_refusal", check)
+    check = Mock(wraps=signing_service.check_factors)
+    monkeypatch.setattr(signing_service, "check_factors", check)
     before = doc_state(document)
     assert session.post(address, data).status_code == 404
     assert doc_state(document) == before and check.call_count == 0
@@ -301,8 +320,8 @@ def test_approval_refusal_names_the_signer_whose_name_will_be_recorded(
     editor = review_session(make_user("setup-admin", "admin", is_staff=True, is_superuser=True))
     signing = review_session(director)
     address = document_url("version-approve", document, version)
-    revision = form_revision(signing.get(address))
-    real = forms.signing_refusal
+    opened = signing.get(address)
+    real = signing_service.check_factors
 
     def correct_two_names():
         # Both ordinary corrections commit together before the form's fresh reading.
@@ -322,19 +341,16 @@ def test_approval_refusal_names_the_signer_whose_name_will_be_recorded(
                 == 302
             )
 
-    def during_refusal(request, password):
-        result = real(request, password)
-        if result:
+    def during_refusal(request, **details):
+        result = real(request, **details)
+        if result[1]:
             on_another_connection(correct_two_names)
         return result
 
-    monkeypatch.setattr(forms, "signing_refusal", during_refusal)
+    monkeypatch.setattr(signing_service, "check_factors", during_refusal)
     refused = signing.post(
         address,
-        {
-            "expected_revision": revision,
-            "confirm_password": "incorrect",
-        },
+        signed_submission(opened, "incorrect"),
     )
     # Django test clients broadcast template-render signals across threads. Inspect the
     # actual response delivered to the signing browser, which contains only its own form.
@@ -347,8 +363,10 @@ def test_approval_refusal_names_the_signer_whose_name_will_be_recorded(
     retry = signing.post(
         address,
         {
-            "expected_revision": next_revision,
+            **HiddenInputs(refused).fields,
+            "confirm_username": director.username,
             "confirm_password": first_round.PASSWORD,
+            "expected_revision": next_revision,
         },
     )
     assert retry.status_code == 302
@@ -430,7 +448,7 @@ def test_signing_refusal_identifies_when_the_version_cannot_be_signed_any_more(
     document, version = at_stage("in_review")
     signing, managing = review_session(director), review_session(lead)
     address = document_url("version-approve", document, version)
-    drawn = form_revision(signing.get(address))
+    drawn = signed_submission(signing.get(address))
     withdraw = document_url("version-withdraw", document, version)
     assert (
         managing.post(
@@ -442,17 +460,12 @@ def test_signing_refusal_identifies_when_the_version_cannot_be_signed_any_more(
         ).status_code
         == 302
     )
-    check = Mock(wraps=forms.signing_refusal)
-    monkeypatch.setattr(forms, "signing_refusal", check)
-    refused = signing.post(
-        address, {"expected_revision": drawn, "confirm_password": first_round.PASSWORD}
-    )
+    check = Mock(wraps=signing_service.check_factors)
+    monkeypatch.setattr(signing_service, "check_factors", check)
+    refused = signing.post(address, drawn)
     assert form_revision(refused) == revision_of(document)
     body = strip_tags(form_body(refused)).lower()
-    retry = signing.post(
-        address,
-        {"expected_revision": form_revision(refused), "confirm_password": first_round.PASSWORD},
-    )
+    retry = signing.post(address, signed_submission(refused))
     assert "Only a version in review is approved" in form_body(retry)
     check.assert_not_called()
     assert not SignOff.objects.exists()
@@ -471,15 +484,15 @@ def test_approval_help_explains_the_check_already_started_before_a_document_chan
     document, version = at_stage("in_review")
     signing, managing = review_session(director), review_session(lead)
     approve = document_url("version-approve", document, version)
-    revision = form_revision(signing.get(approve))
+    opened = signing.get(approve)
     edit = document_url("edit", document)
     edit_revision = form_revision(managing.get(edit))
-    real_check = forms.signing_refusal
+    real_check = signing_service.check_factors
     calls = []
 
-    def renamed_while_signing(request, password):
-        result = real_check(request, password)
-        assert not result
+    def renamed_while_signing(request, **details):
+        result = real_check(request, **details)
+        assert not result[1]
         calls.append(True)
 
         def rename():
@@ -496,10 +509,8 @@ def test_approval_help_explains_the_check_already_started_before_a_document_chan
         on_another_connection(rename)
         return result
 
-    monkeypatch.setattr(forms, "signing_refusal", renamed_while_signing)
-    refused = signing.post(
-        approve, {"expected_revision": revision, "confirm_password": first_round.PASSWORD}
-    )
+    monkeypatch.setattr(signing_service, "check_factors", renamed_while_signing)
+    refused = signing.post(approve, signed_submission(opened))
     assert refused.status_code == 200 and calls == [True]
     assert "changed after you opened" in form_body(refused)
     assert not SignOff.objects.exists()
@@ -1188,8 +1199,8 @@ def test_removing_one_required_authority_preserves_the_other_and_refuses_the_for
     else:
         actor.groups.remove(Group.objects.get(name="supervisor"))
     before = doc_state(document)
-    check = Mock(wraps=forms.signing_refusal)
-    monkeypatch.setattr(forms, "signing_refusal", check)
+    check = Mock(wraps=signing_service.check_factors)
+    monkeypatch.setattr(signing_service, "check_factors", check)
     assert session.post(address, data).status_code == 403
     assert check.call_count == 0 and doc_state(document) == before
     assert session.get(document_url("detail", document)).context["reads_every"]

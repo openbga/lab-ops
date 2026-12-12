@@ -15,6 +15,7 @@ from django.utils import timezone
 
 from documents import services
 from documents.models import Review, Version, VersionState
+from tests.signing_helpers import signing_data
 
 from .conftest import PASSWORD
 from .test_reviews import (
@@ -73,7 +74,7 @@ def test_an_approval_form_drawn_before_the_signers_name_changed_signs_nothing(
         {
             "expected_revision": hidden(opened, "expected_revision"),
             "shown_digest": digest,
-            "confirm_password": PASSWORD,
+            **signing_data(director, PASSWORD),
         },
     )
     assert sent.status_code == 200
@@ -86,15 +87,15 @@ def test_an_approval_form_drawn_before_the_signers_name_changed_signs_nothing(
         {
             "expected_revision": hidden(sent, "expected_revision"),
             "shown_digest": hidden(sent, "shown_digest"),
-            "confirm_password": PASSWORD,
+            **signing_data(director, PASSWORD),
         },
     )
     assert again.status_code == 302
     assert fresh(version).approval.signer_name.startswith("Renamed")
 
 
-def test_an_approval_form_sent_without_the_digest_is_not_checked(document, lead, director, pdf):
-    """A form drawn before approval forms carried the digest (a rolling deploy) still signs."""
+def test_an_approval_form_sent_without_the_digest_is_refused(document, lead, director, pdf):
+    """A form drawn before approval forms carried the digest must be opened again."""
     version = upload(lead, document, pdf)
     submit(lead, document, version)
     approver = browser(director)
@@ -102,10 +103,13 @@ def test_an_approval_form_sent_without_the_digest_is_not_checked(document, lead,
     opened = approver.get(url)
     sent = approver.post(
         url,
-        {"expected_revision": hidden(opened, "expected_revision"), "confirm_password": PASSWORD},
+        {
+            "expected_revision": hidden(opened, "expected_revision"),
+            **signing_data(director, PASSWORD),
+        },
     )
-    assert sent.status_code == 302
-    assert fresh(version).state == VersionState.APPROVED
+    assert sent.status_code == 200 and services.SHOWN_CHANGED in errors_of(sent)
+    assert fresh(version).state == VersionState.IN_REVIEW
 
 
 def test_a_review_form_with_another_digest_signs_nothing_and_counts_no_password_attempt(
@@ -121,7 +125,7 @@ def test_a_review_form_with_another_digest_signs_nothing_and_counts_no_password_
             "expected_revision": hidden(opened, "expected_revision"),
             "shown_digest": "0" * 64,
             "outcome": NO_CHANGE,
-            "confirm_password": PASSWORD,
+            **signing_data(director, PASSWORD),
         },
     )
     assert sent.status_code == 200

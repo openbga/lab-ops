@@ -65,9 +65,9 @@ def owned_nc(nc, lead, agent):
 
 
 @pytest.fixture
-def capa(module_on, lead, agent):
+def capa(module_on, make_user, agent):
     return capa_services.raise_capa(
-        actor=lead,
+        actor=make_user("alarm-intake", "supervisor"),
         title="Alarm response",
         problem="Alarms out of hours are not answered within the procedure's time.",
         origin="trend",
@@ -202,9 +202,9 @@ class TestAccess:
 
 class TestFlow:
     def test_open_plan_approve_do_check_and_close_through_the_forms(
-        self, client, module_on, lead, lead2, agent, tech
+        self, client, module_on, lead, lead2, agent, tech, admin
     ):
-        client.force_login(lead)
+        client.force_login(admin)
         response = client.post(
             reverse("nonconformance:capa-create"),
             {
@@ -275,10 +275,14 @@ class TestFlow:
         page = main(client.get(approve))
         assert "What you sign" in page and "Switch the bench printer" in page
         hidden = hidden_fields(client.get(approve))
-        wrong = client.post(approve, {**hidden, "confirm_password": "wrong"})
+        wrong = client.post(
+            approve, {**hidden, "confirm_username": lead.username, "confirm_password": "wrong"}
+        )
         assert wrong.status_code == 200 and "Incorrect password." in main(wrong)
         assert not PlanApproval.objects.exists()
-        response = client.post(approve, {**hidden, "confirm_password": PASSWORD})
+        response = client.post(
+            approve, {**hidden, "confirm_username": lead.username, "confirm_password": PASSWORD}
+        )
         assert response.status_code == 302, text(response)
         capa = fresh(capa)
         approval = PlanApproval.objects.get(capa=capa)
@@ -301,7 +305,13 @@ class TestFlow:
         assert "Switch the bench printer" in main(client.get(verify))
         response = client.post(
             verify,
-            {"expected_revision": fresh(capa).revision, "result": "verified", "note": ""},
+            {
+                "result": "verified",
+                "note": "",
+                **hidden_fields(client.get(verify)),
+                "confirm_username": agent.username,
+                "confirm_password": PASSWORD,
+            },
         )
         assert response.status_code == 302 and fresh(action).state == CapaActionState.VERIFIED
         status = reverse("nonconformance:capa-status", args=[capa.pk])
@@ -330,6 +340,7 @@ class TestFlow:
             {
                 **hidden_fields(client.get(close)),
                 "note": "Checked and effective.",
+                "confirm_username": lead2.username,
                 "confirm_password": PASSWORD,
             },
         )
@@ -382,7 +393,11 @@ class TestFlow:
         client.force_login(lead)
         response = client.post(
             reverse("nonconformance:capa-approve", args=[capa.pk]),
-            {"expected_revision": drawn, "confirm_password": "not checked"},
+            {
+                "expected_revision": drawn,
+                "confirm_username": lead.username,
+                "confirm_password": "not checked",
+            },
         )
         assert response.status_code == 200
         assert capa_services.STALE in main(response)
@@ -482,6 +497,7 @@ class TestNonconformanceSide:
             {
                 **hidden_fields(client.get(close)),
                 "note": "Checked and closed.",
+                "confirm_username": lead.username,
                 "confirm_password": PASSWORD,
             },
         )
@@ -553,7 +569,7 @@ def capa_routes(capa, action, link, nc, extension, evidence_file, evidence_link)
     for name in ("capa-submit", "capa-return", "capa-effectiveness"):
         rows[name] = (one, WORKERS, WORKERS, True)
     rows["capa-owner"] = (one, SUPERVISORS, SUPERVISORS, False)
-    for name in ("capa-close", "capa-reopen", "capa-approve"):
+    for name in ("capa-close", "capa-reopen", "capa-approve", "capa-reject"):
         rows[name] = (one, SUPERVISORS, SUPERVISORS, True)
     rows["capa-unlink"] = ((capa.pk, link.pk), WORKERS, WORKERS, False)
     for name in ("capa-action-edit", "capa-action-remove"):
@@ -721,12 +737,26 @@ class TestApprovalRechecks:
         )
         client.force_login(lead)
         url = reverse("nonconformance:capa-approve", args=[capa.pk])
-        response = client.post(url, {"expected_revision": drawn, "confirm_password": PASSWORD})
+        response = client.post(
+            url,
+            {
+                "expected_revision": drawn,
+                "confirm_username": lead.username,
+                "confirm_password": PASSWORD,
+            },
+        )
         page = text(response)
         assert response.status_code == 200 and capa_services.STALE in page
         assert "Alarm response out of hours" in page
         assert f'name="expected_revision" value="{fresh(capa).revision}"' in page
-        response = client.post(url, {**hidden_fields(response), "confirm_password": PASSWORD})
+        response = client.post(
+            url,
+            {
+                **hidden_fields(response),
+                "confirm_username": lead.username,
+                "confirm_password": PASSWORD,
+            },
+        )
         assert response.status_code == 302
         sign_off = signoffs.SignOff.objects.get(pk=PlanApproval.objects.get().sign_off_id)
         assert signoffs.signed(sign_off)["record"]["capa"]["title"] == "Alarm response out of hours"
@@ -972,12 +1002,21 @@ class TestReviewRound1:
         drawn = hidden_fields(client.get(url))
         tech.first_name, tech.last_name = "Sam", "Rivera"
         tech.save()
-        refused = client.post(url, {**drawn, "confirm_password": PASSWORD})
+        refused = client.post(
+            url, {**drawn, "confirm_username": lead.username, "confirm_password": PASSWORD}
+        )
         assert refused.status_code == 200
         assert escape(capa_services.SIGNED_CHANGED) in main(refused)
         assert "Sam Rivera" in main(refused)
         assert not PlanApproval.objects.exists()
-        signed = client.post(url, {**hidden_fields(refused), "confirm_password": PASSWORD})
+        signed = client.post(
+            url,
+            {
+                **hidden_fields(refused),
+                "confirm_username": lead.username,
+                "confirm_password": PASSWORD,
+            },
+        )
         assert signed.status_code == 302
         sign_off = signoffs.SignOff.objects.get(pk=PlanApproval.objects.get().sign_off_id)
         assert signoffs.signed(sign_off)["record"]["actions"][0]["person"]["name"] == "Sam Rivera"
@@ -990,7 +1029,12 @@ class TestReviewRound1:
         client.force_login(lead)
         url = reverse("nonconformance:capa-approve", args=[capa.pk])
         response = client.post(
-            url, {"expected_revision": fresh(capa).revision, "confirm_password": PASSWORD}
+            url,
+            {
+                "expected_revision": fresh(capa).revision,
+                "confirm_username": lead.username,
+                "confirm_password": PASSWORD,
+            },
         )
         assert response.status_code == 200 and not PlanApproval.objects.exists()
 
@@ -1033,29 +1077,45 @@ class TestVerifyRound:
         client.force_login(lead)
         url = reverse("nonconformance:capa-approve", args=[capa.pk])
         drawn = hidden_fields(client.get(url))
-        blank = client.post(url, {**drawn, "confirm_password": ""})
+        blank = client.post(
+            url, {**drawn, "confirm_username": lead.username, "confirm_password": ""}
+        )
         again = {name: str(value) for name, value in hidden_fields(blank).items()}
         assert blank.status_code == 200
         assert again == {name: str(value) for name, value in drawn.items()}
-        signed = client.post(url, {**hidden_fields(blank), "confirm_password": PASSWORD})
+        signed = client.post(
+            url,
+            {
+                **hidden_fields(blank),
+                "confirm_username": lead.username,
+                "confirm_password": PASSWORD,
+            },
+        )
         assert signed.status_code == 302 and PlanApproval.objects.count() == 1
 
     def test_a_mismatched_checksum_is_refused_without_checking_the_password(
         self, client, capa, agent, lead, monkeypatch
     ):
-        from audit_review import review_forms
+        from nonconformance.capa_forms import ApprovePlanForm
 
         self.pending(capa, agent)
         checked = []
         monkeypatch.setattr(
-            "nonconformance.capa_forms.signing_refusal",
-            lambda *args: checked.append(args) or review_forms.signing_refusal(*args),
+            ApprovePlanForm,
+            "check_signing",
+            lambda form: checked.append(form),
         )
         client.force_login(lead)
         url = reverse("nonconformance:capa-approve", args=[capa.pk])
         drawn = hidden_fields(client.get(url))
         refused = client.post(
-            url, {**drawn, "shown_digest": "0" * 64, "confirm_password": PASSWORD}
+            url,
+            {
+                **drawn,
+                "shown_digest": "0" * 64,
+                "confirm_username": lead.username,
+                "confirm_password": PASSWORD,
+            },
         )
         assert refused.status_code == 200 and not checked
         assert escape(capa_services.SIGNED_CHANGED) in main(refused)
@@ -1137,7 +1197,9 @@ class TestConfirmRound:
             return original(**kwargs)
 
         monkeypatch.setattr(capa_services, "approve_plan", demoted)
-        refused = client.post(url, {**drawn, "confirm_password": PASSWORD})
+        refused = client.post(
+            url, {**drawn, "confirm_username": lead.username, "confirm_password": PASSWORD}
+        )
         assert refused.status_code == 200
         assert "Sign approval" not in main(refused) and "confirm_password" not in main(refused)
         assert not PlanApproval.objects.exists()

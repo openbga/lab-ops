@@ -11,7 +11,7 @@ from attachments.inspection import inspect_bytes
 from core.models import LabModule, SignOff
 from internal_audits import services
 from internal_audits.models import AuditStatus, Finding, FindingLink
-from internal_audits.tests.conftest import PASSWORD, fresh, go
+from internal_audits.tests.conftest import PASSWORD, fresh, go, prepare_and_sign
 from nonconformance import services as nc_services
 from nonconformance.signing import SIGNED_CHANGED
 
@@ -93,7 +93,7 @@ def with_finding(running, sup):
 
 @pytest.fixture
 def reported(with_finding, sup):
-    return go(services.sign_report, sup, with_finding, summary="Receiving is mostly in order.")
+    return prepare_and_sign(sup, with_finding, summary="Receiving is mostly in order.")
 
 
 @pytest.fixture
@@ -137,6 +137,7 @@ def all_routes(audit, question, finding, link, examined, audit_file):
         "file-downloads": (audit.pk,),
         "file-download": (audit.pk, audit_file.pk),
         "file-withdraw": (audit.pk, audit_file.pk),
+        "report-prepare": (audit.pk,),
         "report": (audit.pk,),
         "acknowledge": (audit.pk,),
     }
@@ -471,25 +472,27 @@ class TestForms:
 
 class TestReportSigning:
     @pytest.fixture
-    def address(self, with_finding):
+    def address(self, with_finding, sup):
+        go(services.prepare_report, sup, with_finding, summary="In order.")
         return url("report", with_finding.pk)
 
-    def test_a_wrong_password_is_refused_without_signing(self, client, address, with_finding, sup):
-        client.force_login(sup)
+    def test_a_wrong_password_is_refused_without_signing(self, client, address, with_finding, sup2):
+        client.force_login(sup2)
         drawn = hidden_fields(client.get(address))
         response = client.post(
-            address, {**drawn, "note": "In order.", "confirm_password": "wrong-password"}
+            address,
+            {**drawn, "confirm_username": sup2.username, "confirm_password": "wrong-password"},
         )
         assert response.status_code == 200
         assert "Incorrect password." in main(response)
         assert fresh(with_finding).status == AuditStatus.IN_PROGRESS
         assert not SignOff.objects.exists()
 
-    def test_the_right_password_signs(self, client, address, with_finding, sup):
-        client.force_login(sup)
+    def test_the_right_password_signs(self, client, address, with_finding, sup2):
+        client.force_login(sup2)
         drawn = hidden_fields(client.get(address))
         response = client.post(
-            address, {**drawn, "note": "In order.", "confirm_password": PASSWORD}
+            address, {**drawn, "confirm_username": sup2.username, "confirm_password": PASSWORD}
         )
         assert response.status_code == 302
         audit = fresh(with_finding)
@@ -498,13 +501,18 @@ class TestReportSigning:
         assert sign_off.meaning == "approved" and sign_off.record_type == "internal_audits.audit"
 
     def test_a_different_digest_is_refused_and_the_page_drawn_again(
-        self, client, address, with_finding, sup
+        self, client, address, with_finding, sup2
     ):
-        client.force_login(sup)
+        client.force_login(sup2)
         drawn = hidden_fields(client.get(address))
         refused = client.post(
             address,
-            {**drawn, "shown_digest": "0" * 64, "note": "In order.", "confirm_password": PASSWORD},
+            {
+                **drawn,
+                "shown_digest": "0" * 64,
+                "confirm_username": sup2.username,
+                "confirm_password": PASSWORD,
+            },
         )
         assert refused.status_code == 200
         assert escape(SIGNED_CHANGED) in main(refused)
@@ -513,43 +521,49 @@ class TestReportSigning:
         # What was shown is drawn again, and signing that works.
         again = hidden_fields(refused)
         assert again["shown_digest"] == drawn["shown_digest"]
-        signed = client.post(address, {**again, "note": "In order.", "confirm_password": PASSWORD})
+        signed = client.post(
+            address, {**again, "confirm_username": sup2.username, "confirm_password": PASSWORD}
+        )
         assert signed.status_code == 302
 
     def test_what_changed_since_the_page_was_drawn_is_refused(
-        self, client, address, with_finding, sup, aud
+        self, client, address, with_finding, sup2, aud
     ):
-        client.force_login(sup)
+        client.force_login(sup2)
         drawn = hidden_fields(client.get(address))
         aud.first_name, aud.last_name = "Sam", "Rivera"
         aud.save()
-        refused = client.post(address, {**drawn, "note": "In order.", "confirm_password": PASSWORD})
+        refused = client.post(
+            address, {**drawn, "confirm_username": sup2.username, "confirm_password": PASSWORD}
+        )
         assert refused.status_code == 200 and escape(SIGNED_CHANGED) in main(refused)
         assert not SignOff.objects.exists()
 
-    def test_only_the_lead_opens_it(self, client, address, aud, sup2, manager):
-        for who in (aud, sup2, manager):
+    def test_only_eligible_staff_can_open_it(self, client, address, aud, manager):
+        for who in (aud, manager):
             client.force_login(who)
             assert client.get(address).status_code == 403
 
     def test_a_stale_form_is_refused_before_the_password_is_checked(
-        self, client, address, with_finding, sup
+        self, client, address, with_finding, sup2
     ):
-        client.force_login(sup)
+        client.force_login(sup2)
         drawn = hidden_fields(client.get(address))
-        go(services.add_questions, sup, with_finding, questions="Another?")
+        go(services.add_questions, sup2, with_finding, questions="Another?")
         response = client.post(
-            address, {**drawn, "note": "In order.", "confirm_password": "not checked"}
+            address, {**drawn, "confirm_username": sup2.username, "confirm_password": "not checked"}
         )
         assert response.status_code == 200
         assert "Incorrect password." not in main(response)
         assert not SignOff.objects.exists()
 
-    def test_a_summary_is_required(self, client, address, with_finding, sup):
+    def test_a_summary_is_required(self, client, with_finding, sup):
+        address = url("report-prepare", with_finding.pk)
         client.force_login(sup)
         drawn = hidden_fields(client.get(address))
-        response = client.post(address, {**drawn, "note": "", "confirm_password": PASSWORD})
-        assert response.status_code == 200 and not SignOff.objects.exists()
+        response = client.post(address, {**drawn, "summary": ""})
+        assert response.status_code == 200 and "summary" in response.context["form"].errors
+        assert not SignOff.objects.exists()
 
 
 class TestAcknowledging:
@@ -557,9 +571,13 @@ class TestAcknowledging:
         address = url("acknowledge", reported.pk)
         client.force_login(manager)
         drawn = hidden_fields(client.get(address))
-        wrong = client.post(address, {**drawn, "confirm_password": "nope"})
+        wrong = client.post(
+            address, {**drawn, "confirm_username": manager.username, "confirm_password": "nope"}
+        )
         assert wrong.status_code == 200 and fresh(reported).acknowledged_at is None
-        response = client.post(address, {**drawn, "confirm_password": PASSWORD})
+        response = client.post(
+            address, {**drawn, "confirm_username": manager.username, "confirm_password": PASSWORD}
+        )
         assert response.status_code == 302
         assert fresh(reported).acknowledged_at is not None
 

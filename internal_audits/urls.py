@@ -56,6 +56,7 @@ urlpatterns = [
     path(AUDIT + "files/downloads/", views.file_downloads, name="file-downloads"),
     path(FILE, views.file_download, name="file-download"),
     path(FILE + "withdraw/", views.file_withdraw, name="file-withdraw"),
+    path(AUDIT + "report/prepare/", views.prepare_report, name="report-prepare"),
     path(AUDIT + "report/", views.audit_report, name="report"),
     path(AUDIT + "acknowledge/", views.audit_acknowledge, name="acknowledge"),
     path("programmes/", programme_views.programme_list, name="programme-list"),

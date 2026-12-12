@@ -13,7 +13,7 @@ from core import signoffs
 from core.models import SignOff
 from internal_audits import services
 from internal_audits.models import Audit
-from internal_audits.tests.conftest import fresh, go
+from internal_audits.tests.conftest import fresh, go, prepare_and_sign
 from internal_audits.tests.test_review_examined_round1_database import downgrade
 from internal_audits.tests.test_review_examined_round1_rollout import (
     previous_services as previous_services,
@@ -37,7 +37,7 @@ def test_receipt_predicate_distinguishes_genuine_signatures(
     second = make_audit(title="Synthetic dispatch review")
     go(services.state_independence, sup, second)
     go(services.start, sup, second)
-    go(services.sign_report, sup, second, summary="Dispatch notes checked.")
+    prepare_and_sign(sup, second, summary="Dispatch notes checked.")
     second = go(services.acknowledge, manager, second)
     make_document()
     document_receipt = SignOff.objects.get(record_type="documents.version")
@@ -55,7 +55,7 @@ def test_receipt_predicate_distinguishes_genuine_signatures(
 @pytest.mark.parametrize("generation", ["current", "previous"])
 @pytest.mark.parametrize("stage", ["report", "acknowledgement"])
 def test_inserting_a_saved_audit_checks_its_original_receipts(
-    make_audit, manager, sup, previous_services, generation, stage
+    make_audit, manager, sup, sup2, previous_services, generation, stage
 ):
     # Take the actual audit and sign-off rows from the requested release. A savepoint
     # leaves their primary keys free so the Django fixture reader really uses INSERT.
@@ -75,7 +75,7 @@ def test_inserting_a_saved_audit_checks_its_original_receipts(
                 if stage == "acknowledgement":
                     sign_as_previous_worker(previous_services, stage, audit, manager)
             else:
-                go(services.sign_report, sup, audit, summary="Synthetic dispatch complete.")
+                prepare_and_sign(sup, audit, summary="Synthetic dispatch complete.", signer=sup2)
                 if stage == "acknowledgement":
                     go(services.acknowledge, manager, audit)
             saved = fresh(audit)

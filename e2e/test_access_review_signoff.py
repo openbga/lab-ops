@@ -16,6 +16,7 @@ from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Group
 from helpers import field, native_select, sign_in
 from playwright.sync_api import Page, expect
+from signing_helpers import fill_signature
 
 from audit_review.models import AccessReview
 
@@ -76,7 +77,7 @@ def decide_all(page: Page, *, remove=()):
 
 
 def sign(page: Page, password: str):
-    field(page, "Your password").fill(password)
+    fill_signature(page, REVIEWER, password)
     page.get_by_role("button", name="Sign access review", exact=True).click()
 
 

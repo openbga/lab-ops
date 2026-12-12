@@ -199,7 +199,14 @@ def sign_plan_and_closing(ctx, client, expected, day, number):
     approval_url = prior.form_address(ctx, "approve")
     drawn = client.get(approval_url)
     assert drawn.context["capa"].check_plan == expected
-    signed = client.post(approval_url, {**pages.hidden_fields(drawn), "confirm_password": PASSWORD})
+    signed = client.post(
+        approval_url,
+        {
+            **pages.hidden_fields(drawn),
+            "confirm_username": drawn.wsgi_request.user.username,
+            "confirm_password": PASSWORD,
+        },
+    )
     assert signed.status_code == 302
     approval = capa_selectors.approvals(ctx.capa)[0]
     assert approval.intact and approval.signed["record"]["effectiveness_check"] == planned
@@ -219,6 +226,7 @@ def sign_plan_and_closing(ctx, client, expected, day, number):
         {
             **pages.hidden_fields(drawn),
             "note": "Both shifts checked.",
+            "confirm_username": drawn.wsgi_request.user.username,
             "confirm_password": PASSWORD,
         },
     )

@@ -62,10 +62,10 @@ def helper(make_user):
 
 
 @pytest.fixture
-def ctx(module_on, lead, lead2, agent, tech, helper, admin, no_role, portal):
-    """An open CAPA owned by `agent` (client services), raised by `lead`."""
+def ctx(module_on, lead, lead2, agent, tech, helper, admin, no_role, portal, make_user):
+    """An open CAPA owned by `agent` (client services), raised by a separate supervisor."""
     capa = capa_services.raise_capa(
-        actor=lead,
+        actor=make_user("capa-intake", "supervisor"),
         title="Repeated label errors",
         problem="Tubes were labelled from a stale list three times this month.",
         origin="trend",

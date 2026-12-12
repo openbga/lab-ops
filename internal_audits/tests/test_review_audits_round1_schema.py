@@ -15,7 +15,7 @@ from internal_audits.models import (
     Finding,
     FindingLink,
 )
-from internal_audits.tests.conftest import go
+from internal_audits.tests.conftest import go, prepare_and_sign
 
 pytestmark = pytest.mark.django_db
 
@@ -108,7 +108,7 @@ def test_follow_up_keeps_every_reported_value(make_audit, sup, aud, manager, tec
     finding = go(services.record_finding, aud, audit, statement="Observation A", **details)
     withdrawn = go(services.record_finding, aud, audit, statement="Duplicate A", **details)
     go(services.withdraw_finding, aud, audit, finding=withdrawn, reason="Already recorded.")
-    signed = go(services.sign_report, sup, audit, summary="One observation.")
+    signed = prepare_and_sign(sup, audit, summary="One observation.")
     old_rows = report_rows(signed)
     signature = SignOff.objects.get(pk=signed.report_sign_off_id)
     old_content = signature.content
@@ -158,7 +158,7 @@ def test_installed_row_guards_reject_sql_changes_to_frozen_business_fields(
     finding = record(audit, sup, question=question, respond_by=timezone.localdate())
     withdrawn = record(audit, sup, question=question, respond_by=timezone.localdate())
     go(services.withdraw_finding, sup, audit, finding=withdrawn, reason="Duplicate record.")
-    go(services.sign_report, sup, audit, summary="Reviewed handover.")
+    prepare_and_sign(sup, audit, summary="Reviewed handover.")
     go(services.open_capa, sup, audit, finding=finding, title="Example", problem="Review.")
     link = FindingLink.objects.get(finding=finding)
     go(services.unlink_record, manager, audit, link=link, reason="Record reviewed independently.")

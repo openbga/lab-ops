@@ -11,6 +11,7 @@ import pytest
 from conftest import NARROW
 from helpers import field, sign_in
 from playwright.sync_api import Page, expect
+from signing_helpers import fill_signature
 
 from audit_review.models import Review, ReviewSchedule
 
@@ -61,14 +62,14 @@ def test_a_reviewer_sets_the_interval_signs_a_review_and_adds_a_note(page: Page,
     dialog.get_by_role("checkbox").first.check()
     dialog.get_by_label("Nothing that needs follow-up").check()
     field(dialog, "Findings").fill(FINDINGS)
-    field(dialog, "Your password").fill("not-the-password")
+    fill_signature(dialog, REVIEWER, "not-the-password")
     dialog.get_by_role("button", name="Sign review", exact=True).click()
     expect(dialog).to_contain_text("Incorrect password.")
     expect(field(dialog, "Findings")).to_have_value(FINDINGS)
     expect(field(dialog, "Your password")).to_have_value("")
     assert Review.objects.count() == seeded
 
-    field(dialog, "Your password").fill(demo.password)
+    fill_signature(dialog, REVIEWER, demo.password)
     dialog.get_by_role("button", name="Sign review", exact=True).click()
     expect(dialog).to_be_hidden()
     assert Review.objects.count() == seeded + 1

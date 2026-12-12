@@ -26,8 +26,8 @@ closing note), submit_label, cancel_url, crumbs.
   <fieldset class="vr-form-section">
     <legend>Closing</legend>
     {{ form.note.as_field_group }}
-    {% if not unavailable %}<p class="vr-form-note">By entering your password you sign the closing of <span class="vr-break-anywhere">{{ nc.number }}</span>, as it is shown above with your closing note, as <strong>approved</strong> by you, <span class="vr-break-anywhere">{{ signer.get_full_name|default:signer.username }}</span>. The record keeps your name, username and roles as they are now, the time and a checksum of what you signed. The nonconformance closes. A closing cannot be changed or taken back; if the record is reopened, this closing stays on it.</p>
-    {{ form.password.as_field_group }}{% endif %}
+    {% if not unavailable %}<p class="vr-form-note">You sign the closing of <span class="vr-break-anywhere">{{ nc.number }}</span>, as it is shown above with your closing note, as <strong>approved</strong> by you, <span class="vr-break-anywhere">{{ signer.get_full_name|default:signer.username }}</span>. The record keeps your name, username and roles as they are now, the time and a checksum of what you signed. The nonconformance closes. A closing cannot be changed or taken back; if the record is reopened, this closing stays on it.</p>
+    {% include "includes/signing_fields.html" with form=form %}{% endif %}
   </fieldset>
   {% for field in form.hidden_fields %}{{ field }}{% endfor %}
 {% endform_page %}

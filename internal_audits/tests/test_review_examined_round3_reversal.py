@@ -9,7 +9,7 @@ from django.db.migrations.executor import MigrationExecutor
 from django.urls import reverse
 
 from internal_audits import selectors, services
-from internal_audits.tests.conftest import fresh, go
+from internal_audits.tests.conftest import fresh, go, prepare_and_sign
 from internal_audits.tests.test_examined import add, capa, nc, record_args  # noqa: F401
 from internal_audits.tests.test_examined_files import add as add_file
 from internal_audits.tests.test_pages import url
@@ -46,11 +46,9 @@ def test_a_write_holding_the_audit_can_finish_before_reversal(
                 go, services.withdraw_file, actor, running, audit_file=item, reason="Retired."
             )
         elif action == "report":
-            write = partial(
-                go, services.sign_report, actor, running, summary="Synthetic inspection."
-            )
+            write = partial(prepare_and_sign, actor, running, summary="Synthetic inspection.")
         else:
-            go(services.sign_report, sup, running, summary="Synthetic inspection.")
+            prepare_and_sign(sup, running, summary="Synthetic inspection.")
             write = partial(go, services.acknowledge, actor, running)
 
     before = fresh(running)

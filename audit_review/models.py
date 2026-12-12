@@ -152,6 +152,9 @@ class Review(models.Model):
     meaning = models.CharField(max_length=12, choices=Meaning.choices, default=Meaning.REVIEWED)
     # By the application's clock, as change events are timed.
     signed_at = models.DateTimeField()
+    sign_off = models.OneToOneField(
+        "core.SignOff", null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )
     checksum = models.CharField("SHA-256 checksum", max_length=64)
     request_ref = models.CharField("request ID", max_length=32, blank=True)
 
@@ -350,6 +353,10 @@ class AccessReview(models.Model):
     # By the application's clock, as change events are timed: taken just after the grants were read
     # (access_reviews.sign_access_review).
     signed_at = models.DateTimeField()
+    scope_fingerprint = models.CharField(max_length=64, blank=True, default="", db_default="")
+    sign_off = models.OneToOneField(
+        "core.SignOff", null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )
     checksum = models.CharField("SHA-256 checksum", max_length=64)
     request_ref = models.CharField("request ID", max_length=32, blank=True)
 

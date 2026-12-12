@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block breadcrumbs %}{% url 'security-settings' as security_url %}{% breadcrumbs section="Security settings" section_url=security_url %}{% endblock %}
+{% block content %}
+{% form_page form=form cancel_url=cancel_url submit_label="Save changes" %}
+  {% form_sections form=form %}
+{% endform_page %}
+{% endblock %}

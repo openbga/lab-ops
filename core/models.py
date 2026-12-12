@@ -517,6 +517,59 @@ class UserPreference(models.Model):
         return f"{self.user} {self.key}"
 
 
+DEFAULT_INDEPENDENT = (
+    "document_approval",
+    "capa_plan",
+    "capa_closing",
+    "capa_verification",
+    "audit_report",
+)
+
+
+def default_independent_kinds():
+    return list(DEFAULT_INDEPENDENT)
+
+
+class SigningPolicy(models.Model):
+    """Lab-wide requirements for signatures, separate from sign-in and confirmation."""
+
+    require_totp = models.BooleanField(default=False)
+    failure_limit = models.PositiveSmallIntegerField(default=5)
+    refusal_minutes = models.PositiveSmallIntegerField(default=15)
+    independent_kinds = ArrayField(
+        models.CharField(max_length=40), default=default_independent_kinds, blank=True
+    )
+    revision = models.PositiveIntegerField(default=0)
+    changed_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        default_permissions = ()
+        constraints = [
+            models.CheckConstraint(condition=models.Q(id=1), name="signing_policy_single"),
+            models.CheckConstraint(
+                condition=models.Q(failure_limit__range=(1, 100), refusal_minutes__range=(1, 1440)),
+                name="signing_policy_limits",
+            ),
+        ]
+
+    def __str__(self):
+        return "Signing policy"
+
+
+class SigningAttempts(models.Model):
+    """One mutable counter per account. Each refusal also has two permanent history entries."""
+
+    user = models.OneToOneField(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, primary_key=True, related_name="+"
+    )
+    failures = models.PositiveIntegerField(default=0)
+    refused_until = models.DateTimeField(null=True)
+
+    class Meta:
+        default_permissions = ()
+        verbose_name_plural = "signing attempts"
+
+
 class SignOffMeaning(models.TextChoices):
     """What a sign-off means (core.signoffs). Approved: the signer approves what was signed for
     use. Reviewed: the signer reviewed it. Acknowledged: the signer read it."""
@@ -524,13 +577,15 @@ class SignOffMeaning(models.TextChoices):
     APPROVED = "approved", "Approved"
     REVIEWED = "reviewed", "Reviewed"
     ACKNOWLEDGED = "acknowledged", "Acknowledged"
+    VERIFIED = "verified", "Verified"
+    REJECTED = "rejected", "Rejected"
 
 
 class SignOff(models.Model):
     """One person's signature on one record (core.signoffs): who signed, by name, username and the
     roles they held as they stood when they signed, what the signature means, when, and exactly
     what was signed (`content`, the bytes of a JSON document, which names the record) with its
-    SHA-256 checksum. The password was entered again at signing. Written once: the database
+    SHA-256 checksum. The second format records the signing evidence. Written once: the database
     refuses to change or delete a row (migration 0012). reset_demo empties the table with
     TRUNCATE, which row triggers do not see.
 
@@ -544,6 +599,14 @@ class SignOff(models.Model):
     record_type = models.CharField(max_length=60)
     record_id = models.BigIntegerField()
     meaning = models.CharField(max_length=20, choices=SignOffMeaning.choices)
+    # Database defaults let older processes finish a version-one write during rollout.
+    version = models.PositiveSmallIntegerField(default=1, db_default=1)
+    kind = models.CharField(max_length=40, blank=True, default="", db_default="")
+    factors = ArrayField(models.CharField(max_length=20), blank=True, default=list, db_default=[])
+    session_factor = models.CharField(max_length=20, blank=True, default="", db_default="")
+    record_revision = models.PositiveBigIntegerField(null=True, blank=True)
+    policy_revision = models.PositiveIntegerField(null=True, blank=True)
+    origin = models.CharField(max_length=16, blank=True, default="", db_default="")
     # The signer, by id as for access records: a record outlives its account. Its name, username
     # and roles are kept as they stood when it signed: they are part of what was signed.
     signed_by = models.ForeignKey(
@@ -573,6 +636,35 @@ class SignOff(models.Model):
         constraints = [
             models.CheckConstraint(
                 condition=models.Q(meaning__in=SignOffMeaning.values), name="sign_off_meaning"
+            ),
+            models.CheckConstraint(
+                condition=models.Q(
+                    version=1,
+                    kind="",
+                    factors=[],
+                    session_factor="",
+                    record_revision=None,
+                    policy_revision=None,
+                    origin="",
+                    meaning__in=["approved", "reviewed", "acknowledged"],
+                )
+                | (
+                    models.Q(
+                        version=2, record_revision__isnull=False, policy_revision__isnull=False
+                    )
+                    & ~models.Q(kind="")
+                    & (
+                        models.Q(origin="internal", factors=[], session_factor="")
+                        | models.Q(
+                            origin="web",
+                            factors__in=[
+                                ["username", "password"],
+                                ["username", "password", "totp"],
+                            ],
+                        )
+                    )
+                ),
+                name="sign_off_format",
             ),
             models.CheckConstraint(
                 condition=models.Q(checksum__regex=r"^[0-9a-f]{64}$"), name="sign_off_checksum"

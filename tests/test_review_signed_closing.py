@@ -140,6 +140,7 @@ def test_closing_audience_and_signed_detail(
     if close_status == 200:
         data.update(hidden(drawn))
     if actor:
+        data["confirm_username"] = actor.username
         data[confirmation.PASSWORD_FIELD] = PASSWORD
     posted = client.post(kind.url(), data)
     if close_status == 200:
@@ -187,7 +188,13 @@ def test_prior_form_respects_current_account(client, kind, changed):
     failures = SignInEvent.objects.filter(kind="reauth_failed")
     before = failures.count()
     response = client.post(
-        kind.url(), {**hidden(drawn), "note": "Reviewed.", confirmation.PASSWORD_FIELD: PASSWORD}
+        kind.url(),
+        {
+            **hidden(drawn),
+            "note": "Reviewed.",
+            "confirm_username": drawn.wsgi_request.user.username,
+            confirmation.PASSWORD_FIELD: PASSWORD,
+        },
     )
     if changed == "role removed":
         assert response.status_code == 403
@@ -248,7 +255,13 @@ def test_restricted_ticket_fields_and_person_link_are_absent_from_nc_closing(
     drawn = signer.get(nc.url())
     assert drawn.status_code == 200
     signed = signer.post(
-        nc.url(), {**hidden(drawn), "note": "Work checked.", confirmation.PASSWORD_FIELD: PASSWORD}
+        nc.url(),
+        {
+            **hidden(drawn),
+            "note": "Work checked.",
+            "confirm_username": drawn.wsgi_request.user.username,
+            confirmation.PASSWORD_FIELD: PASSWORD,
+        },
     )
     assert signed.status_code == 302 and nc.is_closed()
     [sign_off] = nc.closing_sign_offs()
@@ -553,6 +566,7 @@ def test_concurrent_supervisors_with_the_same_closing_number_sign_once(lis, kind
             {
                 **fields,
                 "note": f"Reviewed by {user.username}.",
+                "confirm_username": user.username,
                 confirmation.PASSWORD_FIELD: PASSWORD,
             },
         )
@@ -675,6 +689,7 @@ def signing_data(response, password=PASSWORD):
     return {
         **PostedControls(response).values,
         "note": CLOSING_NOTE,
+        "confirm_username": response.wsgi_request.user.username,
         confirmation.PASSWORD_FIELD: password,
     }
 
@@ -924,7 +939,7 @@ def test_signing_rereads_after_a_change_committed_during_password_confirmation(
     route = "capa-effectiveness" if kind.key == "capa" else "effectiveness"
     address = reverse("nonconformance:" + route, args=[kind.pk])
     fields = PostedControls(owner.get(address)).values
-    checked = CloseForm.check_password
+    checked = CloseForm.check_signing
     changed_note = "Reviewed the new afternoon control."
 
     def update():
@@ -942,13 +957,13 @@ def test_signing_rereads_after_a_change_committed_during_password_confirmation(
             checker.save(update_fields=["first_name", "last_name"])
 
     def confirm(form):
-        assert checked(form) and form.checked_hash
+        assert checked(form) and form.proof
         with ThreadPoolExecutor(1) as workers:
             workers.submit(_on_connection, update).result(timeout=15)
         return True
 
     with monkeypatch.context() as patch:
-        patch.setattr(CloseForm, "check_password", confirm)
+        patch.setattr(CloseForm, "check_signing", confirm)
         refused = signer.post(kind.url(), signing_data(preview))
     assert refused.status_code == 200
     assert refused.context["refused"] == (

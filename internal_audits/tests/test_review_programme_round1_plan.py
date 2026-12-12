@@ -12,7 +12,7 @@ from core import signoffs
 from core.models import AuditEvent
 from internal_audits import services
 from internal_audits.models import Audit
-from internal_audits.tests.conftest import fresh, go
+from internal_audits.tests.conftest import fresh, go, prepare_and_sign
 from internal_audits.tests.test_pages import hidden_fields, main, url
 from internal_audits.tests.test_programme_services import add, approve, write
 from internal_audits.tests.test_review_audits_round1_forms import browser, submit
@@ -247,7 +247,7 @@ def test_report_and_acknowledgement_preserve_plan_item_identity_without_signing_
     audit = make_audit(items=[first_item])
     go(services.state_independence, sup, audit)
     running = go(services.start, sup, audit)
-    report = go(services.sign_report, sup, running, summary="Synthetic checks complete.")
+    report = prepare_and_sign(sup, running, summary="Synthetic checks complete.")
     signature = services.report_sign_off(report)
     assert signoffs.intact(signature)
     facts = signoffs.signed(signature)["record"]

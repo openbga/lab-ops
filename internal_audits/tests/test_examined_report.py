@@ -14,7 +14,7 @@ from django.utils.html import escape
 from core.models import SignOff
 from internal_audits import services
 from internal_audits.models import AuditFile, AuditStatus, ExaminedRecord
-from internal_audits.tests.conftest import PASSWORD, fresh, go
+from internal_audits.tests.conftest import PASSWORD, fresh, go, prepare_and_sign
 from internal_audits.tests.test_examined import NOTE, add, record_args, refused
 from internal_audits.tests.test_examined_files import add as add_file
 from internal_audits.tests.test_examined_files import log_file
@@ -78,7 +78,7 @@ class TestReportSigns:
 
     def test_signing_fixes_the_examined_records_and_files_in_the_sign_off(self, full, sup):
         ticket = ExaminedRecord.objects.get(audit=full, kind="ticket").request
-        go(services.sign_report, sup, full, summary="Receiving is in order.")
+        prepare_and_sign(sup, full, summary="Receiving is in order.")
         signed = SignOff.objects.get(pk=fresh(full).report_sign_off_id)
         for expected in (ticket.number, "SOP-TEST-001", "ORD-TEST-000101", NOTE, "balance-log"):
             assert expected in signed.content, expected
@@ -86,7 +86,7 @@ class TestReportSigns:
         assert json.loads(signed.content)  # the record's facts, as JSON
 
     def test_the_signer_is_the_reader_of_the_tickets_signed(
-        self, make_audit, aud2, sup, make_ticket
+        self, make_audit, aud2, sup, make_ticket, allow_lead_signature
     ):
         secret = make_ticket(restricted=True, subject="Restricted subject")
         ordinary = make_ticket(subject="Ordinary subject")
@@ -96,7 +96,7 @@ class TestReportSigns:
         audit = go(services.start, aud2, audit)
         add(sup, audit, "ticket", secret.number)
         add(sup, audit, "ticket", ordinary.number)
-        go(services.sign_report, aud2, audit, summary="Done.")
+        prepare_and_sign(aud2, audit, summary="Done.", signer=aud2)
         signed = SignOff.objects.get(pk=fresh(audit).report_sign_off_id).content
         assert ordinary.number in signed and secret.number not in signed
 
@@ -126,7 +126,7 @@ class TestReportSigns:
             go(services.withdraw_file, sup, full, audit_file=audit_file, reason="Wrong file.")
         error = refused(
             Exception,
-            services.sign_report,
+            services.prepare_report,
             actor=sup,
             audit=full,
             expected_revision=fresh(full).revision,
@@ -137,9 +137,10 @@ class TestReportSigns:
         assert fresh(full).status == AuditStatus.IN_PROGRESS
         assert not SignOff.objects.filter(record_type="internal_audits.audit").exists()
 
-    def test_the_digest_of_unchanged_facts_signs(self, full, sup):
-        digest = facts_digest(services.report_facts(full, sup), sup)
-        go(services.sign_report, sup, full, summary="Done.", shown_digest=digest)
+    def test_the_digest_of_unchanged_facts_signs(self, full, sup, sup2):
+        prepared = go(services.prepare_report, sup, full, summary="Done.")
+        digest = facts_digest(services.prepared_facts(prepared, sup2), sup2)
+        go(services.sign_report, sup2, prepared, shown_digest=digest)
         assert fresh(full).status == AuditStatus.REPORTED
 
     def test_a_label_edit_of_an_examined_link_changes_the_facts(self, full, sup):
@@ -157,15 +158,17 @@ class TestReportSigns:
         assert facts_digest(before, sup) != facts_digest(after, sup)
 
     def test_the_signing_page_is_refused_when_what_was_examined_changed(
-        self, client, full, aud, sup, make_ticket
+        self, client, full, aud, sup, sup2, make_ticket
     ):
-        client.force_login(sup)
+        go(services.prepare_report, sup, full, summary="In order.")
+        client.force_login(sup2)
         address = url("report", full.pk)
         drawn = hidden_fields(client.get(address))
         add(aud, full, "ticket", make_ticket(subject="Second").number)
+        go(services.prepare_report, sup, full, summary="In order.", reason="New ticket.")
         drawn["expected_revision"] = fresh(full).revision  # only the checksum differs
         refused_page = client.post(
-            address, {**drawn, "note": "In order.", "confirm_password": PASSWORD}
+            address, {**drawn, "confirm_username": sup2.username, "confirm_password": PASSWORD}
         )
         assert refused_page.status_code == 200
         assert escape(SIGNED_CHANGED) in main(refused_page)
@@ -173,12 +176,15 @@ class TestReportSigns:
         # Drawn again with what is examined now: that checksum signs.
         again = hidden_fields(refused_page)
         assert again["shown_digest"] != drawn["shown_digest"]
-        signed = client.post(address, {**again, "note": "In order.", "confirm_password": PASSWORD})
+        signed = client.post(
+            address, {**again, "confirm_username": sup2.username, "confirm_password": PASSWORD}
+        )
         assert signed.status_code == 302
         assert fresh(full).status == AuditStatus.REPORTED
 
-    def test_the_page_lists_what_the_report_signs(self, client, full, sup):
-        client.force_login(sup)
+    def test_the_page_lists_what_the_report_signs(self, client, full, sup, sup2):
+        go(services.prepare_report, sup, full, summary="In order.")
+        client.force_login(sup2)
         page = main(client.get(url("report", full.pk)))
         assert "What was examined" in page and "ORD-TEST-000101" in page
         assert "SOP-TEST-001" in page and "balance-log-SECRETNAME.txt" in page
@@ -190,7 +196,7 @@ class TestReportSigns:
 
 class TestAcknowledgement:
     def test_its_facts_include_what_was_examined_and_the_files(self, full, sup, manager):
-        audit = go(services.sign_report, sup, full, summary="Done.")
+        audit = prepare_and_sign(sup, full, summary="Done.")
         report = services.report_sign_off(audit)
         facts = services.acknowledgement_facts(audit, report, manager)
         assert [item["kind"] for item in facts["examined"]][-1] == "Record in another system"
@@ -207,7 +213,7 @@ class TestAcknowledgement:
             go(services.state_independence, who, audit)
         audit = go(services.start, sup, audit)
         add(sup, audit, "ticket", secret.number)
-        audit = go(services.sign_report, sup, audit, summary="Done.")
+        audit = prepare_and_sign(sup, audit, summary="Done.")
         report = services.report_sign_off(audit)
         assert services.acknowledgement_facts(audit, report, sup)["examined"]
         assert services.acknowledgement_facts(audit, report, manager)["examined"] == []
@@ -215,7 +221,7 @@ class TestAcknowledgement:
     def test_a_withdrawal_after_the_report_changes_what_is_acknowledged(
         self, client, full, sup, manager
     ):
-        audit = go(services.sign_report, sup, full, summary="Done.")
+        audit = prepare_and_sign(sup, full, summary="Done.")
         report = services.report_sign_off(audit)
         digest = facts_digest(services.acknowledgement_facts(audit, report, manager), manager)
         (audit_file,) = AuditFile.objects.filter(audit=audit)
@@ -232,18 +238,23 @@ class TestAcknowledgement:
         assert fresh(audit).acknowledged_at is None
 
     def test_the_page_lists_what_was_examined(self, client, full, sup, manager):
-        go(services.sign_report, sup, full, summary="Done.")
+        prepare_and_sign(sup, full, summary="Done.")
         client.force_login(manager)
         response = client.get(url("acknowledge", full.pk))
         assert response.status_code == 200
         assert "What was examined" in main(response) and "ORD-TEST-000101" in main(response)
         acknowledged = client.post(
-            url("acknowledge", full.pk), {**hidden_fields(response), "confirm_password": PASSWORD}
+            url("acknowledge", full.pk),
+            {
+                **hidden_fields(response),
+                "confirm_username": manager.username,
+                "confirm_password": PASSWORD,
+            },
         )
         assert acknowledged.status_code == 302
 
     def test_a_reported_audit_refuses_adding_and_removing(self, full, sup, aud, make_ticket):
-        go(services.sign_report, sup, full, summary="Done.")
+        prepare_and_sign(sup, full, summary="Done.")
         row = ExaminedRecord.objects.filter(audit=full).first()
         assert refused(Exception, add, aud, full, "ticket", make_ticket(subject="Late").number)
         assert refused(
@@ -299,7 +310,7 @@ class TestExaminedTriggers:
         assert fresh(listed).removal_reason == "First."
 
     def test_no_removal_after_the_report_even_by_raw_update(self, running, aud, sup, listed):
-        go(services.sign_report, sup, running, summary="Done.")
+        prepare_and_sign(sup, running, summary="Done.")
         with pytest.raises(DatabaseError, match="no longer change"), transaction.atomic():
             ExaminedRecord.objects.filter(pk=listed.pk).update(
                 removed_at=timezone.now(), removed_by=sup, removal_reason="Late."

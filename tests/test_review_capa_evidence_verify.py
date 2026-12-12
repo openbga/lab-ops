@@ -78,6 +78,7 @@ def sign_from(client, url, drawn):
         {
             **hidden(drawn),
             "note": "Reviewed the linked records.",
+            "confirm_username": drawn.wsgi_request.user.username,
             confirmation.PASSWORD_FIELD: PASSWORD,
         },
     )
@@ -329,6 +330,8 @@ def test_verification_requires_review_after_a_shared_evidence_label_is_corrected
             **hidden(opened),
             "result": "verified",
             "note": "Reviewed the final signed training record.",
+            "confirm_username": world.agent.username,
+            "confirm_password": people.PASSWORD,
         },
     )
     assert (saved.status_code, plan.fresh(world.action).state) == (200, CapaActionState.DONE)

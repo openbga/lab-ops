@@ -241,7 +241,7 @@ class TestTicketVisibility:
         assert fresh(row).removed_at is None
 
     def test_the_report_page_lists_a_ticket_only_when_the_signer_may_open_it(
-        self, client, make_audit, aud2, sup, make_ticket
+        self, client, make_audit, aud2, sup, make_ticket, allow_lead_signature
     ):
         secret = make_ticket(restricted=True, subject=TICKET_SUBJECT)
         ordinary = make_ticket(subject="Ordinary subject BETA")
@@ -251,6 +251,7 @@ class TestTicketVisibility:
         audit = go(services.start, aud2, audit)
         add(sup, audit, "ticket", secret.number)
         add(sup, audit, "ticket", ordinary.number)
+        go(services.prepare_report, aud2, audit, summary="Review complete.")
         client.force_login(aud2)
         response = client.get(url("report", audit.pk))
         assert response.status_code == 200

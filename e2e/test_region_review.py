@@ -3,8 +3,9 @@
 import pytest
 from django.contrib.auth.models import Permission
 from django.urls import reverse
-from helpers import field, make_user, sign_in
+from helpers import make_user, sign_in
 from playwright.sync_api import expect
+from signing_helpers import fill_signature
 
 from audit_review.models import AccessReview
 from clients.models import Client
@@ -59,7 +60,7 @@ def test_review_region_grants(page, view):
     for decision in page.locator("fieldset.vr-decision").all():
         choice = "Remove" if "Regional coverage" in decision.inner_text() else "Keep"
         decision.get_by_label(choice, exact=True).check()
-    field(page, "Your password").fill(password)
+    fill_signature(page, owner.username, password)
     page.get_by_role("button", name="Sign access review", exact=True).click()
     expect(page.locator(".vr-review-removal")).to_contain_text("Northern service")
     assert AccessReview.objects.get().removals == 1

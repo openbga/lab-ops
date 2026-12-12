@@ -12,7 +12,7 @@
       "steps": [
         "Select the document's number in the list to open [[Acknowledge version]] for it.",
         "Download the version with the link at the top of the form and read it.",
-        "Enter [[Your password]] and select [[Sign acknowledgement]]."
+        "Enter [[Your username]], [[Your password]] and, if asked, [[Authenticator code]] and select [[Sign acknowledgement]]."
       ]
     },
     {

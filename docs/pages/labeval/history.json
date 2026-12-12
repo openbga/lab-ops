@@ -90,7 +90,7 @@
         },
         {
           "label": "Signed reviews",
-          "description": "Each signing time opens the full record. Reviewers and conclusions appear here. Cannot verify means the stored signature failed a check. Ask a supervisor to investigate."
+          "description": "Each signing time opens the full record. Each row shows the reviewer’s name at signing, meaning, time with its time zone and conclusion. Cannot verify means the stored signature failed a check. Ask a supervisor to investigate."
         },
         {
           "label": "Evidence packages",
@@ -98,7 +98,7 @@
         },
         {
           "label": "Printable HTML",
-          "description": "Download and open the report in a browser to print it. It shows intended use, plan revisions, requirements and coverage, tests, runs and corrections, exceptions, readiness answers, release decisions, signatures and the evidence index. Contributor names in the directory are current at export."
+          "description": "Download and open the report in a browser to print it. It shows intended use, plan revisions, requirements and coverage, tests, runs and corrections, exceptions, readiness answers, release decisions, signatures and the evidence index. Each sign-off shows the name at signing, meaning and time with its time zone. The account directory shows current names."
         },
         {
           "label": "Download ZIP",

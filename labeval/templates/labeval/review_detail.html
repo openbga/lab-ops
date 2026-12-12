@@ -4,7 +4,7 @@
 {% block page_meta %}{% page_meta %}
   <li>{% if facts %}{% status label="Reviewed" tone="success" %}{% else %}{% status label="Cannot verify" tone="danger" %}{% endif %}</li>
   <li>{{ system.name }}</li>
-  <li><time datetime="{{ signature.signed_at|date:'c' }}">{{ signature.signed_at|exact_time }}</time></li>
+  <li><time datetime="{% reader_time signature.signed_at 'c' %}">{% reader_time signature.signed_at 'Y-m-d H:i:s T' %}</time></li>
 {% endpage_meta %}{% endblock %}
 {% block content %}
 {% if not facts %}{% notice label="Cannot verify" tone="danger" blocking=True %}The saved record does not match its signature. Check with a supervisor before relying on this review.{% endnotice %}{% endif %}
@@ -15,7 +15,7 @@
         {% if facts %}{% fact label="Conclusion" value=facts.conclusion|linebreaksbr wide=True %}{% endif %}
         {% fact label="Reviewer" %}{{ signature.signer_name }} ({{ signature.signer_username }}) · {{ signature.signer_roles }}{% endfact %}
         {% fact label="Meaning" value=signature.get_meaning_display %}
-        {% fact label="Signed" %}<time datetime="{{ signature.signed_at|date:'c' }}">{{ signature.signed_at|exact_time }}</time>{% endfact %}
+        {% fact label="Signed" %}<time datetime="{% reader_time signature.signed_at 'c' %}">{% reader_time signature.signed_at 'Y-m-d H:i:s T' %}</time>{% endfact %}
         {% fact label="SHA-256" value=signature.checksum wide=True %}
       </dl>
     {% endpanel %}

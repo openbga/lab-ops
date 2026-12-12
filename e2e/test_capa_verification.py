@@ -12,6 +12,7 @@ from conftest import DESKTOP, NARROW, Lab
 from django.utils import timezone
 from helpers import field, sign_in
 from playwright.sync_api import Page, expect
+from signing_helpers import fill_signature
 from test_capa import dialog_of, plan_row, sign_in_fresh
 from test_phone_layout import check
 
@@ -79,7 +80,11 @@ def plan(demo: Lab):
     capa = service.submit_plan(
         actor=admin, capa=fresh(capa), expected_revision=fresh(capa).revision
     )
-    service.approve_plan(actor=admin, capa=capa, expected_revision=fresh(capa).revision)
+    service.approve_plan(
+        actor=User.objects.get(username="demo_supervisor"),
+        capa=capa,
+        expected_revision=fresh(capa).revision,
+    )
     return fresh(capa)
 
 
@@ -148,6 +153,7 @@ def test_a_done_action_is_not_verified_then_done_again_then_verified(
     dialog = dialog_of(page)
     expect(dialog).to_contain_text("Synthetic: printer changes are logged.")
     dialog.get_by_label(NOT_VERIFIED, exact=True).check()
+    fill_signature(dialog, "demo_client_services", demo.password)
     dialog.get_by_role("button", name="Record verification", exact=True).click()
     expect(dialog.get_by_label(NOT_VERIFIED, exact=True)).to_be_checked()
     expect(dialog).to_contain_text("Why it is not verified is required.")
@@ -155,6 +161,7 @@ def test_a_done_action_is_not_verified_then_done_again_then_verified(
     field(dialog, "What was checked, or why it is not verified").fill(
         "Synthetic: the log has no entry for the second printer."
     )
+    fill_signature(dialog, "demo_client_services", demo.password)
     dialog.get_by_role("button", name="Record verification", exact=True).click()
     expect(page.get_by_text("Verification recorded.")).to_be_visible()
     row = plan_row(page, FIRST)
@@ -182,6 +189,7 @@ def test_a_done_action_is_not_verified_then_done_again_then_verified(
     field(dialog, "What was checked, or why it is not verified").fill(
         "Synthetic: read both log entries."
     )
+    fill_signature(dialog, "demo_supervisor", demo.password)
     dialog.get_by_role("button", name="Record verification", exact=True).click()
     expect(page.get_by_text("Verification recorded.")).to_be_visible()
     row = plan_row(page, FIRST)

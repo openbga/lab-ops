@@ -132,7 +132,7 @@ def other_world(c, title="Another CAPA", owner=None):
     """A second CAPA owned by the same people, as a copy of the world."""
     other = SimpleNamespace(**vars(c))
     other.capa = capa_services.raise_capa(
-        actor=c.lead,
+        actor=c.capa.raised_by,
         title=title,
         problem="Tubes were labelled from a stale list again.",
         origin="trend",
@@ -384,7 +384,12 @@ def post_close(client, c, drawn, note="Checked and complete."):
 
     return client.post(
         reverse("nonconformance:capa-close", args=[c.capa.pk]),
-        {**hidden(drawn), "note": note, confirmation.PASSWORD_FIELD: PASSWORD},
+        {
+            **hidden(drawn),
+            "note": note,
+            "confirm_username": drawn.wsgi_request.user.username,
+            confirmation.PASSWORD_FIELD: PASSWORD,
+        },
     )
 
 

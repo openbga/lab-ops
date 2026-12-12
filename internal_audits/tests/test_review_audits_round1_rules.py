@@ -12,7 +12,7 @@ from core import signoffs
 from core.models import AuditEvent, SignOff
 from internal_audits import services
 from internal_audits.models import AuditSettings, AuditStatus
-from internal_audits.tests.conftest import fresh, go, tomorrow
+from internal_audits.tests.conftest import fresh, go, prepare_and_sign, tomorrow
 from internal_audits.tests.test_pages import hidden_fields, url
 from nonconformance.tests.test_review_recurrence_round1_concurrency import submit
 from nonconformance.tests.test_review_recurrence_round2_transactions import (
@@ -76,13 +76,13 @@ def test_changing_team_mid_audit_requires_new_statements_before_the_report(
 
     go(services.state_independence, sup, audit)
     with pytest.raises(ValidationError, match="Every auditor makes their statement"):
-        go(services.sign_report, aud, audit, summary="Packing reviewed.")
+        prepare_and_sign(aud, audit, summary="Packing reviewed.")
     with pytest.raises(ValidationError, match="reason you audit it"):
         go(services.state_independence, aud, audit)
     go(services.state_independence, aud, audit, reason="Packing was done by another shift.")
-    reported = go(services.sign_report, aud, audit, summary="Packing reviewed.")
+    reported = prepare_and_sign(aud, audit, summary="Packing reviewed.")
     report = SignOff.objects.get(pk=reported.report_sign_off_id)
-    assert report.signed_by == aud
+    assert report.signed_by.username == "audit_approver"
     facts = signoffs.signed(report)["record"]
     assert facts["audit"]["team"]["team_name"] == new_team.name
     assert [(row["lead"], row["in_team"]) for row in facts["auditors"]] == [
@@ -103,7 +103,7 @@ def test_question_numbers_notes_and_the_report_keep_the_last_answer(make_audit, 
     go(services.start, sup, audit)
     go(services.answer_question, aud, audit, question=first, answer="conforming")
     with pytest.raises(ValidationError, match="Answer every question"):
-        go(services.sign_report, sup, audit, summary="Synthetic conclusion.")
+        prepare_and_sign(sup, audit, summary="Synthetic conclusion.")
     for answer in ("finding", "observation", "not_examined"):
         with pytest.raises(ValidationError, match="A note is required"):
             go(services.answer_question, aud, audit, question=third, answer=answer, note="  ")
@@ -119,7 +119,7 @@ def test_question_numbers_notes_and_the_report_keep_the_last_answer(make_audit, 
     event = AuditEvent.objects.get(action="internal_audit.question_answered", actor=sup)
     assert (event.before["answer"], event.after["answer"]) == ("finding", "observation")
     assert event.before["note"] == "Sheet absent."
-    reported = go(services.sign_report, sup, audit, summary="Synthetic conclusion.")
+    reported = prepare_and_sign(sup, audit, summary="Synthetic conclusion.")
     facts = signoffs.signed(SignOff.objects.get(pk=reported.report_sign_off_id))["record"]
     assert [(q["number"], q["answer"]) for q in facts["questions"]] == [
         (1, "Conforming"),
@@ -153,7 +153,7 @@ def test_historical_class_and_live_link_govern_closure(
     later = go(services.record_finding, aud, audit, **finding_data())
     assert not later.needs_action and later.respond_by is None
     go(services.withdraw_finding, aud, audit, finding=later, reason="Duplicate observation.")
-    go(services.sign_report, sup, audit, summary="All synthetic sheets reviewed.")
+    prepare_and_sign(sup, audit, summary="All synthetic sheets reviewed.")
 
     if acknowledge_first:
         go(services.acknowledge, manager, audit)

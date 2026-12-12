@@ -2,16 +2,16 @@
 review itself, with a Keep or Remove decision for each grant and the reviewer's signature."""
 
 from django import forms
-from django.views.decorators.debug import sensitive_variables
 
 from accounts import confirmation
 from clients.models import Client
+from core import signing_policy
 from core.forms import StyledForm
+from core.signing_forms import SigningForm
 from region_access.clients import staff_clients
 
 from . import access_reviews
 from .models import AccessScope, Decision
-from .review_forms import signing_refusal
 
 
 class ScopeForm(StyledForm, forms.Form):
@@ -67,11 +67,11 @@ def shown(grants):
     return ",".join(grant.field_name for grant in grants)
 
 
-class AccessReviewForm(StyledForm, forms.Form):
-    """Record an access review and sign it (access_reviews.sign_access_review): a Keep or Remove
-    decision for each grant of `grants` (the reading the page shows), findings, follow-up and the
-    password, asked for at each signing and checked only once everything else on the form is
-    accepted (check_password). `expected` posts the fingerprint of the grants the form showed."""
+class AccessReviewForm(SigningForm):
+    """Sign decisions for the grants shown. The form carries their initial fingerprint."""
+
+    signing_kind = access_reviews.SIGNING_KIND
+    password_required = "Enter your password to sign this review."
 
     scope = forms.ChoiceField(choices=AccessScope.choices, widget=forms.HiddenInput)
     organization = forms.IntegerField(required=False, widget=forms.HiddenInput)
@@ -95,8 +95,7 @@ class AccessReviewForm(StyledForm, forms.Form):
     )
 
     def __init__(self, *args, grants=(), request=None, **kwargs):
-        super().__init__(*args, **kwargs)
-        self.request = request
+        super().__init__(*args, request=request, **kwargs)
         self.grants = list(grants)
         # Grants the form shows that it did not show when it was sent (drawn again after a change).
         self.changed = set()
@@ -107,18 +106,6 @@ class AccessReviewForm(StyledForm, forms.Form):
                 widget=forms.RadioSelect(attrs={"class": "form-check-input"}),
                 error_messages={"required": access_reviews.UNDECIDED},
             )
-        field = confirmation.password_field()
-        field.help_text = (
-            "Signing asks for your password each time. A signed access review cannot be changed."
-        )
-        field.error_messages["required"] = "Enter your password to sign this review."
-        self.fields[confirmation.PASSWORD_FIELD] = field
-        if self.request is not None:
-            confirmation.mark_sensitive(self.request)
-
-    @property
-    def password(self):
-        return self[confirmation.PASSWORD_FIELD]
 
     def accounts(self):
         """The grants grouped by account, each with its bound decision field."""
@@ -136,42 +123,29 @@ class AccessReviewForm(StyledForm, forms.Form):
             1 for grant in self.grants if self[grant.field_name].value() not in Decision.values
         )
 
-    @sensitive_variables()
-    def full_clean(self):
-        return super().full_clean()
-
     def decisions(self):
         """{grant key: decision} from the accepted form."""
         return {grant.key: self.cleaned_data[grant.field_name] for grant in self.grants}
-
-    @sensitive_variables()
-    def check_password(self):
-        """Once every other field is accepted: whether the password entered is accepted (the
-        refusal is added to its field). False without checking it when anything else is refused,
-        so that a form sent again for another reason costs no attempt."""
-        name = confirmation.PASSWORD_FIELD
-        if not self.is_valid():
-            return False
-        refusal = signing_refusal(self.request, self.cleaned_data.pop(name, ""))
-        if refusal:
-            self.add_error(name, refusal)
-            return False
-        self.checked_hash = getattr(self.request, confirmation.CHECKED, None)
-        return True
 
     def redraw(self, grants, fingerprint, message, scope, organization=None):
         """Draw the form again over `grants`, the grants of `scope` and `organization` read as
         they stand now: the decisions sent are kept for the grants shown before and unchanged (the
         same field), the others are marked changed and undecided, the form posts that scope and the
-        new reading's fingerprint, and only `message` is shown as an error. The password is asked
-        for again."""
+        new reading's fingerprint, and only `message` is shown as an error. The signing details
+        are asked for again."""
         sent = set(str(self.data.get("shown", "")).split(","))
         data = self.data.copy()
         data["scope"] = scope
         data["organization"] = str(organization.pk) if organization is not None else ""
         data["expected"] = fingerprint
         data["shown"] = shown(grants)
-        data.pop(confirmation.PASSWORD_FIELD, None)
+        data["signing_policy_revision"] = str(signing_policy.policy().revision)
+        for name in (
+            confirmation.USERNAME_FIELD,
+            confirmation.PASSWORD_FIELD,
+            confirmation.CODE_FIELD,
+        ):
+            data.pop(name, None)
         redrawn = type(self)(data, grants=grants, request=self.request)
         redrawn.changed = {grant.field_name for grant in grants if grant.field_name not in sent}
         redrawn.full_clean()

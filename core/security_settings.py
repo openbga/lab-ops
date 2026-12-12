@@ -652,8 +652,9 @@ def _sign_in(facts):
                 "release",
                 "Saving a change to an account or a role in account administration (adding one, "
                 "its page, an account's password page, marking a password as compromised, "
-                "removing an authenticator), or to the session limits, the second-factor rule or "
-                "the confirmation before revealing patient information on this page, asks for "
+                "removing an authenticator), or to the session limits, the second-factor rule, "
+                "the confirmation before revealing patient information or the signing policy on "
+                "this page, asks for "
                 "the person's password where they have one, and a code from their authenticator "
                 "app or a recovery code where they have one, unless "
                 "they gave them in the last "

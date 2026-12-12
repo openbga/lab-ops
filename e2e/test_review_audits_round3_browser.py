@@ -5,7 +5,7 @@ import re
 import pytest
 from helpers import field, native_select, sign_in
 from playwright.sync_api import expect
-from test_review_audits_round1_browser import audit_url, change, show_help
+from test_review_audits_round1_browser import audit_url, change, independent_supervisor, show_help
 from test_review_audits_round2_browser import finish_checklist
 
 from accounts.models import User
@@ -187,12 +187,21 @@ def test_start_help_and_signing_preview_match_the_steps_of_an_unanswered_checkli
     expect(page.get_by_role("region", name="Report")).to_contain_text("Answer every question")
     finish_checklist(audit, lead)
     page.reload()
+    page.get_by_role("link", name="Prepare report", exact=True).click()
+    field(dialog, "Summary and conclusions").fill("The planned checks were completed.")
+    dialog.get_by_role("button", name="Save report", exact=True).click()
+    expect(dialog).to_be_hidden()
+    signer = independent_supervisor(demo)
+    page.context.clear_cookies()
+    sign_in(page, signer.username, demo.password)
+    page.goto(audit_url("detail", audit))
     page.get_by_role("link", name="Sign report", exact=True).click()
     shown = dialog.get_by_role("group", name="What you sign")
     started = services.report_facts(audit)["audit"]["started_at"]
     started_label = shown.locator("dt").filter(has_text=re.compile("^Started$"))
     expect(started_label.locator("xpath=following-sibling::dd")).to_have_text(started)
-    field(dialog, "Summary and conclusions").fill("The planned checks were completed.")
+    expect(shown).to_contain_text("The planned checks were completed.")
+    field(dialog, "Your username").fill(signer.username)
     field(dialog, "Your password").fill(demo.password)
     dialog.get_by_role("button", name="Sign report", exact=True).click()
     expect(dialog).to_be_hidden()

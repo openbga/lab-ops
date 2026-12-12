@@ -8,7 +8,7 @@ from django.db import connection
 from core import signoffs
 from core.models import SignOff
 from internal_audits import services
-from internal_audits.tests.conftest import PASSWORD, fresh, go
+from internal_audits.tests.conftest import PASSWORD, fresh, go, prepare_and_sign
 from internal_audits.tests.test_pages import hidden_fields, url
 
 pytestmark = pytest.mark.django_db
@@ -23,7 +23,7 @@ def test_current_signatures_bind_each_meaning_to_its_audit_and_its_own_evidence(
     second = make_audit(title="Second synthetic review")
     go(services.state_independence, sup, second)
     go(services.start, sup, second)
-    go(services.sign_report, sup, second, summary="No records listed.")
+    prepare_and_sign(sup, second, summary="No records listed.")
 
     for audit in (first, second):
         go(services.acknowledge, manager, audit)
@@ -46,25 +46,28 @@ def test_current_signatures_bind_each_meaning_to_its_audit_and_its_own_evidence(
 
 @pytest.mark.parametrize("route", ["report", "acknowledge"])
 def test_signing_form_compares_the_displayed_facts_with_the_intended_audit(
-    make_audit, sup, manager, client, route
+    make_audit, sup, sup2, manager, client, route
 ):
     audits = [make_audit(title=title) for title in ("Receipt review", "Dispatch review")]
     for audit in audits:
         go(services.state_independence, sup, audit)
         go(services.start, sup, audit)
         if route == "acknowledge":
-            go(services.sign_report, sup, audit, summary="No findings.")
+            prepare_and_sign(sup, audit, summary="No findings.")
 
-    client.force_login(sup if route == "report" else manager)
+        else:
+            go(services.prepare_report, sup, audit, summary="No findings.")
+    client.force_login(sup2 if route == "report" else manager)
     first, second = [url(route, audit.pk) for audit in audits]
     first_fields = hidden_fields(client.get(first))
     second_fields = hidden_fields(client.get(second))
     assert first_fields["expected_revision"] == second_fields["expected_revision"]
     assert first_fields["shown_digest"] != second_fields["shown_digest"]
     before = SignOff.objects.count()
-    typed = {"confirm_password": PASSWORD}
-    if route == "report":
-        typed["note"] = "Synthetic review complete."
+    typed = {
+        "confirm_username": (sup2 if route == "report" else manager).username,
+        "confirm_password": PASSWORD,
+    }
     response = client.post(second, {**first_fields, **typed})
     assert response.status_code == 200 and response.context["refused"]
     assert SignOff.objects.count() == before

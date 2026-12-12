@@ -15,6 +15,7 @@ from core import (
     preferences,
     reveal_confirmation_views,
     security_settings_views,
+    signature_policy_views,
     views,
 )
 from desk.notification_views import email_notices
@@ -128,6 +129,11 @@ urlpatterns = [
         "lab/security/",
         security_settings_views.security_settings_page,
         name="security-settings",
+    ),
+    path(
+        "lab/security/signing-policy/",
+        signature_policy_views.signing_policy_edit,
+        name="signing-policy-edit",
     ),
     path(
         "lab/security/second-factor/",

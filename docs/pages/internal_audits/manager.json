@@ -23,7 +23,7 @@
   ],
   "good_to_know": [
     "The new manager acknowledges the report. The signed report keeps what it signed.",
-    "The manager is never one of the audit's auditors.",
+    "Choose a manager who is neither an auditor nor the report signer.",
     "Before the report is signed, the manager is changed with [[Edit plan]] instead."
   ],
   "sections": [
@@ -42,7 +42,7 @@
       "items": [
         {
           "label": "Manager",
-          "description": "Required: an active staff account with a staff role, other than the manager named now and not one of the audit's auditors."
+          "description": "Choose another active staff member. The report signer and the auditors cannot serve as manager. Where independence is required for acknowledgement, choose someone who did no work on the report."
         },
         {
           "label": "Reason",
@@ -68,6 +68,10 @@
         {
           "label": "The manager named on the audit is not one of its auditors.",
           "description": "The person chosen is named as an auditor on this audit."
+        },
+        {
+          "label": "Choose someone other than the report signer.",
+          "description": "The supervisor who approved the report cannot acknowledge it as a replacement manager."
         },
         {
           "label": "Choose an active staff member as the manager.",

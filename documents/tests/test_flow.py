@@ -293,7 +293,7 @@ def test_numbers_and_labels_are_unique_ignoring_case(module_on, lead, director, 
 
 
 @pytest.mark.django_db
-def test_an_approver_withdraws_a_version_sent_to_them_but_not_a_draft(
+def test_an_approver_returns_a_version_sent_to_them_but_cannot_withdraw_a_draft(
     module_on, lead, director, team, pdf
 ):
     document = new_document(lead, team)
@@ -311,14 +311,16 @@ def test_an_approver_withdraws_a_version_sent_to_them_but_not_a_draft(
         actor=lead, document=document, version_id=version.pk, expected_revision=document.revision
     )
     document = fresh(document)
-    services.withdraw_version(
+    services.return_version(
         actor=director,
         document=document,
         version_id=version.pk,
         reason="Section 4 does not match the analyser's manual.",
         expected_revision=document.revision,
     )
-    assert fresh(version).state == "withdrawn"
+    version = fresh(version)
+    assert version.state == "withdrawn" and version.rejection.meaning == "rejected"
+    assert services.decision_intact(version, version.rejection)
 
 
 @pytest.mark.django_db

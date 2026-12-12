@@ -61,7 +61,7 @@ def test_removed_action_and_linked_capa_files_on_form_and_signed_disclosure(
     ready_capa.refresh_from_db()
     title = "InstrumentComparison" * 7
     capa = capa_services.update_details(
-        actor=signer,
+        actor=User.objects.get(username="demo_admin"),
         capa=ready_capa,
         expected_revision=ready_capa.revision,
         title=title,
@@ -70,7 +70,10 @@ def test_removed_action_and_linked_capa_files_on_form_and_signed_disclosure(
         reason="Use the log name.",
     )
     capa_services.link_nonconformance(
-        actor=signer, capa=capa, expected_revision=capa.revision, nc=ready_nc
+        actor=User.objects.get(username="demo_admin"),
+        capa=capa,
+        expected_revision=capa.revision,
+        nc=ready_nc,
     )
     files = []
     for size in (31, 1024, 1537):

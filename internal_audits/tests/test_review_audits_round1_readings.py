@@ -4,7 +4,7 @@ import pytest
 
 from desk.tests.test_review_assignment_lock_order_verify3 import Session
 from internal_audits import services
-from internal_audits.tests.conftest import fresh, go
+from internal_audits.tests.conftest import fresh, go, prepare_and_sign
 from teams import services as team_services
 
 pytestmark = pytest.mark.django_db(transaction=True)
@@ -20,7 +20,7 @@ def test_second_read_of_signing_facts_reflects_committed_directory_name(
         go(services.state_independence, auditor, audit)
     go(services.start, sup, audit)
     if stage == "acknowledgement":
-        go(services.sign_report, sup, audit, summary="Review complete.")
+        prepare_and_sign(sup, audit, summary="Review complete.")
     subject = fresh(audit)
 
     def read(subject):

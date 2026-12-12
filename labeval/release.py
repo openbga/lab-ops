@@ -14,10 +14,13 @@ from accounts.acting import share_access
 from accounts.roles import ROLES, SOFTWARE_RELEASE_CAPABILITY, has_capability, has_role
 from core import signoffs
 from core.models import SignOffMeaning
+from core.signing import signing_attempt
 from documents.services import day_of, digest_shown
 
 from . import exceptions, plans, testing
 from .common import (
+    check_internal_password,
+    entry_contributors,
     event,
     lock_actor,
     lock_system,
@@ -186,20 +189,59 @@ def _decision_facts(decision, facts, first_capacity):
     }
 
 
-def _meaning(decision):
-    return (
-        SignOffMeaning.REVIEWED if decision.outcome == Outcome.REJECTED else SignOffMeaning.APPROVED
-    )
+def _meaning(decision, version=2):
+    if decision.outcome != Outcome.REJECTED:
+        return SignOffMeaning.APPROVED
+    return SignOffMeaning.REVIEWED if version == 1 else SignOffMeaning.REJECTED
 
 
 def _matches(signature, decision, record):
+    owner = signature.pk == decision.owner_sign_off_id
+    first = record["first_capacity"] == (Capacity.OWNER if owner else Capacity.QUALITY)
     return (
         signoffs.intact(signature)
         and signature.record_type == RECORD_TYPE
         and signature.record_id == decision.version_id
-        and signature.meaning == _meaning(decision)
+        and signature.meaning == _meaning(decision, signature.version)
+        and (not owner or signature.signed_by_id == record.get("owner_id"))
+        and (
+            signature.version == 1
+            or (
+                signature.kind == "eval_release"
+                and signature.record_revision == decision.revision + (0 if first else 1)
+            )
+        )
         and signoffs.signed(signature).get("record") == record
     )
+
+
+def decision_holds(decision, *, facts=None):
+    """Reconstruct the proposal from its first signature for superseded decisions.
+
+    A release for use can additionally be checked against the approved version's facts.
+    The proposal stays identical while the system revision advances between signings.
+    """
+    entries = [
+        (capacity, signature)
+        for capacity, signature in (
+            (Capacity.OWNER, decision.owner_sign_off),
+            (Capacity.QUALITY, decision.quality_sign_off),
+        )
+        if signature
+    ]
+    if not entries or decision.owner_sign_off_id == decision.quality_sign_off_id:
+        return False
+    first, signature = min(entries, key=lambda entry: entry[1].pk)
+    if facts is None:
+        if not signoffs.intact(signature):
+            return False
+        facts = signoffs.signed(signature).get("record")
+        if not isinstance(facts, dict) or not isinstance(facts.get("version"), dict):
+            return False
+        if facts["version"].get("version_id") != decision.version_id:
+            return False
+    record = _decision_facts(decision, facts, first)
+    return all(_matches(sig, decision, record) for _, sig in entries)
 
 
 def decisions(version):
@@ -230,15 +272,7 @@ def approved_decision(version):
         raise ValidationError("This version has no complete approval for use.")
     facts = review(version)
     facts["owner_id"] = decision.owner_sign_off.signed_by_id
-    first = (
-        Capacity.OWNER
-        if decision.owner_sign_off_id < decision.quality_sign_off_id
-        else Capacity.QUALITY
-    )
-    record = _decision_facts(decision, facts, first)
-    if not all(
-        _matches(s, decision, record) for s in (decision.owner_sign_off, decision.quality_sign_off)
-    ):
+    if not decision_holds(decision, facts=facts):
         raise ValidationError(DECISION_CHANGED)
     return decision
 
@@ -312,6 +346,23 @@ def _activate(version, limits, on):
     version.save(update_fields=["status", "approved_on", "limits"])
 
 
+def _release_contributors(version, facts, decision):
+    authors = plans.contributors(version, {plan["plan_id"] for plan in facts["plans"]})
+    for plan in facts["plans"]:
+        for test in plan["testing"]["tests"]:
+            authors.add(test["created_by"])
+            authors.update(run["ran_by"] for run in test["runs"])
+    authors.update(entry_contributors(facts["exceptions"], "resolution"))
+    for item in facts["readiness"]:
+        authors.add(item["created_by"])
+        authors.update(answer["created_by"] for answer in item["answers"])
+    first = decision.owner_sign_off or decision.quality_sign_off
+    if first:
+        authors.add(first.signed_by_id)
+    return authors
+
+
+@signing_attempt
 @transaction.atomic
 def sign_release(
     *,
@@ -321,14 +372,15 @@ def sign_release(
     version_pk,
     capacity,
     shown,
-    password_hash,
+    proof=None,
+    password_hash=None,
     outcome="",
     reason="",
     limits="",
     decision_pk=None,
     request_ref="",
 ):
-    """The form confirmed the password. Take both access gates before system locks."""
+    """Take both access gates before system locks."""
     if decision_pk is not None:
         require_reader(actor)
         prior = get_object_or_404(
@@ -355,6 +407,7 @@ def sign_release(
         record = confirmation_record(version, facts, decision, capacity)
     if not shown or not constant_time_compare(shown, _digest(actor, facts, decision)):
         raise ValidationError(STALE)
+    proposal = decision
     if decision is None:
         decision = _start(version, facts, outcome, reason, limits)
         record = _decision_facts(decision, facts, capacity)
@@ -363,14 +416,16 @@ def sign_release(
     actor.refresh_from_db()
     if capacity not in capacities(actor, system):
         raise PermissionDenied
-    if (
-        not password_hash
-        or not actor.has_usable_password()
-        or not constant_time_compare(actor.password, password_hash)
-    ):
-        raise ValidationError({"confirm_password": "Your password changed. Enter it again."})
+    if not constant_time_compare(shown, _digest(actor, facts, proposal)):
+        raise ValidationError(STALE)
+    if proof is None:
+        check_internal_password(actor, password_hash)
     signature = signoffs.sign(
         signer=actor,
+        proof=proof,
+        kind="eval_release",
+        record_revision=system.revision,
+        contributors=_release_contributors(version, facts, decision),
         meaning=_meaning(decision),
         record_type=RECORD_TYPE,
         record_id=version.pk,

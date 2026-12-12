@@ -7,6 +7,7 @@ from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Group
 from helpers import field
 from playwright.sync_api import expect
+from signing_helpers import fill_signature
 
 from audit_review.models import AccessReview
 from clients.models import Client
@@ -62,7 +63,7 @@ def test_consecutive_redraws_count_new_and_previously_unanswered_grants(
     first.get_by_role("radio", name="Keep").check()
     changed.get_by_role("radio", name="Remove").check()
     field(page, "Findings").fill("Revisit the current site assignments.")
-    field(page, "Your password").fill(demo.password)
+    fill_signature(page, "demo_supervisor", demo.password)
     people[1].first_name = "Renamed monitor"
     people[1].save(update_fields=["first_name"])
     submit = page.get_by_role("button", name="Sign access review")
@@ -76,7 +77,7 @@ def test_consecutive_redraws_count_new_and_previously_unanswered_grants(
 
     changed.get_by_role("radio", name="Remove").check()
     added = add_portal_monitor(org, 3)
-    field(page, "Your password").fill(demo.password)
+    fill_signature(page, "demo_supervisor", demo.password)
     submit.click()
     expect(page.get_by_text("2 grants still need a decision.")).to_be_visible()
     expect(changed.get_by_role("radio", name="Remove")).to_be_checked()
@@ -112,7 +113,7 @@ def test_long_group_and_account_names_wrap_before_and_after_signing(page, sign_i
         radio.check()
     account.get_by_role("radio", name="Remove").check()
     field(page, "Findings").fill("Verification" * 35)
-    field(page, "Your password").fill(demo.password)
+    fill_signature(page, "demo_supervisor", demo.password)
     page.get_by_role("button", name="Sign access review").click()
     expect(page.get_by_text("Matches the access review as stored.")).to_be_visible()
     removal = page.get_by_role("region", name=re.compile("^To remove")).locator("li")

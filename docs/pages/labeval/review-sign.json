@@ -18,21 +18,23 @@
       "title": "Keep your conclusion",
       "steps": [
         "Enter a [[Conclusion]] with any follow-up.",
-        "Enter [[Your password]] and choose [[Sign review]]."
+        "Retype [[Your username]] and [[Your password]]. Enter [[Authenticator code]] if shown. Choose [[Sign review]]."
       ]
     }
   ],
   "good_to_know": [
     "The first review covers activity since registration.",
     "Signing starts the next interval if one is set.",
-    "A changed record or signer can stop signing. Read the updated information before trying again."
+    "A changed record or signer can stop signing. Read the updated information before trying again.",
+    "Check whether your laboratory requires an independent signer. If it does, a contributor cannot sign this record."
   ],
   "sections": [
     {
       "title": "Access",
       "paragraphs": [
         "The system owner, a supervisor or an administrator can do this while Lab eVal is on and the system is active.",
-        "If another change intervenes, saving stops. Check the current record and what you typed before trying again."
+        "If another change intervenes, saving stops. Check the current record and what you typed before trying again.",
+        "When the laboratory requires independent review, someone else must sign if you entered a version, notice, exception or link in the review, or recorded a decision, resolution or removal shown here."
       ]
     },
     {
@@ -67,8 +69,16 @@
           "description": "Required, up to 2,000 characters. State what you found, including any limits and follow-up. A conclusion leaves release approvals and limits unchanged."
         },
         {
+          "label": "Your username",
+          "description": "Check the displayed name and roles. Retype your current username exactly for this signature."
+        },
+        {
           "label": "Your password",
-          "description": "Required for each signature. A wrong password counts toward the failed sign-in limit. Enter it again after any refusal."
+          "description": "Enter your current password each time you sign. Set a password first if you have none."
+        },
+        {
+          "label": "Authenticator code",
+          "description": "Shown and required when the laboratory requires a code for signing. Enter a fresh code from your authenticator app. Set up the app first if needed. Recovery codes cannot sign."
         },
         {
           "label": "Sign review",
@@ -78,6 +88,13 @@
           "label": "Cancel",
           "description": "Returns to Changes and reviews without saving."
         }
+      ]
+    },
+    {
+      "title": "If signing stops",
+      "paragraphs": [
+        "Each refusal appears in sign-in history and the audit record. Incorrect signing details count toward a separate signing limit. If you reach it, wait for the laboratory’s signing pause to end.",
+        "If your account, the record or the signing rules change, reload the page, check the current record and enter your signing details again."
       ]
     }
   ],
@@ -92,6 +109,11 @@
     "labeval/history_forms.py",
     "labeval/register_forms.py",
     "labeval/templates/labeval/review_sign.html",
-    "labeval/templates/labeval/review_facts.html"
+    "labeval/templates/labeval/review_facts.html",
+    "core/signing.py",
+    "core/signing_policy.py",
+    "core/signing_forms.py",
+    "labeval/signing_forms.py",
+    "templates/includes/signing_fields.html"
   ]
 }

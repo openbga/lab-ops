@@ -9,7 +9,7 @@ from django.db import DatabaseError, connection, transaction
 from core.models import LabModule
 from internal_audits import services
 from internal_audits.models import Answer, Finding, FindingLink
-from internal_audits.tests.conftest import fresh, go, tomorrow
+from internal_audits.tests.conftest import fresh, go, prepare_and_sign, tomorrow
 
 pytestmark = pytest.mark.django_db
 
@@ -143,7 +143,7 @@ def test_a_link_is_not_removed_while_the_nonconformance_module_is_off(running, s
 def reported(running, sup):
     (question,) = go(services.add_questions, sup, running, questions="Labels checked?")
     go(services.answer_question, sup, running, question=question, answer=Answer.CONFORMING)
-    return go(services.sign_report, sup, running, summary="Synthetic summary.")
+    return prepare_and_sign(sup, running, summary="Synthetic summary.")
 
 
 @pytest.mark.parametrize(

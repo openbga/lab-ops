@@ -83,6 +83,8 @@ def _history(plan):
     ).select_related("actor")
     for entry in entries:
         entry.title = entry.action.split(".")[-1].replace("_", " ").capitalize()
+        if entry.action == "labeval.plan_approved" and plan.sign_off_id == entry.after["sign_off"]:
+            entry.signature = plan.sign_off
         before = entry.before.get("requirement", {})
         after = entry.after.get("requirement", {})
         if before or after:
@@ -339,32 +341,33 @@ def requirement_remove(request, **keys):
 
 @login_required
 @require_http_methods(FORM_METHODS)
+@PlanApprovalForm.signing_view
 def plan_approve(request, **keys):
     form = None
     if request.method == "POST":
         version, plan, _ = _records(request.user, **keys, signing=True)
         form = PlanApprovalForm(request.POST, request=request)
-        if form.is_valid() and not _blocked(version, plan, signing=True):
+        if form.check_record(
+            blocked=_blocked(version, plan, signing=True),
+            revision=version.system.revision,
+            digest=plans.signing_key(request.user, plan),
+            changed=plans.PLAN_CHANGED,
+        ):
             data = form.cleaned_data
-            if data["expected_revision"] != version.system.revision:
-                form.add_error(None, STALE)
-            elif data["shown_digest"] != plans.signing_key(request.user, plan):
-                form.add_error(None, plans.PLAN_CHANGED)
-            elif form.check_password():
-                try:
-                    plans.approve_plan(
-                        actor=request.user,
-                        **keys,
-                        revision=data["expected_revision"],
-                        shown=data["shown_digest"],
-                        password_hash=form.checked_hash,
-                        request_ref=getattr(request, "request_id", ""),
-                    )
-                except ValidationError as exc:
-                    _form_errors(form, exc)
-                else:
-                    messages.success(request, "Validation plan approved.")
-                    return redirect(_detail_url(plan))
+            try:
+                plans.approve_plan(
+                    actor=request.user,
+                    **keys,
+                    revision=data["expected_revision"],
+                    shown=data["shown_digest"],
+                    proof=form.proof,
+                    request_ref=getattr(request, "request_id", ""),
+                )
+            except ValidationError as exc:
+                _form_errors(form, exc)
+            else:
+                messages.success(request, "Validation plan approved.")
+                return redirect(_detail_url(plan))
 
     with one_reading():
         user = reading_account(request)

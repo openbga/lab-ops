@@ -22,7 +22,7 @@
     {% panel title="Test details" %}
     <dl class="vr-facts">
       {% fact label="Test type" value=test.get_kind_display %}
-      {% fact label="Added" %}<time datetime="{{ test.created_at|date:'c' }}">{{ test.created_at|exact_time }}</time> by {{ test.created_by|person }}{% endfact %}
+      {% fact label="Added" %}<time datetime="{% reader_time test.created_at 'c' %}">{% reader_time test.created_at 'exact' %}</time> by {{ test.created_by|person }}{% endfact %}
       {% if test.source_id %}{% fact label="Earlier test" %}<a href="{% url 'labeval:test-detail' system.pk test.source.plan.version_id test.source.plan_id test.source_id %}">{{ test.source.title }}</a>{% endfact %}{% endif %}
       {% fact label="Requirements" wide=True %}{% for req in test.requirements.all %}{{ req.description }}{% if not forloop.last %}<br>{% endif %}{% endfor %}{% endfact %}
       {% if test.scope %}

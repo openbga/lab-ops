@@ -14,7 +14,7 @@ def seed_decisions(users, now):
     capa = _capa_step(
         clock,
         capa_services.raise_capa,
-        actor=lead,
+        actor=owner,
         title="Keep the weekend handover rota current",
         problem="The weekend rota still lists the previous shift lead.",
         origin="other",

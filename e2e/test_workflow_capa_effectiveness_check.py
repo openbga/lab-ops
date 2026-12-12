@@ -18,6 +18,7 @@ from conftest import DESKTOP, NARROW, Lab
 from django.utils import timezone
 from helpers import field, sign_in
 from playwright.sync_api import Page, expect
+from signing_helpers import fill_signature
 from test_capa import dialog_of
 from test_phone_layout import check
 
@@ -103,7 +104,7 @@ def approve(capa):
     from nonconformance import capa_services as service
 
     change(service.submit_plan, capa)
-    return change(service.approve_plan, capa)
+    return change(service.approve_plan, capa, role="supervisor")
 
 
 def reach_check(capa, day=None):
@@ -238,7 +239,7 @@ def test_the_supervisor_signs_the_check_and_finds_it_in_the_approved_revisions(
     expect(dialog).to_contain_text("Effectiveness check")
     expect(dialog).to_contain_text(WHAT)
     expect(dialog).to_contain_text(later(14))
-    field(dialog, "Your password").fill(demo.password)
+    fill_signature(dialog, "demo_supervisor", demo.password)
     dialog.get_by_role("button", name="Sign approval", exact=True).click()
     expect(dialog).to_be_hidden()
     approvals = page.locator("section[aria-labelledby=approvals-heading]")

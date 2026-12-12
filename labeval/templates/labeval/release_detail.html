@@ -22,7 +22,6 @@
   {% endif %}
 {% endblock %}
 {% block content %}
-{% page_toc items=toc %}
 {% if blocked and version.status == "validating" %}
   {% notice tone="warning" label="Cannot sign" %}<span id="cannot-sign">{{ blocked }}</span>{% endnotice %}
 {% elif stale %}

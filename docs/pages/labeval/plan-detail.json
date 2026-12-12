@@ -41,7 +41,8 @@
       "paragraphs": [
         "Anyone with a laboratory role can read plans and download their evidence while Lab eVal is on. Portal accounts cannot. Turning Lab eVal off hides these pages and keeps the records.",
         "On an active system, the owner with a laboratory role, supervisors and administrators can work on the draft for a version under validation. Approved plans are permanent. Lab eVal must be on.",
-        "Any staff member with Can approve software validation plans can sign, including the author if granted this capability. An administrator or supervisor also needs this grant."
+        "Only staff with Can approve software validation plans can sign. An administrator or supervisor also needs this grant.",
+        "When the laboratory requires independent plan approval, the person who entered the version, anyone who wrote or edited this plan or a plan it copies, and anyone who uploaded its evidence cannot approve it. This includes changes to requirements."
       ]
     },
     {
@@ -77,11 +78,11 @@
         },
         {
           "label": "Approve plan",
-          "description": "A draft must have at least one requirement. The approver checks the facts and reenters a password to sign, which freezes the plan and lets testing start. The release decision is separate."
+          "description": "A draft must have at least one requirement. The approver checks the facts and retypes their username and password, plus an app code if required. Signing freezes the plan and lets testing start. The release decision is separate."
         },
         {
-          "label": "Approved by and Signed",
-          "description": "The signer’s name, username and roles at signing, time and SHA-256 checksum of the sign-off. Cannot verify means the stored approval could not be matched to this revision. Ask an administrator to investigate."
+          "label": "Approved by, Meaning and Signed",
+          "description": "The signer’s name, username and roles at signing, meaning Approved, signing time with its time zone and SHA-256 checksum of the sign-off. Cannot verify means the stored approval could not be matched to this revision. Ask an administrator to investigate."
         },
         {
           "label": "Coverage",
@@ -100,12 +101,15 @@
     "labeval/plans.py",
     "labeval/models/plans.py",
     "labeval/common.py",
+    "labeval/templates/labeval/history_signature.html",
     "labeval/tests/test_plans.py",
     "labeval/templates/labeval/plan_detail.html",
     "labeval/templates/labeval/plan_facts.html",
     "labeval/templates/labeval/plan_requirements.html",
     "labeval/plan_evidence.py",
     "attachments/forms.py",
-    "attachments/inspection.py"
+    "attachments/inspection.py",
+    "core/signing.py",
+    "core/signing_policy.py"
   ]
 }

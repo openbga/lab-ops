@@ -13,6 +13,7 @@ from conftest import DESKTOP, NARROW, Lab, View
 from django.utils import timezone
 from helpers import field, pick, sign_in
 from playwright.sync_api import Page, expect
+from signing_helpers import fill_signature
 from test_capa import dialog_of, plan_row, sign_in_fresh
 from test_capa_verification import use
 from test_phone_layout import check
@@ -34,9 +35,8 @@ LONG_LABEL = "Synthetic-" + "unbroken-record-label-" * 5
 
 @pytest.fixture
 def plan(demo: Lab):
-    """An approved plan of one action for the technical staff member, owned by client services (a
-    supervisor, the administrator, approves it through the service). The person works nothing else
-    on the CAPA."""
+    """Client services owns the CAPA. A supervisor approves the administrator's plan
+    with a single action assigned to technical staff."""
     from accounts.models import User
     from nonconformance import capa_services as service
 
@@ -80,7 +80,11 @@ def plan(demo: Lab):
     capa = service.submit_plan(
         actor=admin, capa=fresh(capa), expected_revision=fresh(capa).revision
     )
-    service.approve_plan(actor=admin, capa=capa, expected_revision=fresh(capa).revision)
+    service.approve_plan(
+        actor=User.objects.get(username="demo_supervisor"),
+        capa=capa,
+        expected_revision=fresh(capa).revision,
+    )
     return fresh(capa)
 
 
@@ -232,6 +236,7 @@ def test_the_person_adds_evidence_the_owner_reads_it_downloads_it_and_verifies(
     field(dialog, "What was checked, or why it is not verified").fill(
         "Synthetic: read the training sheet."
     )
+    fill_signature(dialog, "demo_client_services", demo.password)
     dialog.get_by_role("button", name="Record verification", exact=True).click()
     expect(page.get_by_text("Verification recorded.")).to_be_visible()
     expect(plan_row(page, ACTION).get_by_text("Verified", exact=True)).to_be_visible()

@@ -111,6 +111,21 @@ class JobState(models.Model):
         return self.name
 
 
+class SignatureCheckState(models.Model):
+    """Latest attempted and completed signature checks, maintained by the scheduled job.
+
+    The reports contain timestamps, totals, and a bounded sample of row IDs. A check that
+    stops partway leaves the last full report available.
+    """
+
+    id = models.PositiveSmallIntegerField(primary_key=True, default=1, editable=False)
+    last_attempt = models.JSONField(default=dict)
+    last_completed = models.JSONField(default=dict, blank=True)
+
+    class Meta:
+        constraints = [models.CheckConstraint(condition=Q(id=1), name="signature_check_single_row")]
+
+
 class JobSettings(models.Model):
     """The one row of settings for the scheduled jobs. Created when first saved or needed; a
     database without it has the defaults (nothing closes automatically)."""

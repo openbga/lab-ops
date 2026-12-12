@@ -1524,7 +1524,13 @@ def test_the_closing_page_and_the_stored_closing_show_the_evidence(client, ctx, 
     assert "withdrawn" in html
     assert drawn.context["facts"] == capa_services.closing_facts(cur(ctx))
     response = client.post(
-        url, {**hidden(drawn), "note": NOTE, confirmation.PASSWORD_FIELD: PASSWORD}
+        url,
+        {
+            **hidden(drawn),
+            "note": NOTE,
+            "confirm_username": drawn.wsgi_request.user.username,
+            confirmation.PASSWORD_FIELD: PASSWORD,
+        },
     )
     assert response.status_code == 302
     assert signed_record(ctx)["actions"] == drawn.context["facts"]["actions"]
@@ -1745,14 +1751,26 @@ def test_a_label_edited_between_the_closing_page_and_the_signing_refuses_a_capa_
     assert signing.SIGNED_CHANGED in refused.value.messages
     failures = failed_signings()
     response = client.post(
-        url, {**hidden(drawn), "note": NOTE, confirmation.PASSWORD_FIELD: PASSWORD}
+        url,
+        {
+            **hidden(drawn),
+            "note": NOTE,
+            "confirm_username": drawn.wsgi_request.user.username,
+            confirmation.PASSWORD_FIELD: PASSWORD,
+        },
     )
     html = page_of(response)
     assert response.status_code == 200 and "Not signed" in html
     assert escape(signing.SIGNED_CHANGED) in html and "A label changed since" in html
     assert nothing_signed() == (0, 0, 0) and failed_signings() == failures
     again = client.post(
-        url, {**hidden(response), "note": NOTE, confirmation.PASSWORD_FIELD: PASSWORD}
+        url,
+        {
+            **hidden(response),
+            "note": NOTE,
+            "confirm_username": drawn.wsgi_request.user.username,
+            confirmation.PASSWORD_FIELD: PASSWORD,
+        },
     )
     assert again.status_code == 302 and cur(ctx).status == CapaStatus.CLOSED
     assert "A label changed since" in str(signed_record(ctx)["actions"])
@@ -1777,7 +1795,13 @@ def test_a_label_edited_between_the_closing_page_and_the_signing_refuses_a_nonco
         kind.close(shown_digest=old_digest)
     assert signing.SIGNED_CHANGED in refused.value.messages
     response = client.post(
-        kind.url(), {**hidden(drawn), "note": NOTE, confirmation.PASSWORD_FIELD: PASSWORD}
+        kind.url(),
+        {
+            **hidden(drawn),
+            "note": NOTE,
+            "confirm_username": drawn.wsgi_request.user.username,
+            confirmation.PASSWORD_FIELD: PASSWORD,
+        },
     )
     html = page_of(response)
     assert response.status_code == 200 and "Not signed" in html

@@ -108,6 +108,23 @@
           "description": "When a time limit signs you out, what you typed here is kept for 24 hours, for you in that browser only, and comes back on this page when you sign in again there. It keeps the version of the CAPA you typed against: if the CAPA changed since, saving is refused with your typing on the form."
         }
       ]
+    },
+    {
+      "title": "Signed decisions",
+      "items": [
+        {
+          "label": "Reject plan",
+          "description": "A supervisor can sign a rejection under More while the plan waits for approval. Review the proposal and give the reason. The plan returns for changes. Return plan for changes withdraws a submission without a signed decision."
+        },
+        {
+          "label": "Signatures",
+          "description": "Each signed action verification or rejection and each rejected plan stays on the CAPA with the printed name, meaning, time with zone, note or reason and checksum. Expand What was signed to see the details. If a decision does not match its signature, tell the laboratory administrator."
+        },
+        {
+          "label": "Who can sign",
+          "description": "By default a supervisor who prepared the plan cannot approve or reject it. A person who supplied evidence cannot verify that work by default. The default also requires an independent supervisor to close the CAPA. Only a supervisor other than the owner may close it, whatever the signing policy."
+        }
+      ]
     }
   ],
   "sources": [

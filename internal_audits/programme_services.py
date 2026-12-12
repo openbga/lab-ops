@@ -11,7 +11,7 @@ Who does what (docs/product.md "Audit programme"): every staff role reads every 
 Supervisors and holders of Can conduct internal audits ("audit staff") keep it: its title, period
 and approach, and its items, each with how many audits fall due in the period, what that frequency
 takes into account and why; an item is removed with a reason, never deleted. A supervisor approves
-it with a sign-off (meaning Approved, the password entered again) that signs the programme and its
+it with a sign-off (meaning Approved) that signs the programme and its
 items as the page showed them; each approval is a revision, kept with its sign-off. Any change
 after an approval marks the programme Changed since approval until it is approved again. Audits
 are planned only from items an approval has included (internal_audits.services, the audit's plan).
@@ -28,10 +28,11 @@ from django.utils import timezone
 
 from accounts.acting import acting_change
 from accounts.roles import require_staff
-from core import signoffs
+from core import signing_policy, signoffs
 from core.audit import record_event
 from core.models import SignOffMeaning
 from core.modules import lock_enabled
+from core.signing import signing_attempt
 from desk.permissions import is_supervisor
 from nonconformance.signing import (
     SIGNED_CHANGED,
@@ -89,7 +90,7 @@ def live_items(programme):
     return ProgrammeItem.objects.filter(programme=programme, removed_at__isnull=True)
 
 
-def approve_refusal(programme, live_count=None):
+def approve_refusal(programme, live_count=None, *, user=None):
     """Why the programme cannot be approved now ("" when it can): it has changed since its last
     approval (or was never approved), and it has at least one item."""
     if programme.status == ProgrammeStatus.APPROVED:
@@ -97,6 +98,12 @@ def approve_refusal(programme, live_count=None):
     live_count = live_items(programme).count() if live_count is None else live_count
     if not live_count:
         return NO_ITEMS
+    if (
+        user
+        and signing_policy.is_independent("audit_programme")
+        and user.pk in contributors(programme)
+    ):
+        return "A supervisor who did no work on this programme must approve it."
     return ""
 
 
@@ -442,16 +449,30 @@ def approval_facts(programme):
     }
 
 
+def contributors(programme):
+    changes = (
+        services._events(programme)
+        .filter(action__startswith="audit_programme.")
+        .exclude(action="audit_programme.approved")
+    )
+    return {programme.created_by_id, *changes.values_list("actor_id", flat=True)}
+
+
+@signing_attempt
 @acting_change
 def approve(
-    *, actor, programme, expected_revision, password_hash=None, shown_digest=None, request_ref=""
+    *,
+    actor,
+    programme,
+    expected_revision,
+    proof=None,
+    password_hash=None,
+    shown_digest=None,
+    request_ref="",
 ):
     """A supervisor approves the programme as it stands (meaning Approved): a new revision whose
     sign-off holds approval_facts. Items it includes for the first time are approved in it, and
-    audits can be planned from them. The caller checked the password entered at signing;
-    `password_hash` is the stored hash that check accepted, and the account as held must still
-    have it. `shown_digest` is facts_digest of the facts the page showed: the approval is refused
-    when what it would sign differs."""
+    audits can be planned from them. The signer must confirm the facts shown on the page."""
     programme, signer = _lock(actor, programme, expected_revision)
     if not can_approve(signer):
         raise PermissionDenied(APPROVER)
@@ -476,6 +497,10 @@ def approve(
         record_type=SIGNED_RECORD,
         record_id=programme.pk,
         facts=facts,
+        kind="audit_programme",
+        proof=proof,
+        contributors=contributors(programme),
+        record_revision=programme.revision,
         request_ref=request_ref,
     )
     ProgrammeApproval.objects.create(programme=programme, number=revision, sign_off_id=sign_off.pk)

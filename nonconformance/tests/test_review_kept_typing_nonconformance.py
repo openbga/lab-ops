@@ -255,7 +255,7 @@ def test_record_form_posts_its_rendered_revision(
     event_count = AuditEvent.objects.count()
     if name == "close":
         # A closing is a signature: the password is entered at each signing, never kept.
-        fields = {**fields, "confirm_password": PASSWORD}
+        fields = {**fields, "confirm_username": user.username, "confirm_password": PASSWORD}
     response = browser.post(address, fields)
     owned.refresh_from_db()
     if changed:
@@ -267,7 +267,9 @@ def test_record_form_posts_its_rendered_revision(
         assert response.status_code == 200 and stale_shown
         again = PostedControls(response).values
         assert {key: again.get(key) for key in typed} == typed
-        assert owned.revision == before and AuditEvent.objects.count() == event_count
+        assert owned.revision == before and AuditEvent.objects.count() == event_count + int(
+            name == "close"
+        )
     else:
         assert response.status_code == 302 and response.url == url("detail", owned.pk)
         assert SUCCESS[name] in [str(message) for message in get_messages(response.wsgi_request)]

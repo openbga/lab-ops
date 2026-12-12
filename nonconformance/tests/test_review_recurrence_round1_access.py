@@ -132,7 +132,12 @@ def post_data(name, case, opened):
             if opened.status_code == 200
             else {"expected_revision": cur(case.ready).revision}
         )
-        return {**fields, confirmation.PASSWORD_FIELD: PASSWORD, "note": NOTE}
+        return {
+            **fields,
+            "confirm_username": opened.wsgi_request.user.username,
+            confirmation.PASSWORD_FIELD: PASSWORD,
+            "note": NOTE,
+        }
     return {}
 
 

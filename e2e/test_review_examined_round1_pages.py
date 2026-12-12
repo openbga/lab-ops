@@ -6,7 +6,7 @@ from django.urls import reverse
 from helpers import sign_in
 from playwright.sync_api import expect
 from test_audit_examined import audit_in_progress
-from test_review_audits_round1_browser import change, check_page
+from test_review_audits_round1_browser import change, check_page, review_report
 
 from accounts.models import User
 from internal_audits import services
@@ -44,7 +44,7 @@ def test_examined_pages_help_and_record_navigation(page, view, demo):
         ("examined-remove", (audit, row), "Remove"),
         ("files-add", (audit,), "Add files"),
         ("file-withdraw", (audit, file), "Withdraw file"),
-        ("report", (audit,), "Sign report"),
+        ("report-prepare", (audit,), "Save report"),
     ):
         check_page(page, view, route, records, submit)
 
@@ -73,6 +73,10 @@ def test_examined_pages_help_and_record_navigation(page, view, demo):
     assert page.url.endswith("#files-heading")
     expect(page.locator("#files-heading")).to_be_in_viewport()
 
+    signer = review_report(audit, lead, demo, "report")
+    page.context.clear_cookies()
+    sign_in(page, signer.username, demo.password)
+    check_page(page, view, "report", (audit,), "Sign report")
     reported = Audit.objects.get(status=AuditStatus.REPORTED)
     page.context.clear_cookies()
     sign_in(page, reported.manager.username, demo.password)

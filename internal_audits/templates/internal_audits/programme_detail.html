@@ -108,8 +108,8 @@ checks every change again.
           {% for approval in approvals %}
           <tr>
             <th scope="row"><a href="{% url 'internal_audits:programme-revision' programme.pk approval.number %}">Revision {{ approval.number }}</a></th>
-            <td class="vr-wrap">{% if approval.sign_off %}<span class="vr-break-anywhere">{{ approval.sign_off.signer_name }}</span>{% endif %}</td>
-            <td class="vr-nowrap"><div>{% if approval.sign_off %}<time datetime="{% reader_time approval.sign_off.signed_at "c" %}">{% reader_time approval.sign_off.signed_at %}</time>{% endif %}{% if not approval.holds %}<br>{% status label="Does not match what was signed" tone="danger" plain=True %}{% endif %}</div></td>
+            <td class="vr-wrap">{% if approval.sign_off %}<span class="vr-break-anywhere">{{ approval.sign_off.signer_name }}</span> · {{ approval.sign_off.get_meaning_display }}{% endif %}</td>
+            <td class="vr-nowrap"><div>{% if approval.sign_off %}<time datetime="{% reader_time approval.sign_off.signed_at "c" %}">{% reader_time approval.sign_off.signed_at "exact" %}</time>{% endif %}{% if not approval.holds %}<br>{% status label="Does not match what was signed" tone="danger" plain=True %}{% endif %}</div></td>
           </tr>
           {% endfor %}
         </tbody>

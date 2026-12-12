@@ -7,13 +7,13 @@
     {% for item in items %}
       <tr>
         <th scope="row" class="vr-wrap"><span class="vr-break-anywhere">{{ item.question }}</span>
-          <div class="vr-muted">{{ item.created_by|person }} · <time datetime="{{ item.created_at|date:'c' }}">{{ item.created_at|exact_time }}</time></div>
+          <div class="vr-muted">{{ item.created_by|person }} · <time datetime="{% reader_time item.created_at 'c' %}">{% reader_time item.created_at 'exact' %}</time></div>
         </th>
         <td class="text-wrap"><div>
           {% for answer in item.answers.all %}
             <div class="vr-break-anywhere">{% if not forloop.first %}Earlier answer · {% endif %}{{ answer.note|linebreaksbr }}</div>
             {% if answer.reason %}<div class="vr-break-anywhere">Reason for correction · {{ answer.reason|linebreaksbr }}</div>{% endif %}
-            <div class="vr-muted">{{ answer.created_by|person }} · <time datetime="{{ answer.created_at|date:'c' }}">{{ answer.created_at|exact_time }}</time></div>
+            <div class="vr-muted">{{ answer.created_by|person }} · <time datetime="{% reader_time answer.created_at 'c' %}">{% reader_time answer.created_at 'exact' %}</time></div>
           {% empty %}
             {% status label="Unanswered" tone="warning" plain=True %}
           {% endfor %}

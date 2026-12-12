@@ -11,7 +11,7 @@ from django.views.decorators.http import require_http_methods, require_safe
 
 from core.concurrency import one_reading, reading_account
 from core.lists import list_response
-from core.models import AuditEvent
+from core.models import AuditEvent, SignOff
 
 from . import register
 from .common import (
@@ -126,7 +126,20 @@ def _history(system, versions):
     entries = AuditEvent.objects.filter(
         object_type=system._meta.label_lower, object_id=str(system.pk)
     ).select_related("actor")
+    # Read the frozen signer names in one query, without the full test and evidence records.
+    signatures = (
+        SignOff.objects.filter(record_type__startswith="labeval.")
+        .defer("content")
+        .in_bulk([entry.after["sign_off"] for entry in entries if "sign_off" in entry.after])
+    )
     for entry in entries:
+        signature = signatures.get(entry.after.get("sign_off"))
+        if (
+            signature
+            and signature.checksum == entry.after.get("checksum")
+            and signature.signed_by_id == entry.actor_id
+        ):
+            entry.signature = signature
         entry.title = entry.action.rsplit(".", 1)[-1].replace("_", " ").capitalize()
         version_id = entry.after.get("version_id", entry.after.get("version"))
         if isinstance(version_id, dict):

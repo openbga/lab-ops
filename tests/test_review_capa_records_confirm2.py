@@ -132,7 +132,14 @@ def test_approval_help_matches_the_response_after_loss_of_the_last_staff_role(
         return approve(**kwargs)
 
     monkeypatch.setattr(capa_services, "approve_plan", role_ends_before_save)
-    response = client.post(url, {**pages.hidden_fields(drawn), "confirm_password": PASSWORD})
+    response = client.post(
+        url,
+        {
+            **pages.hidden_fields(drawn),
+            "confirm_username": lead.username,
+            "confirm_password": PASSWORD,
+        },
+    )
     assert response.status_code == 403 and not PlanApproval.objects.exists()
     assert 'name="confirm_password"' not in response.content.decode()
     guide = json.loads(

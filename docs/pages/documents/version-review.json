@@ -4,8 +4,8 @@
     "documents:version-review"
   ],
   "title": "Review version",
-  "purpose": "Review the version of a controlled document in effect, record whether it needs a revision, and sign the review with your password.",
-  "summary": "Read the version in effect, record whether it still serves or needs a revision, and sign your review with your password. Only staff who hold the approval permission for this document's type review it.",
+  "purpose": "Review the version of a controlled document in effect, record whether it needs a revision, and sign the review.",
+  "summary": "Read the version in effect, record whether it still serves or needs a revision, and sign your review. Only staff who hold the approval permission for this document's type review it.",
   "tasks": [
     {
       "title": "Review the version in effect",
@@ -13,7 +13,7 @@
         "Download the file with the link at the top of the form and read it.",
         "Check [[What you review]]: the document, the version, the file and its checksum, and where the review stands.",
         "Under [[What the review found]], choose [[No change needed]] or [[Revision needed]], and write what you found in [[Note]].",
-        "Enter [[Your password]] and select [[Sign review]]."
+        "Enter [[Your username]], [[Your password]] and, if asked, [[Authenticator code]] and select [[Sign review]]."
       ]
     },
     {
@@ -29,14 +29,15 @@
     "No change needed moves the next review to one review period after the day you sign. Revision needed does not move it.",
     "Revision needed marks the document until a new version takes effect or a later review finds no change needed. No version is created for you.",
     "If the document changed after this form opened, signing is refused. Read it as it now stands and sign again.",
-    "A wrong password counts toward the failed sign-in limit. After too many tries, wait a minute."
+    "The laboratory sets a separate limit and pause for failed signing attempts. Each refusal appears in sign-in history and the change log."
   ],
   "sections": [
     {
       "title": "Access",
       "paragraphs": [
         "Staff with a laboratory role who hold the approval permission for the document's type: Can approve procedures, Can approve policies, Can approve forms or Can approve external documents. A superuser gives it in the admin console, to a person or to a role group; nobody holds it until then. Supervisors who do not hold it are refused, and anyone who does not read this document's versions gets Not found. A supervisor who holds it may review.",
-        "It opens from Review version, followed by the version's label, in the Periodic review panel of the document's page, as a dialog or a full page. Only the version in effect today is reviewed, and only while the document is neither retired nor being retired. A review period is not needed, and a review may be signed at any time, not only when it is due. The person who wrote or approved the version may review it when they hold the permission. Your access is checked again when you sign. While the optional controlled documents module is off it answers Not found."
+        "It opens from Review version, followed by the version's label, in the Periodic review panel of the document's page, as a dialog or a full page. Only the version in effect today is reviewed, and only while the document is neither retired nor being retired. A review period is not needed, and a review may be signed at any time, not only when it is due. The person who wrote or approved the version may review it when they hold the permission. Your access is checked again when you sign. While the optional controlled documents module is off it answers Not found.",
+        "The laboratory can require a reviewer other than the document creator and version uploader. This is a separate rule from approval."
       ]
     },
     {
@@ -105,8 +106,16 @@
       "title": "Sign-off",
       "items": [
         {
+          "label": "Your username",
+          "description": "Type the username of the account you are signed in with, even if you recently confirmed your identity."
+        },
+        {
           "label": "Your password",
-          "description": "Your own password, entered at each signing. It is checked only once the rest of the form is accepted. A password not accepted shows Incorrect password., signs nothing, and is written to your sign-in history as a failed re-authentication, where it counts toward the failed sign-in limit. After too many attempts: Too many attempts to enter your password. Wait a minute, then try again. An account without a password cannot sign. The second factor is not asked, and signing does not count as confirming it is you for other changes."
+          "description": "Type your current password for this signature. If you do not have one, set it on Change password first. A wrong username or password counts toward the signing limit."
+        },
+        {
+          "label": "Authenticator code",
+          "description": "Shown only if the laboratory requires this step for signing. Use a new code from your authenticator app each time. A recovery code cannot sign. A wrong code counts toward the signing limit."
         },
         {
           "label": "Sign review",
@@ -123,11 +132,11 @@
       "items": [
         {
           "label": "Stale form",
-          "description": "If the document or any of its versions changed after the form was drawn (another review included), signing is refused with This document changed after you opened this page and nothing is signed. The form is shown again as the document now stands; enter your password again and sign. A change saved before you select Sign review is refused before your password is checked, so no attempt is counted."
+          "description": "If the document or any of its versions changed after the form was drawn (another review included), signing is refused with This document changed after you opened this page and nothing is signed. The form is shown again as the document now stands; enter your signing details again and sign. A change saved before you select Sign review is refused before your password is checked, so no attempt is counted."
         },
         {
           "label": "What this page shows changed after you opened it, your name included. Your input has been kept: read it as it now stands, then sign again.",
-          "description": "What the form shows, or your own name in the sign-off statement, changed after it was drawn without the document changing, for example your name was corrected in your account. Nothing is signed. The form is shown again as it now stands; enter your password again and sign."
+          "description": "What the form shows, or your own name in the sign-off statement, changed after it was drawn without the document changing, for example your name was corrected in your account. Nothing is signed. The form is shown again as it now stands; enter your signing details again and sign."
         },
         {
           "label": "Only the version in effect is reviewed.",
@@ -139,7 +148,7 @@
         },
         {
           "label": "Your password changed while this page was open.",
-          "description": "Your password was changed between the check and the signing. Enter your password again to sign."
+          "description": "Your password was changed between the check and the signing. Check the updated record and enter your signing details again."
         },
         {
           "label": "This needs an explicit permission",
@@ -148,6 +157,10 @@
         {
           "label": "Does not match what was signed",
           "description": "Shown later beside a review on the document's page when the stored sign-off no longer matches what was signed."
+        },
+        {
+          "label": "Signing policy changed",
+          "description": "Check the record and the current signing requirements again. A change to the signing policy after you opened the form means you must sign again. Typed signing details are always cleared."
         }
       ]
     }
@@ -164,8 +177,11 @@
     "documents/templates/documents/document_detail.html",
     "core/signoffs.py",
     "core/lab_profile.py",
-    "audit_review/review_forms.py",
     "accounts/confirmation.py",
-    "accounts/roles.py"
+    "accounts/roles.py",
+    "core/signing.py",
+    "core/signing_forms.py",
+    "core/signing_policy.py",
+    "templates/includes/signing_fields.html"
   ]
 }

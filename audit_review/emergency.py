@@ -181,11 +181,10 @@ def record_review(*, actor, use_id, outcome, note):
     account's own, still in force or reviewed already, or the outcome or note is refused."""
     from core.audit import record_event
     from core.request_logging import current_request_id
+    from core.signoffs import roles_label
     from desk.emergency import hold_ticket
     from desk.models import ServiceRequest
     from desk.services import current_staff
-
-    from .reviews import roles_label
 
     outcome = clean_outcome(outcome)
     note = clean_note(note)

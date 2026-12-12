@@ -7,7 +7,7 @@ from core import signoffs
 from core.models import SignOff
 from desk.tests.test_review_assignment_lock_order_verify3 import Session
 from internal_audits import services
-from internal_audits.tests.conftest import PASSWORD, fresh, go
+from internal_audits.tests.conftest import PASSWORD, fresh, go, prepare_and_sign
 from internal_audits.tests.test_pages import hidden_fields, url
 from nonconformance.signing import SIGNED_CHANGED
 from teams.services import update_team
@@ -18,14 +18,16 @@ pytestmark = pytest.mark.django_db(transaction=True)
 @pytest.mark.parametrize("stage", ["report", "acknowledge"])
 @pytest.mark.parametrize("first", ["signature", "rename"])
 def test_team_name_in_the_signature_follows_commit_order(
-    client, make_audit, manager, sup, team, admin, stage, first
+    client, make_audit, manager, sup, sup2, team, admin, stage, first
 ):
     audit = make_audit()
     go(services.state_independence, sup, audit)
     audit = go(services.start, sup, audit)
     if stage == "acknowledge":
-        audit = go(services.sign_report, sup, audit, summary="Receiving review complete.")
-    actor = sup if stage == "report" else manager
+        audit = prepare_and_sign(sup, audit, summary="Receiving review complete.")
+    else:
+        audit = go(services.prepare_report, sup, audit, summary="Receiving review complete.")
+    actor = sup2 if stage == "report" else manager
     client.force_login(actor)
     address = url(stage, audit.pk)
     shown = hidden_fields(client.get(address))
@@ -50,7 +52,7 @@ def test_team_name_in_the_signature_follows_commit_order(
             "password_hash": actor.password,
         }
         if stage == "report":
-            return services.sign_report(**args, summary="Receiving review complete.")
+            return services.sign_report(**args)
         return services.acknowledge(**args)
 
     if first == "signature":
@@ -70,9 +72,7 @@ def test_team_name_in_the_signature_follows_commit_order(
         assert SignOff.objects.count() == before
         refreshed = hidden_fields(client.get(address))
         assert refreshed["shown_digest"] != shown["shown_digest"]
-        data = {**refreshed, "confirm_password": PASSWORD}
-        if stage == "report":
-            data["note"] = "Receiving review complete."
+        data = {**refreshed, "confirm_username": actor.username, "confirm_password": PASSWORD}
         assert client.post(address, data).status_code == 302
         expected_name = new_name
 

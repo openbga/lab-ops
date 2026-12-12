@@ -37,7 +37,6 @@ from audit_review.models import (
     UseKind,
     WorkspaceUse,
 )
-from audit_review.review_forms import NO_PASSWORD
 from audit_review.tests.conftest import PASSWORD, review_permission
 from audit_review.tests.conftest import agent as agent
 from audit_review.tests.conftest import category as category
@@ -52,6 +51,7 @@ from audit_review.tests.test_reviews import sign as sign_activity_review
 from clients.models import ClientSite, PortalAccess
 from clients.services import set_portal_access, update_client, update_site
 from core.models import AuditEvent
+from core.signing import NO_PASSWORD
 from jobs.actor import system_account
 from request_forms.models import Audience, FieldKind, FilledForm, RequestTemplate
 
@@ -132,6 +132,8 @@ def test_each_address_checks_the_role_and_grant_before_disclosing_a_review(
             assert b"Rae Viewer" not in result.content, url
     for url in review_addresses(record.pk + 100)[-2:]:
         assert http.get(url).status_code == (404 if allowed else denied), url
+    if allowed:
+        data["confirm_username"] = actor.username
     result = http.post(reverse("access_review:review-create"), data)
     if allowed:
         assert result.status_code == 302
@@ -769,11 +771,25 @@ def test_both_exports_include_documented_columns_and_quote_formula_like_text(
         "Detail",
         "Decision",
         "Held now",
+        "Signed by",
+        "Meaning",
         "Signed at",
+        "SHA-256 checksum",
     ]
+    signature = ["Rae Viewer", "Reviewed", row[11], review.checksum]
     assert items == [
-        [review.number, "'+Équipe", "unit", "", "Admin console", "", "Remove", "Yes", row[11]],
-        [review.number, "Rae Viewer", "reviewer", "", "Supervisor role", "", "Keep", "", row[11]],
+        [review.number, "'+Équipe", "unit", "", "Admin console", "", "Remove", "Yes", *signature],
+        [
+            review.number,
+            "Rae Viewer",
+            "reviewer",
+            "",
+            "Supervisor role",
+            "",
+            "Keep",
+            "",
+            *signature,
+        ],
         [
             review.number,
             "Rae Viewer",
@@ -783,7 +799,7 @@ def test_both_exports_include_documented_columns_and_quote_formula_like_text(
             "Given directly",
             "Keep",
             "",
-            row[11],
+            *signature,
         ],
     ]
 
@@ -860,6 +876,8 @@ def test_detail_explains_a_stored_checksum_mismatch(client, reviewer):
     signed = sign(reviewer)
     mismatch = AccessReview.objects.get(pk=signed.pk)
     mismatch.pk = None
+    mismatch.sign_off = None
+    mismatch.scope_fingerprint = ""
     mismatch.number = "AC-987654"
     mismatch.checksum = "0" * 64
     mismatch.save(force_insert=True)
@@ -1092,12 +1110,12 @@ def test_password_changed_in_another_session_after_the_check_refuses_signing(
     other = HttpClient()
     other.force_login(reviewer)
     data = posted(form_page(client))
-    check = AccessReviewForm.check_password
+    check = AccessReviewForm.check_signing
     new_password = "sunlit maple river stone 578"
 
     def change_after_check(form):
         assert check(form)
-        assert form.checked_hash == reviewer.password
+        assert form.proof.user_id == reviewer.pk
         changed = other.post(
             reverse("account_change_password"),
             {"oldpassword": PASSWORD, "password1": new_password, "password2": new_password},
@@ -1107,7 +1125,7 @@ def test_password_changed_in_another_session_after_the_check_refuses_signing(
         assert reviewer.check_password(new_password)
         return True
 
-    monkeypatch.setattr(AccessReviewForm, "check_password", change_after_check)
+    monkeypatch.setattr(AccessReviewForm, "check_signing", change_after_check)
     response = client.post(reverse("access_review:review-create"), data)
     _assert_no_signoff()
     reviewer.refresh_from_db()
@@ -1231,6 +1249,7 @@ def test_review_uses_and_change_history_match_the_responses(client, reviewer, cl
         "meaning": "reviewed",
         "signed_at": review.signed_at.isoformat(),
         "checksum": review.checksum,
+        "sign_off": review.sign_off_id,
     }
     portal.refresh_from_db()
     assert portal.is_active and portal.client_id == clinic.pk

@@ -92,6 +92,7 @@ def test_successful_browser_changes_correlate_with_the_audit_and_access_log(
         review_url(document, version),
         review_form(
             document,
+            director,
             ReviewOutcome.NO_CHANGE,
             note,
             revision=sign_page.context["form"]["expected_revision"].value(),
@@ -165,7 +166,8 @@ def test_form_and_signed_record_agree_at_note_length_boundary(
     client.force_login(director)
     note = "é" * length
     response = client.post(
-        review_url(document, version), review_form(document, ReviewOutcome.REVISION_NEEDED, note)
+        review_url(document, version),
+        review_form(document, director, ReviewOutcome.REVISION_NEEDED, note),
     )
     if length <= 2000:
         assert response.status_code == 302

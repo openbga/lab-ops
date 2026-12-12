@@ -44,6 +44,7 @@ def calls(monkeypatch):
     monkeypatch.setattr("nonconformance.trends.count_trends", fake("count_trends"))
     monkeypatch.setattr("jobs.outbox.deliver_due", fake("send_notices"))
     monkeypatch.setattr("accounts.kept.remove_expired", fake("remove_kept_typing"))
+    monkeypatch.setattr("core.signature_integrity.scheduled_check", fake("check_signatures"))
     return seen
 
 
@@ -55,6 +56,7 @@ def test_jobs_are_registered_in_run_order():
         "count_trends",
         "send_notices",
         "remove_kept_typing",
+        "check_signatures",
     ]
 
 

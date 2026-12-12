@@ -34,7 +34,9 @@ from audit_review.models import (
 )
 from audit_review.sources import describe_filters
 from clients.models import ClientSite, PortalAccess
-from core.models import AuditEvent
+from core import signing
+from core.models import AuditEvent, SigningAttempts
+from tests.signing_helpers import signing_data
 
 from .conftest import PASSWORD, review_permission
 
@@ -407,13 +409,15 @@ def posted(response, decide=Decision.KEEP, **extra):
     body = response.content.decode()
     data = {
         name: re.search(rf'name="{name}" value="([^"]*)"', body).group(1)
-        for name in ("scope", "expected", "shown")
+        for name in ("scope", "expected", "shown", "signing_policy_revision")
     }
     found = re.search(r'<input type="hidden" name="organization" value="([^"]*)"', body)
     data["organization"] = found.group(1) if found else ""
     for name in set(re.findall(r'name="(d-[0-9a-f]+)"', body)):
         data[name] = decide
-    data.update({"findings": "", "follow_up": "", "confirm_password": PASSWORD})
+    details = signing_data(response.wsgi_request.user, PASSWORD)
+    details["signing_policy_revision"] = data["signing_policy_revision"]
+    data.update({"findings": "", "follow_up": "", **details})
     data.update(extra)
     return data
 
@@ -465,6 +469,9 @@ def test_signing_on_the_form_with_the_password(client, reviewer, supervisor):
     assert response["Location"] == reverse("access_review:review", args=[review.pk])
     assert review.findings == FINDINGS
     assert review.grants == 3 and review.removals == 0
+    assert review.sign_off.origin == "web"
+    assert review.sign_off.factors == ["username", "password"]
+    assert review.scope_fingerprint == data["expected"]
     assert PASSWORD not in str(AuditEvent.objects.get(action=access_reviews.SIGNED).after)
     assert PASSWORD not in str(AccessReview.objects.values().get())
 
@@ -479,9 +486,10 @@ def test_missing_decisions_refuse_without_checking_the_password(client, reviewer
     assert b"Choose Keep or Remove." in response.content
     assert b"1 grant still needs a decision." in response.content
     assert not AccessReview.objects.exists()
-    assert not SignInEvent.objects.filter(
-        user_id=reviewer.pk, kind=SignInEvent.Kind.REAUTHENTICATION_FAILED
+    assert SignInEvent.objects.filter(
+        user_id=reviewer.pk, kind=SignInEvent.Kind.SIGNING_REFUSED
     ).exists()
+    assert not SigningAttempts.objects.filter(user=reviewer).exists()
 
 
 def test_a_wrong_password_signs_nothing_and_keeps_the_decisions(client, reviewer, supervisor):
@@ -495,8 +503,10 @@ def test_a_wrong_password_signs_nothing_and_keeps_the_decisions(client, reviewer
     assert len(re.findall(r'value="remove"[^>]*checked', body)) == 3
     assert not AccessReview.objects.exists()
     assert SignInEvent.objects.filter(
-        user_id=reviewer.pk, kind=SignInEvent.Kind.REAUTHENTICATION_FAILED
+        user_id=reviewer.pk, kind=SignInEvent.Kind.SIGNING_REFUSED
     ).exists()
+    assert AuditEvent.objects.filter(action=signing.REFUSED, actor=reviewer).exists()
+    assert SigningAttempts.objects.get(user=reviewer).failures == 1
 
 
 def test_a_change_after_the_form_was_drawn_draws_it_again_keeping_unchanged_decisions(
@@ -514,9 +524,10 @@ def test_a_change_after_the_form_was_drawn_draws_it_again_keeping_unchanged_deci
     assert len(re.findall(r'value="remove"[^>]*checked', body)) == 3
     assert not AccessReview.objects.exists()
     # Refused before the password is checked: no attempt is counted.
-    assert not SignInEvent.objects.filter(
-        user_id=reviewer.pk, kind=SignInEvent.Kind.REAUTHENTICATION_FAILED
+    assert SignInEvent.objects.filter(
+        user_id=reviewer.pk, kind=SignInEvent.Kind.SIGNING_REFUSED
     ).exists()
+    assert not SigningAttempts.objects.filter(user=reviewer).exists()
     # Sent again as drawn, with the new grant decided, it signs.
     response = client.post(
         reverse("access_review:review-create"), posted(response, decide=Decision.KEEP)
@@ -528,16 +539,14 @@ def test_a_change_after_the_form_was_drawn_draws_it_again_keeping_unchanged_deci
 def test_a_change_after_the_password_was_checked_refuses_the_signing(
     client, reviewer, supervisor, monkeypatch
 ):
-    from audit_review import access_review_forms
+    real = signing.check_factors
 
-    real = access_review_forms.signing_refusal
-
-    def then_change(request, password):
-        refusal = real(request, password)
+    def then_change(request, **details):
+        checked = real(request, **details)
         _add_role(supervisor)  # saved once the form's own reading has passed
-        return refusal
+        return checked
 
-    monkeypatch.setattr(access_review_forms, "signing_refusal", then_change)
+    monkeypatch.setattr(signing, "check_factors", then_change)
     client.force_login(reviewer)
     response = client.post(reverse("access_review:review-create"), posted(form_page(client)))
     assert response.status_code == 200
@@ -582,7 +591,10 @@ def test_the_list_the_page_and_the_exports_show_the_review_and_are_recorded(
             "",
             "Remove",
             "Yes",
-            removed[0][8],
+            review.signer_name,
+            "Reviewed",
+            removed[0][10],
+            review.checksum,
         ]
     ]
     listed = client.get(reverse("access_review:reviews-export"))

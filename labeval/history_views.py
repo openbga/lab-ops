@@ -17,7 +17,7 @@ from core.concurrency import one_reading, reading_account
 from core.lists import list_response
 
 from . import history, packages
-from .common import RETIRED, STALE, may_manage, may_work, read_system, require_worker
+from .common import RETIRED, may_manage, may_work, read_system, require_worker
 from .history_forms import (
     ChangeForm,
     IntervalForm,
@@ -325,33 +325,34 @@ def _review(user, pk):
 
 @login_required
 @require_http_methods(METHODS)
+@ReviewForm.signing_view
 def review_sign(request, pk):
     form = None
     if request.method == "POST":
         system, facts, blocked = _review(request.user, pk)
         form = ReviewForm(request.POST, request=request)
-        if form.is_valid() and not blocked:
+        if form.check_record(
+            blocked=blocked,
+            revision=system.revision,
+            digest=history.signing_key(request.user, facts),
+            changed=history.CHANGED,
+        ):
             data = form.cleaned_data
-            if data["expected_revision"] != system.revision:
-                form.add_error(None, STALE)
-            elif data["shown_digest"] != history.signing_key(request.user, facts):
-                form.add_error(None, history.CHANGED)
-            elif form.check_password():
-                try:
-                    review = history.sign_review(
-                        actor=request.user,
-                        pk=pk,
-                        revision=data["expected_revision"],
-                        conclusion=data["conclusion"],
-                        shown=data["shown_digest"],
-                        password_hash=form.checked_hash,
-                        request_ref=getattr(request, "request_id", ""),
-                    )
-                except ValidationError as exc:
-                    _errors(form, exc)
-                else:
-                    messages.success(request, "Review signed.")
-                    return redirect("labeval:review-detail", pk, review.pk)
+            try:
+                review = history.sign_review(
+                    actor=request.user,
+                    pk=pk,
+                    revision=data["expected_revision"],
+                    conclusion=data["conclusion"],
+                    shown=data["shown_digest"],
+                    proof=form.proof,
+                    request_ref=getattr(request, "request_id", ""),
+                )
+            except ValidationError as exc:
+                _errors(form, exc)
+            else:
+                messages.success(request, "Review signed.")
+                return redirect("labeval:review-detail", pk, review.pk)
     with one_reading():
         user = reading_account(request)
         system, facts, blocked = _review(user, pk)

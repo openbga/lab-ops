@@ -25,7 +25,6 @@
   {% elif can_work and has_risk %}<a class="btn btn-primary" href="{% url 'labeval:version-add' system.pk %}">{% icon name="plus-lg" %}Add version</a>{% endif %}
 {% endblock %}
 {% block content %}
-{% if toc|length >= 4 %}{% page_toc items=toc %}{% endif %}
 {% if approved.limits %}{% notice label="Limits on use" tone="warning" %}{{ approved.limits|linebreaksbr }}{% endnotice %}
 {% elif not approved and not system.is_retired %}{% notice label="No approved version" tone="warning" %}The laboratory has not approved a version of this system for use.{% endnotice %}{% endif %}
 {% if can_work and not candidate and not has_risk %}{% notice label="No active risk levels" tone="info" %}A supervisor needs to add a level to the <a href="{% url 'labeval:risk-list' %}">risk scale</a> before you can add a version.{% endnotice %}{% endif %}
@@ -70,7 +69,13 @@
     {% endpanel %}
   {% endfor %}
   {% history_panel events=history heading_id="history-heading" %}
-    {% for entry in history %}{% history_item title=entry.title actor=entry.actor at=entry.occurred_at reason=entry.reason changes=entry.changes detail=entry.detail %}{% endfor %}
+    {% for entry in history %}
+      {% if entry.signature %}
+        {% history_item title=entry.title at=entry.signature.signed_at reason=entry.reason detail=entry.detail extra="labeval/history_signature.html" %}
+      {% else %}
+        {% history_item title=entry.title actor=entry.actor at=entry.occurred_at reason=entry.reason changes=entry.changes detail=entry.detail %}
+      {% endif %}
+    {% endfor %}
   {% endhistory_panel %}
 {% endrecord_layout %}
 {% endblock %}
