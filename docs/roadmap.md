@@ -163,10 +163,10 @@ sessions, re-authentication, sensitive-read records, the audit review workspace,
 signed reviews, grant end dates, deactivation records and emergency access address safeguards
 named in the HIPAA Security Rule.
 
-The 2026-12-07 request study added five items in Next after document control and before signatures,
-the API and privacy records. Approval steps work on their own. Conditions and ordered steps come
-next, then time targets and reminders. Tasks are independent. Presets use all four. Approval by
-a client organization and signed staff decisions followed their dependencies. Desk reports include monthly counts.
+The 2026-12-07 request study led to ordered approval steps with conditions, time targets
+and reminders. A form can also create tasks independently of approval. Presets combine these
+settings. Client organizations can make decisions, and staff can sign decisions when a step
+requires it. Desk reports include monthly counts.
 Example requests include clinical send-outs, add-ons, new tests and amended reports, and industrial,
 contract or research requests for analysis, rush work, retests and technical support.
 
@@ -185,9 +185,8 @@ contract or research requests for analysis, rush work, retests and technical sup
 
 The 2026-12-09 dashboard study found every role landed on four desk queues and recently added
 organizations. Supervisors, account owners, quality approvers, administrators and access
-reviewers needed their own work there. Quality modules added no rows. Six small dashboard
-items fit after document control and before Lab eVal ([open decision](#open-decisions) 19).
-They need nothing unbuilt outside the dashboard work. Later items add work to them.
+reviewers needed their own work there. The resulting dashboards show work for the account's
+roles and the modules in use ([decision 19](#open-decisions)).
 
 The staff dashboards and portal home link to the lists behind their counts.
 My work links to To decide, My tasks and Due. Monthly counts are available in Desk reports.
@@ -199,7 +198,7 @@ reader's scope. Both ways of opening a ticket use its normal access and change c
 
 The 2026-12-11 routing study found that a category alone could not identify the team for
 every new ticket. The same event-driven engine handles placement, other intake decisions,
-later changes and elapsed time. Approval steps will reuse the engine's condition and table
+later changes and elapsed time. Approval steps reuse the engine's condition and table
 choices ([decisions 26 to 29](#open-decisions)).
 
 - A rule is an event, conditions and actions, each chosen from a fixed list. The service desk
