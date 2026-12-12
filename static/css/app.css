@@ -2679,6 +2679,10 @@ a.vr-navlink[aria-current]:hover {
   .vr-report-wide {
     --vr-cell-px: var(--vr-space-1);
   }
+
+  .vr-table.vr-report-wide > thead > tr > th {
+    letter-spacing: normal;
+  }
 }
 
 .vr-table > thead > tr > th {

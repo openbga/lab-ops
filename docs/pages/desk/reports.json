@@ -9,6 +9,7 @@
       "title": "Review a month's desk activity",
       "steps": [
         "Choose a [[Month]] and select [[Apply]].",
+        "Use [[Service by client]] to compare tickets opened, service outcomes and complaints for each client organization.",
         "Check [[Service targets]] and [[Elapsed time]] for deadlines and how long completed work took.",
         "Use the ticket and time worked tables to see where the work fell."
       ]
@@ -93,6 +94,27 @@
         {
           "label": "Tickets opened by channel",
           "description": "Channel is how the ticket was received, such as Phone or Client portal. Tickets counts eligible tickets opened during the selected month."
+        }
+      ]
+    },
+    {
+      "title": "Service by client",
+      "paragraphs": [
+        "Each row covers a client organization with activity this month, including work on tickets opened earlier. No client organization groups tickets without one. Rows are ordered by tickets opened, then by client.",
+        "Tickets opened counts openings in this month. The service columns use the same deadlines as Service targets. A ticket can contribute to several columns."
+      ],
+      "items": [
+        {
+          "label": "First responses met, missed and pending",
+          "description": "Count first response targets due this month. Pending means there is still time to respond. Add the three columns for the total due."
+        },
+        {
+          "label": "Resolutions met and missed",
+          "description": "Count resolution targets on tickets whose latest resolution falls in this month. Reopened tickets no longer have that resolution date."
+        },
+        {
+          "label": "Complaints opened and closed",
+          "description": "Count complaints by their opening and closing dates. The two dates can fall in different months."
         }
       ]
     },
@@ -183,7 +205,7 @@
       "paragraphs": [
         "The page and each download are available to active staff supervisors, administrators and active staff who currently lead a team. Team leads who are neither supervisors nor administrators only see teams they currently lead. All figures follow current ordinary ticket access, including team and location limits. Client organization figures only include tickets within that scope. Emergency access and access for assigned decisions or tasks do not contribute. Client portal accounts cannot open reports.",
         "Every report and CSV excludes tickets in restricted categories, even in a group that contains other eligible tickets. Reports contain counts, elapsed times and work totals. Ticket subjects, conversation, hidden drafts, attachments, free-text work notes, form answers and person-level external keys are excluded.",
-        "A breakdown with no matching records shows No activity this month and a zero total. Its CSV contains the column headings. The service and complaints tables show zero activity counts where applicable. A dash marks an unavailable value. The current month remains in progress, and reopening the page reads the records again."
+        "A breakdown with no matching records shows No activity this month. Where the table gives a total, it is zero. Its CSV contains the column headings. The service and complaints tables show zero activity counts where applicable. A dash marks an unavailable value. The current month remains in progress, and reopening the page reads the records again."
       ]
     }
   ],
