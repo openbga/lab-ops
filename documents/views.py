@@ -35,7 +35,7 @@ from django.views.decorators.http import require_GET
 from accounts import confirmation
 from accounts.roles import ROLES, has_role, roles_and_capabilities
 from attachments.downloads import file_response
-from core import lab_profile, signoffs
+from core import lab_profile, signing, signing_policy, signoffs
 from core.concurrency import one_reading, reading_account
 from core.ids import whole_number
 from core.lists import list_response
@@ -58,6 +58,7 @@ from .forms import (
     DocumentFilter,
     DocumentForm,
     RetireForm,
+    ReturnForm,
     ReviewForm,
     ReviewPeriodForm,
     RevisionForm,
@@ -93,6 +94,7 @@ HISTORY_TITLES = {
     "document.version_added": "Version uploaded",
     "document.version_submitted": "Version sent for approval",
     "document.version_approved": "Version approved and signed",
+    "document.version_returned": "Version returned and signed",
     "document.version_withdrawn": "Version withdrawn",
     "document.version_scheduled": "Effective date set",
     "document.review_period_set": "Review period changed",
@@ -109,15 +111,20 @@ EXPORT_LIMIT = 10_000
 # ------------------------------------------------------------------------------ helpers
 
 
-def _form_reading(view):
+def _form_reading(view=None, *, signing_form=False):
     """A form page opened with GET is drawn in one reading with the account read in it; a form
     sent runs in the request's transaction where the deployment asks for one (ATOMIC_REQUESTS),
-    and its service decides with the account as it holds it."""
+    and its service decides with the account as it holds it. Signing keeps its preview, factor
+    checks and mutation in separate transactions so the preview never holds a record lock ahead
+    of the acting account."""
+
+    if view is None:
+        return lambda function: _form_reading(function, signing_form=signing_form)
 
     @wraps(view)
     def wrapped(request, *args, **kwargs):
         if request.method == "POST":
-            if connection.settings_dict.get("ATOMIC_REQUESTS"):
+            if not signing_form and connection.settings_dict.get("ATOMIC_REQUESTS"):
                 with transaction.atomic():
                     return view(request, *args, **kwargs)
             return view(request, *args, **kwargs)
@@ -219,6 +226,7 @@ def _carry_digest(form, shown, unavailable=""):
         form.add_error(None, services.SHOWN_CHANGED)
     form.data = form.data.copy()
     form.data["shown_digest"] = shown
+    form.data["signing_policy_revision"] = str(form.fields["signing_policy_revision"].initial)
 
 
 def _account_now(user):
@@ -300,7 +308,7 @@ SEARCH_FIELDS = ("number", "title")
 FILTER_FIELDS = {"doc_type": "doc_type", "owner_team": "owner_team"}
 
 
-def _refine(today, types, manages):
+def _refine(today, types, manages, user):
     def refine(queryset, cleaned):
         show = cleaned.get("show") or SHOW_CURRENT
         if show == SHOW_RETIRED:
@@ -312,7 +320,13 @@ def _refine(today, types, manages):
         if show == SHOW_UPCOMING:
             return queryset.filter(review_code=selectors.REVIEW_DUE)
         if show == SHOW_APPROVE:
-            return queryset.filter(has_review=True, doc_type__in=types)
+            queryset = queryset.filter(has_review=True, doc_type__in=types)
+            if signing_policy.is_independent("document_approval"):
+                own = Version.objects.filter(state=VersionState.IN_REVIEW, created_by=user)
+                queryset = queryset.exclude(created_by=user).exclude(
+                    pk__in=own.values("document_id")
+                )
+            return queryset
         if show == SHOW_REVIEW:
             queryset = queryset.filter(has_review=True)
             return queryset if manages else queryset.filter(doc_type__in=types)
@@ -352,7 +366,7 @@ def document_list_query(user, today, types, manages):
         "form_class": DocumentFilter,
         "search_fields": SEARCH_FIELDS,
         "filter_fields": FILTER_FIELDS,
-        "refine": _refine(today, types, manages),
+        "refine": _refine(today, types, manages, user),
     }
 
 
@@ -428,6 +442,11 @@ MASTER_HEADER = (
     "Next review",
     "Review status",
     "Retired from",
+    "Approval meaning",
+    "Approved at",
+    "Reviewed by",
+    "Review meaning",
+    "Reviewed at",
 )
 TYPE_LABELS = dict(DocumentType.choices)
 
@@ -450,6 +469,12 @@ def _cell(value):
     if text.startswith(CELL_STARTS) or rest.startswith(CELL_STARTS):
         return "'" + text
     return text
+
+
+def _moment(value):
+    if value is None:
+        return ""
+    return timezone.localtime(value, timezone.get_default_timezone()).isoformat(timespec="seconds")
 
 
 def _day(value):
@@ -486,6 +511,11 @@ def _master_csv(documents, today):
                 _day(document.next_review),
                 selectors.REVIEW_LABELS.get(document.review_code, ""),
                 _day(document.retired_on),
+                "Approved" if document.current_signed_at else "",
+                _moment(document.current_signed_at),
+                _cell(document.last_review_name),
+                "Reviewed" if document.last_review_signed_at else "",
+                _moment(document.last_review_signed_at),
             ]
         )
     return out.getvalue()
@@ -526,7 +556,9 @@ def master_list(request):
         for param, field in FILTER_FIELDS.items():
             if cleaned.get(param):
                 documents = documents.filter(**{field: cleaned[param]})
-        documents = _refine(today, types, manages)(documents, cleaned).order_by("number", "pk")
+        documents = _refine(today, types, manages, user)(documents, cleaned).order_by(
+            "number", "pk"
+        )
         rows = list(documents[: EXPORT_LIMIT + 1])
         if len(rows) > EXPORT_LIMIT:
             messages.error(
@@ -641,7 +673,12 @@ def document_detail(request, pk):
             _version_status(version, today)
             for version in Version.objects.filter(document=document)
             .select_related(
-                "created_by", "submitted_by", "withdrawn_by", "scheduled_by", "approval"
+                "created_by",
+                "submitted_by",
+                "withdrawn_by",
+                "scheduled_by",
+                "approval",
+                "rejection",
             )
             .order_by("-pk")
         ]
@@ -657,9 +694,9 @@ def document_detail(request, pk):
         sign_offs = {}
         for version in versions:
             version.sign_off = None
-            if version.approval_id:
-                sign_off = version.approval
-                sign_off.is_intact = signoffs.intact(sign_off)
+            if version.approval_id or version.rejection_id:
+                sign_off = version.approval or version.rejection
+                sign_off.is_intact = services.decision_intact(version, sign_off)
                 sign_off.signed_document = _signed_document(sign_off, document)
                 sign_offs[version.pk] = version.sign_off = sign_off
         retired = document.is_retired(today)
@@ -673,6 +710,11 @@ def document_detail(request, pk):
             on_way.can_approve = (
                 on_way.state == VersionState.IN_REVIEW and document.doc_type in types
             )
+            if on_way.can_approve:
+                on_way.decision_refusal = services.independent_refusal(
+                    user, document, on_way, "document_approval"
+                )
+                on_way.can_approve = not on_way.decision_refusal
             on_way.can_withdraw = services.withdrawable(user, document, on_way)
             on_way.can_schedule = (
                 manages
@@ -703,7 +745,8 @@ def document_detail(request, pk):
             "can_set_period": manages and document.retired_on is None,
             "can_review": current is not None
             and document.retired_on is None
-            and document.doc_type in types,
+            and document.doc_type in types
+            and not services.independent_refusal(user, document, current, "document_review"),
         }
         from .reading_views import page_context
 
@@ -720,7 +763,7 @@ def _reviews(document, current, every):
         reviews = reviews.filter(version=current.pk if current else None)
     found = list(reviews.order_by("-pk"))  # the latest signed first (selectors.with_review)
     for review in found:
-        review.sign_off.is_intact = signoffs.intact(review.sign_off)
+        review.sign_off.is_intact = services.review_intact(review)
         review.outcome_label = OUTCOME_LABELS.get(review.outcome, review.outcome)
     return found
 
@@ -921,6 +964,7 @@ def document_edit(request, pk):
             document=d,
             title=data["title"],
             owner_team=data["owner_team"],
+            reason=data["reason"],
             expected_revision=data["expected_revision"],
         ),
         success=lambda result: "Details saved." if result[1] else "",
@@ -1111,9 +1155,21 @@ def _version_form(
     ever make this change (403 otherwise); `available(document, version)` is why the version's
     state makes it impossible now ("" when it does not)."""
     user = request.user
-    document = _document_or_404(user, pk)
-    today = services.laboratory_today()
-    version = _version_or_404(user, document, version_pk, today)
+    try:
+        document = _document_or_404(user, pk)
+        today = services.laboratory_today()
+        version = _version_or_404(user, document, version_pk, today)
+    except PermissionDenied, Http404:
+        if request.method == "POST" and digest:
+            signing.refused(request, form_class.signing_kind)
+        raise
+
+    def blocked(user, document, version):
+        reason = available(document, version)
+        if not reason and digest:
+            reason = services.independent_refusal(user, document, version, form_class.signing_kind)
+        return reason
+
     sent = request.POST if request.method == "POST" else None
     form = form_class(
         sent,
@@ -1123,22 +1179,25 @@ def _version_form(
     if not allowed(user, document, version):
         # A form drawn from an earlier reading, when the reader may have been allowed, is shown
         # again with the stale message and the input kept; otherwise the change is not theirs.
+        if request.method == "POST" and digest:
+            form.refused()
         if not _posted_earlier(request, document.revision):
             raise PermissionDenied("You cannot make this change to this version.")
         form.is_valid()
         form.add_error(None, services.STALE)
     else:
-        reason = available(document, version)
+        if digest is not None:
+            form.bind_history("document", document.pk)
+        reason = blocked(user, document, version)
         if reason and request.method != "POST":
             messages.info(request, reason)
             return redirect(_document_url(document))
-        check = getattr(form, "check_password", None)
+        check = getattr(form, "check_signing", None)
         earlier = _posted_earlier(request, document.revision)
         posted = str(request.POST.get("shown_digest", "") or "")
         shown_changed = (
             digest is not None
             and request.method == "POST"
-            and bool(posted)
             and posted != digest(document, version, _account_now(user))
         )
         if check and request.method == "POST" and (reason or earlier or shown_changed):
@@ -1146,6 +1205,7 @@ def _version_form(
             # it, or showing something else (the signer's name included) than it would now, is
             # refused before its password is checked; a change saved after this decision is
             # refused by the service, after the password is checked.
+            form.refused()
             form.is_valid()
             form.add_error(None, services.STALE if earlier else (reason or services.SHOWN_CHANGED))
         elif request.method == "POST" and (check() if check else form.is_valid()):
@@ -1193,7 +1253,7 @@ def _version_form(
         document = _document_or_404(user, pk)
         version = _version_or_404(user, document, version_pk, services.laboratory_today())
         _carry_revision(form, document.revision)
-        unavailable = available(document, version) or (
+        unavailable = blocked(user, document, version) or (
             "" if allowed(user, document, version) else NOT_YOURS
         )
         if unavailable and unavailable not in form.non_field_errors():
@@ -1201,7 +1261,15 @@ def _version_form(
         if unavailable:
             # The sign-off section is not drawn when signing is unavailable: no error may point
             # at its password field.
-            form.errors.pop(confirmation.PASSWORD_FIELD, None)
+            for field in (
+                confirmation.USERNAME_FIELD,
+                confirmation.PASSWORD_FIELD,
+                confirmation.CODE_FIELD,
+                "history_boundary",
+            ):
+                form.errors.pop(field, None)
+        elif digest is not None:
+            form.redraw_history("document", document.pk)
         return draw(document, version, user, unavailable)
 
 
@@ -1227,6 +1295,7 @@ def version_submit(request, pk, version_pk):
             actor=request.user,
             document=d,
             version_id=v.pk,
+            reason=data["reason"],
             expected_revision=data["expected_revision"],
         ),
         success="Version sent for approval.",
@@ -1234,33 +1303,58 @@ def version_submit(request, pk, version_pk):
 
 
 @login_required
-@_form_reading
+@_form_reading(signing_form=True)
 def version_approve(request, pk, version_pk):
+    return _decision_form(request, pk, version_pk, returning=False)
+
+
+@login_required
+@_form_reading(signing_form=True)
+def version_return(request, pk, version_pk):
+    return _decision_form(request, pk, version_pk, returning=True)
+
+
+def _decision_form(request, pk, version_pk, *, returning):
+    def apply(document, version, data, form):
+        service = services.return_version if returning else services.approve_version
+        return service(
+            actor=request.user,
+            document=document,
+            version_id=version.pk,
+            expected_revision=data["expected_revision"],
+            proof=form.proof,
+            request_ref=getattr(request, "request_id", "") or "",
+            shown_digest=data["shown_digest"],
+            reason=data["reason"],
+        )
+
+    def available(document, version):
+        if version.state == VersionState.IN_REVIEW:
+            return ""
+        return (
+            "Only a version in review is returned."
+            if returning
+            else "Only a version in review is approved."
+        )
+
     return _version_form(
         request,
         pk,
         version_pk,
-        form_class=ApproveForm,
+        form_class=ReturnForm if returning else ApproveForm,
         form_kwargs={"request": request},
-        title="Approve version",
-        submit_label="Sign approval",
+        title="Return version" if returning else "Approve version",
+        submit_label="Sign return" if returning else "Sign approval",
         allowed=lambda user, d, v: services.may_approve(user, d.doc_type),
-        available=lambda d, v: (
-            "" if v.state == VersionState.IN_REVIEW else "Only a version in review is approved."
-        ),
-        apply=lambda d, v, data, form: services.approve_version(
-            actor=request.user,
-            document=d,
-            version_id=v.pk,
-            expected_revision=data["expected_revision"],
-            password_hash=form.checked_hash,
-            request_ref=getattr(request, "request_id", "") or "",
-            # A form drawn before approval forms carried the digest sends none: not checked.
-            shown_digest=data.get("shown_digest") or None,
-        ),
-        success="Version approved. Set the day it takes effect next.",
+        available=available,
+        apply=apply,
+        success="Version returned. Upload a revised version when ready."
+        if returning
+        else "Version approved. Set the day it takes effect next.",
         template="documents/version_approve.html",
         digest=lambda d, v, user: services.digest_shown(services.signed_facts(d, v), user),
+        extra=lambda d, v: {"returning": returning},
+        destructive=returning,
     )
 
 
@@ -1274,12 +1368,6 @@ def version_withdraw(request, pk, version_pk):
             return "A version with an effective date is not withdrawn."
         return ""
 
-    def allowed(user, document, version):
-        return services.may_manage(user) or (
-            services.may_approve(user, document.doc_type)
-            and version.state == VersionState.IN_REVIEW
-        )
-
     return _version_form(
         request,
         pk,
@@ -1287,7 +1375,7 @@ def version_withdraw(request, pk, version_pk):
         form_class=WithdrawForm,
         title="Withdraw version",
         submit_label="Withdraw version",
-        allowed=allowed,
+        allowed=_is_manager,
         available=available,
         apply=lambda d, v, data, form: services.withdraw_version(
             actor=request.user,
@@ -1326,6 +1414,7 @@ def version_schedule(request, pk, version_pk):
             document=d,
             version_id=v.pk,
             effective_from=data["effective_from"],
+            reason=data["reason"],
             expected_revision=data["expected_revision"],
         ),
         success="Effective date set.",
@@ -1333,7 +1422,7 @@ def version_schedule(request, pk, version_pk):
 
 
 @login_required
-@_form_reading
+@_form_reading(signing_form=True)
 def version_review(request, pk, version_pk):
     def extra(document, version):
         today = services.laboratory_today()
@@ -1367,11 +1456,11 @@ def version_review(request, pk, version_pk):
             version_id=v.pk,
             outcome=data["outcome"],
             note=data["note"],
+            reason=data["reason"],
             expected_revision=data["expected_revision"],
-            password_hash=form.checked_hash,
+            proof=form.proof,
             request_ref=getattr(request, "request_id", "") or "",
-            # A form sent without the digest (not drawn by this page) is not checked.
-            shown_digest=data.get("shown_digest") or None,
+            shown_digest=data["shown_digest"],
         ),
         success=lambda review: (
             "Review signed: no change needed."

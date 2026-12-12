@@ -1,0 +1,128 @@
+{
+  "id": "labeval-plan-detail",
+  "routes": [
+    "labeval:plan-detail"
+  ],
+  "title": "Validation plan",
+  "purpose": "Check the requirements, risks and evidence for one plan revision.",
+  "summary": "Check the requirements, risks and evidence for one plan revision. Review its sign-off or see what still needs approval.",
+  "tasks": [
+    {
+      "title": "Prepare a draft for approval",
+      "steps": [
+        "Read [[Plan details]].",
+        "Select [[Add requirement]] to describe each need and its risk.",
+        "Review the checks and any files under [[Requirements]]."
+      ]
+    },
+    {
+      "title": "Review an approval",
+      "steps": [
+        "Check [[Approved by]] and [[Signed]].",
+        "Select [[Coverage]] for the tests and outstanding checks."
+      ]
+    },
+    {
+      "title": "Correct a draft",
+      "steps": [
+        "Select [[Edit requirement]] on the row or [[Edit approach]] above the plan.",
+        "Record the change and explain why."
+      ]
+    },
+    {
+      "title": "Find changes to a plan",
+      "steps": [
+        "Choose [[Record history]].",
+        "Choose two numbered revisions to compare their values."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "The author can sign only if the laboratory also named them as an approver.",
+    "Starting another revision preserves the earlier plan and its results.",
+    "Files are checked for type and size. They receive no virus scan."
+  ],
+  "sections": [
+    {
+      "title": "Access",
+      "paragraphs": [
+        "Anyone with a laboratory role can read plans and download their evidence while Lab eVal is on. Portal accounts cannot. Turning Lab eVal off hides these pages and keeps the records.",
+        "On an active system, the owner with a laboratory role, supervisors and administrators can work on the draft for a version under validation. Approved plans are permanent. Lab eVal must be on.",
+        "Only staff with Can approve software validation plans can sign. An administrator or supervisor also needs this grant.",
+        "When the laboratory requires independent plan approval, the person who entered the version, anyone who wrote or edited this plan or a plan it copies, and anyone who uploaded its evidence cannot approve it. This includes changes to requirements."
+      ]
+    },
+    {
+      "title": "Fields and actions",
+      "items": [
+        {
+          "label": "Plan details",
+          "description": "System and Version identify the proposal. Check the supplier, intended use, configuration and connected systems, plus the risk level and the reason the laboratory chose it. Previous version and What changed give the comparison with the last approved version when available."
+        },
+        {
+          "label": "Revision and Based on",
+          "description": "Revision is this plan’s number within its version. Based on links to the signed plan copied into this one, when applicable. Reason explains why the revision began. Started shows who began the draft and when."
+        },
+        {
+          "label": "Testing approach and Edit approach",
+          "description": "Read the plan for checking these risks. Edit approach lets the owner or a supervisor change this part of the draft with a reason."
+        },
+        {
+          "label": "Requirements",
+          "description": "Each row shows what the version must do, the risk level, how to check it and the reason or test notes. Laboratory test calls for testing here. Supplier evidence and Earlier validation rely on the attached file with an explanation. No test requires a reason."
+        },
+        {
+          "label": "Evidence file",
+          "description": "Select the filename to download a copy with a generated name. Size in bytes, file type and a SHA-256 checksum identify the file. Files are inspected for format and checked on download. Not scanned means there is no virus scan."
+        },
+        {
+          "label": "Add requirement and Edit requirement",
+          "description": "Add a draft requirement or change one with a reason. A supervisor must add an active risk level before requirements can be added or edited."
+        },
+        {
+          "label": "Remove",
+          "description": "Remove a requirement from this draft with a reason. Its history and any earlier signed copy stay on file."
+        },
+        {
+          "label": "Approve plan",
+          "description": "A draft must have at least one requirement. The approver checks the facts and retypes their username and password, plus an app code if required. Signing freezes the plan and lets testing start. The release decision is separate."
+        },
+        {
+          "label": "Approved by, Meaning and Signed",
+          "description": "The signer’s name, username and roles at signing, meaning Approved, signing time with its time zone and SHA-256 checksum of the sign-off. Cannot verify means the stored approval could not be matched to this revision. Ask an administrator to investigate."
+        },
+        {
+          "label": "Coverage",
+          "description": "On a verified approval, open the test results and see which requirements still need tests. Earlier revisions remain readable. Use Validation plans to find the latest revision."
+        },
+        {
+          "label": "History",
+          "description": "Changes run oldest first, with the person, time, details and any reason given."
+        },
+        {
+          "label": "Record history",
+          "description": "Opens the system history, including changes to the software versions, plans and requirements, with numbered revisions to compare where available."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "labeval/plan_urls.py",
+    "labeval/plan_views.py",
+    "labeval/plans.py",
+    "labeval/models/plans.py",
+    "labeval/common.py",
+    "labeval/templates/labeval/history_signature.html",
+    "labeval/tests/test_plans.py",
+    "labeval/templates/labeval/plan_detail.html",
+    "labeval/templates/labeval/plan_facts.html",
+    "labeval/templates/labeval/plan_requirements.html",
+    "labeval/plan_evidence.py",
+    "attachments/forms.py",
+    "attachments/inspection.py",
+    "core/signing.py",
+    "core/signing_policy.py",
+    "labeval/record_history.py",
+    "templates/includes/record_history_link.html"
+  ]
+}

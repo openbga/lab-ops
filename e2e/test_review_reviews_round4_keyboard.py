@@ -57,6 +57,7 @@ def test_enter_on_the_redrawn_period_form_follows_its_available_action(
         title="Revised synthetic checklist",
         owner_team=document.owner_team,
         expected_revision=document.revision,
+        reason="Correct the details of the synthetic document.",
     )
     if not still_supervisor:
         actor.groups.remove(actor.groups.get(name="supervisor"))

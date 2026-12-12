@@ -1,4 +1,4 @@
-"""Every My work list has a second page at the same time, including all four quality rows."""
+"""Exercise the My work query budget with multiple pages of work in several modules."""
 
 from datetime import timedelta
 
@@ -8,6 +8,7 @@ from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 from django.utils import timezone
 
+from approvals.tests.test_runtime import step
 from attachments.inspection import inspect_bytes
 from clients.models import Client
 from core.models import LabModule
@@ -24,9 +25,12 @@ from internal_audits.tests.conftest import PLAN, go
 from internal_audits.tests.test_pages import record
 from nonconformance import capa_services
 from nonconformance import services as nonconformance
+from request_forms.models import RequestTemplate
+from request_forms.tests.test_values import staff_raise
 from taxonomy.models import RequestCategory
 from teams.models import TeamMembership, ensure_default_team
 from tests.test_dashboard_rows import PAGE_QUERY_BOUND
+from ticket_tasks import services as tasks
 
 RECORDS = 26
 
@@ -36,6 +40,10 @@ def fill_desk(reader, supervisor, team, clinic, then):
     complaint = RequestCategory.objects.create(
         name="Complaint", key="complaint", parent=group, default_team=team, is_complaint=True
     )
+    template = RequestTemplate.objects.create(
+        key="complaints", name="Complaint", category=complaint
+    )
+    step(template, 1, reader, target_hours=1)
     TeamMembership.objects.create(team=team, user=reader)
     with at(then):
         for number in range(RECORDS):
@@ -45,8 +53,20 @@ def fill_desk(reader, supervisor, team, clinic, then):
             move(reader, assigned, Status.WAITING_CLIENT)
             contact(reader, assigned, ContactDirection.FROM_CLIENT)
             # A second, unassigned ticket has an independent decision the reader can review.
-            decided = new_request(supervisor, complaint, client=clinic, subject=f"Review {number}")
+            decided = staff_raise(
+                supervisor, template, {}, client=clinic, subject=f"Review {number}"
+            )
             decide(supervisor, decided)
+            decided.refresh_from_db()
+            tasks.add(
+                actor=supervisor,
+                ticket=decided,
+                expected_revision=decided.revision,
+                title="Check the original complaint details",
+                team=team,
+                assignee=reader,
+                due_date=timezone.localdate(),
+            )
 
 
 def fill_actions(reader, day):
@@ -74,6 +94,7 @@ def fill_actions(reader, day):
             description=f"Check log {number}.",
             assignee=reader,
             due_on=day,
+            reason="Assign a follow-up check for the incomplete log.",
         )
         capa.refresh_from_db()
         capa_services.add_action(
@@ -85,6 +106,7 @@ def fill_actions(reader, day):
             owner=reader,
             due_on=day,
             done_when="Supervisor initials the entry.",
+            reason="Add a preventive review to catch missing log entries.",
         )
 
 
@@ -104,6 +126,7 @@ def fill_audit(reader, supervisor, team, then):
             expected_revision=0,
             action_classes="Correction",
             other_classes="Observation",
+            reason="Use the laboratory's standard finding classifications.",
         )
         audit = audits.create_audit(
             actor=supervisor,
@@ -115,8 +138,13 @@ def fill_audit(reader, supervisor, team, then):
             planned_to=day,
             **PLAN,
         )
-        go(audits.state_independence, supervisor, audit)
-        go(audits.start, supervisor, audit)
+        go(
+            audits.state_independence,
+            supervisor,
+            audit,
+            reason="Confirm the auditor does not perform the work under review.",
+        )
+        go(audits.start, supervisor, audit, reason="Start the audit on the planned date.")
         for number in range(RECORDS):
             record(
                 audit,
@@ -128,7 +156,7 @@ def fill_audit(reader, supervisor, team, then):
 
 
 @pytest.mark.django_db
-def test_page_budget_with_two_pages_in_every_linked_list(client, staff, record_property):
+def test_page_budget_with_two_pages_in_populated_lists(client, staff, record_property):
     reader = staff("volume-reader", "admin")
     supervisor = staff("volume-supervisor", "supervisor")
     approver = grant(staff("volume-approver", "technical"), "approve_procedures")
@@ -159,7 +187,11 @@ def test_page_budget_with_two_pages_in_every_linked_list(client, staff, record_p
     record_property("populated_queries", len(full))
     assert len(empty) == len(full) <= PAGE_QUERY_BOUND
     rows = response.context["queues"]
-    assert len(rows) == 10
+    software_reviews = [row for row in rows if row.area == "labeval"]
+    assert len(software_reviews) == 2
+    assert all(row.count == 0 for row in software_reviews)
+    rows = [row for row in rows if row.area != "labeval"]
+    assert len(rows) == 12
     oversight = client.get(reverse("dashboard")).context["queues"]
     review = next(item for item in oversight if item.row.key == "complaints-review")
     rows = [*rows, review]

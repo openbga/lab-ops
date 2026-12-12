@@ -20,7 +20,7 @@ from core.ids import ascii_digits
 from core.vocabulary import US_STATES
 from desk.models import Channel, Status
 from jobs.actor import system_account_ids
-from locations.models import Region, locations_enabled
+from locations.models import PerformingLaboratory, Region, locations_enabled
 from region_access.clients import staff_clients
 from region_access.scope import policy_off
 from request_forms.kinds import YES_NO
@@ -34,6 +34,8 @@ from request_forms.models import (
 from taxonomy.choices import Priority
 from taxonomy.models import RequestCategory
 from teams.models import Team
+
+from .models import Event
 
 ANSWER_KINDS = CHOICE_KINDS | {
     FieldKind.NUMBER,
@@ -227,9 +229,30 @@ def load_catalog(*, actor=None, changes=False):
     }
     if locations_enabled():
         regions = Region.objects.filter(is_active=True).values_list("pk", "name")
+        laboratories = PerformingLaboratory.objects.filter(is_active=True).values_list("pk", "name")
         catalog["country"] = Field("Country", COUNTRIES)
         catalog["region"] = Field("Region", _choices(regions))
+        catalog["laboratory"] = Field("Performing laboratory", _choices(laboratories))
     catalog.update(_answers())
     if changes:
         _change_fields(catalog)
+    return catalog
+
+
+def event_catalog(actor, events):
+    """The editor and trial supply one event. Revision history can span several."""
+    catalog = load_catalog(actor=actor, changes=any(e != Event.CREATED for e in events))
+    if Event.APPROVAL in events:
+        from approvals.models import Step
+        from approvals.runtime_models import HUMAN
+
+        # An old ticket may still be waiting on a step since retired from its form.
+        keys = Step.objects.order_by("key").values_list("key", flat=True).distinct()
+        catalog["approval_outcome"] = Field(
+            "Approval outcome", tuple((item.value, item.label) for item in HUMAN)
+        )
+        catalog["approval_step"] = Field("Approval step key", tuple((key, key) for key in keys))
+        if all(e in (Event.CREATED, Event.APPROVAL) for e in events):
+            # Recording a decision has no 'before' and 'after' for ticket fields.
+            catalog = {key: field for key, field in catalog.items() if not field.change}
     return catalog

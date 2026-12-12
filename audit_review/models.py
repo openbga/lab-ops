@@ -7,13 +7,15 @@ from django.utils import timezone
 
 
 class Source(models.TextChoices):
-    """What a workspace use is about: the tabs of the audit review workspace, four lists
+    """What a workspace use is about: the tabs of the audit review workspace, six lists
     (audit_review.sources), the summary by person (audit_review.people) and the review records,
     and the three tabs of Access review (audit_review.access_report and access_reviews)."""
 
     CHANGES = "changes", "Changes"
     ACCESS = "access", "Access records"
     SIGN_INS = "sign_ins", "Sign-ins"
+    ASSISTANTS = "assistants", "Assistants"
+    INBOUND = "inbound", "Inbound API"
     # Counts by person over a period (audit_review.people), not a list of records.
     PEOPLE = "people", "People"
     USES = "uses", "Workspace use"
@@ -93,7 +95,15 @@ class WorkspaceUse(models.Model):
 
 NUMBER_PREFIX = "AR-"
 # What a review may say it examined: the workspace's lists (Source), the record list aside.
-EXAMINED = (Source.CHANGES, Source.ACCESS, Source.SIGN_INS, Source.PEOPLE, Source.USES)
+EXAMINED = (
+    Source.CHANGES,
+    Source.ACCESS,
+    Source.SIGN_INS,
+    Source.ASSISTANTS,
+    Source.INBOUND,
+    Source.PEOPLE,
+    Source.USES,
+)
 
 
 class Outcome(models.TextChoices):
@@ -144,6 +154,9 @@ class Review(models.Model):
     meaning = models.CharField(max_length=12, choices=Meaning.choices, default=Meaning.REVIEWED)
     # By the application's clock, as change events are timed.
     signed_at = models.DateTimeField()
+    sign_off = models.OneToOneField(
+        "core.SignOff", null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )
     checksum = models.CharField("SHA-256 checksum", max_length=64)
     request_ref = models.CharField("request ID", max_length=32, blank=True)
 
@@ -342,6 +355,10 @@ class AccessReview(models.Model):
     # By the application's clock, as change events are timed: taken just after the grants were read
     # (access_reviews.sign_access_review).
     signed_at = models.DateTimeField()
+    scope_fingerprint = models.CharField(max_length=64, blank=True, default="", db_default="")
+    sign_off = models.OneToOneField(
+        "core.SignOff", null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )
     checksum = models.CharField("SHA-256 checksum", max_length=64)
     request_ref = models.CharField("request ID", max_length=32, blank=True)
 

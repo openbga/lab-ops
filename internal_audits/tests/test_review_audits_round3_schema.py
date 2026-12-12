@@ -10,7 +10,7 @@ from django.db.migrations.executor import MigrationExecutor
 from core.models import SignOff
 from internal_audits import services
 from internal_audits.models import Audit, AuditStatus
-from internal_audits.tests.conftest import fresh, go
+from internal_audits.tests.conftest import fresh, go, prepare_and_sign
 from nonconformance.tests.test_review_recurrence_round1_concurrency import submit
 from nonconformance.tests.test_review_recurrence_round2_transactions import (
     wait_until_finished_or_blocked,
@@ -27,12 +27,17 @@ def reported(audit_id):
 
 def ready(make_audit, lead):
     audit = make_audit(lead=lead)
-    go(services.state_independence, lead, audit)
-    return go(services.start, lead, audit)
+    go(
+        services.state_independence,
+        lead,
+        audit,
+        reason="The work selected is outside my responsibilities.",
+    )
+    return go(services.start, lead, audit, reason="The audit team is ready to begin.")
 
 
 def sign(audit, lead):
-    return go(services.sign_report, fresh(lead), audit, summary="Synthetic handover reviewed.")
+    return prepare_and_sign(fresh(lead), audit, summary="Synthetic handover reviewed.")
 
 
 @pytest.mark.parametrize("rollback", [False, True], ids=["commit", "rollback"])
@@ -73,7 +78,14 @@ def test_an_open_audits_status_read_allows_another_audits_checklist_edit(make_au
         assert reported(held.pk) is False
         pid, edit = submit(
             pool,
-            partial(go, services.add_questions, sup, other, questions="Was the handover checked?"),
+            partial(
+                go,
+                services.add_questions,
+                sup,
+                other,
+                questions="Was the handover checked?",
+                reason="Check the remaining shift.",
+            ),
         )
         assert wait_until_finished_or_blocked(pid, edit) == "finished"
         (question,) = edit.result(timeout=15)

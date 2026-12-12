@@ -1,0 +1,113 @@
+{
+  "id": "labeval-requirement-add",
+  "routes": [
+    "labeval:requirement-add",
+    "labeval:requirement-edit"
+  ],
+  "title": "Add requirement",
+  "purpose": "Describe what this version must do, how much risk it carries and how your laboratory intends to check it.",
+  "summary": "Describe what this version must do, how much risk it carries and how your laboratory intends to check it.",
+  "tasks": [
+    {
+      "title": "Plan a laboratory test",
+      "steps": [
+        "Describe one [[Requirement]] and choose its [[Risk level]].",
+        "Choose [[Laboratory test]] under [[How to check it]].",
+        "Add any notes and give a [[Reason]] or [[Reason for change]].",
+        "Select [[Add requirement]] or [[Save changes]]."
+      ]
+    },
+    {
+      "title": "Rely on existing evidence",
+      "steps": [
+        "Choose [[Supplier evidence]] or [[Earlier validation]].",
+        "Explain why the evidence applies in [[Reason or test notes]].",
+        "Choose the [[Evidence file]], give a [[Reason]] or [[Reason for change]] and save."
+      ]
+    },
+    {
+      "title": "Explain why no test is needed",
+      "steps": [
+        "Choose [[No test]].",
+        "Enter the rationale in [[Reason or test notes]]. Give a [[Reason]] or [[Reason for change]] and save without a file."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Keep real patient information out of uploads, names and notes.",
+    "Choose the file again if a validation error stops the save.",
+    "Give a reason for adding or editing the requirement as well as any rationale for the method you choose."
+  ],
+  "sections": [
+    {
+      "title": "Access",
+      "paragraphs": [
+        "On an active system, the owner with a laboratory role, supervisors and administrators can work on the draft for a version under validation. Approved plans are permanent. Lab eVal must be on."
+      ]
+    },
+    {
+      "title": "Fields and actions",
+      "items": [
+        {
+          "label": "System, Version and Revision",
+          "description": "Check the plan you are editing. Only a draft accepts requirements."
+        },
+        {
+          "label": "Requirement",
+          "description": "Required, up to 2,000 characters. Describe one outcome in your laboratory’s terms, such as including weekends in a delivery schedule."
+        },
+        {
+          "label": "Risk level",
+          "description": "Required. Choose an active level on your laboratory’s scale for this requirement. If none is active, a supervisor must add one."
+        },
+        {
+          "label": "How to check it",
+          "description": "Choose Laboratory test to plan local testing, Supplier evidence to rely on a supplier’s file, Earlier validation to use a prior record, or No test to explain why no check is needed."
+        },
+        {
+          "label": "Reason or test notes",
+          "description": "Up to 2,000 characters. Explain why you accept the file or need no test. Notes are optional for a laboratory test."
+        },
+        {
+          "label": "Evidence file",
+          "description": "One file required for Supplier evidence or Earlier validation. Leave this empty for the other methods. Keep real patient information out of files, filenames and notes. The picker shows size limits. Accepted formats include PDF, images, plain text, CSV, DOCX and XLSX. Files are checked for format and size and receive a checksum. There is no virus scan."
+        },
+        {
+          "label": "Current file",
+          "description": "On an edit, select the name to download the evidence. Leave the upload empty to keep this file for an evidence method. Choose another file to replace it. A switch to Laboratory test or No test removes the link from this draft."
+        },
+        {
+          "label": "Reason",
+          "description": "Why you are adding the requirement. This is recorded in the system history. Choose a suggested reason or type your own."
+        },
+        {
+          "label": "Reason for change",
+          "description": "Required on edits only. Explain the change in up to 2,000 characters. Choose a suggested reason or type your own."
+        },
+        {
+          "label": "Add requirement and Save changes",
+          "description": "Adds the requirement or saves a change and returns to the plan. Choose uploaded files again after a validation error. If someone removed the row, copy your notes before leaving. If the system changes while the form is open, saving stops. Copy any notes, reopen the form and compare the current record before trying again."
+        },
+        {
+          "label": "Cancel",
+          "description": "Return without saving."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "labeval/plan_urls.py",
+    "labeval/plan_views.py",
+    "labeval/plans.py",
+    "labeval/models/plans.py",
+    "labeval/common.py",
+    "labeval/tests/test_plans.py",
+    "labeval/templates/labeval/plan_form.html",
+    "labeval/plan_forms.py",
+    "labeval/register_forms.py",
+    "labeval/plan_evidence.py",
+    "attachments/forms.py",
+    "attachments/inspection.py",
+    "core/change_reasons.py"
+  ]
+}

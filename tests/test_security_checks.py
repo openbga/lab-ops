@@ -1218,7 +1218,7 @@ def test_gitleaks_allowlist_stays_exact():
     assert not problems, ".gitleaks.toml:\n" + "\n".join(problems)
 
 
-def test_every_allowlisted_gitleaks_value_still_occurs_in_a_test():
+def test_every_allowlisted_gitleaks_value_still_occurs_in_a_test_or_retry_example():
     values = allowlisted_values(gitleaks_config())
     assert values, ".gitleaks.toml allowlists no values"
     this_file = Path(__file__).resolve()
@@ -1230,8 +1230,12 @@ def test_every_allowlisted_gitleaks_value_still_occurs_in_a_test():
     ]
     assert sources, "no test files found"
     corpus = "\n".join(path.read_text() for path in sources)
-    stale = [value for value in values if value not in corpus]
-    assert not stale, f"Remove from .gitleaks.toml (no test uses them any more): {stale}"
+    # Only retry headers in the published examples can justify a documentation exception.
+    examples = set(
+        re.findall(r"(?m)^Idempotency-Key: ([0-9a-f-]{36})$", read("docs/inbound-api.md"))
+    )
+    stale = [value for value in values if value not in corpus and value not in examples]
+    assert not stale, f"Remove unused examples from .gitleaks.toml: {stale}"
 
 
 def test_grype_config_holds_only_exact_ignore_entries():

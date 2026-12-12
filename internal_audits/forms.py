@@ -3,11 +3,10 @@ make it, required values, dates, the audit's state) is checked again in internal
 whose refusals the views show on these forms."""
 
 from django import forms
-from django.views.decorators.debug import sensitive_variables
 
-from accounts import confirmation
-from audit_review.review_forms import NO_PASSWORD, signing_refusal
-from core.forms import REASON_HELP, SearchFilter, StaffChoiceField, StyledForm
+from core.change_reasons import reason_field
+from core.forms import SearchFilter, StaffChoiceField, StyledForm
+from core.signing_forms import SigningForm
 from nonconformance.forms import (
     NO_PATIENT_DATA,
     FilesForm,
@@ -23,10 +22,6 @@ from .models import Answer, AuditStatus
 
 SHOW_ACTIVE, SHOW_MINE, SHOW_CLOSED, SHOW_ALL = "", "mine", "closed", "any"
 SHOW_OPEN, SHOW_OVERDUE, SHOW_MINE_OVERDUE = "", "overdue", "mine-overdue"
-NO_PASSWORD_TO_SIGN = (
-    "Your account has no password to sign with, so this cannot be signed. Set a password on "
-    "Change password first."
-)
 NO_PATIENT_TEXT = NO_PATIENT_DATA
 
 
@@ -38,10 +33,6 @@ def _text(label, rows=3, required=True, help_text="", max_length=4000):
         help_text=help_text,
         widget=forms.Textarea(attrs={"rows": rows}),
     )
-
-
-def _reason(label="Reason", help_text=REASON_HELP, required=True):
-    return _text(label, rows=2, help_text=help_text, required=required)
 
 
 class PersonChoiceField(forms.ModelChoiceField):
@@ -190,54 +181,36 @@ class AuditCreateForm(PlanFields):
 
 
 class PlanForm(PlanFields, RevisionForm):
-    reason = _reason(
-        "Reason",
-        help_text="Why the plan changes. Needed once the audit has started; kept with the "
-        "change in the history.",
-        required=False,
-    )
-
-    def __init__(self, *args, started=False, **kwargs):
-        super().__init__(*args, **kwargs)
-        if started:
-            self.fields["reason"].required = True
-            self.fields["reason"].label = "Reason"
-        else:
-            self.fields["reason"].label = "Reason (optional)"
+    reason = reason_field(max_length=4000)
 
 
 class ManagerForm(RevisionForm):
     kept_fetched = ("manager",)
 
     manager = StaffChoiceField(label="Manager", empty_label="Choose a person")
-    reason = _reason()
+    reason = reason_field(max_length=4000)
 
 
 class StatementForm(RevisionForm):
     """An auditor's statement. `in_team`: the auditor belongs to the team responsible as the page
     read it, so the reason is asked for (the service decides again from their memberships)."""
 
-    reason = _reason(
-        "Why you audit it all the same",
-        help_text="You belong to the team responsible for what is audited. Say why you audit "
-        "it, such as no other auditor being available, and how your own work is kept out of it.",
-        required=False,
-    )
+    reason = reason_field(max_length=1000)
+    shown_in_team = forms.BooleanField(required=False, widget=forms.HiddenInput)
 
     def __init__(self, *args, in_team=False, **kwargs):
         super().__init__(*args, **kwargs)
+        self.initial["shown_in_team"] = in_team
         if in_team:
-            self.fields["reason"].required = True
-        else:
-            del self.fields["reason"]
-
-
-class ConfirmForm(RevisionForm):
-    """A step with nothing to type (start the audit)."""
+            self.fields["reason"].label = "Why you audit it all the same"
+            self.fields["reason"].help_text = (
+                "You belong to the team responsible. Explain why you can audit it and how "
+                "you leave out your own work."
+            )
 
 
 class ReasonForm(RevisionForm):
-    reason = _reason()
+    reason = reason_field(max_length=4000)
 
 
 # ------------------------------------------------------------------------------ the checklist
@@ -256,6 +229,7 @@ class QuestionsForm(RevisionForm):
         max_length=200,
         help_text="Given to every question added here, such as a clause or a procedure number.",
     )
+    reason = reason_field()
 
 
 class QuestionForm(RevisionForm):
@@ -263,6 +237,7 @@ class QuestionForm(RevisionForm):
     reference = forms.CharField(
         label="Requirement or clause (optional)", required=False, max_length=200
     )
+    reason = reason_field()
 
 
 class AnswerForm(RevisionForm):
@@ -274,6 +249,7 @@ class AnswerForm(RevisionForm):
         max_length=2000,
         help_text="What was examined and found. Needed for every answer but Conforming.",
     )
+    reason = reason_field()
 
 
 # ------------------------------------------------------------------------------ findings
@@ -324,6 +300,7 @@ class FindingForm(RevisionForm):
     question = forms.TypedChoiceField(
         label="Checklist question (optional)", required=False, coerce=int, empty_value=None
     )
+    reason = reason_field()
 
     def __init__(self, *args, classes, questions, current=None, **kwargs):
         """`classes`: [(class, needs action)] on the laboratory's list now, offered in its order.
@@ -358,6 +335,7 @@ class LinkForm(RevisionForm):
         max_length=20,
         help_text="Such as NC-000123 or CAPA-000045.",
     )
+    reason = reason_field()
 
 
 class OpenNonconformanceForm(RevisionForm):
@@ -381,6 +359,7 @@ class OpenNonconformanceForm(RevisionForm):
         empty_label="No owner yet",
         help_text="The person who works the record. Leave it empty to choose later.",
     )
+    reason = reason_field()
 
     def __init__(self, *args, can_choose_owner=False, **kwargs):
         super().__init__(*args, **kwargs)
@@ -403,6 +382,7 @@ class OpenCapaForm(RevisionForm):
         empty_label="No owner yet",
         help_text="The person who works the CAPA. Leave it empty to choose later.",
     )
+    reason = reason_field()
 
 
 class CloseFindingForm(RevisionForm):
@@ -412,6 +392,7 @@ class CloseFindingForm(RevisionForm):
         help_text="The correction and corrective action carried out, and how you checked that "
         "they were done and work.",
     )
+    reason = reason_field()
 
 
 class ClassesForm(StyledForm, forms.Form):
@@ -434,63 +415,45 @@ class ClassesForm(StyledForm, forms.Form):
         help_text="One for each line, such as Observation or Opportunity for improvement.",
     )
 
+    reason = reason_field()
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        if self.initial.get("expected_revision") == 0:
+            del self.fields["reason"]
+
 
 # ------------------------------------------------------------------------------ signing
 
 
-class SignForm(RevisionForm):
-    """Sign the report (with its summary) or acknowledge it. The page shows what is signed and
-    carries a checksum of it (`shown_digest`, nonconformance.signing.facts_digest). The password
-    is asked for at each signing, and checked only once everything else on the form is accepted
-    (check_password). What a session limit keeps of it is the summary, never the password."""
-
+class PrepareReportForm(RevisionForm):
     shown_digest = forms.CharField(widget=forms.HiddenInput, min_length=64, max_length=64)
+    summary = _text(
+        "Summary and conclusions",
+        rows=5,
+        help_text="What the audit found overall and what you concluded about the work audited.",
+    )
 
-    def __init__(self, *args, request=None, with_summary=False, **kwargs):
-        super().__init__(*args, **kwargs)
-        self.request = request
-        if with_summary:
-            # Named "note", as the closing pages' text is (nonconformance.views._closing_response
-            # draws it again after a refusal).
-            self.fields["note"] = _text(
-                "Summary and conclusions",
-                rows=5,
-                help_text="What the audit found overall, and its conclusion about the work "
-                "audited.",
-            )
-        field = confirmation.password_field()
-        field.help_text = (
-            "Signing asks for your password each time. A signature cannot be changed or taken back."
-        )
-        field.error_messages["required"] = "Enter your password to sign."
-        self.fields[confirmation.PASSWORD_FIELD] = field
-        if self.request is not None:
-            confirmation.mark_sensitive(self.request)
+    reason = reason_field(max_length=4000)
 
-    @property
-    def password(self):
-        return self[confirmation.PASSWORD_FIELD]
 
-    @sensitive_variables()
-    def full_clean(self):
-        return super().full_clean()
+class SignForm(SigningForm):
+    expected_revision = forms.IntegerField(widget=forms.HiddenInput)
+    shown_digest = forms.CharField(widget=forms.HiddenInput, min_length=64, max_length=64)
+    history_family = "programme"
+    signing_kind = "audit_programme"
+    reason = reason_field()
 
-    @sensitive_variables()
-    def check_password(self):
-        """Once every other field is accepted: whether the password entered is accepted (the
-        refusal is added to its field). False without checking it when anything else is
-        refused."""
-        name = confirmation.PASSWORD_FIELD
-        if not self.is_valid():
-            return False
-        refusal = signing_refusal(self.request, self.cleaned_data.pop(name, ""))
-        if refusal == NO_PASSWORD:
-            refusal = NO_PASSWORD_TO_SIGN
-        if refusal:
-            self.add_error(name, refusal)
-            return False
-        self.checked_hash = getattr(self.request, confirmation.CHECKED, None)
-        return True
+
+class ReportSignForm(SignForm):
+    history_family = "audit"
+    signing_kind = "audit_report"
+
+
+class AcknowledgeForm(SignForm):
+    history_family = "audit"
+    signing_kind = "audit_acknowledgement"
+    history_kinds = ("audit_report", "audit_acknowledgement")
 
 
 # ------------------------------------------------------------------------------ what was examined
@@ -526,6 +489,7 @@ class ExaminedForm(RevisionForm):
         widget=forms.TextInput(attrs={"autocomplete": "off", "spellcheck": "false"}),
     )
     note = _note()
+    reason = reason_field()
 
     def __init__(self, *args, kinds=tuple(EXAMINED_KINDS), **kwargs):
         super().__init__(*args, **kwargs)
@@ -541,11 +505,14 @@ class ExaminedRecordForm(LinkRecordForm):
 
     role = None
     note = _note()
+    reason = reason_field()
 
 
 class AuditFilesForm(FilesForm):
     """Add files to what was examined (services.add_files): one description for the files
     chosen."""
+
+    reason = reason_field()
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -559,8 +526,8 @@ class AuditFilesForm(FilesForm):
 
 
 class WithdrawAuditFileForm(WithdrawFileForm):
-    # A line break counts once, as on the audit's other text areas.
-    reason = _reason(
+    reason = reason_field(
+        max_length=4000,
         help_text="Kept with the file, which stays listed as Withdrawn. Only a supervisor can "
-        "still download it."
+        "still download it.",
     )

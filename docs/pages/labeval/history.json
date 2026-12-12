@@ -1,0 +1,140 @@
+{
+  "id": "labeval-history",
+  "routes": [
+    "labeval:history"
+  ],
+  "title": "Changes and reviews",
+  "purpose": "Assess software changes, review continued use and retrieve release evidence.",
+  "summary": "Check the review schedule and trace a software change from notice to decision. Each approved version has a report and an archive you can take outside Lab eVal.",
+  "tasks": [
+    {
+      "title": "Assess a change",
+      "steps": [
+        "Choose [[Record change]] and describe the effect on the functions you use.",
+        "In [[Change notices]], choose [[No validation needed]] or [[Start validation]] and explain why."
+      ]
+    },
+    {
+      "title": "Review a system",
+      "steps": [
+        "Check the date under [[Periodic review]].",
+        "Choose [[Sign review]] to read the record and sign your conclusion."
+      ]
+    },
+    {
+      "title": "Take a copy of a release",
+      "steps": [
+        "Find the version under [[Evidence packages]]. Check the record number and approval date.",
+        "Choose [[Printable HTML]] to read or print the report, or [[Download ZIP]] for the report, signatures and files."
+      ]
+    },
+    {
+      "title": "Check a previous review",
+      "steps": [
+        "Under [[Signed reviews]], select the signing time.",
+        "Check the conclusion and the facts available to that reviewer."
+      ]
+    },
+    {
+      "title": "Compare changes to the system",
+      "steps": [
+        "Choose [[Record history]].",
+        "Choose two numbered revisions and select [[Compare]], or export the history."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Every export is recorded. Scan downloaded evidence before opening it.",
+    "A supplier release can need assessment even if your laboratory could not delay it.",
+    "A new release leaves the existing review schedule in place.",
+    "Retirement preserves the history, signed reviews and packages."
+  ],
+  "sections": [
+    {
+      "title": "Access",
+      "paragraphs": [
+        "All staff with a laboratory role can read this page while Lab eVal is on."
+      ]
+    },
+    {
+      "title": "Fields and actions",
+      "items": [
+        {
+          "label": "System, owner and status",
+          "description": "The system link opens the register entry with versions and the full history. Check the owner, approval or retirement status, current version and any limits before deciding what to do."
+        },
+        {
+          "label": "Periodic review",
+          "description": "The interval and next date follow the last review or first approval. An approaching date is marked within 30 days. A review is overdue after its due date. Without an interval or approval there is no date."
+        },
+        {
+          "label": "Set review interval",
+          "description": "Supervisors and administrators can set, change or clear whole months for an active system, with a reason."
+        },
+        {
+          "label": "Sign review",
+          "description": "After first approval, the owner, a supervisor or an administrator can sign a review of the active system. This also works before a due date or with no interval."
+        },
+        {
+          "label": "Record change",
+          "description": "The owner, a supervisor or an administrator can add notices to active systems. Record a supplier release here too."
+        },
+        {
+          "label": "Change notices",
+          "description": "Shows the change, effect on use, author and time and any decision, reason, decision maker and time. The version link opens validation plans. Without a decision the two actions are alternatives."
+        },
+        {
+          "label": "No validation needed",
+          "description": "The same people can explain why no validation is needed. Each notice can have only one decision."
+        },
+        {
+          "label": "Start validation",
+          "description": "Requires an approved version and no validation under way. The same people can copy the last approved plan and choose which tests to repeat."
+        },
+        {
+          "label": "Linked records",
+          "description": "The owner or a supervisor, including an administrator, can use Link nonconformance or Remove link while both modules and the system are active. Each number, connection, person, time and removal reason stays here. Numbers open the records only while nonconformance is on."
+        },
+        {
+          "label": "Signed reviews",
+          "description": "Each signing time opens the full record. Each row shows the reviewer’s name at signing, meaning, time with its time zone and conclusion. Cannot verify means the stored signature failed a check. Ask a supervisor to investigate."
+        },
+        {
+          "label": "Evidence packages",
+          "description": "Includes every version approved for use, with its record number, approval date and any retirement date. The version opens its release decision. Every staff role can export. A missing approval, invalid signature or incorrect file checksum stops the download."
+        },
+        {
+          "label": "Printable HTML",
+          "description": "Download and open the report in a browser to print it. It shows intended use, plan revisions, requirements and coverage, tests, runs and corrections, exceptions, readiness answers, release decisions, signatures and the evidence index. Each sign-off shows the name at signing, meaning and time with its time zone. The account directory shows current names."
+        },
+        {
+          "label": "Download ZIP",
+          "description": "Includes report.html, the exact signed JSON records, evidence under generated names and a SHA256SUMS file of checksums. Each export records who prepared it, when, the version and decision, format, file count and checksum."
+        },
+        {
+          "label": "Retire system",
+          "description": "Only supervisors and administrators retire a system. They give a reason and where the records remain readable. Retirement stops new work and scheduled reviews."
+        },
+        {
+          "label": "Record history",
+          "description": "Opens the full system history. Compare numbered revisions or export their field changes and signatures. Evidence packages below preserve the signed release and files for an individual version."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "labeval/history_urls.py",
+    "labeval/history_views.py",
+    "labeval/history.py",
+    "labeval/common.py",
+    "labeval/models/history.py",
+    "labeval/models/register.py",
+    "labeval/tests/test_history.py",
+    "labeval/templates/labeval/history.html",
+    "labeval/packages.py",
+    "labeval/release.py",
+    "labeval/templates/labeval/package.html",
+    "labeval/record_history.py",
+    "templates/includes/record_history_link.html"
+  ]
+}

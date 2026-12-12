@@ -11,7 +11,7 @@
       "title": "Record the decision on reported results",
       "steps": [
         "Choose the [[Decision on reported results]] and describe [[What was reviewed and the conclusion]].",
-        "Select [[Save impact]]."
+        "Give the [[Reason]] for the change. Select [[Save impact]]."
       ]
     },
     {
@@ -110,6 +110,15 @@
           "description": "When a time limit signs you out, what you typed here is kept for 24 hours, for you in that browser only, and comes back on this page when you sign in again there (a form open in a dialog opens again on its own page). It keeps the version of the record you typed against: if the record changed since, the page says This record changed after you typed it, and saving is refused with your typing on the form. Copy what you need, then select Discard on the notice, or after a refused save go back to the record, to see it as it stands. It comes back even where the form is no longer offered, for example after the record was closed. A person chosen comes back only while their account is still an active staff account."
         }
       ]
+    },
+    {
+      "title": "Change history",
+      "items": [
+        {
+          "label": "Reason",
+          "description": "Required, up to 4,000 characters. Explain why you are recording or changing this decision. Choose a saved reason if available or type your own. The history keeps your wording."
+        }
+      ]
     }
   ],
   "sources": [
@@ -121,6 +130,8 @@
     "nonconformance/templates/nonconformance/impact_form.html",
     "nonconformance/templates/nonconformance/action_form.html",
     "accounts/kept.py",
-    "templates/includes/kept_notice.html"
+    "templates/includes/kept_notice.html",
+    "core/change_reasons.py",
+    "nonconformance/record_history.py"
   ]
 }

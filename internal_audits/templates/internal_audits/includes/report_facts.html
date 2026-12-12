@@ -40,6 +40,6 @@ may open it) and the audit's files, the findings, and those withdrawn. Context: 
 {% if facts.report %}<h3 class="h6 mt-3">Report</h3>
 <dl class="vr-facts">
   {% fact label="Summary and conclusions" wide=True %}<span class="vr-break-anywhere">{{ facts.report.summary|linebreaksbr }}</span>{% endfact %}
-  {% if facts.report.signed_by %}{% fact label="Signed" %}<span class="vr-break-anywhere">{{ facts.report.signed_by.name }}</span>, {% reader_time facts.report.signed_at "signed" %}{% endfact %}
+  {% if facts.report.signed_by %}{% fact label="Signed" %}<span class="vr-break-anywhere">{{ facts.report.signed_by.name }}</span>, {% reader_time facts.report.signed_at "signed" %}, meaning Approved{% endfact %}
   {% fact label="Checksum (SHA-256)" wide=True %}<span class="vr-break-anywhere">{{ facts.report.checksum }}</span>{% endfact %}{% endif %}
 </dl>{% endif %}

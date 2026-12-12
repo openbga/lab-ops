@@ -1,0 +1,47 @@
+{
+  "id": "core-change-reason-form",
+  "routes": ["change-reason-create", "change-reason-edit"],
+  "title": "New or changed saved reason",
+  "purpose": "Add reusable wording or update its text and availability.",
+  "summary": "Administrators can add a short explanation for staff to reuse. Changing the wording or taking it off the list requires a reason.",
+  "tasks": [
+    {
+      "title": "Add wording",
+      "steps": [
+        "Enter one line in [[Wording]]. For example, enter ‘Corrected a transcription.’",
+        "Select [[Add reason]]. The new wording is active immediately."
+      ]
+    },
+    {
+      "title": "Change availability or wording",
+      "steps": [
+        "Change [[Wording]] or use [[Active]] to offer or retire it.",
+        "Explain why in [[Reason]] and select [[Save changes]]."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "All staff who can record a change may see an active suggestion. Leave patient details out.",
+    "Earlier records keep the reason originally entered.",
+    "If someone else changed this entry, reopen it and compare their changes before saving yours."
+  ],
+  "sections": [
+    {
+      "title": "Saved reason",
+      "items": [
+        {"label": "Wording", "description": "One line, up to 200 characters. Choose a phrase that differs from existing active and inactive entries."},
+        {"label": "Active", "description": "On an existing entry, clear to stop offering this wording or select to offer it again."},
+        {"label": "Reason", "description": "On an existing entry, explain this change in up to 2,000 characters. If you insert saved wording, you can edit it before saving."},
+        {"label": "Cancel", "description": "Leave the form without saving changes."}
+      ]
+    }
+  ],
+  "sources": [
+    "core/change_reason_views.py",
+    "core/change_reasons.py",
+    "templates/core/record_form.html",
+    "templates/django/forms/widgets/change_reason.html",
+    "static/js/controls.js",
+    "tests/test_change_reasons.py"
+  ]
+}

@@ -1,0 +1,111 @@
+{
+  "id": "labeval-system-list",
+  "routes": [
+    "labeval:system-list"
+  ],
+  "title": "Lab eVal",
+  "purpose": "Check which software versions the laboratory approved for use, which are under validation and which it has retired.",
+  "summary": "Check which software versions the laboratory approved for use, which are under validation and which it has retired.",
+  "tasks": [
+    {
+      "title": "Find an approved version",
+      "steps": [
+        "Enter a name, version, supplier or purpose in [[Search]].",
+        "Choose Approved for use under [[Status]] and select [[Apply]].",
+        "Open the system name to read the approval limits, configuration and intended use."
+      ]
+    },
+    {
+      "title": "Register the first system",
+      "steps": [
+        "As a supervisor, open [[Risk scale]] and select [[Add risk level]] to define a level.",
+        "Return to [[Lab eVal]] and select [[New system]]."
+      ]
+    },
+    {
+      "title": "Find systems you own",
+      "steps": [
+        "Choose Owned by me under [[Owner]] and select [[Apply]]."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "One system can have an approved version and another under validation at the same time.",
+    "A version label can appear more than once. Open the system to compare configuration and use.",
+    "Use [[More filters]] to find versions by risk, including earlier levels that the laboratory has retired."
+  ],
+  "sections": [
+    {
+      "title": "Access",
+      "paragraphs": [
+        "Anyone with a laboratory role can read the register. Client accounts cannot. An administrator switches Lab eVal on or off in the laboratory profile. Switching it off hides these pages and keeps the records."
+      ]
+    },
+    {
+      "title": "Fields and actions",
+      "items": [
+        {
+          "label": "System",
+          "description": "The permanent name opens the record. A retired system stays visible with its earlier versions. Each row represents one system."
+        },
+        {
+          "label": "Approved for use",
+          "description": "The current approval’s version, risk level and date. With limits means restrictions apply. Open the record before relying on the approval. None means there is no current approval."
+        },
+        {
+          "label": "Under validation",
+          "description": "A proposed version and its risk level. Recording a version does not authorize use."
+        },
+        {
+          "label": "Retired versions",
+          "description": "Earlier versions, including proposals withdrawn without approval. Expand an earlier version on the system record to read its details."
+        },
+        {
+          "label": "Owner and Registered",
+          "description": "Current staff owner and registration date. Sort by system, owner or registration date."
+        },
+        {
+          "label": "Search",
+          "description": "Enter up to 200 characters to match any part of a system name, version label, supplier or intended use regardless of letter case. The search includes earlier versions."
+        },
+        {
+          "label": "Status",
+          "description": "All systems includes retired systems. Active systems excludes retired systems. Approved for use and Under validation match versions in those states. Retired systems matches whole-system retirement. Has a withdrawn version includes earlier proposals that were withdrawn."
+        },
+        {
+          "label": "Owner and More filters",
+          "description": "Choose Owned by me to limit results to your systems. Risk level under More filters includes active and retired levels. A version must meet the selected version criteria together. A matching system shows its other versions too."
+        },
+        {
+          "label": "Apply and Clear all",
+          "description": "Apply the chosen filters together. Invalid filters show no systems until corrected. Clear all removes the search and filters. Filter and sort opens the controls on a phone."
+        },
+        {
+          "label": "Columns",
+          "description": "Choose which columns to show. The system name stays visible. Systems start in name order, 25 per page. Select a sortable heading or choose 25, 50 or 100 rows per page to keep your own view."
+        },
+        {
+          "label": "Review schedule",
+          "description": "See which systems with a review interval are due for periodic review."
+        },
+        {
+          "label": "Risk scale and Add risk level",
+          "description": "Anyone on staff can read the scale. Supervisors and administrators add risk levels, including the first one from the register."
+        },
+        {
+          "label": "New system",
+          "description": "Supervisors and administrators register software with its first version once the scale has an active level. An empty register means no systems have been entered."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "labeval/urls.py",
+    "labeval/register_views.py",
+    "labeval/register_forms.py",
+    "labeval/register.py",
+    "labeval/common.py",
+    "labeval/models/register.py",
+    "labeval/templates/labeval/system_list.html"
+  ]
+}

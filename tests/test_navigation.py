@@ -93,11 +93,34 @@ NON_PAGE_ROUTES = {
     "dataimport:template",
     # Attachments (M2-B): a binary download
     "attachments:download",
+    "record_history:print",
+    "record_history:csv",
+    "assistants:mcp",
+    "assistants:token",
+    "assistants:protected",
+    "assistants:authorization-server",
+    "assistants:disconnect",
+    # Machine-only inbound API
+    "inbound:capabilities",
+    "inbound:nc-open",
+    "inbound:nc-read",
+    "inbound:nc-link",
+    "inbound:ticket-link",
+    "inbound:ticket-link-batch",
+    "inbound:ticket-link-find",
+    "inbound:order-list",
+    "inbound:order-reference",
+    "inbound:order-detail",
+    "audit_review:inbound-export",
     # Controlled documents: a version's file, the master list and who has read a version (CSV)
     "documents:version-file",
     "documents:master-list",
     "documents:version-reading-export",
     "decision_tables:version-export",
+    "labeval:run-evidence",
+    "labeval:requirement-evidence",
+    "labeval:package-print",
+    "labeval:package-archive",
     # Nonconformance: a record's file, a binary download
     "nonconformance:file-download",
     # CAPA: an action's evidence file, a binary download
@@ -108,6 +131,7 @@ NON_PAGE_ROUTES = {
     "audit_review:changes-export",
     "audit_review:access-export",
     "audit_review:sign-ins-export",
+    "audit_review:assistants-export",
     "audit_review:people-export",
     "audit_review:uses-export",
     "audit_review:reviews-export",
@@ -140,18 +164,22 @@ def modules_on(db):
     """Every optional module on, so its pages are checked like the others; a module that is off
     hides its items (test_a_module_that_is_off_shows_no_item)."""
     from core.models import LabModule
+    from core.modules import MODULES
 
-    LabModule.objects.create(key="nonconformance", is_enabled=True, revision=1)
-    LabModule.objects.create(key="documents", is_enabled=True, revision=1)
-    LabModule.objects.create(key="internal_audits", is_enabled=True, revision=1)
+    LabModule.objects.bulk_create(
+        LabModule(key=key, is_enabled=True, revision=1) for key in MODULES
+    )
 
 
 @pytest.fixture
 def admin_user(staff):
-    """The admin role, also holding the review capability, so that every destination opens."""
+    """Grant the review and patient capabilities needed to visit every staff destination."""
     admin = staff("nav-admin", "admin")
     admin.user_permissions.add(
-        Permission.objects.get(content_type__app_label="accounts", codename="review_audit_records")
+        Permission.objects.get(content_type__app_label="accounts", codename="review_audit_records"),
+        Permission.objects.get(
+            content_type__app_label="accounts", codename="view_patient_information"
+        ),
     )
     return admin
 
@@ -265,12 +293,16 @@ def test_every_staff_destination_has_an_explicit_menu_rule_and_one_section():
 COMMON_MENU = {
     "dashboard",
     "requests",
+    "to-decide",
+    "my-tasks",
     "teams",
     "clients",
     "lab-profile",
     "nonconformances",
     "documents",
+    "training",
     "internal-audits",
+    "lab-eval",
 }
 ROLE_MENUS = {
     "supervisor": COMMON_MENU | {"ticket-rules"},
@@ -279,7 +311,15 @@ ROLE_MENUS = {
     "technical": COMMON_MENU,
     # Audit review and Access review also need their capability
     # (test_the_review_capability_adds_audit_review).
-    "admin": STAFF_KEYS - {"accounts-roles", "audit-review", "access-review"},
+    "admin": STAFF_KEYS
+    - {
+        "accounts-roles",
+        "audit-review",
+        "access-review",
+        "privacy-requests",
+        "disclosures",
+        "incidents",
+    },
 }
 
 
@@ -324,6 +364,28 @@ def test_a_module_that_is_off_shows_no_item(client, staff, role):
         assert client.get(reverse(ITEMS[key].url_name)).status_code == 404
 
 
+def test_training_management_comes_from_the_laboratory_role(client, staff):
+    training = reverse("training:list")
+    create = reverse("training:create")
+    switch = reverse("lab-module", args=["training"])
+    technical = staff("training-technical", "technical")
+    technical.user_permissions.add(
+        *Permission.objects.filter(
+            content_type__app_label="accounts",
+            codename__in=["approve_policies", "review_audit_records"],
+        )
+    )
+    client.force_login(technical)
+    assert training in sidebar_links(client.get(reverse("dashboard")))
+    assert client.get(training).status_code == 200
+    assert client.get(create).status_code == 403
+    assert client.get(switch).status_code == 403
+
+    client.force_login(staff("training-supervisor", "supervisor"))
+    assert client.get(create).status_code == 200
+    assert client.get(switch).status_code == 403
+
+
 def test_combined_roles_and_revocations_change_the_next_menu(client, staff):
     user = staff("combined-menu", "technical")
     user.groups.add(Group.objects.get_or_create(name="admin")[0])
@@ -334,7 +396,7 @@ def test_combined_roles_and_revocations_change_the_next_menu(client, staff):
 
 
 @pytest.mark.parametrize("group_grant", [False, True])
-def test_the_patient_capability_changes_no_menu_item(client, staff, group_grant):
+def test_the_patient_capability_shows_only_enabled_privacy_records(client, staff, group_grant):
     supervisor = staff("capability-menu", "supervisor")
     permission = Permission.objects.get(
         content_type__app_label="accounts", codename="view_patient_information"
@@ -343,7 +405,9 @@ def test_the_patient_capability_changes_no_menu_item(client, staff, group_grant)
     client.force_login(supervisor)
     assert sidebar_links(client.get(reverse("dashboard"))) == menu_urls(ROLE_MENUS["supervisor"])
     grants.add(permission)
-    assert sidebar_links(client.get(reverse("dashboard"))) == menu_urls(ROLE_MENUS["supervisor"])
+    assert sidebar_links(client.get(reverse("dashboard"))) == menu_urls(
+        ROLE_MENUS["supervisor"] | {"privacy-requests", "disclosures", "incidents"}
+    )
     grants.remove(permission)
     assert sidebar_links(client.get(reverse("dashboard"))) == menu_urls(ROLE_MENUS["supervisor"])
 

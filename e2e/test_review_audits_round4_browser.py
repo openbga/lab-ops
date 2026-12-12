@@ -6,7 +6,7 @@ import pytest
 from helpers import field, native_select, sign_in
 from playwright.sync_api import expect
 from test_internal_audits import sign_in_fresh
-from test_review_audits_round1_browser import audit_url, change, show_help
+from test_review_audits_round1_browser import audit_url, change, review_report, show_help
 from test_review_audits_round2_browser import add_observation, finish_checklist
 from test_review_audits_round3_browser import set_classes
 
@@ -63,6 +63,7 @@ def test_moved_classes_name_their_recorded_rules_in_the_keyboard_menu(
         expect(submitted).to_have_value(services.class_choice(original_name, original_rule))
         evidence = f"Retained evidence for finding {finding.number}."
         field(dialog, "Evidence").fill(evidence)
+        field(dialog, "Reason").fill("Clarify the evidence collected.")
         dialog.get_by_role("button", name="Save finding", exact=True).click()
         expect(dialog).to_be_hidden()
         finding.refresh_from_db()
@@ -100,9 +101,7 @@ def test_signing_help_names_started_beside_the_other_displayed_plan_facts(page, 
     audit = Audit.objects.get(status=AuditStatus.IN_PROGRESS)
     lead = User.objects.get(username="demo_supervisor")
     finish_checklist(audit, lead)
-    if route == "acknowledge":
-        change(audit, services.sign_report, lead, summary="The scheduled checks were completed.")
-    signer = audit.manager if route == "acknowledge" else lead
+    signer = review_report(audit, lead, demo, route)
     sign_in(page, signer.username, demo.password)
     page.goto(audit_url(route, audit))
     preview = page.get_by_role("group", name="What you sign")
@@ -138,6 +137,7 @@ def test_named_manager_removes_withdrawn_link_after_the_module_is_restored(page,
         finding=finding,
         title="Review the shift log",
         problem="Two entries refer to the same review.",
+        reason="Plan corrective action.",
     )
     link = FindingLink.objects.get(finding=finding, capa=capa)
     sign_in(page, lead.username, demo.password)

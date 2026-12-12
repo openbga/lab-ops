@@ -11,7 +11,7 @@
       "title": "Link a ticket",
       "steps": [
         "On the record select [[Add ticket]] under Linked tickets.",
-        "Type the [[Ticket number]], such as REQ-000123, and select [[Add ticket]]."
+        "Give the [[Reason]] for the change. Type the [[Ticket number]], such as REQ-000123, and select [[Add ticket]]."
       ]
     },
     {
@@ -56,7 +56,7 @@
       "items": [
         {
           "label": "Tickets you cannot open",
-          "description": "A missing ticket, a ticket outside your regions and laboratories when region access is on, or a restricted ticket you cannot open all give the same message. No ticket with that number you can open."
+          "description": "A missing ticket, a ticket outside your team or location scope, or a restricted ticket you cannot open all give the same message. No ticket with that number you can open."
         },
         {
           "label": "Already linked",
@@ -75,9 +75,19 @@
           "description": "When a time limit signs you out, what you typed here is kept for 24 hours, for you in that browser only, and comes back on this page when you sign in again there (a form open in a dialog opens again on its own page). It keeps the version of the record you typed against: if the record changed since, the page says This record changed after you typed it, and saving is refused with your typing on the form. Copy what you need, then select Discard on the notice, or after a refused save go back to the record, to see it as it stands. It comes back even where the form is no longer offered, for example after the record was closed."
         }
       ]
+    },
+    {
+      "title": "Change history",
+      "items": [
+        {
+          "label": "Reason",
+          "description": "Required, up to 4,000 characters. Explain why this ticket belongs with this investigation. Only staff who can open the ticket see its link and reason. Choose a saved reason if available or type your own. The history keeps your wording."
+        }
+      ]
     }
   ],
   "sources": [
+    "teams/access.py",
     "nonconformance/tests/test_ticket_trends.py",
     "region_access/scope.py",
     "desk/selectors.py",
@@ -92,6 +102,8 @@
     "desk/timeline.py",
     "desk/templates/desk/request_detail.html",
     "accounts/kept.py",
-    "templates/includes/kept_notice.html"
+    "templates/includes/kept_notice.html",
+    "core/change_reasons.py",
+    "nonconformance/record_history.py"
   ]
 }

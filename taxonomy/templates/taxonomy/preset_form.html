@@ -24,5 +24,5 @@ how many of its categories are not here yet, matched by key), crumbs, cancel_url
 {% endpanel %}
 {% form_page form=form cancel_url=cancel_url submit_label="Load presets" no_required_note=True %}
 {% endform_page %}
-{% notice tone="info" label="What loading does" %}Categories are matched by their key, or by name within the same group. Loading never renames, moves or reactivates a category, never changes its rules, and creates no service targets. Missing teams are created: Client services, Accessioning, Technical, Billing, Logistics, Interfaces and IT, Quality. The standard ticket forms of the same presets are loaded too, adding only what is missing; see Ticket forms.{% endnotice %}
+{% notice tone="info" label="What loading does" %}Categories are matched by their key, or by name within the same group.{% if privacy %} Privacy requests requires its own group, category and form keys. A conflict stops the whole load.{% endif %} Loading never renames, moves or reactivates a category, never changes its rules, and creates no service targets. Missing teams are created: Client services, Accessioning, Technical, Billing, Logistics, Interfaces and IT, Quality. The standard ticket forms of the same presets are loaded too, adding only what is missing; see Ticket forms.{% endnotice %}
 {% endblock %}

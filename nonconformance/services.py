@@ -30,10 +30,11 @@ from django.utils import timezone
 from accounts.acting import acting_change
 from accounts.roles import ROLES, has_role, require_staff
 from attachments.services import check_batch
-from core import signoffs
+from core import history, signoffs
 from core.audit import record_event, snapshot
 from core.models import SignOffMeaning
 from core.modules import lock_enabled
+from core.signing import signing_attempt
 from desk import services as desk_services
 from desk.models import ComplaintReview, ServiceRequest
 from desk.permissions import is_supervisor
@@ -69,6 +70,7 @@ from .models import (
 from .signing import (
     PASSWORD_CHANGED,
     SIGNED_CHANGED,
+    contributors,
     day,
     facts_digest,
     held_signer,
@@ -247,6 +249,7 @@ def _lock(actor, nc, expected_revision):
     actor = _current_actor(actor)
     if expected_revision is None or locked.revision != expected_revision:
         raise ValidationError(STALE)
+    history.track("nc", locked)
     return locked, actor
 
 
@@ -289,7 +292,7 @@ def _ticket_event(actor, ticket, action, nc):
     )
 
 
-def _link(actor, nc, ticket):
+def _link(actor, nc, ticket, reason=""):
     link = TicketLink(nonconformance=nc, request=ticket, added_by=actor)
     try:
         with transaction.atomic():
@@ -299,6 +302,7 @@ def _link(actor, nc, ticket):
     record_event(
         actor=actor,
         action="nonconformance.ticket_linked",
+        reason=reason,
         obj=nc,
         after={"ticket_link_id": link.pk, "request_id": ticket.pk},
     )
@@ -333,6 +337,7 @@ def _create(actor, *, owner, source_request=None, containment="", **details):
         raised_by=actor,
     )
     nc.number = f"{NUMBER_PREFIX}{nc.pk:06d}"
+    history.track("nc", nc, created=True)
     nc.save(update_fields=["number"])
     record_event(actor=actor, action="nonconformance.raised", obj=nc, after=snapshot(nc))
     recurrence.mark(nc, actor)
@@ -350,6 +355,7 @@ def _hold_watches():
 
 
 @acting_change
+@history.change
 def raise_nonconformance(
     *, actor, title, description, source, severity, area="", owner=None, containment=""
 ):
@@ -369,6 +375,7 @@ def raise_nonconformance(
 
 
 @acting_change
+@history.change
 def open_from_complaint(
     *, actor, request, expected_revision, title, description, severity, area="", containment=""
 ):
@@ -420,6 +427,7 @@ def open_from_complaint(
 
 
 @acting_change
+@history.change(propagate_reason=True)
 def update_details(
     *, actor, nc, expected_revision, title, description, source, severity, area="", reason
 ):
@@ -447,6 +455,7 @@ def update_details(
 
 
 @acting_change
+@history.change(propagate_reason=True)
 def set_owner(*, actor, nc, expected_revision, owner, reason=""):
     """Choose or change the owner (a supervisor)."""
     nc, actor = _lock(actor, nc, expected_revision)
@@ -467,14 +476,15 @@ def set_owner(*, actor, nc, expected_revision, owner, reason=""):
         obj=nc,
         before=before,
         after={"owner": owner.pk},
-        reason=_reason(reason, required=False),
+        reason=_reason(reason),
     )
     return nc
 
 
 @acting_change
+@history.change(propagate_reason=True)
 def record_investigation(
-    *, actor, nc, expected_revision, containment, root_cause, similar_cases=""
+    *, actor, nc, expected_revision, containment, root_cause, similar_cases="", reason=""
 ):
     """Containment (what was done at once), the root cause, and whether similar
     nonconformities exist or could occur."""
@@ -491,6 +501,7 @@ def record_investigation(
 
 
 @acting_change
+@history.change(propagate_reason=True)
 def record_impact(
     *,
     actor,
@@ -502,6 +513,7 @@ def record_impact(
     client_told_on=None,
     client_told_how="",
     client_told_by=None,
+    reason="",
 ):
     """The decision on results already reported, what was reviewed to reach it, and whether, when,
     how and by whom the client was told."""
@@ -547,6 +559,7 @@ def record_impact(
 
 
 @acting_change
+@history.change(propagate_reason=True)
 def change_status(*, actor, nc, expected_revision, status, reason=""):
     """Move an open record between Open, Investigating, Corrective action and Verification.
     Closing and reopening have their own services. Leaving Verification clears its effectiveness
@@ -563,7 +576,7 @@ def change_status(*, actor, nc, expected_revision, status, reason=""):
         _clear_effectiveness(nc)
     nc.status = status
     _save(nc)
-    _audit(actor, "nonconformance.status_changed", nc, before, _reason(reason, required=False))
+    _audit(actor, "nonconformance.status_changed", nc, before, _reason(reason))
     return nc
 
 
@@ -590,6 +603,7 @@ def _clear_effectiveness(nc):
 
 
 @acting_change
+@history.change(reason_field="note", propagate_reason=True)
 def record_effectiveness(*, actor, nc, expected_revision, result, note):
     """The effectiveness check, in Verification. "Effective" needs every action finished."""
     nc, actor = _work(actor, nc, expected_revision)
@@ -742,13 +756,16 @@ RELATION_WORDS = {
 }
 
 
+@signing_attempt
 @acting_change
+@history.change(reason_field="note", propagate_reason=True)
 def close(
     *,
     actor,
     nc,
     expected_revision,
     note,
+    proof=None,
     password_hash=None,
     shown_digest=None,
     request_ref="",
@@ -799,6 +816,10 @@ def close(
     number = facts["closing"]["number"]
     sign_off = signoffs.sign(
         signer=signer,
+        kind="nc_closing",
+        contributors=contributors(nc, "nc_closing"),
+        record_revision=nc.revision,
+        proof=proof,
         meaning=SignOffMeaning.APPROVED,
         record_type=SIGNED_RECORD,
         record_id=nc.pk,
@@ -855,6 +876,7 @@ def sign_off_payload(sign_off, number):
 
 
 @acting_change
+@history.change(propagate_reason=True)
 def reopen(*, actor, nc, expected_revision, reason):
     """Reopen a closed record with a reason (a supervisor). It returns to Investigating; the
     closing and the effectiveness check are cleared from the record and kept in its history, and
@@ -939,7 +961,8 @@ def _locked_action(nc, action):
 
 
 @acting_change
-def add_action(*, actor, nc, expected_revision, description, assignee, due_on):
+@history.change(propagate_reason=True)
+def add_action(*, actor, nc, expected_revision, description, assignee, due_on, reason=""):
     nc, actor = _work(actor, nc, expected_revision)
     description, assignee, due_on = _action_values(description, assignee, due_on)
     actor = _recheck(actor, lambda current: can_work(current, nc), WORK)
@@ -958,6 +981,7 @@ def add_action(*, actor, nc, expected_revision, description, assignee, due_on):
 
 
 @acting_change
+@history.change(propagate_reason=True)
 def update_action(*, actor, nc, expected_revision, action, description, assignee, due_on, reason):
     """Change an open action's text, person or due date, with a reason. A due date already past
     may stay as it is; a new one is today or later."""
@@ -991,6 +1015,7 @@ def update_action(*, actor, nc, expected_revision, action, description, assignee
 
 
 @acting_change
+@history.change(reason_field="note", propagate_reason=True)
 def finish_action(*, actor, nc, expected_revision, action, done, note):
     """Mark an open action done (its assignee, the owner or a supervisor) or cancel it (the owner
     or a supervisor), with what was done or why."""
@@ -1025,18 +1050,20 @@ def finish_action(*, actor, nc, expected_revision, action, done, note):
 
 
 @acting_change
-def link_ticket(*, actor, nc, expected_revision, request):
+@history.change
+def link_ticket(*, actor, nc, expected_revision, request, reason=""):
     """Link a ticket the actor may read. The ticket's timeline records it."""
     nc, actor = _work(actor, nc, expected_revision)
     ticket = _locked_ticket(actor, request.pk)
     actor = _recheck(actor, lambda current: can_work(current, nc), WORK, ticket=ticket)
-    link = _link(actor, nc, ticket)
+    link = _link(actor, nc, ticket, _reason(reason))
     _ticket_event(actor, ticket, "nonconformance_linked", nc)
     _save(nc)
     return link
 
 
 @acting_change
+@history.change
 def unlink_ticket(*, actor, nc, expected_revision, link, reason):
     """Remove a linked ticket, with a reason; the link is kept with who removed it. The ticket
     the record was opened from stays linked."""
@@ -1085,6 +1112,7 @@ def _external_payload(external):
 
 
 @acting_change
+@history.change
 def link_record(
     *,
     actor,
@@ -1097,6 +1125,7 @@ def link_record(
     identifier_scheme="",
     display_label="",
     url="",
+    reason="",
 ):
     """Link a record in one of the laboratory's other systems to an open record (the owner or a
     supervisor), reusing the link with the same system, record type, scheme and identifier, as a
@@ -1114,6 +1143,11 @@ def link_record(
         url=url,
     )
     actor = _recheck(actor, lambda current: can_work(current, nc), WORK)
+    return _attach_record(actor, nc, link, role, reason=_reason(reason))
+
+
+def _attach_record(actor, nc, link, role, *, reason=""):
+    """The caller has authorized and locked the open record and its checked reference."""
     if ExternalLink.objects.filter(nonconformance=nc, link=link, removed_at__isnull=True).exists():
         raise ValidationError(ALREADY_LINKED)
     external = ExternalLink(nonconformance=nc, link=link, role=role, added_by=actor)
@@ -1127,12 +1161,14 @@ def link_record(
         action="nonconformance.record_linked",
         obj=nc,
         after=_external_payload(external),
+        reason=reason,
     )
     _save(nc)
     return external
 
 
 @acting_change
+@history.change(propagate_reason=True)
 def unlink_record(*, actor, nc, expected_revision, external_link, reason):
     """Remove a linked record from an open record, with a reason (the owner or a supervisor). The
     row stays with who removed it and why."""
@@ -1198,6 +1234,8 @@ def _work_pair(actor, nc, other_id, expected_revision):
     other = locked.get(other_id)
     if other is None:
         raise Http404("No such nonconformance.")
+    history.track("nc", record)
+    history.track("nc", other)
     return record, other, actor
 
 
@@ -1211,7 +1249,8 @@ def _relation_payload(relation):
 
 
 @acting_change
-def add_relation(*, actor, nc, expected_revision, other, relation):
+@history.change(propagate_reason=True)
+def add_relation(*, actor, nc, expected_revision, other, relation, reason=""):
     """Link another nonconformance to an open record (its owner or a supervisor): related, this
     record a recurrence of an earlier one (`recurrence_of`), or a later one a recurrence of this
     record (`recurred_in`). Earlier means a lower number. One current link per pair; both records'
@@ -1266,6 +1305,7 @@ def add_relation(*, actor, nc, expected_revision, other, relation):
 
 
 @acting_change
+@history.change(propagate_reason=True)
 def remove_relation(*, actor, nc, expected_revision, relation, reason):
     """Remove the link between an open record and another nonconformance, with a reason (the
     owner or a supervisor of the record whose page it comes from). The row stays with who removed
@@ -1323,7 +1363,8 @@ def _file_payload(record_file):
 
 
 @acting_change
-def add_files(*, actor, nc, expected_revision, description, files):
+@history.change(propagate_reason=True)
+def add_files(*, actor, nc, expected_revision, description, files, reason=""):
     """Add one or more files to an open record, with one description, in one change: the owner or
     a supervisor. `files` are attachments.inspection.Inspected; their bytes are inspected again
     here under the limits in force, and the result is what is stored."""
@@ -1357,6 +1398,7 @@ def add_files(*, actor, nc, expected_revision, description, files):
 
 
 @acting_change
+@history.change(propagate_reason=True)
 def withdraw_file(*, actor, nc, expected_revision, record_file, reason):
     """A supervisor withdraws a file, with a reason, from an open or a closed record. It stays
     listed, labelled, with the reason; only a supervisor can still download it."""

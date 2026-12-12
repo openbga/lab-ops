@@ -33,7 +33,7 @@ from . import access_reviews
 from .access_review_forms import AccessReviewForm, ScopeForm, shown
 from .models import AccessScope, Decision, GrantKind, Source, UseKind, WorkspaceUse
 from .permissions import require_reviewer
-from .review_views import _errors, _form_reading, _refused, _render
+from .review_views import _errors, _form_reading, _refused, _render, _require_signer
 from .sources import EXPORT_LIMIT, PAGE_SIZE
 from .views import _cell
 
@@ -196,7 +196,9 @@ def reviews_export(request):
 
 
 def _review(pk, account):
-    review = access_reviews.visible_reviews(account).filter(pk=pk).first()
+    review = (
+        access_reviews.visible_reviews(account).select_related("sign_off").filter(pk=pk).first()
+    )
     if review is None:
         raise Http404("No such access review.")
     return review
@@ -246,7 +248,10 @@ ITEM_HEADER = (
     "Detail",
     "Decision",
     "Held now",
+    "Signed by",
+    "Meaning",
     "Signed at",
+    "SHA-256 checksum",
 )
 
 
@@ -278,7 +283,10 @@ def review_export(request, pk):
                 item.detail,
                 item.get_decision_display(),
                 now,
+                review.signer_name,
+                review.get_meaning_display(),
                 _when(review.signed_at),
+                review.checksum,
             ]
             writer.writerow([_cell(value) for value in line])
     response = _csv_response(out.getvalue(), f"access-review-{review.number}")
@@ -290,13 +298,12 @@ def review_export(request, pk):
 
 
 @login_required
-@_form_reading
+@_form_reading(for_signing=True)
 def review_create(request):
     """Record an access review and sign it: the grants of the accounts chosen, a decision for
     each, and the reviewer's signature."""
-    require_reviewer(request.user)
+    _require_signer(request, access_reviews.SIGNING_KIND)
     if request.method == "POST":
-        form = None
         choice = ScopeForm(
             {
                 "scope": request.POST.get("scope", ""),
@@ -311,16 +318,17 @@ def review_create(request):
     if request.method == "POST":
         form = AccessReviewForm(request.POST, grants=current.grants, request=request)
         if not choice.is_valid():
+            form.refused()
             form = form.redraw(
                 current.grants, current.fingerprint, CHOICE_REFUSED, scope, organization
             )
         elif request.POST.get("expected") != current.fingerprint:
-            # Changed since the form was drawn: drawn again as the grants stand, before the
-            # password is checked (a form sent again costs no attempt).
+            # A stale scope never consumes a signing attempt.
+            form.refused()
             form = form.redraw(
                 current.grants, current.fingerprint, access_reviews.STALE, scope, organization
             )
-        elif form.check_password():
+        elif form.check_signing():
             data = form.cleaned_data
             try:
                 review = access_reviews.sign_access_review(
@@ -332,7 +340,7 @@ def review_create(request):
                     findings=data["findings"],
                     follow_up=data["follow_up"],
                     request_ref=getattr(request, "request_id", "") or "",
-                    password_hash=form.checked_hash,
+                    proof=form.proof,
                 )
             except ValidationError as exc:
                 if {access_reviews.STALE, access_reviews.TOO_MANY} & set(exc.messages):

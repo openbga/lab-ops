@@ -21,13 +21,13 @@
     ]}
   ],
   "good_to_know": [
-    "With the limit on, a team gives access to tickets handled by that team’s performing laboratory, including tickets of its other teams. Restricted categories can still limit access.",
+    "With the limit on, membership counts toward location access to the team’s performing laboratory. Team access and restricted categories can narrow that access.",
     "A ticket without a region needs access through its performing laboratory or an explicit grant of every region.",
     "Switching the limit off keeps the grants. Their last days still pass while it is off."
   ],
   "sections": [
     {"title": "Setting", "items": [
-      {"label": "Limit staff access by region and performing laboratory", "description": "Required. Shows the current setting, initially Off. On limits staff to the regions they hold or laboratories where they belong to a team. Off removes this limit. Other permission and restricted category checks continue in either case. Client portal access is unchanged."},
+      {"label": "Limit staff access by region and performing laboratory", "description": "Required. Shows the current setting, initially Off. On limits staff to the regions they hold or laboratories where they belong to a team. Off removes this limit. Team access and restricted category checks continue in either case. Client portal access is unchanged."},
       {"label": "Staff without a region or team", "description": "Turning the setting on is blocked if any active staff account lacks both a team and an unexpired grant. The check includes administrators and supervisors and runs again at save. If it fails, the warning lists the usernames to address."},
       {"label": "Reason", "description": "Required. Enter up to 2,000 characters. The reason is recorded with the setting change, your account and the time."},
       {"label": "Confirm it is you", "description": "If asked, enter Your password and, if set up, an Authenticator or recovery code. Accounts without a password use the code alone. Recent confirmation in this session counts."},
@@ -35,5 +35,5 @@
       {"label": "Cancel", "description": "Returns to Region access without saving."}
     ]}
   ],
-  "sources": ["region_access/urls.py", "region_access/views.py", "region_access/services.py", "region_access/models.py", "region_access/scope.py", "region_access/forms.py", "region_access/templates/region_access/form.html", "accounts/confirmation.py", "region_access/tests/test_grants.py"]
+  "sources": ["region_access/urls.py", "region_access/views.py", "region_access/services.py", "region_access/models.py", "region_access/scope.py", "desk/selectors.py", "region_access/forms.py", "region_access/templates/region_access/form.html", "accounts/confirmation.py", "region_access/tests/test_grants.py"]
 }

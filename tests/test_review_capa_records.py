@@ -71,7 +71,12 @@ capa = capa_pages.capa
 def _submit_for_signature(capa, owner):
     capa.refresh_from_db()
     plan_check_for(owner, capa)
-    return capa_services.submit_plan(actor=owner, capa=capa, expected_revision=capa.revision)
+    return capa_services.submit_plan(
+        note="The proposed plan is ready for review.",
+        actor=owner,
+        capa=capa,
+        expected_revision=capa.revision,
+    )
 
 
 def _signoff_for_revision(capa, number):
@@ -81,7 +86,15 @@ def _signoff_for_revision(capa, number):
 
 def _submit_signature_form(http, url, drawn):
     data = {field.name: field.value() for field in drawn.context["form"].hidden_fields()}
-    return http.post(url, {**data, "confirm_password": PASSWORD})
+    return http.post(
+        url,
+        {
+            "reason": "I reviewed the proposed actions.",
+            **data,
+            "confirm_username": drawn.wsgi_request.user.username,
+            "confirm_password": PASSWORD,
+        },
+    )
 
 
 def test_approval_cannot_silently_sign_an_action_persons_unseen_name(
@@ -174,6 +187,7 @@ def test_approved_revision_discloses_the_signed_problem_and_extent_after_correct
     )
     capa.refresh_from_db()
     capa_services.record_investigation(
+        reason="Record the findings of the review.",
         actor=agent,
         capa=capa,
         expected_revision=capa.revision,
@@ -216,7 +230,7 @@ def test_returned_plan_consumes_no_password_check_and_creates_no_approval(
     def unexpected_check(*args, **kwargs):
         pytest.fail("A stale submission reached the password check")
 
-    monkeypatch.setattr(capa_forms, "signing_refusal", unexpected_check)
+    monkeypatch.setattr(capa_forms.ApprovePlanForm, "check_signing", unexpected_check)
     refused = _submit_signature_form(client, url, drawn)
     assert refused.status_code == 200
     assert capa_services.STALE in refused.content.decode()
@@ -290,7 +304,12 @@ def test_approval_message_reflects_when_no_action_is_open(client, review_capa, l
     complete = capa_pages.add(review_capa, agent, description="Update the rota.")
     retired = capa_pages.add(review_capa, agent, description="Test the bell.")
     pending = _submit_for_signature(review_capa, agent)
-    capa_services.approve_plan(actor=lead, capa=pending, expected_revision=pending.revision)
+    capa_services.approve_plan(
+        reason="The proposed actions address the cause.",
+        actor=lead,
+        capa=pending,
+        expected_revision=pending.revision,
+    )
     pending.refresh_from_db()
     capa_services.finish_action(
         actor=agent,
@@ -352,7 +371,11 @@ def test_second_nc_closing_requires_a_decision_consistent_with_its_current_capas
         actor=lead, nc=closed, expected_revision=closed.revision, reason="New information."
     )
     nc = services.change_status(
-        actor=agent, nc=nc, expected_revision=nc.revision, status="verification"
+        reason="Move to the next stage of the investigation.",
+        actor=agent,
+        nc=nc,
+        expected_revision=nc.revision,
+        status="verification",
     )
     nc = services.record_effectiveness(
         actor=agent,
@@ -393,7 +416,11 @@ def test_default_open_list_distinguishes_filtered_records_from_an_empty_lab(
         capa_pages.verified(capa, action, lead)
         capa.refresh_from_db()
         capa = capa_services.change_status(
-            actor=agent, capa=capa, expected_revision=capa.revision, status="effectiveness_check"
+            reason="Move to the next stage of the investigation.",
+            actor=agent,
+            capa=capa,
+            expected_revision=capa.revision,
+            status="effectiveness_check",
         )
         capa = capa_services.record_effectiveness(
             actor=agent,
@@ -460,10 +487,10 @@ def _second_client(account):
 
 
 def _save_in_window(window, address, **fields):
-    original = nc_controls.PostedControls(window.get(address)).values
-    if address.endswith("/close/"):
-        # Adapted (coordinator): closing is a signature, signed with the password.
-        fields = {"confirm_password": PASSWORD, **fields}
+    page = window.get(address)
+    original = nc_controls.PostedControls(page).values
+    if "signing_policy_revision" in original:
+        fields.update(confirm_username=page.wsgi_request.user.username, confirm_password=PASSWORD)
     result = window.post(address, {**original, **fields})
     assert result.status_code == 302, (address, result.context["form"].errors)
     return result
@@ -486,11 +513,13 @@ def _check_old_forms(window, cases, save, record, message):
         assert message in response.text, (address, response.context["form"].errors)
         record.refresh_from_db()
         assert record.revision == revision
+        if "signing_policy_revision" in data:
+            event_count += 1
         assert AuditEvent.objects.count() == event_count
 
 
 def test_record_forms_refuse_earlier_revisions_through_the_plan_lifecycle(
-    client, review_capa, lead, lead2, agent, tech
+    client, review_capa, lead, lead2, agent, tech, admin
 ):
     capa = review_capa
     client.force_login(lead)
@@ -500,7 +529,8 @@ def test_record_forms_refuse_earlier_revisions_through_the_plan_lifecycle(
         return _form_address("capa-" + name, capa.pk, *keys)
 
     def in_other(name, **fields):
-        _save_in_window(other, address(name), **fields)
+        signer = _second_client(admin) if name in {"approve", "close"} else other
+        _save_in_window(signer, address(name), **fields)
 
     def stale(cases, save):
         capa.refresh_from_db()
@@ -510,7 +540,11 @@ def test_record_forms_refuse_earlier_revisions_through_the_plan_lifecycle(
         actor=lead, title="Review bench", description="Seal check", source="other", severity="minor"
     )
     link = capa_services.link_nonconformance(
-        actor=lead, capa=capa, expected_revision=capa.revision, nc=nc
+        reason="The plan addresses this incident.",
+        actor=lead,
+        capa=capa,
+        expected_revision=capa.revision,
+        nc=nc,
     )
     capa_pages.investigate(capa, agent)
     action = capa_pages.add(capa, agent)
@@ -539,15 +573,21 @@ def test_record_forms_refuse_earlier_revisions_through_the_plan_lifecycle(
             ),
             (address("submit"), {"note": "Reviewed."}),
         ],
-        lambda: in_other("submit"),
+        lambda: in_other("submit", note="The proposal is ready for review."),
     )
     waiting = [
         (address("return"), {"reason": "Clarify the inspection."}),
         (address("approve"), {"confirm_password": PASSWORD}),
+        (address("reject"), {"note": "Review the seals."}),
     ]
     stale(waiting, lambda: in_other("return", reason="Review the wording."))
-    in_other("submit")
-    stale(waiting, lambda: in_other("approve", confirm_password=PASSWORD))
+    in_other("submit", note="The proposal is ready for review.")
+    stale(
+        waiting,
+        lambda: in_other(
+            "approve", confirm_password=PASSWORD, reason="The proposed actions address the cause."
+        ),
+    )
     open_cases = [
         (address("action-done", action.pk), {"note": "Checked."}),
         (address("action-remove", action.pk), {"reason": "Replaced."}),
@@ -564,13 +604,13 @@ def test_record_forms_refuse_earlier_revisions_through_the_plan_lifecycle(
             other, address("action-remove", action.pk), reason="Different method."
         ),
     )
-    in_other("action-add", **fields)
-    in_other("submit")
-    in_other("approve", confirm_password=PASSWORD)
+    in_other("action-add", **fields, reason="Include a second inspection.")
+    in_other("submit", note="The proposal is ready for review.")
+    in_other("approve", confirm_password=PASSWORD, reason="The proposed actions address the cause.")
     opened = capa.actions.get(state=CapaActionState.OPEN)
     _save_in_window(other, address("action-done", opened.pk), note="Inspected.")
     capa_pages.verified(capa, opened, agent)
-    in_other("status", status="effectiveness_check")
+    in_other("status", status="effectiveness_check", reason="All actions verified.")
     in_other("effectiveness", result="effective", note="Inspection matched.")
     stale(
         [
@@ -592,7 +632,9 @@ def test_original_owner_cannot_save_after_handover(client, review_capa, agent, l
     other = _second_client(lead)
     address = _form_address("capa-edit", capa.pk)
     data = nc_controls.PostedControls(client.get(address)).values
-    _save_in_window(other, _form_address("capa-owner", capa.pk), owner=tech.pk)
+    _save_in_window(
+        other, _form_address("capa-owner", capa.pk), owner=tech.pk, reason="Transfer to the bench."
+    )
     response = client.post(address, {**data, "title": "New title", "reason": "Draft explanation."})
     assert response.status_code == 200
     assert capa_services.STALE in response.text and "Draft explanation." in response.text
@@ -651,7 +693,12 @@ def test_password_changed_after_opening_approval_cannot_sign_with_old_session(
     capa_pages.add(capa, agent)
     capa.refresh_from_db()
     plan_check_for(agent, capa)
-    capa_services.submit_plan(actor=agent, capa=capa, expected_revision=capa.revision)
+    capa_services.submit_plan(
+        note="The proposed plan is ready for review.",
+        actor=agent,
+        capa=capa,
+        expected_revision=capa.revision,
+    )
     client.force_login(lead)
     address = _form_address("capa-approve", capa.pk)
     data = nc_controls.PostedControls(client.get(address)).values
@@ -672,9 +719,21 @@ def test_obsolete_list_values_are_refused_and_saved_historical_values_still_work
     lists = _form_address("capa-settings")
     investigation = _form_address("capa-investigation", capa.pk)
     _save_in_window(other, lists, risk_levels="Low\nHigh", root_cause_methods="Interview\nSurvey")
-    _save_in_window(client, investigation, risk_level="Low", root_cause_method="Interview")
+    _save_in_window(
+        client,
+        investigation,
+        reason="Record the interview.",
+        risk_level="Low",
+        root_cause_method="Interview",
+    )
     drawn = nc_controls.PostedControls(client.get(investigation)).values
-    _save_in_window(other, lists, risk_levels="Minor", root_cause_methods="Review")
+    _save_in_window(
+        other,
+        lists,
+        reason="Apply the updated risk procedure.",
+        risk_levels="Minor",
+        root_cause_methods="Review",
+    )
     submitted = {
         **drawn,
         "risk_level": "High",
@@ -687,7 +746,9 @@ def test_obsolete_list_values_are_refused_and_saved_historical_values_still_work
     assert "Two benches." in result.text
     capa.refresh_from_db()
     assert (capa.risk_level, capa.root_cause_method, capa.extent) == ("Low", "Interview", "")
-    _save_in_window(client, investigation, extent="Two benches.")
+    _save_in_window(
+        client, investigation, reason="Record the affected benches.", extent="Two benches."
+    )
     capa.refresh_from_db()
     assert (capa.risk_level, capa.root_cause_method, capa.extent) == (
         "Low",
@@ -704,7 +765,12 @@ def test_session_limited_typing_restores_the_old_version_after_closure(
     other = _second_client(lead)
     _save_in_window(other, _form_address("capa-action-done", capa.pk, action.pk), note="Inspected.")
     capa_pages.verified(capa, action, lead2)
-    _save_in_window(other, _form_address("capa-status", capa.pk), status="effectiveness_check")
+    _save_in_window(
+        other,
+        _form_address("capa-status", capa.pk),
+        status="effectiveness_check",
+        reason="All actions verified.",
+    )
     _save_in_window(
         other, _form_address("capa-effectiveness", capa.pk), result="effective", note="Passed."
     )
@@ -713,7 +779,7 @@ def test_session_limited_typing_restores_the_old_version_after_closure(
     drawn = nc_controls.keep_page(
         client, agent, client.get(address), {"extent": "Review both sites."}
     )
-    _save_in_window(other, _form_address("capa-close", capa.pk), note="Effective.")
+    _save_in_window(_second_client(lead2), _form_address("capa-close", capa.pk), note="Effective.")
     returned = client.get(address)
     fields = nc_controls.PostedControls(returned).values
     assert returned.context["kept"]["changed"] == "changed"
@@ -809,7 +875,11 @@ def test_unlink_form_for_a_closed_nc_cannot_clear_a_newly_reopened_nc_decision(
     capa = review_capa
     nc = capa_cases.ready_nc(SimpleNamespace(lead=lead, agent=agent))
     link = capa_services.link_nonconformance(
-        actor=lead, capa=capa, expected_revision=capa.revision, nc=nc
+        reason="The plan addresses this incident.",
+        actor=lead,
+        capa=capa,
+        expected_revision=capa.revision,
+        nc=nc,
     )
     other = _second_client(lead2)
     _save_in_window(other, _form_address("close", nc.pk), note="Check complete.")
@@ -890,7 +960,11 @@ def test_each_kind_of_remaining_record_blocks_reversal(module_on, lead, agent, r
         )
     else:
         saved = capa_services.save_settings(
-            actor=lead, expected_revision=1, risk_levels="Minor", root_cause_methods="Timeline"
+            reason="Align the lists with the revised procedure.",
+            actor=lead,
+            expected_revision=1,
+            risk_levels="Minor",
+            root_cause_methods="Timeline",
         )
     leaves = MigrationExecutor(connection).loader.graph.leaf_nodes()
     try:
@@ -940,6 +1014,7 @@ def test_database_requires_the_evidence_for_a_recorded_state(module_on, lead, ag
             )
     elif incomplete == "completion":
         action = capa_services.add_action(
+            reason="Address the cause found in the review.",
             actor=lead,
             capa=capa,
             expected_revision=capa.revision,
@@ -1043,7 +1118,11 @@ def test_link_change_histories_show_the_other_record_and_keep_both_event_payload
         actor=agent, nc=nc, expected_revision=nc.revision, note=no_capa_reason
     )
     link = capa_services.link_nonconformance(
-        actor=agent, capa=capa, expected_revision=capa.revision, nc=nc
+        reason="The plan addresses this incident.",
+        actor=agent,
+        capa=capa,
+        expected_revision=capa.revision,
+        nc=nc,
     )
     capa.refresh_from_db()
     reason = "The investigation covers another route."
@@ -1067,8 +1146,12 @@ def test_link_change_histories_show_the_other_record_and_keep_both_event_payload
     )
     assert list(decisions.values_list("before", "after", "reason")) == [
         ({"capa_decision": ""}, {"capa_decision": "not_needed"}, no_capa_reason),
-        ({"capa_decision": "not_needed"}, {"capa_decision": "needed"}, ""),
-        ({"capa_decision": "needed"}, {"capa_decision": ""}, ""),
+        (
+            {"capa_decision": "not_needed"},
+            {"capa_decision": "needed"},
+            "The plan addresses this incident.",
+        ),
+        ({"capa_decision": "needed"}, {"capa_decision": ""}, reason),
     ]
     client.force_login(lead)
     for route, item, expected_number in (
@@ -1080,23 +1163,30 @@ def test_link_change_histories_show_the_other_record_and_keep_both_event_payload
         linked_events = [
             row for row in response.context["history"] if row["detail"] == expected_number
         ]
-        assert [row["reason"] for row in linked_events] == ["", reason]
+        assert [row["reason"] for row in linked_events] == [
+            "The plan addresses this incident.",
+            reason,
+        ]
         assert all(row["actor"] == agent for row in linked_events)
         assert reason.encode() in response.content
 
 
 def test_postgres_history_guards_reject_the_mutation_and_preserve_stored_rows(
-    module_on, lead, agent
+    module_on, lead, agent, admin
 ):
     from nonconformance.tests.test_capa_services import to_implementing
 
     capa = capa_services.raise_capa(
-        actor=lead, owner=agent, title="Route", problem="A recurring delay.", origin="trend"
+        actor=admin, owner=agent, title="Route", problem="A recurring delay.", origin="trend"
     )
     users = SimpleNamespace(capa=capa, lead=lead, agent=agent, tech=agent)
     nc = make_nc(users)
     linked = capa_services.link_nonconformance(
-        actor=lead, nc=nc, capa=capa, expected_revision=capa.revision
+        reason="The plan addresses this incident.",
+        actor=lead,
+        nc=nc,
+        capa=capa,
+        expected_revision=capa.revision,
     )
     live = CapaLink.objects.filter(pk=linked.pk)
     original = live.values().get()
@@ -1139,9 +1229,13 @@ def test_postgres_history_guards_reject_the_mutation_and_preserve_stored_rows(
 
 
 @pytest.fixture
-def tx_ctx(module_on, agent, lead, lead2, tech):
+def tx_ctx(module_on, agent, lead, lead2, tech, make_user):
     capa = capa_services.raise_capa(
-        actor=lead, title="Labels", problem="Repeat a label check.", origin="trend", owner=agent
+        actor=make_user("creator", "supervisor"),
+        title="Labels",
+        problem="Repeat a label check.",
+        origin="trend",
+        owner=agent,
     )
     return SimpleNamespace(capa=capa, agent=agent, lead=lead, lead2=lead2, tech=tech)
 
@@ -1189,7 +1283,10 @@ def test_approval_and_finishing_an_action_use_one_plan_revision(tx_ctx, finishes
 
     def approve():
         return capa_services.approve_plan(
-            actor=c.lead, capa=submitted, expected_revision=submitted.revision
+            reason="The proposed actions address the cause.",
+            actor=c.lead,
+            capa=submitted,
+            expected_revision=submitted.revision,
         )
 
     def finish():
@@ -1238,7 +1335,11 @@ def test_capa_link_overlaps_a_nonconformance_change(tx_ctx, nc_change, link_firs
 
     def link():
         return capa_services.link_nonconformance(
-            actor=c.lead, capa=c.capa, expected_revision=c.capa.revision, nc=nc
+            reason="The plan addresses this incident.",
+            actor=c.lead,
+            capa=c.capa,
+            expected_revision=c.capa.revision,
+            nc=nc,
         )
 
     def change():
@@ -1318,16 +1419,28 @@ def test_two_capas_linking_one_open_nonconformance_serialize(tx_ctx, from_nc):
 
     def link_first():
         return capa_services.link_nonconformance(
-            actor=c.lead, capa=c.capa, expected_revision=c.capa.revision, nc=nc
+            reason="The plan addresses this incident.",
+            actor=c.lead,
+            capa=c.capa,
+            expected_revision=c.capa.revision,
+            nc=nc,
         )
 
     def link_other():
         if from_nc:
             return capa_services.link_from_nonconformance(
-                actor=c.agent, nc=nc, expected_revision=nc.revision, capa=other
+                reason="The plan addresses this incident.",
+                actor=c.agent,
+                nc=nc,
+                expected_revision=nc.revision,
+                capa=other,
             )
         return capa_services.link_nonconformance(
-            actor=c.lead2, capa=other, expected_revision=other.revision, nc=nc
+            reason="The plan addresses this incident.",
+            actor=c.lead2,
+            capa=other,
+            expected_revision=other.revision,
+            nc=nc,
         )
 
     outcome = _commit_while_waiting(link_first, link_other)
@@ -1371,7 +1484,11 @@ def test_both_link_entry_points_and_removal_lock_the_existing_capa_before_the_nc
 
     with connection.execute_wrapper(record_row_locks):
         link = capa_services.link_nonconformance(
-            actor=c.lead, capa=c.capa, expected_revision=c.capa.revision, nc=nc
+            reason="The plan addresses this incident.",
+            actor=c.lead,
+            capa=c.capa,
+            expected_revision=c.capa.revision,
+            nc=nc,
         )
         assert locked == [capa_table, nc_table]
         locked.clear()
@@ -1386,7 +1503,11 @@ def test_both_link_entry_points_and_removal_lock_the_existing_capa_before_the_nc
         locked.clear()
         nc.refresh_from_db()
         capa_services.link_from_nonconformance(
-            actor=c.agent, nc=nc, expected_revision=nc.revision, capa=c.capa
+            reason="The plan addresses this incident.",
+            actor=c.agent,
+            nc=nc,
+            expected_revision=nc.revision,
+            capa=c.capa,
         )
         assert locked == [capa_table, nc_table]
 
@@ -1397,6 +1518,7 @@ def test_both_link_entry_points_and_removal_lock_the_existing_capa_before_the_nc
 @pytest.fixture
 def route_records(module_on, lead, agent, tech, make_user):
     nc_owner = make_user("intake", "account_manager")
+    creator = make_user("creator", "supervisor")
 
     def record(owner):
         n = services.raise_nonconformance(
@@ -1406,19 +1528,35 @@ def route_records(module_on, lead, agent, tech, make_user):
             source="other",
             severity="minor",
         )
-        return services.set_owner(actor=lead, nc=n, expected_revision=n.revision, owner=owner)
+        return services.set_owner(
+            reason="Assign someone to investigate.",
+            actor=lead,
+            nc=n,
+            expected_revision=n.revision,
+            owner=owner,
+        )
 
     def plan(title, stage):
         c = capa_services.raise_capa(
-            actor=lead, title=title, problem="Tray labels fade.", origin="trend", owner=agent
+            actor=creator, title=title, problem="Tray labels fade.", origin="trend", owner=agent
         )
         investigate(c, agent)
         a = add(c, agent, owner=tech)
         plan_check_for(agent, c)
         if stage != "draft":
-            capa_services.submit_plan(actor=agent, capa=c, expected_revision=fresh(c).revision)
+            capa_services.submit_plan(
+                note="The proposed plan is ready for review.",
+                actor=agent,
+                capa=c,
+                expected_revision=fresh(c).revision,
+            )
         if stage in ("working", "check", "closed"):
-            capa_services.approve_plan(actor=lead, capa=c, expected_revision=fresh(c).revision)
+            capa_services.approve_plan(
+                reason="The proposed actions address the cause.",
+                actor=lead,
+                capa=c,
+                expected_revision=fresh(c).revision,
+            )
         if stage in ("check", "closed"):
             capa_services.finish_action(
                 actor=tech,
@@ -1428,6 +1566,7 @@ def route_records(module_on, lead, agent, tech, make_user):
                 note="Bench log complete.",
             )
             capa_services.verify_action(
+                note="The evidence confirms completion.",
                 actor=agent,
                 capa=c,
                 expected_revision=fresh(c).revision,
@@ -1435,6 +1574,7 @@ def route_records(module_on, lead, agent, tech, make_user):
                 result="verified",
             )
             capa_services.change_status(
+                reason="Move to the next stage of the investigation.",
                 actor=agent,
                 capa=c,
                 expected_revision=fresh(c).revision,
@@ -1460,7 +1600,11 @@ def route_records(module_on, lead, agent, tech, make_user):
     closed, _ = plan("Closed", "closed")
     linked, target, source = record(agent), record(agent), record(nc_owner)
     link = capa_services.link_nonconformance(
-        actor=lead, capa=draft, expected_revision=draft.revision, nc=linked
+        reason="The plan addresses this incident.",
+        actor=lead,
+        capa=draft,
+        expected_revision=draft.revision,
+        nc=linked,
     )
     draft.refresh_from_db()
     return nc_owner, draft, planned, pending, working, opened, check, closed, target, source, link
@@ -1510,6 +1654,7 @@ def route_cases(records, agent, tech):
         "from-nc",
         nc_writer,
         source,
+        reason="The issue recurred.",
         title="Tray label change",
         problem="A printed character fades.",
     )
@@ -1525,8 +1670,15 @@ def route_cases(records, agent, tech):
     )
     form("owner", supervisor, draft, owner=tech.pk, reason="Transfer to the bench.")
     form("status", writer, draft, status="investigating", reason="Review started.")
-    form("investigation", writer, draft, extent="The tray label printer.", root_cause="Ink faded.")
-    form("link", writer, draft, number=target.number)
+    form(
+        "investigation",
+        writer,
+        draft,
+        reason="Document the printer review.",
+        extent="The tray label printer.",
+        root_cause="Ink faded.",
+    )
+    form("link", writer, draft, number=target.number, reason="Both labels faded.")
     # Adapted (coordinator): the removal form also carries the nonconformance's revision.
     form(
         "unlink",
@@ -1536,7 +1688,7 @@ def route_cases(records, agent, tech):
         reason="The issue was unrelated.",
         nc_revision=link.nonconformance.revision,
     )
-    form("action-add", writer, draft, **task)
+    form("action-add", writer, draft, reason="Prevent fading.", **task)
     form("action-edit", writer, draft, planned, **task, reason="Revise description.")
     form("action-remove", writer, draft, planned, reason="Duplicate task.")
     form("action-done", writer | {"person"}, working, opened, note="Tray label replaced.")
@@ -1545,13 +1697,21 @@ def route_cases(records, agent, tech):
         writer,
         draft,
         check_plan="Read the label printer log for two weeks.",
+        reason="Confirm the new labels remain legible.",
         check_from=(timezone.localdate() + timedelta(days=3)).isoformat(),
     )
     form("submit", writer, draft, note="Ready for review.")
     form("return", writer, pending, reason="Revise the evidence.")
     # Adapted (coordinator): the approval form carries the checksum of what the page shows, the
     # signer included: added per signer in the test below (approval_payload).
-    form("approve", supervisor, pending, confirm_password=PASSWORD)
+    form(
+        "approve",
+        supervisor,
+        pending,
+        confirm_password=PASSWORD,
+        reason="The proposed actions address fading.",
+    )
+    form("reject", supervisor, pending, note="Please amend the proposed date.")
     form("effectiveness", writer, check, result="not_effective", note="One label failed.")
     # Adapted (coordinator): the closing form carries the checksum of what its page shows to the
     # signer and the password: added per signer in the test below (closing_payload).
@@ -1566,7 +1726,13 @@ def approval_payload(pending, signer, payload):
     facts = capa_services.signed_facts(
         pending, capa_services.plan_actions(pending), pending.approved_revision + 1
     )
-    return {**payload, "shown_digest": capa_services.facts_digest(facts, signer)}
+    from tests.signing_helpers import signing_data
+
+    return {
+        **payload,
+        **signing_data(signer, PASSWORD),
+        "shown_digest": capa_services.facts_digest(facts, signer),
+    }
 
 
 def closing_payload(check, signer, payload):
@@ -1574,7 +1740,14 @@ def closing_payload(check, signer, payload):
     the password entered to sign."""
     check.refresh_from_db()
     digest = signing.facts_digest(capa_services.closing_facts(check), signer)
-    return {**payload, "shown_digest": digest, "confirm_password": PASSWORD}
+    from tests.signing_helpers import signing_data
+
+    return {
+        **payload,
+        **signing_data(signer, PASSWORD),
+        "shown_digest": digest,
+        "confirm_password": PASSWORD,
+    }
 
 
 def route_snapshot():
@@ -1628,7 +1801,7 @@ def test_every_capa_address_checks_role_and_method(
     before = route_snapshot()
     problems = []
     for name, url, roles, payload in route_cases(route_records, agent, tech):
-        if name == "approve" and audience in people:
+        if name in ("approve", "reject") and audience in people:
             payload = approval_payload(route_records[3], people[audience], payload)
         if name == "close" and audience in people:
             payload = closing_payload(route_records[6], people[audience], payload)
@@ -1654,6 +1827,8 @@ def test_every_capa_address_checks_role_and_method(
                     if method == "post"
                     else getattr(client, method)(url)
                 )
+                if method == "get" and name in ("approve", "reject", "close") and expected == 200:
+                    payload["history_boundary"] = resp.context["form"]["history_boundary"].value()
                 if resp.status_code != expected:
                     detail = (
                         resp.context["form"].errors.as_text()
@@ -1765,7 +1940,10 @@ def test_approval_and_a_change_to_the_submitted_plan_serialize(
 
     def approve():
         return capa_services.approve_plan(
-            actor=tx_ctx.lead, capa=submitted, expected_revision=revision
+            reason="The proposed actions address the cause.",
+            actor=tx_ctx.lead,
+            capa=submitted,
+            expected_revision=revision,
         )
 
     def revise():
@@ -1777,6 +1955,7 @@ def test_approval_and_a_change_to_the_submitted_plan_serialize(
                 reason="Review the scope before signing.",
             )
         return capa_services.record_investigation(
+            reason="Record the findings of the review.",
             actor=tx_ctx.agent,
             capa=submitted,
             expected_revision=revision,
@@ -1818,7 +1997,10 @@ def test_overdue_lists_use_open_actions_and_a_strictly_past_due_date(
         due_today = capa_pages.add(review_capa, agent, owner=tech, due_on=today)
         pending = _submit_for_signature(review_capa, agent)
         current = capa_services.approve_plan(
-            actor=lead, capa=pending, expected_revision=pending.revision
+            reason="The proposed actions address the cause.",
+            actor=lead,
+            capa=pending,
+            expected_revision=pending.revision,
         )
         planned = capa_pages.add(current, agent, owner=tech, due_on=yesterday)
     client.force_login(tech)
@@ -1896,7 +2078,9 @@ def test_nc_close_help_accounts_for_links_added_to_a_closed_record(
     closed = capa_cases.close_nc(actors, nc)
     client.force_login(lead)
     url = reverse("nonconformance:capa-link", args=[review_capa.pk])
-    _save_in_window(client, url, number=closed.number)
+    _save_in_window(
+        client, url, number=closed.number, reason="This incident shares the same cause."
+    )
     closed.refresh_from_db()
     assert closed.status == "closed" and capa_cases.decision(closed) == "not_needed"
     assert CapaLink.objects.filter(

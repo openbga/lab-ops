@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
+{% block content %}
+{% form_page form=form cancel_url=cancel_url submit_label="Sign approval" no_submit=blocked %}
+  {% if blocked %}{% notice tone="warning" label="Cannot sign" blocking=True %}{{ blocked }}{% endnotice %}{% endif %}
+  <fieldset class="vr-form-section">
+    <legend>What you sign</legend>
+    {% include "labeval/plan_facts.html" with version=version plan=plan only %}
+  </fieldset>
+  {% if items %}
+  <fieldset class="vr-form-section">
+    <legend>Requirements</legend>
+    <p class="vr-form-note">Read each attached file before you sign. Files have not been scanned for viruses.</p>
+    {% for item in items %}
+      <dl class="vr-facts">
+        {% fact wide=True %}{% fill label %}Requirement {{ forloop.counter }}{% endfill %}{{ item.description|linebreaksbr }}{% endfact %}
+        {% fact label="Risk level" value=item.risk_level %}
+        {% fact label="How to check it" value=item.get_method_display %}
+        {% fact label="Reason or test notes" wide=True value=item.rationale|linebreaksbr %}
+        {% if item.evidence_id %}
+          {% fact label="Evidence file" wide=True %}<a href="{% url 'labeval:requirement-evidence' version.system_id version.pk plan.pk item.pk %}" download><span class="vr-break-anywhere">{{ item.evidence.original_name }}</span></a> · {{ item.evidence.size }} bytes · {{ item.evidence.content_type }}{% endfact %}
+          {% fact label="File checksum (SHA-256)" wide=True %}<span class="vr-break-anywhere">{{ item.evidence.sha256 }}</span>{% endfact %}
+        {% endif %}
+      </dl>
+    {% endfor %}
+  </fieldset>
+  {% endif %}
+  {% if not blocked %}
+  <fieldset class="vr-form-section">
+    <legend>Sign-off</legend>
+    <p class="vr-form-note">Review the version, requirements and evidence above. By signing, you approve revision {{ plan.number }} of this plan for testing as {{ signer.get_full_name|default:signer.username }} ({{ signer.username }}), {{ roles }}. Your signature, time and a checksum of this record are permanent. The laboratory decides separately whether to release this version for use.</p>
+    {% field field=form.reason %}
+    {% include "includes/signing_fields.html" with form=form only %}
+  </fieldset>
+  {% endif %}
+  {% for field in form.hidden_fields %}{{ field }}{% endfor %}
+{% endform_page %}
+{% endblock %}

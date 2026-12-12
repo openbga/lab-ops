@@ -113,6 +113,7 @@ def _link(clock, actor, nc, record_type, identifier, role, minutes=5):
     return _step(
         clock,
         services.link_record,
+        reason="Include the record reviewed.",
         minutes=minutes,
         actor=actor,
         nc=nc,
@@ -147,13 +148,28 @@ def _from_complaint(users, now, ticket):
             area="Client services and logistics",
             containment="Re-sent the late reports the same day and confirmed receipt by phone.",
         )
-    _step(clock, services.set_owner, minutes=30, actor=lead, nc=nc, owner=agent)
     _step(
-        clock, services.change_status, minutes=10, actor=agent, nc=nc, status=Status.INVESTIGATING
+        clock,
+        services.set_owner,
+        reason="Assign someone to investigate.",
+        minutes=30,
+        actor=lead,
+        nc=nc,
+        owner=agent,
+    )
+    _step(
+        clock,
+        services.change_status,
+        reason="Move to the next stage of the investigation.",
+        minutes=10,
+        actor=agent,
+        nc=nc,
+        status=Status.INVESTIGATING,
     )
     _step(
         clock,
         services.record_investigation,
+        reason="Record the findings of the review.",
         minutes=60,
         actor=agent,
         nc=nc,
@@ -164,6 +180,7 @@ def _from_complaint(users, now, ticket):
     _step(
         clock,
         services.record_impact,
+        reason="Document the results review.",
         minutes=30,
         actor=agent,
         nc=nc,
@@ -179,6 +196,7 @@ def _from_complaint(users, now, ticket):
     _step(
         clock,
         services.change_status,
+        reason="Move to the next stage of the investigation.",
         minutes=10,
         actor=agent,
         nc=nc,
@@ -187,6 +205,7 @@ def _from_complaint(users, now, ticket):
     _step(
         clock,
         services.add_action,
+        reason="Address the cause found in the review.",
         minutes=10,
         actor=agent,
         nc=nc,
@@ -232,11 +251,28 @@ def _equipment(users, now):
             area="Specimen storage",
             containment="Moved the stored specimens to the backup refrigerator at 07:10.",
         )
-    _step(clock, services.set_owner, minutes=45, actor=lead, nc=nc, owner=tech)
-    _step(clock, services.change_status, minutes=5, actor=tech, nc=nc, status=Status.INVESTIGATING)
+    _step(
+        clock,
+        services.set_owner,
+        reason="Assign someone to investigate.",
+        minutes=45,
+        actor=lead,
+        nc=nc,
+        owner=tech,
+    )
+    _step(
+        clock,
+        services.change_status,
+        reason="Move to the next stage of the investigation.",
+        minutes=5,
+        actor=tech,
+        nc=nc,
+        status=Status.INVESTIGATING,
+    )
     _step(
         clock,
         services.record_investigation,
+        reason="Record the findings of the review.",
         minutes=120,
         actor=tech,
         nc=nc,
@@ -247,6 +283,7 @@ def _equipment(users, now):
     _step(
         clock,
         services.add_files,
+        reason="Support the investigation with evidence.",
         minutes=10,
         actor=tech,
         nc=nc,
@@ -256,6 +293,7 @@ def _equipment(users, now):
     _step(
         clock,
         services.record_impact,
+        reason="Document the results review.",
         minutes=60,
         actor=tech,
         nc=nc,
@@ -268,6 +306,7 @@ def _equipment(users, now):
     _step(
         clock,
         services.change_status,
+        reason="Move to the next stage of the investigation.",
         minutes=5,
         actor=tech,
         nc=nc,
@@ -276,6 +315,7 @@ def _equipment(users, now):
     seal = _step(
         clock,
         services.add_action,
+        reason="Address the cause found in the review.",
         minutes=5,
         actor=tech,
         nc=nc,
@@ -286,6 +326,7 @@ def _equipment(users, now):
     _step(
         clock,
         services.add_action,
+        reason="Address the cause found in the review.",
         minutes=5,
         actor=tech,
         nc=nc,
@@ -323,11 +364,28 @@ def _closed(users, now, ticket):
             area="Reporting",
             owner=agent,
         )
-    _step(clock, services.link_ticket, minutes=5, actor=agent, nc=nc, request=ticket)
-    _step(clock, services.change_status, minutes=5, actor=agent, nc=nc, status=Status.INVESTIGATING)
+    _step(
+        clock,
+        services.link_ticket,
+        reason="The ticket reports the same incident.",
+        minutes=5,
+        actor=agent,
+        nc=nc,
+        request=ticket,
+    )
+    _step(
+        clock,
+        services.change_status,
+        reason="Move to the next stage of the investigation.",
+        minutes=5,
+        actor=agent,
+        nc=nc,
+        status=Status.INVESTIGATING,
+    )
     _step(
         clock,
         services.record_investigation,
+        reason="Record the findings of the review.",
         minutes=60,
         actor=agent,
         nc=nc,
@@ -340,6 +398,7 @@ def _closed(users, now, ticket):
     _step(
         clock,
         services.record_impact,
+        reason="Document the results review.",
         minutes=30,
         actor=agent,
         nc=nc,
@@ -354,6 +413,7 @@ def _closed(users, now, ticket):
     _step(
         clock,
         services.change_status,
+        reason="Move to the next stage of the investigation.",
         minutes=5,
         actor=agent,
         nc=nc,
@@ -362,6 +422,7 @@ def _closed(users, now, ticket):
     action = _step(
         clock,
         services.add_action,
+        reason="Address the cause found in the review.",
         minutes=5,
         actor=agent,
         nc=nc,
@@ -379,7 +440,15 @@ def _closed(users, now, ticket):
         done=True,
         note="Added to the client services checklist and explained to the team.",
     )
-    _step(clock, services.change_status, minutes=10, actor=agent, nc=nc, status=Status.VERIFICATION)
+    _step(
+        clock,
+        services.change_status,
+        reason="Move to the next stage of the investigation.",
+        minutes=10,
+        actor=agent,
+        nc=nc,
+        status=Status.VERIFICATION,
+    )
     _step(
         clock,
         services.record_effectiveness,
@@ -464,6 +533,7 @@ def seed_capas(users, now):
         lists = capa_services.current_settings()
         if not CapaSettings.objects.filter(pk=1).exists():
             capa_services.save_settings(
+                reason="Align the lists with the revised procedure.",
                 actor=lead,
                 expected_revision=lists.revision,
                 risk_levels=RISK_LEVELS,
@@ -518,8 +588,9 @@ def _courier_capa(users, now, nc):
     capa = _step(
         clock,
         capa_services.open_from_nonconformance,
+        reason="Follow-up is needed to prevent recurrence.",
         minutes=30,
-        actor=lead,
+        actor=users["demo_admin"],
         nc=nc,
         title="Courier pickup changes reach the laboratory",
         problem="Changes to courier pickup times are not passed on to the laboratory, so "
@@ -529,6 +600,7 @@ def _courier_capa(users, now, nc):
     _capa_step(
         clock,
         capa_services.change_status,
+        reason="Move to the next stage of the investigation.",
         minutes=5,
         actor=agent,
         capa=capa,
@@ -537,6 +609,7 @@ def _courier_capa(users, now, nc):
     _capa_step(
         clock,
         capa_services.record_investigation,
+        reason="Record the findings of the review.",
         minutes=90,
         actor=agent,
         capa=capa,
@@ -578,6 +651,7 @@ def _courier_capa(users, now, nc):
             _capa_step(
                 clock,
                 capa_services.add_action,
+                reason="Address the cause found in the review.",
                 minutes=5,
                 actor=agent,
                 capa=capa,
@@ -591,6 +665,7 @@ def _courier_capa(users, now, nc):
     _capa_step(
         clock,
         capa_services.plan_check,
+        reason="Confirm the planned actions will work.",
         minutes=10,
         actor=agent,
         capa=capa,
@@ -599,8 +674,22 @@ def _courier_capa(users, now, nc):
         "because of a pickup change.",
         check_from=_day(clock.moment + timedelta(days=75)),
     )
-    _capa_step(clock, capa_services.submit_plan, minutes=10, actor=agent, capa=capa)
-    _capa_step(clock, capa_services.approve_plan, minutes=60, actor=lead, capa=capa)
+    _capa_step(
+        clock,
+        capa_services.submit_plan,
+        note="The proposed plan is ready for review.",
+        minutes=10,
+        actor=agent,
+        capa=capa,
+    )
+    _capa_step(
+        clock,
+        capa_services.approve_plan,
+        reason="The proposed actions address the cause.",
+        minutes=60,
+        actor=lead,
+        capa=capa,
+    )
     _capa_step(
         clock,
         capa_services.finish_action,
@@ -614,6 +703,7 @@ def _courier_capa(users, now, nc):
     _capa_step(
         clock,
         capa_services.add_evidence_files,
+        reason="Document the completed work.",
         minutes=5,
         actor=agent,
         capa=capa,
@@ -626,6 +716,7 @@ def _courier_capa(users, now, nc):
         _capa_step(
             clock,
             capa_services.link_evidence_record,
+            reason="Include the supporting record.",
             minutes=5,
             actor=agent,
             capa=capa,
@@ -664,7 +755,7 @@ def _courier_capa(users, now, nc):
         capa=capa,
         extension=extension,
         decision="granted",
-        note="",
+        note="The extra two weeks allow the contracts team to review the annex.",
     )
     _capa_step(
         clock,
@@ -683,24 +774,39 @@ def _seal_capa(users, now, nc):
     """Opened by the supervisor for a trend of worn door seals, owned by technical staff and
     linked to the refrigerator record: investigated, its plan a draft of two actions and its
     effectiveness check."""
-    tech, lead = users[TECH], users[LEAD]
+    tech = users[TECH]
     clock = _Clock(_fresh(nc).updated_at, now)
     with transaction.atomic(), clock.at(minutes=60):
         capa = capa_services.raise_capa(
-            actor=lead,
+            actor=users["demo_admin"],
             title="Refrigerator door seals wear out before the yearly service",
             problem="Door seals on the specimen refrigerators wear out within the year between "
             "services, so a door can stay open overnight unnoticed.",
             origin="trend",
             owner=tech,
         )
-    _capa_step(clock, capa_services.link_nonconformance, minutes=5, actor=tech, capa=capa, nc=nc)
     _capa_step(
-        clock, capa_services.change_status, minutes=5, actor=tech, capa=capa, status="investigating"
+        clock,
+        capa_services.link_nonconformance,
+        reason="The plan addresses this incident.",
+        minutes=5,
+        actor=tech,
+        capa=capa,
+        nc=nc,
+    )
+    _capa_step(
+        clock,
+        capa_services.change_status,
+        reason="Move to the next stage of the investigation.",
+        minutes=5,
+        actor=tech,
+        capa=capa,
+        status="investigating",
     )
     _capa_step(
         clock,
         capa_services.record_investigation,
+        reason="Record the findings of the review.",
         minutes=60,
         actor=tech,
         capa=capa,
@@ -728,6 +834,7 @@ def _seal_capa(users, now, nc):
         _capa_step(
             clock,
             capa_services.add_action,
+            reason="Address the cause found in the review.",
             minutes=5,
             actor=tech,
             capa=capa,
@@ -740,6 +847,7 @@ def _seal_capa(users, now, nc):
     _capa_step(
         clock,
         capa_services.plan_check,
+        reason="Confirm the planned actions will work.",
         minutes=10,
         actor=tech,
         capa=capa,
@@ -758,6 +866,7 @@ def _related(users, now, late, closed):
     _step(
         clock,
         services.add_relation,
+        reason="Both incidents concern the same process.",
         minutes=10,
         actor=users[AGENT],
         nc=late,
@@ -858,8 +967,9 @@ def seed_recurrence(users, now):
     capa = _step(
         clock,
         capa_services.open_from_nonconformance,
+        reason="Follow-up is needed to prevent recurrence.",
         minutes=60,
-        actor=lead,
+        actor=users["demo_admin"],
         nc=nc,
         title="Collection times on specimen labels",
         problem="Specimen labels can carry the time a specimen was received instead of the time "
@@ -867,11 +977,18 @@ def seed_recurrence(users, now):
         owner=tech,
     )
     _capa_step(
-        clock, capa_services.change_status, minutes=5, actor=tech, capa=capa, status="investigating"
+        clock,
+        capa_services.change_status,
+        reason="Move to the next stage of the investigation.",
+        minutes=5,
+        actor=tech,
+        capa=capa,
+        status="investigating",
     )
     _capa_step(
         clock,
         capa_services.record_investigation,
+        reason="Record the findings of the review.",
         minutes=60,
         actor=tech,
         capa=capa,
@@ -886,6 +1003,7 @@ def seed_recurrence(users, now):
     action = _capa_step(
         clock,
         capa_services.add_action,
+        reason="Address the cause found in the review.",
         minutes=5,
         actor=tech,
         capa=capa,
@@ -898,6 +1016,7 @@ def seed_recurrence(users, now):
     _capa_step(
         clock,
         capa_services.plan_check,
+        reason="Confirm the planned actions will work.",
         minutes=10,
         actor=tech,
         capa=capa,
@@ -905,8 +1024,22 @@ def seed_recurrence(users, now):
         "requests: effective when none differs.",
         check_from=_day(clock.moment + timedelta(days=30)),
     )
-    _capa_step(clock, capa_services.submit_plan, minutes=10, actor=tech, capa=capa)
-    _capa_step(clock, capa_services.approve_plan, minutes=60, actor=lead, capa=capa)
+    _capa_step(
+        clock,
+        capa_services.submit_plan,
+        note="The proposed plan is ready for review.",
+        minutes=10,
+        actor=tech,
+        capa=capa,
+    )
+    _capa_step(
+        clock,
+        capa_services.approve_plan,
+        reason="The proposed actions address the cause.",
+        minutes=60,
+        actor=lead,
+        capa=capa,
+    )
     _capa_step(
         clock,
         capa_services.finish_action,
@@ -929,6 +1062,7 @@ def seed_recurrence(users, now):
     _capa_step(
         clock,
         capa_services.change_status,
+        reason="Move to the next stage of the investigation.",
         minutes=5,
         actor=tech,
         capa=capa,
@@ -952,10 +1086,19 @@ def seed_recurrence(users, now):
         note="The check found no wrong collection time in a month of labels.",
     )
     # The record it answered, worked through to its own closing.
-    _step(clock, services.change_status, minutes=30, actor=tech, nc=nc, status=Status.INVESTIGATING)
+    _step(
+        clock,
+        services.change_status,
+        reason="Move to the next stage of the investigation.",
+        minutes=30,
+        actor=tech,
+        nc=nc,
+        status=Status.INVESTIGATING,
+    )
     _step(
         clock,
         services.record_investigation,
+        reason="Record the findings of the review.",
         minutes=10,
         actor=tech,
         nc=nc,
@@ -965,6 +1108,7 @@ def seed_recurrence(users, now):
     _step(
         clock,
         services.record_impact,
+        reason="Document the results review.",
         minutes=10,
         actor=tech,
         nc=nc,
@@ -972,7 +1116,15 @@ def seed_recurrence(users, now):
         impact_assessment="No result from that morning depended on the collection time.",
     )
     for status in (Status.CORRECTIVE_ACTION, Status.VERIFICATION):
-        _step(clock, services.change_status, minutes=5, actor=tech, nc=nc, status=status)
+        _step(
+            clock,
+            services.change_status,
+            reason="Move to the next stage of the investigation.",
+            minutes=5,
+            actor=tech,
+            nc=nc,
+            status=status,
+        )
     _step(
         clock,
         services.record_effectiveness,

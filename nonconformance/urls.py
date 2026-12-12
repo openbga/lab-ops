@@ -137,6 +137,7 @@ urlpatterns = [
     ),
     path(CAPA + "plan/submit/", capa_views.capa_submit, name="capa-submit"),
     path(CAPA + "plan/return/", capa_views.capa_return, name="capa-return"),
+    path(CAPA + "plan/reject/", capa_views.capa_reject, name="capa-reject"),
     path(CAPA + "plan/approve/", capa_views.capa_approve, name="capa-approve"),
     path(CAPA + "check/plan/", capa_views.capa_check_plan, name="capa-check-plan"),
     path(CAPA + "effectiveness/", capa_views.capa_effectiveness, name="capa-effectiveness"),

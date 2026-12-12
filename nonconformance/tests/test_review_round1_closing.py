@@ -49,6 +49,7 @@ def test_dialog_when_switch_turns_off_at_save_uses_the_disabled_page(
     client.force_login(agent)
     url = reverse("nonconformance:investigation", args=[owned.pk])
     draft = first.form_values(client.get(url))
+    draft["reason"] = "Record investigation findings."
     headers = {"X-VR-Form": "1"}
     original_revision = owned.revision
 
@@ -257,6 +258,7 @@ def test_stale_correction_explains_the_revision_refusal_and_preserves_draft(
     url = reverse("nonconformance:edit", args=[owned.pk])
     draft = first.form_values(client.get(url))
     services.record_investigation(
+        reason="Record the findings of the review.",
         actor=lead,
         nc=owned,
         expected_revision=owned.revision,

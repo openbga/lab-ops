@@ -38,6 +38,7 @@ with the reason beside it. The server checks every change again.
   {% if overdue_label %}<li>{% status label=overdue_label tone="danger" plain=True %}</li>{% endif %}
 {% endpage_meta %}{% endblock %}
 {% block page_actions %}
+{% include 'includes/record_history_link.html' with history_family='nc' history_pk=nc.pk only %}
 {% if can_work %}<a class="btn btn-outline-secondary" href="{% url 'nonconformance:edit' nc.pk %}">Edit details</a>{% endif %}
 {% more_actions %}
   {% if is_supervisor and not is_closed %}<li><a class="dropdown-item" href="{% url 'nonconformance:owner' nc.pk %}">{% if nc.owner_id %}Change owner{% else %}Choose owner{% endif %}</a></li>{% endif %}
@@ -73,6 +74,12 @@ with the reason beside it. The server checks every change again.
       {% fact label="Severity" value=nc.get_severity_display %}
       {% fact label="Area or section" value=nc.area empty="Not recorded" %}
       {% fact label="Raised" %}<time datetime="{% reader_time nc.raised_at "c" %}">{% reader_time nc.raised_at %}</time> by {{ nc.raised_by|person }}{% endfact %}
+      {% if nc.external_origin %}
+        {% with origin=nc.external_origin record=nc.external_origin.reference.link %}
+          {% fact label="Original record" wide=True %}{{ record.system.name }} · {{ record.get_record_type_display }}{% if record.identifier_scheme %} ({{ record.identifier_scheme }}){% endif %} <a href="{% url 'link_records:link-detail' record.pk %}">{{ record.identifier }}</a>{% if origin.reference.removed_at %} (link removed){% endif %}{% endfact %}
+          {% fact label="Raised there by" value=origin.raised_by_name %}
+        {% endwith %}
+      {% endif %}
       {% fact label="Owner" value=nc.owner|person empty="No owner yet" %}
       {% if opened_from %}{% fact label="Opened from" %}<a class="vr-id" href="{% url 'desk:request-detail' opened_from.pk %}">{{ opened_from.number }}</a>{% endfact %}{% endif %}
       {% fact label="What happened" wide=True value=nc.description|linebreaksbr %}
@@ -365,7 +372,7 @@ with the reason beside it. The server checks every change again.
       {% if not closing.intact %}{% notice tone="danger" label="Does not match" %}The sign-off stored for this closing is not the closing as written: its checksum, its meaning, the nonconformance or the closing it names differ, or what it holds is incomplete or contradicts itself. What it signed cannot be shown. Tell the laboratory's administrator.{% endnotice %}{% endif %}
       {% if closing.sign_off %}<dl class="vr-facts">
         {% fact label=closing.intact|yesno:"Closed and signed by,Signed by" %}<span class="vr-break-anywhere">{{ closing.sign_off.signer_name }}</span> ({{ closing.sign_off.signer_username }}{% if closing.sign_off.signer_roles %}, {{ closing.sign_off.signer_roles }}{% endif %}){% endfact %}
-        {% fact label="Signed" %}<time datetime="{% reader_time closing.sign_off.signed_at "c" %}">{% reader_time closing.sign_off.signed_at %}</time>, meaning {{ closing.sign_off.get_meaning_display }}{% endfact %}
+        {% fact label="Signed" %}<time datetime="{% reader_time closing.sign_off.signed_at "c" %}">{% reader_time closing.sign_off.signed_at "exact" %}</time>, meaning {{ closing.sign_off.get_meaning_display }}{% endfact %}
         {% fact label="Checksum (SHA-256)" wide=True %}<span class="vr-break-anywhere">{{ closing.sign_off.checksum }}</span>{% endfact %}
       </dl>{% endif %}
       {% if closing.intact %}<details class="vr-disclosure">

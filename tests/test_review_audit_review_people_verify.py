@@ -295,8 +295,8 @@ def test_links_exclude_a_batch_started_after_the_first_snapshot(
             commit()
         return result
 
-    def at_clock():
-        marker = newest_change()
+    def at_clock(scope):
+        marker = newest_change(scope)
         if phase == "after_clock":
             commit()
         return marker
@@ -313,7 +313,7 @@ def test_links_exclude_a_batch_started_after_the_first_snapshot(
         first = client.get(people_url(), {"person": agent.pk})
     expected = 2 if phase == "before_snapshot" else 1
     [person] = first.context["page_obj"]
-    cells = [person.cells[i] for i in (5, 2, 1)]
+    cells = [person.cells[i] for i in (6, 2, 1)]
     assert [c.value for c in cells] == [expected] * 3
     [row] = csv_rows(client.get(first.context["export_url"]))
     exported = [int(row[c.label]) for c in cells]
@@ -494,7 +494,7 @@ def test_help_explains_a_later_change_from_a_slow_application_clock(
     exported = csv_rows(client.get(first.context["export_url"]))
     if route == "people":
         count = int(exported[0]["Changes made"])
-        assert client.get(person.cells[5].url).context["total"] == count
+        assert client.get(person.cells[6].url).context["total"] == count
     else:
         count = len(exported)
     if count != shown:

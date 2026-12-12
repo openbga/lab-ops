@@ -1,0 +1,20 @@
+{% load ui nonconformance %}
+{% comment %}Record facts of a signed plan decision, as submitted. Context: record.{% endcomment %}
+        {% with signed=record.capa %}<dl class="vr-facts">
+          {% fact label="CAPA" %}<span class="vr-id">{{ signed.number }}</span> {{ signed.title }}{% endfact %}
+          {% fact label="Opened for" value=signed.origin|capa_origin_label %}
+          {% fact label="Problem statement" wide=True value=signed.problem|linebreaksbr %}
+          {% fact label="Extent" wide=True value=signed.extent|linebreaksbr empty="Not recorded" %}
+          {% fact label="Risk" value=signed.risk_level empty="Not recorded" %}
+          {% fact label="Reasoning for the risk" wide=True value=signed.risk_reasoning|linebreaksbr empty="Not recorded" %}
+          {% fact label="Root cause" wide=True value=signed.root_cause|linebreaksbr empty="Not recorded" %}
+          {% fact label="Method" value=signed.root_cause_method empty="Not recorded" %}
+        </dl>{% endwith %}
+        {% if record.effectiveness_check %}{% with check=record.effectiveness_check %}<dl class="vr-facts">
+          {% fact label="Effectiveness check: what will be checked" wide=True value=check.what|linebreaksbr empty="Not planned" %}
+          {% fact label="Check can be done from" value=check.from empty="Not planned" %}
+        </dl>{% endwith %}{% endif %}
+        <ul class="mt-2">
+          {% for item in record.actions %}<li class="vr-wrap">{{ item.description }} <span class="vr-muted small">({{ item.kind|capa_kind_label }}, {{ item.person.name }}, due {{ item.due_on }}, {{ item.state|capa_state_label|lower }} when signed)</span><br><span class="vr-muted small">Done when: {{ item.done_when }}</span></li>{% endfor %}
+          {% for item in record.removed_since_last_approval %}<li class="vr-wrap"><s>{{ item.description }}</s> <span class="vr-muted small">(removed from the plan)</span></li>{% endfor %}
+        </ul>

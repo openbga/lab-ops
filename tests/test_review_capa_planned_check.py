@@ -63,6 +63,8 @@ def form_read(http, ctx, route):
 
 def form_save(http, ctx, route, **changes):
     response = form_read(http, ctx, route)
+    if "confirm_password" in changes:
+        changes["confirm_username"] = response.wsgi_request.user.username
     saved = http.post(form_address(ctx, route), {**pages.hidden_fields(response), **changes})
     assert saved.status_code == 302, (route, saved.context["form"].errors if saved.context else "")
     assert saved.url == form_address(ctx, "detail")
@@ -118,23 +120,43 @@ def test_earlier_edit_to_the_check_keeps_typing_and_cannot_overwrite_later_work(
     other = second_reader(ctx.lead)
     drawn = form_read(client, ctx, "check-plan")
 
-    form_save(other, ctx, "submit")
+    form_save(other, ctx, "submit", note="The plan is ready for review.")
     if transition == "returned":
         form_save(other, ctx, "return", reason="Revise the sampling period.")
     elif transition != "sent":
-        form_save(other, ctx, "approve", confirm_password=PASSWORD)
+        form_save(
+            other,
+            ctx,
+            "approve",
+            confirm_password=PASSWORD,
+            reason="The proposal addresses the cause.",
+        )
         if transition != "approved":
             workflow.finish(ctx)
             workflow.verify(ctx)
-            form_save(other, ctx, "status", status="effectiveness_check")
+            form_save(
+                other,
+                ctx,
+                "status",
+                status="effectiveness_check",
+                reason="All actions were verified.",
+            )
             if transition != "in_check":
                 result = "not_effective" if transition == "not_effective" else "effective"
                 form_save(
-                    other, ctx, "effectiveness", result=result, note="Counted dispatch slips."
+                    second_reader(ctx.agent),
+                    ctx,
+                    "effectiveness",
+                    result=result,
+                    note="Counted dispatch slips.",
                 )
             if transition in ("closed", "reopened"):
                 form_save(
-                    other, ctx, "close", note="Dispatch review complete.", confirm_password=PASSWORD
+                    second_reader(ctx.lead2),
+                    ctx,
+                    "close",
+                    note="Dispatch review complete.",
+                    confirm_password=PASSWORD,
                 )
             if transition == "reopened":
                 form_save(other, ctx, "reopen", reason="An additional dispatch needs review.")
@@ -164,7 +186,7 @@ def test_open_recording_form_keeps_its_note_and_refuses_changed_work(client, ctx
     if transition in ("effective", "not_effective"):
         form_save(other, ctx, "effectiveness", result=transition, note="Another review completed.")
     else:
-        form_save(other, ctx, "status", status="implementing")
+        form_save(other, ctx, "status", status="implementing", reason="Further work is needed.")
         if transition == "replanned":
             form_save(
                 other,
@@ -174,13 +196,31 @@ def test_open_recording_form_keeps_its_note_and_refuses_changed_work(client, ctx
                 check_from=timezone.localdate(),
                 reason="Cover the evening run.",
             )
-            form_save(other, ctx, "submit")
-            form_save(other, ctx, "approve", confirm_password=PASSWORD)
-            form_save(other, ctx, "status", status="effectiveness_check")
+            form_save(other, ctx, "submit", note="The plan is ready for review.")
+            form_save(
+                second_reader(ctx.lead2),
+                ctx,
+                "approve",
+                confirm_password=PASSWORD,
+                reason="The proposal addresses the cause.",
+            )
+            form_save(
+                other,
+                ctx,
+                "status",
+                status="effectiveness_check",
+                reason="All actions were verified.",
+            )
         else:
             new_action = workflow.add(ctx, description="Review the evening run.")
-            form_save(other, ctx, "submit")
-            form_save(other, ctx, "approve", confirm_password=PASSWORD)
+            form_save(other, ctx, "submit", note="The plan is ready for review.")
+            form_save(
+                other,
+                ctx,
+                "approve",
+                confirm_password=PASSWORD,
+                reason="The proposal addresses the cause.",
+            )
             workflow.finish(ctx, action=new_action)
             workflow.verify(
                 ctx,
@@ -216,31 +256,58 @@ def test_old_approval_cannot_sign_a_different_planned_check(client, ctx, transit
     new_day = timezone.localdate() + timedelta(days=1)
     if transition == "replanned":
         form_save(other, ctx, "return", reason="Include the evening run.")
-        form_save(other, ctx, "check-plan", check_plan=new_check, check_from=new_day)
-        form_save(other, ctx, "submit")
+        form_save(
+            other,
+            ctx,
+            "check-plan",
+            reason="Verify the updated procedure.",
+            check_plan=new_check,
+            check_from=new_day,
+        )
+        form_save(other, ctx, "submit", note="The plan is ready for review.")
     else:
-        form_save(other, ctx, "approve", confirm_password=PASSWORD)
+        form_save(
+            other,
+            ctx,
+            "approve",
+            confirm_password=PASSWORD,
+            reason="The proposal addresses the cause.",
+        )
         workflow.finish(ctx)
         workflow.verify(ctx)
-        form_save(other, ctx, "status", status="effectiveness_check")
+        form_save(
+            other, ctx, "status", status="effectiveness_check", reason="All actions were verified."
+        )
         form_save(other, ctx, "effectiveness", result="not_effective", note="Slips still differ.")
 
     before = record_state(ctx)
     answer = client.post(
-        form_address(ctx, "approve"), {**pages.hidden_fields(drawn), "confirm_password": PASSWORD}
+        form_address(ctx, "approve"),
+        {
+            "reason": "I reviewed the proposed actions.",
+            **pages.hidden_fields(drawn),
+            "confirm_username": ctx.lead.username,
+            "confirm_password": PASSWORD,
+        },
     )
     assert answer.status_code == 200 and answer.context["refused"] == capa_services.STALE
     assert record_state(ctx) == before
     if transition == "replanned":
         assert new_check in pages.main(answer) and new_day.isoformat() in pages.main(answer)
-        assert CHECK_WHAT not in pages.main(answer)
+        current, earlier = pages.main(answer).split("Changes since the last signature", 1)
+        assert CHECK_WHAT not in current and CHECK_WHAT in earlier
         assert (
             pages.hidden_fields(answer)["shown_digest"]
             != pages.hidden_fields(drawn)["shown_digest"]
         )
         signed = client.post(
             form_address(ctx, "approve"),
-            {**pages.hidden_fields(answer), "confirm_password": PASSWORD},
+            {
+                "reason": "I reviewed the proposed actions.",
+                **pages.hidden_fields(answer),
+                "confirm_username": ctx.lead.username,
+                "confirm_password": PASSWORD,
+            },
         )
         assert signed.status_code == 302
         [approval] = capa_selectors.approvals(workflow.cur(ctx))
@@ -267,7 +334,7 @@ def test_an_open_closing_sees_a_new_check_or_status_before_it_can_be_signed(
     assert drawn.context["facts"]["earlier_checks"] == []
     last = "A second count used the dispatch register."
     if transition == "moved_back":
-        form_save(other, ctx, "status", status="implementing")
+        form_save(other, ctx, "status", status="implementing", reason="Further work is needed.")
     else:
         form_save(other, ctx, "effectiveness", result=transition, note=last)
 
@@ -275,7 +342,12 @@ def test_an_open_closing_sees_a_new_check_or_status_before_it_can_be_signed(
     note = "Dispatch counts reconciled."
     answer = client.post(
         form_address(ctx, "close"),
-        {**pages.hidden_fields(drawn), "note": note, "confirm_password": PASSWORD},
+        {
+            **pages.hidden_fields(drawn),
+            "note": note,
+            "confirm_username": ctx.lead2.username,
+            "confirm_password": PASSWORD,
+        },
     )
     assert answer.status_code == 200 and answer.context["refused"] == capa_services.STALE
     assert record_state(ctx) == before
@@ -289,7 +361,12 @@ def test_an_open_closing_sees_a_new_check_or_status_before_it_can_be_signed(
     assert all(value in pages.main(answer) for value in (CHECK_WHAT, first, last))
     signed = client.post(
         form_address(ctx, "close"),
-        {**pages.hidden_fields(answer), "note": note, "confirm_password": PASSWORD},
+        {
+            **pages.hidden_fields(answer),
+            "note": note,
+            "confirm_username": ctx.lead2.username,
+            "confirm_password": PASSWORD,
+        },
     )
     assert signed.status_code == 302
     [closing] = capa_selectors.closings(workflow.cur(ctx))
@@ -312,6 +389,7 @@ def test_recording_uses_the_laboratory_day_at_submission(
     ctx.action = workflow.add(ctx)
     due = timezone.localdate(after_midnight) if not already_open else timezone.localdate()
     capa_services.plan_check(
+        reason="Confirm the planned actions will work.",
         actor=ctx.agent,
         capa=ctx.capa,
         expected_revision=workflow.rev(ctx),
@@ -347,7 +425,14 @@ def test_history_names_checks_without_copying_their_free_text_into_history_or_lo
     marker = "Synthetic dispatch review marker"
     note = "Synthetic result note marker"
     due = timezone.localdate()
-    form_save(client, ctx, "check-plan", check_plan=marker, check_from=due)
+    form_save(
+        client,
+        ctx,
+        "check-plan",
+        reason="Verify the updated procedure.",
+        check_plan=marker,
+        check_from=due,
+    )
     workflow.to_effectiveness(ctx)
     form_save(client, ctx, "effectiveness", result="not_effective", note=note)
     detail = client.get(form_address(ctx, "detail"))
@@ -376,7 +461,14 @@ def test_history_names_checks_without_copying_their_free_text_into_history_or_lo
 def test_a_text_only_edit_of_a_past_date_is_described_as_valid(client, ctx, monkeypatch):
     client.force_login(ctx.agent)
     planned_day = timezone.localdate()
-    form_save(client, ctx, "check-plan", check_plan=CHECK_WHAT, check_from=planned_day)
+    form_save(
+        client,
+        ctx,
+        "check-plan",
+        reason="Verify the updated procedure.",
+        check_plan=CHECK_WHAT,
+        check_from=planned_day,
+    )
     next_day = timezone.now() + timedelta(days=1)
     monkeypatch.setattr(timezone, "now", lambda: next_day)
     client.force_login(ctx.agent)
@@ -386,6 +478,7 @@ def test_a_text_only_edit_of_a_past_date_is_described_as_valid(client, ctx, monk
         ctx,
         "check-plan",
         check_plan="Compare the afternoon run as well.",
+        reason="Include the afternoon run.",
         check_from=planned_day,
     )
     assert workflow.cur(ctx).check_from == planned_day
@@ -415,19 +508,23 @@ def test_closing_rereads_a_checker_named_only_in_an_earlier_check(client, ctx, m
         {
             **pages.hidden_fields(drawn),
             "note": "Both counts reconciled.",
+            "confirm_username": ctx.lead2.username,
             "confirm_password": PASSWORD,
         },
     )
     assert reply.status_code == 200
     assert reply.context["refused"] == signing.SIGNED_CHANGED
     assert not CapaClosing.objects.filter(capa=ctx.capa).exists()
-    assert "Rowan Dale" in pages.main(reply) and "Rowan Lane" not in pages.main(reply)
+    facts, history = pages.main(reply).split("Changes since the last signature", 1)
+    assert "Rowan Dale" in facts and "Rowan Lane" not in facts
+    assert "Rowan Lane" in history  # The earlier history entry retains the name used then.
     assert reply.context["form"]["note"].value() == "Both counts reconciled."
     signed = client.post(
         form_address(ctx, "close"),
         {
             **pages.hidden_fields(reply),
             "note": "Both counts reconciled.",
+            "confirm_username": ctx.lead2.username,
             "confirm_password": PASSWORD,
         },
     )
@@ -486,7 +583,7 @@ def review_sign_in(client, ctx, make_user, audience):
 def review_other_capa(ctx, title):
     other = copy(ctx)
     other.capa = capa_services.raise_capa(
-        actor=ctx.lead,
+        actor=ctx.capa.raised_by,
         title=title,
         problem="Separate synthetic review.",
         origin="trend",
@@ -502,6 +599,9 @@ def review_routes_ready(ctx):
     workflow.to_plan_approval(waiting)
     checked = review_other_capa(ctx, "Completed check awaiting closure")
     workflow.to_checked(checked)
+    # Exercise closure independently of the check submitted by this same reader.
+    closing = review_other_capa(ctx, "Independent review awaiting closure")
+    workflow.to_checked(closing)
     workflow.investigate(ctx)
     ctx.action = workflow.add(ctx)
     workflow.plan_check(ctx)
@@ -511,12 +611,19 @@ def review_routes_ready(ctx):
             ctx.capa,
             {
                 "check_plan": "Compare the next receiving sheets.",
+                "reason": "Verify the new procedure.",
                 "check_from": timezone.localdate().isoformat(),
             },
         ),
-        "capa-status": (ctx.capa, {"status": CapaStatus.INVESTIGATING}),
+        "capa-status": (
+            ctx.capa,
+            {"status": CapaStatus.INVESTIGATING, "reason": "Begin the review."},
+        ),
         "capa-submit": (ctx.capa, {"note": "Please review the receiving check."}),
-        "capa-approve": (waiting.capa, {"confirm_password": PASSWORD}),
+        "capa-approve": (
+            waiting.capa,
+            {"confirm_password": PASSWORD, "reason": "The proposal addresses the cause."},
+        ),
         "capa-effectiveness": (
             checked.capa,
             {
@@ -525,7 +632,7 @@ def review_routes_ready(ctx):
             },
         ),
         "capa-close": (
-            checked.capa,
+            closing.capa,
             {
                 "note": "Receiving review complete.",
                 "confirm_password": PASSWORD,
@@ -570,6 +677,8 @@ def test_review_capa_get_head_and_post_in_actionable_states(
                 assert "Checked a month of samples." in response.content.decode()
             else:
                 payload.update(pages.hidden_fields(response))
+                if "confirm_password" in payload:
+                    payload["confirm_username"] = response.wsgi_request.user.username
         posted = client.post(address, payload)
         if expected == 200 and route != "capa-detail":
             assert posted.status_code == 302 and posted.url == detail, (audience, route)
@@ -660,6 +769,7 @@ def test_review_plan_drawn_before_workers_change_cannot_be_saved(client, ctx, fo
     form = client.get(address)
     assert form.status_code == 200
     posted = {
+        "reason": "Confirm the planned actions will work.",
         **pages.hidden_fields(form),
         "check_plan": "Reconcile the next delivery.",
         "check_from": timezone.localdate().isoformat(),
@@ -670,7 +780,11 @@ def test_review_plan_drawn_before_workers_change_cannot_be_saved(client, ctx, fo
         assignment = reverse("nonconformance:capa-owner", args=[ctx.capa.pk])
         transferred = supervisor.post(
             assignment,
-            {**pages.hidden_fields(supervisor.get(assignment)), "owner": ctx.helper.pk},
+            {
+                **pages.hidden_fields(supervisor.get(assignment)),
+                "owner": ctx.helper.pk,
+                "reason": "Assign the covering colleague.",
+            },
         )
         assert transferred.status_code == 302
         assert workflow.cur(ctx).owner_id == ctx.helper.pk
@@ -696,7 +810,7 @@ def test_review_plan_drawn_before_workers_change_cannot_be_saved(client, ctx, fo
 # Recording and plan revisions
 
 
-def _review_plan(ctx, on, what, reason=""):
+def _review_plan(ctx, on, what, reason="Check the revised procedure."):
     record = workflow.cur(ctx)
     return capa_services.plan_check(
         actor=ctx.agent,
@@ -1186,6 +1300,7 @@ def test_reverse_waits_for_a_check_plan_being_saved(records_supervisor):
         with ThreadPoolExecutor(max_workers=1) as executor:
             with transaction.atomic():
                 capa_services.plan_check(
+                    reason="Confirm the planned actions will work.",
                     actor=records_supervisor,
                     capa=record,
                     expected_revision=record.revision,

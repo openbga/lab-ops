@@ -27,13 +27,13 @@ def accounts(viewer):
 
 
 def human_accounts(queryset):
-    """Keep both automated actors out of selections for human work."""
+    """Keep automated accounts out of selections for human work."""
     from jobs.models import JobSettings
 
     automated = JobSettings.objects.filter(
         Q(system_account_id=OuterRef("pk")) | Q(rule_account_id=OuterRef("pk"))
     )
-    return queryset.filter(~Exists(automated))
+    return queryset.filter(~Exists(automated), is_machine=False)
 
 
 def can_read_snapshot(viewer, organization_id):

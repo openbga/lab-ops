@@ -18,6 +18,36 @@ Changes to OpenBGA Lab Ops, grouped by month and impact.
 
   </details>
 
+- **Added:** Allow selected assistants to read records (2026-12-11, Assistant access)
+
+  An administrator can choose which assistants, people and look-ups to allow. Each person approves their own connection and can end it. Current permissions apply on every call. Sharing one patient value requires separate approval. Audit review lists calls and their outcomes.
+
+  <details><summary>Technical notes</summary>
+
+  Apply the assistants, core and audit_review migrations. Access starts off. Set PUBLIC_URL to the public HTTPS origin and check request logging before enabling the Model Context Protocol endpoint. Follow docs/assistant-access.md for registration and connection recovery.
+
+  </details>
+
+- **Added:** Ask for decisions in order on ticket forms (2026-12-11, Ticket approvals)
+
+  Administrators can set up and try up to three steps, choose approvers by rule or decision table and start with twelve tracking presets. Staff see requests in To decide and can record a decision or ask again. Clients see the overall result. A waiting decision prevents resolution.
+
+  <details><summary>Technical notes</summary>
+
+  Apply the approval, decision table, routing and service level migrations. Run the scheduler to send reminders and overdue notices. Existing tickets keep their previous workflow. New preset steps need approvers before they run.
+
+  </details>
+
+- **Added:** Assign and finish tasks on tickets (2026-12-11, Ticket tasks)
+
+  Add a task for a team or a person. A form can start work when a ticket opens or after final approval. My tasks and the team lists show what is due. Finish or cancel each task with a result before resolving the ticket.
+
+  <details><summary>Technical notes</summary>
+
+  Apply the ticket_tasks migrations. An open assignment can give temporary access to work on an unrestricted ticket. Normal category restrictions still apply.
+
+  </details>
+
 - **Added:** Check setup and records review from Dashboard (2026-12-11, Dashboard)
 
   Administrators can check routing, certificates and scheduled jobs. Reviewers can see when audit reviews are due and follow up on emergency access and unused accounts.
@@ -32,9 +62,49 @@ Changes to OpenBGA Lab Ops, grouped by month and impact.
 
   </details>
 
+- **Changed:** Confirm each signature and check saved decisions (2026-12-11, Security settings)
+
+  Staff enter their username and password each time they sign. Administrators can require an authenticator code, set a separate signing pause and choose which decisions need an independent signer. The lead auditor prepares the report before a supervisor signs. Staff can sign returns of document versions, CAPA plans and actions with a reason. Security settings shows the result of the last completed signature check.
+
+  <details><summary>Technical notes</summary>
+
+  Stop old web and worker processes before migrating. Run `python manage.py migrate` and restart with the same version throughout. The new scheduled check includes disabled modules. Run `python manage.py check_signatures` for a direct check. Earlier signatures and signed reviews retain their original evidence. Review the upgrade and rollback guidance in `docs/operations.md` before upgrading.
+
+  </details>
+
+- **Added:** Connect external systems to quality records and ticket links (2026-12-11, External systems)
+
+  Administrators with access to all regions can issue expiring tokens and set limits for each connected system. A system can open and follow nonconformances, attach ticket references, or read permitted orders and pickups. Staff see the source of an incoming record. Reviewers can inspect calls under Inbound API in Audit review.
+
+  <details><summary>Technical notes</summary>
+
+  Run migrations and collect static files before starting the new application and job runners. The API uses HTTPS at `/api/v1/`. No system receives access on upgrade. Keep authorization headers and request contents out of proxy logs. The scheduled jobs remove expired ticket snapshots. See `docs/inbound-api.md` for grants, limits, rotation, retries and examples.
+
+  </details>
+
 - **Added:** Follow decisions on Quality work (2026-12-11, Dashboard)
 
   Supervisors, document approvers and internal auditors can open pending decisions, overdue work and period summaries from the Dashboard.
+
+- **Added:** Keep a software register in Lab eVal (2026-12-11, Lab eVal)
+
+  Staff can check which software version the laboratory approved, its intended use, configuration, connections and risk.
+
+  <details><summary>Technical notes</summary>
+
+  Run migrations before enabling Lab eVal on the laboratory profile. It starts off. A supervisor sets the laboratory’s risk scale before registering software. The initial migration cannot be reversed once the register or its risk scale contains records.
+
+  </details>
+
+- **Added:** Keep restricted privacy records (2026-12-11, Privacy requests)
+
+  Record privacy requests, identity and authority checks, disclosures and security incidents with restricted access and a history of corrections.
+
+  <details><summary>Technical notes</summary>
+
+  Apply the privacy migrations with the release. An administrator can turn on Privacy records, load the Privacy requests preset for intake, and enter the laboratory's actual response periods and check methods in Privacy settings. Record access requires Can view patient information and ordinary scope. Incidents also require supervisor access.
+
+  </details>
 
 - **Added:** Limit client organizations by region (2026-12-11, Client organizations)
 
@@ -56,9 +126,64 @@ Changes to OpenBGA Lab Ops, grouped by month and impact.
 
   </details>
 
+- **Added:** Limit staff ticket access by team (2026-12-11, Team access)
+
+  Administrators can limit staff to their teams’ tickets, with cross-team grants for staff who need to read unrestricted tickets.
+
+  <details><summary>Technical notes</summary>
+
+  Apply the migrations and replace web and scheduled-job workers before enabling Team access. The
+  setting starts off. A deployment superuser can give Can access tickets across teams to a staff
+  account or group and set a last day on a direct grant. Region access and restricted categories
+  continue to apply.
+
+  </details>
+
 - **Changed:** Manage portal accounts within your regions (2026-12-11, Administration)
 
   With region access on, superusers can manage portal accounts only for client organizations they can read. To move an account, they need access to both organizations.
+
+- **Added:** Plan and approve software checks (2026-12-11, Lab eVal)
+
+  Record each requirement’s risk, planned test or reason for relying on existing evidence or skipping a test. Named approvers sign before testing.
+
+  <details><summary>Technical notes</summary>
+
+  Apply migration labeval 0002_plans. Grant Can approve software validation plans to the staff the laboratory names. No role includes it automatically.
+
+  </details>
+
+- **Added:** Record and review staff training (2026-12-11, Training)
+
+  Supervisors can record and review completed training. Staff can see their training and document acknowledgements together.
+
+  <details><summary>Technical notes</summary>
+
+  Apply the Training migrations with the regular database upgrade. An administrator can turn on
+  Training records from the laboratory profile. A fresh or reset demo enables it and adds synthetic
+  sessions. Rerunning the seed on an existing demo preserves the module setting.
+
+  </details>
+
+- **Added:** Record software tests and evidence (2026-12-11, Lab eVal)
+
+  Link tests to an approved plan, keep results and corrections with their evidence, and see missing tests and open failures.
+
+  <details><summary>Technical notes</summary>
+
+  Run migrations before use. Lab eVal migration 0003 adds software tests, results and their links to requirements and evidence.
+
+  </details>
+
+- **Added:** Review and export record history (2026-12-11, Security settings)
+
+  See why a record changed, compare saved revisions, review changes before signing and export the history with its signatures. Administrators can offer saved reasons.
+
+  <details><summary>Technical notes</summary>
+
+  Drain old web and job processes before running `python manage.py migrate`. Run `python manage.py check_history` to verify the database triggers before resuming writes on the new revision. Earlier events retain the details originally recorded and can appear as incomplete history. See `docs/operations.md` for upgrade and recovery steps.
+
+  </details>
 
 - **Added:** Review and sign region grants (2026-12-11, Access review)
 
@@ -67,6 +192,16 @@ Changes to OpenBGA Lab Ops, grouped by month and impact.
   <details><summary>Technical notes</summary>
 
   Run migrations before signing region grants. The new decision type preserves existing signed reviews.
+
+  </details>
+
+- **Added:** Review changes and export software evidence (2026-12-11, Lab eVal)
+
+  Assess software changes, sign periodic reviews and download the evidence for each approved version, even after retirement.
+
+  <details><summary>Technical notes</summary>
+
+  Run migrations before use. Migration 0005 preserves notices, decisions, nonconformance links and signed reviews. It cannot be reversed once those records exist. Supervisors set review intervals per system.
 
   </details>
 
@@ -129,6 +264,16 @@ Changes to OpenBGA Lab Ops, grouped by month and impact.
   Run migrations before starting the updated application. The locations migration creates one
   laboratory from the existing profile. The teams migration assigns every team to that laboratory.
   No regions are added. To move a team, reassign or close its outstanding tickets first.
+
+  </details>
+
+- **Added:** Sign a software release decision (2026-12-11, Lab eVal)
+
+  Review exceptions and readiness, then record the system owner’s and quality signer’s decision about use and any limits.
+
+  <details><summary>Technical notes</summary>
+
+  Run migrations before use. Lab eVal migration 0004 preserves both signatures and cannot be reversed once release records exist. Grant Can sign software releases for quality to the staff or groups the laboratory names.
 
   </details>
 

@@ -4,15 +4,16 @@
     "nonconformance:close"
   ],
   "title": "Close nonconformance",
-  "purpose": "Close a nonconformance once it is in Verification with its impact decided, its actions finished, an effectiveness check that allows closing and its CAPA decision recorded, signing the closing with your password.",
-  "summary": "Read what you sign, then close the record by signing with your password. Only a supervisor who is not the record's owner can close it, once its work is done and checked.",
+  "purpose": "Close a nonconformance once it is in Verification with its impact decided, its actions finished, an effectiveness check that allows closing and its CAPA decision recorded, signing the closing with your username, password and any required app code.",
+  "summary": "Read what you sign, then close the record by signing with your username, password and any required app code. Only a supervisor who is not the record's owner can close it, once its work is done and checked.",
   "tasks": [
     {
       "title": "Close the record",
       "steps": [
+        "Review [[Changes since the last signature]] before you sign.",
         "On the record select [[Close nonconformance]].",
         "Read [[What you sign]]: the record, the decision on reported results, its actions, the check, the CAPA decision, linked records and files.",
-        "Explain why it can close in [[Closing note]], enter [[Your password]] and select [[Sign and close]]."
+        "Explain why it can close in [[Closing note]], enter your username, password and any required app code, then select [[Sign and close]]."
       ]
     },
     {
@@ -27,13 +28,14 @@
     "The owner cannot close their own record, even as a supervisor. Another supervisor closes it.",
     "A signed closing cannot be changed or taken back. If the record is reopened, the closing stays on its page.",
     "If what you would sign changed after this page opened, nothing is signed and the page shows the record as it now stands. Read it again before you sign.",
-    "Linked tickets are not part of what you sign: who may read each ticket differs. A wrong password counts toward the failed sign-in limit."
+    "The owner cannot sign. If your laboratory requires an independent signer, staff who raised or worked on this record or its actions cannot sign either."
   ],
   "sections": [
     {
       "title": "Access",
       "paragraphs": [
-        "Only a supervisor (the admin role included) may open this form; anyone else is refused. It opens from Close nonconformance at the top of the record, as a dialog or a full page, only when the record can close; otherwise opening it returns to the record with the reason (see Conditions). The one exception is typing kept across a time-limit sign-out, described under Rules. Your role and these conditions are checked again when you sign. While the optional nonconformance module is off it answers Not found."
+        "Only a supervisor (the admin role included) may open this form; anyone else is refused. It opens from Close nonconformance at the top of the record, as a dialog or a full page, only when the record can close; otherwise opening it returns to the record with the reason (see Conditions). The one exception is typing kept across a time-limit sign-out, described under Rules. Your role and these conditions are checked again when you sign. While the optional nonconformance module is off it answers Not found.",
+        "The owner cannot sign. If your laboratory requires an independent signer, staff who raised or worked on this record or its actions cannot sign either."
       ]
     },
     {
@@ -91,16 +93,28 @@
     {
       "title": "Closing and sign-off",
       "paragraphs": [
-        "The form says: By entering your password you sign the closing of NC-000012, as it is shown above with your closing note, as approved by you, with your name. The record keeps your name, username and roles as they are now, the time and a checksum of what you signed. The nonconformance closes. A closing cannot be changed or taken back; if the record is reopened, this closing stays on it. The form also carries a checksum of exactly what the page shows: what you sign and your id and name as the page names you. A signing is accepted only when that is still what the page would show and what the service would sign."
+        "The form says: You sign the closing of NC-000012, as it is shown above with your closing note, as approved by you, with your name. The record keeps your name, username and roles as they are now, the time and a checksum of what you signed. The nonconformance closes. A closing cannot be changed or taken back; if the record is reopened, this closing stays on it. The form also carries a checksum of exactly what the page shows: what you sign and your id and name as the page names you. A signing is accepted only when that is still what the page would show and what the service would sign."
       ],
       "items": [
         {
           "label": "Closing note",
-          "description": "Required, up to 4,000 characters. Why the record can close. It is part of what you sign, and is shown in the record's Closing section."
+          "description": "Required, up to 4,000 characters. Why the record can close. It is part of what you sign, and is shown in the record's Closing section. This entry also gives the reason in history. You can insert a saved reason and edit it."
+        },
+        {
+          "label": "Your username",
+          "description": "Enter the exact username of your signed-in account each time you sign."
         },
         {
           "label": "Your password",
-          "description": "Your own password, entered at each signing (Enter your password to sign this closing. when left empty). It is checked only once the rest of the form is accepted. A password not accepted shows Incorrect password., signs nothing, and is written to your sign-in history as a failed re-authentication, where it counts toward the failed sign-in limit. After too many attempts: Too many attempts to enter your password. Wait a minute, then try again. An account without a password cannot sign and is asked to set one on Change password first. The second factor is not asked, and signing does not count as confirming it is you for other changes."
+          "description": "Enter your current password every time. Set one on Change password if you have none."
+        },
+        {
+          "label": "Authenticator code",
+          "description": "Required when the laboratory asks for one at signing. Enter a fresh code from your app. Recovery codes cannot sign."
+        },
+        {
+          "label": "Signing refused",
+          "description": "A refusal leaves the work unchanged and appears in Sign-in history and the audit record. Incorrect signing details count toward a separate signing limit. If signing pauses, wait for the laboratory’s pause to end. Reload if the signing policy changed. Signing details are never kept with a draft."
         },
         {
           "label": "Sign and close",
@@ -169,15 +183,15 @@
       "items": [
         {
           "label": "Not signed",
-          "description": "A warning at the top of the form when a signing was refused because the record or what you would sign changed, or because the record cannot close now, with the reason. Nothing is signed. The page is drawn again from the record as it now stands, with your closing note kept, and when the record can still close the notice adds The page now shows the nonconformance as it stands: read it again before you sign. Entering your password and selecting Sign and close again then signs what the page shows. When the record can no longer close, the form has no password field and no Sign and close."
+          "description": "A warning at the top of the form when a signing was refused because the record or what you would sign changed, or because the record cannot close now, with the reason. Nothing is signed. The page is drawn again from the record as it now stands, with your closing note kept, and when the record can still close the notice adds The page now shows the nonconformance as it stands: read it again before you sign. Entering your signing details and selecting Sign and close again then signs what the page shows. When the record can no longer close, the form has no password field and no Sign and close."
         },
         {
           "label": "Stale form",
-          "description": "If the record changed after the page was drawn (an action, a linked record, a related nonconformance, a file or its CAPA decision included), signing is refused under Not signed with This nonconformance changed after you opened it. Reload it and review the latest details. A change saved before you select Sign and close is refused before your password is checked, so no attempt is counted; one saved while your password is being checked is refused after the check, the same way."
+          "description": "If the record changed after the page was drawn (an action, a linked record, a related nonconformance, a file or its CAPA decision included), signing is refused under Not signed with This nonconformance changed after you opened it. Reload it and review the latest details. A change saved before you select Sign and close is refused before your password is checked, so no incorrect factor is counted; one saved while your password is being checked is refused after the check, the same way."
         },
         {
           "label": "What you would sign changed after this page was opened, such as the name of an action's person or your own. Read it again before you sign.",
-          "description": "Something you would sign, or your own name, changed without a change to the record, such as a person's name on their account, the title or status of a linked CAPA, the title of a related nonconformance or the label of a linked record or the name of its system. An edit of such a label or system name saved while you sign waits until the signing ends. When the page you sent differs from what it would show now, the signing is refused before your password is checked, so no attempt is counted; a change saved while your password is being checked is refused after the check. Either way nothing is signed and the page is drawn again, under Not signed, carrying what it now shows."
+          "description": "Something you would sign, or your own name, changed without a change to the record, such as a person's name on their account, the title or status of a linked CAPA, the title of a related nonconformance or the label of a linked record or the name of its system. An edit of such a label or system name saved while you sign waits until the signing ends. When the page you sent differs from what it would show now, the signing is refused before your password is checked, so no incorrect factor is counted; a change saved while your password is being checked is refused after the check. Either way nothing is signed and the page is drawn again, under Not signed, carrying what it now shows."
         },
         {
           "label": "Your password changed while this page was open. Enter your password again to sign.",
@@ -190,6 +204,15 @@
         {
           "label": "Signed out by a time limit",
           "description": "When a time limit signs you out, the closing note you typed is kept for 24 hours, for you in that browser only, and comes back on this page when you sign in again there (a form open in a dialog opens again on its own page). Your password is never kept. The note keeps the version of the record you typed against: if the record changed since, the page says This record changed after you typed it, and signing is refused with your note on the form. Copy what you need, then select Discard on the notice, or after a refused signing go back to the record, to see it as it stands. It comes back even where the form is no longer offered, for example after the record was closed."
+        }
+      ]
+    },
+    {
+      "title": "Change history",
+      "items": [
+        {
+          "label": "Changes since the last signature",
+          "description": "Review the changes since the last verified signature for this action. If no earlier signed revision can be verified, review all available history. Older entries may lack details. If history changes, review it again before signing."
         }
       ]
     }
@@ -209,10 +232,13 @@
     "nonconformance/capa_services.py",
     "nonconformance/capa_views.py",
     "core/signoffs.py",
-    "audit_review/review_forms.py",
-    "documents/forms.py",
     "accounts/confirmation.py",
     "accounts/kept.py",
-    "templates/includes/kept_notice.html"
+    "templates/includes/kept_notice.html",
+    "core/signing.py",
+    "core/signing_forms.py",
+    "core/change_reasons.py",
+    "templates/includes/signing_history.html",
+    "nonconformance/record_history.py"
   ]
 }

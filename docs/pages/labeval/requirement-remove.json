@@ -1,0 +1,72 @@
+{
+  "id": "labeval-requirement-remove",
+  "routes": [
+    "labeval:requirement-remove"
+  ],
+  "title": "Remove requirement",
+  "purpose": "Remove a requirement from this draft and record why.",
+  "summary": "Remove a requirement from this draft and record why. Earlier signed revisions stay unchanged.",
+  "tasks": [
+    {
+      "title": "Remove a requirement",
+      "steps": [
+        "Check [[Requirement]] and the version.",
+        "Enter a [[Reason]].",
+        "Select [[Remove requirement]]."
+      ]
+    },
+    {
+      "title": "Keep a requirement",
+      "steps": [
+        "If this is the wrong item, select [[Cancel]].",
+        "Return to the plan and find the right row."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Removal only affects the draft.",
+    "Use Edit requirement on the plan to correct wording instead.",
+    "A plan with no requirements cannot be approved."
+  ],
+  "sections": [
+    {
+      "title": "Access",
+      "paragraphs": [
+        "On an active system, the owner with a laboratory role, supervisors and administrators can work on the draft for a version under validation. Approved plans are permanent. Lab eVal must be on."
+      ]
+    },
+    {
+      "title": "Fields and actions",
+      "items": [
+        {
+          "label": "System, Version and Revision",
+          "description": "Confirm the draft you are changing. Read the Requirement and download the Current file when shown to check that this is the right row."
+        },
+        {
+          "label": "Reason",
+          "description": "Required, up to 2,000 characters. Explain why this draft no longer needs the requirement. Choose a suggested reason or type your own."
+        },
+        {
+          "label": "Remove requirement",
+          "description": "Removes this row and the link to its evidence from the draft. History keeps the change, who made it, when and why. If another person already removed the row, copy your notes before leaving. If the plan is now empty, approval waits for at least one requirement. If the system changes while the form is open, saving stops. Copy any notes, reopen the form and compare the current record before trying again."
+        },
+        {
+          "label": "Cancel",
+          "description": "Return without saving."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "labeval/plan_urls.py",
+    "labeval/plan_views.py",
+    "labeval/plans.py",
+    "labeval/models/plans.py",
+    "labeval/common.py",
+    "labeval/tests/test_plans.py",
+    "labeval/templates/labeval/plan_form.html",
+    "labeval/plan_forms.py",
+    "labeval/register_forms.py",
+    "core/change_reasons.py"
+  ]
+}

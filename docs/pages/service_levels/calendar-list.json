@@ -30,7 +30,7 @@
   ],
   "good_to_know": [
     "Without a calendar a target runs around the clock, so nights and holidays count.",
-    "A calendar that active targets use cannot be made inactive until those targets are changed.",
+    "Change active service targets and approval steps that use a calendar before you make it inactive.",
     "Opening hours and holidays use the organization’s time zone unless you choose another one on the calendar.",
     "Changes to a calendar apply to tickets created or recalculated afterwards."
   ],
@@ -77,7 +77,7 @@
         },
         {
           "label": "Active targets",
-          "description": "How many active service targets count their times in this calendar."
+          "description": "How many active service targets use this calendar. This count excludes approval steps."
         },
         {
           "label": "Status",
@@ -112,6 +112,10 @@
     }
   ],
   "sources": [
+    "service_levels/tests/test_approval_timing.py",
+    "service_levels/services.py",
+    "approvals/models.py",
+    "approvals/deadlines.py",
     "service_levels/urls.py",
     "service_levels/views.py",
     "service_levels/models.py",

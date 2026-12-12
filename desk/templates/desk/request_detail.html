@@ -12,9 +12,9 @@ show only then), nonconformance_opened (the nonconformance opened from this comp
 part of the complaint's record, its number shown as text while the module is off) and
 nonconformances (the nonconformances linked to this ticket, empty while the module is off);
 emergency (desk.emergency.ticket_state: the reader's emergency access in force here, shown as a
-banner, or whether to offer it); read_only (the reader opened this restricted ticket with emergency
-access: no action, composer or other control to change it is drawn, and every action route
-answers 404 to them anyway).
+banner, or whether to offer it); read_only (emergency opening or assigned work alone);
+can_access_privacy (the module is on and the reader has ordinary ticket access and the
+patient-information grant).
 The facts and conversation share a column beside the composer. On a phone the composer
 follows the conversation. In the pane it opens just above the conversation.
 {% endcomment %}
@@ -24,6 +24,7 @@ follows the conversation. In the pane it opens just above the conversation.
 {% block page_heading %}<span class="vr-id" data-vr-ticket="{{ req.pk|unlocalize }}" data-vr-revision="{{ req.revision|unlocalize }}">{{ req.number }}</span> {{ req.subject }}{% endblock %}
 {% block page_meta %}{% page_meta %}
   <li>{% status label=req.get_status_display tone=req.status|status_tone %}</li>
+  {% if approval_state %}<li>{% include "approvals/_state.html" with state=approval_state only %}</li>{% endif %}
   {% for part in clocks %}{% if part.state == "overdue" %}<li>{% status label=part.name|add:" overdue" tone=part.tone %}</li>{% endif %}{% endfor %}
   <li>{% status label=req.get_priority_display|add:" priority" tone=req.priority|priority_tone plain=True %}</li>
   {% if req.is_complaint %}<li>{% status label="Complaint" tone="warning" plain=True %}</li>{% endif %}
@@ -40,6 +41,11 @@ follows the conversation. In the pane it opens just above the conversation.
   {% if not is_closed %}<li><a class="dropdown-item" href="{% url 'desk:request-properties' req.pk %}?list={{ list_query|urlencode }}">Edit category and priority</a></li>
   {% if locations %}<li><a class="dropdown-item" href="{% url 'desk:request-country' req.pk %}?list={{ list_query|urlencode }}">Correct country</a></li>{% endif %}
   {% if not req.is_complaint %}<li><a class="dropdown-item" href="{% url 'desk:complaint-mark' req.pk %}?list={{ list_query|urlencode }}">Mark as a complaint</a></li>{% elif is_supervisor %}<li><a class="dropdown-item" href="{% url 'desk:complaint-mark' req.pk %}?list={{ list_query|urlencode }}">Unmark complaint</a></li>{% endif %}{% endif %}
+  {% if can_access_privacy %}
+    <li><a class="dropdown-item" href="{% url 'privacy:request-detail' req.pk %}">{% if req.category.preset == "privacy" %}Privacy request{% else %}Identity and authority checks{% endif %}</a></li>
+    <li><a class="dropdown-item" href="{% url 'privacy:disclosure-ticket' req.pk %}">Disclosure log</a></li>
+    {% if is_supervisor %}<li><a class="dropdown-item" href="{% url 'privacy:incident-create' %}?ticket={{ req.pk }}">Record incident</a></li>{% endif %}
+  {% endif %}
   {% if is_supervisor %}<li><a class="dropdown-item" href="{% url 'desk:request-history' req.pk %}?list={{ list_query|urlencode }}">Audit history</a></li>
   <li><a class="dropdown-item" href="{% url 'desk:request-access' req.pk %}?list={{ list_query|urlencode }}">Who opened it</a></li>{% endif %}
 {% endmore_actions %}
@@ -87,6 +93,9 @@ follows the conversation. In the pane it opens just above the conversation.
     {% include "desk/_request_details.html" with service_request=req %}
   {% endpanel %}
 
+  {% if work_only %}{% notice tone="info" label="Assigned work" %}You can open this ticket while a decision or task is yours. Only your assigned work can be changed.{% endnotice %}{% endif %}
+  {% if approval_steps %}{% include "approvals/_work.html" with ticket=req %}{% endif %}
+  {% if not emergency.opened %}{% include "ticket_tasks/_tasks.html" with request=request ticket=req is_member=is_member is_supervisor=is_supervisor only %}{% endif %}
   {% if ticket_pane and not read_only %}{% include "desk/_composer.html" %}{% endif %}
   {% panel title="Conversation" heading_id="conversation-heading" count=entries|length|stringformat:"d"|add:" entries, latest first" %}
     {% regroup entries by created_at|reader_day:reader_zone|date:"Y-m-d" as days %}
@@ -101,7 +110,7 @@ follows the conversation. In the pane it opens just above the conversation.
         <span>{{ entry.phrase }} · {{ entry.author|person }}</span>
       </li>
       {% else %}
-      <li class="vr-entry vr-entry-{{ entry.kind }}{% if entry.withdrawn_at %} vr-entry-withdrawn{% endif %}">
+      <li{% if entry.kind == "contact" %} id="contact-{{ entry.pk }}"{% endif %} class="vr-entry vr-entry-{{ entry.kind }}{% if entry.withdrawn_at %} vr-entry-withdrawn{% endif %}">
         <time datetime="{% reader_time entry.created_at "c" %}">{% reader_time entry.created_at "H:i" %}</time>
         <div class="vr-entry-head">
           <span class="vr-entry-kind">{% if entry.kind == "reply" %}{% if entry.withdrawn_at %}{% icon name="eye-slash" %}Reply, withdrawn from client view{% elif audience %}{% icon name="eye" %}Reply, visible to the client{% else %}{% icon name="eye-slash" %}Reply, no current portal audience{% endif %}{% elif entry.kind == "note" %}{% icon name="lock" %}Internal note{% else %}{% icon name="telephone" %}Logged contact, internal{% endif %}</span>
@@ -109,6 +118,9 @@ follows the conversation. In the pane it opens just above the conversation.
         </div>
         {% if entry.kind == "contact" %}<p class="vr-entry-contact">{{ entry.get_contact_direction_display }} by {{ entry.get_contact_channel_display|lower }}{% if entry.contact_with %}, {{ entry.contact_with }}{% endif %}: <strong>{{ entry.get_contact_outcome_display }}</strong></p>{% endif %}
         <div class="vr-entry-body">{{ entry.body|linebreaks }}</div>
+        {% if entry.kind == "contact" and can_access_privacy %}
+          <a class="btn btn-sm btn-outline-secondary" href="{% url 'privacy:check-record' req.pk %}?contact={{ entry.pk }}">Record identity and authority check<span class="visually-hidden"> for contact {{ entry.pk }}</span></a>
+        {% endif %}
         {% include "attachments/_entry_files.html" with entry=entry audience="staff" %}
         {% if entry.withdrawn_at %}<p class="vr-form-note mb-0">Withdrawn by {{ entry.withdrawn_by|person }} on {% reader_time entry.withdrawn_at %}: {{ entry.withdrawal_reason }}</p>{% elif entry.kind == "reply" and is_supervisor %}<p class="mb-0"><a href="{% url 'desk:entry-withdraw' req.pk entry.pk %}?list={{ list_query|urlencode }}">Withdraw from client view</a></p>{% endif %}
       </li>

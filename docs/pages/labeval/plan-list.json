@@ -1,0 +1,79 @@
+{
+  "id": "labeval-plan-list",
+  "routes": [
+    "labeval:plan-list"
+  ],
+  "title": "Validation plans",
+  "purpose": "Find the plan for this software version and compare its revisions.",
+  "summary": "Find the plan for this software version and compare its revisions. Open a draft to work on it or an approved revision to check its coverage.",
+  "tasks": [
+    {
+      "title": "Find the current plan",
+      "steps": [
+        "Check the version and configuration under [[Version and use]].",
+        "Select the first revision in [[Revisions]]."
+      ]
+    },
+    {
+      "title": "Prepare a plan",
+      "steps": [
+        "Select [[New validation plan]] for the first draft or [[Start new revision]] after approval.",
+        "Review the testing approach and save the draft.",
+        "Add or review its requirements."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "A plan approval lets you begin testing. The release decision is separate.",
+    "Starting a new revision pauses new tests and runs on that version.",
+    "Keep plans for different configurations apart even when the supplier gives them the same version label."
+  ],
+  "sections": [
+    {
+      "title": "Access",
+      "paragraphs": [
+        "Anyone with a laboratory role can read plans and download their evidence while Lab eVal is on. Portal accounts cannot. Turning Lab eVal off hides these pages and keeps the records.",
+        "On an active system, the owner with a laboratory role, supervisors and administrators can work on the draft for a version under validation. Approved plans are permanent. Lab eVal must be on."
+      ]
+    },
+    {
+      "title": "Fields and actions",
+      "items": [
+        {
+          "label": "Version and use",
+          "description": "System and Version identify the proposal. Check the supplier, intended use, configuration and connected systems, plus the risk level and the reason the laboratory chose it. Previous version and What changed give the comparison with the last approved version when available."
+        },
+        {
+          "label": "Revisions",
+          "description": "Newest first. Select a revision number to see its requirements, evidence and history. Started gives the author and time. Approved by gives the name at signing, meaning and signing time with its time zone. Requirements counts the requirements in that revision."
+        },
+        {
+          "label": "Status",
+          "description": "The header shows the version’s status. Each plan has its own status. Draft needs approval before testing. Approved records the laboratory’s approval of the plan for testing. Cannot verify means the stored sign-off failed a check. Ask an administrator to investigate."
+        },
+        {
+          "label": "New validation plan",
+          "description": "Starts the first draft when no plan exists for this version. An empty list means there is no plan yet. A withdrawn proposal may have no plan."
+        },
+        {
+          "label": "Current draft",
+          "description": "Opens the latest unsigned revision for this proposal. Only one draft can be open at a time."
+        },
+        {
+          "label": "Start new revision",
+          "description": "Available once the latest plan has a verifiable approval, while the version remains under validation. Copies the requirements and evidence into a draft. New tests and runs wait for fresh approval. Earlier revisions and test results stay readable."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "labeval/plan_urls.py",
+    "labeval/plan_views.py",
+    "labeval/plans.py",
+    "labeval/models/plans.py",
+    "labeval/common.py",
+    "labeval/tests/test_plans.py",
+    "labeval/templates/labeval/plan_list.html",
+    "labeval/templates/labeval/plan_facts.html"
+  ]
+}

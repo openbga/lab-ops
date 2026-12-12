@@ -671,9 +671,12 @@ def fake_jobs(monkeypatch, settings):
     monkeypatch.setattr("desk.jobs.close_resolved_tickets", fake("close_resolved_tickets"))
     monkeypatch.setattr("service_levels.jobs.notice_breaches", fake("service_target_breaches"))
     monkeypatch.setattr("routing.timers.ticket_rule_timers", fake("ticket_rule_timers"))
+    monkeypatch.setattr("approvals.reminders.notice_reminders", fake("approval_reminders"))
     monkeypatch.setattr("nonconformance.trends.count_trends", fake("count_trends"))
     monkeypatch.setattr("jobs.outbox.deliver_due", fake("send_notices"))
+    monkeypatch.setattr("inbound.snapshots.remove_snapshots", fake("remove_snapshots"))
     monkeypatch.setattr("accounts.kept.remove_expired", fake("remove_kept_typing"))
+    monkeypatch.setattr("core.signature_integrity.scheduled_check", fake("check_signatures"))
     return seen
 
 
@@ -692,22 +695,28 @@ def test_a_failure_writing_the_finish_state_fails_that_job_only(monkeypatch, fak
         "failed",
         "OperationalError",
     )
-    assert [r.outcome for r in others] == ["succeeded"] * 5
+    assert [r.outcome for r in others] == ["succeeded"] * (len(runner.JOBS) - 1)
     assert fake_jobs == [
         "close_resolved_tickets",
         "service_target_breaches",
         "ticket_rule_timers",
+        "approval_reminders",
         "count_trends",
         "send_notices",
+        "remove_snapshots",
         "remove_kept_typing",
+        "check_signatures",
     ]
     done = JobState.objects.filter(last_outcome="succeeded").values_list("name", flat=True)
     assert set(done) == {
         "service_target_breaches",
         "ticket_rule_timers",
+        "approval_reminders",
         "count_trends",
         "send_notices",
+        "remove_snapshots",
         "remove_kept_typing",
+        "check_signatures",
     }
 
 

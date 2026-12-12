@@ -29,11 +29,17 @@ SEED_APPS = (
     # After teams (its documents' owner teams) and the profile; grants demo_technical the
     # capabilities that approve documents.
     "documents",
+    # Training may refer to a released version of a controlled document.
+    "training",
     # After nonconformance, whose records two of its findings link.
     "internal_audits",
+    "labeval",
     # The setup dashboard examples need existing teams, grants and tickets.
     "core",
-    # Publish example rules after the story. They apply only to work raised subsequently.
+    # Keep approval and task work on a separate, staff-only example.
+    "approvals",
+    "privacy",
+    # Publish example rules after all the story tickets. Only subsequent work should run them.
     "routing",
 )
 PHASES = ("seed_setup", "seed_records")

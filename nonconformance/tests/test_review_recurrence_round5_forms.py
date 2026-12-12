@@ -54,7 +54,12 @@ def test_empty_settings_post_never_creates_defaults_and_reload_picks_up_another_
     recovered = PostedControls(supervisor.get(url)).values
     assert recovered["recurrence_watch_days"] == "730"
     assert int(recovered["expected_revision"]) == int(initial["expected_revision"]) + 1
-    assert supervisor.post(url, {**recovered, "risk_levels": "Low"}).status_code == 302
+    assert (
+        supervisor.post(
+            url, {**recovered, "risk_levels": "Low", "reason": "Update the risk scale."}
+        ).status_code
+        == 302
+    )
     saved = CapaSettings.objects.get()
     assert (saved.recurrence_watch_days, saved.risk_levels) == (730, ["Low"])
     assert events_of("capa.settings_changed").count() == 2

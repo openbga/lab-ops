@@ -11,7 +11,7 @@
       "title": "Send the plan",
       "steps": [
         "On the CAPA select [[Send plan for approval]].",
-        "Add a [[Note (optional)]] for the approver if it helps, and select [[Send for approval]].",
+        "Give the [[Reason]] for submitting the plan, and select [[Send for approval]].",
         "Tell a supervisor: the application sends no notice."
       ]
     },
@@ -48,8 +48,8 @@
           "description": "The form says: A supervisor approves the plan with a signature, or returns it. Until then the plan does not change."
         },
         {
-          "label": "Note (optional)",
-          "description": "Up to 4,000 characters. Kept with the change in the history, as its reason."
+          "label": "Reason",
+          "description": "Required, up to 4,000 characters. Explain why the plan is ready for review. Choose a saved reason if available or type your own. The history keeps your wording."
         },
         {
           "label": "Send for approval",
@@ -108,6 +108,23 @@
           "description": "When a time limit signs you out, what you typed here is kept for 24 hours, for you in that browser only, and comes back on this page when you sign in again there. It keeps the version of the CAPA you typed against: if the CAPA changed since, saving is refused with your typing on the form."
         }
       ]
+    },
+    {
+      "title": "Signed decisions",
+      "items": [
+        {
+          "label": "Reject plan",
+          "description": "A supervisor can sign a rejection under More while the plan waits for approval. Review the proposal and give the reason. The plan returns for changes. Return plan for changes withdraws a submission without a signed decision."
+        },
+        {
+          "label": "Signatures",
+          "description": "Each signed action verification or rejection and each rejected plan stays on the CAPA with the printed name, meaning, time with zone, note or reason and checksum. Expand What was signed to see the details. If a decision does not match its signature, tell the laboratory administrator."
+        },
+        {
+          "label": "Who can sign",
+          "description": "By default a supervisor who prepared the plan cannot approve or reject it. A person who supplied evidence cannot verify that work by default. The default also requires an independent supervisor to close the CAPA. Only a supervisor other than the owner may close it, whatever the signing policy."
+        }
+      ]
     }
   ],
   "sources": [
@@ -121,6 +138,8 @@
     "nonconformance/tests/test_capa_pages.py",
     "nonconformance/tests/test_capa_services.py",
     "accounts/kept.py",
-    "nonconformance/migrations/0008_capa_planned_check.py"
+    "nonconformance/migrations/0008_capa_planned_check.py",
+    "core/change_reasons.py",
+    "nonconformance/record_history.py"
   ]
 }

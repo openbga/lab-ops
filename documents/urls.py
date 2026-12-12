@@ -38,6 +38,7 @@ urlpatterns = [
     ),
     path(VERSION + "send/", views.version_submit, name="version-submit"),
     path(VERSION + "approve/", views.version_approve, name="version-approve"),
+    path(VERSION + "return/", views.version_return, name="version-return"),
     path(VERSION + "withdraw/", views.version_withdraw, name="version-withdraw"),
     path(VERSION + "effective/", views.version_schedule, name="version-schedule"),
     path(VERSION + "review/", views.version_review, name="version-review"),

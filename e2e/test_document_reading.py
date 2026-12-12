@@ -9,6 +9,7 @@ import pytest
 from conftest import DESKTOP, NARROW, View
 from helpers import field, pick, sign_in
 from playwright.sync_api import Page, expect
+from signing_helpers import fill_signature
 
 pytestmark = pytest.mark.django_db(transaction=True)
 
@@ -59,7 +60,7 @@ def test_a_person_asked_to_read_signs_the_acknowledgement(page: Page, demo, view
     expect(dialog).to_contain_text("What you sign")
     if view.phone:
         no_sideways_scroll(page, "acknowledge form")
-    field(dialog, "Your password").fill(demo.password)
+    fill_signature(dialog, "demo_client_services", demo.password)
     dialog.get_by_role("button", name="Sign acknowledgement").click()
 
     expect(dialog).to_be_hidden()

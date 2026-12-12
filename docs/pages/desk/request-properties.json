@@ -35,7 +35,7 @@
       "items": [
         {
           "label": "Category",
-          "description": "Required. Active categories under their group; a group cannot be chosen. It starts on the current category."
+          "description": "Required. Active categories under their group; a group cannot be chosen. It starts on the current category. A privacy ticket stays in its original category. Its priority can still change. Other tickets cannot move into a privacy category."
         },
         {
           "label": "Priority",

@@ -6,18 +6,19 @@ from django.db.models import Q
 
 from core.forms import REASON_HELP
 from core.lookups import RemoteSelectMultiple, role_holders, staff_label
-from decision_tables.models import DecisionTable
 from desk.models import Status
 from locations.models import region_for_country
 from taxonomy.choices import Priority
 from taxonomy.models import RequestCategory
 from teams.models import Team
 
-from .conditions import load_catalog, test_fields
+from .conditions import test_fields
 from .editor import attach_conditions, read_conditions
 from .facts import sample_facts
+from .fields import event_catalog
 from .models import Event, Rule
 from .pickers import value_codes, value_field
+from .services import routing_tables
 
 RECIPIENTS = {
     "assignee": "Assignee",
@@ -104,7 +105,7 @@ class EventForm(forms.Form):
         if event != Event.ELAPSED:
             for name in ("state", "minutes", "business"):
                 self.fields.pop(name)
-        self.catalog = load_catalog(actor=actor, changes=self.changes)
+        self.catalog = event_catalog(actor, {event})
         self.locations = "country" in self.catalog
 
     def timer(self):
@@ -132,9 +133,10 @@ class RuleForm(ReasonForm, EventForm):
     table = forms.ModelChoiceField(
         label="Look up in decision table",
         required=False,
-        queryset=DecisionTable.objects.filter(current_version__isnull=False),
+        queryset=routing_tables(),
         empty_label="No lookup",
-        help_text="For a lookup, leave team and priority unchanged. The latest version applies.",
+        help_text="Only ticket routing tables are available. Leave team and priority unchanged. "
+        "The latest version applies.",
     )
     note = forms.CharField(
         label="Internal note",
@@ -269,6 +271,7 @@ class TrialForm(EventForm):
             self.fields["business"].help_text = "Enter the minutes already counted on this basis."
         self.focus = "event" if refresh else ""
         self.samples = _sample_keys(event, self.catalog)
+        self.ticket_samples = set(self.samples) - {"approval_outcome", "approval_step"}
         for key in self.samples:
             field = self.catalog[key]
             self.fields[key] = value_field(
@@ -276,10 +279,14 @@ class TrialForm(EventForm):
             )
         if self.locations and self.changes:
             self.fields["team"].help_text = (
-                "Choose the current team. If you leave it blank, the trial skips the check for "
-                "a move to another laboratory."
+                "If both team and performing laboratory are blank, the trial skips the check "
+                "for a move to another laboratory."
             )
         if self.locations:
+            self.fields["laboratory"].help_text = (
+                "Leave blank to use the team’s laboratory. Choose the recorded laboratory "
+                "if the team has moved."
+            )
             self.fields[
                 "region"
             ].help_text = "Leave blank to use the selected country’s current region."
@@ -307,12 +314,14 @@ class TrialForm(EventForm):
                 or (category and category.default_team)
                 or Team.objects.filter(is_default=True).first()
             )
+        elif team_id := data.get("team") or data.get("to.team"):
+            team = Team.objects.filter(pk=team_id, is_active=True).first()
+        if self.locations and team and not data.get("laboratory"):
+            data["laboratory"] = str(team.laboratory_id)
         if data.get("country") and not data.get("region"):
             if region := region_for_country(data["country"]):
                 data["region"] = str(region.pk)
         facts = sample_facts(data, self.catalog)
-        if event != Event.CREATED and facts.get("team"):
-            team = Team.objects.filter(pk=facts["team"], is_active=True).first()
         return {
             "event": event,
             "facts": facts,

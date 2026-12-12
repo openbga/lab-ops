@@ -40,7 +40,7 @@ def portal_requests(user):
     """Requests this portal account may read. Out-of-scope requests answer 404."""
     if not user.is_authenticated or user.client_id is None or not user.is_active:
         return ServiceRequest.objects.none()
-    requests = client_scope(ServiceRequest.objects.all(), user)
+    requests = client_scope(ServiceRequest.objects.exclude(category__preset="privacy"), user)
     raised = raised_by(user)
     access = _access(user)
     if access is None:

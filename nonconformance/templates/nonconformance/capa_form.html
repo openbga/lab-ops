@@ -21,7 +21,7 @@ revision.
 {% endcomment %}
 {% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
 {% block content %}
-{% form_page form=form cancel_url=cancel_url submit_label=submit_label destructive=destructive kept=kept multipart=multipart %}
+{% form_page form=form cancel_url=cancel_url submit_label=submit_label destructive=destructive kept=kept multipart=multipart no_submit=unavailable %}
   <p class="vr-form-note">CAPA <span class="vr-id">{{ capa.number }}</span> {{ capa.title }}</p>
   {% for note in notes %}<p class="vr-form-note">{{ note }}</p>{% endfor %}
   {% if current_status %}<p class="vr-form-note">Now: {{ current_status }}.</p>{% endif %}
@@ -71,7 +71,14 @@ revision.
     {% if capa.effectiveness_note %}{% fact label="What was checked" wide=True value=capa.effectiveness_note|linebreaksbr %}{% endif %}
   </dl>{% endif %}
   <fieldset class="vr-form-section">
-    {% for field in form.visible_fields %}{{ field.as_field_group }}{% endfor %}
+    {% if verifying %}
+      {{ form.result.as_field_group }}
+      {{ form.note.as_field_group }}
+      {% if not unavailable %}
+        <p class="vr-form-note">You, {{ signer.get_full_name|default:signer.username }}, sign this action, its evidence and your decision. Verified signs the work as <strong>Verified</strong>. Not verified signs it as <strong>Rejected</strong> and returns it for rework.</p>
+        {% include "includes/signing_fields.html" with form=form %}
+      {% endif %}
+    {% else %}{% for field in form.visible_fields %}{{ field.as_field_group }}{% endfor %}{% endif %}
   </fieldset>
   {% for field in form.hidden_fields %}{{ field }}{% endfor %}
 {% endform_page %}

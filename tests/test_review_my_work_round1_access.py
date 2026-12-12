@@ -105,7 +105,7 @@ def test_settings_direct_addresses(client, staff, portal_user, client_org, audie
 @pytest.mark.parametrize("role", STAFF)
 def test_drawn_rows_link_to_lists_available_to_this_role(client, staff, role):
     client.force_login(staff("review-worker", role))
-    audience_rows = DESK.copy()
+    audience_rows = DESK | {"to-decide", "my-tasks"}
     if role in ("admin", "client_services", "account_manager"):
         audience_rows.add("no-contact")
 

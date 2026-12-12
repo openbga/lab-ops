@@ -14,6 +14,8 @@ pytestmark = pytest.mark.django_db(transaction=True)
 # The rows demo_client_services sees under Your work, in the order they are declared.
 CLIENT_SERVICES_WORK = [
     "My open tickets",
+    "To decide",
+    "My tasks",
     "Waiting for our answer",
     "Unassigned in my teams",
     "My complaints with no decision recorded",
@@ -22,6 +24,8 @@ CLIENT_SERVICES_WORK = [
     "My CAPA actions",
     "Documents to read",
     "Findings with an overdue response",
+    "My overdue software reviews",
+    "My software reviews due within 30 days",
 ]
 
 
@@ -133,6 +137,14 @@ def test_each_account_sees_the_rows_of_its_own_work(page: Page, demo):
     expect(page).to_have_url(re.compile(r"/quality/actions/\?show=mine$"))
     assert listed(page) == expected
 
+    page.goto("/")
+    overdue = row(page, "My overdue software reviews")
+    assert count_of(overdue) == 1
+    overdue.click()
+    expect(page.get_by_role("heading", level=1, name="Review schedule")).to_be_visible()
+    expect(page.locator("main table tbody")).to_contain_text("Example office supply order summary")
+    assert listed(page) == 1
+
     # The account manager manages the audited area whose finding is past its response date.
     sign_out(page)
     sign_in(page, "demo_account_manager", demo.password)
@@ -154,6 +166,46 @@ def test_each_account_sees_the_rows_of_its_own_work(page: Page, demo):
     tabs.get_by_role("link", name="My work", exact=True).click()
     expect(row(page, "Complaints awaiting my review")).to_have_count(0)
     expect(page.get_by_role("link", name="Dashboard settings")).to_have_count(0)
+
+
+def test_my_work_and_desk_oversight_open_approval_and_task_queues(page: Page, demo, view: View):
+    width = (360 if view.theme == "light" else 430) if view.phone else 1280
+    page.set_viewport_size({"width": width, "height": 880})
+    sign_in(page, "demo_technical", demo.password)
+
+    for label, heading, sample in (
+        ("To decide", "To decide", "Review training access"),
+        ("My tasks", "My tasks", "Check the training account settings"),
+    ):
+        expect(row(page, label)).to_be_visible()
+        assert count_of(row(page, label)) == 1
+        row(page, label).press("Enter")
+        expect(page.get_by_role("heading", name=heading, level=1)).to_be_visible()
+        expect(page.locator("main table tbody")).to_contain_text(sample)
+        assert listed(page) == 1
+        assert page.evaluate("document.documentElement.scrollWidth") <= width
+        page.goto("/")
+        overdue = page.get_by_role("link", name=f"1 overdue · {label}", exact=True)
+        overdue.press("Enter")
+        expect(page).to_have_url(re.compile(r"\?overdue=1$"))
+        assert listed(page) == 1
+        page.goto("/")
+
+    page.get_by_role("link", name="Desk oversight", exact=True).press("Enter")
+    oversight = page.url
+    for label, heading in (
+        ("Overdue approvals", "To decide"),
+        ("Overdue tasks", "Team tasks · Technical"),
+    ):
+        table = page.get_by_role("table", name="Overdue approvals and tasks by team")
+        expect(table.locator("tbody tr")).to_have_count(1)
+        assert page.evaluate("document.documentElement.scrollWidth") <= width
+        table.get_by_role("link", name=f"1 {label} · Technical", exact=True).press("Enter")
+        expect(page.get_by_role("heading", name=heading, level=1)).to_be_visible()
+        expect(page).to_have_url(re.compile(r"[?&]overdue=1$"))
+        assert listed(page) == 1
+        page.goto(oversight)
+    assert page.console_errors == []
 
 
 def test_an_administrator_sets_the_days_a_ticket_may_wait_on_the_client(

@@ -15,7 +15,7 @@ served locally. [Browser dependency versions and licenses](../static/vendor/READ
 | `core` | Laboratory profile and contacts (the laboratory director included), the security settings facts and session limits, optional module switches, audit events, sign-offs, navigation, preferences, page help, announcements, What's new, shared controls and demonstration commands |
 | `clients` | Organization directory, sites, contacts and portal access grants |
 | `locations` and `region_access` | Country-to-region mapping, performing laboratories, local time zones and optional regional staff grants and scope |
-| `teams` and `taxonomy` | Team membership, ticket categories, priorities and laboratory presets |
+| `teams` and `taxonomy` | Team membership, team access policy, ticket categories, priorities and laboratory presets |
 | `desk` | Ticket lifecycle, conversation, assignment, complaint records, saved views, search, notices and emergency access |
 | `routing` | The ticket rule engine, placement and ordinary rule publication, typed inputs, event processing, timers and run history |
 | `decision_tables` | Versioned CSV lookups, overlap checks and indexed matching |
@@ -26,6 +26,8 @@ served locally. [Browser dependency versions and licenses](../static/vendor/READ
 | `jobs` | The notification outbox, the scheduled jobs command, its settings and the account the jobs act as |
 | `nonconformance` | The optional nonconformance and corrective action module: records, actions, linked tickets, linked records in other systems, links between records, files and monthly counts; CAPAs with their linked nonconformances, plans, action verifications, action evidence, requests for more time and approved plan revisions, the laboratory's CAPA lists, and each nonconformance's CAPA decision; trend rules, the trends they reach with the records each counted, and each trend's CAPA decision; the recurrence watch each CAPA closing starts, the nonconformances it marks as possible recurrences and the decision on each |
 | `documents` | The optional controlled documents module: documents, their versions and files, approval with a sign-off, effective and retirement dates, the download of a version's file, and reading: assignments to teams, laboratory roles and people, reading requests and their signed acknowledgements |
+| `training` | Optional staff training records, immutable session revisions with attendance and independent reviews, and personal history with acknowledgements from Controlled documents when it is enabled |
+| `labeval` | Optional software register, evaluation plans, evidence, releases and signed reviews. |
 | `internal_audits` | The optional internal audits module: audits with their auditors and statements, checklists, what was examined and its files, findings and the nonconformances or CAPAs linked to each finding, the report signed by the lead auditor and its acknowledgement by the manager, the laboratory's finding classes, the audit programme with its items, approved revisions and coverage, and the audit summary for management review |
 | `audit_review` | The audit review workspace over the change history, access records and sign-in history, its counts by person, its exports and the record of its own use, and the signed review records with their notes and the review interval; the Access review section (`access_review` URLs at `/access-review/`): the access report, the unused accounts with their period, the signed access reviews, and the uses of emergency access with their reviews |
 
@@ -102,12 +104,29 @@ the new zone.
 Use the same scoped query in lists, pages, lookups, counts and actions. Staff ticket
 queries start with `staff_requests`. A ticket's own page and what it shows (its files, form
 details, links and the reveals of its patient information) start from `openable_requests`, which
-adds each restricted ticket the account opened with emergency access within its location scope.
-Every list, search, count, timeline, notice and change stays on `staff_requests`. Portal queries
-start with `portal_requests`, which combines
+includes temporary reads allowed by emergency access or active work assignments. Ordinary lists,
+search, counts, timelines, notices and changes stay on `staff_requests`. Portal queries start
+with `portal_requests`, which combines
 organization, site grants, the originating account and the ticket's restriction. Client-visible
 conversation is defined in `desk/visibility.py`. Checking the ticket URL alone is insufficient
 for a file download. It must also pass the visibility rules for the entry and file.
+
+### Team scope
+
+`teams.access` owns the optional policy and its audit event. The update checks the revision
+under the same exclusive advisory lock as region policy changes. Staff changes that honor access
+scope hold that policy gate while they save. A missing policy is Off.
+
+`desk.selectors.staff_requests` intersects team and location scope. Supervisors and
+administrators can cross teams. The `access_all_teams` capability applies to unrestricted
+tickets, with direct grants checked for expiry in the ticket query. Restricted categories
+still require the ticket's team membership or a supervisory role for ordinary access.
+Emergency access can set aside the category check within the ticket's team and location scope.
+
+Active approvals and tasks can open an unrestricted ticket for the assigned work. With
+team access on, assignment-based access also requires location scope. Ordinary ticket changes
+and patient-information reveals use narrower authorization. Audit review and Scheduled jobs
+ticket notices apply ordinary scope when either access policy is on.
 
 ### Location scope
 
@@ -142,8 +161,9 @@ records from that URL. [Product access rules](product.md#roles-and-capabilities)
 A form that changes roles, capabilities, security settings or another account's sign-in factors
 mixes in `accounts.confirmation.ConfirmIdentity`: in the account administration the account, new
 account, password, compromised-password, authenticator-removal and role forms, the session
-limits and second-factor rule forms, and the form that starts emergency access. Unless the browser's session holds a re-authentication of
-every factor the account has now, each within `ACCOUNT_REAUTHENTICATION_TIMEOUT` (the sign-in does
+limits and second-factor rule forms, the team access setting and the form that starts emergency
+access. Unless the browser's session holds a re-authentication of every factor the account has
+now, each within `ACCOUNT_REAUTHENTICATION_TIMEOUT` (the sign-in does
 not count), the form adds the password and code fields and checks them before its own `clean()`,
 so nothing is locked, decided or saved for a request that has not confirmed; the view's access
 check comes first, so a refused request checks no password. Each factor proved is recorded as
@@ -222,6 +242,28 @@ a deployment's own template-response hook or post-render callback that replaces 
 records with the answer Django ends with, whatever it shows.
 [Access records](../core/access.py)
 
+## Assistant connections
+
+A dedicated, stateless Model Context Protocol endpoint accepts a short-lived access token.
+The authorization page uses the existing browser sign-in and confirmation. The endpoint
+itself never accepts a browser session as authority. Each call intersects the approved
+look-ups and field classes with current laboratory settings, the client registration,
+the account and the domain's current record scope. Tools use explicit response fields
+and bounded pages. The [assistant guide](assistant-access.md) describes the transport,
+registrations, consent and recovery.
+
+The audit review reads call outcomes from the assistant activity records. A ticket read
+also uses the ticket access history. A patient disclosure requires its own approval and
+access record. Request and response bodies stay out of the activity record.
+
+## Inbound API
+
+The `inbound` app authenticates machine tokens independently of browser sessions. Each connected
+external system has an account for attribution and a policy shared by its tokens. Transport holds
+the current token, policy and applicable module authorization through the domain transaction.
+Successful writes commit with an append-only receipt and activity. Activity review checks the
+reviewer's current access to every target. [Inbound API reference](inbound-api.md)
+
 ## Audit review workspace
 
 `audit_review` reads `AuditEvent`, `AccessRecord` and `SignInEvent`. Its lists write only its own
@@ -280,19 +322,16 @@ returns exactly the rows counted. Its pages and exports are
 `WorkspaceUse` rows of the source `people`, which audit_review migration 0002 adds to the allowed
 values without rewriting a row.
 
-`audit_review.reviews` keeps the review records. `Review` holds the period, the lists examined
-(`EXAMINED`, a subset of `Source`, in an array checked by a constraint) and other records examined,
-the outcome, findings and follow-up, and the sign-off: `signed_by` (an id without a foreign key
-constraint, as for access records), the signer's name, username and roles as they stood
-(`roles_label`), the meaning (`Meaning.REVIEWED`), `signed_at` by the application's clock and
-`checksum`, the SHA-256 of `signed_content`: those fields as JSON with sorted keys and no spaces,
-notes excluded. `sign_review` holds the acting account (`accounts.acting`) and checks
-`may_review` and the checked password's hash on it, takes `SIGNING_LOCK` (an advisory lock held
-until it commits, so numbers follow the order signings commit in), then takes the id from the
-table's sequence so the number (`AR-` and at least six digits) is part of what is signed, and writes the
-review and its `audit_review.signed` event in one transaction. The view checks the password before calling it (`review_forms.signing_refusal`, through
-the allauth adapter's `reauthenticate`, so a refusal is a failed re-authentication in the sign-in
-history and counts toward the failed sign-in limit, and nothing is written to the session).
+`audit_review.reviews` keeps the review period, lists examined (`EXAMINED`, a subset of
+`Source`), other records examined, outcome, findings and follow-up. `sign_review` holds the acting
+account, rechecks `may_review` and takes `SIGNING_LOCK` until commit, so numbers follow commit
+order. It takes the next id from the sequence before signing so the number (`AR-` and at least
+six digits) is part of what was signed. The review, its shared sign-off and the
+`audit_review.signed` event commit together. The review keeps copies of the sign-off's signer,
+meaning, time and checksum. For historical reviews with no linked sign-off, `intact` still
+recomputes the original checksum from the review's own fields. For linked reviews it also
+compares the review's signed facts and duplicated columns with the valid version 2 sign-off.
+Both formats exclude later notes.
 `ReviewNote` rows are added by `add_note` under a row lock on the review, refused when the page's
 revision (1 plus the number of notes) is stale. Triggers from audit_review migration 0003 refuse
 `UPDATE` and `DELETE` on both tables with core's `prevent_record_mutation`; `reset_demo`'s
@@ -375,7 +414,7 @@ carried over to changed words, and the form posts a `fingerprint` of every grant
 `sign_access_review` reads the ids of the accounts the scope covers before any lock, takes their
 access gates shared with the signer's, in key order (`accounts.acting.share_access`, the order
 `close_access` uses), before anything else it locks, then holds the acting account (`hold_actor`)
-and checks `may_review` and the checked password's hash on it. It reads the accounts and grants
+and checks `may_review` under the lock. It reads the accounts and grants
 again and compares them, with the scope and organization, with the posted fingerprint; any
 difference refuses the signing, and the view draws the form again over the new reading, keeping the
 decisions whose field names are unchanged. Then it reads the signer's roles and takes the moment of
@@ -387,8 +426,13 @@ created or made active; such a change saved while the signing reads can be recor
 before.
 Numbers (`AC-` and at least six digits) come from the table's sequence under the advisory lock
 `(19566, 0)`, so they follow the order signings commit in. The review, an `AccessReviewItem` for each
-grant with its decision, and the `access_review.signed` event (no email address field) are written in one
-transaction, with a SHA-256 of `signed_content`. Triggers from audit_review migration 0005 refuse
+grant with its decision, the shared sign-off and the `access_review.signed` event are written in
+one transaction. The linked sign-off covers the review's fields, the ordered decisions and the
+scope fingerprint. The adapter verifies those facts and the duplicated signature fields against
+the linked sign-off. It still verifies the original checksum independently on historical rows.
+Migration `audit_review.0009` adds nullable sign-off links and the access scope fingerprint
+without backfilling or rewriting reviews. It refuses reversal once a linked review exists.
+Triggers from audit_review migration 0005 refuse
 `UPDATE` and `DELETE` on both tables with `prevent_record_mutation`; reversing the migration is
 refused while any access review or a use of the tab is recorded. The review records decisions and
 changes no account. `still_held` reads, when a review page or its export is drawn, whether each grant
@@ -587,8 +631,9 @@ facts and updates the pinned digest (a test fails until then). The page and the
 laboratory profile read in one snapshot (`core.concurrency.one_reading`) and are drawn after it. A laboratory setting
 on that page is a row with a revision, written the first time it is saved: its change holds the
 acting account (`accounts.acting`), takes its lock, checks the revision the form showed and the
-role as the account is held, requires a reason and records one audit event, as the session limits
-do in `core.session_limits`. The same change updates [the safeguards reference](safeguards.md).
+role as the account is held, requires a reason and records one audit event, as the session limits do in `core.session_limits`. The page also reads
+the signing policy and the persisted scheduled signature check results. It does not start a scan.
+Only an administrator with access to every region can see the laboratory-wide check results.
 [Security settings](../core/security_settings.py)
 
 ## Required second factor
@@ -761,7 +806,9 @@ re-authentication (`reauthenticate`, which decides it), one refused by the faile
 (`pre_login`, for the account it was accepted for); `accounts.signin_log` an emailed code that
 was entered, or a second factor, not accepted, from allauth's signals;
 `accounts.forms.RecordedLockout` a second factor refused by the limit before it was checked; the
-two Change password forms a current password not accepted. A refusal by the limit is written
+two Change password forms a current password not accepted. `core.signing` writes a separate
+`signing_refused` entry and `signing.refused` change event for an authenticated signing refusal.
+A refusal by the sign-in limit is written
 only when none for the same account, step and address was written in the last minute, under an
 advisory lock for the account (`SIGN_IN_LOCKOUTS`), so that two at once take turns; the second
 step has no request limit of its own. A password checked by `reauthenticate` belongs to the
@@ -930,6 +977,42 @@ that answer 404 while it is off, and menu and page links check the same switch. 
 a shared lock on the switch, so turning a module off waits for writes already under way. A
 module's records stay in place while it is off. [Optional modules](../core/modules.py)
 
+### Privacy records
+
+Privacy records builds on ordinary staff ticket access, which checks team and location scope.
+The privacy intake preset adds a separate patient-information check to the desk ticket itself.
+That check applies to existing tickets even while the privacy pages are off. Neither emergency
+access nor approval or task assignment can expand privacy scope. Configuration is limited to
+administrators, and incidents also require supervisor access. Standalone incidents require
+unrestricted regional access.
+
+Request and check corrections, disclosure corrections and incident revisions append attributed
+records. Privacy services recheck the switch, actor and relevant ticket or record revision,
+and commit with metadata-only audit events. Identity and authority checks can reference one
+logged contact on their ticket. A disclosure accounting is scoped to an exact current
+person-record link and current entries on authorized tickets. Incident references to corrective
+work follow that module's switch and the linked record's access.
+
+Audit review applies current privacy scope to changes, access rows, filter choices, exports and
+People counts. Private record events need the current module and access to the underlying
+record, including checks and disclosures on ordinary tickets. Existing private desk tickets
+remain subject to their grant and ordinary scope. See [privacy permissions](../privacy/permissions.py)
+and [audit review sources](../audit_review/sources.py).
+
+### Software validation
+
+The software system revision serializes changes to the version, plan, results and
+decisions. Approval binds a particular plan revision to its requirements and evidence.
+Coverage is computed from that plan and the current results. Corrections preserve the
+original result. The release proposal binds both signers to the same set of facts and
+file checksums. A change before confirmation requires another proposal.
+
+The evidence package is built for one approved version, including its original signatures.
+The archive contains a manifest for checking its files. A new evaluation can reuse the
+previous plan without inheriting its approval. Review dates use the organization’s day.
+The document and nonconformance modules have separate switches. Hiding a linked module
+never erases its history.
+
 ## Ticket queues and split view
 
 `desk.queues.queue_counts` counts the system queues and the reader's visible saved views
@@ -992,34 +1075,82 @@ then takes the advisory lock `(19567, 0)` and the row, checks the role as the ac
 the revision the form showed, and commits the change with its audit event
 (`lab.dashboard_settings_changed`). [Dashboards](../core/dashboards.py)
 
+## Record history
+
+[History adapters](../core/history.py) explicitly register the records and fields available to the
+shared reader. Each adapter checks the current account, enabled module and record scope. A reader
+receives the authorized projection before a diff, comparison or export is made. An adapter can
+also hide events whose linked records are out of scope. Ticket form history uses its existing
+[immutable answer rows and audit events](../request_forms/record_history.py) as the source.
+It checks ordinary staff access and omits fields marked as patient information at capture or now.
+
+The domain service tracks the record under its existing write lock and commits the mutation, its
+attributed audit events, any sign-offs and the new `RecordRevision` together. The revision indexes
+those event and signature IDs and stores the actor's display name, the reason and the before and
+after differences of allowlisted fields. A change without an event or a required reason fails the
+transaction. A reason is stored as text. Edits to a saved suggestion cannot revise that history.
+PostgreSQL refuses updates or deletions of `RecordRevision` rows. Existing records keep any
+available legacy events, with only the values recorded in those events that the reader may see.
+The first indexed edit takes its baseline under the record lock so comparisons can replay from
+known values. The page reports incomplete history where the available data has gaps.
+
+Signing forms on covered records bind an opaque history marker to the record the signer reviewed.
+The preview starts after the latest applicable verified signature with a recorded revision. The
+service rechecks the marker with the record locked before signing, in addition to the workflow's
+existing signature checks. An export rechecks the same read permissions, verifies the available
+signatures and commits a separate `record_history.exported` audit event containing the format and
+SHA-256 of the rendered output before serving the file. Export events leave the signing marker
+and revision sequence unchanged. [History views](../core/record_history_views.py)
+
 ## Sign-offs and controlled documents
 
-A sign-off (`core.models.SignOff`, written only by `core.signoffs.sign`) is one person's signature
-on one record, named by `record_type` (an app label and model name) and `record_id` without a
-foreign key, so one table serves every module that asks for a signature. The module decides who may
-sign, checks the password entered again (`audit_review.review_forms.signing_refusal`, as for signed
-reviews), holds the acting account and locks its record, then calls `sign()` in the transaction of
-the change the signature makes and its audit event; `sign()` refuses to run outside one. `content`
-is exactly what was signed: the facts the module passes, the record named, the meaning (`approved`,
-`reviewed` or `acknowledged`), and the signer's id, name, username and roles as they stood
-(`roles_label`), with the time by the application's clock, as JSON with sorted keys and no spaces.
-`checksum` is its SHA-256. The signer is kept by id without a foreign key constraint, as for access
-records. Pages show who signed, with which roles and when, from the sign-off's own columns, and `intact()`
-compares those columns with the content and the content with the checksum. The trigger
-`sign_off_immutable` (core migration 0012, core's `prevent_record_mutation`) refuses `UPDATE` and
-`DELETE`; reversing the migration is refused while a sign-off or a laboratory director is recorded,
-and `reset_demo`'s `TRUNCATE` is not seen by row triggers. Controlled documents, the approval of a
-CAPA's plan, the closing of a CAPA or a nonconformance, an internal audit's report and an audit
-programme's approval (`internal_audits.programme`) sign with the meaning Approved, a controlled document's periodic review with the meaning Reviewed, and an internal audit's acknowledgement and a controlled document's read acknowledgement with the meaning Acknowledged. The same migration adds the director as a third `LabContact` kind;
-`core.lab_profile.contacts()`, which Security settings and the profile's contacts panel list, leaves
-it out, and `director()` reads it.
+`core.signoffs.sign` writes one person's signature on one record. The record type and id bind it
+to the module's record. The meaning is Approved, Reviewed, Acknowledged, Verified or Rejected.
+The canonical JSON includes the signed facts, record identity, meaning, signer's id, printed
+name, username and roles, and the timestamp in UTC. It is stored with a SHA-256 checksum.
+`intact` compares that checksum and the signature columns with the JSON. A module can also
+check how the sign-off is linked to its own record or revision. The database trigger
+`sign_off_immutable` (migration `core.0012`) refuses updates and deletions.
+
+Original sign-offs use version 1. They keep the original unversioned JSON and checksum.
+Version 2 adds the signature kind, the record and policy revisions, the signing origin, the
+kinds of credentials checked and the session's sign-in method. Real web signatures record
+username and password, with an authenticator code when required. Offline seeds and tests can
+write internal signatures with no credential evidence. The internal path is unavailable in
+HTTP requests. Migration `core.0017` gives old inserts version 1 defaults and adds a database
+constraint for the two formats.
+
+`core.signing_forms.SigningForm` checks fresh credentials in a short transaction before the
+module's mutation. `core.signing` checks the current staff account's username and password,
+and optionally its authenticator app code, against the revision of the signing policy on the form.
+The per-account `SigningAttempts` row serializes wrong credentials and starts a signing pause
+at the configured limit. It resets on successful verification or after the pause. Refusals
+record one `signing_refused` sign-in event and one `signing.refused` change event per authenticated
+request. A stale or ineligible request records the refusal without adding to the credential
+counter. The history stores no submitted credentials.
+
+The check issues a proof used once in that request. The module holds its acting account and
+record under its usual locks, checks eligibility and the revision or facts shown, and passes the
+proof to `sign`. The signing service checks the policy revision again and binds the proof to the
+request, session, signer, signature kind and current credential state. Signature, record link,
+state transition and audit event commit together. Signing refusals from the record service
+are written after its transaction rolls back. A shared advisory lock orders signing policy reads
+against a policy save, which requires the administrator role, confirmation, a reason and the
+expected policy revision. A changed policy records `lab.signing_policy_changed`.
+
+Each workflow passes the people who contributed to the signed work. The policy can require a
+signer outside that set. The starting policy covers document decisions, CAPA plan decisions and
+closing, CAPA action verification decisions and internal audit reports. Existing role, capability,
+scope and workflow checks still apply, including the disqualification of a CAPA owner from closing,
+of an action's assignee and finisher from verification, and of a named audit manager from report
+approval. Audit and access reviews have no separate preparer.
 
 The `documents` app is the optional module `documents`. A `Document` holds the laboratory's number
 (unique ignoring case), title, type, owner team, its retirement (day, who and why, set once) and a
 `revision`. A `Version` holds one upload: its label (unique within the document, ignoring case,
 among versions not withdrawn), change summary and the file's inspected facts, a stored state
 (`draft`, `in_review`, `approved`, `withdrawn`), and who did each step and when: sent for approval,
-the approval (a one-to-one link to its `SignOff`), withdrawal with a reason, the effective date and
+the approval or signed return (one-to-one links to `SignOff`), withdrawal with a reason, the effective date and
 the retirement day. The bytes are in `VersionFile`, a table of their own, so no query on versions
 loads them. `Version.status(today)` works out Approved, Approved effective later, Effective and
 Retired from the dates by the deployment's calendar, so no job runs on the day. Partial unique
@@ -1083,7 +1214,7 @@ is the list's Review due view. `services.set_review_period` (supervisors, with a
 document with a retirement day. `review_version` takes its locks in the same order as
 `approve_version`: the acting account, the module's switch, then the document; it then reads the
 signer again (both services do, so a name committed while they waited for the document is the name
-compared and signed), checks the capability, the password hash, the revision and that the version
+compared and signed), checks the capability, the revision and that the version
 is in effect today (`review_refusal`), and signs with the meaning Reviewed over
 `services.review_facts` (the document's id, number, title and type; the version's id, label,
 effective date and file checksum, size and type; the outcome, the note and the review period).
@@ -1102,13 +1233,14 @@ form posts the revision its page showed, so it is the stale-edit check of every 
 document's page: a different revision is refused with the input kept and the form drawn again as
 the document now stands. A title changed after the approval form was drawn therefore refuses the
 signing. Each change records a `document.*` audit event on the document with the values before
-and after; a file's name never reaches an event. Approving checks the password in the view
-(`signing_refusal`, so a refusal counts as a failed re-authentication), and the service refuses
-when the account as held no longer has the password hash that was checked. What an approver signs
-is `services.signed_facts`: the document's number, title and type, and the version's label, change
+and after. A file's name never reaches an event. Both approval and signed return use the shared
+proof and the current approval eligibility. They sign `services.signed_facts` covering the document's number, title and type, and the version's label, change
 summary, `needs_reading` (null for a version uploaded before it was asked) and file checksum, size
 and type, so the answer is part of the checksummed content of every approval this release signs
-(see `Version.needs_reading` above for a worker of the previous release).
+(see `Version.needs_reading` above for a worker of the previous release). A signed return adds
+the reason and sets the version Withdrawn in the same transaction. Migration `documents.0006`
+checks that its linked rejection is for that version and matches the withdrawal metadata and
+file. An administrative withdrawal records an audit event and has no rejection link.
 
 Reads start from `documents.selectors`. `staff_documents` needs the module on (404 otherwise, for
 every audience) and a laboratory role (403 for a signed-in account without one). Every staff role reads every document and its version in effect; supervisors and
@@ -1121,8 +1253,8 @@ the revision its forms post come from one moment; the list's count and rows too.
 drawn again reads the document, and what the form shows of it, in a new reading and posts that
 reading's revision. A signing drawn from an earlier revision, of a version whose state no longer allows it, or
 showing other facts or another signer's name than it would now (`shown_digest`), is refused before
-its password is checked; a change saved after that decision, while the password is being checked,
-is refused by the service after the check. The download serves the stored bytes as an attachment under a generated name (the
+its credentials are checked. The service rechecks under the record lock and refuses changes
+committed during the credential check. The download serves the stored bytes as an attachment under a generated name (the
 document's number and the version's label), with the type decided at upload, `nosniff`, a sandboxing
 content security policy and no caching.
 
@@ -1242,7 +1374,7 @@ than FOR SHARE.
 `acknowledge` holds the acting account first, then the module's switch, then the document's row FOR
 SHARE (`jobs.locks.share_lock`), so acknowledgements go side by side while an effective date or a
 retirement, which lock the document FOR UPDATE, waits for them and they for it; then the request FOR
-UPDATE. It reads the signer again, checks the laboratory role, the password hash the view checked,
+UPDATE. It reads the signer again and checks the laboratory role,
 `acknowledge_refusal` (acknowledged already, not in effect yet or asked from a later day, no longer
 in effect) and the form's `shown_digest` of `reading_facts` (the document's id, number, title and
 type; the version's id, label, effective date and file checksum, size and type) with the signer's
@@ -1377,11 +1509,14 @@ it, its auditors, questions, findings and links, so it is the stale-edit check o
 the audit's page. Raising a nonconformance or starting a CAPA from a finding calls
 `nonconformance.services` and `capa_services`, which decide who may open one. Each change records
 an `internal_audit.*` audit event on the audit with the values before and after. The report and
-the acknowledgement sign through `core.signoffs`, as CAPA closings do: the view checks the
-password, the page carries a digest of what it shows (`nonconformance.signing.facts_digest`), and
-the service holds the people the facts name and the signer, reads the facts again
-(`services.report_facts`, `acknowledgement_facts`) and refuses a signing whose facts or password
-hash differ from what was shown and checked. The facts include what was examined and the files
+the acknowledgement sign through `core.signoffs`. The lead auditor first saves the summary in a
+separate preparation step. `services.prepared` checks the saved summary and the current audit
+revision against the current lead's `internal_audit.report_prepared` event. A change to the audit
+requires preparation again with a reason. Approval signs the saved summary along with the facts
+shown. The view carries a digest of those facts (`nonconformance.signing.facts_digest`). The
+service holds the relevant people, checks the facts again under the locks and consumes the
+signing proof. The same recheck applies to acknowledgement, which also binds the report
+signature. The facts include what was examined and the files
 (`services.examined_facts`): records by number, never a title or subject that can change, a
 document with its version's label, and a record in another system with its system, type, scheme,
 identifier and label, whose links and systems the signing holds FOR SHARE
@@ -1439,10 +1574,9 @@ Changes to a programme go through `internal_audits.programme_services`, with its
 its docstring states: the acting account, the module's switch, the programme, the signer's account
 (an approval), then its items; a change to an item locks the programme first, so the programme's
 `revision` is the stale-edit check of every form on its page. Each change records an
-`audit_programme.*` audit event on the programme with the values before and after, and the
-programme's history shows coded values from them (statuses, item numbers, revisions) and the
-reason typed, never the stored text of the programme or its items. An
-approval signs `approval_facts` through `core.signoffs` (record type `internal_audits.programme`)
+`audit_programme.*` audit event on the programme. The original timeline shows the coded event
+values and reason. The shared record history also shows the authorized text and field values
+from indexed revisions. An approval signs `approval_facts` through `core.signoffs` (record type `internal_audits.programme`)
 as the report does, with the digest of what the page showed (the signer read again for each
 drawing of the page), and sets `approved_in` on the items it includes first. A revision's page draws
 what was signed from the sign-off, and one whose sign-off is not intact, not Approved, not of this
@@ -1690,6 +1824,26 @@ clock saves the calendar's effective time zone. On transfer, `service_levels.clo
 carries forward the elapsed duration and any previous breach, applies the destination target
 when available and includes the clock change in the transfer audit event.
 
+## Approval and task history
+
+Ticket intake records the applicable form definitions after routing. Approval slots and
+task plans belong to that ticket. An approval attempt records its inputs and the selected
+recipients. Its ending records the outcome, reason and answers at the decision. A separate
+current state points to the active attempt. One ticket can have at most one waiting step.
+Corrections re-evaluate only affected, undecided steps. A changed selection or a newly
+required earlier step can replace the current wait without rewriting the original record.
+
+Decision, correction, withdrawal and resolution take the ticket lock and recheck the
+applicable revision. A transition of the whole plan to approved starts outstanding form
+tasks once, even when a corrected answer removed the last remaining wait. Task completion
+and resolution use the same lock. A temporary assignment is checked on each read and
+action and does not become general edit access. Portal lists, details and notices use
+only the combined approval result.
+
+The reminder job records a unique occurrence for the request and elapsed interval.
+A delayed run sends only the latest missed reminder. The overdue notice has its own
+occurrence. Delivery checks the current step and recipient again.
+
 ## Scheduled jobs
 
 `manage.py run_scheduled_jobs` runs every job in [the registry](../jobs/registry.py) once, in
@@ -1699,6 +1853,15 @@ transaction holds until the next run, so people working are never kept waiting. 
 is logged with its error's class and frames, and the remaining jobs still run. The command exits
 with an error when any job failed. Each job's last run is kept in `JobState` for the Scheduled
 jobs page.
+
+`core.signature_integrity` reads all stored sign-offs and both historical and linked review
+formats in one database snapshot, including records from disabled modules. It checks sign-off
+envelopes, historical review checksums and the facts linked by audit and access reviews. Its scope is the
+stored signature and review rows. `check_signatures` stores the latest scheduled attempt and the
+last full result in `jobs.SignatureCheckState`, with counts and up to ten discrepancy row ids per
+group. An interrupted run retains the last full result and reports the partial run separately.
+A full result with discrepancies is recorded as such. The standalone management command runs
+the same scan without updating that job state.
 
 Outside ticket rules, a job that changes a record acts as a dedicated "Scheduled jobs" account ([jobs/actor.py](../jobs/actor.py)),
 created on first use, inactive, with no usable password, role or deliverable address. Its id is
@@ -1873,17 +2036,19 @@ read from its signed content by `capa_services.plan_actions`, and the planned ch
 `capa_selectors.approvals` shows each one, with every signed fact (an action's state when signed
 included), only when `capa_selectors.approval_holds`: `intact()`, the meaning Approved, this CAPA
 (in the sign-off and in its signed facts) and this revision's number; `plan_actions` trusts the last revision's signed content on the same
-terms. The password is checked in the view and the hash it accepted compared
-under lock, as for documents; `approve_refusal` also checks again, under the lock, that the root
+terms. The service consumes the signing proof under lock. `approve_refusal` also checks under
+the lock that the root
 cause is recorded, the plan has an action not removed and its check is planned
 (`check_plan_refusal`). The approval form posts the CAPA's
 revision and `signing.facts_digest` of the facts the page showed and of the signer's id and
 name as it named them (a person's name can change without the CAPA's revision). The view refuses a
-posted checksum that differs from the page it would draw now before the password is checked, and the
+posted checksum that differs from the page it would draw now before checking credentials, and the
 service refuses a signing whose facts or signer differ, so the sign-off's signer name, read as it
-stands when signing, is the one the page showed. A signing refused for a change, before or after its
-password is checked, draws the page again from a new reading, and its form carries that reading's
-revision and checksum. A nonconformance's CAPA decision
+stands when signing, is the one the page showed. A refusal for changed facts draws the page with
+the new revision and checksum. A supervisor's signed rejection keeps the plan snapshot and reason
+and returns the submission for changes without advancing the approved revision. An owner or
+supervisor can also withdraw a waiting plan for changes through a separate audit event. A
+nonconformance's CAPA decision
 (`NonconformanceCapaDecision`: needed, not needed with a note, or none) is a one-to-one table of its
 own, kept apart from the nonconformance's table, which the migration leaves unchanged;
 `services.close_refusal` reads it and refuses a decision that does not fit the current links
@@ -1975,8 +2140,10 @@ a Verify form drawn before evidence changed is refused as stale. A linked record
 system's name change without the CAPA's revision, so the Verify form also carries
 `capa_services.evidence_digest` of the evidence it shows, and `verify_action` holds the action's
 links (`signing.hold_links`) and refuses a verification whose evidence no longer matches. The
-form computes that checksum from the same rows it draws (`evidence_digest_of`), whenever it is
-drawn, so a response always carries the checksum of the evidence it shows. A record's identifier,
+form computes that checksum from the same rows it draws (`evidence_digest_of`), so a response carries
+the checksum of the evidence it shows. The service also checks the complete verification snapshot
+and consumes the signing proof. It stores each Verified or Rejected decision in a protected
+`CapaDecisionSignature` row, the same history table used for signed plan rejections. A record's identifier,
 which holds no line break or control character (`links.identifiers.clean_identifier`), is shown
 with every space kept (`.vr-verbatim`); its label and scheme are shown as text, so runs of spaces
 and line breaks inside them show as one space. Values that differ only in such spacing, or in
@@ -2016,11 +2183,10 @@ facts) and carries the closing's number. Each closing is a row of `CapaClosing` 
 unique per record) and its sign-off by id (`sign_off_id`, unique, without a foreign key). Both
 pages go through `views._closing_response`, which draws the facts, the record and the signer in
 one reading and posts the record's revision and the facts' digest; a posted revision or digest
-that differs from a new reading is refused before the password is checked, and the page is drawn
-again from that reading with the closing note kept (what a session limit keeps is the note, never
-the password). `close` then locks the record, checks the role, compares the password hash the view
-accepted, applies `close_refusal`, locks the linked records whose facts it signs, computes the
-facts again under those locks and refuses a digest that differs, signs, inserts the closing row
+that differs from a new reading is refused before checking credentials. The refreshed page and
+typing kept by the session limit can carry the closing note and exclude signing credentials.
+`close` locks the record, checks the role, applies `close_refusal`, locks linked records, recomputes
+the facts and checks their digest. It then consumes the proof, inserts the closing row
 and sets `closed_at` to the sign-off's time, in one transaction. The CAPA side of a link is always
 locked first: a CAPA's closing locks the CAPA, then its linked nonconformances in id order; a
 nonconformance's closing locks its linked CAPAs in id order, then the nonconformance (a link
@@ -2327,7 +2493,12 @@ changelog read the same entries from `changelog.d/`.
 The Docker image runs Gunicorn and serves static assets through WhiteNoise. PostgreSQL holds the
 persistent data. Migrate once before serving a new release, and keep migrations compatible
 with any older instances still serving traffic. Publish subsequent schema changes as new
-migrations. A code rollback does not reverse a migration.
+migrations. For the signing upgrade, drain old writers before reopening the service under the
+new policy. Schema compatibility lets an old worker write using its old signing rules. It does
+not enforce the new rules. Follow the [signing upgrade procedure](operations.md#upgrade-for-electronic-signatures)
+before serving production traffic. The [record history upgrade](operations.md#upgrade-for-record-history)
+also needs old writers drained so each covered change commits a revision. A code rollback does
+not reverse a migration.
 
 `/health/` checks the process and `/ready/` checks database readiness. The normal deployment and
 the resettable demonstration have separate Blueprints. Only the demonstration enables the reset

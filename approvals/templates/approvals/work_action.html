@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
+{% block content %}
+{% form_page form=form cancel_url=cancel_url submit_label=page_title destructive=withdraw no_submit=stale %}
+  <fieldset class="vr-form-section">
+    <legend>{{ attempt.ticket.number }} · {{ attempt.slot.name }}</legend>
+    {% if stale %}{% notice label="Review the ticket again" tone="warning" %}This ticket changed. Reload it and review the latest entries.{% endnotice %}{% endif %}
+    {% if action == 'withdraw' %}<p>Ends this approval request and stops later steps. The ticket stays open.</p>
+    {% elif action == 'ask-again' %}<p>The previous decision stays in the history. Any later step still waiting will pause.</p>
+    {% else %}<p>{{ attempt.slot.instructions|linebreaksbr }}</p>{% endif %}
+    {% for field in form.visible_fields %}{{ field.as_field_group }}{% endfor %}
+    {% for field in form.hidden_fields %}{{ field }}{% endfor %}
+  </fieldset>
+{% endform_page %}
+{% endblock %}

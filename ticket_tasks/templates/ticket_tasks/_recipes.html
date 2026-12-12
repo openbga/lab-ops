@@ -1,0 +1,20 @@
+{% load ui task_panels %}
+{% form_tasks request.user template as recipes %}
+{% panel id="task-recipes" title="Form tasks" count=recipes|length table=True class="mb-3" %}
+  {% fill actions %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'ticket_tasks:recipe-add' template.pk %}">Add form task</a>{% endfill %}
+  {% list_results items=recipes empty_title="No form tasks yet" empty_body="Add staff work for future tickets raised with this form." %}
+    <div class="vr-table-wrap"><table class="table table-hover vr-table">
+      <thead><tr><th scope="col">Task</th><th scope="col">Starts</th><th scope="col">Assigned to</th><th scope="col">Action</th></tr></thead>
+      <tbody>
+      {% for recipe in recipes %}
+        <tr>
+          <th scope="row" class="vr-wrap">{{ recipe.title }}<div class="small vr-muted">{{ recipe.key }}</div></th>
+          <td>{% if not recipe.active %}{% status label="Inactive" tone="neutral" plain=True %}{% elif recipe.after_approval %}After final approval{% else %}When raised{% endif %}</td>
+          <td class="vr-wrap">{{ recipe.team|default:"Ticket team" }}{% if recipe.assignee %} · {{ recipe.assignee }}{% endif %}</td>
+          <td><a class="btn btn-sm btn-outline-secondary" href="{% url 'ticket_tasks:recipe-edit' recipe.pk %}">Edit form task</a></td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table></div>
+  {% endlist_results %}
+{% endpanel %}

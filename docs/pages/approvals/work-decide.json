@@ -1,0 +1,41 @@
+{
+  "id": "approvals-work-decide",
+  "routes": ["approvals:decide"],
+  "title": "Record approval decision",
+  "purpose": "Record an approval, approval with changes or decline for a waiting ticket step.",
+  "summary": "Record a decision for the current approval step. You can give staff a reason and send the client a separate reply.",
+  "tasks": [
+    {"title": "Approve a request", "steps": [
+      "Check the ticket number, step and instructions against the request.",
+      "Under [[Decision]], choose [[Approved]].",
+      "Select [[Record approval decision]]."
+    ]},
+    {"title": "Require changes or decline", "steps": [
+      "Select [[Approved with changes]] or [[Declined]].",
+      "Explain your decision in [[Reason]].",
+      "If you want the client to see a message, enter it in [[Reply to client]].",
+      "Select [[Record approval decision]]."
+    ]}
+  ],
+  "good_to_know": [
+    "Approving with changes lets the next required step start. It does not edit the form answers.",
+    "The client can see your reply. Only staff see your reason and the individual step history.",
+    "Only one approver needs to decide. If someone else decides first, reload the ticket.",
+    "A later correction leaves your decision in place and marks it as made before the change."
+  ],
+  "sections": [
+    {"title": "Who can decide", "paragraphs": [
+      "The ticket must be open or waiting on the client or a third party. You must be an eligible approver for the waiting step, directly or through the assigned team. Supervising the ticket does not by itself qualify you. If the ticket has no client organization, the person who raised it cannot decide.",
+      "Temporary assignment can give you this action on an unrestricted ticket. When team access is on, the ticket must be within your location access. Restricted tickets still need ordinary access. If access ends when you decide, you return to To decide."
+    ]},
+    {"title": "Fields and actions", "items": [
+      {"label": "Ticket and step", "description": "The number, step name and instructions identify the request. Select Cancel to return to the ticket and check its current answers without saving."},
+      {"label": "Decision", "description": "Required. Approved and Approved with changes advance to the next needed step. Declined stops later steps that have yet to start. A decision alone does not resolve the ticket."},
+      {"label": "Reason", "description": "Staff explanation. Required for Approved with changes and Declined. Optional for Approved."},
+      {"label": "Reply to client", "description": "Optional. Offered for tickets with a client organization. The reply becomes part of the conversation, visible to portal accounts with access to that ticket."},
+      {"label": "Record approval decision", "description": "Saves the decision, your name, time, reason and the answers as they stood. Staff can review earlier decisions under Step history. Protected answers are omitted. A new decision requires Ask again."},
+      {"label": "Review the ticket again", "description": "If the ticket changed, your submission cannot be saved. If you can still open the ticket, copy any text you need and reload the ticket before trying again."}
+    ]}
+  ],
+  "sources": ["teams/access.py", "approvals/work_urls.py", "approvals/work_views.py", "approvals/work_forms.py", "approvals/templates/approvals/work_action.html", "approvals/templates/approvals/_work.html", "approvals/eligibility.py", "approvals/workflow.py", "approvals/hooks.py"]
+}

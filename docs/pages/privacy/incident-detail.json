@@ -1,0 +1,32 @@
+{
+  "id": "privacy-incident-detail",
+  "routes": ["privacy:incident-detail"],
+  "title": "Incident",
+  "purpose": "Review one incident, its response, assessment, notice dates and earlier revisions.",
+  "summary": "Check what the laboratory recorded about the incident, who reached the assessment conclusion and which notices have dates.",
+  "tasks": [
+    {"title": "Review the response", "steps": ["Read [[Discovery]] and [[Response]]. Open a linked record or corrective work by its number.", "Check [[Breach assessment]] for the conclusion and [[Notices]] for dates."]},
+    {"title": "Record a change", "steps": ["On the latest revision select [[Correct incident]].", "Add or correct the details, give a reason and select [[Correct incident]]."]},
+    {"title": "See what changed", "steps": ["Under [[History]], open an earlier revision.", "Select [[Current incident]] to return to the latest details."]}
+  ],
+  "good_to_know": [
+    "Your ordinary access to the linked ticket also controls access to every revision.",
+    "A conclusion belongs to the person who saved that assessment. Adding a notice date alone leaves that attribution in place.",
+    "If the laboratory switches off Nonconformance and corrective action, links to that work disappear until it returns."
+  ],
+  "sections": [
+    {"title": "Reading this incident", "items": [
+      {"label": "Access", "description": "With Privacy records on, supervisors, including administrators, need an explicit Can view patient information grant. You must be able to open the ticket without emergency access. With regional access on, a record without a ticket requires Every region. Opening a revision records your account and the revision."},
+      {"label": "Incident number and revision", "description": "The incident keeps its INC number. The header shows whether the revision contains a conclusion, the date of discovery, a link to the ticket if present and the revision number. Incidents returns to the list."},
+      {"label": "Discovery", "description": "What happened and how the laboratory learned of it. Systems and records shows the selected systems and non-person records. An identifier opens its link page. An inactive system or a link since removed from the ticket stays marked."},
+      {"label": "Response", "description": "Containment and mitigation each appear with their dates. Outcome describes the result. Corrective work opens the linked nonconformance or CAPA when available."},
+      {"label": "Breach assessment", "description": "The four entries cover the information involved, unauthorized user or recipient, actual acquisition or viewing, and reduction in risk. Conclusion is the laboratory’s own assessment, with its author and save time. Incomplete factors may be on file before a conclusion."},
+      {"label": "Notices", "description": "Dates on file for individuals, the Secretary of Health and Human Services and the media. Not recorded means no entry for this revision. The application sends no notices and decides no deadlines."}
+    ]},
+    {"title": "Changes", "items": [
+      {"label": "Correct incident", "description": "Appears only on the current revision. Add new findings or correct existing details with a reason. This creates a new revision and keeps the earlier one."},
+      {"label": "History", "description": "Oldest first. Each entry names its author and time, with a reason after the first. Open a revision number to read that version. Current incident leaves an earlier revision and opens the latest one."}
+    ]}
+  ],
+  "sources": ["privacy/incident_urls.py", "privacy/incident_views.py", "privacy/incident_selectors.py", "privacy/incident_models.py", "privacy/incident_services.py", "privacy/templates/privacy/incidents/detail.html", "privacy/templates/privacy/incidents/revision.html", "privacy/tests/test_incidents.py"]
+}

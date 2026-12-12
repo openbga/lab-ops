@@ -144,6 +144,7 @@ def _questions(clock, lead, audit, lines, reference=""):
         audit=audit,
         questions="\n".join(lines),
         reference=reference,
+        reason="Cover the planned checks.",
     )
 
 
@@ -157,6 +158,7 @@ def _answer(clock, lead, audit, question, answer, note=""):
         question=question,
         answer=answer,
         note=note,
+        reason="Record the outcome of the inspection.",
     )
 
 
@@ -195,6 +197,7 @@ def _record_example(
         finding_class=name,
         class_rule=needs_action,
         **values,
+        reason="Document the inspection evidence.",
     )
 
 
@@ -215,6 +218,7 @@ def _link(clock, actor, audit, finding, number):
         audit=audit,
         finding=finding,
         number=number,
+        reason="Track follow-up work.",
     )
 
 
@@ -313,7 +317,14 @@ def _programme(users, now):
             programme=programme,
             **values,
         )
-    _programme_step(clock, programme_services.approve, days=1, actor=approver, programme=programme)
+    _programme_step(
+        clock,
+        programme_services.approve,
+        days=1,
+        actor=approver,
+        programme=programme,
+        reason="The planned coverage is sufficient.",
+    )
     later = _Clock(now - timedelta(days=60), now)
     _programme_step(
         later,
@@ -322,7 +333,14 @@ def _programme(users, now):
         programme=programme,
         **LATER_ITEM,
     )
-    _programme_step(later, programme_services.approve, days=1, actor=approver, programme=programme)
+    _programme_step(
+        later,
+        programme_services.approve,
+        days=1,
+        actor=approver,
+        programme=programme,
+        reason="The planned coverage is sufficient.",
+    )
     return items
 
 
@@ -331,7 +349,7 @@ def seed_records(ctx):
         return
     users = User.objects.in_bulk([AGENT, LEAD, TECH, MANAGER, "demo_admin"], field_name="username")
     lead = users.get(LEAD)
-    if lead is None:
+    if lead is None or "demo_admin" not in users:
         return
     now = timezone.now()
     with transaction.atomic(), happened_at(now - timedelta(days=130)):
@@ -387,8 +405,22 @@ def _closed_audit(users, now, team, manager, documents, item=None):
         ],
         reference="SOP-REC-001, SOP-REC-004",
     )
-    _step(clock, services.state_independence, days=3, actor=lead, audit=audit)
-    _step(clock, services.start, minutes=5, actor=lead, audit=audit)
+    _step(
+        clock,
+        services.state_independence,
+        days=3,
+        actor=lead,
+        audit=audit,
+        reason="The work selected is outside my responsibilities.",
+    )
+    _step(
+        clock,
+        services.start,
+        minutes=5,
+        actor=lead,
+        audit=audit,
+        reason="The audit team is ready to begin.",
+    )
     accession = _examine_record(
         clock,
         lead,
@@ -452,18 +484,34 @@ def _closed_audit(users, now, team, manager, documents, item=None):
     )
     _step(
         clock,
-        services.sign_report,
+        services.prepare_report,
         minutes=60,
         actor=lead,
         audit=audit,
         summary="Reception follows its procedures, apart from collection times on labels, which "
         "the labelling nonconformance already addresses. Late log entries are worth watching.",
+        reason="The team has completed its review.",
+    )
+    _step(
+        clock,
+        services.sign_report,
+        minutes=5,
+        actor=users["demo_admin"],
+        audit=audit,
+        reason="The findings support the report.",
     )
     labelling = Nonconformance.objects.filter(
         title="Specimen labels printed with the wrong collection time"
     ).first()
     _link(clock, manager, audit, labels, labelling.number if labelling else "")
-    _step(clock, services.acknowledge, days=1, actor=manager, audit=audit)
+    _step(
+        clock,
+        services.acknowledge,
+        days=1,
+        actor=manager,
+        audit=audit,
+        reason="I have reviewed the approved report.",
+    )
     if labels is not None and _linked(labels):
         _step(
             clock,
@@ -474,6 +522,7 @@ def _closed_audit(users, now, team, manager, documents, item=None):
             finding=labels,
             note="The label template now prints the collection time from the requisition. "
             "Checked ten labels from last week: all correct.",
+            reason="The correction has been checked.",
         )
     if log is None or not _linked(log):
         return
@@ -485,6 +534,7 @@ def _closed_audit(users, now, team, manager, documents, item=None):
         audit=audit,
         finding=log,
         note="Raised at the team meeting; the next month's log checked: entries made at receipt.",
+        reason="The correction has been checked.",
     )
 
 
@@ -504,6 +554,7 @@ def _examine(clock, lead, audit, kind, number, note, days=0):
         kind=kind,
         number=number,
         note=note,
+        reason="Support the audit conclusions.",
     )
 
 
@@ -529,6 +580,7 @@ def _examine_record(clock, lead, audit, record_type, identifier, label, note):
             display_label=label,
             note=note,
             only_new=True,
+            reason="Cite the external evidence.",
         )
     except ValidationError:
         return None
@@ -608,7 +660,14 @@ def _reported_audit(users, now, team, manager, item=None):
         reason="No other auditor is trained for this area this quarter. I did not sample "
         "complaints I reviewed myself.",
     )
-    _step(clock, services.start, minutes=5, actor=lead, audit=audit)
+    _step(
+        clock,
+        services.start,
+        minutes=5,
+        actor=lead,
+        audit=audit,
+        reason="The audit team is ready to begin.",
+    )
     _answer(clock, lead, audit, questions[0], Answer.CONFORMING, "Eight complaints sampled.")
     _answer(
         clock,
@@ -651,12 +710,21 @@ def _reported_audit(users, now, team, manager, item=None):
     )
     _step(
         clock,
-        services.sign_report,
+        services.prepare_report,
         minutes=90,
         actor=lead,
         audit=audit,
         summary="Complaints are recorded and reviewed as the procedure says. Clients were not "
         "always told about late results; the courier CAPA already covers the cause.",
+        reason="The team has completed its review.",
+    )
+    _step(
+        clock,
+        services.sign_report,
+        minutes=5,
+        actor=users["demo_admin"],
+        audit=audit,
+        reason="The findings support the report.",
     )
     courier = (
         Capa.objects.filter(
@@ -696,8 +764,22 @@ def _audit_in_progress(users, now, team, manager, documents, tickets, item=None)
         ],
         reference="SOP-EQ-003",
     )
-    _step(clock, services.state_independence, days=6, actor=lead, audit=audit)
-    _step(clock, services.start, minutes=5, actor=lead, audit=audit)
+    _step(
+        clock,
+        services.state_independence,
+        days=6,
+        actor=lead,
+        audit=audit,
+        reason="The work selected is outside my responsibilities.",
+    )
+    _step(
+        clock,
+        services.start,
+        minutes=5,
+        actor=lead,
+        audit=audit,
+        reason="The audit team is ready to begin.",
+    )
     _examine(
         clock,
         lead,
@@ -714,6 +796,7 @@ def _audit_in_progress(users, now, team, manager, documents, tickets, item=None)
         audit=audit,
         description="Temperature record of refrigerator R2 for the sampled month",
         files=[inspect_bytes("refrigerator-r2-temperature-record.pdf", _equipment_log())],
+        reason="Keep the supporting evidence.",
     )
     _answer(clock, lead, audit, questions[0], Answer.CONFORMING, "Records for all four analysers.")
     _answer(

@@ -50,6 +50,7 @@ from django.utils.crypto import salted_hmac
 
 from accounts.acting import acting_change
 from accounts.roles import require_staff
+from core import history
 from core.audit import record_event, snapshot
 from core.modules import ModuleOff, is_enabled, lock_enabled, require_enabled
 from desk.models import ServiceRequest
@@ -318,6 +319,7 @@ def ticket_reading(ids):
     return salted_hmac("trend.tickets", ",".join(map(str, sorted(ids)))).hexdigest()
 
 
+@history.change(automatic_reason="Too few unrestricted tickets remain.")
 def _withdraw_ineligible(rule, now, actor):
     # Never invalidate a later run's trend, or a decision made while the job waited.
     # Most runs find none. Only re-lock members of candidates below the threshold.
@@ -337,6 +339,7 @@ def _withdraw_ineligible(rule, now, actor):
             )
 
 
+@history.change
 def count_rule(rule, *, now, actor):
     """Count `rule` (locked by the caller, in the transaction that holds the module's switch) at
     `now`, and record each trend it reaches, with its records, audit event and notices. Returns
@@ -374,6 +377,7 @@ def count_rule(rule, *, now, actor):
             count=len(ids),
             raised_by=actor,
         )
+        history.track("trend", trend, created=True)
         trend.number = f"{TREND_PREFIX}{trend.pk:06d}"
         trend.save(update_fields=["number"])
         if rule.ticket_kind:
@@ -571,6 +575,7 @@ def _rule_values(rule):
 
 
 @acting_change
+@history.change
 def create_rule(
     *, actor, name, grouping, period_days, threshold, sources=(), ticket_kind="", categories=()
 ):
@@ -595,6 +600,7 @@ def create_rule(
     # days before).
     now = rule.created_at
     rule.changed_at = now
+    history.track("trend-rule", rule, created=True)
     rule.save(update_fields=["changed_at"])
     record_event(actor=actor, action="trend_rule.created", obj=rule, after=snapshot(rule))
     return rule, _save_count(rule, now, actor)
@@ -611,10 +617,12 @@ def _lock_rule(actor, rule, expected_revision):
         raise ValidationError(RULE_STALE)
     if locked.is_retired:
         raise ValidationError(RETIRED)
+    history.track("trend-rule", locked)
     return locked, actor
 
 
 @acting_change
+@history.change(propagate_reason=True)
 def change_rule(*, actor, rule, expected_revision, name, period_days, threshold, reason):
     """Change a rule's name, period or threshold, with a reason (a supervisor), and count it at
     once. What it counts stays as written. Trends it reached keep the rule as it stood then.
@@ -647,6 +655,7 @@ def change_rule(*, actor, rule, expected_revision, name, period_days, threshold,
 
 
 @acting_change
+@history.change(propagate_reason=True)
 def retire_rule(*, actor, rule, expected_revision, reason):
     """Retire a rule, with a reason (a supervisor): it counts no more. Its trends stay, and one
     waiting for its decision still waits."""
@@ -695,7 +704,8 @@ def _decider(actor):
     return actor
 
 
-def _decide(actor, trend, decision, capa=None, note="", *, decided_at=None):
+def _decide(actor, trend, decision, capa=None, note="", *, decided_at=None, reason=""):
+    history.track("trend", trend)
     before = {"decision": ""}
     trend.decision, trend.capa, trend.decision_note = decision, capa, note
     # A recount can withdraw a trend and reach its successor at the same count clock.
@@ -706,20 +716,26 @@ def _decide(actor, trend, decision, capa=None, note="", *, decided_at=None):
     if capa is not None:
         after |= {"capa_id": capa.pk, "capa_number": capa.number}
     action = "trend.withdrawn" if decision == TrendDecision.WITHDRAWN else "trend.decided"
-    record_event(actor=actor, action=action, obj=trend, before=before, after=after, reason=note)
+    record_event(
+        actor=actor, action=action, obj=trend, before=before, after=after, reason=reason or note
+    )
 
 
-def _capa_event(actor, capa, trend):
+def _capa_event(actor, capa, trend, reason):
     record_event(
         actor=actor,
         action="capa.trend_linked",
+        reason=reason,
         obj=capa,
         after={"trend_id": trend.pk, "trend_number": trend.number},
     )
 
 
 @acting_change
-def open_capa(*, actor, trend, expected_revision, title, problem, owner=None, reading=None):
+@history.change
+def open_capa(
+    *, actor, trend, expected_revision, title, problem, owner=None, reading=None, reason=""
+):
     """Open a CAPA for a trend waiting for its decision (a supervisor), its origin Trend; the
     trend records it. Returns the CAPA."""
     require_staff(actor)
@@ -731,13 +747,14 @@ def open_capa(*, actor, trend, expected_revision, title, problem, owner=None, re
         owner, actor = capa_services._owner(actor, owner)
         actor = _decider(actor)
     capa = capa_services._create(actor, owner=owner, **details)
-    _decide(actor, trend, TrendDecision.CAPA_OPENED, capa=capa)
-    _capa_event(actor, capa, trend)
+    _decide(actor, trend, TrendDecision.CAPA_OPENED, capa=capa, reason=reason)
+    _capa_event(actor, capa, trend, reason)
     return capa
 
 
 @acting_change
-def link_capa(*, actor, trend, expected_revision, capa, reading=None):
+@history.change(propagate_reason=True)
+def link_capa(*, actor, trend, expected_revision, capa, reading=None, reason=""):
     """Link a trend waiting for its decision to a CAPA that is not closed (a supervisor). The
     CAPA is locked first, as every change touching a CAPA and another record does, and advances
     its revision."""
@@ -750,13 +767,15 @@ def link_capa(*, actor, trend, expected_revision, capa, reading=None):
         raise ValidationError({"number": "No CAPA with that number."})
     if capa.status == CapaStatus.CLOSED:
         raise ValidationError({"number": f"{capa.number} is closed: a supervisor can reopen it."})
+    history.track("capa", capa)
     _decide(actor, trend, TrendDecision.CAPA_LINKED, capa=capa)
-    _capa_event(actor, capa, trend)
+    _capa_event(actor, capa, trend, reason)
     capa_services._save(capa)
     return capa
 
 
 @acting_change
+@history.change(reason_field="note", propagate_reason=True)
 def record_no_capa(*, actor, trend, expected_revision, note, reading=None):
     """Record that a trend waiting for its decision needs no CAPA, with the reason (a
     supervisor)."""

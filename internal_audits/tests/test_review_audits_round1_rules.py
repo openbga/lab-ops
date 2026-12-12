@@ -12,8 +12,8 @@ from core import signoffs
 from core.models import AuditEvent, SignOff
 from internal_audits import services
 from internal_audits.models import AuditSettings, AuditStatus
-from internal_audits.tests.conftest import fresh, go, tomorrow
-from internal_audits.tests.test_pages import hidden_fields, url
+from internal_audits.tests.conftest import fresh, go, prepare_and_sign, tomorrow
+from internal_audits.tests.test_pages import form_inputs, url
 from nonconformance.tests.test_review_recurrence_round1_concurrency import submit
 from nonconformance.tests.test_review_recurrence_round2_transactions import (
     wait_until_finished_or_blocked,
@@ -45,6 +45,7 @@ def save_classes(actor, revision, *, action="", other=""):
         expected_revision=revision,
         action_classes=action,
         other_classes=other,
+        reason="Apply the revised classification list.",
     )
 
 
@@ -56,8 +57,13 @@ def test_changing_team_mid_audit_requires_new_statements_before_the_report(
     TeamMembership.objects.create(team=team, user=sup)
     TeamMembership.objects.create(team=new_team, user=aud)
     go(services.state_independence, sup, audit, reason="Reviewed another shift.")
-    go(services.state_independence, aud, audit)
-    go(services.start, sup, audit)
+    go(
+        services.state_independence,
+        aud,
+        audit,
+        reason="The work selected is outside my responsibilities.",
+    )
+    go(services.start, sup, audit, reason="The audit team is ready to begin.")
     reason = "The packing staff took responsibility."
     go(
         services.update_plan,
@@ -74,15 +80,20 @@ def test_changing_team_mid_audit_requires_new_statements_before_the_report(
     assert event.reason == reason
     assert event.after["statements_cleared_for"] == sorted([sup.pk, aud.pk])
 
-    go(services.state_independence, sup, audit)
+    go(
+        services.state_independence,
+        sup,
+        audit,
+        reason="The work selected is outside my responsibilities.",
+    )
     with pytest.raises(ValidationError, match="Every auditor makes their statement"):
-        go(services.sign_report, aud, audit, summary="Packing reviewed.")
+        prepare_and_sign(aud, audit, summary="Packing reviewed.")
     with pytest.raises(ValidationError, match="reason you audit it"):
         go(services.state_independence, aud, audit)
     go(services.state_independence, aud, audit, reason="Packing was done by another shift.")
-    reported = go(services.sign_report, aud, audit, summary="Packing reviewed.")
+    reported = prepare_and_sign(aud, audit, summary="Packing reviewed.")
     report = SignOff.objects.get(pk=reported.report_sign_off_id)
-    assert report.signed_by == aud
+    assert report.signed_by.username == "audit_approver"
     facts = signoffs.signed(report)["record"]
     assert facts["audit"]["team"]["team_name"] == new_team.name
     assert [(row["lead"], row["in_team"]) for row in facts["auditors"]] == [
@@ -93,21 +104,62 @@ def test_changing_team_mid_audit_requires_new_statements_before_the_report(
 
 def test_question_numbers_notes_and_the_report_keep_the_last_answer(make_audit, sup, aud):
     audit = make_audit(auditors=[aud])
-    first, removed = go(services.add_questions, sup, audit, questions="Label?\nSeal?")
-    go(services.remove_question, sup, audit, question=removed)
-    (third,) = go(services.add_questions, aud, audit, questions="Sheet?")
+    first, removed = go(
+        services.add_questions,
+        sup,
+        audit,
+        questions="Label?\nSeal?",
+        reason="Cover the planned checks.",
+    )
+    go(services.remove_question, sup, audit, question=removed, reason="Outside the revised scope.")
+    (third,) = go(
+        services.add_questions, aud, audit, questions="Sheet?", reason="Cover the planned checks."
+    )
     assert [first.number, removed.number, third.number] == [1, 2, 3]
     assert fresh(removed).removed_by == sup
-    go(services.state_independence, aud, audit)
-    go(services.state_independence, sup, audit)
-    go(services.start, sup, audit)
-    go(services.answer_question, aud, audit, question=first, answer="conforming")
+    go(
+        services.state_independence,
+        aud,
+        audit,
+        reason="The work selected is outside my responsibilities.",
+    )
+    go(
+        services.state_independence,
+        sup,
+        audit,
+        reason="The work selected is outside my responsibilities.",
+    )
+    go(services.start, sup, audit, reason="The audit team is ready to begin.")
+    go(
+        services.answer_question,
+        aud,
+        audit,
+        question=first,
+        answer="conforming",
+        reason="Record the outcome of the inspection.",
+    )
     with pytest.raises(ValidationError, match="Answer every question"):
-        go(services.sign_report, sup, audit, summary="Synthetic conclusion.")
+        prepare_and_sign(sup, audit, summary="Synthetic conclusion.")
     for answer in ("finding", "observation", "not_examined"):
         with pytest.raises(ValidationError, match="A note is required"):
-            go(services.answer_question, aud, audit, question=third, answer=answer, note="  ")
-    go(services.answer_question, aud, audit, question=third, answer="finding", note="Sheet absent.")
+            go(
+                services.answer_question,
+                aud,
+                audit,
+                question=third,
+                answer=answer,
+                note="  ",
+                reason="Record the outcome of the inspection.",
+            )
+    go(
+        services.answer_question,
+        aud,
+        audit,
+        question=third,
+        answer="finding",
+        note="Sheet absent.",
+        reason="Record the outcome of the inspection.",
+    )
     go(
         services.answer_question,
         sup,
@@ -115,11 +167,12 @@ def test_question_numbers_notes_and_the_report_keep_the_last_answer(make_audit, 
         question=third,
         answer="observation",
         note="Sheet was filed on another shelf.",
+        reason="Record the outcome of the inspection.",
     )
     event = AuditEvent.objects.get(action="internal_audit.question_answered", actor=sup)
     assert (event.before["answer"], event.after["answer"]) == ("finding", "observation")
     assert event.before["note"] == "Sheet absent."
-    reported = go(services.sign_report, sup, audit, summary="Synthetic conclusion.")
+    reported = prepare_and_sign(sup, audit, summary="Synthetic conclusion.")
     facts = signoffs.signed(SignOff.objects.get(pk=reported.report_sign_off_id))["record"]
     assert [(q["number"], q["answer"]) for q in facts["questions"]] == [
         (1, "Conforming"),
@@ -134,13 +187,35 @@ def test_historical_class_and_live_link_govern_closure(
     make_audit, manager, sup, aud, acknowledge_first
 ):
     audit = make_audit(auditors=[aud])
-    go(services.state_independence, aud, audit)
-    go(services.state_independence, sup, audit)
-    go(services.start, sup, audit)
+    go(
+        services.state_independence,
+        aud,
+        audit,
+        reason="The work selected is outside my responsibilities.",
+    )
+    go(
+        services.state_independence,
+        sup,
+        audit,
+        reason="The work selected is outside my responsibilities.",
+    )
+    go(services.start, sup, audit, reason="The audit team is ready to begin.")
     settings = save_classes(sup, 0, action="Missing record")
     with pytest.raises(ValidationError, match="needs a date"):
-        go(services.record_finding, aud, audit, **finding_data())
-    action = go(services.record_finding, aud, audit, **finding_data(respond_by=tomorrow()))
+        go(
+            services.record_finding,
+            aud,
+            audit,
+            **finding_data(),
+            reason="Document the inspection evidence.",
+        )
+    action = go(
+        services.record_finding,
+        aud,
+        audit,
+        **finding_data(respond_by=tomorrow()),
+        reason="Document the inspection evidence.",
+    )
     save_classes(sup, settings.revision, other="Missing record")
     edited = go(
         services.update_finding,
@@ -148,15 +223,22 @@ def test_historical_class_and_live_link_govern_closure(
         audit,
         finding=action,
         **finding_data(respond_by=action.respond_by, evidence="Synthetic sheet 13"),
+        reason="Clarify the evidence collected.",
     )
     assert edited.needs_action and edited.finding_class == "Missing record"
-    later = go(services.record_finding, aud, audit, **finding_data())
+    later = go(
+        services.record_finding,
+        aud,
+        audit,
+        **finding_data(),
+        reason="Document the inspection evidence.",
+    )
     assert not later.needs_action and later.respond_by is None
     go(services.withdraw_finding, aud, audit, finding=later, reason="Duplicate observation.")
-    go(services.sign_report, sup, audit, summary="All synthetic sheets reviewed.")
+    prepare_and_sign(sup, audit, summary="All synthetic sheets reviewed.")
 
     if acknowledge_first:
-        go(services.acknowledge, manager, audit)
+        go(services.acknowledge, manager, audit, reason="I have reviewed the approved report.")
     assert fresh(audit).status == AuditStatus.REPORTED
     capa = go(
         services.open_capa,
@@ -165,16 +247,38 @@ def test_historical_class_and_live_link_govern_closure(
         finding=action,
         title="Packing check",
         problem="Synthetic packing sheet needs correction.",
+        reason="Plan corrective action.",
     )
     old_link = action.links.get(capa=capa)
     go(services.unlink_record, manager, audit, link=old_link, reason="Confirm the reference.")
     with pytest.raises(ValidationError, match="Link the nonconformance or CAPA"):
-        go(services.close_finding, aud, audit, finding=action, note="Checked.")
-    new_link = go(services.link_record, manager, audit, finding=action, number=capa.number)
-    go(services.close_finding, aud, audit, finding=action, note="Checked against the new sheet.")
+        go(
+            services.close_finding,
+            aud,
+            audit,
+            finding=action,
+            note="Checked.",
+            reason="The correction has been checked.",
+        )
+    new_link = go(
+        services.link_record,
+        manager,
+        audit,
+        finding=action,
+        number=capa.number,
+        reason="Track follow-up work.",
+    )
+    go(
+        services.close_finding,
+        aud,
+        audit,
+        finding=action,
+        note="Checked against the new sheet.",
+        reason="The correction has been checked.",
+    )
     if not acknowledge_first:
         assert fresh(audit).status == AuditStatus.REPORTED
-        go(services.acknowledge, manager, audit)
+        go(services.acknowledge, manager, audit, reason="I have reviewed the approved report.")
     assert fresh(audit).status == AuditStatus.CLOSED
     assert fresh(capa).status == "open"
     assert fresh(old_link).removed_by == manager
@@ -186,15 +290,31 @@ def test_historical_class_and_live_link_govern_closure(
 @pytest.mark.django_db(transaction=True)
 def test_parallel_answers_from_two_auditors_share_one_audit_revision(make_audit, sup, aud):
     audit = make_audit(auditors=[aud])
-    first, second = go(services.add_questions, sup, audit, questions="Sealed?\nLabelled?")
-    go(services.state_independence, sup, audit)
-    go(services.state_independence, aud, audit)
-    go(services.start, sup, audit)
+    first, second = go(
+        services.add_questions,
+        sup,
+        audit,
+        questions="Sealed?\nLabelled?",
+        reason="Cover the planned checks.",
+    )
+    go(
+        services.state_independence,
+        sup,
+        audit,
+        reason="The work selected is outside my responsibilities.",
+    )
+    go(
+        services.state_independence,
+        aud,
+        audit,
+        reason="The work selected is outside my responsibilities.",
+    )
+    go(services.start, sup, audit, reason="The audit team is ready to begin.")
     first_browser, second_browser = browser_for(sup), browser_for(aud)
     first_url = url("question-answer", audit.pk, first.pk)
     second_url = url("question-answer", audit.pk, second.pk)
-    first_revision = hidden_fields(first_browser.get(first_url))["expected_revision"]
-    second_revision = hidden_fields(second_browser.get(second_url))["expected_revision"]
+    first_revision = form_inputs(first_browser.get(first_url))["expected_revision"]
+    second_revision = form_inputs(second_browser.get(second_url))["expected_revision"]
     assert first_revision == second_revision
 
     second_save = partial(
@@ -205,6 +325,7 @@ def test_parallel_answers_from_two_auditors_share_one_audit_revision(make_audit,
         question=second,
         answer="observation",
         note="The label is on the lid.",
+        reason="Record the label position.",
     )
     with ThreadPoolExecutor(1) as pool:
         with transaction.atomic():
@@ -214,6 +335,7 @@ def test_parallel_answers_from_two_auditors_share_one_audit_revision(make_audit,
                 expected_revision=first_revision,
                 question=first,
                 answer="conforming",
+                reason="Record the outcome of the inspection.",
             )
             pid, waiting = submit(pool, second_save)
             wait_until_finished_or_blocked(pid, waiting)
@@ -225,7 +347,7 @@ def test_parallel_answers_from_two_auditors_share_one_audit_revision(make_audit,
     retry = second_browser.post(
         second_url,
         {
-            **hidden_fields(second_browser.get(second_url)),
+            **form_inputs(second_browser.get(second_url)),
             "answer": "observation",
             "note": "The label is on the lid.",
         },
@@ -242,8 +364,8 @@ def test_parallel_class_list_edits_show_the_stale_form_refusal(modules_on, sup, 
         save_classes(sup, 0, other="Initial class")
     first_browser, second_browser = browser_for(sup), browser_for(sup2)
     address = url("classes")
-    first_revision = hidden_fields(first_browser.get(address))["expected_revision"]
-    second_revision = hidden_fields(second_browser.get(address))["expected_revision"]
+    first_revision = form_inputs(first_browser.get(address))["expected_revision"]
+    second_revision = form_inputs(second_browser.get(address))["expected_revision"]
     assert first_revision == second_revision == int(existing)
 
     with ThreadPoolExecutor(1) as pool:

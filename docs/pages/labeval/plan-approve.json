@@ -1,0 +1,122 @@
+{
+  "id": "labeval-plan-approve",
+  "routes": [
+    "labeval:plan-approve"
+  ],
+  "title": "Approve plan",
+  "purpose": "Review the exact plan and its evidence before signing approval for testing.",
+  "summary": "Review the exact plan and its evidence before signing approval for testing. Only staff named as validation plan approvers can sign.",
+  "tasks": [
+    {
+      "title": "Check the evidence",
+      "steps": [
+        "Review [[What you sign]] and each row under [[Requirements]].",
+        "Download and read each [[Evidence file]] before continuing.",
+        "Read [[Changes since the last signature]] before continuing."
+      ]
+    },
+    {
+      "title": "Sign this plan",
+      "steps": [
+        "Check your details under [[Sign-off]] and give a [[Reason]] for approval.",
+        "Retype [[Your username]] and [[Your password]]. Enter [[Authenticator code]] if shown. Select [[Sign approval]]."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "A plan approval allows testing. The laboratory makes a separate decision about use.",
+    "Any change to the record can stop signing. Review the latest plan before trying again.",
+    "You cannot take a signature back. The owner or a supervisor can start a new revision.",
+    "Check whether your laboratory requires an independent signer. If it does, a contributor cannot sign this record."
+  ],
+  "sections": [
+    {
+      "title": "Access",
+      "paragraphs": [
+        "Only staff with Can approve software validation plans can sign. An administrator or supervisor also needs this grant.",
+        "Lab eVal must be on. Only the current draft on an active system under validation can be approved. It must have at least one requirement.",
+        "When the laboratory requires independent plan approval, the person who entered the version, anyone who wrote or edited this plan or a plan it copies, and anyone who uploaded its evidence cannot approve it. This includes changes to requirements."
+      ]
+    },
+    {
+      "title": "Fields and actions",
+      "items": [
+        {
+          "label": "What you sign",
+          "description": "System and Version identify the proposal. Check the supplier, intended use, configuration and connected systems, plus the risk level and the reason the laboratory chose it. Previous version and What changed give the comparison with the last approved version when available."
+        },
+        {
+          "label": "Revision",
+          "description": "Check the revision number, testing approach, any source plan under Based on and the reason for a new revision."
+        },
+        {
+          "label": "Requirements",
+          "description": "Read every requirement, risk level and method. Review the reason for accepting existing evidence or doing no test, and any notes on a planned laboratory test."
+        },
+        {
+          "label": "Evidence file",
+          "description": "Select each filename to download it. Check the byte count, type and SHA-256 checksum against the file you reviewed. Files have no virus scan."
+        },
+        {
+          "label": "Reason",
+          "description": "Why the plan is ready for testing. Choose a suggested reason or type your own."
+        },
+        {
+          "label": "Changes since the last signature",
+          "description": "See the changes to this system since the last verified plan approval. The form shows available history when no numbered revision is linked to a prior approval."
+        },
+        {
+          "label": "Your username",
+          "description": "Check the displayed name and roles. Retype your current username exactly for this signature."
+        },
+        {
+          "label": "Your password",
+          "description": "Enter your current password each time you sign. Set a password first if you have none."
+        },
+        {
+          "label": "Authenticator code",
+          "description": "Shown and required when the laboratory requires a code for signing. Enter a fresh code from your authenticator app. Set up the app first if needed. Recovery codes cannot sign."
+        },
+        {
+          "label": "Sign approval",
+          "description": "Records the meaning Approved, signer, time, facts and file checksums under a permanent sign-off with its own checksum. No one can edit the signed revision. If the system, plan, password or signer changes, review the latest details and sign again."
+        },
+        {
+          "label": "Cancel",
+          "description": "Return without saving."
+        }
+      ]
+    },
+    {
+      "title": "If signing stops",
+      "paragraphs": [
+        "Each refusal appears in sign-in history and the audit record. Incorrect signing details count toward a separate signing limit. If you reach it, wait for the laboratory’s signing pause to end.",
+        "If your account, the record or the signing rules change, reload the page, check the current record and enter your signing details again."
+      ]
+    }
+  ],
+  "sources": [
+    "labeval/plan_urls.py",
+    "labeval/plan_views.py",
+    "labeval/plans.py",
+    "labeval/models/plans.py",
+    "labeval/common.py",
+    "labeval/tests/test_plans.py",
+    "labeval/templates/labeval/plan_approve.html",
+    "labeval/templates/labeval/plan_facts.html",
+    "labeval/plan_forms.py",
+    "labeval/register_forms.py",
+    "labeval/plan_evidence.py",
+    "attachments/forms.py",
+    "attachments/inspection.py",
+    "core/signoffs.py",
+    "core/signing.py",
+    "core/signing_policy.py",
+    "core/signing_forms.py",
+    "labeval/signing_forms.py",
+    "templates/includes/signing_fields.html",
+    "core/change_reasons.py",
+    "labeval/record_history.py",
+    "templates/includes/signing_history.html"
+  ]
+}

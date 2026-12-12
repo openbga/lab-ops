@@ -32,6 +32,17 @@ def request_changed(request, *, previous):
         clocks.status_changed(request)
 
 
+def approval_changed(ticket, *, previous=None):
+    """Synchronize once after routing and after advancing to the next waiting step."""
+    if previous and any(
+        getattr(ticket, field) != previous[field]
+        for field in RECALCULATING_FIELDS.intersection(previous)
+    ):
+        clocks.recalculate(ticket)
+    else:
+        clocks.status_changed(ticket, approval_only=True)
+
+
 def entry_added(request, entry):
     """An entry was added. A staff reply, or a logged contact whose outcome is in
     desk.models.REACHED_OUTCOMES, meets the first response; the request's opening entry does

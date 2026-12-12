@@ -16,6 +16,7 @@ from nonconformance.tests import test_kept_typing as typing
 from nonconformance.tests.conftest import PASSWORD
 from nonconformance.tests.test_review_kept_typing_nonconformance import PostedControls
 from nonconformance.tests.test_signed_closing import page_of
+from tests.signing_helpers import signing_data
 from tests.test_review_capa_evidence_confirm import (
     correct_review_label,
     signed_in_as,
@@ -55,7 +56,14 @@ def test_label_edited_after_a_field_error_requires_review_before_return(world, m
     reason = "The depot signature is missing."
     typed = {"result": "not_verified", "note": reason}
     incomplete = {name: value for name, value in typed.items() if name != missing}
-    field_error = verifier.post(address, {**initial, **incomplete})
+    field_error = verifier.post(
+        address,
+        {
+            **initial,
+            **incomplete,
+            **signing_data(world.agent, PASSWORD),
+        },
+    )
     assert field_error.status_code == 200 and missing in field_error.context["form"].errors
     assert original in page_of(field_error)
     fields = PostedControls(field_error).values
@@ -67,7 +75,14 @@ def test_label_edited_after_a_field_error_requires_review_before_return(world, m
 
     correct_review_label(editor, row, correction)
     revision = plan.rev(world)
-    refused = verifier.post(address, {**fields, missing: typed[missing]})
+    refused = verifier.post(
+        address,
+        {
+            **fields,
+            missing: typed[missing],
+            **signing_data(world.agent, PASSWORD),
+        },
+    )
     assert refused.status_code == 200
     assert capa_services.EVIDENCE_CHANGED in refused.context["form"].non_field_errors()
     assert correction in page_of(refused) and original not in page_of(refused)
@@ -75,7 +90,16 @@ def test_label_edited_after_a_field_error_requires_review_before_return(world, m
     reviewed = PostedControls(refused).values
     assert reviewed["shown_evidence"] != fields["shown_evidence"]
     assert reviewed["result"] == typed["result"] and reviewed["note"] == reason
-    assert verifier.post(address, reviewed).status_code == 302
+    assert (
+        verifier.post(
+            address,
+            {
+                **reviewed,
+                **signing_data(world.agent, PASSWORD),
+            },
+        ).status_code
+        == 302
+    )
     returned = plan.fresh(world.action)
     assert returned.state == CapaActionState.OPEN and returned.return_reason == reason
     assert returned.returned_by_id == world.agent.pk and plan.rev(world) == revision + 1
@@ -97,13 +121,24 @@ def test_session_copy_after_a_refusal_restores_the_note_and_checks_current_evide
     final_label = "Final collection receipt"
     correct_review_label(editor, row, corrected)
     typed = {"result": "verified", "note": "Read the dispatch receipt."}
-    refused = verifier.post(address, {**initial, **typed})
+    refused = verifier.post(
+        address,
+        {
+            **initial,
+            **typed,
+            **signing_data(world.agent, PASSWORD),
+        },
+    )
     assert refused.status_code == 200 and corrected in page_of(refused)
     assert capa_services.EVIDENCE_CHANGED in refused.context["form"].non_field_errors()
     retry = PostedControls(refused).values
     assert retry["shown_evidence"] != initial["shown_evidence"]
     end_open(world.agent)
-    expired = verifier.post(address, retry, HTTP_X_VR_FORM="true")
+    expired = verifier.post(
+        address,
+        {**retry, **signing_data(world.agent, PASSWORD)},
+        HTTP_X_VR_FORM="true",
+    )
     assert expired.status_code == 401 and expired.json()["kept"]
     draft = KeptDraft.objects.get(user=world.agent)
     assert draft.values == typed and draft.revision == revision
@@ -134,7 +169,13 @@ def test_session_copy_after_a_refusal_restores_the_note_and_checks_current_evide
     assert int(restored_fields["expected_revision"]) == revision
     assert restored_fields["shown_evidence"] != retry["shown_evidence"]
     assert restored_fields["shown_evidence"] == capa_services.evidence_digest(world.action)
-    saved = verifier.post(address, restored_fields)
+    saved = verifier.post(
+        address,
+        {
+            **restored_fields,
+            **signing_data(world.agent, PASSWORD),
+        },
+    )
     if withdraw:
         assert saved.status_code == 200
         assert capa_services.STALE in saved.context["form"].non_field_errors()
@@ -143,7 +184,14 @@ def test_session_copy_after_a_refusal_restores_the_note_and_checks_current_evide
         fresh_fields = PostedControls(verifier.get(address)).values
         assert fresh_fields["shown_evidence"] == restored_fields["shown_evidence"]
         assert int(fresh_fields["expected_revision"]) == revision + 1
-        saved = verifier.post(address, {**fresh_fields, **typed})
+        saved = verifier.post(
+            address,
+            {
+                **fresh_fields,
+                **typed,
+                **signing_data(world.agent, PASSWORD),
+            },
+        )
     assert saved.status_code == 302
     action = plan.fresh(world.action)
     assert action.state == CapaActionState.VERIFIED and action.verification_note == typed["note"]
@@ -189,7 +237,15 @@ def test_drawn_rows_keep_their_checksum_after_the_live_evidence_changes(
     latest = PostedControls(fresh).values
     assert latest["shown_evidence"] != fields["shown_evidence"]
     assert latest["shown_evidence"] == capa_services.evidence_digest(ctx.action)
-    accepted = verifier.post(address, {**latest, "result": "verified"})
+    accepted = verifier.post(
+        address,
+        {
+            **latest,
+            "result": "verified",
+            "note": "Checked the updated dispatch record.",
+            **signing_data(ctx.agent, PASSWORD),
+        },
+    )
     assert accepted.status_code == 302 and plan.fresh(ctx.action).state == CapaActionState.VERIFIED
 
 
@@ -200,7 +256,14 @@ def test_verification_with_empty_evidence_survives_a_field_error(world):
     opened = verifier.get(address)
     assert "None yet." in page_of(opened)
     fields = PostedControls(opened).values
-    refused = verifier.post(address, {**fields, "note": "Checked the completion statement."})
+    refused = verifier.post(
+        address,
+        {
+            **fields,
+            "note": "Checked the completion statement.",
+            **signing_data(world.agent, PASSWORD),
+        },
+    )
     assert refused.status_code == 200 and "result" in refused.context["form"].errors
     assert "None yet." in page_of(refused)
     retry = PostedControls(refused).values
@@ -209,7 +272,14 @@ def test_verification_with_empty_evidence_survives_a_field_error(world):
         == fields["shown_evidence"]
         == capa_services.evidence_digest(world.action)
     )
-    accepted = verifier.post(address, {**retry, "result": "verified"})
+    accepted = verifier.post(
+        address,
+        {
+            **retry,
+            "result": "verified",
+            **signing_data(world.agent, PASSWORD),
+        },
+    )
     assert accepted.status_code == 302
     assert plan.fresh(world.action).verification_note == retry["note"]
 
@@ -263,7 +333,15 @@ def test_verify_digest_tracks_the_rows_drawn_during_a_shared_edit(
         if surface == "first-get":
             response = verifier.get(address)
         else:
-            response = verifier.post(address, {**original, "result": result, "note": note})
+            response = verifier.post(
+                address,
+                {
+                    **original,
+                    "result": result,
+                    "note": note,
+                    **signing_data(world.agent, PASSWORD),
+                },
+            )
             assert capa_services.EVIDENCE_CHANGED in response.context["form"].non_field_errors()
     assert writer.join(seconds=10) == "done", writer.error
 
@@ -277,7 +355,15 @@ def test_verify_digest_tracks_the_rows_drawn_during_a_shared_edit(
     if surface == "evidence-refusal":
         assert (fields["result"], fields["note"]) == (result, note)
     assert plan.rev(world) == revision
-    saved = verifier.post(address, {**fields, "result": result, "note": note})
+    saved = verifier.post(
+        address,
+        {
+            **fields,
+            "result": result,
+            "note": note,
+            **signing_data(world.agent, PASSWORD),
+        },
+    )
     if old_value in rendered:
         assert saved.status_code == 200
         assert capa_services.EVIDENCE_CHANGED in saved.context["form"].non_field_errors()
@@ -287,7 +373,13 @@ def test_verify_digest_tracks_the_rows_drawn_during_a_shared_edit(
         assert new_value in page_of(saved) and old_value not in page_of(saved)
         refreshed = PostedControls(saved).values
         assert refreshed["shown_evidence"] == current_digest
-        saved = verifier.post(address, refreshed)
+        saved = verifier.post(
+            address,
+            {
+                **refreshed,
+                **signing_data(world.agent, PASSWORD),
+            },
+        )
     assert saved.status_code == 302
     action = plan.fresh(world.action)
     assert (action.state, action.return_reason) == (CapaActionState.OPEN, note)

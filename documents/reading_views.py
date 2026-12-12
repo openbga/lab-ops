@@ -25,7 +25,9 @@ from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET
 
 from accounts import confirmation
+from core import signing
 from core.concurrency import one_reading, reading_account
+from core.ids import whole_number
 from core.lists import list_response
 from core.modules import ModuleOff
 
@@ -43,6 +45,7 @@ from .views import (
     LIST_TITLE,
     _account_now,
     _carry_digest,
+    _carry_revision,
     _cell,
     _crumbs,
     _document_form,
@@ -50,6 +53,7 @@ from .views import (
     _document_url,
     _errors,
     _form_reading,
+    _moment,
     _render,
     _still_staff,
     _version_status,
@@ -98,7 +102,7 @@ def to_read_query(user, today):
     return {
         "queryset": reading.with_standing(
             ReadingRequest.objects.filter(person=user)
-        ).select_related("version", "version__document"),
+        ).select_related("version", "version__document", "sign_off"),
         "form_class": ToReadFilter,
         "search_fields": ("version__document__number", "version__document__title"),
         "filter_fields": {},
@@ -146,41 +150,61 @@ def _own_request(user, version):
 
 
 @login_required
-@_form_reading
+@_form_reading(signing_form=True)
 def acknowledge(request, pk, version_pk):
     """Acknowledge the version in effect the person is asked to read, signed with the password
     entered again. A version that can no longer be acknowledged (acknowledged already, no longer
     in effect) is refused before the password is checked, and the form is drawn again without its
     submit."""
     user = request.user
-    document = _document_or_404(user, pk)
-    version = _version_of(document, version_pk)
-    own = _own_request(user, version)
-    today = services.laboratory_today()
-    refusal = reading.acknowledge_refusal(own, version, today)
+    try:
+        document = _document_or_404(user, pk)
+        version = _version_of(document, version_pk)
+        own = _own_request(user, version)
+    except PermissionDenied, Http404:
+        if request.method == "POST":
+            signing.refused(request, AcknowledgeForm.signing_kind)
+        raise
+
+    def blocked(own, document, version, user):
+        return reading.acknowledge_refusal(
+            own, version, services.laboratory_today()
+        ) or services.independent_refusal(user, document, version, AcknowledgeForm.signing_kind)
+
+    refusal = blocked(own, document, version, user)
     if refusal and request.method != "POST":
         messages.info(request, refusal)
         return redirect(_document_url(document))
-    form = AcknowledgeForm(request.POST if request.method == "POST" else None, request=request)
+    form = AcknowledgeForm(
+        request.POST if request.method == "POST" else None,
+        request=request,
+        initial={"expected_revision": document.revision},
+    )
+    form.bind_history("document-reading", own.pk)
 
     def digest(document, version, signer):
         return services.digest_shown(reading.reading_facts(document, version), signer)
 
     if request.method == "POST":
         posted = str(request.POST.get("shown_digest", "") or "")
-        shown_changed = bool(posted) and posted != digest(document, version, _account_now(user))
-        if refusal or shown_changed:
+        shown_changed = posted != digest(document, version, _account_now(user))
+        stale = whole_number(request.POST.get("expected_revision")) != document.revision
+        if refusal or shown_changed or stale:
+            form.refused()
             form.is_valid()
-            form.add_error(None, refusal or services.SHOWN_CHANGED)
-        elif form.check_password():
+            form.add_error(
+                None, refusal or (services.SHOWN_CHANGED if shown_changed else services.STALE)
+            )
+        elif form.check_signing():
             try:
                 reading.acknowledge(
                     actor=user,
                     document=document,
                     version_id=version.pk,
-                    password_hash=form.checked_hash,
-                    # A form sent without the digest (not drawn by this page) is not checked.
-                    shown_digest=form.cleaned_data.get("shown_digest") or None,
+                    proof=form.proof,
+                    reason=form.cleaned_data["reason"],
+                    expected_revision=form.cleaned_data["expected_revision"],
+                    shown_digest=form.cleaned_data["shown_digest"],
                     request_ref=getattr(request, "request_id", "") or "",
                 )
             except ValidationError as exc:
@@ -236,11 +260,20 @@ def acknowledge(request, pk, version_pk):
         document = _document_or_404(user, pk)
         version = _version_of(document, version_pk)
         own = _own_request(user, version)
-        unavailable = reading.acknowledge_refusal(own, version, services.laboratory_today())
+        _carry_revision(form, document.revision)
+        unavailable = blocked(own, document, version, user)
         if unavailable and unavailable not in form.non_field_errors():
             form.add_error(None, unavailable)
         if unavailable:
-            form.errors.pop(confirmation.PASSWORD_FIELD, None)
+            for field in (
+                confirmation.USERNAME_FIELD,
+                confirmation.PASSWORD_FIELD,
+                confirmation.CODE_FIELD,
+                "history_boundary",
+            ):
+                form.errors.pop(field, None)
+        else:
+            form.redraw_history("document-reading", own.pk)
         return draw(document, version, own, user, unavailable)
 
 
@@ -299,13 +332,8 @@ EXPORT_HEADER = (
     "Acknowledged at",
     "Signed as",
     "Lapsed on",
+    "Meaning",
 )
-
-
-def _moment(value):
-    if value is None:
-        return ""
-    return timezone.localtime(value, timezone.get_default_timezone()).isoformat(timespec="seconds")
 
 
 @never_cache
@@ -339,6 +367,7 @@ def version_reading_export(request, pk, version_pk):
                     _moment(row.acknowledged_at),
                     _cell(row.sign_off.signer_name) if row.sign_off_id else "",
                     version.retired_on.isoformat() if row.status == reading.LAPSED_STATUS else "",
+                    row.sign_off.get_meaning_display() if row.sign_off_id else "",
                 ]
             )
     response = HttpResponse(out.getvalue(), content_type="text/csv; charset=utf-8")
@@ -401,6 +430,7 @@ def reading_assign(request, pk):
             team=data.get("team"),
             person=data.get("person"),
             role=data.get("role") or "",
+            reason=data["reason"],
         ),
         success=success,
         available=reading.assign_refusal,

@@ -13,6 +13,7 @@ from conftest import DESKTOP, NARROW, Lab
 from django.utils import timezone
 from helpers import field, sign_in
 from playwright.sync_api import Page, expect
+from signing_helpers import fill_signature
 from test_capa import dialog_of
 from test_phone_layout import check
 
@@ -44,6 +45,7 @@ def ready_capa(demo: Lab):
         actor=admin, title=CAPA_TITLE, problem="Synthetic problem.", origin="trend", owner=owner
     )
     capa = service.record_investigation(
+        reason="Record the findings of the review.",
         actor=admin,
         capa=capa,
         expected_revision=capa.revision,
@@ -54,6 +56,7 @@ def ready_capa(demo: Lab):
         root_cause_method="",
     )
     service.add_action(
+        reason="Address the cause found in the review.",
         actor=admin,
         capa=capa,
         expected_revision=fresh(capa).revision,
@@ -64,6 +67,7 @@ def ready_capa(demo: Lab):
         done_when="Synthetic evidence.",
     )
     service.plan_check(
+        reason="Confirm the planned actions will work.",
         actor=admin,
         capa=fresh(capa),
         expected_revision=fresh(capa).revision,
@@ -71,9 +75,17 @@ def ready_capa(demo: Lab):
         check_from=timezone.localdate(),
     )
     capa = service.submit_plan(
-        actor=admin, capa=fresh(capa), expected_revision=fresh(capa).revision
+        note="The proposed plan is ready for review.",
+        actor=admin,
+        capa=fresh(capa),
+        expected_revision=fresh(capa).revision,
     )
-    service.approve_plan(actor=admin, capa=capa, expected_revision=fresh(capa).revision)
+    service.approve_plan(
+        reason="The proposed actions address the cause.",
+        actor=User.objects.get(username="demo_supervisor"),
+        capa=capa,
+        expected_revision=fresh(capa).revision,
+    )
     from nonconformance.models import CapaAction
 
     action = CapaAction.objects.get(capa=capa, description=ACTION)
@@ -85,6 +97,7 @@ def ready_capa(demo: Lab):
         note="Synthetic: printer changes are logged.",
     )
     service.verify_action(
+        note="The evidence confirms completion.",
         actor=owner,
         capa=fresh(capa),
         expected_revision=fresh(capa).revision,
@@ -92,6 +105,7 @@ def ready_capa(demo: Lab):
         result="verified",
     )
     service.change_status(
+        reason="Move to the next stage of the investigation.",
         actor=admin,
         capa=fresh(capa),
         expected_revision=fresh(capa).revision,
@@ -126,9 +140,14 @@ def ready_nc(demo: Lab):
         severity="minor",
     )
     nc = services.change_status(
-        actor=owner, nc=nc, expected_revision=nc.revision, status=Status.VERIFICATION
+        reason="Move to the next stage of the investigation.",
+        actor=owner,
+        nc=nc,
+        expected_revision=nc.revision,
+        status=Status.VERIFICATION,
     )
     nc = services.record_impact(
+        reason="Document the results review.",
         actor=owner,
         nc=nc,
         expected_revision=nc.revision,
@@ -157,12 +176,12 @@ def sign_and_close(page: Page, dialog, flash, password):
     sign.click()
     expect(dialog).to_contain_text("Enter your password to sign this closing.")
     expect(note).to_have_value(NOTE)
-    field(dialog, "Your password").fill("not-the-password-" + password[:4])
+    fill_signature(dialog, "demo_supervisor", "not-the-password-" + password[:4])
     sign.click()
     expect(dialog).to_contain_text(SIGN_PASSWORD_ERROR)
     expect(field(dialog, "Closing note")).to_have_value(NOTE)
     expect(field(dialog, "Your password")).to_have_value("")
-    field(dialog, "Your password").fill(password)
+    fill_signature(dialog, "demo_supervisor", password)
     sign.click()
     expect(dialog).to_be_hidden()
     expect(page.get_by_text(flash)).to_be_visible()
@@ -300,11 +319,11 @@ def test_the_closing_works_as_a_full_page_without_script(
         expect(page.locator("#vr-form-dialog")).to_be_hidden()
         expect(page.get_by_text("What you sign", exact=True)).to_be_visible()
         field(page, "Closing note").fill(NOTE)
-        field(page, "Your password").fill("not-the-password-" + demo.password[:4])
+        fill_signature(page, "demo_supervisor", "not-the-password-" + demo.password[:4])
         page.get_by_role("button", name="Sign and close", exact=True).click()
         expect(page.get_by_text(SIGN_PASSWORD_ERROR)).to_be_visible()
         expect(field(page, "Closing note")).to_have_value(NOTE)
-        field(page, "Your password").fill(demo.password)
+        fill_signature(page, "demo_supervisor", demo.password)
         page.get_by_role("button", name="Sign and close", exact=True).click()
         expect(page.get_by_text("CAPA closed and signed.")).to_be_visible()
         read_signed_closing(page, reopened=False)

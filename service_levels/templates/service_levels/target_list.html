@@ -41,7 +41,11 @@ edit form.
           <td>{{ target.category_label }}</td>
           <td>{{ target.priority_label }}</td>
           <td class="vr-nowrap">{{ target.first_response_minutes|duration|default:"—" }}</td>
-          <td class="vr-nowrap">{{ target.resolution_minutes|duration|default:"—" }}{% if target.pause_on_third_party %} <span class="vr-muted small">pauses for third party</span>{% endif %}</td>
+          <td>
+            {{ target.resolution_minutes|duration|default:"—" }}
+            {% if target.pause_on_third_party %}<span class="vr-muted small d-block">pauses for third party</span>{% endif %}
+            {% if target.pause_on_approval %}<span class="vr-muted small d-block">pauses for approval</span>{% endif %}
+          </td>
           <td>{{ target.calendar.name|default:"Around the clock" }}{% if regional and target.calendar %} <span class="vr-muted small">{{ target.calendar.effective_timezone }}</span>{% endif %}</td>
           <td>{% if target.is_active %}{% status label="Active" tone="success" plain=True %}{% else %}{% status label="Inactive" tone="neutral" plain=True %}{% endif %}</td>
         </tr>

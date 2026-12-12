@@ -17,14 +17,16 @@ account has an authenticator app, unless they confirmed in that browser in the l
 
 ## Roles and capabilities
 
-Staff can work tickets within their scope. With **Region access** on, that scope covers their
-granted regions and any performing laboratory where they belong to a team. Supervisors can
+Staff can work tickets within their scope. **Team access** limits ordinary staff visibility to
+their teams. Administrators and supervisors can work across teams. Staff with **Can access
+tickets across teams** can also open unrestricted tickets across teams. With **Region access**
+on, all staff need the ticket’s region or membership at its performing laboratory. Supervisors can
 work across restricted teams within that scope and review eligible complaints. A ticket
 without a region requires access through its laboratory or an **Every region** grant. Client portal accounts belong to one organization. The separate
 **Can view patient information** grant controls staff access to person-level links and marked
 form answers. The **Can use emergency access** grant lets staff, in an emergency and for 60
 minutes, reveal the marked answers and person-level key of one ticket when they lack that grant, or
-read one restricted ticket outside their team without changing it (journey 14). The
+read one restricted ticket within their team and location scope (journey 14). The
 **Can review access and audit records** grant opens **Audit review**, under
 Oversight in the sidebar: choose **Changes**, **Access records**, **Sign-ins** or **Workspace use**,
 narrow it by person, organization, action, ticket number, days or **Outside the hours of** a
@@ -239,8 +241,15 @@ within the same place precedence, an exact category comes before a category grou
 answer condition comes before a rule without one. Use **Import placement rules** to preview many rules
 at once. Retire unused rules with a reason. Earlier tickets keep their placement history.
 
-To limit staff access, use **Region access** to give each person a named region or **Every region**,
-or ensure they belong to a team where they work. A grant can have a last day. Check the list
+To limit ticket access by team, open **Teams** and add staff to the teams whose tickets they
+handle. For staff who need unrestricted tickets across all teams, a superuser can give
+**Can access tickets across teams** and set a last day on a direct grant. Under **Setup**,
+open **Team access**, select **Edit team access**, choose **On**, and give a reason.
+Confirm your identity if asked and select **Save changes**. Review memberships and grants
+before enabling the setting, especially for staff who have no team.
+
+To limit staff access by location, use **Region access** to give each person a named region or
+**Every region**, or ensure they belong to a team where they work. A grant can have a last day. Check the list
 of staff who still need access before switching on the policy with a reason. Review grants in
 **Access review**. Create local business calendars and choose the intended laboratory and
 region when setting service targets.
@@ -313,8 +322,9 @@ link; each reveal is recorded. Nothing else opens: other tickets, **Find by pati
 link pages stay closed. Where the deployment sends email, supervisors and reviewers are sent a
 notice.
 
-The same grant lets staff read a restricted ticket outside their team when nobody on its team and no
-supervisor is available. Type the ticket's number in the search box and select **Find**. The notice
+The same grant lets staff read a restricted ticket within their team and location scope when nobody
+who can read it is available. Type the ticket's number in the search box and select **Find**.
+The notice
 **Restricted ticket** offers **Use emergency access**; the page it opens shows only the
 ticket's number and team. Give the reason and describe the emergency as above, confirm it is you if
 the page asks, and select **Open with emergency access**. For the next 60 minutes the ticket opens
@@ -574,6 +584,21 @@ For a management review, any staff member selects **Audit summary** on the Inter
 counts, over the last twelve months, each programme's items by the state of their parts, the audits
 started and the reports signed by month, the findings of those reports by class and by area, and
 the open findings past their response date, which **Overdue findings** lists on Audit findings.
+
+### Review a software change in Lab eVal
+
+1. An administrator turns on **Lab eVal** in the laboratory profile. A supervisor defines the
+   risk scale and registers the system. Set the owner and describe the use being evaluated.
+2. The owner or a supervisor enters the proposed version, configuration and plan. For each
+   requirement, record its risk and how the laboratory will assess it. The plan approver
+   reviews and signs the revision.
+3. Record the tests, runs and evidence. Use **Coverage** to find missing tests or open
+   failures. Keep a failed result and record what happened when it was checked again.
+4. Complete the readiness list and record how each exception was handled. Review the proposed
+   decision together with any limits. The owner and quality signer each sign the decision.
+5. Open the approved version to print the evidence or download the archive. Record supplier
+   changes as they occur. In **Review schedule**, choose **Owned by me** to find the reviews
+   of your systems.
 
 ## Client journeys
 

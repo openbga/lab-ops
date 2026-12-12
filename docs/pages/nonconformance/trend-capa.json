@@ -12,7 +12,7 @@
       "steps": [
         "On the trend select [[Start a CAPA]].",
         "Check the [[Title]] and [[Problem statement]] the form offers and change them as needed.",
-        "Choose the [[Owner]] if you know it, and select [[Start a CAPA]]."
+        "Give the [[Reason]] for the change. Choose the [[Owner]] if you know it, and select [[Start a CAPA]]."
       ]
     },
     {
@@ -39,7 +39,7 @@
       "title": "Fields and actions",
       "paragraphs": [
         "For nonconformance trends the form names the trend, for example Trend TRD-000002 Four or more nonconformances in two weeks: 4 counted together, and says: Refer to an order, sample or ticket number. Do not enter patient names or identifiers. The CAPA is opened for a trend and TRD-000002 records it.",
-        "Your count includes only unrestricted tickets you can open through your regions or performing laboratories when region access is on. Your decision applies to the whole trend. Keep ticket details out of CAPA text and reasons."
+        "Your count includes only unrestricted tickets within your ordinary ticket access. Your decision applies to the whole trend. Keep ticket details out of CAPA text and reasons."
       ],
       "items": [
         {
@@ -84,9 +84,19 @@
           "description": "If a transfer, change of access or category restriction changes the tickets shown, reopen and review the trend before saving. If your count falls below the threshold, both pages answer Not found."
         }
       ]
+    },
+    {
+      "title": "Change history",
+      "items": [
+        {
+          "label": "Reason",
+          "description": "Required, up to 2,000 characters. Explain why the trend calls for a CAPA. Choose a saved reason if available or type your own. The history keeps your wording."
+        }
+      ]
     }
   ],
   "sources": [
+    "teams/access.py",
     "region_access/scope.py",
     "desk/selectors.py",
     "nonconformance/urls.py",
@@ -101,6 +111,8 @@
     "nonconformance/tests/test_trends.py",
     "accounts/kept.py",
     "templates/includes/kept_notice.html",
-    "nonconformance/tests/test_ticket_trends.py"
+    "nonconformance/tests/test_ticket_trends.py",
+    "core/change_reasons.py",
+    "nonconformance/record_history.py"
   ]
 }

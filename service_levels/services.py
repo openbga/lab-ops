@@ -27,6 +27,7 @@ TARGET_FIELDS = (
     "resolution_minutes",
     "calendar",
     "pause_on_third_party",
+    "pause_on_approval",
     "is_active",
 )
 
@@ -100,6 +101,10 @@ def update_calendar(*, actor, calendar_id, expected_revision, reason, **data):
     if not obj.is_active and obj.targets.filter(is_active=True).exists():
         raise ValidationError(
             {"is_active": "Active service targets use this calendar. Change them first."}
+        )
+    if not obj.is_active and obj.step_set.filter(active=True).exists():
+        raise ValidationError(
+            {"is_active": "Active approval steps use this calendar. Change them first."}
         )
     obj.revision += 1
     _save(obj, "Another calendar has this name.", "name")

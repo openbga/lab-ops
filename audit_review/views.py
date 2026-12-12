@@ -1,4 +1,4 @@
-"""The audit review workspace: four read-only lists (audit_review.sources), each filtered, paged and
+"""The audit review workspace: six read-only lists (audit_review.sources), each filtered, paged and
 exported, for holders of the review capability (audit_review.permissions).
 
 Each page is drawn in one reading (core.concurrency.one_reading): the account, its role and
@@ -18,6 +18,7 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
 from django.db import transaction
+from django.db.models import Subquery
 from django.http import HttpResponse
 from django.shortcuts import redirect, render
 from django.urls import reverse
@@ -30,8 +31,9 @@ from core.concurrency import reading_account as current_account
 from core.grids import active_filters, chosen_query, shown
 from core.ids import whole_number
 from core.lists import toolbar_context
+from core.models import LabModule
 from dataimport.importing import FORMULA_STARTS
-from region_access.scope import policy_off
+from desk.selectors import ticket_limits_off
 
 from . import people
 from .forms import READING_PARAMS, PeopleFilter, ReviewFilter
@@ -51,36 +53,50 @@ ROUTES = {
     Source.CHANGES: "audit_review:changes",
     Source.ACCESS: "audit_review:access",
     Source.SIGN_INS: "audit_review:sign-ins",
+    Source.ASSISTANTS: "audit_review:assistants",
+    Source.INBOUND: "audit_review:inbound",
     Source.USES: "audit_review:uses",
 }
 EXPORTS = {
     Source.CHANGES: "audit_review:changes-export",
     Source.ACCESS: "audit_review:access-export",
     Source.SIGN_INS: "audit_review:sign-ins-export",
+    Source.ASSISTANTS: "audit_review:assistants-export",
+    Source.INBOUND: "audit_review:inbound-export",
     Source.USES: "audit_review:uses-export",
 }
 TITLES = {
     Source.CHANGES: "Audit review",
     Source.ACCESS: "Audit review: access records",
     Source.SIGN_INS: "Audit review: sign-ins",
+    Source.ASSISTANTS: "Audit review: assistants",
+    Source.INBOUND: "Audit review: inbound API",
     Source.USES: "Audit review: workspace use",
 }
 NOUNS = {
     Source.CHANGES: "changes",
     Source.ACCESS: "access records",
     Source.SIGN_INS: "sign-in events",
+    Source.ASSISTANTS: "assistant events",
+    Source.INBOUND: "API calls",
     Source.USES: "uses",
 }
 INTROS = {
     Source.CHANGES: "Every change recorded in the change history: who made it, to which record "
     "and when. What changed is on the record's own history.",
     Source.ACCESS: "Every sensitive read: a ticket, its history or form details opened, a file "
-    "downloaded, a patient-marked answer or a person-level key shown.",
+    "downloaded, a patient-marked answer or a person-level key shown or sent to an assistant.",
     Source.SIGN_INS: "Every account's sign-ins, sign-outs and failed or refused attempts.",
+    Source.ASSISTANTS: "Assistant connections and requests, including refusals. "
+    "The list omits request and response contents.",
+    Source.INBOUND: "Calls from connected systems, including reads, changes, retries and "
+    "refusals. Calls with targets appear only while you can read every target.",
     Source.USES: "Each page of this workspace's lists and of the Access review lists shown, each "
     "review opened and each export, with its filters.",
 }
-REGIONAL_INTROS = {
+SCOPED_INTROS = {
+    Source.ASSISTANTS: "Assistant connections and requests. Ticket and organization "
+    "records appear only while you can read them.",
     Source.CHANGES: "Changes to tickets and client organizations appear here only while you can "
     "read those records. Other changes, including settings, remain visible.",
     Source.ACCESS: "Sensitive reads of tickets you can read now. If a ticket moves out of your "
@@ -94,7 +110,11 @@ NOT_FILTERS = ("page", "upto")
 
 def reading_account(request):
     """The same snapshot supplies both reviewer access and the workspace policy."""
-    return current_account(request, regional_access_off=policy_off())
+    return current_account(
+        request,
+        ticket_limits_off=ticket_limits_off(),
+        privacy_state=Subquery(LabModule.objects.filter(key="privacy").values("is_enabled")),
+    )
 
 
 def _before_reading(source):
@@ -109,7 +129,11 @@ def _upto(request, source, before, scope):
     (`before`, or the newest id in the reading)."""
     now = before
     if now is None:
-        now = newest(source, scope) if scope.enabled else newest(source)
+        now = (
+            newest(source, scope)
+            if scope.enabled or source in (Source.INBOUND, Source.USES)
+            else newest(source)
+        )
     upto = whole_number(request.GET.get("upto", ""), max_digits=19)
     return now if upto is None else min(upto, now)
 
@@ -153,7 +177,7 @@ def workspace(request, source):
     with one_reading():
         account = reading_account(request)
         require_reviewer(account)
-        scope = ReviewScope(account, enabled=not account.regional_access_off)
+        scope = ReviewScope(account, enabled=not account.ticket_limits_off)
         form = ReviewFilter(source, request.GET, scope=scope)
         upto = _upto(request, source, before, scope)
         chips = _chips(request, form)
@@ -177,9 +201,10 @@ def workspace(request, source):
                 "source": source,
                 "grid": f"audit_review.{source.value}",
                 "noun": NOUNS[source],
-                "intro": REGIONAL_INTROS.get(source, INTROS[source])
+                "intro": SCOPED_INTROS.get(source, INTROS[source])
                 if scope.enabled
                 else INTROS[source],
+                "actor_label": "System" if source == Source.INBOUND else "Person",
                 "columns": COLUMNS[source],
                 "page_obj": page_obj,
                 "filter_form": form,
@@ -206,7 +231,7 @@ def export(request, source):
     with one_reading():
         account = reading_account(request)
         require_reviewer(account)
-        scope = ReviewScope(account, enabled=not account.regional_access_off)
+        scope = ReviewScope(account, enabled=not account.ticket_limits_off)
         form = ReviewFilter(source, request.GET, scope=scope)
         upto = _upto(request, source, before, scope)
         back = request.GET.copy()
@@ -243,7 +268,11 @@ def _cell(value):
 
 
 def _csv(source, rows):
-    header = ["When", "Person", "Username"]
+    header = (
+        ["When", "System", "System key"]
+        if source == Source.INBOUND
+        else ["When", "Person", "Username"]
+    )
     for column in COLUMNS[source]:
         header.append(column.label)
         if column.note:
@@ -286,7 +315,7 @@ def _people_marks(request, scope):
     marks = {}
     for source, name in people.MARKER_PARAMS.items():
         if source == Source.CHANGES:
-            now = people.newest_change(scope) if scope.enabled else people.newest_change()
+            now = people.newest_change(scope)
         else:
             now = newest(source, scope)
         given = whole_number(request.GET.get(name, ""), max_digits=19)
@@ -321,7 +350,7 @@ def people_page(request):
     with one_reading():
         account = reading_account(request)  # the reading's first query: its snapshot
         require_reviewer(account)
-        scope = ReviewScope(account, enabled=not account.regional_access_off)
+        scope = ReviewScope(account, enabled=not account.ticket_limits_off)
         marks = _people_marks(request, scope)
         form = PeopleFilter(
             request.GET, reading=PeopleFilter.reading_from(request.GET), scope=scope
@@ -395,7 +424,7 @@ def people_export(request):
     with one_reading():
         account = reading_account(request)  # the reading's first query: its snapshot
         require_reviewer(account)
-        scope = ReviewScope(account, enabled=not account.regional_access_off)
+        scope = ReviewScope(account, enabled=not account.ticket_limits_off)
         marks = _people_marks(request, scope)
         form = PeopleFilter(
             request.GET, reading=PeopleFilter.reading_from(request.GET), scope=scope

@@ -5,7 +5,7 @@
   ],
   "title": "Ticket",
   "purpose": "Read one ticket with its conversation, answer the client or add an internal note, log a call, and assign it, change its status or category, or handle it as a complaint.",
-  "summary": "Read the client and intake details, check the service targets, and catch up on the conversation. Use Add entry to reply, write an internal note or log a call.",
+  "summary": "Read the client and intake details, check service targets and catch up on the conversation. Use Add entry to reply, write an internal note or log a call. Check approvals and staff tasks before resolving the ticket.",
   "tasks": [
     {
       "title": "Answer the client",
@@ -27,7 +27,8 @@
       "title": "Log a call or message outside the application",
       "steps": [
         "Choose [[Log contact]] and fill in [[Direction]], [[By]], [[With whom]] and [[Outcome]].",
-        "Describe it in [[Message]] and select [[Send]]. It is internal; the client does not see it."
+        "Describe it in [[Message]] and select [[Send]]. It is internal; the client does not see it.",
+        "If verification was part of the contact, select [[Record identity and authority check]] on its saved entry."
       ]
     },
     {
@@ -40,6 +41,7 @@
     {
       "title": "Resolve or close the ticket",
       "steps": [
+        "Check [[Approval steps]] and [[Tasks]] when shown. End any outstanding approval request and finish or cancel open tasks.",
         "Select [[Status]], choose Resolved and write the resolution summary.",
         "When nothing more is owed, open [[Status]] again and choose Closed.",
         "If an administrator set a period under Scheduled jobs, a resolved ticket also closes on its own that many days after it was resolved."
@@ -49,20 +51,23 @@
   "good_to_know": [
     "Only a reply that has not been withdrawn is visible to the client. Notes, logged contacts and events never are. Entries cannot be edited or deleted.",
     "If a notice says Nobody in the portal sees this ticket, a reply is recorded but reaches nobody. Call the client and log the contact instead.",
-    "If someone changed the ticket after you opened it, a change from this page or its link pages is refused as stale. Reload and try again. Edit form details checks only its own fields.",
+    "Changes to a ticket, including updates from a linked system, can make this page or its link pages stale. Reload and try again. Edit form details checks only its own fields.",
     "A complaint closes only after a supervisor who did not record the decision, and was never assigned the ticket, has reviewed it.",
-    "A closed ticket cannot be reopened or reassigned; only internal notes can be added. Raise a new ticket for anything more."
+    "A closed ticket cannot be reopened or reassigned. Use an internal note or log a new ticket for further desk work."
   ],
   "sections": [
     {
       "title": "Access",
       "paragraphs": [
         "Every active staff role can open a ticket it may read. A ticket outside your scope, such as one in a restricted category whose team you do not belong to, answers Not found, as if it did not exist. Supervisors and administrators can read restricted tickets within their scope. Client portal accounts cannot open this page. Opened from the Tickets list, the page keeps the list's filters and the order it showed, so Previous in list and Next in list can step through it and the Tickets breadcrumb returns to it. Opened any other way, such as from Find or the dashboard, it shows no Previous or Next, and the breadcrumb opens the Tickets list with your saved sort and page size.",
+        "A ticket in the Privacy requests preset is staff-only and requires Can view patient information as well as ordinary team and location access. The same ticket protection applies when Privacy records is off.",
         "A restricted ticket you opened with emergency access opens for you too, until that use ends, read-only: see Emergency access below. It is in none of your lists or search results; open it again by its number in Find.",
         "The page is read at one moment: its details, conversation, links and the ticket revision its forms send agree with each other, and your roles are checked in the same reading. A change saved from it is refused as stale only if the ticket changed after the page opened. When an entry is refused, the page is shown again read the same way, and the entry form keeps what you typed and the revision it was opened with.",
         "If a complaint's reviewer is later assigned the ticket, or has recorded or revised its decision, the review no longer counts: the Complaint section says so, closing is refused, and another supervisor reviews it again.",
         "Each time the page is drawn for you, also when it is drawn again after a refused entry, the application records that you opened the ticket, with the time and your account, never what the page showed. Downloading a file and revealing a patient-marked answer or a person-level key are recorded the same way. Supervisors read these records on Who opened it. On a restricted ticket you opened with emergency access, each of these records also names that use.",
-        "When regional access is on, you need the ticket’s region or membership of a team at its performing laboratory. A grant for every region also includes tickets with no region. Emergency access cannot set aside these limits."
+        "With team access on, ordinary access requires membership of the ticket’s team, a supervisor or administrator role, or Can access tickets across teams for an unrestricted ticket. With region access on, you also need the ticket’s region or membership of a team at its performing laboratory. A grant for every region includes tickets with no region. Emergency access follows the team and location limits.",
+        "Assigned work lets you open an unrestricted ticket outside your usual area while a decision is yours or a task is assigned to you or to your team without a named person. Use To decide, My tasks or the team task list. The ticket stays out of the ordinary Tickets list. You can act only on your assignment. With team access on, you still need access to the location. Assignment alone gives no permission to send a staff reply, change the ticket status, edit form details, add unrelated work or reveal patient information.",
+        "When your last assignment ends, you may lose access. A restricted ticket always needs ordinary access for approval or task work. Emergency access cannot authorize either action."
       ]
     },
     {
@@ -71,6 +76,10 @@
         {
           "label": "Heading and badges",
           "description": "The ticket number and full subject appear above the actions. Below the subject, check the status, any overdue service clock, priority, team and assignee. Complaints are marked Complaint."
+        },
+        {
+          "label": "Waiting for a decision, Approved or Declined",
+          "description": "The overall approval appears beside the ticket status. A ticket can also be waiting on the client or a third party. Approved includes approval with changes once all needed steps pass. No badge appears when all steps are unnecessary, no step applies or a request is withdrawn. For approvals, the client sees the overall result and any replies shared with them."
         },
         {
           "label": "Take it",
@@ -107,6 +116,35 @@
         {
           "label": "Correct country",
           "description": "Under More once a region or a second laboratory has been added. Staff who can work the ticket can correct or clear its country with a reason until it closes. This recalculates the region and leaves the team and laboratory unchanged."
+        }
+      ]
+    },
+    {
+      "title": "Privacy records",
+      "paragraphs": [
+        "These actions require Privacy records to be on, Can view patient information and ordinary access to the ticket. An emergency opening, approval assignment or task assignment alone cannot open the privacy records. Keep patient names and identifiers out of ticket text and attachments. Use a ticket or order reference.",
+        "The privacy record pages keep their own histories. From a privacy request or disclosure log, select the ticket number to return. A check tied to a contact links directly to that entry."
+      ],
+      "items": [
+        {
+          "label": "Privacy request",
+          "description": "Under More on a privacy ticket. Register the date received once an administrator has set a period for this type of request. Return here to record any extension, the decision and the date the person was told."
+        },
+        {
+          "label": "Identity and authority checks",
+          "description": "Under More on other tickets. Record or review a verification for the ticket as a whole. On a privacy ticket, the same checks appear under Privacy request."
+        },
+        {
+          "label": "Record identity and authority check",
+          "description": "On an individual logged contact. Select the methods used for identity and authority. An administrator must set up an active method of each type. The saved check links to this contact on the same ticket."
+        },
+        {
+          "label": "Disclosure log",
+          "description": "Under More. Opens disclosures for this ticket and their correction history. Where there is a current person link, you can open the accounting for that person and choose which dates to export."
+        },
+        {
+          "label": "Record incident",
+          "description": "Under More for supervisors and administrators with the patient-information grant. Opens the incident form with this ticket selected. The incident keeps the ticket link and its own revision history."
         }
       ]
     },
@@ -181,8 +219,90 @@
           "description": "Shown when the ticket was raised with a ticket form: the form's name and each value under the label it had then, noting values not shown to the client, corrected values and fields no longer on the form, and the required fields still needed. Patient information shows as recorded; with Can view patient information, or emergency access to the patient information in force on this ticket (opening a restricted ticket with emergency access is not enough), select Reveal to see one value, which is recorded as a change event (kept with the form's answers, not listed in the ticket's audit history) and on Who opened it. Reveal on an answer corrected or cleared since the page was drawn answers Not found, with no record of a reveal. Where the laboratory asks for it, the first reveal in a session sends you to confirm it is you first. Edit form details fills or corrects values with a reason; it is hidden on a closed ticket, whose form details can no longer change, and on a restricted ticket you opened with emergency access."
         },
         {
+          "label": "Record history",
+          "description": "Under Form details, staff with ordinary access can compare the ticket form’s answers and download a printable or CSV copy, even after the ticket closes. The history and copies omit patient information and its corrections. Each opening and export is recorded. Access through a task, approval or emergency opening alone does not include this history."
+        },
+        {
           "label": "First response / Resolution",
-          "description": "Each service clock with a target shows its status and the target in business hours or minutes. Due gives its deadline, Met gives the time the response or resolution was recorded, and Paused since gives the start of the pause. The ticket heading names any overdue clock."
+          "description": "Each service clock with a target shows its status and the target in business hours or minutes. Due gives its deadline, Met gives the time the response or resolution was recorded, and Paused since gives the start of the pause. The ticket heading names any overdue clock. An approval wait pauses the resolution clock only if the service target says so. Each approval has its own deadline when a target is set."
+        }
+      ]
+    },
+    {
+      "title": "Approval steps",
+      "paragraphs": [
+        "The ticket keeps the steps and approval table versions in use when it was raised. One step waits at a time. Only open tickets and tickets waiting on a client or third party allow approval actions. A waiting step blocks resolution.",
+        "A required decision goes to the eligible named staff, active team members or both, as set on the step or selected by a table row. Any one of them can decide. The person who raised a ticket without a client organization cannot decide it. A supervisor can decide only when also an eligible approver."
+      ],
+      "items": [
+        {
+          "label": "What to check",
+          "description": "Read the instructions under the numbered step. Not yet asked means an earlier step must pass first. Not needed means the conditions or table did not call for this step. Stopped means a decline or withdrawal ended later work."
+        },
+        {
+          "label": "Asked and Due",
+          "description": "Asked starts the approval clock. Due uses the step’s target and calendar. No target means no deadline. Overdue leaves the step waiting. A repeat request starts a new clock."
+        },
+        {
+          "label": "No eligible approver",
+          "description": "Nobody currently qualifies. The decision is still needed. Ask a supervisor to check account access and team membership. Editing the form affects future tickets only."
+        },
+        {
+          "label": "Record approval decision",
+          "description": "Choose Approved, Approved with changes or Declined. A staff reason is required for the last two. Either approval advances to the next needed step. Declined stops later unstarted steps. An optional Reply to client on a ticket with a client organization appears in the conversation. A decision can also run ticket rules."
+        },
+        {
+          "label": "Withdraw request",
+          "description": "The ticket assignee or a supervisor with ordinary access gives a reason to end a waiting request and stop later steps. The ticket stays open."
+        },
+        {
+          "label": "Ask again",
+          "description": "An eligible approver for the decided step or a supervisor with ordinary access can give a reason to request another decision. Earlier blocking steps must be cleared and the current answers must still call for this step. A later wait pauses. The previous decision stays in the history."
+        },
+        {
+          "label": "Reason for review, Recorded by and Reason",
+          "description": "Check why the step was reconsidered and who recorded its outcome, when and why. The client cannot see these staff explanations."
+        },
+        {
+          "label": "Decision made before a correction",
+          "description": "An answer changed after the decision. The decision still stands. Compare the current form with Step history before asking again. While work is pending, a correction can change which steps are needed and who decides."
+        },
+        {
+          "label": "Step history",
+          "description": "Expand to see evaluations, repeat requests, decisions and withdrawals in order, with people, times and reasons. Superseded identifies a wait replaced after a change. A table lookup identifies its version and any selected row. The history shows relevant answers at evaluation or the answers at decision time. It omits values marked as patient information then or now."
+        }
+      ]
+    },
+    {
+      "title": "Tasks",
+      "paragraphs": [
+        "These are staff assignments. The client cannot see them. A form can create tasks when the ticket is raised or after final approval. Each started task must be finished or cancelled before resolution. Finishing the last task leaves the ticket open.",
+        "The panel lists tasks you can see or shows No tasks yet if you can add the first one. Temporary access shows only your unfinished assignments. A restricted ticket opened through emergency access shows no task panel."
+      ],
+      "items": [
+        {
+          "label": "Add task",
+          "description": "The ticket assignee, a member of the active ticket team or a supervisor with ordinary access can add work to an open or waiting ticket. Give a title and choose an active team or a person on it. A note and due date are optional. For a restricted ticket use the ticket team and name only someone who can already open it."
+        },
+        {
+          "label": "Task",
+          "description": "Read the title, any staff instructions and who added the task and when."
+        },
+        {
+          "label": "Status and Due",
+          "description": "An Open task becomes Overdue after its due date in the ticket laboratory’s local time. A dash means no due date. Done and Cancelled are final."
+        },
+        {
+          "label": "Assigned to",
+          "description": "Select the team name to see its open tasks. A named person appears below the team. No eligible member means nobody on the team currently qualifies. Person unavailable means the named person no longer qualifies. Form assignment unavailable means the ticket team received the task instead. Ask a supervisor to check the assignment."
+        },
+        {
+          "label": "Finish task",
+          "description": "An active member of the task team or a supervisor with ordinary access can finish it. With temporary access you can finish only your own work or a task assigned to your team without a named person. Select Done and describe the work, or Cancelled and explain why."
+        },
+        {
+          "label": "Outcome",
+          "description": "The explanation, person and time stay on the ticket. To replace an incorrect open task, cancel it with a reason and add another. If someone else changes the ticket, reload before trying again."
         }
       ]
     },
@@ -257,6 +377,14 @@
         {
           "label": "Add link",
           "description": "Links an external record, such as an order or report, to this ticket. Available until the ticket is closed."
+        },
+        {
+          "label": "Links from a connected system",
+          "description": "A connected system can add its own links to an open or resolved ticket within its access. The links start hidden from the client. The system can change the role of an existing link on this ticket. The shared label and address stay the same. A person-level link requires separate approval for that system and stays masked like one entered by staff."
+        },
+        {
+          "label": "Snapshot",
+          "description": "Expand a snapshot under Links to see the fields sent with a linked record. Received and Expires tell you how old the information is and when it stops appearing. The page shows only fields the administrator still allows, while the system is active and the ticket remains in its scope. A refresh replaces the previous snapshot and changes the ticket revision. Removing the link hides the snapshot. Person-level links never have snapshots. Clients never see snapshots, even when you show the link."
         },
         {
           "label": "Find by patient key",
@@ -359,7 +487,8 @@
       "title": "Conversation",
       "paragraphs": [
         "Read the newest entry first. Each date heads a group of entries. The time and author appear beside each entry, and replies from a client are marked (client). Entries cannot be edited or deleted.",
-        "The timeline gives the name and revision of each rule that acted. A later change made by a rule is attributed to Automation rules. A rule may move a ticket to another team at the same performing laboratory, change its priority, add a private note or notify staff. Assignment rules leave a placement exception or laboratory transfer in place during that change. Once locations are in use, rules cannot move a ticket in response to a form correction. A change made by a rule cannot trigger another rule. If a change puts the ticket outside your access, you return to the ticket list."
+        "The timeline gives the name and revision of each rule that acted. A later change made by a rule is attributed to Automation rules. A rule may move a ticket to another team at the same performing laboratory, change its priority, add a private note or notify staff. Assignment rules leave a placement exception or laboratory transfer in place during that change. Once locations are in use, rules cannot move a ticket in response to a form correction. A change made by a rule cannot trigger another rule. If a change puts the ticket outside your access, you return to the ticket list.",
+        "The timeline also records approval decisions, repeat requests, withdrawals and tasks added, finished or cancelled. Read staff reasons and outcomes under Approval steps and Tasks."
       ],
       "items": [
         {
@@ -433,6 +562,7 @@
     }
   ],
   "sources": [
+    "teams/access.py",
     "attachments/forms.py",
     "templates/django/forms/widgets/attachment_files.html",
     "attachments/services.py",
@@ -447,11 +577,18 @@
     "desk/views.py",
     "desk/visibility.py",
     "docs/product.md",
+    "inbound/tickets.py",
+    "inbound/snapshots.py",
+    "links/services.py",
     "links/templates/links/_request_links.html",
     "links/templates/links/request_links_panel.html",
     "links/templatetags/record_links.py",
     "request_forms/selectors.py",
     "request_forms/templates/request_forms/_details.html",
+    "request_forms/templates/request_forms/_detail_actions.html",
+    "request_forms/record_history.py",
+    "core/record_history_views.py",
+    "request_forms/tests/test_record_history.py",
     "request_forms/templatetags/request_forms.py",
     "service_levels/templates/service_levels/_request_clock.html",
     "service_levels/templatetags/clocks.py",
@@ -484,6 +621,26 @@
     "request_forms/models.py",
     "request_forms/services.py",
     "routing/models.py",
-    "desk/local_days.py"
+    "desk/local_days.py",
+    "approvals/templates/approvals/_state.html",
+    "approvals/templates/approvals/_work.html",
+    "approvals/work.py",
+    "approvals/eligibility.py",
+    "approvals/selectors.py",
+    "approvals/workflow.py",
+    "approvals/hooks.py",
+    "ticket_tasks/templates/ticket_tasks/_tasks.html",
+    "ticket_tasks/templatetags/task_panels.py",
+    "ticket_tasks/selectors.py",
+    "ticket_tasks/services.py",
+    "ticket_tasks/forms.py",
+    "service_levels/rules.py",
+    "approvals/tests/test_work.py",
+    "privacy/views.py",
+    "privacy/disclosure_views.py",
+    "privacy/incident_views.py",
+    "privacy/permissions.py",
+    "privacy/templates/privacy/request_detail.html",
+    "privacy/tests/test_pages_requests.py"
   ]
 }

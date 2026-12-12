@@ -1,0 +1,28 @@
+{% load ui %}
+{% comment %}
+The signing policy as it stands when Security settings opens. Context: signing_policy_rows
+(setting label to value), can_edit_signing_policy.
+{% endcomment %}
+{% panel title="Electronic signatures" heading_id="signing-policy-heading" table=True flush=True class="mb-3" %}
+  {% fill actions %}
+    {% if signing_policy_revision %}{% include "includes/record_history_link.html" with history_family="signing-policy" history_pk=1 small=True only %}{% endif %}
+    {% if can_edit_signing_policy %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'signing-policy-edit' %}">Edit<span class="visually-hidden"> signing policy</span></a>{% endif %}
+  {% endfill %}
+  <div class="vr-table-wrap">
+    <table class="table vr-table" aria-labelledby="signing-policy-heading">
+      <thead><tr>
+        <th scope="col">Setting</th>
+        <th scope="col">In force</th>
+      </tr></thead>
+      <tbody>
+        {% for label, value in signing_policy_rows.items %}
+        <tr>
+          <th scope="row" class="vr-wrap">{{ label }}</th>
+          <td class="vr-wrap">{{ value }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% fill footer %}<p class="vr-muted small mb-0">Signers enter their username and password each time. The signing pause applies to signing only.</p>{% endfill %}
+{% endpanel %}

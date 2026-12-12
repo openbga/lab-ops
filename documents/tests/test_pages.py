@@ -11,6 +11,7 @@ from django.utils import timezone
 from core.models import LabContact, LabModule, SignOff
 from documents import services
 from documents.models import Version
+from documents.tests.conftest import signed_submission
 
 from .conftest import PASSWORD, grant
 
@@ -46,7 +47,11 @@ def submitted(lead, document, pdf, label="1"):
     version = upload(lead, document, pdf, label)
     document = fresh(document)
     services.submit_version(
-        actor=lead, document=document, version_id=version.pk, expected_revision=document.revision
+        actor=lead,
+        document=document,
+        version_id=version.pk,
+        expected_revision=document.revision,
+        reason="The draft is ready for approval.",
     )
     return fresh(version)
 
@@ -59,6 +64,7 @@ def effective(lead, director, document, pdf, label="1", day=None):
         document=document,
         version_id=version.pk,
         expected_revision=document.revision,
+        reason="Checked the draft and its file.",
     )
     document = fresh(document)
     services.schedule_version(
@@ -67,6 +73,7 @@ def effective(lead, director, document, pdf, label="1", day=None):
         version_id=version.pk,
         effective_from=day or timezone.localdate(),
         expected_revision=document.revision,
+        reason="Release the approved document for use.",
     )
     return fresh(version)
 
@@ -197,11 +204,17 @@ def test_an_approver_signs_with_the_password_entered_again(client, document, lea
     form = client.get(url)
     assert form.status_code == 200
     assert version.sha256.encode() in form.content and b"Dr. Example Director" in form.content
-    revision = fresh(document).revision
-    wrong = client.post(url, {"expected_revision": revision, "confirm_password": "not-it"})
+    wrong = client.post(
+        url,
+        signed_submission(
+            client.get(url), "not-it", reason="Reviewed the document and its current version."
+        ),
+    )
     assert wrong.status_code == 200 and b"Incorrect password" in wrong.content
     assert not SignOff.objects.exists()
-    right = client.post(url, {"expected_revision": revision, "confirm_password": PASSWORD})
+    right = client.post(
+        url, signed_submission(wrong, reason="Reviewed the document and its current version.")
+    )
     assert right.status_code == 302
     version = fresh(version)
     assert version.state == "approved" and version.approval.signed_by_id == director.pk
@@ -219,6 +232,7 @@ def test_a_stale_approval_form_is_drawn_again_with_the_document_as_it_stands(
         title="Glucose assay, revised title",
         owner_team=team,
         expected_revision=drawn,
+        reason="Correct the details of the synthetic document.",
     )
     signed_in(client, director)
     url = reverse("documents:version-approve", args=[document.pk, version.pk])
@@ -286,21 +300,27 @@ def test_list_filters(client, document, lead, director, tech, team, pdf):
 
 
 @pytest.mark.django_db
-def test_an_approvers_withdrawal_posted_after_the_approval_keeps_the_reason(
+def test_an_approvers_return_posted_after_the_approval_keeps_the_reason(
     client, document, lead, director, make_user, pdf
 ):
-    """Two approvers open the version in review; one approves it; the other's withdrawal, drawn
+    """Two approvers open the version in review; one approves it; the other's return, drawn
     before, is refused as stale with its reason kept, and nothing is withdrawn."""
     other = grant(make_user("approver2", "technical"), "approve_procedures")
     version = submitted(lead, document, pdf)
+    client.force_login(other)
+    url = reverse("documents:version-return", args=[document.pk, version.pk])
+    opened = client.get(url)
     drawn = fresh(document).revision
     services.approve_version(
-        actor=director, document=fresh(document), version_id=version.pk, expected_revision=drawn
+        actor=director,
+        document=fresh(document),
+        version_id=version.pk,
+        expected_revision=drawn,
+        reason="Checked the draft and its file.",
     )
-    signed_in(client, other)
     answer = client.post(
-        reverse("documents:version-withdraw", args=[document.pk, version.pk]),
-        {"expected_revision": drawn, "reason": "Section 4 needs the new reagent."},
+        url,
+        {**signed_submission(opened), "reason": "Section 4 needs the new reagent."},
     )
     assert answer.status_code == 200
     assert b"changed after you opened" in answer.content
@@ -319,7 +339,13 @@ def test_a_supervisor_role_removed_while_the_form_was_open(client, document, lea
     url = reverse("documents:edit", args=[document.pk])
     # Same revision: the change is simply not theirs any more.
     answer = client.post(
-        url, {"title": "Renamed", "owner_team": team.pk, "expected_revision": drawn}
+        url,
+        {
+            "reason": "Correct the details of the synthetic document.",
+            "title": "Renamed",
+            "owner_team": team.pk,
+            "expected_revision": drawn,
+        },
     )
     assert answer.status_code == 403
     assert fresh(document).title == "Glucose assay"
@@ -340,7 +366,12 @@ def test_a_service_refusal_keeps_the_typing(client, document, lead, team):
     ):
         answer = client.post(
             url,
-            {"title": "Glucose, typed", "owner_team": team.pk, "expected_revision": 1},
+            {
+                "reason": "Correct the details of the synthetic document.",
+                "title": "Glucose, typed",
+                "owner_team": team.pk,
+                "expected_revision": 1,
+            },
         )
     assert answer.status_code == 200 and b"Glucose, typed" in answer.content
 
@@ -357,6 +388,7 @@ def test_a_wrong_password_on_a_stale_form_says_it_changed_and_posts_the_current_
         title="Glucose, new title",
         owner_team=team,
         expected_revision=drawn,
+        reason="Correct the details of the synthetic document.",
     )
     signed_in(client, director)
     url = reverse("documents:version-approve", args=[document.pk, version.pk])
@@ -470,7 +502,10 @@ def test_an_account_without_a_password_is_told_it_cannot_sign_an_approval(
     signed_in(client, director)
     url = url_of_approval(document, version)
     answer = client.post(
-        url, {"expected_revision": fresh(document).revision, "confirm_password": "anything-1"}
+        url,
+        signed_submission(
+            client.get(url), "anything-1", reason="Reviewed the document and its current version."
+        ),
     )
     assert answer.status_code == 200
     assert b"this approval cannot be signed" in answer.content

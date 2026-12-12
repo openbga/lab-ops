@@ -1,0 +1,77 @@
+{
+  "id": "labeval-change-waive",
+  "routes": [
+    "labeval:change-waive"
+  ],
+  "title": "No validation needed",
+  "purpose": "Explain why a change can proceed without another validation.",
+  "summary": "Record your reason for deciding that a change needs no further validation. The owner or a supervisor makes this decision.",
+  "tasks": [
+    {
+      "title": "Check the effect",
+      "steps": [
+        "Read [[What is changing]] and [[Effect on use]].",
+        "If validation is needed, choose [[Cancel]] and use [[Start validation]] on the notice."
+      ]
+    },
+    {
+      "title": "Keep the decision",
+      "steps": [
+        "Explain your assessment in [[Reason]].",
+        "Choose [[Record decision]]."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "This decision leaves the approved version unchanged.",
+    "You cannot start a validation from this notice after deciding.",
+    "A decision already saved by someone else stops a second one."
+  ],
+  "sections": [
+    {
+      "title": "Access",
+      "paragraphs": [
+        "The system owner, a supervisor or an administrator can do this while Lab eVal is on and the system is active.",
+        "If another change intervenes, saving stops. Check the current record and what you typed before trying again."
+      ]
+    },
+    {
+      "title": "Fields and actions",
+      "items": [
+        {
+          "label": "System and approved version",
+          "description": "Check the system name and, when present, the version currently approved for use."
+        },
+        {
+          "label": "What is changing, Effect on use and Source",
+          "description": "The notice identifies the change and affected functions. A supplier release is marked when the supplier applied it."
+        },
+        {
+          "label": "Reason",
+          "description": "Required, up to 2,000 characters. Explain why the affected functions need no further validation. Choose a suggested reason or type your own."
+        },
+        {
+          "label": "Record decision",
+          "description": "Permanently records your name, time and reason on an undecided notice. No new plan or version is created."
+        },
+        {
+          "label": "Cancel",
+          "description": "Returns to Changes and reviews without saving."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "labeval/history_urls.py",
+    "labeval/history_views.py",
+    "labeval/history.py",
+    "labeval/common.py",
+    "labeval/models/history.py",
+    "labeval/models/register.py",
+    "labeval/tests/test_history.py",
+    "labeval/history_forms.py",
+    "labeval/register_forms.py",
+    "labeval/templates/labeval/history_form.html",
+    "core/change_reasons.py"
+  ]
+}

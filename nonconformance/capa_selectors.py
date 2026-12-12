@@ -31,6 +31,7 @@ from .models import (
     CapaEvidenceLink,
     CapaLink,
     ExtensionState,
+    ExternalLink,
     PlanApproval,
 )
 
@@ -140,6 +141,20 @@ def linked_nonconformances(capa, include_removed=False):
     return rows.select_related("nonconformance", "added_by").order_by("added_at", "pk")
 
 
+def nonconformance_records(capa):
+    """Current references on the nonconformances this CAPA still answers, separate from evidence."""
+    return (
+        ExternalLink.objects.filter(
+            nonconformance__capa_links__capa=capa,
+            nonconformance__capa_links__removed_at__isnull=True,
+            removed_at__isnull=True,
+            link__is_person=False,
+        )
+        .select_related("nonconformance", "link__system")
+        .order_by("added_at", "pk")
+    )
+
+
 def capas_of(nc, include_removed=False):
     """A nonconformance's links to CAPAs, oldest first (current ones unless `include_removed`)."""
     rows = CapaLink.objects.filter(nonconformance=nc)
@@ -171,6 +186,8 @@ def approval_holds(approval, sign_off, capa):
         return False
     if sign_off.meaning != SignOffMeaning.APPROVED or not signoffs.intact(sign_off):
         return False
+    if sign_off.version == 2 and sign_off.kind != "capa_plan":
+        return False
     record = signoffs.signed(sign_off).get("record")
     if not isinstance(record, dict) or not isinstance(record.get("capa"), dict):
         return False
@@ -181,6 +198,14 @@ def approval_holds(approval, sign_off, capa):
         and type(signed_capa) is int
         and signed_capa == capa.pk
     )
+
+
+def signed_decisions(capa):
+    rows = list(capa.signed_decisions.select_related("action", "sign_off"))
+    for row in rows:
+        row.intact = signing.decision_holds(row)
+        row.signed = signoffs.signed(row.sign_off)["record"] if row.intact else {}
+    return rows
 
 
 def checks_of(capa):

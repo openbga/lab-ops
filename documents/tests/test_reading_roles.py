@@ -71,6 +71,7 @@ def assign_role(actor, document, role, revision=None):
         document=current,
         expected_revision=current.revision if revision is None else revision,
         role=role,
+        reason="The assignee uses this document in their work.",
     )
 
 
@@ -429,7 +430,7 @@ def test_a_role_given_on_the_account_page_asks_and_names_the_administrator(
     assert newcomer.groups.filter(name="technical").exists()
     event = only_event(document, newcomer)
     assert event.actor_id == owner.pk
-    assert event.reason == ""
+    assert event.reason == reading.READING_DELIVERY_REASON
     assert event.after["because"] == "role" and event.after["roles"] == ["technical"]
     assert request_of(newcomer, v1).asked_on == services.laboratory_today()
 

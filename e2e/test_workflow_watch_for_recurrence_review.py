@@ -168,6 +168,7 @@ def test_supervisor_can_retry_an_older_form_without_losing_the_period(page, demo
         expect(page.locator('[name="recurrence_watch_days"]')).to_have_count(0)
     risk = field(page, "Risk levels")
     risk.fill("High\nHIGH")
+    page.locator("[name=reason]").fill("Apply the revised procedure.")
     page.get_by_role("button", name="Save lists", exact=True).first.click()
     expect(
         page.get_by_text("Each risk level is listed once: HIGH.", exact=False).first
@@ -178,6 +179,7 @@ def test_supervisor_can_retry_an_older_form_without_losing_the_period(page, demo
     sideways(page, "refused older CAPA settings form", problems)
     expect(page.locator("html")).to_have_attribute("data-bs-theme", view.theme)
     risk.fill("Routine\nHigh")
+    page.locator("[name=reason]").fill("Apply the revised procedure.")
     page.get_by_role("button", name="Save lists", exact=True).first.click()
     expect(page.get_by_text("CAPA lists saved.", exact=True).first).to_be_visible()
     saved = capa_services.current_settings()
@@ -193,6 +195,7 @@ def test_invalid_settings_keep_the_typing_and_show_the_other_save(page, demo, vi
     expect(page.locator("html")).to_have_attribute("data-bs-theme", view.theme)
     current = capa_services.current_settings()
     capa_services.save_settings(
+        reason="Align the lists with the revised procedure.",
         actor=User.objects.get(username="demo_admin"),
         expected_revision=current.revision,
         risk_levels="\n".join(current.risk_levels),
@@ -201,6 +204,7 @@ def test_invalid_settings_keep_the_typing_and_show_the_other_save(page, demo, vi
     )
     field(page, "Risk levels").fill("Synthetic level")
     field(page, "Recurrence watch (days)").fill("731")
+    page.locator("[name=reason]").fill("Apply the revised procedure.")
     page.get_by_role("button", name="Save lists", exact=True).first.click()
     expect(page.get_by_text(capa_services.SETTINGS_STALE, exact=True).first).to_be_visible()
     expect(

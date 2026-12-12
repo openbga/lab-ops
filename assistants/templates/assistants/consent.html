@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block breadcrumbs %}{% url 'assistants:connections' as account_url %}{% breadcrumbs section="Assistant connections" section_url=account_url %}{% endblock %}
+{% block page_intro %}<p class="vr-page-intro">Approve only a request you started in an assistant you trust.</p>{% endblock %}
+{% block content %}
+{% if not form %}
+{% notice tone="danger" blocking=True label="Connection unavailable" %}This request is invalid or has expired. Start again from your assistant. If the problem continues, contact your administrator.{% endnotice %}
+{% else %}
+{% if local %}{% notice tone="warning" label="Return to this computer" %}A program on this computer will receive your decision. Continue only if you just started the connection in that program.{% endnotice %}{% endif %}
+{% panel title="Connection request" class="mb-3" %}
+  <dl class="vr-facts">
+    {% fact label="Assistant" value=assistant.name class="text-break" %}
+    {% fact label="Return to" value=destination class="text-break" %}
+    {% fact label="Your account" value=user.get_username class="text-break" %}
+    {% fact label="Connection limits" %}Up to {{ policy.lifetime_days }} day{{ policy.lifetime_days|pluralize }}, ending after {{ policy.idle_days }} day{{ policy.idle_days|pluralize }} without use{% endfact %}
+    {% fact label="Assistant ID" value=assistant.client_id wide=True class="text-break" %}
+  </dl>
+{% endpanel %}
+{% panel title="What the assistant can read" class="mb-3" %}
+  <p>The assistant can read your name, {% if user.client_id %}portal organization{% else %}roles{% endif %}, laboratory and available lookups. It cannot make changes.</p>
+  <ul>{% for description in offer.descriptions %}<li>{{ description }}</li>{% endfor %}</ul>
+  {% if offer.descriptions|length > 1 %}<p>These lookups include record facts such as numbers, dates and statuses within your access. Dates, text and links can identify a patient even when a field has no patient mark. Follow your laboratory's rules before sharing.</p>{% endif %}
+{% endpanel %}
+{% if form.confirm_refused %}{% notice tone="warning" blocking=True %}{{ form.confirm_refused }}{% endnotice %}{% endif %}
+{% url 'assistants:authorize' as authorize_url %}
+{% form_page form=form action=authorize_url no_submit=True no_required_note=not_confirming %}
+  {% form_sections form=form %}
+  {% fill actions %}
+    <button class="btn btn-primary order-last" type="submit" name="decision" value="approve"{% if form.confirm_refused %} disabled{% endif %}>Approve connection</button>
+    <button class="btn btn-outline-secondary" type="submit" name="decision" value="deny">Decline</button>
+  {% endfill %}
+{% endform_page %}
+{% endif %}
+{% endblock %}

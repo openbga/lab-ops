@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% load static ui %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'css/ticket-rules.css' %}">{% endblock %}
+{% block extra_js %}<script src="{% static 'js/ticket-rules.js' %}" defer></script>{% endblock %}
+{% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
+{% block content %}
+{% form_page form=form id="rule-editor" class="vr-form-wide" cancel_url=cancel_url submit_label=submit_label %}
+  <fieldset class="vr-form-section" data-rule-focus="{{ form.focus }}">
+    <legend>{{ template.name }}</legend>
+    <p class="vr-form-note">Changes apply only to future tickets. Each step waits for the earlier approvals.</p>
+    {{ form.expected_revision }}{{ form.advanced }}
+    <div class="row g-3">
+      <div class="col-12 col-md-8">{{ form.name.as_field_group }}</div>
+      <div class="col-12 col-md-4">{{ form.position.as_field_group }}</div>
+      {% if form.key %}<div class="col-12">{{ form.key.as_field_group }}</div>{% else %}<div class="col-12">Key <span class="vr-id">{{ form.step.key }}</span></div>{% endif %}
+      <div class="col-12">{{ form.instructions.as_field_group }}</div>
+    </div>
+  </fieldset>
+  <fieldset class="vr-form-section">
+    <legend>Approvers</legend>
+    <p class="vr-form-note">Any one of the named staff or team members can decide.{% if template.category.is_restricted %} This category is restricted. Approvers need access to the ticket.{% endif %}{% if form.step.preset %} Leave all three choices blank to keep the preset dormant.{% endif %}</p>
+    {{ form.people.as_field_group }}
+    {{ form.team.as_field_group }}
+    {{ form.table.as_field_group }}
+  </fieldset>
+  {% include "routing/conditions.html" with form=form only %}
+  <div data-rule-manual>
+    <p class="vr-form-note">After choosing a field or comparison, refresh to see its options.</p>
+    <button type="submit" class="btn btn-outline-secondary" name="adjust" value="name">Refresh choices</button>
+  </div>
+  <fieldset class="vr-form-section">
+    <legend>Timing</legend>
+    <div class="row g-3">
+      <div class="col-12 col-md-6">{{ form.target_hours.as_field_group }}</div>
+      <div class="col-12 col-md-6">{{ form.calendar.as_field_group }}</div>
+      <div class="col-12">{{ form.reminder_hours.as_field_group }}</div>
+    </div>
+  </fieldset>
+  {% if form.step %}
+    <fieldset class="vr-form-section">
+      <legend>Record the change</legend>
+      {{ form.active.as_field_group }}
+      {{ form.reason.as_field_group }}
+    </fieldset>
+  {% endif %}
+{% endform_page %}
+{% endblock %}

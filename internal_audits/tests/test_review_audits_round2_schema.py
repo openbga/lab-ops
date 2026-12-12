@@ -9,7 +9,7 @@ from psycopg import sql
 from core.models import AuditEvent
 from internal_audits import services
 from internal_audits.models import Audit, AuditSettings, ChecklistQuestion
-from internal_audits.tests.conftest import go
+from internal_audits.tests.conftest import go, prepare_and_sign
 
 pytestmark = pytest.mark.django_db
 
@@ -113,11 +113,27 @@ def test_the_new_settings_guard_preserves_classes_in_a_row_copy(modules_on, sup)
 def test_closed_audit_guard_does_not_freeze_another_audits_checklist(make_audit, sup):
     finished = make_audit()
     ongoing = make_audit()
-    go(services.state_independence, sup, finished)
-    go(services.start, sup, finished)
-    go(services.sign_report, sup, finished, summary="Reviewed.")
-    go(services.acknowledge, finished.manager, finished)
-    go(services.add_questions, sup, ongoing, questions="Was the handover checked?")
+    go(
+        services.state_independence,
+        sup,
+        finished,
+        reason="The work selected is outside my responsibilities.",
+    )
+    go(services.start, sup, finished, reason="The audit team is ready to begin.")
+    prepare_and_sign(sup, finished, summary="Reviewed.")
+    go(
+        services.acknowledge,
+        finished.manager,
+        finished,
+        reason="I have reviewed the approved report.",
+    )
+    go(
+        services.add_questions,
+        sup,
+        ongoing,
+        questions="Was the handover checked?",
+        reason="Cover the planned checks.",
+    )
     assert ChecklistQuestion.objects.filter(audit=ongoing).count() == 1
     with connection.cursor() as cursor:
         cursor.execute("CREATE TEMP TABLE sample_question (audit_id bigint) ON COMMIT DROP")

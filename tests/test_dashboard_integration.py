@@ -12,16 +12,99 @@ from django.utils import timezone
 
 from accounts.models import CapabilityEnd
 from accounts.roles import REVIEW_CAPABILITY
+from approvals.tests.test_runtime import step, waiting
 from clients.models import Client
 from core import dashboards
+from desk.services import STALE
+from desk.story import happened_at
+from request_forms.models import RequestTemplate
+from request_forms.tests.test_values import staff_raise
+from taxonomy.models import RequestCategory
 from teams.models import TeamMembership, ensure_default_team
 from tests.test_dashboard import switch_on
+from ticket_tasks import services as tasks
 
 pytestmark = pytest.mark.django_db
 
 
 def board_url(key):
     return reverse("dashboard", query={"dashboard": key})
+
+
+def test_my_work_counts_live_approvals_and_tasks_after_a_stale_decision(client, staff):
+    reader = staff("approver", "technical")
+    admin = staff("author", "admin")
+    team = ensure_default_team()
+    TeamMembership.objects.create(team=team, user=reader)
+    group = RequestCategory.objects.create(key="examples", name="Example work")
+    category = RequestCategory.objects.create(key="checks", name="Checks", parent=group)
+    form = RequestTemplate.objects.create(key="checks", name="Checks", category=category)
+    step(
+        form,
+        1,
+        team=team,
+        target_hours=1,
+        conditions={"all": [{"field": "priority", "op": "eq", "value": "high"}]},
+    )
+    now = timezone.now()
+    with happened_at(now - timedelta(days=2)):
+        skipped = staff_raise(admin, form, {}, priority="normal")
+        ticket = staff_raise(admin, form, {}, priority="high")
+        task = tasks.add(
+            actor=admin,
+            ticket=ticket,
+            expected_revision=ticket.revision,
+            team=team,
+            assignee=reader,
+            title="Check the training record",
+            due_date=timezone.localdate(),
+        )
+    assert skipped.approval_states.get().state == "skipped"
+    ticket.refresh_from_db()
+    earlier_revision = ticket.revision
+    attempt = waiting(ticket)
+    client.force_login(reader)
+
+    def rows():
+        page = client.get(board_url("my-work"))
+        assert page.status_code == 200
+        return {item.row.key: item for item in page.context["queues"]}
+
+    for key, record in (("to-decide", attempt), ("my-tasks", task)):
+        item = rows()[key]
+        assert item.count == item.parts[0]["count"] == 1
+        for url in (item.url, item.parts[0]["url"]):
+            assert [row.pk for row in client.get(url).context["page_obj"]] == [record.pk]
+
+    tasks.finish(
+        actor=reader,
+        ticket=ticket,
+        task_id=task.pk,
+        expected_revision=earlier_revision,
+        outcome="cancelled",
+        result="Already checked.",
+    )
+    decision_url = reverse("approvals:decide", args=[attempt.pk])
+    decision = {
+        "expected_revision": earlier_revision,
+        "outcome": "declined",
+        "reason": "Needs a new request.",
+    }
+    stale = client.post(decision_url, decision)
+    assert stale.status_code == 200 and STALE in stale.text
+    after = rows()
+    assert after["to-decide"].count == 1
+    assert after["my-tasks"].count == 0 and after["my-tasks"].tone == "neutral"
+
+    ticket.refresh_from_db()
+    assert (
+        client.post(decision_url, {**decision, "expected_revision": ticket.revision}).status_code
+        == 302
+    )
+    after = rows()
+    assert after["to-decide"].count == 0 and after["to-decide"].tone == "neutral"
+    assert client.get(after["to-decide"].url).context["page_obj"].paginator.count == 0
+    assert client.get(after["my-tasks"].url).context["page_obj"].paginator.count == 0
 
 
 def test_one_account_can_change_duties_without_signing_out(client, staff, client_org):

@@ -1,0 +1,50 @@
+{
+  "id": "ticket-tasks-list",
+  "routes": ["ticket_tasks:mine", "ticket_tasks:team"],
+  "title": "My tasks and team tasks",
+  "purpose": "Find unfinished work on tickets you can open.",
+  "summary": "My tasks shows work assigned to you by name. Team tasks includes work for a team, with or without a named person. Open a ticket to see the instructions and record the outcome.",
+  "tasks": [
+    {"title": "Find work past its due date", "steps": [
+      "Choose [[Overdue]] under [[Due]] and select [[Apply]].",
+      "Open the ticket number to read the task."]},
+    {"title": "See a team's work", "steps": [
+      "Select [[Team tasks]] and choose the team.",
+      "Use [[Search]] for a task title or ticket number, then select [[Apply]]."]},
+    {"title": "Record what happened", "steps": [
+      "Open the ticket number and choose [[Finish task]] on the task.",
+      "Choose [[Done]] or [[Cancelled]] and describe the work or the reason for cancelling."]}
+  ],
+  "good_to_know": [
+    "Overdue tasks stay first even when you sort by another column. The date follows the ticket's performing laboratory.",
+    "An assigned task can let you open its unrestricted ticket for that work. With team access on, you still need location access.",
+    "A task assigned to a team without a named person appears under [[Team tasks]] only. Clients never see tasks."
+  ],
+  "sections": [
+    {"title": "Which work appears", "items": [
+      {"label": "My tasks", "description": "Open tasks assigned to you while you remain an active staff member of that team. Finished and cancelled tasks stay on the ticket."},
+      {"label": "Team tasks", "description": "Choose a team to list its open work on tickets you may read. A team marked inactive cannot take new assignments. A supervisor with access can still finish its work."},
+      {"label": "Temporary access", "description": "Within the location limits when team access is on, you can see your own named assignments and tasks assigned to your active team without a named person. This gives no access to unrelated tasks or permission to change the ticket itself."}
+    ]},
+    {"title": "Columns and actions", "items": [
+      {"label": "Ticket", "description": "Select the number to go to this task on the ticket. Several rows can point to the same ticket."},
+      {"label": "Due", "description": "The optional due date. An overdue task has passed that date at the performing laboratory. A single laboratory uses the organization's day. A dash means no due date."},
+      {"label": "Task", "description": "The title. The ticket holds its note, who added it and when, and any recorded outcome."},
+      {"label": "Team and Person", "description": "The responsible team and any named team member. Team only means anyone on that team with access can act."},
+      {"label": "Finish task", "description": "On the ticket, an eligible task team member or supervisor can finish or cancel the task once. Every open task blocks resolution."}
+    ]},
+    {"title": "Filters and table controls", "items": [
+      {"label": "Search and Due", "description": "Search up to 200 characters anywhere in the title or ticket number. All dates includes undated tasks. Overdue shows only tasks past their due date. On a phone use Filter and sort."},
+      {"label": "Apply and Clear all", "description": "Apply the filters together. Remove a filter or clear them all to widen the list. Fix any invalid filter before results appear. An empty unfiltered list means you have no visible open tasks here."},
+      {"label": "Columns and sorting", "description": "Choose which columns to display and their order. Select a heading to sort within overdue and other tasks. The default is earliest due date first, undated last, then creation order for ties. Person sorts by username."},
+      {"label": "Rows per page", "description": "Choose 25, 50 or 100 and use the page links. Your sort, row count and column layout are saved."}
+    ]}
+  ],
+  "sources": [
+    "teams/access.py",
+    "ticket_tasks/urls.py", "ticket_tasks/views.py", "ticket_tasks/forms.py",
+    "ticket_tasks/selectors.py", "ticket_tasks/templates/ticket_tasks/list.html",
+    "ticket_tasks/templates/ticket_tasks/_tasks.html", "desk/local_days.py",
+    "core/grids.py", "core/lists.py", "ticket_tasks/tests/test_pages.py"
+  ]
+}

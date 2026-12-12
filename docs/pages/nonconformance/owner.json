@@ -11,7 +11,7 @@
       "title": "Choose the owner",
       "steps": [
         "On the record open [[More]] and select [[Choose owner]].",
-        "Pick the person in [[Owner]], optionally add [[Reason (optional)]], and select [[Choose owner]]."
+        "Pick the person in [[Owner]], give the [[Reason]], and select [[Choose owner]]."
       ]
     },
     {
@@ -43,8 +43,8 @@
           "description": "Required. Starts with the current owner, if any. Lists active staff accounts; the person must be an active account with a staff role, otherwise: Choose an active staff member as the owner."
         },
         {
-          "label": "Reason (optional)",
-          "description": "Kept with the change in the record's history."
+          "label": "Reason",
+          "description": "Required, up to 4,000 characters. Explain why this person should own the investigation. Choose a saved reason if available or type your own. The history keeps your wording."
         },
         {
           "label": "Choose owner / Change owner",
@@ -83,6 +83,8 @@
     "nonconformance/templates/nonconformance/nonconformance_detail.html",
     "core/forms.py",
     "accounts/kept.py",
-    "templates/includes/kept_notice.html"
+    "templates/includes/kept_notice.html",
+    "core/change_reasons.py",
+    "nonconformance/record_history.py"
   ]
 }

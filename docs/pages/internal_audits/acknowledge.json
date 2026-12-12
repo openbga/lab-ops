@@ -4,15 +4,16 @@
     "internal_audits:acknowledge"
   ],
   "title": "Acknowledge report",
-  "purpose": "As the manager named on the audit, acknowledge its signed report with your password.",
-  "summary": "Read the signed report and acknowledge it with your password. Only the manager named on the audit can, once the lead auditor has signed it.",
+  "purpose": "As the named manager, confirm that you read the signed audit report.",
+  "summary": "Only the manager named on the audit can acknowledge the signed report. Review it and confirm that you have read it.",
   "tasks": [
     {
       "title": "Acknowledge the report",
       "steps": [
         "On the audit select [[Acknowledge report]].",
-        "Read [[What you sign]], with the summary and the report's signature.",
-        "Enter [[Your password]] and select [[Acknowledge report]]."
+        "Read [[What you sign]], with the summary and the report's signature. Review [[Changes since the last signature]] and give a [[Reason]].",
+        "Enter [[Your username]] and [[Your password]]. If asked, enter a fresh [[Authenticator code]].",
+        "Select [[Acknowledge report]]."
       ]
     },
     {
@@ -26,20 +27,21 @@
     "Acknowledging records that you have read the report. It does not close the findings.",
     "The audit closes once the report is acknowledged and every finding is closed.",
     "If someone else should acknowledge, audit staff name another manager first.",
-    "A wrong password counts toward the failed sign-in limit."
+    "Incorrect signing details count toward a separate signing limit. If you reach the limit, wait for the laboratory’s signing pause to end."
   ],
   "sections": [
     {
       "title": "Access",
       "paragraphs": [
         "This page exists only while the optional internal audits module is on. While it is off, this address answers Not found and every audit is kept unchanged until an administrator switches the module on again. Accounts without a staff role and client portal accounts cannot open it.",
-        "Only the manager named on the audit opens this form, whatever their staff role, from Acknowledge report at the top of a Reported audit. It opens from the audit's page as a dialog, or as a full page without script. Anyone else is refused: The manager named on this audit acknowledges the report. When it cannot be acknowledged now, opening it returns to the audit with the reason."
+        "Only the manager named on the audit opens this form, whatever their staff role, from Acknowledge report at the top of a Reported audit. It opens from the audit's page as a dialog, or as a full page without script. Anyone else is refused: The manager named on this audit acknowledges the report. When it cannot be acknowledged now, opening it returns to the audit with the reason.",
+        "If the laboratory requires an independent acknowledgement, anyone who helped prepare or approve the audit report is excluded. Audit staff can name another manager with a reason."
       ]
     },
     {
       "title": "What you sign",
       "paragraphs": [
-        "The report as it stands: the same parts the lead auditor signed, then Report with the Summary and conclusions, who signed it and when, and its Checksum (SHA-256). Names are shown as they stand now, a file withdrawn since the report is marked (withdrawn), and the tickets examined are those you may open."
+        "The report as it stands: the same parts the approver signed, then Report with the Summary and conclusions, the approver’s printed name, the meaning Approved and the time with its zone, and its Checksum (SHA-256). Names are shown as they stand now, a file withdrawn since the report is marked (withdrawn), and the tickets examined are those you may open."
       ],
       "items": [
         {
@@ -79,12 +81,32 @@
     {
       "title": "Fields and actions",
       "paragraphs": [
-        "The form says: By entering your password you sign that you have read the report of the audit shown above, as acknowledged by you, with your name. The record keeps your name, username and roles as they are now, the time and a checksum of what you signed. A signature cannot be changed or taken back."
+        "Your signature confirms that you have read the report. It records your name, username, roles, the time and a checksum. You cannot take it back."
       ],
       "items": [
         {
+          "label": "Insert a saved reason",
+          "description": "When saved reasons are available, select one to insert its wording. Check the text and edit it as needed, or type your own."
+        },
+        {
+          "label": "Reason",
+          "description": "Required. Explain why you are acknowledging the report in up to 2,000 characters. The history keeps the text you save. Leave out patient details."
+        },
+        {
+          "label": "Changes since the last signature",
+          "description": "Review the changes since the last verified report approval or acknowledgement. When no such revision can be verified, you see all available changes. Older changes may have missing values. If the history changes before you sign, reopen the form and review it again."
+        },
+        {
+          "label": "Your username",
+          "description": "Type your current username exactly as it appears on your account for each signature."
+        },
+        {
           "label": "Your password",
-          "description": "Your own password, entered at each signing. See Rules."
+          "description": "Type your current password again. If your account has no password, set one on Change password first."
+        },
+        {
+          "label": "Authenticator code",
+          "description": "Only shown and required when the laboratory requires an app code for signing. Use a fresh code from your own authenticator app. Recovery codes cannot sign."
         },
         {
           "label": "Acknowledge report",
@@ -101,7 +123,7 @@
       "items": [
         {
           "label": "The report is acknowledged once it is signed.",
-          "description": "The lead auditor has not signed the report yet."
+          "description": "The report still needs approval."
         },
         {
           "label": "The report is acknowledged already.",
@@ -120,16 +142,16 @@
           "description": "Something the page shows changed without a change to the audit, such as a person's name or your own. Nothing is signed and the page is drawn again."
         },
         {
-          "label": "Your password changed while this page was open. Enter your password again to sign.",
-          "description": "Your password was changed between the check and the signing."
-        },
-        {
-          "label": "Your password",
-          "description": "Entered at each signing (Enter your password to sign. when empty), checked only once the rest of the form is accepted. A wrong password shows Incorrect password., signs nothing and counts toward the failed sign-in limit. An account without a password is asked to set one on Change password first."
-        },
-        {
           "label": "Fixed once acknowledged",
           "description": "The acknowledgement and the manager named no longer change; the database refuses it."
+        },
+        {
+          "label": "Signing refused",
+          "description": "Incorrect signing details count toward a separate signing limit. If you reach the limit, wait for the laboratory’s signing pause to end. Refusals appear in the sign-in history and audit history. Signing details you type are never kept for reuse."
+        },
+        {
+          "label": "Account or signing requirements changed",
+          "description": "Reopen the form, review the record again and enter your signing details. A signature records the revision, the factors used and how you signed in."
         }
       ]
     }
@@ -150,9 +172,15 @@
     "internal_audits/migrations/0001_initial.py",
     "nonconformance/signing.py",
     "core/signoffs.py",
-    "audit_review/review_forms.py",
     "internal_audits/templates/internal_audits/includes/examined_record.html",
     "internal_audits/migrations/0002_examined.py",
-    "desk/selectors.py"
+    "desk/selectors.py",
+    "core/signing.py",
+    "core/signing_forms.py",
+    "core/signing_policy.py",
+    "templates/includes/signing_fields.html",
+    "templates/includes/signing_history.html",
+    "internal_audits/record_history.py",
+    "core/change_reasons.py"
   ]
 }

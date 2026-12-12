@@ -1,0 +1,9 @@
+{% for evidence in run.evidence.all %}
+  <div class="vr-break-anywhere">
+    <a href="{% url 'labeval:run-evidence' system.pk version.pk plan.pk test.pk run.pk evidence.pk %}" download>{{ evidence.original_name }}</a>
+    · {{ evidence.size|filesizeformat }} · Not scanned · SHA-256 {{ evidence.sha256 }}
+  </div>
+{% endfor %}
+{% if can_work and not run.correction %}
+  <a class="btn btn-sm btn-outline-secondary" href="{% url 'labeval:run-correct' system.pk version.pk plan.pk test.pk run.pk %}">Correct result<span class="visually-hidden"> for run {{ run.pk }}</span></a>
+{% endif %}

@@ -140,6 +140,7 @@ def world(ctx, lis, manager):  # noqa: F811
 
 def add_files(c, actor=None, *, action=None, files=None, description=DESCRIPTION, revision=None):
     return capa_services.add_evidence_files(
+        reason="Document the completed work.",
         actor=actor or c.tech,
         capa=cur(c),
         expected_revision=rev(c) if revision is None else revision,
@@ -158,6 +159,7 @@ def link_record(c, actor=None, *, action=None, revision=None, **over):
     }
     values.update(over)
     return capa_services.link_evidence_record(
+        reason="Include the supporting record.",
         actor=actor or c.tech,
         capa=cur(c),
         expected_revision=rev(c) if revision is None else revision,
@@ -270,7 +272,7 @@ def test_each_added_file_writes_an_event_on_the_action_without_free_text(world):
         event = events[row.pk]
         assert event.object_type == "nonconformance.capaaction"
         assert event.object_id == str(world.action.pk) and event.actor == world.tech
-        assert event.before in (None, {}) and event.reason == ""
+        assert event.before in (None, {}) and event.reason == "Document the completed work."
         assert set(event.after) == {
             "evidence_file_id",
             "size",
@@ -332,7 +334,7 @@ def test_linking_a_record_keeps_the_link_and_writes_an_event_without_free_text(w
     assert event.after["link"] == str(row.link_id) and event.after["record_type"] == "shipment"
     assert event.after["kind"] == "corrective"
     assert event.after["due_on"] == world.action.due_on.isoformat()
-    assert free_of(event) and event.reason == ""
+    assert free_of(event) and event.reason == "Include the supporting record."
 
 
 def test_the_person_the_owner_or_a_supervisor_links_a_record(world):
@@ -916,11 +918,13 @@ def posted(c, name):
     revision = rev(c)
     return {
         "add": {
+            "reason": "Preserve the supporting evidence.",
             "expected_revision": revision,
             "description": "Another sheet",
             "files": [upload("another-sheet.txt", LOG + b"z\n")],
         },
         "link": {
+            "reason": "Link the supporting records.",
             "expected_revision": revision,
             "system": ExternalSystem.objects.get(key="lis").pk,
             "record_type": "shipment",
@@ -1125,7 +1129,14 @@ def test_the_downloads_pages_are_drawn_as_of_the_first(client, world):
 
 def forms_of(world):
     return {
-        "add": ("description", {"description": "Kept description", "files": [upload()]}),
+        "add": (
+            "description",
+            {
+                "description": "Kept description",
+                "files": [upload()],
+                "reason": "Include the delivery receipt.",
+            },
+        ),
         "link": (
             "identifier",
             {
@@ -1133,6 +1144,7 @@ def forms_of(world):
                 "record_type": "shipment",
                 "identifier": "SHP-KEPT-1",
                 "display_label": "Kept label",
+                "reason": "Identify the shipment.",
             },
         ),
         "unlink": ("reason", {"reason": "Kept reason"}),
@@ -1522,7 +1534,13 @@ def test_the_closing_page_and_the_stored_closing_show_the_evidence(client, ctx, 
     assert "withdrawn" in html
     assert drawn.context["facts"] == capa_services.closing_facts(cur(ctx))
     response = client.post(
-        url, {**hidden(drawn), "note": NOTE, confirmation.PASSWORD_FIELD: PASSWORD}
+        url,
+        {
+            **hidden(drawn),
+            "note": NOTE,
+            "confirm_username": drawn.wsgi_request.user.username,
+            confirmation.PASSWORD_FIELD: PASSWORD,
+        },
     )
     assert response.status_code == 302
     assert signed_record(ctx)["actions"] == drawn.context["facts"]["actions"]
@@ -1685,7 +1703,12 @@ def test_a_closing_with_evidence_of_the_wrong_shape_or_on_some_actions_only_does
     client.force_login(ctx.lead2)
     baseline_page = page_of(client.get(reverse("nonconformance:capa-detail", args=[ctx.capa.pk])))
     assert "Does not match" in baseline_page
-    assert CapaEvidenceFile.objects.get(action=ctx.action).sha256 not in baseline_page
+    # The valid, independently signed verification still shows this file.
+    checksum = CapaEvidenceFile.objects.get(action=ctx.action).sha256
+    decisions = baseline_page.split('id="decisions-heading"', 1)[1].split(
+        'id="approvals-heading"', 1
+    )[0]
+    assert checksum in decisions and checksum not in baseline_page.replace(decisions, "")
 
 
 def test_a_good_and_a_bad_closing_are_told_apart_on_the_page(client, ctx, lis):  # noqa: F811
@@ -1743,14 +1766,26 @@ def test_a_label_edited_between_the_closing_page_and_the_signing_refuses_a_capa_
     assert signing.SIGNED_CHANGED in refused.value.messages
     failures = failed_signings()
     response = client.post(
-        url, {**hidden(drawn), "note": NOTE, confirmation.PASSWORD_FIELD: PASSWORD}
+        url,
+        {
+            **hidden(drawn),
+            "note": NOTE,
+            "confirm_username": drawn.wsgi_request.user.username,
+            confirmation.PASSWORD_FIELD: PASSWORD,
+        },
     )
     html = page_of(response)
     assert response.status_code == 200 and "Not signed" in html
     assert escape(signing.SIGNED_CHANGED) in html and "A label changed since" in html
     assert nothing_signed() == (0, 0, 0) and failed_signings() == failures
     again = client.post(
-        url, {**hidden(response), "note": NOTE, confirmation.PASSWORD_FIELD: PASSWORD}
+        url,
+        {
+            **hidden(response),
+            "note": NOTE,
+            "confirm_username": drawn.wsgi_request.user.username,
+            confirmation.PASSWORD_FIELD: PASSWORD,
+        },
     )
     assert again.status_code == 302 and cur(ctx).status == CapaStatus.CLOSED
     assert "A label changed since" in str(signed_record(ctx)["actions"])
@@ -1775,7 +1810,13 @@ def test_a_label_edited_between_the_closing_page_and_the_signing_refuses_a_nonco
         kind.close(shown_digest=old_digest)
     assert signing.SIGNED_CHANGED in refused.value.messages
     response = client.post(
-        kind.url(), {**hidden(drawn), "note": NOTE, confirmation.PASSWORD_FIELD: PASSWORD}
+        kind.url(),
+        {
+            **hidden(drawn),
+            "note": NOTE,
+            "confirm_username": drawn.wsgi_request.user.username,
+            confirmation.PASSWORD_FIELD: PASSWORD,
+        },
     )
     html = page_of(response)
     assert response.status_code == 200 and "Not signed" in html
@@ -1819,6 +1860,7 @@ def a_second_record_under_another_scheme(kind):
     """The same order number linked again, under another identifier scheme."""
     nc = kind.record()
     return nc_services.link_record(
+        reason="Include the record reviewed.",
         actor=kind.closer,
         nc=nc,
         expected_revision=nc.revision,

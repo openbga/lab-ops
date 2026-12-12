@@ -1,0 +1,96 @@
+{
+  "id": "labeval-test-detail",
+  "routes": [
+    "labeval:test-detail"
+  ],
+  "title": "Test details",
+  "purpose": "Review what the laboratory checks and the results of each run.",
+  "summary": "Review what the laboratory checks and the results of each run. The test name appears above the system, version and plan.",
+  "tasks": [
+    {
+      "title": "Record what you found",
+      "steps": [
+        "Check [[Test details]] and carry out the test with your own tools.",
+        "Select [[Record run]]."
+      ]
+    },
+    {
+      "title": "Check a result",
+      "steps": [
+        "Find the run in [[Run history]].",
+        "Select a linked evidence filename to download the file.",
+        "If the entry is wrong, select [[Correct result]]."
+      ]
+    },
+    {
+      "title": "Follow up an open failure",
+      "steps": [
+        "Note the run number.",
+        "Select [[Exceptions and release]]."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Record a retest as a separate run. A correction is for a recording mistake.",
+    "A failed run stays open until a correction replaces it or its exception is resolved.",
+    "An earlier test keeps its own results when you copy its definition."
+  ],
+  "sections": [
+    {
+      "title": "Access and timing",
+      "paragraphs": [
+        "Staff can read approved plans while Lab eVal is on. Clients cannot open these records.",
+        "Only the system owner, supervisors and administrators can record work. This requires an active system and the latest plan signed for a version still under validation. A newer draft makes the earlier plan read-only."
+      ]
+    },
+    {
+      "title": "Fields and actions",
+      "items": [
+        {
+          "label": "Test details",
+          "description": "Test type, the time and author shown under Added, and the approved requirements this test covers. Earlier test links to the original definition when copied."
+        },
+        {
+          "label": "Steps and Expected results",
+          "description": "The procedure and anticipated behavior for a scripted check. For exploratory work, What you examine gives the scope instead."
+        },
+        {
+          "label": "Run history",
+          "description": "Shows every entry in order of recording, its number, outcome, actual result, time and author. A correction identifies the earlier entry and gives its reason. The earlier entry links the two by number. The count includes corrections."
+        },
+        {
+          "label": "Evidence",
+          "description": "Select the original filename beside the size and SHA-256 checksum. Downloads use a generated filename. Files are checked for type but have no virus scan. Only files on this result are available. The download fails if the file is missing or differs from its checksum."
+        },
+        {
+          "label": "Record run",
+          "description": "Add a pass or failure. Without results the test shows Not run. An open failure takes priority over later passes. No open failures includes failures with completed resolutions."
+        },
+        {
+          "label": "Correct result",
+          "description": "Append a reasoned correction to a result that has no correction yet. Runs already used for an exception or its retest are protected."
+        },
+        {
+          "label": "Coverage",
+          "description": "Return to this plan’s requirements, tests and open failures."
+        },
+        {
+          "label": "Exceptions and release",
+          "description": "Open the version to review or record unexpected behavior, failures and their resolution, readiness and the release decision."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "labeval/testing_urls.py",
+    "labeval/testing_views.py",
+    "labeval/testing.py",
+    "labeval/common.py",
+    "labeval/models/testing.py",
+    "labeval/plans.py",
+    "labeval/plan_evidence.py",
+    "labeval/exceptions.py",
+    "labeval/templates/labeval/run_links.html",
+    "labeval/templates/labeval/test_detail.html"
+  ]
+}

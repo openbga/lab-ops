@@ -132,7 +132,7 @@ def test_sql_keeps_a_signed_watch_and_its_decided_mark(ctx):  # noqa: F811
 
 @pytest.mark.django_db(transaction=True)
 def test_legacy_signed_closing_and_settings_survive_a_schema_round_trip(ctx, client):  # noqa: F811
-    prepare(ctx, ("Synthetic receiving", "internal"))
+    prepare(ctx, ("Synthetic receiving", "internal"), legacy=True)
     capa = cur(ctx)
     facts = legacy_facts(capa_services.closing_facts(capa))
     note = "Closed on the preceding release."
@@ -186,7 +186,7 @@ def test_legacy_signed_closing_and_settings_survive_a_schema_round_trip(ctx, cli
 
 @pytest.mark.django_db(transaction=True)
 def test_ended_watch_alone_prevents_reversal_and_the_guards_still_work(ctx):  # noqa: F811
-    watched(ctx)
+    watched(ctx, legacy=True)
     reopen(ctx)
     set_days(ctx, None)
     assert RecurrenceWatch.objects.get().ended_at and not PossibleRecurrence.objects.exists()

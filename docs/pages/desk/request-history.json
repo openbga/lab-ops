@@ -22,6 +22,13 @@
       ]
     },
     {
+      "title": "Check an approval or task change",
+      "steps": [
+        "Find the decision, repeat request, withdrawal or task event and check who recorded it and when.",
+        "Return to the ticket and open [[Step history]] under [[Approval steps]], or read the outcome under [[Tasks]]."
+      ]
+    },
+    {
       "title": "Go back to the ticket",
       "steps": [
         "Select the link that starts with Back to the ticket number."
@@ -32,7 +39,7 @@
     "Only supervisors (and the admin role) can open this page; other staff are refused.",
     "History is never edited. A correction adds a new event.",
     "Events carry codes, numbers and field names, not the words of replies, notes or logged contacts. Read those on the ticket.",
-    "A ticket you may not read answers Not found here too.",
+    "A ticket you cannot open through ordinary access returns Not found here. Assignment to a decision or task and emergency access alone do not let you read its audit history.",
     "Opening a ticket, its files or its patient-marked answers is not a change, so it is not listed here: see [[Who opened it]]. Opening this page is recorded there."
   ],
   "sections": [
@@ -42,7 +49,8 @@
         "The page is titled History of followed by the ticket number and shows the History panel Audit history. Events appear oldest first, each with its action, the time, who did it and, when given, the reason.",
         "Status, priority, category, assignment, complaint marking, investigation decisions and reviewer changes show the recorded previous and new values. A missing earlier value is marked Not recorded. Team, category and staff references use their current names.",
         "Each change event recorded from this release on also keeps the identifier of the request that made it, the one the server's access log and the X-Request-ID header carry. It is not shown on this page.",
-        "For each rule that acted, check the revision that ran. The record keeps that revision even after the rule is renamed or retired. Open Ticket rules to review which tickets you can see that a rule checked. The run list omits ticket text and form answers."
+        "For each rule that acted, check the revision that ran. The record keeps that revision even after the rule is renamed or retired. Open Ticket rules to review which tickets you can see that a rule checked. The run list omits ticket text and form answers.",
+        "Privacy requests, checks, disclosures and incidents keep their own histories while Privacy records is on. Use the ticket's More menu for checks and disclosures. Search by ticket number in Incidents to find its incident records. Can view patient information and ordinary access are required."
       ],
       "items": [
         {
@@ -62,12 +70,16 @@
           "description": "That a reply, note or logged contact was added, and that a reply was withdrawn, with the reason. The text of the entry is not copied here."
         },
         {
+          "label": "Approval and task events",
+          "description": "The history records decisions, repeat requests and withdrawals, and when a task was added, finished or cancelled. The event shows the action, account and time. To read earlier answers, staff reasons or task explanations, return to the ticket. An optional client reply is recorded as a separate entry."
+        },
+        {
           "label": "Its complaint record",
           "description": "Shows the recorded decision, updates and review. Read findings and other narrative material on the ticket. The audit page does not copy those words or linked record identifiers into the change list."
         },
         {
           "label": "Its links",
-          "description": "Attachments of links to orders and other records, once links are in use."
+          "description": "Attachments of links to orders and other records, once links are in use. Only authorized reviewers can see exports of a disclosure accounting in Audit review."
         },
         {
           "label": "Who opened it",
@@ -100,6 +112,16 @@
     "desk/services.py",
     "desk/tests/test_ticket_locations.py",
     "desk/tests/test_placement_history.py",
-    "routing/models.py"
+    "routing/models.py",
+    "approvals/workflow.py",
+    "approvals/hooks.py",
+    "ticket_tasks/services.py",
+    "approvals/templates/approvals/_work.html",
+    "ticket_tasks/templates/ticket_tasks/_tasks.html",
+    "desk/templates/desk/request_detail.html",
+    "privacy/permissions.py",
+    "privacy/templates/privacy/request_detail.html",
+    "privacy/templates/privacy/disclosures/ticket.html",
+    "privacy/templates/privacy/incidents/detail.html"
   ]
 }

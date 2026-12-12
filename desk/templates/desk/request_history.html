@@ -1,9 +1,10 @@
 {% extends "base.html" %}
 {% load ui %}
 {% comment %}
-The audit trail of one request (supervisors): every audit event of the request, its entries, its
-complaint record and its link attachments, oldest first. Payloads carry ids, codes and field
-names, never entry text or person-level keys. Context: req, events (AuditEvent), record_url,
+The audit trail of one request (supervisors): changes to the request, its entries, its complaint
+record and its link attachments, oldest first. Privacy events stay in Audit review.
+Payloads carry ids, codes and field names, never entry text or person-level keys.
+Context: req, events (AuditEvent), record_url,
 list_url (the way back to the queue the request page was opened from), access_url (Who opened it,
 the ticket's access records). Opening this page is recorded as an access record (core.access).
 {% endcomment %}

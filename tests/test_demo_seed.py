@@ -10,9 +10,10 @@ from accounts.models import User
 from accounts.roles import CAPABILITIES, ROLES, has_capability, has_role
 from audit_review.seed import UNUSED_USERNAME
 from clients.models import Client, ClientContact
-from core import lab_profile
+from core import lab_profile, modules
 from core.announcements import announcements_for, withdraw_announcement
-from core.models import Announcement, AuditEvent, Lab, LabCertificate
+from core.models import Announcement, AuditEvent, Lab, LabCertificate, LabModule
+from training.models import Review, TrainingRevision, TrainingType
 
 SHARED = "synthetic-test-password-only"
 ADMIN_ONLY = "separate-admin-password-only"
@@ -35,8 +36,7 @@ def test_demo_seed_creates_synthetic_records_and_preserves_existing_data(
         user = User.objects.get(username=f"demo_{role}")
         assert has_role(user, role) and user.email.endswith("@example.invalid")
         assert user.client_id is None
-    # The demonstration grants one capability, to one account: "Can view patient information"
-    # to demo_supervisor (desk/story.py), so the difference shows. No role holds one.
+    # Demonstration capabilities belong to named people. No role holds one.
     assert not Group.objects.filter(permissions__isnull=False).exists()
     holders = {
         (user.username, code)
@@ -44,7 +44,11 @@ def test_demo_seed_creates_synthetic_records_and_preserves_existing_data(
         for code in CAPABILITIES
         if has_capability(user, code)
     }
-    assert holders == {
+    software_grants = {
+        ("demo_supervisor", "approve_validation_plans"),
+        ("demo_supervisor", "approve_software_releases"),
+    }
+    assert holders == (set() if existing_group else software_grants) | {
         ("demo_supervisor", "view_patient_information"),
         ("demo_supervisor", "review_audit_records"),
         ("demo_client_services", "use_emergency_access"),
@@ -127,6 +131,24 @@ def test_demo_seed_creates_synthetic_records_and_preserves_existing_data(
     assert AuditEvent.objects.filter(action="client.updated", reason__contains="seed").count() == 1
     assert AuditEvent.objects.filter(action="client_contact.added").count() == 10
 
+    if existing_group:
+        assert not LabModule.objects.filter(key="training").exists()
+        assert not TrainingRevision.objects.exists()
+    else:
+        assert modules.is_enabled("training")
+        reviewed = Review.objects.get(revision__kind=TrainingType.PRIVACY)
+        assert reviewed.revision.version.document.number == "POL-PRIV-001"
+        assert not reviewed.revision.attendees.filter(person=reviewed.reviewer).exists()
+        assert TrainingRevision.objects.filter(kind=TrainingType.GENERAL, review=None).exists()
+        modules.set_enabled(
+            actor=User.objects.get(username="demo_admin"),
+            key="training",
+            enabled=False,
+            expected_revision=1,
+            reason="Pause the synthetic training register.",
+        )
+    training_revisions = set(TrainingRevision.objects.values_list("pk", flat=True))
+
     password_hash = User.objects.get(username="demo_supervisor").password
     organization = organizations["EXCLIN"]
     organization.notes = "Edited by the laboratory"
@@ -143,6 +165,9 @@ def test_demo_seed_creates_synthetic_records_and_preserves_existing_data(
     }
     assert ClientContact.objects.count() == 10
     assert AuditEvent.objects.filter(action="client.created").count() == 9
+    assert not modules.is_enabled("training")
+    assert LabModule.objects.filter(key="training").exists() is not existing_group
+    assert set(TrainingRevision.objects.values_list("pk", flat=True)) == training_revisions
 
 
 @pytest.mark.django_db

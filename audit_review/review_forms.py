@@ -2,49 +2,22 @@
 one, and set the review interval."""
 
 from django import forms
-from django.views.decorators.debug import sensitive_variables
 
-from accounts import confirmation
 from core.forms import StyledForm
+from core.signing_forms import SigningForm
 
 from . import reviews
 from .models import EXAMINED, Outcome
 
 DATE = {"type": "date"}
-NO_PASSWORD = (
-    "Your account has no password to sign with, so this review cannot be signed. Set a password "
-    "on Change password first."
-)
-TOO_MANY = "Too many attempts to enter your password. Wait a minute, then try again."
 
 
-@sensitive_variables()  # every variable, here and in what it calls (allauth, the backends)
-def signing_refusal(request, password):
-    """Why the password entered at signing is not accepted for the signed-in account of `request`,
-    or "" when it is. Checked as a password asked for again is checked (accounts.adapter): a
-    password not accepted is written to the sign-in history as a failed re-authentication and
-    counts toward the failed sign-in limit, and the attempts are rate-limited. The account's
-    password is read from the database, never the request's copy. Nothing is recorded in the
-    session: a signing does not stand for the confirmation other changes ask for."""
-    from allauth.account.adapter import get_adapter
-    from allauth.core import ratelimit
-    from django.core.exceptions import ValidationError
+class ReviewForm(SigningForm):
+    """Record and sign an audit review."""
 
-    user = getattr(request, "user", None)
-    if confirmation.read(user).password_hash is None:
-        return NO_PASSWORD
-    if not ratelimit.consume(request, action="reauthenticate", user=user):
-        return TOO_MANY
-    try:
-        accepted = get_adapter(request).reauthenticate(user, password)
-    except ValidationError as error:  # refused by the failed sign-in limit
-        return " ".join(error.messages)
-    return "" if accepted else "Incorrect password."
-
-
-class ReviewForm(StyledForm, forms.Form):
-    """Record a review and sign it (reviews.sign_review). The password is asked for at each
-    signing, and checked only once everything else on the form is accepted (check_password)."""
+    signing_kind = reviews.SIGNING_KIND
+    password_help = "A signed review can be corrected by adding a note."
+    password_required = "Enter your password to sign this review."
 
     period_from = forms.DateField(
         label="From",
@@ -94,30 +67,6 @@ class ReviewForm(StyledForm, forms.Form):
         "number, for example.",
     )
 
-    def __init__(self, *args, request=None, **kwargs):
-        super().__init__(*args, **kwargs)
-        self.request = request
-        field = confirmation.password_field()
-        field.help_text = (
-            "Signing asks for your password each time. A signed review cannot be changed: add a "
-            "note to correct it later."
-        )
-        field.error_messages["required"] = "Enter your password to sign this review."
-        self.fields[confirmation.PASSWORD_FIELD] = field
-        if self.request is not None:
-            confirmation.mark_sensitive(self.request)
-
-    @property
-    def password(self):
-        return self[confirmation.PASSWORD_FIELD]
-
-    # Every variable of the form's checking (its fields, clean(), and what they call) and of the
-    # password's check is left out of a traceback's report: cleaned_data holds the password until
-    # check_password takes it out.
-    @sensitive_variables()
-    def full_clean(self):
-        return super().full_clean()
-
     def clean(self):
         data = super().clean()
         for name, message in reviews.check_period(
@@ -130,24 +79,6 @@ class ReviewForm(StyledForm, forms.Form):
         if data.get("outcome") == Outcome.FOLLOW_UP and not (data.get("findings") or "").strip():
             self.add_error("findings", "Say what was found that needs follow-up.")
         return data
-
-    @sensitive_variables()
-    def check_password(self):
-        """Once every other field is accepted: whether the password entered is accepted (the
-        refusal is added to its field). False without checking it when anything else is refused,
-        so that a form sent again for another reason costs no attempt."""
-        name = confirmation.PASSWORD_FIELD
-        if not self.is_valid():
-            return False
-        # Checked once and not kept: nothing after this reads it.
-        refusal = signing_refusal(self.request, self.cleaned_data.pop(name, ""))
-        if refusal:
-            self.add_error(name, refusal)
-            return False
-        # The stored hash the password was checked against, for the service to compare with the
-        # account as it holds it (reviews.sign_review).
-        self.checked_hash = getattr(self.request, confirmation.CHECKED, None)
-        return True
 
 
 class NoteForm(StyledForm, forms.Form):

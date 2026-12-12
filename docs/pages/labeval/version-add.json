@@ -1,0 +1,96 @@
+{
+  "id": "labeval-version-add",
+  "routes": [
+    "labeval:version-add"
+  ],
+  "title": "Add version",
+  "purpose": "Propose a new version or a change in configuration, use or connections.",
+  "summary": "Propose a new version or a change in configuration, use or connections. The owner or a supervisor can do this.",
+  "tasks": [
+    {
+      "title": "Describe the change",
+      "steps": [
+        "Check the system and approved version above the form.",
+        "Review [[Version]] and [[Supplier]]. In [[What changed]], explain the change and why this version needs evaluation."
+      ]
+    },
+    {
+      "title": "Check the full proposed use",
+      "steps": [
+        "Review [[Intended use]], [[Configuration]] and [[Connected systems]].",
+        "Set the [[Risk level]] and [[Reason for risk level]], then select [[Add version]]."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "The form starts from the approved version or, if there is none, the latest proposal. Check every value.",
+    "Only one proposal may be under validation at a time.",
+    "Adding a version leaves the current approval in place."
+  ],
+  "sections": [
+    {
+      "title": "Access",
+      "paragraphs": [
+        "The current system owner with a laboratory role, a supervisor or an administrator can do this while Lab eVal is on. Retired systems are read-only."
+      ]
+    },
+    {
+      "title": "Fields and actions",
+      "items": [
+        {
+          "label": "System",
+          "description": "The name, owner and any active version identify the system. Review the suggested values. A retired risk level cannot be selected."
+        },
+        {
+          "label": "What changed",
+          "description": "Required change summary. Compare with the previous approved version or explain why you are replacing a proposal. This is the reason shown in record history."
+        },
+        {
+          "label": "Version",
+          "description": "Required, up to 100 characters. Use the supplier’s label or your own revision. It may repeat when only the use, configuration or connections change."
+        },
+        {
+          "label": "Supplier",
+          "description": "Required, up to 200 characters. For a calculation or spreadsheet you wrote, name your laboratory or team."
+        },
+        {
+          "label": "Intended use",
+          "description": "Required, up to 2,000 characters. Explain how staff will use this version, including the decisions it supports."
+        },
+        {
+          "label": "Configuration",
+          "description": "Required, up to 2,000 characters. Describe relevant settings and features. Leave out passwords and keys."
+        },
+        {
+          "label": "Connected systems",
+          "description": "Optional, up to 2,000 characters. Name other systems and the information they exchange with this one."
+        },
+        {
+          "label": "Risk level",
+          "description": "Required. Select an active level on the laboratory’s Risk scale. If there are none, a supervisor must add one first."
+        },
+        {
+          "label": "Reason for risk level",
+          "description": "Required, up to 2,000 characters. Explain the effects of a problem and why the selected risk level fits the intended use."
+        },
+        {
+          "label": "Add version",
+          "description": "Starts validation and opens the system. The saved version cannot be overwritten. If someone changes this system while the form is open, saving stops. Review the current details and your entries before trying again."
+        },
+        {
+          "label": "Cancel",
+          "description": "Returns without saving. The history records successful changes with the person, time and any reason given."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "labeval/urls.py",
+    "labeval/register_views.py",
+    "labeval/register_forms.py",
+    "labeval/register.py",
+    "labeval/common.py",
+    "labeval/models/register.py",
+    "labeval/templates/labeval/register_form.html"
+  ]
+}

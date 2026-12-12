@@ -20,6 +20,7 @@ from .presets import (
 from .presets import PresetField as F
 from .presets import PresetItem as I  # noqa: E741
 from .presets import PresetTemplate as T
+from .presets_approvals import ANALYSIS_TRACKING, CLINICAL_TRACKING
 
 # Templates two laboratory types share, defined once.
 REQUISITION_CORRECTION = T(
@@ -242,6 +243,7 @@ CLINICAL = FormPreset(
                 F("released-on", "Released on", K.DATE, audience=SHOWN),
             ),
         ),
+        *CLINICAL_TRACKING,
     ),
     additions=tuple(
         FieldAddition(template, (PATIENT_IDENTIFIER,))
@@ -476,6 +478,7 @@ ENVIRONMENTAL = FormPreset(
                 F("interface-reference", "File or message reference", K.SHORT_TEXT, audience=STAFF),
             ),
         ),
+        *ANALYSIS_TRACKING,
     ),
 )
 
@@ -549,6 +552,7 @@ FOOD_MANUFACTURING = FormPreset(
             ),
         ),
         COC_CORRECTION,
+        *ANALYSIS_TRACKING,
     ),
 )
 

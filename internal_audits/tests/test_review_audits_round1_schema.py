@@ -15,7 +15,7 @@ from internal_audits.models import (
     Finding,
     FindingLink,
 )
-from internal_audits.tests.conftest import go
+from internal_audits.tests.conftest import go, prepare_and_sign
 
 pytestmark = pytest.mark.django_db
 
@@ -93,32 +93,85 @@ def test_follow_up_keeps_every_reported_value(make_audit, sup, aud, manager, tec
         actor=sup, expected_revision=0, action_classes="", other_classes="Observation"
     )
     audit = make_audit(auditors=[aud])
-    go(services.state_independence, sup, audit)
-    go(services.state_independence, aud, audit)
-    go(services.start, sup, audit)
-    checked, removed = go(services.add_questions, sup, audit, questions="Check A?\nCheck B?")
-    go(services.remove_question, sup, audit, question=removed)
-    go(services.answer_question, aud, audit, question=checked, answer="observation", note="Seen.")
+    go(
+        services.state_independence,
+        sup,
+        audit,
+        reason="The work selected is outside my responsibilities.",
+    )
+    go(
+        services.state_independence,
+        aud,
+        audit,
+        reason="The work selected is outside my responsibilities.",
+    )
+    go(services.start, sup, audit, reason="The audit team is ready to begin.")
+    checked, removed = go(
+        services.add_questions,
+        sup,
+        audit,
+        questions="Check A?\nCheck B?",
+        reason="Cover the planned checks.",
+    )
+    go(services.remove_question, sup, audit, question=removed, reason="Outside the revised scope.")
+    go(
+        services.answer_question,
+        aud,
+        audit,
+        question=checked,
+        answer="observation",
+        note="Seen.",
+        reason="Record the outcome of the inspection.",
+    )
     details = {
         "finding_class": "Observation",
         "requirement": "Local clause A",
         "evidence": "Synthetic checklist record A",
         "question": checked,
     }
-    finding = go(services.record_finding, aud, audit, statement="Observation A", **details)
-    withdrawn = go(services.record_finding, aud, audit, statement="Duplicate A", **details)
+    finding = go(
+        services.record_finding,
+        aud,
+        audit,
+        statement="Observation A",
+        **details,
+        reason="Document the inspection evidence.",
+    )
+    withdrawn = go(
+        services.record_finding,
+        aud,
+        audit,
+        statement="Duplicate A",
+        **details,
+        reason="Document the inspection evidence.",
+    )
     go(services.withdraw_finding, aud, audit, finding=withdrawn, reason="Already recorded.")
-    signed = go(services.sign_report, sup, audit, summary="One observation.")
+    signed = prepare_and_sign(sup, audit, summary="One observation.")
     old_rows = report_rows(signed)
     signature = SignOff.objects.get(pk=signed.report_sign_off_id)
     old_content = signature.content
 
     go(services.change_manager, sup, audit, manager=tech, reason="New team manager.")
-    go(services.open_capa, sup, audit, finding=finding, title="Check A", problem="Review A.")
+    go(
+        services.open_capa,
+        sup,
+        audit,
+        finding=finding,
+        title="Check A",
+        problem="Review A.",
+        reason="Plan corrective action.",
+    )
     link = FindingLink.objects.get(finding=finding)
     go(services.unlink_record, tech, audit, link=link, reason="Follow-up complete.")
-    go(services.acknowledge, tech, audit)
-    go(services.close_finding, aud, audit, finding=finding, note="Verified by examination.")
+    go(services.acknowledge, tech, audit, reason="I have reviewed the approved report.")
+    go(
+        services.close_finding,
+        aud,
+        audit,
+        finding=finding,
+        note="Verified by examination.",
+        reason="The correction has been checked.",
+    )
 
     audit.refresh_from_db()
     assert audit.status == AuditStatus.CLOSED
@@ -151,19 +204,52 @@ def test_installed_row_guards_reject_sql_changes_to_frozen_business_fields(
     services.save_settings(
         actor=sup, expected_revision=0, action_classes="", other_classes="Observation"
     )
-    go(services.state_independence, sup, audit)
-    go(services.start, sup, audit)
-    (question,) = go(services.add_questions, sup, audit, questions="Was the handover recorded?")
-    go(services.answer_question, sup, audit, question=question, answer="conforming")
+    go(
+        services.state_independence,
+        sup,
+        audit,
+        reason="The work selected is outside my responsibilities.",
+    )
+    go(services.start, sup, audit, reason="The audit team is ready to begin.")
+    (question,) = go(
+        services.add_questions,
+        sup,
+        audit,
+        questions="Was the handover recorded?",
+        reason="Cover the planned checks.",
+    )
+    go(
+        services.answer_question,
+        sup,
+        audit,
+        question=question,
+        answer="conforming",
+        reason="Record the outcome of the inspection.",
+    )
     finding = record(audit, sup, question=question, respond_by=timezone.localdate())
     withdrawn = record(audit, sup, question=question, respond_by=timezone.localdate())
     go(services.withdraw_finding, sup, audit, finding=withdrawn, reason="Duplicate record.")
-    go(services.sign_report, sup, audit, summary="Reviewed handover.")
-    go(services.open_capa, sup, audit, finding=finding, title="Example", problem="Review.")
+    prepare_and_sign(sup, audit, summary="Reviewed handover.")
+    go(
+        services.open_capa,
+        sup,
+        audit,
+        finding=finding,
+        title="Example",
+        problem="Review.",
+        reason="Plan corrective action.",
+    )
     link = FindingLink.objects.get(finding=finding)
     go(services.unlink_record, manager, audit, link=link, reason="Record reviewed independently.")
-    go(services.close_finding, sup, audit, finding=finding, note="Corrected and rechecked.")
-    go(services.acknowledge, manager, audit)
+    go(
+        services.close_finding,
+        sup,
+        audit,
+        finding=finding,
+        note="Corrected and rechecked.",
+        reason="The correction has been checked.",
+    )
+    go(services.acknowledge, manager, audit, reason="I have reviewed the approved report.")
 
     # Each recorded step is checked in a state where it has been taken. A live finding's
     # withdrawal attribution and a withdrawn finding's closure are covered on their counterparts.

@@ -4,21 +4,23 @@
     "internal_audits:report"
   ],
   "title": "Sign report",
-  "purpose": "As the lead auditor, sign the audit's report with a summary and conclusions, which moves the audit to Reported and fixes its plan, checklist, what was examined and findings.",
-  "summary": "Read what you sign, write the summary and conclusions, and sign the report with your password. Only the lead auditor can, once every auditor has stated and every question is answered.",
+  "purpose": "Approve the audit report the lead auditor prepared. Signing moves the audit to Reported.",
+  "summary": "Review the audit and the lead auditor’s conclusions. By default a supervisor who did no work on the audit signs the report. The named manager cannot sign.",
   "tasks": [
     {
       "title": "Sign the report",
       "steps": [
         "On the audit select [[Sign report]].",
-        "Read [[What you sign]]: the plan, the auditors, the checklist, what was examined, the files and the findings.",
-        "Write the [[Summary and conclusions]], enter [[Your password]] and select [[Sign report]]."
+        "Read [[What you sign]], including the saved [[Summary and conclusions]]. Review [[Changes since the last signature]] and give a [[Reason]].",
+        "Enter [[Your username]] and [[Your password]]. If asked, enter a fresh [[Authenticator code]].",
+        "Select [[Sign report]]."
       ]
     },
     {
-      "title": "Find out why it cannot be signed yet",
+      "title": "Request a correction",
       "steps": [
-        "Read Not ready to sign in the Report panel of the audit. It names what is missing."
+        "Ask the lead auditor to review the audit and select [[Prepare report]] again.",
+        "Reopen [[Sign report]] to review the revised report before signing."
       ]
     }
   ],
@@ -26,20 +28,20 @@
     "Every auditor named must have made their statement, and every question must be answered, before the report is signed.",
     "Once signed, the audit, its auditors, checklist, what was examined and findings no longer change. A signature cannot be changed or taken back.",
     "After signing, findings are followed up and closed, and the manager named acknowledges the report.",
-    "A wrong password counts toward the failed sign-in limit."
+    "Incorrect signing details count toward a separate signing limit. If you reach the limit, wait for the laboratory’s signing pause to end."
   ],
   "sections": [
     {
       "title": "Access",
       "paragraphs": [
         "This page exists only while the optional internal audits module is on. While it is off, this address answers Not found and every audit is kept unchanged until an administrator switches the module on again. Accounts without a staff role and client portal accounts cannot open it.",
-        "Only the lead auditor named on the audit, who is a supervisor or holds Can conduct internal audits, opens this form, from Sign report at the top of an audit In progress. It opens from the audit's page as a dialog, or as a full page without script. Anyone else is refused: The lead auditor signs the report. When it cannot be signed now, opening it returns to the audit with the reason (see Rules)."
+        "A supervisor who did no work on the audit signs the report. The named manager cannot sign. If an administrator turns off independence for audit reports with a reason, supervisors who worked on it and the lead auditor can sign. The lead must still be a supervisor or hold Can conduct internal audits. The check includes the plan, statements, checklist, findings, evidence and report preparation, including work by former auditors."
       ]
     },
     {
       "title": "What you sign",
       "paragraphs": [
-        "What you sign is the audit as it stands when the page is drawn, with the summary you type. The same facts are kept with the signature."
+        "The lead auditor saves the report after everyone has made a statement and every question has an answer. A change to the audit before signing requires a new preparation. This page shows the facts your signature will cover, including the saved summary. Each reader sees only the tickets they can open."
       ],
       "items": [
         {
@@ -79,16 +81,36 @@
     {
       "title": "Fields and actions",
       "paragraphs": [
-        "The form says: By entering your password you sign the report of the audit, as it is shown above with your summary, as approved by you, with your name. The record keeps your name, username and roles as they are now, the time and a checksum of what you signed. The audit, its checklist and its findings no longer change. A signature cannot be changed or taken back."
+        "You approve the report exactly as shown. Your signature is permanent."
       ],
       "items": [
         {
           "label": "Summary and conclusions",
-          "description": "Required, up to 4,000 characters. What the audit found overall and its conclusion about the work audited. Part of what you sign, and shown in the audit's Report panel."
+          "description": "The lead auditor’s saved text. Only the lead can revise it, by preparing the report again."
+        },
+        {
+          "label": "Insert a saved reason",
+          "description": "When saved reasons are available, select one to insert its wording. Check the text and edit it as needed, or type your own."
+        },
+        {
+          "label": "Reason",
+          "description": "Required. Explain why you approve the report in up to 2,000 characters. The history keeps the text you save. Leave out patient details."
+        },
+        {
+          "label": "Changes since the last signature",
+          "description": "Review the changes since the last verified report approval. When no such revision can be verified, you see all available changes. Older changes may have missing values. If the history changes before you sign, reopen the form and review it again."
+        },
+        {
+          "label": "Your username",
+          "description": "Type your current username exactly as it appears on your account for each signature."
         },
         {
           "label": "Your password",
-          "description": "Your own password, entered at each signing. See Rules."
+          "description": "Type your current password again. If your account has no password, set one on Change password first."
+        },
+        {
+          "label": "Authenticator code",
+          "description": "Only shown and required when the laboratory requires an app code for signing. Use a fresh code from your own authenticator app. Recovery codes cannot sign."
         },
         {
           "label": "Sign report",
@@ -132,20 +154,16 @@
           "description": "Something the page shows changed without a change to the audit, such as a person's name or your own. Nothing is signed and the page is drawn again."
         },
         {
-          "label": "Your password changed while this page was open. Enter your password again to sign.",
-          "description": "Your password was changed between the check and the signing."
-        },
-        {
-          "label": "Your password",
-          "description": "Entered at each signing (Enter your password to sign. when empty), checked only once the rest of the form is accepted. A wrong password shows Incorrect password., signs nothing and counts toward the failed sign-in limit. An account without a password is asked to set one on Change password first."
-        },
-        {
-          "label": "Signed out by a time limit",
-          "description": "The summary you typed is kept for 24 hours, for you in that browser only, and comes back here when you sign in again there. Your password is never kept."
-        },
-        {
           "label": "Fixed once signed",
           "description": "The database refuses to change the plan, the auditors, the checklist, what was examined, the files or the findings as reported, the summary and the signature, and to add a record examined or a file. Only a finding's closing, the records linked to a finding, a supervisor's withdrawal of a file and, before the acknowledgement, the manager named still change."
+        },
+        {
+          "label": "Signing refused",
+          "description": "Incorrect signing details count toward a separate signing limit. If you reach the limit, wait for the laboratory’s signing pause to end. Refusals appear in the sign-in history and audit history. Signing details you type are never kept for reuse."
+        },
+        {
+          "label": "Account or signing requirements changed",
+          "description": "Reopen the form, review the record again and enter your signing details. A signature records the revision, the factors used and how you signed in."
         }
       ]
     }
@@ -166,10 +184,16 @@
     "internal_audits/migrations/0001_initial.py",
     "nonconformance/signing.py",
     "core/signoffs.py",
-    "audit_review/review_forms.py",
     "accounts/confirmation.py",
     "internal_audits/templates/internal_audits/includes/examined_record.html",
     "internal_audits/migrations/0002_examined.py",
-    "desk/selectors.py"
+    "desk/selectors.py",
+    "core/signing.py",
+    "core/signing_forms.py",
+    "core/signing_policy.py",
+    "templates/includes/signing_fields.html",
+    "templates/includes/signing_history.html",
+    "internal_audits/record_history.py",
+    "core/change_reasons.py"
   ]
 }

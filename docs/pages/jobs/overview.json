@@ -30,7 +30,7 @@
     }
   ],
   "good_to_know": [
-    "Without a scheduler, notices still go out after changes. Retries, service target notices, timed ticket rules and automatic closing all need the scheduler.",
+    "Without a scheduler, notices still go out after changes. Retries, service target notices, timed ticket rules, approval reminders and automatic closing all need the scheduler.",
     "When email is off on this deployment, notices are recorded but never sent, even after email is turned on.",
     "A complaint stays resolved until its review is recorded, whatever the period.",
     "Ticket rules make changes as Automation rules. Automatic closing uses Scheduled jobs. Nobody can sign in as either account.",
@@ -87,6 +87,10 @@
           "description": "A rule runs once after the specified number of minutes in a status or without an assignee. Time starts when the ticket opens or enters that state again. Moving a ticket between teams while nobody is assigned keeps the original start. Business minutes follow the service target on the ticket, including the current opening hours and holidays. A target without a calendar counts all hours. Without a target, a business time rule waits. Rules due together read the same ticket values. A rule that stops the list ends checks for that stay in the state or that passed target. Other states and targets keep their own checks."
         },
         {
+          "label": "Approval reminders",
+          "description": "Checks open approval requests. Reminders go to people who can still decide. The interval runs in elapsed hours from each request. If the job misses several intervals it sends only the latest reminder. Once the target has passed, supervisors receive one overdue notice for that request."
+        },
+        {
           "label": "Count trends",
           "description": "Counts each trend rule of the nonconformance module that is not retired, as the Scheduled jobs account, and records each trend it reaches, which waits for a supervisor's CAPA decision; the supervisors who receive email notices are told, and Send email notices then sends those notices. A rule someone is changing at that moment, or one written or changed after the run began (its own save counted it), is left for the next run; one retired meanwhile is not counted. A trend decided after the run began still holds its group until the next run. Does nothing while the module is off. Last run did says how many trend rules it counted and trends it reached, for example 3 trend rules counted, 1 trend reached. Ticket trends exclude tickets restricted in their original or current category. A busy ticket can delay the rule until the next run. When a new restriction leaves a pending trend below its threshold, the trend disappears and the next count withdraws it."
         },
@@ -95,8 +99,16 @@
           "description": "Sends notices that are waiting and retries those that could not be sent: after 5, 15 and 30 minutes, then 1, 2, 4 and 8 hours. After the eighth failed attempt a notice is marked failed."
         },
         {
+          "label": "Remove expired snapshots",
+          "description": "Deletes temporary values sent with ticket links by connected systems. Staff stop seeing the values when they expire, even if this job runs later. The links stay."
+        },
+        {
           "label": "Remove kept typing",
           "description": "Removes what people were typing when a session limit signed them out, once 24 hours have passed since that sign-out. Until then a person gets it back in the form they were typing in when they sign in again in the same browser; after that it is no longer given back, and this job removes it from the database."
+        },
+        {
+          "label": "Check signature integrity",
+          "description": "Checks sign-offs and audit and access reviews, including records in disabled modules. Last run did gives the number of rows checked and the number of discrepancies. A failed or incomplete check leaves the last full result available in Security settings."
         },
         {
           "label": "Last run",
@@ -130,7 +142,7 @@
       "paragraphs": [
         "Every email notice is recorded with the change that raised it and sent once that change is saved. Before each attempt the application checks that the notice still applies and that the recipient may still read the ticket; a notice that no longer applies is marked not sent. A notice to a person about a change to their sign-in factors is about no ticket: it is checked against the account instead (it still exists, is active and has an email address), and it is sent whatever the person chose on Email notices.",
         "Scheduled jobs work across regions. The Email notices counts and the totals from the last job run have separate visibility rules.",
-        "With region access on, ticket notices appear in the counts and table only for tickets you can read. This includes notices about emergency access. Notices about accounts or quality records keep their own visibility rules."
+        "With team or region access on, ticket notices appear in the counts and table only for tickets you can normally read. This includes notices about emergency access. Notices about accounts or quality records keep their own visibility rules."
       ],
       "items": [
         {
@@ -197,6 +209,7 @@
     }
   ],
   "sources": [
+    "teams/access.py",
     "config/urls.py",
     "jobs/urls.py",
     "jobs/views.py",
@@ -204,6 +217,7 @@
     "jobs/models.py",
     "jobs/registry.py",
     "jobs/runner.py",
+    "core/signature_integrity.py",
     "jobs/outbox.py",
     "jobs/actor.py",
     "jobs/templates/jobs/overview.html",

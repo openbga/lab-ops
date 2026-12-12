@@ -1,0 +1,8 @@
+{% load ui %}
+{% if value == "Reviewed" or value == "Acknowledged" %}
+  {% status label=value tone="success" plain=plain %}
+{% elif value == "Check signature" %}
+  {% status label=value tone="danger" plain=plain %}
+{% else %}
+  {% status label="Awaiting review" tone="warning" plain=plain %}
+{% endif %}

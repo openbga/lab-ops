@@ -31,8 +31,14 @@
       </div>
     {% endlist_results %}
   {% endpanel %}
+  {% panel title="Approval steps" class="mb-3" %}
+    <p>Use <a href="{% url 'decision_tables:column-reference' 'approvers' %}">Named approvers</a> for staff IDs separated by spaces or <a href="{% url 'decision_tables:column-reference' 'approver_team' %}">Approver team</a> for one team ID. Each row needs at least one of these. Match answers only from the selected ticket form.</p>
+    <pre aria-label="Example approval CSV">priority,approvers,approver_team
+high,12 15,
+normal,,3</pre>
+  {% endpanel %}
   {% panel title="File format" %}
-    <p>Use one to {{ max_columns }} match columns and at least one return column. Leave a match cell blank to match any value, including a missing one. Each row must set a team, a priority or both.</p>
+    <p>Use one to {{ max_columns }} match columns and at least one return column. Leave a match cell blank to match any value, including a missing one. For ticket routing, each row must set a team, a priority or both.</p>
     <p>Every ticket can match at most one row. If two rows overlap, narrow one or both rows before importing.</p>
     <pre aria-label="Example CSV">client_state,set_priority
 NY,high

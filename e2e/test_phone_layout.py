@@ -14,6 +14,7 @@ pytestmark = pytest.mark.django_db(transaction=True)
 PHONES = [{"width": 360, "height": 780}, {"width": 430, "height": 900}]
 ANONYMOUS = ["/accounts/login/", "/accounts/password/reset/"]
 STAFF = [
+    "/privacy/settings/",
     "/",
     "/clients/",
     "/clients/?active=yes&contacts=none",
@@ -25,12 +26,20 @@ STAFF = [
     "/setup/rule-tables/",
     "/setup/locations/",
     "/setup/region-access/",
+    "/teams/access/",
     "/lab/profile/",
+    "/validation/",
+    "/validation/reviews/",
+    "/training/",
+    "/training/people/",
+    "/training/{training}/",
+    "/training/people/{attendee}/",
     "/lab/profile/edit/",
     "/lab/profile/logo/",
     "/lab/profile/certificates/new/",
     "/lab/contacts/privacy/",
     "/lab/security/",
+    "/lab/security/reasons/",
     "/lab/announcements/",
     "/lab/announcements/new/",
     "/lab/record-retention/",
@@ -75,9 +84,13 @@ def check(page: Page, where: str, problems: list):
 
 @pytest.mark.parametrize("phone", PHONES, ids=lambda size: f"{size['width']}px")
 def test_frame_pages_fit_a_phone_with_44px_targets(page: Page, demo: Lab, phone):
+    from accounts.models import User
     from clients.models import Client
+    from training.models import TrainingRevision, TrainingType
 
     clinic = Client.objects.get(account_number="EXCLIN").pk
+    training = TrainingRevision.objects.get(kind=TrainingType.GENERAL).record_id
+    attendee = User.objects.get(username="demo_client_services").pk
     page.set_viewport_size(phone)
     problems = []
     for url in ANONYMOUS:
@@ -86,7 +99,7 @@ def test_frame_pages_fit_a_phone_with_44px_targets(page: Page, demo: Lab, phone)
 
     sign_in(page, "demo_admin", demo.password)
     for url in STAFF:
-        page.goto(url.format(clinic=clinic))
+        page.goto(url.format(clinic=clinic, training=training, attendee=attendee))
         check(page, url, problems)
 
     # Surfaces that open over a page: the navigation drawer, page help and a form dialog.
@@ -124,19 +137,32 @@ def test_frame_pages_fit_a_phone_with_44px_targets(page: Page, demo: Lab, phone)
 
 # Every list page of the frame (one with a filter toolbar). Add a list here when you add one.
 LISTS = [
+    "/privacy/requests/",
+    "/privacy/disclosures/",
+    "/privacy/incidents/",
+    "/validation/",
+    "/validation/reviews/",
     "/clients/",
     "/teams/",
     "/setup/categories/",
     "/lab/announcements/",
+    "/lab/security/reasons/",
     "/quality/nonconformances/",
     "/quality/actions/",
     "/audit-review/changes/",
     "/audit-review/access/",
+    "/audit-review/assistants/",
+    "/audit-review/inbound/",
     "/audit-review/sign-ins/",
     "/audit-review/people/",
     "/audit-review/uses/",
     "/documents/",
     "/documents/to-read/",
+    "/training/",
+    "/training/people/",
+    "/training/people/{attendee}/",
+    "/approvals/to-decide/",
+    "/task-work/",
 ]
 # Lists opened by another account than demo_admin: the audit review needs its capability, which
 # the demonstration gives demo_supervisor. They have no search box, and only People sorts.
@@ -146,6 +172,9 @@ NO_SEARCH = set(LIST_ACCOUNTS) | {"/setup/categories/"}
 # To read lists the signed-in person's own requests: client services is asked to read the privacy
 # policy. It has a search box and sorts like the others.
 LIST_ACCOUNTS["/documents/to-read/"] = "demo_client_services"
+LIST_ACCOUNTS.update({url: "demo_supervisor" for url in LISTS if url.startswith("/privacy/")})
+# The demonstration assigns the approval and task to this account.
+LIST_ACCOUNTS["/approvals/to-decide/"] = LIST_ACCOUNTS["/task-work/"] = "demo_technical"
 THUMBBAR = 64  # the phone bottom bar, --vr-thumbbar-height
 SHEET = "Filter and sort"
 
@@ -161,6 +190,35 @@ def open_filter_sheet(page: Page):
     expect(sheet).not_to_have_class(re.compile(r"\bshowing\b"))  # opened; focus has moved in
     expect(sheet).to_be_focused()
     return sheet
+
+
+def record_inbound_read():
+    """Exercise a populated inbound list without connecting the demo to a real system."""
+    from datetime import timedelta
+
+    from django.utils import timezone
+
+    from accounts.models import User
+    from inbound.models import Activity, Scope
+    from inbound.services import connect, issue_token
+    from links.models import ExternalSystem
+
+    actor = User.objects.get(username="demo_admin")
+    system = ExternalSystem.objects.create(key="layout-example", name="Example integration")
+    connection = connect(actor=actor, system_id=system.pk)
+    token, _ = issue_token(
+        actor=actor,
+        connection_id=connection.pk,
+        scopes=[Scope.LINKS],
+        expires_at=timezone.now() + timedelta(days=1),
+    )
+    Activity.objects.create(
+        token=token,
+        operation="capabilities",
+        outcome=Activity.Outcome.READ,
+        status=200,
+        request_ref="layout-read",
+    )
 
 
 def post_announcement():
@@ -187,7 +245,21 @@ def test_list_rows_come_first_behind_one_filter_and_sort_button(page: Page, demo
     """Owner requirement: on a phone the rows come first. The toolbar and the sort row collapse
     behind one "Filter and sort" button that opens a bottom sheet holding the whole toolbar and
     the sort links."""
+    from accounts.models import User
+    from assistants.models import Activity
+
     post_announcement()
+    record_inbound_read()
+    # A fresh demo has no connected assistants. Exercise the populated list in isolation.
+    reviewer = User.objects.get(username="demo_supervisor")
+    Activity.objects.create(
+        account=reviewer,
+        actor=reviewer,
+        client_name="Example assistant",
+        action=Activity.Action.REFUSAL,
+        outcome=Activity.Outcome.DENIED,
+    )
+    attendee = User.objects.get(username="demo_client_services").pk
     page.set_viewport_size(phone)
     signed_in = None
     problems = []
@@ -201,7 +273,7 @@ def test_list_rows_come_first_behind_one_filter_and_sort_button(page: Page, demo
                 from desk.models import ServiceRequest
 
                 page.goto(f"/requests/{ServiceRequest.objects.order_by('pk').first().pk}/")
-        page.goto(url)
+        page.goto(url.format(attendee=attendee))
         row = page.locator("table.vr-table tbody tr").first
         expect(row).to_be_visible()
         # The first row starts in the first screen, above the thumb bar, with its title showing.

@@ -1,0 +1,75 @@
+{
+  "id": "privacy-check-correct",
+  "routes": [
+    "privacy:check-correct"
+  ],
+  "title": "Correct check",
+  "purpose": "Replace a current record of identity and authority checks on the same ticket or contact, with your reason.",
+  "summary": "Replace a current record of identity and authority checks on the same ticket or contact, with your reason.",
+  "tasks": [
+    {
+      "title": "Fix the recorded methods",
+      "steps": [
+        "Choose the correct [[Identity check]] and [[Authority check]].",
+        "Enter [[Reason for correction]] and select [[Correct check]]."
+      ]
+    },
+    {
+      "title": "Review the earlier entry",
+      "steps": [
+        "Find the row marked [[Corrected]] in [[Identity and authority checks]]."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "A replacement stays on the same ticket or contact as the original.",
+    "Choose an active method for both checks, including when a method on the original was retired.",
+    "The earlier check stays in the table and only the current check can be corrected."
+  ],
+  "sections": [
+    {
+      "title": "Fields and actions",
+      "items": [
+        {
+          "label": "Identity check",
+          "description": "Required. Choose the active identity method for the replacement."
+        },
+        {
+          "label": "Authority check",
+          "description": "Required. Choose the active authority method for the replacement."
+        },
+        {
+          "label": "Reason for correction",
+          "description": "Required, up to 500 characters. Appears on the replacement check."
+        },
+        {
+          "label": "Correct check",
+          "description": "Records a replacement when a method changed, with your name and the time. A check another person already corrected cannot be replaced again."
+        }
+      ]
+    },
+    {
+      "title": "Access and validation",
+      "paragraphs": [
+        "Available while Privacy records is on. Staff need the patient-information capability and ordinary access to the ticket. A restricted ticket also follows its team and location scope. Portal and emergency access offer no privacy actions.",
+        "A save that no longer matches the record is refused. The form keeps any values that still apply. Reload and compare the current record before submitting again."
+      ],
+      "items": [
+        {
+          "label": "Cancel",
+          "description": "Closes the dialog. On a page of its own, returns to the originating record."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "privacy/urls.py",
+    "privacy/views.py",
+    "privacy/forms.py",
+    "privacy/models.py",
+    "privacy/permissions.py",
+    "privacy/selectors.py",
+    "privacy/templates/privacy/action_form.html",
+    "privacy/services.py"
+  ]
+}

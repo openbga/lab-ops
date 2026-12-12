@@ -70,6 +70,7 @@ from django.utils.html import format_html
 
 from core.audit import record_event
 from core.ids import whole_number
+from desk.selectors import ticket_limits_enabled
 from locations.timezones import display_time, reader_zone
 from region_access.models import region_access_enabled
 
@@ -511,6 +512,11 @@ class AccountChangeForm(ConfirmIdentity, AccessRules, UserChangeForm):
         CAPABILITIES["approve_external_documents"]
     )
     last_day_conduct_internal_audits = CapabilityEndField(CAPABILITIES["conduct_internal_audits"])
+    last_day_approve_validation_plans = CapabilityEndField(CAPABILITIES["approve_validation_plans"])
+    last_day_approve_software_releases = CapabilityEndField(
+        CAPABILITIES["approve_software_releases"]
+    )
+    last_day_access_all_teams = CapabilityEndField(CAPABILITIES["access_all_teams"])
     shown_last_day_view_patient_information = ShownDayField()
     shown_last_day_review_audit_records = ShownDayField()
     shown_last_day_use_emergency_access = ShownDayField()
@@ -519,6 +525,9 @@ class AccountChangeForm(ConfirmIdentity, AccessRules, UserChangeForm):
     shown_last_day_approve_forms = ShownDayField()
     shown_last_day_approve_external_documents = ShownDayField()
     shown_last_day_conduct_internal_audits = ShownDayField()
+    shown_last_day_approve_validation_plans = ShownDayField()
+    shown_last_day_approve_software_releases = ShownDayField()
+    shown_last_day_access_all_teams = ShownDayField()
 
     def __init__(self, *args, **kwargs):
         from jobs.actor import is_system_account
@@ -1040,7 +1049,7 @@ class AccountAdmin(SuperuserOnly, UserAdmin):
         # A deactivated person stays nobody's assignee: the save returned their open requests to
         # their teams' queues in this transaction (desk.signals).
         released = getattr(obj, "released_assignments", 0)
-        if released and not region_access_enabled():
+        if released and not ticket_limits_enabled():
             self.message_user(
                 request,
                 f"{released} ticket{'s' if released != 1 else ''} returned to their team queues.",
@@ -1145,7 +1154,7 @@ class AccountAdmin(SuperuserOnly, UserAdmin):
                 "last": None if hidden else last,
                 "reader_zone": getattr(user, "_vr_reader_zone", ""),
                 "hidden": hidden,
-                "show_returned": last and not region_access_enabled(),
+                "show_returned": last and not ticket_limits_enabled(),
                 "by": None if hidden else _deactivated_by(last),
                 "own": REFUSALS["own"] if own else "",
                 # The reason is for other superusers: not shown on the person's own account page.
@@ -1357,7 +1366,7 @@ class AccountAdmin(SuperuserOnly, UserAdmin):
             else:
                 returned = (
                     record.tickets_returned
-                    if record is not None and not region_access_enabled()
+                    if record is not None and not ticket_limits_enabled()
                     else 0
                 )
                 tickets = (

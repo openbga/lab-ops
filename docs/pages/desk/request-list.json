@@ -25,8 +25,9 @@
     {
       "title": "Find a ticket",
       "steps": [
-        "To search every ticket you can read, choose [[All tickets]] first.",
+        "To search across your queues, choose [[All tickets]] first.",
         "Type a number, subject, organization, contact, caller or reference in [[Search]] and select [[Apply]].",
+        "To check decisions, open [[More filters]], choose an [[Approval]] state and select [[Apply]].",
         "Where offered, open [[More filters]] and use [[Region]], [[Performing laboratory]] or [[Group by]]. Select [[Apply]]."
       ]
     },
@@ -49,7 +50,7 @@
   ],
   "good_to_know": [
     "Filters narrow the view you are in. Under My open, Assigned to set to Nobody finds nothing. Choose All tickets for the widest list.",
-    "The list shows tickets within your access. When region access is on, it also limits which tickets appear for team members and supervisors.",
+    "The list follows your team and location access. Location limits apply to supervisors too.",
     "A saved view keeps the view you chose, such as My open, with the filters, search text and order. Saved from a list where no view was chosen, it starts from All tickets.",
     "Closing is all or nothing: one ticket that is not resolved, or a complaint not yet reviewed, stops the whole bulk close and nothing is closed.",
     "The Overdue view and the Service clock filter depend on service targets. Where none is configured a ticket has no clock."
@@ -104,7 +105,7 @@
         },
         {
           "label": "All tickets",
-          "description": "Every ticket you may read, whatever its status. With regional access on, even supervisors see only tickets in a region they hold or at a laboratory where they belong to a team. The grant for every region includes tickets without a region. Category restrictions still apply."
+          "description": "Every ticket within your usual staff access, whatever its status. With regional access on, even supervisors see only tickets in a region they hold or at a laboratory where they belong to a team. The grant for every region includes tickets without a region. With team access on, membership, a supervisor or administrator role, or Can access tickets across teams is also required. Restricted categories still require ordinary team or supervisor access. Privacy tickets require Can view patient information and ordinary team or supervisor access, even when Privacy records is off. Tickets you can open only for an assigned decision or task stay out of this list."
         },
         {
           "label": "Saved views",
@@ -188,6 +189,10 @@
         {
           "label": "Status",
           "description": "Any status, Open or waiting (the three statuses that are not resolved or closed), or one status. It narrows the current view, so a view and a status that exclude each other show nothing."
+        },
+        {
+          "label": "Approval",
+          "description": "In More filters, choose Waiting for a decision, Approved or Declined. Approved includes approvals with changes once all required steps pass. Any approval state also includes tickets with no approval, only skipped steps or a withdrawal. Save view keeps this filter. Counts and rows always use your own ticket access."
         },
         {
           "label": "Assigned to",
@@ -317,7 +322,7 @@
         },
         {
           "label": "Status",
-          "description": "Open, Waiting on client, Waiting on third party, Resolved or Closed. Sortable. A Complaint badge appears here for complaints."
+          "description": "Open, Waiting on client, Waiting on third party, Resolved or Closed. Sortable. A Complaint badge appears here for complaints. An approval result appears alongside the status. A ticket can wait for a decision and for the client at the same time. Sorting uses the ticket status alone."
         },
         {
           "label": "Service clock",
@@ -402,6 +407,7 @@
     }
   ],
   "sources": [
+    "teams/access.py",
     "desk/urls.py",
     "desk/views.py",
     "desk/lists.py",
@@ -434,6 +440,10 @@
     "desk/tests/test_placement_history.py",
     "desk/local_days.py",
     "locations/timezones.py",
-    "core/desk_oversight.py"
+    "core/desk_oversight.py",
+    "approvals/selectors.py",
+    "approvals/runtime_models.py",
+    "approvals/templates/approvals/_state.html",
+    "approvals/tests/test_ticket_filters.py"
   ]
 }

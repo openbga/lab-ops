@@ -104,6 +104,7 @@ def test_signing_instructions_only_promise_planning_from_eligible_items(page, de
             period_from=programme.period_from,
             period_to=timezone.localdate() - timedelta(days=1),
             approach=programme.approach,
+            reason="Align the programme with the new scope.",
         )
     else:
         ps.remove_item(
@@ -120,7 +121,9 @@ def test_signing_instructions_only_promise_planning_from_eligible_items(page, de
     preview = dialog.get_by_role("group", name="What you sign")
     expect(preview).to_contain_text(items[1].area)
     instructions = dialog.get_by_role("group", name="Approval", exact=True).inner_text()
+    field(dialog, "Your username").fill("demo_supervisor")
     field(dialog, "Your password").fill(demo.password)
+    field(dialog, "Reason").fill("The planned coverage is sufficient.")
     dialog.get_by_role("button", name="Approve programme", exact=True).click()
     expect(page.get_by_text("Programme approved.", exact=True)).to_be_visible()
     page.goto(url("create"))
@@ -186,7 +189,9 @@ def test_approval_help_distinguishes_an_unchanged_approved_programme(page, demo)
     panel.locator("summary").get_by_text("Access", exact=True).click()
     access = panel.inner_text()
     panel.get_by_role("button", name="Close documentation").click()
+    field(dialog, "Your username").fill("demo_supervisor")
     field(dialog, "Your password").fill(demo.password)
+    field(dialog, "Reason").fill("The planned coverage is sufficient.")
     dialog.get_by_role("button", name="Approve programme", exact=True).click()
     expect(page.get_by_text("Programme approved.", exact=True)).to_be_visible()
     offered = page.get_by_role("button", name="Approve programme", exact=True)

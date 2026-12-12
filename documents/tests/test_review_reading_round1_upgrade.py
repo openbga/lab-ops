@@ -138,7 +138,15 @@ def old_post(previous_release):
 
 def previous_rows():
     return {
-        model._meta.label: list(model.objects.order_by("pk").values())
+        model._meta.label: list(
+            model.objects.order_by("pk").values(
+                *(
+                    field.attname
+                    for field in model._meta.concrete_fields
+                    if field.name != "rejection"
+                )
+            )
+        )
         for model in (Document, Version, VersionFile, Review, SignOff, AuditEvent)
     }
 
@@ -155,7 +163,7 @@ def test_base_signed_records_survive_forward_reverse_and_reapplication(
         old_post(
             lead, "documents:version-add", [document.pk], label="1", change_summary="First issue."
         )
-        version = Version.objects.get(document=document)
+        version = Version.objects.only("pk").get(document=document)
         args = [document.pk, version.pk]
         old_post(lead, "documents:version-submit", args)
         old_post(director, "documents:version-approve", args, confirm_password=PASSWORD)

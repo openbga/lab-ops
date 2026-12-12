@@ -1,0 +1,167 @@
+"""Staff approval queues and the approval panel on an already authorized ticket."""
+
+from dataclasses import dataclass
+
+from django.db.models import Case, F, Q, When
+from django.utils import timezone
+
+from desk.permissions import is_supervisor
+from desk.selectors import staff_requests
+from request_forms import kinds
+from request_forms.models import FieldValue
+from teams.models import Team
+
+from . import eligibility
+from .runtime_models import HUMAN, Attempt, State
+from .selectors import work_tickets
+
+
+def _waiting(tickets):
+    return Attempt.objects.filter(ticket__in=tickets, current__state=State.WAITING).order_by(
+        "due_at", "pk"
+    )
+
+
+def todo(user):
+    """At most one wait per ticket. Check both current assignment and ticket visibility."""
+    return _waiting(work_tickets(user)).filter(ticket_id__in=eligibility.assigned(user))
+
+
+def overseen_teams(user):
+    if is_supervisor(user):
+        return Team.objects.all()
+    return Team.objects.filter(memberships__user=user, memberships__is_lead=True)
+
+
+def for_team(user, team=None):
+    """Oversight uses normal ticket access, never temporary work or emergency access."""
+    teams = overseen_teams(user)
+    if team is not None:
+        teams = teams.filter(pk=team.pk)
+    return _waiting(staff_requests(user)).filter(ticket__team__in=teams)
+
+
+def overdue(attempts, now=None):
+    return attempts.filter(due_at__lt=now or timezone.now())
+
+
+@dataclass
+class History:
+    attempt: Attempt
+    answers: list
+    corrected: bool
+
+
+@dataclass
+class StepView:
+    attempt: Attempt
+    history: list[History]
+    overdue: bool = False
+    stranded: bool = False
+    decide: bool = False
+    withdraw: bool = False
+    ask_again: bool = False
+
+    @property
+    def corrected(self):
+        return self.history[-1].corrected
+
+    @property
+    def tone(self):
+        return {
+            State.WAITING: "warning",
+            State.APPROVED: "success",
+            State.CHANGES: "success",
+            State.DECLINED: "danger",
+        }.get(self.attempt.current.state, "neutral")
+
+
+def _answers(ticket, attempts):
+    """Bind historical answers to this ticket. Never fetch protected values, even
+    for staff who can use the audited reveal on the ticket's current answers.
+    """
+    selected = set()
+    compare = False
+    for attempt in attempts:
+        selected.update(attempt.answer_ids)
+        end = getattr(attempt, "end", None)
+        if end and end.outcome in HUMAN:
+            compare = True
+            selected.update(end.answer_ids)
+    if not selected and not compare:
+        return set(), {}
+    rows = (
+        FieldValue.objects.filter(
+            Q(pk__in=selected) | Q(superseded_at=None), filled_form__request=ticket
+        )
+        .annotate(
+            shown=Case(
+                When(
+                    holds_patient_information=False,
+                    field__holds_patient_information=False,
+                    then=F("value"),
+                ),
+            )
+        )
+        .values_list(
+            "pk",
+            "superseded_at",
+            "label",
+            "kind",
+            "shown",
+            "holds_patient_information",
+            "field__holds_patient_information",
+        )
+    )
+    current = set()
+    answers = {}
+    for pk, superseded, label, kind, value, recorded, protected in rows:
+        if superseded is None:
+            current.add(pk)
+        if pk not in selected or recorded or protected:
+            continue
+        answers[pk] = (label, kinds.display(kind, value) or ["No answer"])
+    return current, answers
+
+
+def steps(user, ticket, *, emergency=False):
+    """Draw within the ticket's single reading. Fetch every attempt in one query,
+    including decisions, source references and their authors.
+    """
+    attempts = list(
+        ticket.approval_attempts.select_related("slot", "actor", "end__actor", "current")
+        .annotate(row_number=F("row__number"), version_number=F("slot__version__number"))
+        .order_by("slot__position", "pk")
+    )
+    if not attempts:
+        return []
+    current, answers = _answers(ticket, attempts)
+    history = []
+    panels = []
+    now = timezone.now()
+    for attempt in attempts:
+        attempt.ticket = ticket
+        end = getattr(attempt, "end", None)
+        decision = end and end.outcome in HUMAN
+        ids = end.answer_ids if decision else attempt.answer_ids
+        history.append(
+            History(
+                attempt,
+                [answers[i] for i in ids if i in answers],
+                bool(decision and set(ids) != current),
+            )
+        )
+        if not hasattr(attempt, "current"):
+            continue
+        panel = StepView(attempt, history)
+        panels.append(panel)
+        history = []
+        if attempt.current.state == State.WAITING:
+            panel.overdue = bool(attempt.due_at and attempt.due_at < now)
+            panel.stranded = not eligibility.approvers(attempt).exists()
+            if not emergency:
+                panel.decide = eligibility.can_decide(user, attempt)
+                panel.withdraw = eligibility.can_withdraw(user, attempt)
+        elif not emergency and attempt.current.state in HUMAN:
+            panel.ask_again = eligibility.can_ask_again(user, attempt)
+    return panels

@@ -30,7 +30,14 @@
     {
       "title": "Approve the programme (supervisors)",
       "steps": [
-        "Select [[Approve programme]], read what you sign and sign with your password."
+        "Select [[Approve programme]], read what you sign and sign with your username, password and an app code if required."
+      ]
+    },
+    {
+      "title": "Review changes",
+      "steps": [
+        "Select [[Record history]].",
+        "Check the values before and after a change, who made it and why. To compare two numbered revisions, choose both and select [[Compare]]."
       ]
     }
   ],
@@ -72,7 +79,7 @@
         },
         {
           "label": "Edit programme",
-          "description": "Audit staff only. Changes the title, period or methods, responsibilities and reporting, with a reason once it has been approved (see Edit programme)."
+          "description": "Audit staff only. Changes the title, period or methods, responsibilities and reporting, with a reason (see Edit programme)."
         },
         {
           "label": "Add an item",
@@ -80,7 +87,7 @@
         },
         {
           "label": "Approve programme",
-          "description": "Supervisors only, while the programme is a Draft or Changed since approval; not shown once it is Approved and unchanged. Opens the approval with your signature (see Approve programme). Disabled, with Not ready to approve and the reason below the notices, while the programme has no item."
+          "description": "Supervisors only, while the programme is a Draft or Changed since approval; not shown once it is Approved and unchanged. Opens the approval with your signature (see Approve programme). Disabled with the reason if there are no items or the laboratory requires independent approval and you worked on the programme."
         },
         {
           "label": "Details",
@@ -120,7 +127,7 @@
         },
         {
           "label": "Actions",
-          "description": "Audit staff only, a menu beside each item. Edit item n changes the item, with a reason once it has been approved (see Edit item). Remove item n takes it off the programme with a reason (see Remove item). Without script the menu does not open, and Edit item n and Remove item n are shown as links beside it instead."
+          "description": "Audit staff only, a menu beside each item. Edit item n changes the item, with a reason (see Edit item). Remove item n takes it off the programme with a reason (see Remove item). Without script the menu does not open, and Edit item n and Remove item n are shown as links beside it instead."
         },
         {
           "label": "Removed items",
@@ -128,11 +135,15 @@
         },
         {
           "label": "Approved revisions",
-          "description": "Every approval, newest first: Revision n (opens what it signed), Signed by and Signed. Does not match what was signed marks a revision whose stored signature is not what approving the programme wrote. Not approved yet when there is none."
+          "description": "Every approval, newest first: Revision n (opens what it signed), Signed by with the printed name and meaning Approved, and Signed with the date, time and time zone. Does not match what was signed marks a revision whose stored signature is not what approving the programme wrote. Not approved yet when there is none."
         },
         {
           "label": "History",
           "description": "Every change, oldest first, with who made it, when and the reason where one was given: Programme written, Details changed, Item added, Item changed, Item removed and Programme approved, with the item's number or the revision and the status before and after when it changed. It does not repeat the programme's or items' text."
+        },
+        {
+          "label": "Record history",
+          "description": "All staff can review the programme field by field, including the person, time and reason for each change. Includes programme items, removed items and approvals. Numbered changes can occur between approvals. Older entries may be incomplete. Compare two numbered revisions side by side or select Printable history or Download CSV. Each export is recorded. Signatures appear with the history. Exports are unavailable if a signature cannot be verified."
         }
       ]
     },
@@ -176,6 +187,9 @@
     "core/signoffs.py",
     "templates/layouts/document.html",
     "templates/includes/context_nav.html",
-    "static/js/sidebar.js"
+    "static/js/sidebar.js",
+    "internal_audits/record_history.py",
+    "templates/includes/record_history_link.html",
+    "templates/core/record_history.html"
   ]
 }

@@ -1,0 +1,86 @@
+{
+  "id": "labeval-change-add",
+  "routes": [
+    "labeval:change-add"
+  ],
+  "title": "Record change",
+  "purpose": "Record a proposed or supplier-applied change and its effect.",
+  "summary": "As the system owner or a supervisor, record a change and how it affects the functions your laboratory uses.",
+  "tasks": [
+    {
+      "title": "Describe the change",
+      "steps": [
+        "Compare the release with the approved version in [[What is changing]].",
+        "Describe the affected functions in [[Effect on use]].",
+        "Give a [[Reason]] for recording the change."
+      ]
+    },
+    {
+      "title": "Record a supplier update",
+      "steps": [
+        "Select [[Supplier applied the release]] if the supplier made the change.",
+        "Choose [[Record change]]."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "A notice leaves the current approval in place.",
+    "Include releases you could not choose or delay.",
+    "The decision comes next in [[Change notices]]."
+  ],
+  "sections": [
+    {
+      "title": "Access",
+      "paragraphs": [
+        "The system owner, a supervisor or an administrator can do this while Lab eVal is on and the system is active.",
+        "If another change intervenes, saving stops. Check the current record and what you typed before trying again."
+      ]
+    },
+    {
+      "title": "Fields and actions",
+      "items": [
+        {
+          "label": "System and approved version",
+          "description": "Check the system name and, when present, the version currently approved for use."
+        },
+        {
+          "label": "What is changing",
+          "description": "Required, up to 2,000 characters. Describe the proposed difference. This becomes the change description if you start validation."
+        },
+        {
+          "label": "Effect on use",
+          "description": "Required, up to 2,000 characters. Describe the functions affected and what this means for your work."
+        },
+        {
+          "label": "Supplier applied the release",
+          "description": "Optional. Select this for an update the supplier applied."
+        },
+        {
+          "label": "Reason",
+          "description": "Why the laboratory is recording the change. Choose a suggested reason or type your own."
+        },
+        {
+          "label": "Record change",
+          "description": "Adds a permanent, dated notice under your account. Record a decision separately on Changes and reviews."
+        },
+        {
+          "label": "Cancel",
+          "description": "Returns to Changes and reviews without saving."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "labeval/history_urls.py",
+    "labeval/history_views.py",
+    "labeval/history.py",
+    "labeval/common.py",
+    "labeval/models/history.py",
+    "labeval/models/register.py",
+    "labeval/tests/test_history.py",
+    "labeval/history_forms.py",
+    "labeval/register_forms.py",
+    "labeval/templates/labeval/history_form.html",
+    "core/change_reasons.py"
+  ]
+}

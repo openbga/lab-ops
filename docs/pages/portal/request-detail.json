@@ -18,6 +18,7 @@
       "title": "Answer a ticket that waits for you",
       "steps": [
         "Read the notice Waiting for you and the latest message in the Conversation.",
+        "If you also see [[Waiting for a decision]], you can reply before the laboratory decides.",
         "Send the information with [[Send reply]]. The ticket goes back to the laboratory."
       ]
     },
@@ -49,6 +50,10 @@
         {
           "label": "Status",
           "description": "Where the ticket stands, in your wording: With the laboratory, Waiting for you, With a third party, Resolved or Closed. The header also shows the ticket number, the topic and the site."
+        },
+        {
+          "label": "Waiting for a decision, Approved or Declined",
+          "description": "When the laboratory needs to decide on your request, the overall result appears beside the ticket status. Waiting for a decision means the laboratory still needs to decide. You can still reply while the ticket is open."
         },
         {
           "label": "Waiting for you",
@@ -227,6 +232,10 @@
     "core/access.py",
     "routing/actions.py",
     "locations/models.py",
-    "desk/tests/test_ticket_locations.py"
+    "desk/tests/test_ticket_locations.py",
+    "approvals/selectors.py",
+    "approvals/runtime_models.py",
+    "approvals/templates/approvals/_state.html",
+    "approvals/tests/test_ticket_filters.py"
   ]
 }

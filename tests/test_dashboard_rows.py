@@ -179,13 +179,12 @@ def test_each_row_is_counted_with_one_aggregate_query(demonstration):
 
 
 # The page's queries, for My work with every module on and every row shown (admin holds the other
-# roles' rows), after a warm-up request. Measured at 75: the page's own fixed work (the session,
-# the account and its roles, the module switches, the settings, the laboratory, the announcements
-# and the menu) and, for each of the 10 rows, a savepoint and its release, its aggregate query and
-# the reads of the account's roles and of the module switch that its list's scope helpers make.
-# Two more than measured are allowed; one query more on each row would need 86 and fail, and the
-# same page with more data must run exactly as many queries as with little (below).
-PAGE_QUERY_BOUND = 77
+# roles' rows), after a warm-up request. The page's own fixed work includes the session,
+# the account and its roles, whether the account is automated, the module switches, the settings,
+# the laboratory, the announcements and the menu. Each of the 14 rows adds a savepoint and its
+# release, its aggregate query and the scope reads that its list uses.
+# The same page with more data must run exactly as many queries as with little (below).
+PAGE_QUERY_BOUND = 88
 
 
 def row_url(response, key):
@@ -238,7 +237,7 @@ def test_the_page_runs_a_fixed_number_of_queries_whatever_the_amount_of_data(
     client.get(url)  # warm content-type and permission caches
     with CaptureQueriesContext(connection) as little:
         small = client.get(url)
-    assert small.status_code == 200 and len(small.context["queues"]) == 10
+    assert small.status_code == 200 and len(small.context["queues"]) == 14
 
     # More than one page (25) of organizations and of tickets, and every row counting.
     Client.objects.bulk_create(

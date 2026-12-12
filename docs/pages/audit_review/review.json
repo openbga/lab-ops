@@ -42,7 +42,7 @@
         },
         {
           "label": "Lists examined",
-          "description": "The workspace lists the reviewer said they went through: Changes, Access records, Sign-ins, People, Workspace use. Each opens on the period covered (From and To set), as the list stands now. None when only other records were examined."
+          "description": "The workspace lists the reviewer said they went through: Changes, Access records, Sign-ins, Assistants, Inbound API, People, Workspace use. Each opens on the period covered (From and To set), as the list stands now. None when only other records were examined."
         },
         {
           "label": "Other records examined",
@@ -83,11 +83,11 @@
         },
         {
           "label": "SHA-256 checksum",
-          "description": "Taken at signing of exactly what was signed: the number, period, lists and other records examined, outcome, findings, follow-up, the signer (account, name, username and roles), the meaning and the time. Each time the page opens it is taken again of the review as stored and compared: Matches the review as stored, or Does not match the review as stored with a Checksum does not match notice above. The checksum shows that the stored review changed after signing; it does not say who changed it. The application itself never changes a review, and the database refuses to."
+          "description": "Taken at signing of exactly what was signed: the number, period, lists and other records examined, outcome, findings, follow-up, the signer (account, name, username and roles), the meaning and the time. Each time the page opens it is taken again of the review as stored and compared: Matches the review as stored, or Does not match the review as stored with a Checksum does not match notice above. A discrepancy indicates that the stored review or sign-off differs from the signed record. The application itself never changes a review, and the database refuses to."
         },
         {
           "label": "How it was signed",
-          "description": "Record a review asks for the reviewer's password at each signing, and not the second factor. A demonstration's example review is written by its seed without one."
+          "description": "New reviews link to the sign-off recorded at signing. The checksum also covers the signing factors and policy then in force. Historical reviews keep the original checksum."
         }
       ]
     },

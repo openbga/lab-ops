@@ -14,7 +14,7 @@ from django.utils import timezone
 from accounts.models import AccountSession
 from core.models import AccessRecord, AuditEvent, SignOff, UserPreference
 from internal_audits import services
-from internal_audits.tests.conftest import go
+from internal_audits.tests.conftest import go, prepare_and_sign
 from internal_audits.tests.test_programme_services import add, approve, write
 from nonconformance.seed import happened_at
 
@@ -60,8 +60,13 @@ def summary_records(make_audit, sup, aud):
             planned_from=day,
             planned_to=day,
         )
-        go(services.state_independence, sup, audit)
-        go(services.start, sup, audit)
+        go(
+            services.state_independence,
+            sup,
+            audit,
+            reason="The work selected is outside my responsibilities.",
+        )
+        go(services.start, sup, audit, reason="The audit team is ready to begin.")
         go(
             services.record_finding,
             sup,
@@ -71,8 +76,9 @@ def summary_records(make_audit, sup, aud):
             requirement=PRIVATE + "requirement",
             evidence=PRIVATE + "evidence",
             respond_by=day,
+            reason="Document the inspection evidence.",
         )
-        go(services.sign_report, sup, audit, summary=PRIVATE + "conclusion")
+        prepare_and_sign(sup, audit, summary=PRIVATE + "conclusion")
     programme.refresh_from_db()
     return programme, audit
 

@@ -55,7 +55,7 @@ def test_portal_request_page_shows_client_values_only(client, portal_user, agent
         request=request,
         expected_definition=definition_of(request),
         values={"courier": "Route 4", "tracking": "TRK-TEST-7"},
-        reason="",
+        reason="Dispatch confirmed the route.",
         expected={"courier": None, "tracking": None},
     )
     assert client.login(username=portal_user.username, password=PASSWORD)

@@ -1,0 +1,86 @@
+{
+  "id": "labeval-review-detail",
+  "routes": [
+    "labeval:review-detail"
+  ],
+  "title": "Signed review",
+  "purpose": "Read the conclusion and the record a reviewer signed.",
+  "summary": "Read an earlier review as it stood when signed. The record keeps the reviewer’s identity, conclusion and the information they reviewed.",
+  "tasks": [
+    {
+      "title": "Check the signature",
+      "steps": [
+        "Check the status at the top.",
+        "Under [[Sign-off]], read the [[Conclusion]], reviewer and signing time."
+      ]
+    },
+    {
+      "title": "Trace the conclusion",
+      "steps": [
+        "Read [[What was signed]] for the period and the versions in use.",
+        "Return to [[Changes and reviews]] for later activity."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Later changes leave this review untouched.",
+    "The due date in the signed record is the one the reviewer saw.",
+    "If the signature cannot be verified, ask a supervisor to investigate before relying on it."
+  ],
+  "sections": [
+    {
+      "title": "Access",
+      "paragraphs": [
+        "All staff with a laboratory role can read this page while Lab eVal is on."
+      ]
+    },
+    {
+      "title": "Fields and actions",
+      "items": [
+        {
+          "label": "Sign-off",
+          "description": "Reviewed means the saved record agrees with the signature. Cannot verify hides the conclusion and signed facts. The reviewer’s name, username, roles, signing time with its time zone, meaning and SHA-256 checksum identify the signature."
+        },
+        {
+          "label": "Conclusion",
+          "description": "The permanent assessment at signing. A new release decision is a separate action."
+        },
+        {
+          "label": "Review period",
+          "description": "The first period starts at registration. Later reviews start at the preceding signature. The interval, due date at review and laboratory time zone show the schedule in force then."
+        },
+        {
+          "label": "Versions at review",
+          "description": "Each version record has its number, label and status. Review changes, approval and retirement dates and any limits that apply."
+        },
+        {
+          "label": "Changes in this period",
+          "description": "New notices and new decisions on older notices. Each shows what changed, any supplier release, the effect on use, the decision or its absence and the reason and version where applicable."
+        },
+        {
+          "label": "Exceptions in this period",
+          "description": "New exceptions and later resolutions show the version, what happened, effect, failed run if any, open status or resolution, and the correction, retest, acceptance reason or limits as applicable."
+        },
+        {
+          "label": "Linked records in this period",
+          "description": "New nonconformance links and removals keep the number, connection and any removal reason. Numbers stay on the review even while the other module is off."
+        },
+        {
+          "label": "Account and time",
+          "description": "Contributions identify the staff account by number and show the time with its offset. Empty groups mean no new activity of that kind during the period."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "labeval/history_urls.py",
+    "labeval/history_views.py",
+    "labeval/history.py",
+    "labeval/common.py",
+    "labeval/models/history.py",
+    "labeval/models/register.py",
+    "labeval/tests/test_history.py",
+    "labeval/templates/labeval/review_detail.html",
+    "labeval/templates/labeval/review_facts.html"
+  ]
+}

@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
+{% block content %}
+{% form_page form=form cancel_url=cancel_url submit_label=page_title no_submit=blocked %}
+  {% if blocked %}{% notice tone="warning" label="Cannot save" blocking=True %}{{ blocked }}{% endnotice %}{% endif %}
+  <dl class="vr-facts">
+    {% fact label="System" value=system.name %}
+    {% fact label="Version" value=version.label %}
+    {% if issue %}
+      {% fact label="Exception" value=issue %}
+      {% if issue.failure %}{% fact label="Failed run" %}{{ issue.failure }} · {{ issue.failure.actual|linebreaksbr }}{% endfact %}{% endif %}
+      {% fact label="What happened" value=issue.happened|linebreaksbr wide=True %}
+      {% fact label="Effect on use" value=issue.effect|linebreaksbr wide=True %}
+    {% endif %}
+    {% if item %}{% fact label="Readiness item" value=item.question wide=True %}{% endif %}
+    {% if prior %}{% fact label="Current answer" value=prior.note|linebreaksbr wide=True %}{% endif %}
+  </dl>
+  <fieldset class="vr-form-section">
+    {% for field in form.visible_fields %}{{ field.as_field_group }}{% endfor %}
+    {% for field in form.hidden_fields %}{{ field }}{% endfor %}
+  </fieldset>
+{% endform_page %}
+{% endblock %}

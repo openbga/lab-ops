@@ -72,3 +72,53 @@ def test_ticket_rule_editor_and_trial(page: Page, view: View, sign_in_as):
     dialog.get_by_role("button", name="Save changes").click()
     expect(page.get_by_text("Unassigned for 90 minutes", exact=True).first).to_be_visible()
     assert page.console_errors == []
+
+
+def test_approval_rule_preview_and_trial(page: Page, view: View, sign_in_as):
+    from approvals.models import Step
+    from locations.models import PerformingLaboratory
+    from request_forms.models import RequestTemplate
+    from routing.models import RuleRun
+    from taxonomy.models import RequestCategory
+
+    sign_in_as("admin")
+    template = RequestTemplate.objects.create(
+        key="dispatch-review",
+        name="Dispatch review",
+        category=RequestCategory.objects.filter(parent__isnull=False).first(),
+    )
+    Step.objects.create(
+        template=template, key="office", name="Office review", position=1, preset=True
+    )
+    PerformingLaboratory.objects.create(code="SAT", name="Satellite office")
+    page.goto("/setup/rules/")
+    page.get_by_role("link", name="New ticket rule").first.click()
+    dialog = page.get_by_role("dialog")
+    field(dialog, "Name").fill("Route after review")
+    pick(field(dialog, "Event"), value="approval")
+    expect(dialog.get_by_text("Each staff decision", exact=False)).to_be_visible()
+    dialog.locator("[data-vr-documentation-toggle]").click()
+    expect(page.locator("#vr-documentation")).to_contain_text("Route a ticket after a decision")
+    page.get_by_role("button", name="Close documentation").click()
+    dialog.get_by_role("button", name="Add condition", exact=True).click()
+    pick(field(dialog, "Field"), value="approval_outcome")
+    pick(field(dialog, "Value"), value="changes")
+    pick(field(dialog, "Set priority"), value="urgent")
+    field(dialog, "Reason").fill("Send agreed changes for review.")
+    dialog.get_by_role("button", name="Preview rule").press("Enter")
+    expect(dialog.locator("#rule-preview")).to_contain_text("Approved with changes")
+    fit(page)
+    dialog.get_by_role("button", name="Create ticket rule").click()
+    expect(page.get_by_role("heading", name="Route after review")).to_be_visible()
+    page.get_by_role("link", name="Try rules").first.click()
+    expect(field(page, "Approval outcome")).to_have_count(0)
+    pick(field(page, "Event"), value="approval")
+    pick(field(page, "Approval outcome"), value="changes")
+    pick(field(page, "Approval step key"), value="office")
+    pick(field(page, "Performing laboratory"), label="Satellite office")
+    page.get_by_role("button", name="Try rules").click()
+    expect(page.get_by_role("region", name="Result", exact=True)).to_contain_text("Urgent")
+    expect(page.get_by_role("region", name="Rules checked")).to_contain_text("Matched")
+    assert not RuleRun.objects.filter(event="approval").exists()
+    fit(page)
+    assert page.console_errors == []

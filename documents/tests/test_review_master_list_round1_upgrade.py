@@ -19,6 +19,7 @@ from core import signoffs
 from core.models import AuditEvent, SignOff
 from documents import services
 from documents.models import Version
+from tests.signing_helpers import history_fields, signing_data
 
 from .conftest import PASSWORD
 from .test_reading import add
@@ -28,8 +29,8 @@ from .test_reviews_round1_resolution import browser, hidden
 pytestmark = pytest.mark.django_db(transaction=True)
 ROOT = Path(__file__).resolve().parents[2]
 
-# This interpreter loads the base commit's documents app and templates. The shared framework
-# comes from this checkout. It opens and submits the actual form with the fields it was shown.
+# Use the entire previous release so its forms, signing code and account checks run together.
+# Its HTTP client submits the actual form with the fields it was shown.
 OLD_REQUEST = """
 import json, sys
 import django
@@ -46,6 +47,7 @@ from documents.sample import text_pdf
 assert connection.settings_dict["NAME"] == sys.argv[1]
 assert "needs_reading" not in {f.name for f in Version._meta.fields}
 settings.PASSWORD_HASHERS = ["django.contrib.auth.hashers.MD5PasswordHasher"]
+settings.STORAGES["staticfiles"]={"BACKEND":"django.contrib.staticfiles.storage.StaticFilesStorage"}
 setup_test_environment()
 user, url, fields = json.loads(sys.stdin.read())
 session = Client(raise_request_exception=False)
@@ -78,7 +80,7 @@ def base_app():
     )
     if present.returncode != 0:
         pytest.skip(f"The release before ({BASE[:7]}) is not in this clone's history.")
-    archive = subprocess.check_output(["git", "archive", BASE, "documents"], cwd=ROOT)
+    archive = subprocess.check_output(["git", "archive", BASE], cwd=ROOT)
     with TemporaryDirectory(dir=ROOT, prefix=".review-base-") as directory:
         with tarfile.open(fileobj=io.BytesIO(archive)) as files:
             files.extractall(directory, filter="data")
@@ -107,7 +109,7 @@ def old_request(base_app):
             input=json.dumps([user.pk, reverse("documents:" + route, args=args), fields]),
             capture_output=True,
             text=True,
-            timeout=30,
+            timeout=120,
         )
         assert result.returncode == 0, result.stderr[-2000:]
         return json.loads(result.stdout.splitlines()[-1])
@@ -168,6 +170,8 @@ def test_previous_worker_approves_a_version_people_need_to_read_without_the_answ
     assert result["status"] == 302, result
     version = fresh(version)
     assert version.state == "approved" and signoffs.intact(version.approval)
+    assert version.approval.version == 1 and not version.approval.factors
+    assert services.decision_intact(version, version.approval)
     assert "needs_reading" not in signoffs.signed(version.approval)["record"]["version"]
 
 
@@ -221,7 +225,8 @@ def test_open_base_approval_is_refreshed_after_upgrade_then_signs_the_legacy_ver
         {
             "shown_digest": hidden(refused, "shown_digest"),
             "expected_revision": hidden(refused, "expected_revision"),
-            "confirm_password": PASSWORD,
+            **signing_data(director, PASSWORD),
+            **history_fields(director, "document", document.pk),
         },
     )
     assert result.status_code == 302

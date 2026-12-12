@@ -7,8 +7,10 @@ import pytest
 from django.urls import reverse
 from django.utils import timezone
 
+from core import signing as signing_service
 from documents import services
 from documents.models import Version
+from documents.tests.conftest import signed_submission
 
 from .conftest import PASSWORD, grant
 
@@ -44,7 +46,11 @@ def submitted(lead, document, pdf, label="1"):
     version = upload(lead, document, pdf, label)
     document = fresh(document)
     services.submit_version(
-        actor=lead, document=document, version_id=version.pk, expected_revision=document.revision
+        actor=lead,
+        document=document,
+        version_id=version.pk,
+        expected_revision=document.revision,
+        reason="The draft is ready for approval.",
     )
     return fresh(version)
 
@@ -57,6 +63,7 @@ def approved(lead, director, document, pdf, label="1"):
         document=document,
         version_id=version.pk,
         expected_revision=document.revision,
+        reason="Checked the draft and its file.",
     )
     return fresh(version)
 
@@ -64,24 +71,26 @@ def approved(lead, director, document, pdf, label="1"):
 @pytest.fixture
 def checks(monkeypatch):
     """Every call of the signing password check, counted."""
-    from documents import forms
 
     calls = []
-    real = forms.signing_refusal
+    real = signing_service.check_factors
 
-    def counted(request, password):
-        calls.append(password)
-        return real(request, password)
+    def counted(request, **details):
+        calls.append(details["password"])
+        return real(request, **details)
 
-    monkeypatch.setattr(forms, "signing_refusal", counted)
+    monkeypatch.setattr(signing_service, "check_factors", counted)
     return calls
 
 
 @pytest.mark.django_db
-def test_a_stale_withdrawal_by_an_approver_spends_no_password_and_keeps_the_reason(
+def test_a_stale_return_by_an_approver_spends_no_password_and_keeps_the_reason(
     client, document, lead, director, team, pdf, checks
 ):
     version = submitted(lead, document, pdf)
+    client.force_login(director)
+    url = reverse("documents:version-return", args=[document.pk, version.pk])
+    opened = client.get(url)
     drawn = fresh(document).revision
     services.edit_document(
         actor=lead,
@@ -89,11 +98,11 @@ def test_a_stale_withdrawal_by_an_approver_spends_no_password_and_keeps_the_reas
         title="Renamed",
         owner_team=team,
         expected_revision=drawn,
+        reason="Correct the details of the synthetic document.",
     )
-    client.force_login(director)
     answer = client.post(
-        reverse("documents:version-withdraw", args=[document.pk, version.pk]),
-        {"expected_revision": drawn, "reason": "Needs the new reagent."},
+        url,
+        {**signed_submission(opened), "reason": "Needs the new reagent."},
     )
     assert answer.status_code == 200 and b"Needs the new reagent." in answer.content
     assert b"changed after you opened" in answer.content and checks == []
@@ -123,7 +132,10 @@ def test_a_current_signing_still_checks_the_password_once(
     client.force_login(director)
     answer = client.post(
         reverse("documents:version-approve", args=[document.pk, version.pk]),
-        {"expected_revision": fresh(document).revision, "confirm_password": PASSWORD},
+        signed_submission(
+            client.get(reverse("documents:version-approve", args=[document.pk, version.pk])),
+            reason="Reviewed the document and its current version.",
+        ),
     )
     assert answer.status_code == 302 and len(checks) == 1
     assert fresh(version).state == "approved"
@@ -141,6 +153,7 @@ def test_a_stale_upload_form_shows_the_version_in_effect_as_it_now_stands(
         version_id=first.pk,
         effective_from=timezone.localdate(),
         expected_revision=drawn,
+        reason="Release the approved document for use.",
     )
     client.force_login(lead)
     answer = client.post(
@@ -163,6 +176,7 @@ def test_the_version_on_its_way_shows_the_title_it_was_signed_under(
         title="Glucose assay, hexokinase",
         owner_team=team,
         expected_revision=fresh(document).revision,
+        reason="Correct the details of the synthetic document.",
     )
     client.force_login(lead)
     page = client.get(reverse("documents:detail", args=[document.pk]))
@@ -187,6 +201,7 @@ def test_history_lists_only_what_an_edit_changed(client, document, lead, team, m
         title="Glucose assay, hexokinase",
         owner_team=team,
         expected_revision=fresh(document).revision,
+        reason="Correct the details of the synthetic document.",
     )
     client.force_login(lead)
     page = client.get(reverse("documents:detail", args=[document.pk]))
@@ -212,6 +227,7 @@ def test_the_oldest_first_sort_puts_documents_without_a_version_first(
         version_id=first.pk,
         effective_from=timezone.localdate(),
         expected_revision=fresh(document).revision,
+        reason="Release the approved document for use.",
     )
     services.create_document(
         actor=lead, number="FRM-001", title="Log", doc_type="form", owner_team=team
@@ -234,6 +250,7 @@ def test_a_scheduled_version_names_its_day_when_an_upload_is_refused(
         version_id=version.pk,
         effective_from=later,
         expected_revision=fresh(document).revision,
+        reason="Release the approved document for use.",
     )
     with pytest.raises(Exception, match=later.isoformat()):
         upload(lead, document, pdf, label="2")

@@ -25,13 +25,15 @@
     "The link stays in the record's history with your reason, and the link's own page lists this nonconformance as Removed, with the reason, to every staff role.",
     "It is removed from this nonconformance only. Tickets and other nonconformances that carry the same link keep it.",
     "If the link was removed after you opened this form, saving is refused: This record is no longer linked to this nonconformance.",
-    "On a closed record linked records cannot be removed. A supervisor reopens it first."
+    "On a closed record linked records cannot be removed. A supervisor reopens it first.",
+    "Removing the last link to a connected system ends its access to this nonconformance unless the system opened it."
   ],
   "sections": [
     {
       "title": "Access",
       "paragraphs": [
-        "Opens from Remove beside a linked record on the record, as a dialog or a full page. Only the owner or a supervisor (the admin role included) may open it; anyone else is refused. A linked record that is not this nonconformance's answers Not found, and so does one already removed, unless this form was opened before the removal. On a closed record it is not offered, and opening it returns to the record with This nonconformance is closed. A supervisor can reopen it. While the optional nonconformance module is off it answers Not found."
+        "Opens from Remove beside a linked record on the record, as a dialog or a full page. Only the owner or a supervisor (the admin role included) may open it; anyone else is refused. A linked record that is not this nonconformance's answers Not found, and so does one already removed, unless this form was opened before the removal. On a closed record it is not offered, and opening it returns to the record with This nonconformance is closed. A supervisor can reopen it. While the optional nonconformance module is off it answers Not found.",
+        "A connected system can use its permissions here as long as any of its records remain linked or it opened the nonconformance. Removing its original link leaves the source and the name it supplied visible in Details. The removed link disappears from Records on nonconformances on linked CAPAs."
       ]
     },
     {
@@ -93,6 +95,8 @@
     "nonconformance/templates/nonconformance/nonconformance_detail.html",
     "links/templates/links/link_detail.html",
     "accounts/kept.py",
-    "templates/includes/kept_notice.html"
+    "templates/includes/kept_notice.html",
+    "inbound/quality.py",
+    "nonconformance/inbound.py"
   ]
 }

@@ -20,6 +20,11 @@ reason, unless what a session limit kept of it was typed against an earlier revi
 {% form_page form=form cancel_url=cancel_url submit_label=submit_label destructive=destructive kept=kept multipart=multipart %}
   <p class="vr-form-note">Audit <span class="vr-id">{{ audit.number }}</span> {{ audit.title }}</p>
   {% for note in notes %}<p class="vr-form-note vr-break-anywhere">{{ note|linebreaksbr }}</p>{% endfor %}
+  {% if facts %}<fieldset class="vr-form-section">
+    <legend>Audit for review</legend>
+    {% include "internal_audits/includes/report_facts.html" with facts=facts %}
+    <p class="vr-form-note">Save your summary for approval. If the audit changes before signing, prepare the report again.</p>
+  </fieldset>{% endif %}
   {% if finding %}<dl class="vr-facts">
     {% fact label="Finding" %}<span class="vr-id">{{ finding.code }}</span>{% endfact %}
     {% fact label="Class" %}{{ finding.finding_class }}{% if finding.needs_action %} · needs corrective action{% endif %}{% endfact %}

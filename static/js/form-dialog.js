@@ -111,7 +111,9 @@
       if (field && field.tagName === "FIELDSET") {
         field = field.querySelector("input, select, textarea");
       }
-      field = field || content.querySelector("input:not([type=hidden]):not([disabled]), select:not([disabled]), textarea:not([disabled])");
+      var controls = ":is(input:not([type=hidden]), select, textarea):not(:disabled)";
+      field = field || content.querySelector(controls + "[autofocus]") ||
+        content.querySelector(controls);
       if (field && field.tomselect) {
         field = field.tomselect.focus_node;
       }

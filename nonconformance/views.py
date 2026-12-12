@@ -143,6 +143,7 @@ def _record_or_404(user, pk, with_action_counts=False):
         records.select_related(
             "owner",
             "raised_by",
+            "external_origin__reference__link__system",
             "closed_by",
             "impact_recorded_by",
             "client_told_by",
@@ -390,8 +391,20 @@ class Closing:
     cannot close now for this reader (unavailable, "" when it can), whether the reader is a
     supervisor (allowed) and the record's page (url)."""
 
-    def __init__(self, *, record, facts, signer, unavailable, allowed, url):
+    def __init__(
+        self,
+        *,
+        record,
+        facts,
+        signer,
+        unavailable,
+        allowed,
+        url,
+        hidden=None,
+        changed=signing.SIGNED_CHANGED,
+    ):
         self.record, self.facts, self.signer = record, facts, signer
+        self.hidden, self.changed = hidden or {}, changed
         self.digest = signing.facts_digest(facts, signer)
         self.unavailable, self.allowed, self.url = unavailable, allowed, url
 
@@ -401,7 +414,7 @@ def _closing_response(
 ):
     """The closing page of a CAPA or a nonconformance, from a page that shows exactly what the
     closing signs (`read`: a Closing from one reading). The form carries the record's revision and
-    the checksum of what it shows; `close(record, data, password_hash, request_ref)` closes the
+    the checksum of what it shows; `close(record, data, proof, request_ref)` closes the
     record as that reading drew it, and the service refuses a signing of anything else. A signing
     posted from an earlier reading, of a record that can no longer close, or of what no longer
     matches what the page would show now, is refused before its password is checked, and the page
@@ -429,10 +442,21 @@ def _closing_response(
     other_revision = posting and (
         whole_number(request.POST.get("expected_revision")) != state.record.revision
     )
-    initial = {**_revision(state.record), "shown_digest": state.digest}
-    form = form_class(request.POST if posting else None, request=request, initial=initial)
+
+    def current_fields():
+        return {**_revision(state.record), "shown_digest": state.digest, **state.hidden}
+
+    def signing_form(data=None, *, initial):
+        form = form_class(data, request=request, initial=initial)
+        return form.bind_history(
+            form.history_family, state.record.pk, kinds=getattr(form, "history_kinds", None)
+        )
+
+    form = signing_form(request.POST if posting else None, initial=current_fields())
     unavailable, refused = state.unavailable, ""
     if not state.allowed:
+        if posting:
+            form.refused()
         if not earlier and taken is None:
             raise PermissionDenied(refusal)
         # Their own typing, given back or posted, is drawn so it can be copied: nothing to sign.
@@ -442,19 +466,24 @@ def _closing_response(
         messages.info(request, unavailable)
         raise _NotDrawn(redirect(state.url))
     elif posting and (other_revision or unavailable):
+        form.refused()
         refused = stale if other_revision else unavailable
+    elif posting and any(request.POST.get(key) != value for key, value in state.hidden.items()):
+        form.refused()
+        refused = state.changed
     elif posting and request.POST.get("shown_digest", "") != state.digest:
+        form.refused()
         refused = signing.SIGNED_CHANGED
-    elif posting and form.check_password():
+    elif posting and form.check_signing():
         try:
             close(
                 state.record,
                 form.cleaned_data,
-                form.checked_hash,
+                form.proof,
                 getattr(request, "request_id", "") or "",
             )
         except ValidationError as exc:
-            changed = {stale, signing.SIGNED_CHANGED}
+            changed = {stale, signing.SIGNED_CHANGED, state.changed}
             if changed & set(exc.messages):
                 refused = next(message for message in exc.messages if message in changed)
                 state = read()
@@ -469,15 +498,30 @@ def _closing_response(
         except ModuleOff:
             raise
         else:
-            messages.success(request, success)
+            messages.success(request, success(state) if callable(success) else success)
             return redirect(state.url)
     if refused and posting:
         # Drawn again from the latest reading, with the note typed: what is signed next is what
         # the page now shows.
-        initial = {**_revision(state.record), "shown_digest": state.digest}
-        form = form_class(
-            request=request, initial={**initial, "note": request.POST.get("note", "")}
-        )
+        initial = current_fields()
+        if state.hidden:
+            # Keep the posted revision of an action until the operator reopens it.
+            # Redisplay its evidence from one reading, even alongside a field error.
+            data = request.POST.copy()
+            data["shown_digest"] = state.digest
+            for name, value in state.hidden.items():
+                data[name] = value
+            form = signing_form(data, initial=initial)
+            form.is_valid()
+            form.add_error(None, refused)
+        else:
+            form = signing_form(
+                initial={
+                    **initial,
+                    "note": request.POST.get("note", ""),
+                    "reason": request.POST.get("reason", ""),
+                }
+            )
     contents = kept.prepare(request, form, keep, taken=taken) if keep else None
     response = render(
         request,
@@ -1390,13 +1434,13 @@ def nonconformance_close(request, pk):
     user = request.user
     title = "Close nonconformance"
 
-    def close(nc, data, password_hash, request_ref):
+    def close(nc, data, proof, request_ref):
         services.close(
             actor=user,
             nc=nc,
             expected_revision=data["expected_revision"],
             note=data["note"],
-            password_hash=password_hash,
+            proof=proof,
             shown_digest=data["shown_digest"],
             request_ref=request_ref,
         )
@@ -1500,7 +1544,6 @@ def action_edit(request, pk, action_pk):
     nc, action = _record_and_action(user, pk, action_pk)
     form = ActionForm(
         request.POST or None,
-        editing=True,
         initial={
             **_revision(nc),
             "description": action.description,
@@ -1600,7 +1643,11 @@ def ticket_link(request, pk):
             raise ValidationError({"ticket": NO_TICKET})
         try:
             services.link_ticket(
-                actor=user, nc=nc, expected_revision=data["expected_revision"], request=ticket
+                actor=user,
+                nc=nc,
+                expected_revision=data["expected_revision"],
+                request=ticket,
+                reason=data["reason"],
             )
         except ModuleOff:
             raise
@@ -1819,6 +1866,7 @@ def relation_add(request, pk):
             expected_revision=data["expected_revision"],
             other=other,
             relation=data["relation"],
+            reason=data["reason"],
         )
 
     return _form_response(

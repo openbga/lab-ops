@@ -1,0 +1,67 @@
+{
+  "id": "privacy-request-register",
+  "routes": [
+    "privacy:request-register"
+  ],
+  "title": "Register privacy request",
+  "purpose": "Record the day the request arrived so the laboratory's response period can set its due date.",
+  "summary": "Record the day the request arrived so the laboratory's response period can set its due date.",
+  "tasks": [
+    {
+      "title": "Register the request",
+      "steps": [
+        "Confirm the request type and the number of calendar days shown.",
+        "Enter [[Date received]] and select [[Register privacy request]]."
+      ]
+    },
+    {
+      "title": "Return to the request",
+      "steps": [
+        "Select [[Cancel]] to review the ticket or its current privacy record."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "The due date uses the response period shown here. Later settings changes apply to future registrations.",
+    "Only one privacy request can be registered on a ticket.",
+    "If the period is missing, ask an administrator to set it in Privacy settings."
+  ],
+  "sections": [
+    {
+      "title": "Fields and actions",
+      "items": [
+        {
+          "label": "Date received",
+          "description": "Required. Enter the date in YYYY-MM-DD form or choose it on the calendar. Future dates are refused."
+        },
+        {
+          "label": "Register privacy request",
+          "description": "Copies the configured period, computes the due date and opens the privacy record. A changed ticket or response period requires a fresh form."
+        }
+      ]
+    },
+    {
+      "title": "Access and validation",
+      "paragraphs": [
+        "Available while Privacy records is on. Staff need the patient-information capability and ordinary access to the ticket. A restricted ticket also follows its team and location scope. Portal and emergency access offer no privacy actions.",
+        "A save that no longer matches the record is refused. The form keeps any values that still apply. Reload and compare the current record before submitting again."
+      ],
+      "items": [
+        {
+          "label": "Cancel",
+          "description": "Closes the dialog. On a page of its own, returns to the originating record."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "privacy/urls.py",
+    "privacy/views.py",
+    "privacy/forms.py",
+    "privacy/models.py",
+    "privacy/permissions.py",
+    "privacy/selectors.py",
+    "privacy/templates/privacy/action_form.html",
+    "privacy/services.py"
+  ]
+}

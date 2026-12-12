@@ -42,7 +42,7 @@ from nonconformance.tests.test_capa_services import (
     cur,
     finish,
     investigate,
-    link_nc,
+    make_nc,
     submit,
     verify,
 )
@@ -61,7 +61,9 @@ def fresh(obj):
 
 
 def failed_signings():
-    return SignInEvent.objects.filter(kind="reauth_failed").count()
+    from core.models import SigningAttempts
+
+    return sum(SigningAttempts.objects.values_list("failures", flat=True))
 
 
 def nothing_signed():
@@ -141,16 +143,29 @@ class CapaKind(Kind):
     stale = capa_services.STALE
     closed_status = CapaStatus.CLOSED
 
-    def __init__(self, world):
+    def __init__(self, world, *, legacy=False):
         super().__init__(world)
         investigate(world)
         world.action = add_capa_action(world, description="Retrain the receiving bench.")
         submit(world)
         approve_plan(world)
         finish(world)
-        verify(world)
-        link_nc(world)
+        if legacy:
+            from nonconformance.tests.test_recurrence import legacy_verification
+
+            legacy_verification(world)
+        else:
+            verify(world)
+        world.nc = make_nc(world)
+        world.link = capa_services.link_nonconformance(
+            reason="The plan addresses this incident.",
+            actor=world.agent,
+            capa=cur(world),
+            expected_revision=cur(world).revision,
+            nc=world.nc,
+        )
         capa_services.change_status(
+            reason="Move to the next stage of the investigation.",
             actor=world.agent,
             capa=cur(world),
             expected_revision=cur(world).revision,
@@ -186,6 +201,7 @@ class CapaKind(Kind):
         record = self.record()
         if record.status != CapaStatus.EFFECTIVENESS_CHECK:
             capa_services.change_status(
+                reason="Move to the next stage of the investigation.",
                 actor=self.owner,
                 capa=record,
                 expected_revision=record.revision,
@@ -197,7 +213,11 @@ class CapaKind(Kind):
     def set_owner(self, owner):
         record = self.record()
         capa_services.set_owner(
-            actor=self.other, capa=record, expected_revision=record.revision, owner=owner
+            reason="Assign someone to investigate.",
+            actor=self.other,
+            capa=record,
+            expected_revision=record.revision,
+            owner=owner,
         )
 
     def bump(self):
@@ -251,6 +271,7 @@ class NcKind(Kind):
         )
         self.nc_pk = nc.pk
         action = services.add_action(
+            reason="Address the cause found in the review.",
             actor=world.lead,
             nc=nc,
             expected_revision=nc.revision,
@@ -268,10 +289,17 @@ class NcKind(Kind):
             note="Phone added on 2 December.",
         )
         nc = fresh(nc)
-        services.link_ticket(actor=world.lead, nc=nc, expected_revision=nc.revision, request=ticket)
+        services.link_ticket(
+            reason="The ticket reports the same incident.",
+            actor=world.lead,
+            nc=nc,
+            expected_revision=nc.revision,
+            request=ticket,
+        )
         nc = fresh(nc)
         system = ExternalSystem.objects.get(key="lis")
         self.external = services.link_record(
+            reason="Include the record reviewed.",
             actor=world.lead,
             nc=nc,
             expected_revision=nc.revision,
@@ -283,9 +311,14 @@ class NcKind(Kind):
         )
         nc = fresh(nc)
         nc = services.change_status(
-            actor=world.agent, nc=nc, expected_revision=nc.revision, status=Status.VERIFICATION
+            reason="Move to the next stage of the investigation.",
+            actor=world.agent,
+            nc=nc,
+            expected_revision=nc.revision,
+            status=Status.VERIFICATION,
         )
         nc = services.record_impact(
+            reason="Document the results review.",
             actor=world.agent,
             nc=nc,
             expected_revision=nc.revision,
@@ -331,6 +364,7 @@ class NcKind(Kind):
         record = self.record()
         if record.status != Status.VERIFICATION:
             services.change_status(
+                reason="Move to the next stage of the investigation.",
                 actor=self.owner,
                 nc=record,
                 expected_revision=record.revision,
@@ -349,7 +383,11 @@ class NcKind(Kind):
     def set_owner(self, owner):
         record = self.record()
         services.set_owner(
-            actor=self.other, nc=record, expected_revision=record.revision, owner=owner
+            reason="Assign someone to investigate.",
+            actor=self.other,
+            nc=record,
+            expected_revision=record.revision,
+            owner=owner,
         )
 
     def bump(self):
@@ -407,7 +445,13 @@ def post_page(client, kind, *, note=NOTE, password=PASSWORD, **over):
     """Draw the closing page, then post what it carries with the note and the password."""
     drawn = client.get(kind.url())
     assert drawn.status_code == 200
-    data = {**hidden(drawn), "note": note, confirmation.PASSWORD_FIELD: password, **over}
+    data = {
+        **hidden(drawn),
+        "note": note,
+        "confirm_username": kind.closer.username,
+        confirmation.PASSWORD_FIELD: password,
+        **over,
+    }
     return client.post(kind.url(), data)
 
 
@@ -542,6 +586,7 @@ def test_the_owner_may_not_sign_even_as_a_supervisor(client, kind):
             "expected_revision": kind.record().revision,
             "shown_digest": kind.digest(kind.other),
             "note": NOTE,
+            "confirm_username": kind.closer.username,
             confirmation.PASSWORD_FIELD: PASSWORD,
         },
     )
@@ -562,6 +607,7 @@ def test_a_non_supervisor_gets_403_on_get_and_post(client, kind, who):
         "expected_revision": kind.record().revision,
         "shown_digest": "0" * 64,
         "note": NOTE,
+        "confirm_username": kind.closer.username,
         confirmation.PASSWORD_FIELD: PASSWORD,
     }
     assert client.post(kind.url(), data).status_code == 403
@@ -616,7 +662,12 @@ def test_the_page_signs_what_it_shows(client, kind):
 
     response = client.post(
         kind.url(),
-        {**hidden(drawn), "note": NOTE, confirmation.PASSWORD_FIELD: PASSWORD},
+        {
+            **hidden(drawn),
+            "note": NOTE,
+            "confirm_username": kind.closer.username,
+            confirmation.PASSWORD_FIELD: PASSWORD,
+        },
     )
     assert response.status_code == 302 and response.url == kind.detail_url()
     assert kind.success in [str(m) for m in response.wsgi_request._messages]
@@ -674,7 +725,12 @@ def test_what_changed_since_the_page_was_drawn_is_refused_and_redrawn(client, ki
 
     refused = client.post(
         kind.url(),
-        {**hidden(drawn), "note": NOTE, confirmation.PASSWORD_FIELD: PASSWORD},
+        {
+            **hidden(drawn),
+            "note": NOTE,
+            "confirm_username": kind.closer.username,
+            confirmation.PASSWORD_FIELD: PASSWORD,
+        },
     )
     page = page_of(refused)
     assert refused.status_code == 200
@@ -691,7 +747,12 @@ def test_what_changed_since_the_page_was_drawn_is_refused_and_redrawn(client, ki
 
     signed_again = client.post(
         kind.url(),
-        {**hidden(refused), "note": NOTE, confirmation.PASSWORD_FIELD: PASSWORD},
+        {
+            **hidden(refused),
+            "note": NOTE,
+            "confirm_username": kind.closer.username,
+            confirmation.PASSWORD_FIELD: PASSWORD,
+        },
     )
     assert signed_again.status_code == 302 and kind.is_closed()
     [sign_off] = kind.closing_sign_offs()
@@ -705,7 +766,12 @@ def test_a_stale_revision_is_refused_before_the_password_is_checked(client, kind
     failures = failed_signings()
     refused = client.post(
         kind.url(),
-        {**hidden(drawn), "note": NOTE, confirmation.PASSWORD_FIELD: "not checked at all"},
+        {
+            **hidden(drawn),
+            "note": NOTE,
+            "confirm_username": kind.closer.username,
+            confirmation.PASSWORD_FIELD: "not checked at all",
+        },
     )
     page = page_of(refused)
     assert refused.status_code == 200 and escape(kind.stale) in page
@@ -727,6 +793,7 @@ def test_a_wrong_password_is_refused_on_its_field_and_counts(client, kind):
     assert confirmation.PASSWORD_FIELD in form.errors
     assert "Incorrect password." in page_of(response)
     assert form["note"].value() == NOTE
+    assert SignInEvent.objects.filter(kind="signing_refused").exists()
     assert failed_signings() == failures + 1
     assert nothing_signed() == (0, 0, 0) and not kind.is_closed()
     assert post_page(client, kind).status_code == 302 and kind.is_closed()
@@ -747,7 +814,12 @@ def test_a_record_that_cannot_close_now_is_refused_before_the_password(client, k
     failures = failed_signings()
     response = client.post(
         kind.url(),
-        {**hidden(drawn), "note": NOTE, confirmation.PASSWORD_FIELD: "not checked at all"},
+        {
+            **hidden(drawn),
+            "note": NOTE,
+            "confirm_username": kind.closer.username,
+            confirmation.PASSWORD_FIELD: "not checked at all",
+        },
     )
     assert response.status_code == 200 and "Not signed" in page_of(response)
     assert failed_signings() == failures and len(kind.closings()) == 1

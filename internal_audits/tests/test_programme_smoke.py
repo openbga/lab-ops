@@ -12,12 +12,10 @@ from internal_audits.models import Programme, ProgrammeStatus
 from internal_audits.tests.conftest import PASSWORD, fresh, today
 
 
-def _sign_digest(client, url):
+def _sign_fields(client, url):
     page = client.get(url)
     assert page.status_code == 200, page.status_code
-    return page.context["form"].initial["shown_digest"], page.context["form"].initial[
-        "expected_revision"
-    ]
+    return {field.name: field.value() for field in page.context["form"].hidden_fields()}
 
 
 @pytest.mark.django_db
@@ -47,10 +45,14 @@ def test_programme_flow(client, modules_on, sup, aud, tech, plan_args):
         services.create_audit(actor=sup, **{**plan_args, "lead": sup, "items": [item]})
     client.force_login(sup)
     url = reverse("internal_audits:programme-approve", args=[programme.pk])
-    digest, revision = _sign_digest(client, url)
     response = client.post(
         url,
-        {"expected_revision": revision, "shown_digest": digest, "confirm_password": PASSWORD},
+        {
+            **_sign_fields(client, url),
+            "reason": "The planned coverage is sufficient.",
+            "confirm_username": sup.username,
+            "confirm_password": PASSWORD,
+        },
     )
     assert response.status_code == 302, response.content[:2000]
     programme = fresh(programme)

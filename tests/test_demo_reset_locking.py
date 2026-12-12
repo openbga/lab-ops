@@ -239,6 +239,19 @@ def test_enabled_region_policy_refuses_to_publish_demo_accounts(demo_env):
     refused("regional ticket access is enabled")
 
 
+def test_enabled_team_policy_refuses_to_publish_demo_accounts(demo_env):
+    from teams import access
+
+    call_command("seed_demo", verbosity=0)
+    access.set_policy(
+        actor=User.objects.get(username="demo_admin"),
+        is_enabled=True,
+        expected_revision=1,
+        reason="Separate the teams.",
+    )
+    refused("team ticket access is enabled")
+
+
 def test_the_clean_seed_reads_exactly_what_it_announces(demo_env):
     call_command("seed_demo", announce_accounts=True, verbosity=0)
     body = Announcement.objects.get().body
@@ -254,6 +267,7 @@ def test_the_clean_seed_reads_exactly_what_it_announces(demo_env):
         "emergency access": False,
         "controlled documents": True,
         "document approvals": frozenset(),
+        "software approvals": frozenset({"approve_validation_plans", "approve_software_releases"}),
     }
     assert seed_demo.seeded_reach("demo_technical")["document approvals"] == {
         "procedure",

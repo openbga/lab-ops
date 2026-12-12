@@ -25,7 +25,7 @@ from internal_audits.models import (
     Finding,
     FindingLink,
 )
-from internal_audits.tests.conftest import fresh, go, grant_audit, today, tomorrow
+from internal_audits.tests.conftest import fresh, go, grant_audit, prepare_and_sign, today, tomorrow
 from nonconformance import services as nc_services
 from nonconformance.models import Capa
 from nonconformance.signing import SIGNED_CHANGED
@@ -72,8 +72,13 @@ def planned(make_audit, aud):
 def start_audit(audit, *people):
     """Every person states, then the lead (first person) starts it."""
     for person in people:
-        go(services.state_independence, person, audit)
-    return go(services.start, people[0], audit)
+        go(
+            services.state_independence,
+            person,
+            audit,
+            reason="The work selected is outside my responsibilities.",
+        )
+    return go(services.start, people[0], audit, reason="The audit team is ready to begin.")
 
 
 @pytest.fixture
@@ -83,18 +88,40 @@ def running(planned, sup, aud):
 
 @pytest.fixture
 def question(running, sup):
-    return go(services.add_questions, sup, running, questions="Is every sample labelled?")[0]
+    return go(
+        services.add_questions,
+        sup,
+        running,
+        questions="Is every sample labelled?",
+        reason="Cover the planned checks.",
+    )[0]
 
 
 def answer_all(audit, actor, answer="conforming"):
     for q in services.live_questions(audit):
-        go(services.answer_question, actor, audit, question=q, answer=answer, note="")
+        go(
+            services.answer_question,
+            actor,
+            audit,
+            question=q,
+            answer=answer,
+            note="",
+            reason="Record the outcome of the inspection.",
+        )
 
 
 @pytest.fixture
 def report_ready(running, sup, aud, question, classes):
     """In progress, every question answered, one needs-action finding and one other."""
-    go(services.answer_question, sup, running, question=question, answer="finding", note="Seen.")
+    go(
+        services.answer_question,
+        sup,
+        running,
+        question=question,
+        answer="finding",
+        note="Seen.",
+        reason="Record the outcome of the inspection.",
+    )
     go(
         services.record_finding,
         aud,
@@ -105,6 +132,7 @@ def report_ready(running, sup, aud, question, classes):
         evidence="Tubes T-1 and T-2.",
         respond_by=tomorrow(),
         question=question,
+        reason="Document the inspection evidence.",
     )
     go(
         services.record_finding,
@@ -114,13 +142,13 @@ def report_ready(running, sup, aud, question, classes):
         finding_class="Observation",
         requirement="None.",
         evidence="Seen on the bench.",
+        reason="Document the inspection evidence.",
     )
     return running
 
 
 def sign(audit, actor, **extra):
-    return go(
-        services.sign_report,
+    return prepare_and_sign(
         actor,
         audit,
         summary=extra.pop("summary", "Receiving is mostly in order."),
@@ -134,7 +162,7 @@ def reported(report_ready, sup):
 
 
 def acknowledge(audit, actor):
-    return go(services.acknowledge, actor, audit)
+    return go(services.acknowledge, actor, audit, reason="I have reviewed the approved report.")
 
 
 # --- 1. who may plan ----------------------------------------------------------------------------
@@ -145,9 +173,21 @@ class TestWhoMayPlan:
         by_sup = make_audit()
         by_holder = make_audit(creator=aud, lead=aud)
         assert by_sup.number.startswith("AUD-") and by_holder.created_by == aud
-        update = {**plan_args, "title": "Renamed", "lead": sup, "auditors": [], "reason": ""}
+        update = {
+            **plan_args,
+            "title": "Renamed",
+            "lead": sup,
+            "auditors": [],
+            "reason": "Clarify the audit scope.",
+        }
         assert go(services.update_plan, aud, by_sup, **update).title == "Renamed"
-        added = go(services.add_questions, aud, by_sup, questions="One?\nTwo?")
+        added = go(
+            services.add_questions,
+            aud,
+            by_sup,
+            questions="One?\nTwo?",
+            reason="Cover the planned checks.",
+        )
         assert [q.number for q in added] == [1, 2]
 
     def test_a_technical_account_without_the_grant_is_refused(
@@ -268,7 +308,12 @@ class TestPlanValidation:
 
 class TestUpdatePlan:
     def update(self, audit, actor, plan_args, **changes):
-        args = {"lead": changes.pop("lead", None), "auditors": [], "reason": "", **plan_args}
+        args = {
+            "lead": changes.pop("lead", None),
+            "auditors": [],
+            "reason": "Clarify the audit scope.",
+            **plan_args,
+        }
         args.update(changes)
         return go(services.update_plan, actor, audit, **args)
 
@@ -282,18 +327,22 @@ class TestUpdatePlan:
             "manager": audit.manager,
             "lead": lead,
             "auditors": others,
-            "reason": "",
+            "reason": "Clarify the audit scope.",
             **changes,
         }
 
-    def test_the_reason_is_optional_while_planned(self, planned, plan_args, sup):
+    def test_the_reason_is_required_while_planned(self, planned, plan_args, sup):
         args = self.current(planned, plan_args, title="Renamed")
+        error = refused(
+            ValidationError, go, services.update_plan, sup, planned, **{**args, "reason": ""}
+        )
+        assert "reason" in fields_of(error)
         audit = go(services.update_plan, sup, planned, **args)
         assert audit.title == "Renamed" and audit.revision == planned.revision + 1
-        assert events(audit, "internal_audit.plan_updated").get().reason == ""
+        assert events(audit, "internal_audit.plan_updated").get().reason == args["reason"]
 
     def test_a_reason_is_required_once_in_progress(self, running, plan_args, sup):
-        args = self.current(running, plan_args, title="Renamed")
+        args = self.current(running, plan_args, title="Renamed", reason="")
         error = refused(ValidationError, go, services.update_plan, sup, running, **args)
         assert "reason" in fields_of(error)
         audit = go(services.update_plan, sup, running, **{**args, "reason": "Scope clarified."})
@@ -315,7 +364,12 @@ class TestUpdatePlan:
     def test_naming_a_removed_auditor_again_starts_without_a_statement(
         self, planned, plan_args, sup, aud
     ):
-        go(services.state_independence, aud, planned)
+        go(
+            services.state_independence,
+            aud,
+            planned,
+            reason="The work selected is outside my responsibilities.",
+        )
         go(services.update_plan, sup, planned, **self.current(planned, plan_args, auditors=[]))
         go(services.update_plan, sup, planned, **self.current(planned, plan_args, auditors=[aud]))
         live = services.live_auditors(planned).get(user=aud)
@@ -325,8 +379,18 @@ class TestUpdatePlan:
     def test_a_new_team_clears_every_statement_and_keeps_the_lead_flag(
         self, planned, plan_args, sup, aud
     ):
-        go(services.state_independence, sup, planned)
-        go(services.state_independence, aud, planned)
+        go(
+            services.state_independence,
+            sup,
+            planned,
+            reason="The work selected is outside my responsibilities.",
+        )
+        go(
+            services.state_independence,
+            aud,
+            planned,
+            reason="The work selected is outside my responsibilities.",
+        )
         other = Team.objects.create(slug="logistics", name="Logistics")
         args = self.current(planned, plan_args, team=other)
         audit = go(services.update_plan, sup, planned, **args)
@@ -340,7 +404,12 @@ class TestUpdatePlan:
     def test_an_unstated_auditor_keeps_their_row_when_the_team_changes(
         self, planned, plan_args, sup, aud
     ):
-        go(services.state_independence, sup, planned)
+        go(
+            services.state_independence,
+            sup,
+            planned,
+            reason="The work selected is outside my responsibilities.",
+        )
         other = Team.objects.create(slug="logistics", name="Logistics")
         go(services.update_plan, sup, planned, **self.current(planned, plan_args, team=other))
         assert AuditAuditor.objects.filter(audit=planned, user=aud, removed_at=None).count() == 1
@@ -387,7 +456,12 @@ class TestUpdatePlan:
 
 class TestStateIndependence:
     def test_a_named_auditor_states(self, planned, aud):
-        audit = go(services.state_independence, aud, planned)
+        audit = go(
+            services.state_independence,
+            aud,
+            planned,
+            reason="The work selected is outside my responsibilities.",
+        )
         row = services.auditor_row(aud, audit)
         assert row.stated_at is not None and row.stated_in_team is False
         assert row.statement_reason == "" and audit.revision == planned.revision + 1
@@ -403,7 +477,7 @@ class TestStateIndependence:
 
     def test_a_removed_auditor_cannot_state(self, planned, plan_args, sup, aud):
         args = {**plan_args, "lead": sup, "auditors": []}
-        go(services.update_plan, sup, planned, reason="", **args)
+        go(services.update_plan, sup, planned, reason="The team changed.", **args)
         refused(PermissionDenied, go, services.state_independence, aud, planned)
 
     def test_a_member_of_the_team_gives_a_reason(self, planned, aud, team):
@@ -415,23 +489,44 @@ class TestStateIndependence:
         assert row.stated_in_team is True and row.statement_reason == "No other auditor."
         assert events(audit, "internal_audit.auditor_stated").get().reason == "No other auditor."
 
-    def test_a_non_members_reason_is_dropped(self, planned, aud):
-        audit = go(services.state_independence, aud, planned, reason="Not needed.")
+    def test_a_non_members_reason_only_appears_in_history(self, planned, aud):
+        audit = go(
+            services.state_independence, aud, planned, reason="My work falls outside the audit."
+        )
         row = services.auditor_row(aud, audit)
         assert row.stated_in_team is False and row.statement_reason == ""
+        assert (
+            events(audit, "internal_audit.auditor_stated").get().reason
+            == "My work falls outside the audit."
+        )
 
     def test_stating_twice_is_refused(self, planned, aud):
-        go(services.state_independence, aud, planned)
+        go(
+            services.state_independence,
+            aud,
+            planned,
+            reason="The work selected is outside my responsibilities.",
+        )
         refused(ValidationError, go, services.state_independence, aud, planned)
 
     def test_not_after_the_report(self, reported, aud):
         refused(ValidationError, go, services.state_independence, aud, reported)
 
     def test_the_statement_can_be_made_while_in_progress(self, planned, plan_args, sup, aud):
-        go(services.state_independence, sup, planned)
-        started = go(services.start, sup, planned)
+        go(
+            services.state_independence,
+            sup,
+            planned,
+            reason="The work selected is outside my responsibilities.",
+        )
+        started = go(services.start, sup, planned, reason="The audit team is ready to begin.")
         assert started.status == AuditStatus.IN_PROGRESS
-        go(services.state_independence, aud, started)
+        go(
+            services.state_independence,
+            aud,
+            started,
+            reason="The work selected is outside my responsibilities.",
+        )
 
 
 # --- 5. start -----------------------------------------------------------------------------------
@@ -439,7 +534,7 @@ class TestStateIndependence:
 
 class TestStart:
     def test_the_lead_starts_a_planned_audit(self, planned, sup):
-        audit = go(services.start, sup, planned)
+        audit = go(services.start, sup, planned, reason="The audit team is ready to begin.")
         assert audit.status == AuditStatus.IN_PROGRESS
         assert audit.started_by == sup and audit.started_at is not None
         event = events(audit, "internal_audit.started").get()
@@ -466,15 +561,28 @@ class TestStart:
 class TestQuestions:
     def test_several_lines_are_added_at_once_and_numbered_after_the_last(self, planned, sup):
         first = go(
-            services.add_questions, sup, planned, questions="A?\n\n  B?  \nC?", reference="4.2"
+            services.add_questions,
+            sup,
+            planned,
+            questions="A?\n\n  B?  \nC?",
+            reference="4.2",
+            reason="Cover the planned checks.",
         )
         assert [(q.number, q.text, q.reference) for q in first] == [
             (1, "A?", "4.2"),
             (2, "B?", "4.2"),
             (3, "C?", "4.2"),
         ]
-        go(services.remove_question, sup, planned, question=first[2])
-        more = go(services.add_questions, sup, planned, questions="D?")
+        go(
+            services.remove_question,
+            sup,
+            planned,
+            question=first[2],
+            reason="Outside the revised scope.",
+        )
+        more = go(
+            services.add_questions, sup, planned, questions="D?", reason="Cover the planned checks."
+        )
         assert more[0].number == 4  # a removed number is not reused
         assert events(planned, "internal_audit.questions_added").count() == 2
 
@@ -483,15 +591,27 @@ class TestQuestions:
         assert "questions" in fields_of(error)
 
     def test_update_changes_text_and_refuses_no_change(self, planned, sup):
-        (q,) = go(services.add_questions, sup, planned, questions="A?")
+        (q,) = go(
+            services.add_questions, sup, planned, questions="A?", reason="Cover the planned checks."
+        )
         refused(ValidationError, go, services.update_question, sup, planned, question=q, text="A?")
-        updated = go(services.update_question, sup, planned, question=q, text="A2?", reference="x")
+        updated = go(
+            services.update_question,
+            sup,
+            planned,
+            question=q,
+            text="A2?",
+            reference="x",
+            reason="Clarify the inspection criteria.",
+        )
         assert updated.text == "A2?" and updated.reference == "x"
         assert events(planned, "internal_audit.question_updated").get().before["text"] == "A?"
 
     def test_remove_keeps_the_row(self, planned, sup):
-        (q,) = go(services.add_questions, sup, planned, questions="A?")
-        go(services.remove_question, sup, planned, question=q)
+        (q,) = go(
+            services.add_questions, sup, planned, questions="A?", reason="Cover the planned checks."
+        )
+        go(services.remove_question, sup, planned, question=q, reason="Outside the revised scope.")
         row = fresh(q)
         assert row.removed_at is not None and row.removed_by == sup
         assert not services.live_questions(planned).exists()
@@ -509,6 +629,7 @@ class TestQuestions:
             requirement="r",
             evidence="e",
             question=question,
+            reason="Document the inspection evidence.",
         )
         error = refused(
             ValidationError, go, services.remove_question, sup, running, question=question
@@ -517,16 +638,35 @@ class TestQuestions:
         assert fresh(question).removed_at is None
         assert not events(running, "internal_audit.question_removed").exists()
         # Edited text is still allowed while the finding stands.
-        go(services.update_question, sup, running, question=question, text="Reworded?")
+        go(
+            services.update_question,
+            sup,
+            running,
+            question=question,
+            text="Reworded?",
+            reason="Clarify the inspection criteria.",
+        )
         # Once the finding is withdrawn the question may go.
         go(services.withdraw_finding, sup, running, finding=finding, reason="Recorded in error.")
-        go(services.remove_question, sup, running, question=question)
+        go(
+            services.remove_question,
+            sup,
+            running,
+            question=question,
+            reason="Outside the revised scope.",
+        )
         assert fresh(question).removed_at is not None
 
     def test_a_question_cited_only_by_another_question_s_finding_can_go(
         self, running, classes, sup, question
     ):
-        (other,) = go(services.add_questions, sup, running, questions="Second?")
+        (other,) = go(
+            services.add_questions,
+            sup,
+            running,
+            questions="Second?",
+            reason="Cover the planned checks.",
+        )
         go(
             services.record_finding,
             sup,
@@ -536,17 +676,33 @@ class TestQuestions:
             requirement="r",
             evidence="e",
             question=question,
+            reason="Document the inspection evidence.",
         )
-        go(services.remove_question, sup, running, question=other)
+        go(
+            services.remove_question,
+            sup,
+            running,
+            question=other,
+            reason="Outside the revised scope.",
+        )
         assert fresh(other).removed_at is not None
 
     def test_a_question_of_another_audit_is_not_found(self, planned, make_audit, sup):
         other = make_audit()
-        (q,) = go(services.add_questions, sup, other, questions="A?")
+        (q,) = go(
+            services.add_questions, sup, other, questions="A?", reason="Cover the planned checks."
+        )
         refused(Http404, go, services.update_question, sup, planned, question=q, text="B?")
 
     def test_an_answered_question_no_longer_changes_or_goes(self, running, sup, question):
-        go(services.answer_question, sup, running, question=question, answer="conforming")
+        go(
+            services.answer_question,
+            sup,
+            running,
+            question=question,
+            answer="conforming",
+            reason="Record the outcome of the inspection.",
+        )
         refused(
             ValidationError,
             go,
@@ -559,7 +715,13 @@ class TestQuestions:
         refused(ValidationError, go, services.remove_question, sup, running, question=question)
 
     def test_questions_can_change_while_in_progress_but_not_after_the_report(self, running, sup):
-        go(services.add_questions, sup, running, questions="Late?")
+        go(
+            services.add_questions,
+            sup,
+            running,
+            questions="Late?",
+            reason="Cover the planned checks.",
+        )
 
     def test_not_after_the_report(self, reported, sup):
         error = refused(ValidationError, go, services.add_questions, sup, reported, questions="Q?")
@@ -569,7 +731,13 @@ class TestQuestions:
         refused(ValidationError, go, services.update_question, sup, reported, question=q, text="Z?")
 
     def test_the_limit_is_two_hundred_live_questions(self, planned, sup):
-        go(services.add_questions, sup, planned, questions="\n".join(f"Q{i}?" for i in range(200)))
+        go(
+            services.add_questions,
+            sup,
+            planned,
+            questions="\n".join(f"Q{i}?" for i in range(200)),
+            reason="Cover the planned checks.",
+        )
         error = refused(
             ValidationError, go, services.add_questions, sup, planned, questions="One more?"
         )
@@ -578,10 +746,26 @@ class TestQuestions:
 
     def test_a_removed_question_makes_room(self, planned, sup):
         added = go(
-            services.add_questions, sup, planned, questions="\n".join(f"Q{i}?" for i in range(200))
+            services.add_questions,
+            sup,
+            planned,
+            questions="\n".join(f"Q{i}?" for i in range(200)),
+            reason="Cover the planned checks.",
         )
-        go(services.remove_question, sup, planned, question=added[0])
-        more = go(services.add_questions, sup, planned, questions="One more?")
+        go(
+            services.remove_question,
+            sup,
+            planned,
+            question=added[0],
+            reason="Outside the revised scope.",
+        )
+        more = go(
+            services.add_questions,
+            sup,
+            planned,
+            questions="One more?",
+            reason="Cover the planned checks.",
+        )
         assert more[0].number == 201
 
 
@@ -591,7 +775,13 @@ class TestQuestions:
 class TestAnswers:
     def answer(self, audit, actor, question, answer, note=""):
         return go(
-            services.answer_question, actor, audit, question=question, answer=answer, note=note
+            services.answer_question,
+            actor,
+            audit,
+            question=question,
+            answer=answer,
+            note=note,
+            reason="Record the outcome of the inspection.",
         )
 
     def test_a_stated_auditor_answers_while_in_progress(self, running, question, aud):
@@ -618,7 +808,9 @@ class TestAnswers:
         assert last.before["answer"] == "observation" and last.after["answer"] == "conforming"
 
     def test_not_while_planned(self, planned, sup):
-        (q,) = go(services.add_questions, sup, planned, questions="A?")
+        (q,) = go(
+            services.add_questions, sup, planned, questions="A?", reason="Cover the planned checks."
+        )
         error = refused(ValidationError, self.answer, planned, sup, q, "conforming")
         assert error.messages == [services.NOT_IN_PROGRESS]
 
@@ -632,9 +824,16 @@ class TestAnswers:
             refused(PermissionDenied, self.answer, running, who, question, "conforming")
 
     def test_an_auditor_who_has_not_stated_is_refused(self, planned, sup, aud):
-        go(services.state_independence, sup, planned)
-        started = go(services.start, sup, planned)
-        (q,) = go(services.add_questions, sup, started, questions="A?")
+        go(
+            services.state_independence,
+            sup,
+            planned,
+            reason="The work selected is outside my responsibilities.",
+        )
+        started = go(services.start, sup, planned, reason="The audit team is ready to begin.")
+        (q,) = go(
+            services.add_questions, sup, started, questions="A?", reason="Cover the planned checks."
+        )
         error = refused(ValidationError, self.answer, started, aud, q, "conforming")
         assert error.messages == [services.NOT_STATED]
 
@@ -651,7 +850,13 @@ class TestFindings:
             "evidence": "Tube T-1.",
             **changes,
         }
-        return go(services.record_finding, actor, audit, **values)
+        return go(
+            services.record_finding,
+            actor,
+            audit,
+            **values,
+            reason="Document the inspection evidence.",
+        )
 
     def test_a_stated_auditor_records_numbered_per_audit(
         self, running, classes, aud, sup, make_audit
@@ -661,8 +866,13 @@ class TestFindings:
         assert (first.number, second.number) == (1, 2)
         assert first.finding_class == "Observation" and first.needs_action is False
         other = make_audit()
-        go(services.state_independence, sup, other)
-        other = go(services.start, sup, other)
+        go(
+            services.state_independence,
+            sup,
+            other,
+            reason="The work selected is outside my responsibilities.",
+        )
+        other = go(services.start, sup, other, reason="The audit team is ready to begin.")
         assert self.record(other, sup).number == 1
         assert events(running, "internal_audit.finding_recorded").count() == 2
 
@@ -700,10 +910,22 @@ class TestFindings:
         self, running, classes, sup, question, make_audit
     ):
         other = make_audit()
-        (foreign,) = go(services.add_questions, sup, other, questions="Else?")
+        (foreign,) = go(
+            services.add_questions,
+            sup,
+            other,
+            questions="Else?",
+            reason="Cover the planned checks.",
+        )
         error = refused(ValidationError, self.record, running, sup, question=foreign)
         assert "question" in fields_of(error)
-        go(services.remove_question, sup, running, question=question)
+        go(
+            services.remove_question,
+            sup,
+            running,
+            question=question,
+            reason="Outside the revised scope.",
+        )
         error = refused(ValidationError, self.record, running, sup, question=question)
         assert "question" in fields_of(error)
 
@@ -720,8 +942,13 @@ class TestFindings:
         assert error.messages == [services.NOT_IN_PROGRESS]
 
     def test_an_unstated_auditor_is_refused(self, planned, classes, sup, aud):
-        go(services.state_independence, sup, planned)
-        started = go(services.start, sup, planned)
+        go(
+            services.state_independence,
+            sup,
+            planned,
+            reason="The work selected is outside my responsibilities.",
+        )
+        started = go(services.start, sup, planned, reason="The audit team is ready to begin.")
         error = refused(ValidationError, self.record, started, aud)
         assert error.messages == [services.NOT_STATED]
 
@@ -736,7 +963,11 @@ class TestFindings:
         )
         refused(ValidationError, go, services.update_finding, sup, running, **values)
         updated = go(
-            services.update_finding, sup, running, **{**values, "evidence": "Tubes T-1 and T-9."}
+            services.update_finding,
+            sup,
+            running,
+            **{**values, "evidence": "Tubes T-1 and T-9."},
+            reason="Clarify the evidence collected.",
         )
         assert updated.evidence == "Tubes T-1 and T-9."
         assert events(running, "internal_audit.finding_updated").get().before["evidence"] == (
@@ -759,6 +990,7 @@ class TestFindings:
             running,
             respond_by=today() - timedelta(days=3),
             **values,
+            reason="Clarify the evidence collected.",
         )
         assert updated.statement == "Changed statement."
         error = refused(
@@ -781,6 +1013,7 @@ class TestFindings:
             expected_revision=AuditSettings.objects.get().revision,
             action_classes="Critical",
             other_classes="Observation",
+            reason="Apply the revised classification list.",
         )
         updated = go(
             services.update_finding,
@@ -792,6 +1025,7 @@ class TestFindings:
             requirement=finding.requirement,
             evidence=finding.evidence,
             respond_by=finding.respond_by,
+            reason="Clarify the evidence collected.",
         )
         assert updated.finding_class == "Major nonconformity" and updated.needs_action
 
@@ -864,7 +1098,11 @@ class TestFindings:
     def test_the_classes_reject_stale_duplicates_and_no_change(self, classes, sup):
         def save(revision, action, other):
             return services.save_settings(
-                actor=sup, expected_revision=revision, action_classes=action, other_classes=other
+                actor=sup,
+                expected_revision=revision,
+                action_classes=action,
+                other_classes=other,
+                reason="Apply the revised classification list.",
             )
 
         error = refused(ValidationError, save, 0, "A", "")
@@ -881,24 +1119,29 @@ class TestFindings:
 
 
 class TestReport:
-    def test_the_lead_signs_once_everything_is_in(self, report_ready, sup):
-        audit = sign(report_ready, sup, password_hash=sup.password)
+    def test_a_supervisor_signs_once_everything_is_in(self, report_ready, sup, sup2):
+        audit = sign(report_ready, sup, signer=sup2, password_hash=sup2.password)
         assert audit.status == AuditStatus.REPORTED and audit.is_reported
         assert audit.summary == "Receiving is mostly in order."
         sign_off = SignOff.objects.get(pk=audit.report_sign_off_id)
         assert sign_off.meaning == "approved"
         assert sign_off.record_type == "internal_audits.audit" and sign_off.record_id == audit.pk
-        assert sign_off.signed_by == sup
+        assert sign_off.signed_by == sup2
         event = events(audit, "internal_audit.report_signed").get()
         assert event.after["sign_off"] == sign_off.pk and event.before == {"status": "in_progress"}
 
-    def test_only_the_lead_signs(self, report_ready, aud, sup2, manager):
+    def test_only_the_lead_prepares(self, report_ready, aud, sup2, manager):
         for who in (aud, sup2, manager):
             refused(PermissionDenied, sign, report_ready, who)
 
     def test_not_until_every_auditor_has_stated(self, planned, sup, aud):
-        go(services.state_independence, sup, planned)
-        started = go(services.start, sup, planned)
+        go(
+            services.state_independence,
+            sup,
+            planned,
+            reason="The work selected is outside my responsibilities.",
+        )
+        started = go(services.start, sup, planned, reason="The audit team is ready to begin.")
         error = refused(ValidationError, sign, started, sup)
         assert "statement" in error.messages[0]
 
@@ -909,7 +1152,13 @@ class TestReport:
         assert sign(running, sup).status == AuditStatus.REPORTED
 
     def test_a_removed_question_does_not_block(self, running, question, sup):
-        go(services.remove_question, sup, running, question=question)
+        go(
+            services.remove_question,
+            sup,
+            running,
+            question=question,
+            reason="Outside the revised scope.",
+        )
         assert sign(running, sup).is_reported
 
     def test_not_while_planned(self, planned, sup):
@@ -931,20 +1180,42 @@ class TestReport:
         assert error.messages == [SIGNED_CHANGED]
         assert not SignOff.objects.exists()
 
-    def test_the_digest_of_the_facts_shown_signs(self, report_ready, sup):
+    def test_the_digest_of_the_facts_shown_signs(self, report_ready, sup, sup2):
         from nonconformance.signing import facts_digest
 
-        facts = services.report_facts(report_ready)
-        audit = sign(report_ready, sup, shown_digest=facts_digest(facts, sup))
+        prepared = go(
+            services.prepare_report,
+            sup,
+            report_ready,
+            summary="Ready.",
+            reason="The team has completed its review.",
+        )
+        facts = services.prepared_facts(prepared, sup2)
+        audit = go(
+            services.sign_report,
+            sup2,
+            prepared,
+            shown_digest=facts_digest(facts, sup2),
+            reason="The findings support the report.",
+        )
         assert audit.is_reported
 
-    def test_a_name_changed_since_the_page_was_drawn_is_refused(self, report_ready, sup, aud):
+    def test_a_name_changed_since_the_page_was_drawn_is_refused(self, report_ready, sup, sup2, aud):
         from nonconformance.signing import facts_digest
 
-        shown = facts_digest(services.report_facts(report_ready), sup)
+        prepared = go(
+            services.prepare_report,
+            sup,
+            report_ready,
+            summary="Ready.",
+            reason="The team has completed its review.",
+        )
+        shown = facts_digest(services.prepared_facts(prepared, sup2), sup2)
         aud.first_name = "Renamed"
         aud.save()
-        error = refused(ValidationError, sign, report_ready, sup, shown_digest=shown)
+        error = refused(
+            ValidationError, go, services.sign_report, sup2, prepared, shown_digest=shown
+        )
         assert error.messages == [SIGNED_CHANGED]
 
     def test_withdrawn_findings_are_listed_apart_in_the_facts(self, report_ready, sup, aud):
@@ -1007,7 +1278,14 @@ class TestReport:
 
     def test_the_database_refuses_to_delete_or_rewrite_a_link(self, reported, sup, nc):
         finding = Finding.objects.get(audit=reported, number=1)
-        link = go(services.link_record, sup, reported, finding=finding, number=nc.number)
+        link = go(
+            services.link_record,
+            sup,
+            reported,
+            finding=finding,
+            number=nc.number,
+            reason="Track follow-up work.",
+        )
         with pytest.raises((InternalError, DatabaseError)):
             with transaction.atomic():
                 FindingLink.objects.filter(pk=link.pk)._raw_delete(FindingLink.objects.db)
@@ -1116,7 +1394,14 @@ class TestFollowUp:
         return Finding.objects.get(audit=report_ready, number=1)
 
     def link(self, audit, actor, finding, number):
-        return go(services.link_record, actor, audit, finding=finding, number=number)
+        return go(
+            services.link_record,
+            actor,
+            audit,
+            finding=finding,
+            number=number,
+            reason="Track follow-up work.",
+        )
 
     @pytest.mark.parametrize("typed", ["{n}", "{n_lower}", " {n} ", "NC-{short}", "nc-{short}"])
     def test_a_record_is_linked_by_number_in_any_case_with_or_without_zeros(
@@ -1220,6 +1505,7 @@ class TestFollowUp:
             title="Unlabelled tubes",
             description="Two tubes were unlabelled at receipt.",
             severity="major",
+            reason="Investigate the finding.",
         )
         assert nc.source == "audit"
         link = FindingLink.objects.get(finding=finding)
@@ -1245,6 +1531,7 @@ class TestFollowUp:
             finding=finding,
             title="Labelling",
             problem="Tubes unlabelled.",
+            reason="Plan corrective action.",
         )
         assert capa.origin == "audit"
         link = FindingLink.objects.get(finding=finding)
@@ -1279,6 +1566,7 @@ class TestFollowUpStates:
             finding_class="Observation",
             requirement="r",
             evidence="e",
+            reason="Document the inspection evidence.",
         )
         go(services.withdraw_finding, sup, running, finding=finding, reason="Error.")
         error = refused(
@@ -1301,12 +1589,27 @@ class TestFollowUpStates:
             finding_class="Observation",
             requirement="r",
             evidence="e",
+            reason="Document the inspection evidence.",
         )
-        assert go(services.link_record, sup, running, finding=finding, number=nc.number).pk
+        assert go(
+            services.link_record,
+            sup,
+            running,
+            finding=finding,
+            number=nc.number,
+            reason="Track follow-up work.",
+        ).pk
 
     def test_not_on_a_closed_finding(self, reported, sup, nc):
         finding = Finding.objects.get(audit=reported, number=2)
-        go(services.close_finding, sup, reported, finding=finding, note="Done.")
+        go(
+            services.close_finding,
+            sup,
+            reported,
+            finding=finding,
+            note="Done.",
+            reason="The correction has been checked.",
+        )
         error = refused(
             ValidationError,
             go,
@@ -1320,8 +1623,13 @@ class TestFollowUpStates:
 
     def test_a_finding_of_another_audit_is_not_found(self, running, make_audit, classes, sup, nc):
         other = make_audit()
-        go(services.state_independence, sup, other)
-        other = go(services.start, sup, other)
+        go(
+            services.state_independence,
+            sup,
+            other,
+            reason="The work selected is outside my responsibilities.",
+        )
+        other = go(services.start, sup, other, reason="The audit team is ready to begin.")
         foreign = go(
             services.record_finding,
             sup,
@@ -1330,6 +1638,7 @@ class TestFollowUpStates:
             finding_class="Observation",
             requirement="r",
             evidence="e",
+            reason="Document the inspection evidence.",
         )
         refused(
             Http404,
@@ -1355,7 +1664,14 @@ class TestClosing:
         return Finding.objects.get(audit=reported, number=2)
 
     def close(self, audit, actor, finding, note="Carried out and checked."):
-        return go(services.close_finding, actor, audit, finding=finding, note=note)
+        return go(
+            services.close_finding,
+            actor,
+            audit,
+            finding=finding,
+            note=note,
+            reason="The correction has been checked.",
+        )
 
     def test_not_before_the_report(self, running, classes, sup):
         finding = go(
@@ -1366,6 +1682,7 @@ class TestClosing:
             finding_class="Observation",
             requirement="r",
             evidence="e",
+            reason="Document the inspection evidence.",
         )
         refused(ValidationError, self.close, running, sup, finding)
 
@@ -1389,8 +1706,13 @@ class TestClosing:
     ):
         boss = make_user("boss", "supervisor")
         audit = make_audit(manager=boss)
-        go(services.state_independence, sup, audit)
-        audit = go(services.start, sup, audit)
+        go(
+            services.state_independence,
+            sup,
+            audit,
+            reason="The work selected is outside my responsibilities.",
+        )
+        audit = go(services.start, sup, audit, reason="The audit team is ready to begin.")
         finding = go(
             services.record_finding,
             sup,
@@ -1399,6 +1721,7 @@ class TestClosing:
             finding_class="Observation",
             requirement="r",
             evidence="e",
+            reason="Document the inspection evidence.",
         )
         audit = sign(audit, sup)
         refused(PermissionDenied, self.close, audit, boss, finding)
@@ -1410,11 +1733,25 @@ class TestClosing:
     def test_a_needs_action_finding_needs_a_live_link(self, reported, f1, sup, nc):
         error = refused(ValidationError, self.close, reported, sup, f1)
         assert "needs corrective action" in error.messages[0]
-        go(services.link_record, sup, reported, finding=f1, number=nc.number)
+        go(
+            services.link_record,
+            sup,
+            reported,
+            finding=f1,
+            number=nc.number,
+            reason="Track follow-up work.",
+        )
         assert self.close(reported, sup, f1).closed_at is not None
 
     def test_a_removed_link_no_longer_answers_the_finding(self, reported, f1, sup, nc):
-        link = go(services.link_record, sup, reported, finding=f1, number=nc.number)
+        link = go(
+            services.link_record,
+            sup,
+            reported,
+            finding=f1,
+            number=nc.number,
+            reason="Track follow-up work.",
+        )
         go(services.unlink_record, sup, reported, link=link, reason="Oops.")
         refused(ValidationError, self.close, reported, sup, f1)
 
@@ -1429,7 +1766,14 @@ class TestClosing:
         acknowledge(reported, manager)
         self.close(reported, sup, f2)
         assert fresh(reported).status == AuditStatus.REPORTED
-        go(services.link_record, sup, reported, finding=f1, number=nc.number)
+        go(
+            services.link_record,
+            sup,
+            reported,
+            finding=f1,
+            number=nc.number,
+            reason="Track follow-up work.",
+        )
         self.close(reported, sup, f1)
         audit = fresh(reported)
         assert audit.status == AuditStatus.CLOSED and audit.closed_at is not None
@@ -1438,7 +1782,14 @@ class TestClosing:
     def test_the_audit_closes_when_acknowledged_after_the_last_finding_closed(
         self, reported, f1, f2, sup, manager, nc
     ):
-        go(services.link_record, sup, reported, finding=f1, number=nc.number)
+        go(
+            services.link_record,
+            sup,
+            reported,
+            finding=f1,
+            number=nc.number,
+            reason="Track follow-up work.",
+        )
         self.close(reported, sup, f1)
         self.close(reported, sup, f2)
         assert fresh(reported).status == AuditStatus.REPORTED
@@ -1459,7 +1810,14 @@ class TestClosing:
         )
         audit = sign(report_ready, sup)
         f1 = Finding.objects.get(audit=audit, number=1)
-        go(services.link_record, sup, audit, finding=f1, number=nc.number)
+        go(
+            services.link_record,
+            sup,
+            audit,
+            finding=f1,
+            number=nc.number,
+            reason="Track follow-up work.",
+        )
         self.close(audit, sup, f1)
         acknowledge(audit, manager)
         assert fresh(audit).status == AuditStatus.CLOSED
@@ -1489,10 +1847,31 @@ def test_every_change_records_its_event_on_the_audit(
     audit = sign(report_ready, sup)
     f1 = Finding.objects.get(audit=audit, number=1)
     f2 = Finding.objects.get(audit=audit, number=2)
-    go(services.link_record, sup, audit, finding=f1, number=nc.number)
+    go(
+        services.link_record,
+        sup,
+        audit,
+        finding=f1,
+        number=nc.number,
+        reason="Track follow-up work.",
+    )
     acknowledge(audit, manager)
-    go(services.close_finding, sup, audit, finding=f1, note="Done.")
-    go(services.close_finding, sup, audit, finding=f2, note="Done.")
+    go(
+        services.close_finding,
+        sup,
+        audit,
+        finding=f1,
+        note="Done.",
+        reason="The correction has been checked.",
+    )
+    go(
+        services.close_finding,
+        sup,
+        audit,
+        finding=f2,
+        note="Done.",
+        reason="The correction has been checked.",
+    )
     actions = set(events(audit).values_list("action", flat=True))
     assert actions >= {
         "internal_audit.created",
@@ -1501,6 +1880,7 @@ def test_every_change_records_its_event_on_the_audit(
         "internal_audit.questions_added",
         "internal_audit.question_answered",
         "internal_audit.finding_recorded",
+        "internal_audit.report_prepared",
         "internal_audit.report_signed",
         "internal_audit.finding_linked",
         "internal_audit.acknowledged",
@@ -1512,7 +1892,13 @@ def test_every_change_records_its_event_on_the_audit(
 
 
 def test_each_event_holds_values_before_and_after(planned, plan_args, sup):
-    args = {**plan_args, "lead": sup, "auditors": [], "title": "Renamed", "reason": ""}
+    args = {
+        **plan_args,
+        "lead": sup,
+        "auditors": [],
+        "title": "Renamed",
+        "reason": "Clarify the audit scope.",
+    }
     go(services.update_plan, sup, planned, **args)
     event = events(planned, "internal_audit.plan_updated").get()
     assert event.before["title"] == plan_args["title"] and event.after["title"] == "Renamed"
@@ -1528,4 +1914,6 @@ def test_a_refused_change_records_no_event(planned, tech):
 
 def test_an_unknown_audit_is_not_found(modules_on, sup):
     with pytest.raises(Http404):
-        services.start(actor=sup, audit=99999, expected_revision=1)
+        services.start(
+            actor=sup, audit=99999, expected_revision=1, reason="The audit team is ready to begin."
+        )

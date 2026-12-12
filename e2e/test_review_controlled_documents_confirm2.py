@@ -26,7 +26,11 @@ def test_long_signer_name_wraps_in_upcoming_and_current_approval_panels(page, de
     )
     document = version.document
     services.approve_version(
-        actor=signer, document=document, version_id=version.pk, expected_revision=document.revision
+        actor=signer,
+        document=document,
+        version_id=version.pk,
+        expected_revision=document.revision,
+        reason="Checked the draft and its file.",
     )
     page.emulate_media(color_scheme=theme)
     sign_in(page, manager.username, demo.password)
@@ -77,5 +81,6 @@ def test_long_signer_name_wraps_in_upcoming_and_current_approval_panels(page, de
         version_id=version.pk,
         expected_revision=document.revision,
         effective_from=timezone.localdate(),
+        reason="Release the approved document for use.",
     )
     verify_panel("Version in effect")

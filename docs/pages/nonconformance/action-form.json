@@ -12,7 +12,7 @@
       "title": "Add an action",
       "steps": [
         "On the record select [[Add action]].",
-        "Describe it in [[Action]], choose the [[Person]] and the [[Due date]], and select [[Add action]]."
+        "Give the [[Reason]] for the change. Describe it in [[Action]], choose the [[Person]] and the [[Due date]], and select [[Add action]]."
       ]
     },
     {
@@ -25,7 +25,7 @@
   ],
   "good_to_know": [
     "A new or changed due date must be today or later. An existing due date already past may stay as it is.",
-    "Editing an action needs a reason. It is kept with the change in the record's history.",
+    "Adding or editing an action needs a reason. It is kept with the change in the record's history.",
     "Only an open action can be edited. A done or cancelled action stays as it was.",
     "The person can mark the action done even if they do not own the record."
   ],
@@ -39,7 +39,7 @@
     {
       "title": "Adding and editing",
       "paragraphs": [
-        "Add action starts empty, has no Reason field, and its button reads Add action. Edit action starts with the action's text, person and due date, notes that a due date already past may stay as it is while a new one is today or later, asks for a Reason, and its button reads Save changes. Adding an action, or changing one, clears a recorded effectiveness check: the work it covered has changed, so it is recorded again before closing. The history keeps the earlier check."
+        "Add action starts empty, asks for a Reason, and its button reads Add action. Edit action starts with the action's text, person and due date, notes that a due date already past may stay as it is while a new one is today or later, asks for a Reason, and its button reads Save changes. Adding an action, or changing one, clears a recorded effectiveness check: the work it covered has changed, so it is recorded again before closing. The history keeps the earlier check."
       ]
     },
     {
@@ -59,7 +59,7 @@
         },
         {
           "label": "Reason",
-          "description": "Edit only, required. Kept with the change in the record's history."
+          "description": "Required, up to 4,000 characters. Explain why you are adding or changing this action. Choose a saved reason if available or type your own. The history keeps your wording."
         },
         {
           "label": "Add action",
@@ -103,6 +103,8 @@
     "nonconformance/templates/nonconformance/nonconformance_detail.html",
     "core/forms.py",
     "accounts/kept.py",
-    "templates/includes/kept_notice.html"
+    "templates/includes/kept_notice.html",
+    "core/change_reasons.py",
+    "nonconformance/record_history.py"
   ]
 }

@@ -1025,9 +1025,16 @@ def test_each_registered_lookup_returns_its_scoped_option(client):
     from django.urls import reverse
 
     from accounts.models import User
+    from attachments.inspection import inspect_bytes
     from clients.models import Client as Organization
     from clients.models import ClientContact, ClientSite
     from core.lookups import LOOKUPS
+    from core.models import LabModule
+    from documents.services import laboratory_today
+    from documents.tests.conftest import PDF, grant
+    from documents.tests.test_reviews import in_effect, new_document, upload
+    from request_forms.models import Audience, FieldKind, RequestTemplate, TemplateField
+    from taxonomy.models import RequestCategory
     from teams.models import Team, TeamMembership
 
     org = Organization.objects.create(name="Verification Laboratory", account_number="VERIFY")
@@ -1053,6 +1060,54 @@ def test_each_registered_lookup_returns_its_scoped_option(client):
     )
     unassigned.groups.add(Group.objects.get_or_create(name="technical")[0])
     ClientSite.objects.create(client=org, name=f"Inactive {site.name}", is_active=False)
+    approval_group = RequestCategory.objects.create(key="verify-approvals", name="Approvals")
+    approval_category = RequestCategory.objects.create(
+        parent=approval_group,
+        key="verify-check",
+        name="Review",
+        default_team=team,
+        is_restricted=True,
+    )
+    approval_form = RequestTemplate.objects.create(
+        category=approval_category, key="verify-approval", name="Verification approval"
+    )
+
+    category = RequestCategory.objects.create(
+        parent=approval_group, key="verify-inbound", name="Verification inbound"
+    )
+    RequestCategory.objects.create(
+        parent=approval_group,
+        key="verify-inbound-restricted",
+        name="Restricted Verification inbound",
+        is_restricted=True,
+    )
+    inbound_form = RequestTemplate.objects.create(
+        category=category, key="verify-inbound", name="Verification inbound form"
+    )
+    field = TemplateField.objects.create(
+        template=inbound_form, key="service-code", label="Service code", kind=FieldKind.SHORT_TEXT
+    )
+    TemplateField.objects.create(
+        template=inbound_form,
+        key="internal-code",
+        label="Internal service code",
+        kind=FieldKind.SHORT_TEXT,
+        audience=Audience.STAFF,
+    )
+    LabModule.objects.create(key="training", is_enabled=True)
+    LabModule.objects.create(key="documents", is_enabled=True)
+    inactive_attendee = User.objects.create_user(
+        "verification-inactive-attendee",
+        email="inactive-attendee@example.invalid",
+        first_name=staff.username,
+        is_active=False,
+    )
+    inactive_attendee.groups.add(Group.objects.get_or_create(name="technical")[0])
+    approver = grant(staff, "approve_procedures")
+    pdf = inspect_bytes("verification.pdf", PDF)
+    document = new_document(admin, team, number="VERIFY-DOC-01")
+    version = in_effect(admin, approver, document, pdf, day=laboratory_today())
+    upload(admin, new_document(admin, team, number="VERIFY-DOC-02"), pdf)
 
     cases = {
         "clients": (staff, org, org.name, org.name),
@@ -1064,6 +1119,33 @@ def test_each_registered_lookup_returns_its_scoped_option(client):
         "portal-contacts": (portal, contact, contact.name, contact.name),
         "rule-sites": (admin, site, site.name, f"{org.name} · {site.name}"),
         "rule-assignees": (admin, assignee, assignee.first_name, assignee.username),
+        "approval-staff": (
+            admin,
+            assignee,
+            assignee.first_name,
+            f"{assignee.first_name} ({assignee.username})",
+        ),
+        "inbound-clients": (admin, org, org.account_number, f"{org.name} ({org.account_number})"),
+        "inbound-sites": (admin, site, site.name, f"{org.name} / {site.name}"),
+        "inbound-categories": (
+            admin,
+            category,
+            category.name,
+            f"{approval_group.name} / {category.name}",
+        ),
+        "inbound-order-fields": (
+            admin,
+            field,
+            field.label,
+            f"{inbound_form.name} / {field.label} ({field.key})",
+        ),
+        "training-attendees": (admin, staff, staff.username, staff.username),
+        "training-versions": (
+            admin,
+            version,
+            "VERIFY-DOC",
+            f"{document.number} · version {version.label} · {document.title}",
+        ),
     }
     if find_spec("audit_review"):
         staff.user_permissions.add(
@@ -1077,9 +1159,12 @@ def test_each_registered_lookup_returns_its_scoped_option(client):
             portal.username,
             f"{portal.username} · {org.name}",
         )
+    lookup_params = {"approval-staff": {"template": approval_form.pk}}
     for route, (actor, obj, query, label) in cases.items():
         client.force_login(actor)
-        response = client.get(reverse("lookup", args=[route]), {"q": query})
+        response = client.get(
+            reverse("lookup", args=[route]), {"q": query, **lookup_params.get(route, {})}
+        )
         assert response.status_code == 200, route
         assert response.json() == {
             "results": [{"value": str(obj.pk), "text": label}],

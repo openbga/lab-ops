@@ -11,7 +11,7 @@ from core.audit import record_event
 from core.models import AuditEvent, Lab, LabModule, SignOff
 from internal_audits import coverage, services
 from internal_audits.models import Audit, AuditCoverage, Programme, ProgrammeApproval, ProgrammeItem
-from internal_audits.tests.conftest import fresh, go
+from internal_audits.tests.conftest import fresh, go, prepare_and_sign
 from internal_audits.tests.test_pages import url
 from internal_audits.tests.test_programme_services import add, approve, write
 from internal_audits.tests.test_review_examined_round1_seed import seed as seed
@@ -133,9 +133,14 @@ def pre_upgrade_plan(old, sup, plan_args):
 
 
 def sign_report(audit, sup):
-    go(services.state_independence, sup, audit)
-    go(services.start, sup, audit)
-    return go(services.sign_report, sup, audit, summary="Legacy work reviewed.")
+    go(
+        services.state_independence,
+        sup,
+        audit,
+        reason="The work selected is outside my responsibilities.",
+    )
+    go(services.start, sup, audit, reason="The audit team is ready to begin.")
+    return prepare_and_sign(sup, audit, summary="Legacy work reviewed.")
 
 
 @pytest.mark.django_db(transaction=True)
@@ -171,7 +176,15 @@ def test_a_pre_programme_audit_survives_upgrade_and_acknowledgement(
         programme = write(sup)
         item = add(programme, sup)
         approve(programme, sup)
-        go(services.update_plan, sup, audit, **plan_args, lead=sup, items=[item])
+        go(
+            services.update_plan,
+            sup,
+            audit,
+            **plan_args,
+            lead=sup,
+            items=[item],
+            reason="Align the scope with the programme.",
+        )
         assert AuditCoverage.objects.get().item_id == item.pk
         audit = sign_report(audit, sup)
     signature = services.report_sign_off(audit)
@@ -179,7 +192,7 @@ def test_a_pre_programme_audit_survives_upgrade_and_acknowledgement(
     if not signed_before:
         assert programme.number not in signature.content
         assert "programme_item_ids" not in signature.content
-    closed = go(services.acknowledge, manager, audit)
+    closed = go(services.acknowledge, manager, audit, reason="I have reviewed the approved report.")
     ack = SignOff.objects.get(pk=closed.acknowledgement_sign_off_id)
     assert closed.status == "closed" and signoffs.intact(ack)
     report_reference = signoffs.signed(ack)["record"]["report"]

@@ -64,7 +64,11 @@
         },
         {
           "label": "Reason for the frequency",
-          "description": "Required, up to 1,000 characters. Why this area is audited this often: its importance, changes, earlier results, nonconformances or complaints."
+          "description": "Required, up to 1,000 characters. Why this area is audited this often: its importance, changes, earlier results, nonconformances or complaints. This also becomes the reason for adding the item in the programme's history. Leave out patient details."
+        },
+        {
+          "label": "Insert a saved reason",
+          "description": "When saved reasons are available, select one to insert its wording. Check that it explains this frequency. Edit it as needed or type your own."
         },
         {
           "label": "Add item",
@@ -109,6 +113,7 @@
     "internal_audits/templates/internal_audits/programme_detail.html",
     "nonconformance/views.py",
     "accounts/kept.py",
+    "core/change_reasons.py",
     "core/form_surfaces.py"
   ]
 }

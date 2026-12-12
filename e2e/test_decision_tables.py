@@ -1,9 +1,11 @@
 """An administrator checks, publishes, replaces and exports a decision table."""
 
+import secrets
+
 import pytest
 from conftest import View
 from django.urls import reverse
-from helpers import field, sign_in
+from helpers import field, make_user, pick, sign_in
 from playwright.sync_api import Page, expect
 from test_phone_layout import check
 
@@ -119,3 +121,50 @@ def test_reference_and_import_fit_a_phone(page: Page, demo, width, theme):
     expect(page.get_by_text("Ready to import")).to_be_visible()
     check(page, "preview", problems)
     assert not problems, "\n".join(problems)
+
+
+def test_approval_table_identifies_the_form_and_staff(page: Page, view: View):
+    from request_forms.services import create_template
+    from taxonomy.services import create_category
+
+    password = secrets.token_urlsafe(18)
+    user = make_user("office-manager", password, "admin")
+    group = create_category(actor=user, key="office", name="Office")
+    category = create_category(actor=user, key="orders", name="Orders", parent=group)
+    form = create_template(
+        actor=user,
+        key="supplies",
+        name="Order supplies",
+        category=category,
+        offered_in_portal=False,
+    )
+    sign_in(page, user.username, password)
+    page.goto(reverse("decision_tables:table-reference"))
+    page.get_by_role("link", name="Named approvers").click()
+    expect(page.get_by_role("heading", name="Named approvers", level=1)).to_be_visible()
+    row = page.get_by_role("row").filter(has_text=user.username)
+    expect(row.locator("code")).to_have_text(str(user.pk))
+    page.goto(reverse("decision_tables:table-create"))
+    field(page, "Table name").fill("Office approvers")
+    pick(field(page, "Use for"), label=f"Approval steps · {form.name}")
+    choose_csv(page, ORIGINAL)
+    page.get_by_role("button", name="Check file").click()
+    expect(
+        page.get_by_text("Include an approvers or approver_team output column.").first
+    ).to_be_visible()
+    csv = f"priority,approvers\nhigh,{user.pk}\n".encode()
+    choose_csv(page, csv)
+    page.get_by_role("button", name="Check file").click()
+    expect(page.get_by_text("Ready to import", exact=True)).to_be_visible()
+    expect(page.locator("dd").filter(has_text=f"Approval steps · {form.name}")).to_be_visible()
+    expect(page.get_by_role("row").filter(has_text=user.username)).to_contain_text(f"ID {user.pk}")
+    field(page, "Reason for import").fill("Add office approvals")
+    page.get_by_role("button", name="Import version").click()
+    expect(page.get_by_role("heading", level=1, name="Office approvers")).to_be_visible()
+    expect(page.get_by_text(form.name, exact=True).first).to_be_visible()
+    expect(page.get_by_text("Replacing it affects future tickets only.")).to_be_visible()
+    with page.expect_download() as download:
+        page.get_by_role("link", name="Export current CSV").click()
+    assert download.value.path().read_bytes().splitlines() == csv.splitlines()
+    assert page.evaluate("document.documentElement.scrollWidth") <= view.viewport["width"]
+    assert page.console_errors == []

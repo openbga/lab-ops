@@ -11,17 +11,21 @@ from tests.test_review_audit_review_records_confirm3 import (
 )
 from tests.test_review_audit_review_records_verify import password_request
 
+_legacy_limit = pytest.mark.xfail(
+    strict=True,
+    raises=BackendPasswordReadable,
+    reason="Django's authentication backend does not mask its password argument in error reports.",
+)
+
 
 @pytest.mark.confirmation
-@pytest.mark.parametrize("flow", ["signing", "confirmation", "reauthentication"])
-@pytest.mark.xfail(
-    strict=True,
-    # Adapted (fourth confirmation, finding 1): the release note now names this limit; only the
-    # limit's own assertion is expected to fail, every other one must pass.
-    raises=BackendPasswordReadable,
-    reason="Accepted limit (third confirmation, finding 1; predates): Django's authentication "
-    "backend receives the re-entered password as an argument its report filter does not hide. "
-    "The release note and docs/operations.md say so; this release sends no error report.",
+@pytest.mark.parametrize(
+    "flow",
+    [
+        "signing",
+        pytest.param("confirmation", marks=_legacy_limit),
+        pytest.param("reauthentication", marks=_legacy_limit),
+    ],
 )
 def test_reentered_password_is_hidden_from_the_report_as_described(
     client, make_user, settings, flow
@@ -30,8 +34,12 @@ def test_reentered_password_is_hidden_from_the_report_as_described(
     user = make_user("wording-reviewer", "admin")
     user.user_permissions.add(review_permission())
     client.force_login(user)
-    path, data = password_request(flow, PASSWORD)
-    backend = ("django.contrib.auth.backends", "authenticate")
+    path, data = password_request(flow, PASSWORD, user)
+    backend = (
+        ("core.signing", "check_factors")
+        if flow == "signing"
+        else ("django.contrib.auth.backends", "authenticate")
+    )
     with _observe_report_masks({backend: "password"}, PASSWORD) as observed:
         response = client.post(path, data)
 

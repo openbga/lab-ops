@@ -23,7 +23,7 @@
         </table>
       </div>
     {% endlist_results %}
-    {% fill footer %}{% if table.first_column == "Team" and table.rows %}Select a team name to see its members. Open includes waiting tickets.{% endif %}{% endfill %}
+    {% fill footer %}{% if table.footer and table.rows %}{{ table.footer }}{% endif %}{% endfill %}
   {% endpanel %}
 {% else %}
   {% notice tone="warning" label="Could not be counted" %}Reload the dashboard to try again.{% endnotice %}

@@ -8,6 +8,7 @@ from django.utils import timezone
 
 from accounts.models import User
 from accounts.roles import EMERGENCY_CAPABILITY, has_capability
+from core.change_reasons import save_reason
 from desk import emergency, services
 from desk.models import Channel, EmergencyAccess, EmergencyKind, EmergencyReason, EntryKind
 from desk.selectors import staff_requests
@@ -33,6 +34,8 @@ def seed_records(ctx):
     admin = User.objects.get(username="demo_admin")
     if not can_manage_teams(admin):
         return
+    for text in ("Corrected a transcription.", "Clarified the scope of the review."):
+        save_reason(actor=admin, text=text)
     _seed_empty_team(admin)
     _seed_emergency_review_queue(admin)
 

@@ -168,6 +168,40 @@ def go(fn, actor, audit, **kwargs):
     )
 
 
+def prepare_and_sign(lead, audit, *, summary, signer=None, **kwargs):
+    """Take the two steps through the domain services for tests needing a reported audit."""
+    go(
+        services.prepare_report,
+        lead,
+        audit,
+        summary=summary,
+        reason="The team has completed its review.",
+    )
+    if signer is None:
+        signer, created = User.objects.get_or_create(username="audit_approver")
+        if created:
+            signer.groups.add(Group.objects.get_or_create(name="supervisor")[0])
+    return go(
+        services.sign_report, signer, audit, **kwargs, reason="The findings support the report."
+    )
+
+
+@pytest.fixture
+def allow_lead_signature(admin):
+    """Where the ticket visibility of a non-supervisor lead matters, allow self-approval."""
+    from core import signing_policy
+
+    current = signing_policy.policy()
+    new = signing_policy.values(current)
+    new["independent_kinds"].remove("audit_report")
+    signing_policy.save_policy(
+        actor=admin,
+        new=new,
+        expected_revision=current.revision,
+        reason="Synthetic test of the lead auditor's restricted ticket view.",
+    )
+
+
 # --- what was examined: running audit, tickets, documents, records in other systems -------------
 
 
@@ -180,9 +214,19 @@ def docs_on(db):
 def running(make_audit, aud, sup):
     """In progress: lead `sup`, other auditor `aud`, both have made their statement."""
     audit = make_audit(auditors=[aud])
-    go(services.state_independence, sup, audit)
-    go(services.state_independence, aud, audit)
-    return go(services.start, sup, audit)
+    go(
+        services.state_independence,
+        sup,
+        audit,
+        reason="The work selected is outside my responsibilities.",
+    )
+    go(
+        services.state_independence,
+        aud,
+        audit,
+        reason="The work selected is outside my responsibilities.",
+    )
+    return go(services.start, sup, audit, reason="The audit team is ready to begin.")
 
 
 @pytest.fixture
@@ -252,7 +296,7 @@ def make_document(make_user, team, docs_on):
             actor=boss,
             document=document,
             label="3",
-            change_summary="Synthetic.",
+            change_summary="Update the procedure under audit.",
             upload=pdf,
             expected_revision=document.revision,
         )
@@ -266,6 +310,7 @@ def make_document(make_user, team, docs_on):
                 actor=who,
                 document=current,
                 version_id=version.pk,
+                reason="Complete the procedure review.",
                 expected_revision=current.revision,
                 **extra,
             )
@@ -300,6 +345,7 @@ def reported_audit(running, aud, sup, make_ticket):
         kind="ticket",
         number=make_ticket().number,
         note="Looked at it.",
+        reason="Support the audit conclusions.",
     )
     go(
         services.add_files,
@@ -307,12 +353,15 @@ def reported_audit(running, aud, sup, make_ticket):
         running,
         description="Balance log",
         files=[inspect_bytes("balance-log.txt", b"08:00 ok\n")],
+        reason="Keep the supporting evidence.",
     )
-    return go(services.sign_report, sup, running, summary="Receiving is in order.")
+    return prepare_and_sign(sup, running, summary="Receiving is in order.")
 
 
 @pytest.fixture
 def closed_audit(reported_audit, manager):
-    audit = go(services.acknowledge, manager, reported_audit)
+    audit = go(
+        services.acknowledge, manager, reported_audit, reason="I have reviewed the approved report."
+    )
     assert audit.status == "closed"
     return audit

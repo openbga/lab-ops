@@ -5,7 +5,7 @@
   "purpose": "Check a CSV file, review how it changes a decision table, and confirm the import with a reason.",
   "summary": "Check a complete CSV before you publish it. Creating a table publishes version 1. Importing a replacement creates the next version.",
   "tasks": [
-    {"title": "Check the CSV", "steps": ["Enter [[Table name]] if you are creating a table.", "Choose the [[CSV file (UTF-8)]] and select [[Check file]].", "Review [[Preview]] or correct the file if the check reports an error."]},
+    {"title": "Check the CSV", "steps": ["For a new table, enter [[Table name]]. In [[Use for]], choose ticket routing or approval steps on one form.", "Choose the [[CSV file (UTF-8)]] and select [[Check file]].", "Review [[Preview]] or correct the file if the check reports an error."]},
     {"title": "Publish the checked file", "steps": ["Review the row counts and any [[Row changes]].", "Enter the [[Reason for import]] and choose [[Import version]]."]},
     {"title": "Find a valid header or code", "steps": ["Choose [[CSV column reference]] to check the current headers and accepted values."]}
   ],
@@ -14,25 +14,33 @@
     "An error blocks the whole file. If two rows can match the same ticket, the check names both.",
     "Checking a second file replaces the earlier preview in your current sign-in session. Check the file again if the preview expires or the table changes.",
     "Row numbers count CSV records, with the header at row 1 and the first data row at row 2.",
-    "The preview checks configured values and reports the changes before any version is published."
+    "A new approval version applies to future tickets. An existing ticket keeps the version in use when it was raised."
   ],
   "sections": [
     {"title": "Upload", "items": [
       {"label": "Table name", "description": "Required for a new table. Use up to 120 characters and a name that is unique regardless of capitalization. On a replacement import, the existing table name is fixed."},
+      {"label": "Use for", "description": "For a new table, leave Ticket routing selected to set a team or priority. To choose who decides, select Approval steps with an active ticket form. This choice stays fixed across versions. Replacements show the original purpose."},
       {"label": "CSV file (UTF-8)", "description": "Required. Choose a comma-separated UTF-8 file with one header row and up to 10,000 data rows and 4 MiB. The file must have at least one data row."},
       {"label": "CSV column reference", "description": "Open the current headers and values. The upload form also has a Cancel action that returns to the list for a new table or to the table for a replacement."},
       {"label": "Organization and site codes", "description": "Use active organizations and sites in your directory. A replacement also requires access to all organizations and sites in the current version. The application checks access again when you import."},
       {"label": "Check file", "description": "Validate the full file. If it fails, use the displayed errors to correct it, select the CSV again and check it. No version is published during the check."}
     ]},
+    {"title": "Approval steps", "items": [
+      {"label": "Named approvers", "description": "Use approvers for one or more active staff IDs separated by spaces. List each ID once. The file records them in numeric order. Choose CSV column reference to find the IDs."},
+      {"label": "Approver team", "description": "Use approver_team for one active team ID. The team must have active staff. Each row needs staff, a team or both. Any one eligible person can decide. Routing outputs are unavailable."},
+      {"label": "Ticket form", "description": "Use only supported answers from this form. A form, category or group code must match the form if provided. A blank match cell covers any value. When no row matches, the step is skipped."},
+      {"label": "Restricted categories", "description": "Use the category’s default team, or the laboratory default when the category has none. Named people must be members of that team or supervisors, including administrators. With region access on, each recipient must cover every region, have a grant for the row’s explicit region or belong to a team at its explicit performing laboratory. A country alone cannot establish access."},
+      {"label": "Access changes", "description": "Import checks recipients again. If access is changing, try again after it settles. A matching row whose recipients later lose access still waits for a decision. Check staff roles, team membership and location access."}
+    ]},
     {"title": "Preview and confirmation", "items": [
       {"label": "Preview", "description": "Rows in new version is the proposed total without the header. Added and Removed count unmatched rows. Changed counts paired rows with different outputs. Unchanged counts paired rows with the same outputs."},
       {"label": "Match columns and Return columns", "description": "The accepted CSV headers that supply inputs and outputs, respectively."},
-      {"label": "Row changes", "description": "For a replacement with changes, see up to the first 20 added, changed or removed rows with row numbers and the team and priority results before and after. A dash means there is no row or output in that place."},
+      {"label": "Row changes", "description": "See up to 20 added, changed or removed rows for replacements and for new approval tables. Compare the previous and new row numbers and results, including team, priority or staff names and IDs. An unavailable account shows its recorded ID. A dash means there is no row or output in that place."},
       {"label": "How rows are paired", "description": "The preview compares input cells by column. Reordering columns or rows alone does not change the results. A change to the input cells may appear as a removal and an addition."},
       {"label": "Reason for import", "description": "Required for every import, including the first. Use up to 2,000 characters. The reason is saved with the version and who imported it."},
       {"label": "Check another file", "description": "Return to the upload step. Choose a file and check it again before importing."},
       {"label": "Import version", "description": "Publish the whole checked file. The application checks the table, file and current configuration again. A preview is available for 15 minutes in the same sign-in session. If it expires or the import is blocked, choose a file and check it again."}
     ]}
   ],
-  "sources": ["routing/fields.py", "decision_tables/forms.py", "decision_tables/importing.py", "decision_tables/services.py", "decision_tables/views.py", "decision_tables/templates/decision_tables/upload.html"]
+  "sources": ["routing/fields.py", "decision_tables/forms.py", "decision_tables/approvers.py", "decision_tables/models.py", "decision_tables/importing.py", "decision_tables/services.py", "decision_tables/views.py", "decision_tables/templates/decision_tables/upload.html"]
 }

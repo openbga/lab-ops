@@ -10,6 +10,7 @@ from django.utils import timezone
 from accounts.models import CapabilityEnd
 from core.modules import set_enabled
 from documents.models import Review, ReviewOutcome
+from documents.tests.conftest import signed_submission
 
 from .conftest import PASSWORD, grant
 from .test_review_pages import detail_url, period_url, review_url, reviews_table, text_of
@@ -135,7 +136,14 @@ def test_review_addresses_by_audience(request, client, records, name, read, peri
     document.refresh_from_db()
     assert document.review_months == (6 if period == 200 else 3)
     assert document.revision == revision + (period == 200)
-    signed = client.post(signing, review_data(document.revision))
+    payload = review_data(document.revision)
+    if sign == 200:
+        payload.update(
+            signed_submission(
+                client.get(signing), reason="Reviewed the document and its current version."
+            )
+        )
+    signed = client.post(signing, payload)
     assert signed.status_code == (302 if sign == 200 else sign)
     assert Review.objects.filter(document=document).count() == 2 + (sign == 200)
     assert fresh(document).revision == revision + (period == 200) + (sign == 200)
@@ -169,7 +177,18 @@ def test_type_approver_reads_and_signs_own_type(
     url = review_url(document, version)
     for method in ("get", "head"):
         assert getattr(client, method)(url).status_code == 200
-    assert client.post(url, review_data(fresh(document).revision)).status_code == 302
+    assert (
+        client.post(
+            url,
+            {
+                **review_data(fresh(document).revision),
+                **signed_submission(
+                    client.get(url), reason="Reviewed the document and its current version."
+                ),
+            },
+        ).status_code
+        == 302
+    )
     written = Review.objects.get(document=document)
     assert written.sign_off.signed_by_id == signer.pk
     assert written.version_id == version.pk
@@ -204,7 +223,10 @@ def test_open_review_uses_current_access_on_save(
     url = review_url(document, version)
     opened = client.get(url)
     assert opened.status_code == 200
-    posted = review_data(opened.context["form"]["expected_revision"].value())
+    posted = {
+        **review_data(opened.context["form"]["expected_revision"].value()),
+        **signed_submission(opened, reason="Reviewed the document and its current version."),
+    }
     if change == "switched_off":
         set_enabled(
             actor=admin,

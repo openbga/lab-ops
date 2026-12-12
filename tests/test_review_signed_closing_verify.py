@@ -18,7 +18,7 @@ from django.urls import reverse
 from django.utils import timezone
 
 from accounts import confirmation
-from accounts.models import KeptDraft, SignInEvent
+from accounts.models import KeptDraft
 from core import signoffs
 from core.models import AuditEvent, LabModule, SignOff
 from desk.tests.test_kept_typing import browser_for
@@ -124,7 +124,16 @@ UNAVAILABLE = {"closed", "supervisor owner"}
 def test_posted_revisions_and_current_access(kind, audience):
     viewer, fields = session_after_change(kind, audience, keep=False)
     current = kind.record().revision
-    attempts = SignInEvent.objects.filter(kind="reauth_failed")
+    from core.models import SigningAttempts
+
+    def failures():
+        return (
+            SigningAttempts.objects.filter(user=kind.closer)
+            .values_list("failures", flat=True)
+            .first()
+            or 0
+        )
+
     starting_closings = kind.closings()
     # All of these are representations a form parser can receive. Only a current
     # eligible form should reach the credential field on this deliberately refused POST.
@@ -138,12 +147,17 @@ def test_posted_revisions_and_current_access(kind, audience):
         "unknown",
         None,
     ):
-        post = {**fields, "note": NOTE, confirmation.PASSWORD_FIELD: "incorrect"}
+        post = {
+            **fields,
+            "note": NOTE,
+            "confirm_username": kind.closer.username,
+            confirmation.PASSWORD_FIELD: "incorrect",
+        }
         if version is None:
             del post["expected_revision"]
         else:
             post["expected_revision"] = version
-        before = attempts.count()
+        before = failures()
         reply = viewer.post(kind.url(), post)
         if audience in OUTSIDE:
             assert reply.status_code == OUTSIDE[audience]
@@ -161,7 +175,7 @@ def test_posted_revisions_and_current_access(kind, audience):
                 assert reply.context["unavailable"]
             else:
                 assert confirmation.PASSWORD_FIELD in reply.context["form"].errors
-        assert attempts.count() - before == int(audience in SIGNERS and version == str(current))
+        assert failures() - before == int(audience in SIGNERS and version == str(current))
     assert kind.closings() == starting_closings
 
 
@@ -336,6 +350,7 @@ def test_related_fields_named_in_the_nc_closing_help(ctx, plain_ticket, field):
     case = previous.NcKind(ctx, plain_ticket)
     related = plan.make_nc(ctx)
     services.add_relation(
+        reason="Both incidents concern the same process.",
         actor=case.other,
         nc=case.record(),
         expected_revision=case.record().revision,
@@ -363,6 +378,7 @@ def test_related_fields_named_in_the_nc_closing_help(ctx, plain_ticket, field):
         )
     elif field == "related status":
         services.change_status(
+            reason="Move to the next stage of the investigation.",
             actor=case.other,
             nc=related,
             expected_revision=related.revision,
@@ -380,6 +396,7 @@ def test_related_fields_named_in_the_nc_closing_help(ctx, plain_ticket, field):
         )
     elif field == "CAPA status":
         capa_services.change_status(
+            reason="Move to the next stage of the investigation.",
             actor=case.other,
             capa=capa,
             expected_revision=capa.revision,
@@ -504,14 +521,29 @@ def test_capa_closing_and_changes_touching_a_nonconformance(ctx, edit, close_fir
     capa_args = {"actor": ctx.lead, "capa": capa, "expected_revision": capa.revision}
     first_edit_table = nc._meta.db_table
     if edit == "status":
-        change = partial(services.change_status, **nc_args, status=Status.INVESTIGATING)
+        change = partial(
+            services.change_status,
+            reason="Move to the next stage of the investigation.",
+            **nc_args,
+            status=Status.INVESTIGATING,
+        )
     elif edit == "reopen":
         change = partial(services.reopen, **nc_args, reason="An additional check is due.")
     elif edit == "attach from CAPA":
-        change = partial(capa_services.link_nonconformance, **capa_args, nc=nc)
+        change = partial(
+            capa_services.link_nonconformance,
+            reason="The plan addresses this incident.",
+            **capa_args,
+            nc=nc,
+        )
         first_edit_table = capa._meta.db_table
     elif edit == "attach from NC":
-        change = partial(capa_services.link_from_nonconformance, **nc_args, capa=capa)
+        change = partial(
+            capa_services.link_from_nonconformance,
+            reason="The plan addresses this incident.",
+            **nc_args,
+            capa=capa,
+        )
         first_edit_table = capa._meta.db_table
     elif edit.startswith("remove link"):
         change = partial(
@@ -525,6 +557,7 @@ def test_capa_closing_and_changes_touching_a_nonconformance(ctx, edit, close_fir
     elif edit == "open from NC":
         change = partial(
             capa_services.open_from_nonconformance,
+            reason="Follow-up is needed to prevent recurrence.",
             **nc_args,
             owner=ctx.agent,
             title="Second review",
@@ -647,10 +680,16 @@ def test_nc_closing_rechecks_link_membership_after_selecting_the_capas(ctx, edit
     close, shown = closing_operation(nc, ctx.lead)
     work = {"actor": ctx.lead2, "nc": nc, "expected_revision": nc.revision}
     if edit == "attach to another CAPA":
-        edit_link = partial(capa_services.link_from_nonconformance, **work, capa=right.capa)
+        edit_link = partial(
+            capa_services.link_from_nonconformance,
+            reason="The plan addresses this incident.",
+            **work,
+            capa=right.capa,
+        )
     elif edit == "open new CAPA":
         edit_link = partial(
             capa_services.open_from_nonconformance,
+            reason="Follow-up is needed to prevent recurrence.",
             **work,
             owner=ctx.agent,
             title="Second plan",

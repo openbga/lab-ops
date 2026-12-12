@@ -1,0 +1,72 @@
+{
+  "id": "privacy-check-record",
+  "routes": [
+    "privacy:check-record"
+  ],
+  "title": "Record check",
+  "purpose": "Record how you checked the person's identity and their authority for the whole ticket or a specific logged contact.",
+  "summary": "Record how you checked the person's identity and their authority for the whole ticket or a specific logged contact.",
+  "tasks": [
+    {
+      "title": "Record checks on a ticket",
+      "steps": [
+        "Choose an [[Identity check]] and an [[Authority check]].",
+        "Select [[Record check]]."
+      ]
+    },
+    {
+      "title": "Record checks on a contact",
+      "steps": [
+        "Open [[Record identity and authority check]] from the logged contact on the ticket.",
+        "Confirm the channel and time shown, choose both methods and save."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "The laboratory supplies the method choices.",
+    "A form opened from a logged contact records the methods on that contact.",
+    "If either list is empty, ask an administrator to add an active method in Privacy settings."
+  ],
+  "sections": [
+    {
+      "title": "Fields and actions",
+      "items": [
+        {
+          "label": "Identity check",
+          "description": "Required. Choose an active identity method."
+        },
+        {
+          "label": "Authority check",
+          "description": "Required. Choose an active authority method."
+        },
+        {
+          "label": "Record check",
+          "description": "Saves the two methods with your name and the time. From a contact, returns to the ticket. Otherwise returns to the privacy record."
+        }
+      ]
+    },
+    {
+      "title": "Access and validation",
+      "paragraphs": [
+        "Available while Privacy records is on. Staff need the patient-information capability and ordinary access to the ticket. A restricted ticket also follows its team and location scope. Portal and emergency access offer no privacy actions.",
+        "A save that no longer matches the record is refused. The form keeps any values that still apply. Reload and compare the current record before submitting again."
+      ],
+      "items": [
+        {
+          "label": "Cancel",
+          "description": "Closes the dialog. On a page of its own, returns to the originating record."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "privacy/urls.py",
+    "privacy/views.py",
+    "privacy/forms.py",
+    "privacy/models.py",
+    "privacy/permissions.py",
+    "privacy/selectors.py",
+    "privacy/templates/privacy/action_form.html",
+    "privacy/services.py"
+  ]
+}

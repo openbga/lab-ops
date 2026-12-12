@@ -45,12 +45,14 @@ def test_listing_waits_for_the_document_schedule_on_its_recorded_day(
                 expected_revision=fresh(doc).revision,
             )
             documents.submit_version(
+                reason="The revised log is ready for review.",
                 actor=sup,
                 document=doc,
                 version_id=candidate.pk,
                 expected_revision=fresh(doc).revision,
             )
             documents.approve_version(
+                reason="The revised procedure covers the new checks.",
                 actor=User.objects.get(username="docs_approver"),
                 document=doc,
                 version_id=candidate.pk,
@@ -67,6 +69,7 @@ def test_listing_waits_for_the_document_schedule_on_its_recorded_day(
             with transaction.atomic():
                 if change == "replace":
                     documents.schedule_version(
+                        reason="Put the reviewed changes into effect.",
                         actor=sup,
                         document=doc,
                         version_id=candidate.pk,

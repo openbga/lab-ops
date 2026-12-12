@@ -17,7 +17,7 @@ from desk.tests.test_contract import new_request
 from documents import reading, services
 from documents.models import ReadingAssignment, ReadingRequest
 from internal_audits import services as auditing
-from internal_audits.tests.conftest import go
+from internal_audits.tests.conftest import go, prepare_and_sign
 from internal_audits.tests.conftest import make_audit as make_audit
 from internal_audits.tests.conftest import manager as manager
 from internal_audits.tests.conftest import modules_on as modules_on
@@ -241,6 +241,7 @@ def test_ownership_edit_assignment_and_join_leave_one_request_after_the_stale_fo
                 title=document.title,
                 owner_team=target,
                 expected_revision=revision,
+                reason="Correct the details of the synthetic document.",
             )
             assigning = pool.submit(in_thread(assign_from_old_form))
             first = assigning_pid.get(timeout=10)
@@ -302,12 +303,12 @@ def test_a_supervisor_can_join_a_reading_team_while_taking_a_ticket_for_themselv
 def test_audit_report_signer_can_join_the_team_named_in_the_signature(
     assigned_document, team, lead, make_audit, sup
 ):
-    audit = make_audit()
-    go(auditing.state_independence, sup, audit)
-    go(auditing.start, sup, audit)
+    audit = make_audit(creator=lead, lead=lead)
+    go(auditing.state_independence, lead, audit)
+    go(auditing.start, lead, audit)
     with overlapping(partial(teams.add_member, actor=lead, team=team, user=sup)) as start_join:
         with transaction.atomic():
-            signed = go(auditing.sign_report, sup, audit, summary="Synthetic review complete.")
+            signed = prepare_and_sign(lead, audit, signer=sup, summary="Synthetic review complete.")
             assert not start_join().done()
     assert auditing.report_sign_off(signed).signed_by_id == sup.pk
     assert TeamMembership.objects.filter(team=team, user=sup).exists()

@@ -4,15 +4,15 @@
     "internal_audits:programme-item-edit"
   ],
   "title": "Edit item",
-  "purpose": "Change an item of an audit programme: what it covers, how many audits of it fall due in the period, what that takes into account and why, with a reason once an approval has included it.",
-  "summary": "Change an item's area, processes, requirements or frequency. Once an approval has included the item, give the reason for the change.",
+  "purpose": "Change an item of an audit programme: what it covers, how many audits of it fall due in the period, what that takes into account and why, with a reason.",
+  "summary": "Change an item's area, processes, requirements or frequency. Give a reason for every change, including edits to a draft.",
   "tasks": [
     {
       "title": "Change an item",
       "steps": [
         "In the programme's Coverage panel open [[Actions]] beside the item and select Edit item.",
         "Change what is needed, such as [[Audits in the period]] or the [[Reason for the frequency]].",
-        "If the item has been approved, write the [[Reason for the change]]. Then select [[Save item]]."
+        "Give the [[Reason for the change]] and select [[Save item]]."
       ]
     },
     {
@@ -66,8 +66,12 @@
           "description": "Required, up to 1,000 characters. Why this area is audited this often."
         },
         {
+          "label": "Insert a saved reason",
+          "description": "When saved reasons are available, select one to insert its wording. Check the text and edit it as needed, or type your own."
+        },
+        {
           "label": "Reason for the change",
-          "description": "Required once an approval has included the item, labelled Reason for the change (optional) for an item still waiting for approval. Up to 4,000 characters, kept with the change in the programme's history."
+          "description": "Required for every edit, even before approval. Give the reason for this change in up to 4,000 characters. The separate Reason for the frequency explains the number of audits. The history keeps the text you save. Leave out patient details."
         },
         {
           "label": "Save item",
@@ -117,6 +121,7 @@
     "internal_audits/migrations/0003_programme.py",
     "nonconformance/views.py",
     "accounts/kept.py",
-    "core/form_surfaces.py"
+    "core/form_surfaces.py",
+    "core/change_reasons.py"
   ]
 }

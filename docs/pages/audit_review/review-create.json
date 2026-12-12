@@ -4,8 +4,8 @@
     "audit_review:review-create"
   ],
   "title": "Record a review",
-  "purpose": "Record a review of the activity records for a period, with what was examined and found, and sign it with your password. For holders of the review capability only.",
-  "summary": "Record the period you reviewed, what you examined, what you found and the follow-up, then sign the review with your password. A signed review cannot be changed.",
+  "purpose": "Record a review of the activity records for a period, with what was examined and found, and sign it. For holders of the review capability only.",
+  "summary": "Record the period you reviewed, what you examined, what you found and the follow-up, then sign the review. A signed review cannot be changed.",
   "tasks": [
     {
       "title": "Record and sign a review",
@@ -13,7 +13,7 @@
         "Check [[From]] and [[To]]. The form starts at the day after the last day reviewed, through yesterday.",
         "Tick the lists you went through under [[Lists examined]], or describe other records in [[Other records examined]].",
         "Choose the [[Outcome]] and fill in [[Findings]] and [[Follow-up]].",
-        "Enter your password in [[Your password]] and select [[Sign review]]."
+        "Fill in [[Your username]] and [[Your password]]. Supply [[Authenticator code]] if shown, then select [[Sign review]]."
       ]
     },
     {
@@ -25,8 +25,8 @@
     }
   ],
   "good_to_know": [
-    "Your password is asked for at every signing, even if you entered it a moment ago elsewhere.",
-    "A wrong password signs nothing and keeps what you typed. It is recorded as a failed attempt and counts toward the failed sign-in limit.",
+    "Enter fresh signing details each time, including an authenticator code when the laboratory requires one.",
+    "An incorrect signing detail counts toward the laboratory’s signing limit. The form keeps your review text and decisions.",
     "Once signed, the review cannot be changed or removed. Check it before you sign; correct it later with a note.",
     "Do not enter patient names or identifiers. Refer to a ticket or an account by its number or username."
   ],
@@ -49,7 +49,7 @@
       "items": [
         {
           "label": "Lists examined",
-          "description": "The workspace lists you went through for the period: Changes, Access records, Sign-ins, People, Workspace use. Tick at least one, or fill in Other records examined."
+          "description": "The workspace lists you went through for the period: Changes, Access records, Sign-ins, Assistants, Inbound API, People, Workspace use. Tick at least one, or fill in Other records examined."
         },
         {
           "label": "Other records examined",
@@ -78,8 +78,16 @@
       "title": "Sign-off",
       "items": [
         {
+          "label": "Your username",
+          "description": "The current username of the account you used to sign in. Enter it at every signing."
+        },
+        {
           "label": "Your password",
-          "description": "Your own password, entered at each signing. It is checked only once every other field is accepted, so a form sent back for another reason costs no attempt. A password not accepted shows Incorrect password, signs nothing, keeps everything else you typed (never the password) and is written to your sign-in history as a failed re-authentication, where it counts toward the failed sign-in limit. After too many attempts in a short time, wait a minute before trying again. An account with no password cannot sign. The second factor is not asked, and signing does not count as confirming it is you for other changes."
+          "description": "Your current password. The application checks it when the other fields are accepted. The laboratory's signing policy sets the number of incorrect attempts and the waiting period. This limit is separate from sign-in."
+        },
+        {
+          "label": "Authenticator code",
+          "description": "Shown when the laboratory requires a code at signing. Enter a fresh code from your authenticator app. Recovery codes are refused."
         },
         {
           "label": "Sign review",
@@ -95,7 +103,7 @@
       "title": "Who can use this page",
       "paragraphs": [
         "Staff with a laboratory role who hold the capability Can review access and audit records. Everyone else is refused. Your access is checked again when you sign: if the capability or your role was removed meanwhile, nothing is signed.",
-        "Signing is recorded as a change, listed under Changes as Audit review followed by the review's number. The password is never part of the record or the change."
+        "Signing is recorded as a change, listed under Changes as Audit review followed by the review's number. A refused signing is listed under Changes and Sign-ins as Signing refused. Typed credentials and codes are excluded from those records."
       ]
     }
   ],
@@ -106,6 +114,7 @@
     "audit_review/models.py",
     "audit_review/templates/audit_review/review_form.html",
     "audit_review/tests/test_reviews.py",
-    "accounts/confirmation.py"
+    "accounts/confirmation.py",
+    "core/signing_forms.py"
   ]
 }

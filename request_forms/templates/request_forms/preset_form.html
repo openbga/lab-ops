@@ -7,7 +7,7 @@ those, how many lack their request category, templates: their client labels), cr
 Admin only.
 {% endcomment %}
 {% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
-{% block page_intro %}<p class="vr-page-intro">Starting ticket forms with their fields and catalogs, by laboratory type. Loading adds only what is missing.</p>{% endblock %}
+{% block page_intro %}<p class="vr-page-intro">Load standard ticket forms for the work your laboratory does.</p>{% endblock %}
 {% block content %}
 {% panel title="What each preset adds" heading_id="preset-comparison-heading" table=True class="mb-3" %}
   <div class="vr-table-wrap" tabindex="0" role="region" aria-labelledby="preset-comparison-heading"><table class="table vr-table">
@@ -26,5 +26,9 @@ Admin only.
 {% endpanel %}
 {% form_page form=form cancel_url=cancel_url submit_label="Load standard forms" no_required_note=True %}
 {% endform_page %}
-{% notice tone="info" label="What loading does" %}Forms are matched by their key; a form is created only when its ticket category exists, so load the category presets first. Loading never renames, edits or reactivates a form, field or item. It may add a preset's extra fields to a form that is already here. Fields that would hold patient information are added inactive: switch one on only if the laboratory decided it needs it.{% endnotice %}
+{% notice tone="info" label="What loading does" %}
+  <p>Load the ticket categories first. Reloading keeps existing forms and settings and may add extra fields to older standard forms.</p>
+  <p>New tracking forms include approval steps and form tasks. Choose approvers on the ticket form to start approvals on future tickets. Their tasks start after the final approval.</p>
+  <p>Fields that would hold patient information arrive inactive. Switch one on only if your laboratory needs it.</p>
+{% endnotice %}
 {% endblock %}

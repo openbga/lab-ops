@@ -5,6 +5,7 @@ from django.utils.html import strip_tags
 
 from core.models import AuditEvent
 from documents import services
+from documents.tests.conftest import signed_submission
 from tests import test_review_controlled_documents as first_round
 from tests import test_review_controlled_documents_verify as verification
 
@@ -34,6 +35,7 @@ def test_an_unchanged_title_and_team_preserve_the_revision_and_history(at_stage,
         title=document.title,
         owner_team=team,
         expected_revision=original_revision,
+        reason="Correct the details of the synthetic document.",
     )
     saved.refresh_from_db()
     assert not changed and saved.revision == original_revision
@@ -48,7 +50,9 @@ def test_approval_validation_points_only_to_fields_the_signer_can_use(
     document, version = at_stage("in_review")
     signing = first_round.review_session(director)
     approve = first_round.document_url("version-approve", document, version)
-    revision = first_round.form_revision(signing.get(approve))
+    shown = signed_submission(
+        signing.get(approve), password="", reason="Reviewed the document and its current version."
+    )
     if withdrawn:
         managing = first_round.review_session(lead)
         withdraw = first_round.document_url("version-withdraw", document, version)
@@ -59,7 +63,7 @@ def test_approval_validation_points_only_to_fields_the_signer_can_use(
         assert result.status_code == 302
 
     before = verification.doc_state(document)
-    refused = signing.post(approve, {"expected_revision": revision, "confirm_password": ""})
+    refused = signing.post(approve, shown)
     assert refused.status_code == 200 and verification.doc_state(document) == before
     body = verification.form_body(refused)
     words = " ".join(strip_tags(body).split())

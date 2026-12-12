@@ -1,0 +1,162 @@
+{
+  "id": "documents-version-return",
+  "routes": [
+    "documents:version-return"
+  ],
+  "title": "Return version",
+  "purpose": "Sign the rejection of a version in review and explain what needs to change.",
+  "summary": "Read the file, explain why the version cannot be approved and sign the return. The withdrawn version and the rejection stay on record.",
+  "tasks": [
+    {
+      "title": "Return a version for correction",
+      "steps": [
+        "Download the file and read it.",
+        "Check the version, file checksum, change summary and reading requirement under [[What you sign]].",
+        "In [[Reason]], explain why this version cannot be approved.",
+        "Enter [[Your username]], [[Your password]] and, if asked, [[Authenticator code]]. Select [[Sign return]]."
+      ]
+    },
+    {
+      "title": "Check the decision",
+      "steps": [
+        "On the document’s page find this version under [[All versions]]. Look for [[Rejected]] with your name and signing time.",
+        "Tell a supervisor what needs correcting. They can upload another version."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "By default the person who created the document and the person who uploaded this version cannot approve or return it. The laboratory sets this rule on Security settings.",
+    "Only a version in review can be returned. A signed return cannot be changed.",
+    "Use Cancel to leave without signing. A supervisor can withdraw a version separately without a signed decision.",
+    "The laboratory sets a separate limit and pause for failed signing attempts. Each refusal appears in sign-in history and the change log."
+  ],
+  "sections": [
+    {
+      "title": "Access",
+      "paragraphs": [
+        "Staff with a laboratory role and the approval permission for this document’s type can open Return version from the document while the version is in review. The application checks your permission again when you sign.",
+        "By default the person who created the document and the person who uploaded this version cannot approve or return it. The laboratory sets this rule on Security settings."
+      ]
+    },
+    {
+      "title": "What you sign",
+      "items": [
+        {
+          "label": "download version",
+          "description": "Read the file before you sign: the link downloads the version's file exactly as uploaded."
+        },
+        {
+          "label": "Document",
+          "description": "The document's number and title as they stand when the form is drawn."
+        },
+        {
+          "label": "Type",
+          "description": "Procedure, Policy, Form or External document."
+        },
+        {
+          "label": "Version",
+          "description": "The version's label."
+        },
+        {
+          "label": "File",
+          "description": "The file's name as uploaded. File size and File type below it are the exact byte count and media type the sign-off records."
+        },
+        {
+          "label": "File checksum (SHA-256)",
+          "description": "A fingerprint of the file's content, worked out at upload. Your rejection covers the file with this checksum, so any other file would not match it."
+        },
+        {
+          "label": "Change summary",
+          "description": "What changed, as written at upload."
+        },
+        {
+          "label": "Reading",
+          "description": "Whether people need to read this version, as the supervisor recorded it at upload: People need to read it or No new reading needed. A version uploaded before this was asked shows Not recorded: uploaded before this was asked. It cannot be changed, and your rejection covers it with the version."
+        },
+        {
+          "label": "Laboratory director",
+          "description": "Shown when the laboratory profile records one: the director's name and title, for reference. It gives no right, and nothing is checked against it: who approves is decided by who holds the permission."
+        },
+        {
+          "label": "Changes since the last signature",
+          "description": "Review the changes since the last signed approval or return before signing. If the record history changes while the form is open, review it again before submitting."
+        }
+      ]
+    },
+    {
+      "title": "Sign-off",
+      "items": [
+        {
+          "label": "Reason",
+          "description": "Required. Explain why this version needs to change in up to 2,000 characters. Your signature covers this reason and the version shown."
+        },
+        {
+          "label": "Your username",
+          "description": "Type the username of the account you are signed in with, even if you recently confirmed your identity."
+        },
+        {
+          "label": "Your password",
+          "description": "Type your current password for this signature. If you do not have one, set it on Change password first. A wrong username or password counts toward the signing limit."
+        },
+        {
+          "label": "Authenticator code",
+          "description": "Shown only if the laboratory requires this step for signing. Use a new code from your authenticator app each time. A recovery code cannot sign. A wrong code counts toward the signing limit."
+        },
+        {
+          "label": "Sign return",
+          "description": "Records your decision as Rejected with your printed name, username, roles, date and time, signing details and a checksum. The version becomes Withdrawn. Your reason stays with it. The history records Version returned and signed."
+        },
+        {
+          "label": "Cancel",
+          "description": "Returns to the document without signing."
+        }
+      ]
+    },
+    {
+      "title": "Rules",
+      "items": [
+        {
+          "label": "Stale form",
+          "description": "If the document, the version or your name changed, check the form again. Your reason is kept. Re-enter your signing details to sign the current record."
+        },
+        {
+          "label": "Only a version in review is returned.",
+          "description": "Another person has already approved, returned or withdrawn this version. You cannot sign a return now."
+        },
+        {
+          "label": "Signing paused",
+          "description": "Wait for the signing pause to end before trying again. Ask a supervisor if you cannot sign."
+        },
+        {
+          "label": "Does not match what was signed",
+          "description": "The signed record no longer matches the version or the signed decision. Tell a supervisor."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "documents/urls.py",
+    "documents/views.py",
+    "documents/forms.py",
+    "documents/services.py",
+    "documents/selectors.py",
+    "documents/models.py",
+    "documents/migrations/0003_version_needs_reading.py",
+    "documents/templates/documents/version_approve.html",
+    "documents/tests/test_pages.py",
+    "documents/tests/test_flow.py",
+    "core/signoffs.py",
+    "core/models.py",
+    "core/migrations/0012_signoff_and_director.py",
+    "core/lab_profile.py",
+    "accounts/confirmation.py",
+    "accounts/roles.py",
+    "core/signing.py",
+    "core/signing_forms.py",
+    "core/signing_policy.py",
+    "templates/includes/signing_fields.html",
+    "documents/tests/test_signing.py",
+    "documents/migrations/0006_signed_returns.py",
+    "templates/includes/signing_history.html"
+  ]
+}

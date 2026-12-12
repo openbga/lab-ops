@@ -4,8 +4,8 @@
     "audit_review:people"
   ],
   "title": "Audit review: people",
-  "purpose": "Count, for each account over a period, its sign-ins, failed sign-ins, tickets opened, files downloaded, patient information shown and changes made, and how much fell outside business hours. For holders of the review capability only.",
-  "summary": "One row per account that did anything counted in a period: sign-ins, failed or refused sign-ins, tickets opened, files downloaded, patient information shown, changes made, and how much fell outside business hours.",
+  "purpose": "Review counts by account for sign-ins, ticket openings, downloads, patient information shown or sent to assistants, changes and activity outside business hours.",
+  "summary": "Compare activity by account over a period. Check patient values sent to assistants separately from those shown on screen. Select a count to see the matching records.",
   "tasks": [
     {
       "title": "See who did what over a period",
@@ -17,7 +17,8 @@
     {
       "title": "Open the records behind a count",
       "steps": [
-        "Select the count. The list that holds those records opens, filtered to exactly the rows counted."
+        "Select the count. The list that holds those records opens, filtered to exactly the rows counted.",
+        "For assistant disclosures, choose the count under [[Patient information sent to assistants]]."
       ]
     },
     {
@@ -43,7 +44,7 @@
   "good_to_know": [
     "Counts only: what was changed or shown stays on the record's own pages. A count opens the matching list.",
     "Business hours are read as the calendar stands now: a holiday added since changes which earlier records count as outside.",
-    "When region access is on, the totals and export include only changes and reads in your current scope. Sign-ins still count for every account.",
+    "The totals and export follow your current access to private activity and any team or region limits. Sign-ins still count for every account.",
     "Each page you open here and each export is recorded, and other reviewers see it under [[Workspace use]].",
     "Someone with nothing counted in the period is not listed. A count of an account that no longer exists opens nothing."
   ],
@@ -51,7 +52,7 @@
     {
       "title": "The People tab",
       "paragraphs": [
-        "A tab of the Audit review workspace, beside Changes, Access records, Sign-ins, Workspace use and Reviews. Over the period chosen it shows one row per account, staff or client portal, that did at least one counted thing. It counts the same records the Changes, Access records and Sign-ins lists hold and shows no record's content. The line above the table names the period, the business calendar and whether only activity outside its hours is counted; when neither date was set it says the period is the last 30 days."
+        "A tab of the Audit review workspace, beside Changes, Access records, Sign-ins, Assistants, Workspace use and Reviews. Over the period chosen it shows one row per account, staff or client portal, that did at least one counted thing. It counts the same records the Changes, Access records and Sign-ins lists hold and shows no record's content. The line above the table names the period, the business calendar and whether only activity outside its hours is counted; when neither date was set it says the period is the last 30 days."
       ]
     },
     {
@@ -71,7 +72,7 @@
         },
         {
           "label": "Tickets opened",
-          "description": "Each time the account opened a ticket's page, from its access records: one ticket opened three times counts three. Opening its audit history, form details or complaint forms is not counted here."
+          "description": "Each time the account opened a ticket's page, from its access records: one ticket opened three times counts three. Opening its audit history, form details or complaint forms is not counted here. Ticket look-ups through an assistant also count."
         },
         {
           "label": "Files downloaded",
@@ -79,11 +80,15 @@
         },
         {
           "label": "Patient information shown",
-          "description": "Access records of the account being shown a patient-marked answer or a person-level key: the Access records list's Any patient information shown."
+          "description": "Access records of the account being shown a patient-marked answer or a person-level key: the Access records list's Any patient information shown. This excludes values sent to assistants."
+        },
+        {
+          "label": "Patient information sent to assistants",
+          "description": "Each patient-marked answer or person-level key sent through an assistant connection approved by this person. An approval or a refused request alone adds nothing. Open the count to see which assistant received each value."
         },
         {
           "label": "Changes made",
-          "description": "Every change event the account made, of any action."
+          "description": "Change events within your current review access. This can include metadata for privacy records where you have access. A connected system can contribute more than one event for a call, and these events count only while all targets are in your access."
         },
         {
           "label": "Outside business hours",
@@ -152,7 +157,7 @@
     {
       "title": "Links from the counts",
       "paragraphs": [
-        "Each count above zero opens the list holding the records it counted: Sign-ins for Sign-ins and Failed or refused sign-ins, Access records for Tickets opened, Files downloaded and Patient information shown, and Changes for Changes made. The list opens filtered to the same person, the same From and To, the matching Event or What choice, and, with Only outside business hours, Outside the hours of the same calendar. It is drawn as of the same moment as this tab, so it lists exactly the rows counted.",
+        "Each count above zero opens the list holding the records it counted: Sign-ins for Sign-ins and Failed or refused sign-ins, Access records for Tickets opened, Files downloaded, Patient information shown and Patient information sent to assistants, and Changes for Changes made. The list opens filtered to the same person, the same From and To, the matching Event or What choice, and, with Only outside business hours, Outside the hours of the same calendar. The list uses the same cutoff. It checks current access when you open it.",
         "With All activity, the Outside business hours count opens this tab again for that person with Only outside business hours, as of the same moment. A count of an account that no longer exists opens nothing, since the lists cannot choose it."
       ]
     },
@@ -160,12 +165,14 @@
       "title": "Who can use this page",
       "paragraphs": [
         "Staff with a laboratory role who hold the capability Can review access and audit records, as for the rest of the Audit review workspace. Everyone else is refused, and nothing is recorded for them. The tab is read-only.",
-        "The counts and their links check your access again on each page. If a ticket moves outside your scope after you open the list, its changes and reads leave your counts. The same applies to changes to client organizations.",
+        "The counts and their links check your access again on each page. Temporary access for a decision, task or emergency does not add tickets to these counts. If a ticket moves outside your scope after you open the list, its changes and reads leave your counts. The same applies to changes to client organizations. Private ticket activity and separate privacy record events follow the access rules on Changes and Access records. If your patient-information grant ends, the protected rows leave the totals, count links and export.",
         "Each page shown and each export is recorded under Workspace use, with the source People, before it is sent: the period, person, organization, business calendar and activity (All activity or Only outside business hours) as applied, defaults included, the sort when it is not by person, the page after the first, and how many people were listed. If the record cannot be written, nothing is shown or exported. These records are never changed or deleted."
       ]
     }
   ],
   "sources": [
+    "teams/access.py",
+    "audit_review/tests/test_team_scope.py",
     "audit_review/people.py",
     "audit_review/hours.py",
     "audit_review/forms.py",
@@ -182,6 +189,10 @@
     "service_levels/models.py",
     "audit_review/tests/test_regions.py",
     "region_access/clients.py",
-    "desk/selectors.py"
+    "desk/selectors.py",
+    "core/models.py",
+    "audit_review/tests/test_assistants.py",
+    "privacy/permissions.py",
+    "audit_review/tests/test_privacy.py"
   ]
 }

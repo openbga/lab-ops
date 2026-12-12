@@ -12,8 +12,8 @@ from core import signoffs
 from core.models import AuditEvent
 from internal_audits import services
 from internal_audits.models import Audit
-from internal_audits.tests.conftest import fresh, go
-from internal_audits.tests.test_pages import hidden_fields, main, url
+from internal_audits.tests.conftest import fresh, go, prepare_and_sign
+from internal_audits.tests.test_pages import form_inputs, main, url
 from internal_audits.tests.test_programme_services import add, approve, write
 from internal_audits.tests.test_review_audits_round1_forms import browser, submit
 from nonconformance.tests.test_review_kept_typing_nonconformance import PostedControls, keep_page
@@ -53,6 +53,7 @@ def drawn_plan(editor, route, audit, item, plan_args, sup):
             planned_to=END,
         )
     else:
+        fields["reason"] = "Include the receiving bay."
         assert item.pk in page.context["form"].fields["items"].queryset.values_list("pk", flat=True)
     return {**fields, "title": "Synthetic March checks", "items": [item.pk]}
 
@@ -137,6 +138,7 @@ def test_existing_item_can_be_kept_and_explicitly_taken_off_after_change(
 
     page = planner.get(address)
     fields = PostedControls(page).values
+    fields["reason"] = "Remove the area from this audit."
     assert fields.pop("items") == str(first_item.pk)
     assert planner.post(address, fields).status_code == 302
     assert fresh(row).removed_by == aud and fresh(row).removed_at is not None
@@ -189,8 +191,15 @@ def test_another_planners_item_change_makes_the_drawn_plan_stale(first_item, mak
     planner, colleague = browser(aud), browser(sup)
     old = PostedControls(planner.get(address)).values
     another = PostedControls(colleague.get(address)).values
-    assert colleague.post(address, {**another, "items": [first_item.pk]}).status_code == 302
-    declined = planner.post(address, {**old, "title": "Second planner's title"})
+    assert (
+        colleague.post(
+            address, {**another, "items": [first_item.pk], "reason": "Add the receiving bay."}
+        ).status_code
+        == 302
+    )
+    declined = planner.post(
+        address, {**old, "title": "Second planner's title", "reason": "Clarify the title."}
+    )
     assert declined.status_code == 200
     assert services.STALE in declined.context["form"].non_field_errors()
     assert PostedControls(declined).values["title"] == "Second planner's title"
@@ -245,9 +254,14 @@ def test_report_and_acknowledgement_preserve_plan_item_identity_without_signing_
     first_item, make_audit, sup, aud, manager
 ):
     audit = make_audit(items=[first_item])
-    go(services.state_independence, sup, audit)
-    running = go(services.start, sup, audit)
-    report = go(services.sign_report, sup, running, summary="Synthetic checks complete.")
+    go(
+        services.state_independence,
+        sup,
+        audit,
+        reason="The work selected is outside my responsibilities.",
+    )
+    running = go(services.start, sup, audit, reason="The audit team is ready to begin.")
+    report = prepare_and_sign(sup, running, summary="Synthetic checks complete.")
     signature = services.report_sign_off(report)
     assert signoffs.intact(signature)
     facts = signoffs.signed(signature)["record"]
@@ -261,7 +275,9 @@ def test_report_and_acknowledgement_preserve_plan_item_identity_without_signing_
         url("programme-item-remove", first_item.programme_id, first_item.pk),
         reason="The work moved after the report.",
     )
-    closed = go(services.acknowledge, manager, report)
+    closed = go(
+        services.acknowledge, manager, report, reason="I have reviewed the approved report."
+    )
     assert closed.status == "closed" and signoffs.intact(fresh(signature))
     assert signoffs.signed(fresh(signature))["record"] == facts
     assert services.live_coverage(closed).get().item_id == first_item.pk
@@ -297,6 +313,7 @@ def test_resumed_plan_keeps_only_item_choices_still_offered(
     assert resumed.context["kept"]["restored"] and resumed.context["kept"]["missed"]
     restored = PostedControls(resumed).values
     assert restored["items"] == str(first_item.pk) and restored["title"] == "Typed before sign-out"
-    assert restored["expected_revision"] == str(hidden_fields(page)["expected_revision"])
+    assert restored["expected_revision"] == str(form_inputs(page)["expected_revision"])
+    restored["reason"] = "Clarify audit coverage."
     assert editor.post(address, restored).status_code == 302
     assert services.live_coverage(audit).get().item_id == first_item.pk

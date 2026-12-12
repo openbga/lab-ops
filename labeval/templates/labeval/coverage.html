@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
+{% block page_meta %}
+{% page_meta %}
+  <li>{% if summary.failures %}{% status label="Open failures" tone="danger" %}
+    {% elif summary.uncovered or summary.untested %}{% status label="Tests outstanding" tone="warning" %}
+    {% else %}{% status label="No tests outstanding" tone="neutral" %}{% endif %}</li>
+  <li>{{ system.name }}</li><li>Version {{ version.label }}</li><li>{{ plan }}</li>
+{% endpage_meta %}
+{% endblock %}
+{% block page_actions %}
+  {% url 'labeval:release-detail' system.pk version.pk as release_url %}
+  {% if release_url %}<a class="btn btn-outline-secondary" href="{{ release_url }}">Exceptions and release</a>{% endif %}
+  {% if can_add %}<a class="btn btn-primary" href="{% url 'labeval:test-add' system.pk version.pk plan.pk %}">{% icon name="plus-lg" %}Add test</a>{% endif %}
+{% endblock %}
+{% block content %}
+{% if not current %}{% notice label="Read only" tone="info" %}Testing is limited to the latest approved plan of a version under validation.{% endnotice %}
+{% elif can_work and not can_add %}{% notice label="No laboratory tests planned" tone="info" %}Only requirements marked for a laboratory test can have tests added.{% endnotice %}{% endif %}
+{% record_layout %}
+  {% fill lead %}
+    {% panel title="Coverage summary" heading_id="summary-heading" %}
+    <dl class="vr-facts">
+      {% fact label="Requirements missing a test" value=summary.uncovered|length %}
+      {% fact label="Tests not run" value=summary.untested|length %}
+      {% fact label="Open failures" value=summary.failures|length %}
+      {% fact label="No test by decision" value=summary.waived|length %}
+    </dl>
+    {% endpanel %}
+  {% endfill %}
+  {% panel title="Requirements" table=True count=summary.requirements|length class="mb-3" %}
+  <div class="vr-table-wrap">
+    <table class="table vr-table" aria-label="Requirements">
+      <thead><tr><th scope="col">Requirement</th><th scope="col">Risk</th><th scope="col">Method</th><th scope="col">Coverage</th></tr></thead>
+      <tbody>
+      {% for req in summary.requirements %}
+        <tr>
+          <th scope="row" class="vr-wrap"><span class="vr-break-anywhere">{{ req.description|linebreaksbr }}</span></th>
+          <td class="text-wrap vr-break-anywhere">{{ req.risk_level }}</td><td class="text-wrap">{{ req.get_method_display }}</td>
+          <td class="text-wrap"><div class="vr-break-anywhere">
+            {% if req in summary.uncovered %}{% status label="Missing test" tone="warning" plain=True %}
+            {% elif req.evidence_id %}<a href="{% url 'labeval:requirement-evidence' system.pk version.pk plan.pk req.pk %}" download>{{ req.evidence.original_name }}</a> · Not scanned
+            {% elif req in summary.waived %}No test by decision
+            {% else %}{% for test in req.tests %}{{ test.title }}{% if not forloop.last %}<br>{% endif %}{% endfor %}{% endif %}
+            {% if req.rationale %}<div>{{ req.rationale|linebreaksbr }}</div>{% endif %}
+          </div></td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% endpanel %}
+  {% panel title="Tests" table=True count=summary.tests|length class="mb-3" %}
+  {% list_results items=summary.tests empty_title="No tests added" %}
+  <div class="vr-table-wrap">
+    <table class="table table-hover vr-table" aria-label="Tests">
+      <thead><tr><th scope="col">Test</th><th scope="col">Type</th><th scope="col">Results</th><th scope="col">Open failures</th></tr></thead>
+      <tbody>
+      {% for test in summary.tests %}
+        <tr>
+          <th scope="row" class="vr-wrap"><a class="vr-row-link vr-break-anywhere" href="{% url 'labeval:test-detail' system.pk version.pk plan.pk test.pk %}">{{ test.title }}</a></th>
+          <td>{{ test.get_kind_display }}</td>
+          <td>{% if test in summary.untested %}{% status label="Not run" tone="warning" plain=True %}{% else %}{{ test.runs.all|length }} recorded{% endif %}</td>
+          <td><div>{% for failure in test.failures %}{% status label=failure tone="danger" plain=True %}{% empty %}None{% endfor %}</div></td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% endlist_results %}
+  {% endpanel %}
+  {% if sources %}
+  {% panel title="Earlier tests" table=True count=sources|length heading_id="earlier-heading" %}
+  <div class="vr-table-wrap">
+    <table class="table table-hover vr-table" aria-label="Earlier tests">
+      <thead><tr><th scope="col">Test</th><th scope="col">Source</th><th scope="col">Type</th><th scope="col">Action</th></tr></thead>
+      <tbody>
+      {% for earlier in sources %}
+        <tr>
+          <th scope="row" class="vr-wrap"><a class="vr-row-link vr-break-anywhere" href="{% url 'labeval:test-detail' system.pk earlier.plan.version_id earlier.plan_id earlier.pk %}">{{ earlier.title }}</a></th>
+          <td class="vr-wrap vr-break-anywhere">Version {{ earlier.plan.version.label }} · {{ earlier.plan }}</td>
+          <td>{{ earlier.get_kind_display }}</td>
+          <td><a class="btn btn-sm btn-outline-secondary" href="{% url 'labeval:test-add' system.pk version.pk plan.pk %}?source={{ earlier.pk }}">Add test<span class="visually-hidden"> from {{ earlier.title }}</span></a></td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% endpanel %}
+  {% endif %}
+{% endrecord_layout %}
+{% endblock %}

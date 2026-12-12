@@ -9,12 +9,14 @@ from django.views.decorators.cache import never_cache
 from accounts import compromised, enrolment, session_views, time_zone
 from core import (
     announcement_views,
+    change_reason_views,
     dashboard_settings_views,
     lab_profile_views,
     lookups,
     preferences,
     reveal_confirmation_views,
     security_settings_views,
+    signature_policy_views,
     views,
 )
 from desk.notification_views import email_notices
@@ -39,6 +41,10 @@ def admin_login(request, extra_context=None):
 admin.site.login = admin_login
 
 urlpatterns = [
+    path("record-history/", include("core.record_history_urls")),
+    path("api/v1/", include("inbound.urls")),
+    path("setup/systems/inbound/", include("inbound.admin_urls")),
+    path("", include("assistants.urls")),
     path("", views.dashboard, name="dashboard"),
     path(
         "dashboard/settings/",
@@ -128,6 +134,16 @@ urlpatterns = [
         security_settings_views.security_settings_page,
         name="security-settings",
     ),
+    path("lab/security/reasons/", change_reason_views.reason_list, name="change-reason-list"),
+    path("lab/security/reasons/new/", change_reason_views.reason_form, name="change-reason-create"),
+    path(
+        "lab/security/reasons/<int:pk>/", change_reason_views.reason_form, name="change-reason-edit"
+    ),
+    path(
+        "lab/security/signing-policy/",
+        signature_policy_views.signing_policy_edit,
+        name="signing-policy-edit",
+    ),
     path(
         "lab/security/second-factor/",
         security_settings_views.second_factor_edit,
@@ -165,6 +181,8 @@ urlpatterns = [
     path("import/", include("dataimport.urls")),
     path("links/", include("links.record_urls")),
     # Request forms
+    path("approvals/", include("approvals.urls")),
+    path("task-work/", include("ticket_tasks.urls")),
     path("setup/request-forms/", include("request_forms.urls")),
     path("request-forms/", include("request_forms.request_urls")),
     path("portal/forms/", include("request_forms.portal_urls")),
@@ -173,7 +191,10 @@ urlpatterns = [
     # Optional module: its addresses are Not found while it is off (core.modules).
     path("quality/", include("nonconformance.urls")),
     path("documents/", include("documents.urls")),
+    path("training/", include("training.urls")),
     path("audits/", include("internal_audits.urls")),
+    path("validation/", include("labeval.urls")),
+    path("privacy/", include("privacy.urls")),
     path("audit-review/", include("audit_review.urls")),
     path("access-review/", include("audit_review.access_urls")),
 ]

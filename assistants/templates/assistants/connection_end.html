@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block breadcrumbs %}{% breadcrumbs section="All assistant connections" section_url=cancel_url %}{% endblock %}
+{% block content %}
+{% notice tone="warning" label="Access stops immediately" %}End access for <strong class="text-break">{{ connection.client_name }}</strong> through <strong class="text-break">{{ connection.user.get_username }}</strong>, approved {% reader_time connection.approved_at %}. The account holder must approve a new connection to restore access.{% endnotice %}
+{% if form.confirm_refused %}{% notice tone="warning" blocking=True %}{{ form.confirm_refused }}{% endnotice %}{% endif %}
+{% form_page form=form no_submit=form.confirm_refused cancel_url=cancel_url submit_label="End connection" destructive=True %}
+  {% form_sections form=form %}
+{% endform_page %}
+{% endblock %}

@@ -1,0 +1,126 @@
+{
+  "id": "labeval-review-sign",
+  "routes": [
+    "labeval:review-sign"
+  ],
+  "title": "Sign review",
+  "purpose": "Record a signed conclusion about continued use.",
+  "summary": "The owner or a supervisor can review activity since the last signature and record whether the system still suits its purpose.",
+  "tasks": [
+    {
+      "title": "Review the period",
+      "steps": [
+        "Read [[What you sign]]. Check the versions and any limits.",
+        "Read the changes, exceptions and linked records, including any later decisions.",
+        "Read [[Changes since the last signature]] before continuing."
+      ]
+    },
+    {
+      "title": "Keep your conclusion",
+      "steps": [
+        "Enter a [[Conclusion]] with any follow-up.",
+        "Retype [[Your username]] and [[Your password]]. Enter [[Authenticator code]] if shown. Choose [[Sign review]]."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "The first review covers activity since registration.",
+    "Signing starts the next interval if one is set.",
+    "A changed record or signer can stop signing. Read the updated information before trying again.",
+    "Check whether your laboratory requires an independent signer. If it does, a contributor cannot sign this record."
+  ],
+  "sections": [
+    {
+      "title": "Access",
+      "paragraphs": [
+        "The system owner, a supervisor or an administrator can do this while Lab eVal is on and the system is active.",
+        "If another change intervenes, saving stops. Check the current record and what you typed before trying again.",
+        "When the laboratory requires independent review, someone else must sign if you entered a version, notice, exception or link in the review, or recorded a decision, resolution or removal shown here."
+      ]
+    },
+    {
+      "title": "Fields and actions",
+      "items": [
+        {
+          "label": "Review period",
+          "description": "The first period starts at registration. Later reviews start at the preceding signature. The interval, due date at review and laboratory time zone show the schedule in force then."
+        },
+        {
+          "label": "Versions at review",
+          "description": "Each version record has its number, label and status. Review changes, approval and retirement dates and any limits that apply."
+        },
+        {
+          "label": "Changes in this period",
+          "description": "New notices and new decisions on older notices. Each shows what changed, any supplier release, the effect on use, the decision or its absence and the reason and version where applicable."
+        },
+        {
+          "label": "Exceptions in this period",
+          "description": "New exceptions and later resolutions show the version, what happened, effect, failed run if any, open status or resolution, and the correction, retest, acceptance reason or limits as applicable."
+        },
+        {
+          "label": "Linked records in this period",
+          "description": "New nonconformance links and removals keep the number, connection and any removal reason. Numbers stay on the review even while the other module is off."
+        },
+        {
+          "label": "Account and time",
+          "description": "Contributions identify the staff account by number and show the time with its offset. Empty groups mean no new activity of that kind during the period."
+        },
+        {
+          "label": "Conclusion",
+          "description": "Required, up to 2,000 characters. State what you found, including any limits and follow-up. A conclusion leaves release approvals and limits unchanged. The conclusion also records the reason for this signed review."
+        },
+        {
+          "label": "Changes since the last signature",
+          "description": "See changes to this system since its last verified signed review. The form shows available history when no numbered revision is linked to a prior review."
+        },
+        {
+          "label": "Your username",
+          "description": "Check the displayed name and roles. Retype your current username exactly for this signature."
+        },
+        {
+          "label": "Your password",
+          "description": "Enter your current password each time you sign. Set a password first if you have none."
+        },
+        {
+          "label": "Authenticator code",
+          "description": "Shown and required when the laboratory requires a code for signing. Enter a fresh code from your authenticator app. Set up the app first if needed. Recovery codes cannot sign."
+        },
+        {
+          "label": "Sign review",
+          "description": "Requires first approval and a verifiable previous review if there is one. Stores your conclusion, the displayed record, name, username, roles, time, meaning Reviewed and checksum permanently. The next interval runs from the signing day. You can sign early or with no interval."
+        },
+        {
+          "label": "Cancel",
+          "description": "Returns to Changes and reviews without saving."
+        }
+      ]
+    },
+    {
+      "title": "If signing stops",
+      "paragraphs": [
+        "Each refusal appears in sign-in history and the audit record. Incorrect signing details count toward a separate signing limit. If you reach it, wait for the laboratory’s signing pause to end.",
+        "If your account, the record or the signing rules change, reload the page, check the current record and enter your signing details again."
+      ]
+    }
+  ],
+  "sources": [
+    "labeval/history_urls.py",
+    "labeval/history_views.py",
+    "labeval/history.py",
+    "labeval/common.py",
+    "labeval/models/history.py",
+    "labeval/models/register.py",
+    "labeval/tests/test_history.py",
+    "labeval/history_forms.py",
+    "labeval/register_forms.py",
+    "labeval/templates/labeval/review_sign.html",
+    "labeval/templates/labeval/review_facts.html",
+    "core/signing.py",
+    "core/signing_policy.py",
+    "core/signing_forms.py",
+    "labeval/signing_forms.py",
+    "templates/includes/signing_fields.html",
+    "labeval/record_history.py",
+    "templates/includes/signing_history.html"
+  ]
+}

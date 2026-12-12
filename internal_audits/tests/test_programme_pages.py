@@ -212,10 +212,10 @@ def test_edit_once_approved_asks_for_a_reason(client, pages, programme, aud):
     assert done.status_code == 302 and fresh(programme).title == "Retitled"
 
 
-def test_item_edit_asks_for_a_reason_only_for_an_approved_item(client, pages, aud):
+def test_item_edit_asks_for_a_reason_even_before_approval(client, pages, aud):
     client.force_login(aud)
     waiting = client.get(pages["programme-item-edit"])
-    assert not waiting.context["form"].fields["change_reason"].required
+    assert waiting.context["form"].fields["change_reason"].required
     approved_url = url("programme-item-edit", pages["first"].programme_id, pages["first"].pk)
     approved = client.get(approved_url)
     assert approved.context["form"].fields["change_reason"].required
@@ -266,6 +266,7 @@ def test_a_stale_item_post_is_refused(client, pages, programme, aud):
     add(programme, aud, area="Added meanwhile")
     data = {**page.context["form"].initial, "expected_revision": stale, "area": "Typed KEEPME"}
     data["factors"] = ["importance"]
+    data["change_reason"] = "Revise the risk assessment."
     response = client.post(pages["programme-item-edit"], data)
     assert response.status_code == 200 and ps.STALE in text(response)
     assert "Typed KEEPME" in text(response)
@@ -281,6 +282,10 @@ def drawn(client, pages):
     return {
         "expected_revision": form.initial["expected_revision"],
         "shown_digest": form.initial["shown_digest"],
+        "signing_policy_revision": form["signing_policy_revision"].value(),
+        "history_boundary": form["history_boundary"].value(),
+        "reason": "The programme covers the required areas.",
+        "confirm_username": page.wsgi_request.user.username,
         "confirm_password": PASSWORD,
     }
 
@@ -425,7 +430,7 @@ def test_the_history_holds_coded_values_not_stored_text(client, programme, aud, 
         area="AREAMARK",
         processes="PROCMARK",
         requirements="REQMARK",
-        reason="FREQMARK",
+        reason="RATEMARK",
     )
     update(marked, aud, title="TITLEMARK programme two", approach="APPROACHMARK")
     approve(marked, sup)
@@ -436,7 +441,7 @@ def test_the_history_holds_coded_values_not_stored_text(client, programme, aud, 
         area="AREAMARK two",
         processes="PROCMARK",
         requirements="REQMARK",
-        reason="FREQMARK",
+        reason="RATEMARK",
         change_reason="CHANGEMARK",
     )
     remove(marked, sup, item, reason="REMOVEMARK")
@@ -457,7 +462,7 @@ def test_the_history_holds_coded_values_not_stored_text(client, programme, aud, 
             for entry in history
         ]
     )
-    for mark in ("TITLE", "AREA", "PROC", "REQ", "FREQ", "APPROACH"):
+    for mark in ("TITLE", "AREA", "PROC", "REQ", "RATE", "APPROACH"):
         assert mark not in values
     assert [entry["detail"] for entry in history] == [
         "",
@@ -470,7 +475,8 @@ def test_the_history_holds_coded_values_not_stored_text(client, programme, aud, 
     assert history[4]["changes"] == [("Status", "Approved", "Changed since approval")]
     assert history[5]["changes"] == []
     history_html = text(page).split('id="history-heading"', 1)[1]
-    for mark in ("TITLEMARK", "AREAMARK", "PROCMARK", "REQMARK", "FREQMARK", "APPROACHMARK"):
+    assert history[1]["reason"] == "RATEMARK"
+    for mark in ("TITLEMARK", "AREAMARK", "PROCMARK", "REQMARK", "APPROACHMARK"):
         assert mark not in history_html.replace("</", "<"), mark
     assert page.status_code == 200
 
@@ -589,6 +595,7 @@ def test_the_plan_page_saves_the_items(client, pages, programme, aud, sup, make_
     data = {
         **{key: value for key, value in initial.items() if key != "items"},
         "items": [second.pk],
+        "reason": "Remove one area from the plan.",
     }
     response = client.post(url("plan", audit.pk), data)
     assert response.status_code == 302, text(response)[:2000]

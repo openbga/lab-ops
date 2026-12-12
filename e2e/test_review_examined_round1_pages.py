@@ -3,10 +3,10 @@
 import pytest
 from conftest import NARROW
 from django.urls import reverse
-from helpers import sign_in
+from helpers import field, sign_in
 from playwright.sync_api import expect
 from test_audit_examined import audit_in_progress
-from test_review_audits_round1_browser import change, check_page
+from test_review_audits_round1_browser import change, check_page, review_report
 
 from accounts.models import User
 from internal_audits import services
@@ -30,11 +30,32 @@ def test_examined_pages_help_and_record_navigation(page, view, demo):
         identifier_scheme="Calibration log",
         display_label="Calibration record",
     )
-    old = change(audit, services.link_examined_record, lead, note=first_note, **record)
+    old = change(
+        audit,
+        services.link_examined_record,
+        lead,
+        note=first_note,
+        **record,
+        reason="Cite the external evidence.",
+    )
     change(audit, services.remove_examined, lead, examined=old, reason=removal)
-    row = change(audit, services.link_examined_record, lead, note=second_note, **record)
+    row = change(
+        audit,
+        services.link_examined_record,
+        lead,
+        note=second_note,
+        **record,
+        reason="Cite the external evidence.",
+    )
     for question in services.live_questions(audit).filter(answer=""):
-        change(audit, services.answer_question, lead, question=question, answer=Answer.CONFORMING)
+        change(
+            audit,
+            services.answer_question,
+            lead,
+            question=question,
+            answer=Answer.CONFORMING,
+            reason="Record the outcome of the inspection.",
+        )
 
     sign_in(page, lead.username, demo.password)
     for route, records, submit in (
@@ -44,7 +65,7 @@ def test_examined_pages_help_and_record_navigation(page, view, demo):
         ("examined-remove", (audit, row), "Remove"),
         ("files-add", (audit,), "Add files"),
         ("file-withdraw", (audit, file), "Withdraw file"),
-        ("report", (audit,), "Sign report"),
+        ("report-prepare", (audit,), "Save report"),
     ):
         check_page(page, view, route, records, submit)
 
@@ -73,6 +94,10 @@ def test_examined_pages_help_and_record_navigation(page, view, demo):
     assert page.url.endswith("#files-heading")
     expect(page.locator("#files-heading")).to_be_in_viewport()
 
+    signer = review_report(audit, lead, demo, "report")
+    page.context.clear_cookies()
+    sign_in(page, signer.username, demo.password)
+    check_page(page, view, "report", (audit,), "Sign report")
     reported = Audit.objects.get(status=AuditStatus.REPORTED)
     page.context.clear_cookies()
     sign_in(page, reported.manager.username, demo.password)
@@ -110,6 +135,7 @@ def test_full_page_upload_retries_only_the_selected_files(page, demo):
     picker.set_input_files([good, other])
     description = form.locator("[name=description]")
     description.fill("Synthetic minimum and maximum readings")
+    field(form, "Reason").fill("Keep the supporting evidence.")
     submit = form.get_by_role("button", name="Add files", exact=True)
     submit.click()
     retry = form.locator("[data-vr-files-retry]")

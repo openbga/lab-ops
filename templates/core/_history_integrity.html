@@ -1,0 +1,23 @@
+{% load ui %}
+{% comment %}
+Security settings. The live check reads only the database schema, including disabled modules.
+{% endcomment %}
+{% panel title="History protection" heading_id="history-integrity-heading" class="mb-3" %}
+  {% if history_integrity.passed %}
+    <p>{% status tone="success" label="Enabled" %} All {{ history_integrity.expected }} expected history triggers are present and enabled.</p>
+  {% elif history_integrity.problems %}
+    {% notice tone="danger" label="History protection incomplete" %}
+      Ask the database administrator to check the following triggers.
+    {% endnotice %}
+    <ul>
+      {% for table, name, problem in history_integrity.problems %}
+        <li class="vr-break-anywhere">{{ problem }}. {{ name }} on {{ table }}</li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    {% notice tone="warning" label="Check unavailable" %}
+      The database could not report the status of its history triggers. Ask the database administrator to investigate.
+    {% endnotice %}
+  {% endif %}
+  <p>Each time you open this page, it checks the database triggers that preserve history, including those for modules switched off. The check cannot show whether earlier records changed.</p>
+{% endpanel %}

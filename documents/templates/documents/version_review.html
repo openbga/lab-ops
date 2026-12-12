@@ -39,11 +39,12 @@ submit is offered), director, submit_label, cancel_url, crumbs.
     {{ form.outcome.as_field_group }}
     {% if next_if_clear %}<p class="vr-form-note">With no change needed, the next review falls due one review period after the day you sign: on <time datetime="{{ next_if_clear|date:'Y-m-d' }}">{{ next_if_clear|date:"Y-m-d" }}</time> if you sign today. With a revision needed, the next review is not moved, and the document is marked until a new version takes effect or a later review of this version finds no change needed.</p>{% else %}<p class="vr-form-note">This document has no review period, so no next review falls due. With a revision needed, the document is marked until a new version takes effect or a later review of this version finds no change needed.</p>{% endif %}
     {{ form.note.as_field_group }}
+    {{ form.reason.as_field_group }}
   </fieldset>
   {% if not unavailable %}<fieldset class="vr-form-section">
     <legend>Sign-off</legend>
-    <p class="vr-form-note">By entering your password you sign your review of version <span class="vr-break-anywhere">{{ version.label }}</span> of <span class="vr-break-anywhere">{{ document.number }}</span> as <strong>reviewed</strong> by you, <span class="vr-break-anywhere">{{ signer.get_full_name|default:signer.username }}</span>, with what you found and your note. The record keeps your name, username and roles as they are now, the time and a checksum of what you signed. A review cannot be changed or taken back.</p>
-    {{ form.password.as_field_group }}
+    <p class="vr-form-note">You sign your review of version <span class="vr-break-anywhere">{{ version.label }}</span> of <span class="vr-break-anywhere">{{ document.number }}</span> as <strong>reviewed</strong> by you, <span class="vr-break-anywhere">{{ signer.get_full_name|default:signer.username }}</span>, with what you found and your note. The record keeps your name, username and roles as they are now, the time and a checksum of what you signed. A review cannot be changed or taken back.</p>
+    {% include "includes/signing_fields.html" with form=form %}
   </fieldset>{% endif %}
   {% for field in form.hidden_fields %}{{ field }}{% endfor %}
 {% endform_page %}

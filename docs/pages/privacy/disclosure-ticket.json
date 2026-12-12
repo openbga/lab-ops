@@ -1,0 +1,129 @@
+{
+  "id": "privacy-disclosure-ticket",
+  "routes": [
+    "privacy:disclosure-ticket"
+  ],
+  "title": "Disclosures for a ticket",
+  "purpose": "Check a ticket’s disclosures, record a new one or correct an earlier entry.",
+  "summary": "Review who received information and why. The current person link identifies whose accounting you can prepare from this ticket.",
+  "tasks": [
+    {
+      "title": "Log a disclosure",
+      "steps": [
+        "Check the ticket number and [[Current person link]].",
+        "Select [[Record disclosure]] and choose where to record it."
+      ]
+    },
+    {
+      "title": "Correct an entry",
+      "steps": [
+        "Find the disclosure by date and recipient.",
+        "Select [[Correct disclosure]], change the details and give a reason."
+      ]
+    },
+    {
+      "title": "Find an earlier version",
+      "steps": [
+        "Find the entry number in [[Disclosures]].",
+        "Follow the entry numbers in [[History]] to see prior details and reasons."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "An accounting needs a current person link. If none is shown, check the links on the staff ticket.",
+    "Adding or replacing a link never transfers older disclosures to the new person.",
+    "Corrections keep the original details and the person who recorded each change."
+  ],
+  "sections": [
+    {
+      "title": "Ticket details",
+      "paragraphs": [
+        "The heading identifies the ticket, its status and its team. These private entries leave the ticket conversation unchanged. A closed ticket keeps its links frozen."
+      ],
+      "items": [
+        {
+          "label": "Disclosure log",
+          "description": "Returns to the list of accessible tickets."
+        },
+        {
+          "label": "Ticket",
+          "description": "Opens the staff ticket. Check the person there using the existing controls for revealing a key."
+        },
+        {
+          "label": "Identity and authority checks",
+          "description": "Opens the privacy record for this ticket, including checks on the ticket and its logged contacts."
+        },
+        {
+          "label": "Current person link",
+          "description": "Masked label and source system for the current patient, participant or donor link. A ticket can have at most one."
+        },
+        {
+          "label": "Accounting of disclosures",
+          "description": "Opens the period and download page for this person across accessible tickets. Disabled without a current person link."
+        },
+        {
+          "label": "Record disclosure",
+          "description": "Opens a form to record information already disclosed. You can start here even when the ticket has no entries."
+        }
+      ]
+    },
+    {
+      "title": "Disclosures",
+      "paragraphs": [
+        "The table shows the latest version of each entry, newest disclosure date first, with newer entry numbers first on the same date. Use Rows per page to show 25, 50 or 100 entries. Select Show to apply the size and use the pager to move through entries."
+      ],
+      "items": [
+        {
+          "label": "Date disclosed",
+          "description": "The date information was given to the recipient, with an entry number for tracing corrections."
+        },
+        {
+          "label": "Recorded on",
+          "description": "Ticket only or the masked person label. Link removed means that specific association has ended. Only a current person association is eligible for export."
+        },
+        {
+          "label": "Recipient and address",
+          "description": "The person or organization receiving the information and their address if recorded."
+        },
+        {
+          "label": "Information disclosed",
+          "description": "Brief description of what was shared."
+        },
+        {
+          "label": "Purpose or request",
+          "description": "Why it was disclosed or how to locate the request, or both."
+        },
+        {
+          "label": "Correct disclosure",
+          "description": "Change the entry or choose a different association on this ticket with a reason. Verify the person before changing links."
+        }
+      ]
+    },
+    {
+      "title": "History",
+      "paragraphs": [
+        "Once there are entries, the history shows the oldest event first, who recorded it and when. Corrections identify the entry they replace and show the reason. Earlier details stay here, including masked associations."
+      ]
+    },
+    {
+      "title": "Who can use this page",
+      "paragraphs": [
+        "Privacy records must be on. You need a staff role, Can view patient information and ordinary access to the ticket. Team and location restrictions still apply. Portal and emergency access alone do not open the disclosure log."
+      ]
+    }
+  ],
+  "sources": [
+    "privacy/disclosure_urls.py",
+    "privacy/disclosure_views.py",
+    "privacy/disclosure_selectors.py",
+    "privacy/disclosure_services.py",
+    "privacy/disclosure_models.py",
+    "privacy/disclosure_forms.py",
+    "privacy/permissions.py",
+    "privacy/selectors.py",
+    "privacy/tests/test_disclosures.py",
+    "privacy/templates/privacy/disclosures/ticket.html",
+    "privacy/templates/privacy/disclosures/history.html",
+    "privacy/templates/privacy/date.html"
+  ]
+}

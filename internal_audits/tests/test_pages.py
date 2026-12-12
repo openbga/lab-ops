@@ -11,7 +11,7 @@ from attachments.inspection import inspect_bytes
 from core.models import LabModule, SignOff
 from internal_audits import services
 from internal_audits.models import AuditStatus, Finding, FindingLink
-from internal_audits.tests.conftest import PASSWORD, fresh, go
+from internal_audits.tests.conftest import PASSWORD, fresh, go, prepare_and_sign
 from nonconformance import services as nc_services
 from nonconformance.signing import SIGNED_CHANGED
 
@@ -29,9 +29,15 @@ def main(response):
     return page[page.index("<main") : page.index("</main>")]
 
 
-def hidden_fields(response):
-    """The hidden fields of the page's form as drawn (revision, checksum of what is shown)."""
-    return {field.name: field.value() for field in response.context["form"].hidden_fields()}
+def form_inputs(response):
+    """Use the actual hidden controls and a synthetic reason for the action under test."""
+    form = response.context["form"]
+    values = {field.name: field.value() for field in form.hidden_fields()}
+    if "change_reason" in form.fields:
+        values["change_reason"] = "Revise coverage after the risk review."
+    elif "reason" in form.fields and "audits_due" not in form.fields:
+        values["reason"] = "Follow up the review of the receiving area."
+    return values
 
 
 def url(name, *args):
@@ -59,9 +65,19 @@ def planned(make_audit, aud):
 @pytest.fixture
 def running(make_audit, aud, sup, classes):
     audit = make_audit(auditors=[aud])
-    go(services.state_independence, sup, audit)
-    go(services.state_independence, aud, audit)
-    return go(services.start, sup, audit)
+    go(
+        services.state_independence,
+        sup,
+        audit,
+        reason="The work selected is outside my responsibilities.",
+    )
+    go(
+        services.state_independence,
+        aud,
+        audit,
+        reason="The work selected is outside my responsibilities.",
+    )
+    return go(services.start, sup, audit, reason="The audit team is ready to begin.")
 
 
 def record(audit, actor, **changes):
@@ -72,13 +88,21 @@ def record(audit, actor, **changes):
         "evidence": "Tubes T-1 and T-2.",
         **changes,
     }
-    return go(services.record_finding, actor, audit, **values)
+    return go(
+        services.record_finding, actor, audit, **values, reason="Document the inspection evidence."
+    )
 
 
 @pytest.fixture
 def with_finding(running, sup):
     """An in-progress audit with one question (answered) and one finding."""
-    (question,) = go(services.add_questions, sup, running, questions="Is every tube labelled?")
+    (question,) = go(
+        services.add_questions,
+        sup,
+        running,
+        questions="Is every tube labelled?",
+        reason="Cover the planned checks.",
+    )
     go(
         services.answer_question,
         sup,
@@ -86,6 +110,7 @@ def with_finding(running, sup):
         question=question,
         answer="finding",
         note="Two were not.",
+        reason="Record the outcome of the inspection.",
     )
     record(running, sup, question=question)
     return fresh(running)
@@ -93,14 +118,21 @@ def with_finding(running, sup):
 
 @pytest.fixture
 def reported(with_finding, sup):
-    return go(services.sign_report, sup, with_finding, summary="Receiving is mostly in order.")
+    return prepare_and_sign(sup, with_finding, summary="Receiving is mostly in order.")
 
 
 @pytest.fixture
 def closed(reported, sup, manager):
     finding = Finding.objects.get(audit=reported)
-    go(services.close_finding, sup, reported, finding=finding, note="Labels checked on site.")
-    go(services.acknowledge, manager, reported)
+    go(
+        services.close_finding,
+        sup,
+        reported,
+        finding=finding,
+        note="Labels checked on site.",
+        reason="The correction has been checked.",
+    )
+    go(services.acknowledge, manager, reported, reason="I have reviewed the approved report.")
     audit = fresh(reported)
     assert audit.status == AuditStatus.CLOSED
     return audit
@@ -137,6 +169,7 @@ def all_routes(audit, question, finding, link, examined, audit_file):
         "file-downloads": (audit.pk,),
         "file-download": (audit.pk, audit_file.pk),
         "file-withdraw": (audit.pk, audit_file.pk),
+        "report-prepare": (audit.pk,),
         "report": (audit.pk,),
         "acknowledge": (audit.pk,),
     }
@@ -167,7 +200,12 @@ def programme_routes(keeper, approver):
     item = programme_services.add_item(
         actor=keeper, programme=programme, expected_revision=revision(), area="Bench", **values
     )
-    programme_services.approve(actor=approver, programme=programme, expected_revision=revision())
+    programme_services.approve(
+        actor=approver,
+        programme=programme,
+        expected_revision=revision(),
+        reason="The planned coverage is sufficient.",
+    )
     programme_services.add_item(
         actor=keeper, programme=programme, expected_revision=revision(), area="Office", **values
     )
@@ -195,10 +233,23 @@ def routes(with_finding, sup, manager):
         severity="minor",
     )
     finding = Finding.objects.get(audit=with_finding)
-    link = go(services.link_record, sup, with_finding, finding=finding, number=nc.number)
+    link = go(
+        services.link_record,
+        sup,
+        with_finding,
+        finding=finding,
+        number=nc.number,
+        reason="Track follow-up work.",
+    )
     question = with_finding.questions.get()
     examined = go(
-        services.add_examined, sup, with_finding, kind="quality", number=nc.number, note=""
+        services.add_examined,
+        sup,
+        with_finding,
+        kind="quality",
+        number=nc.number,
+        note="",
+        reason="Support the audit conclusions.",
     )
     (audit_file,) = go(
         services.add_files,
@@ -206,6 +257,7 @@ def routes(with_finding, sup, manager):
         with_finding,
         description="Balance log",
         files=[inspect_bytes("balance-log.txt", b"08:00 ok\n")],
+        reason="Keep the supporting evidence.",
     )
     return {
         **all_routes(with_finding, question, finding, link, examined, audit_file),
@@ -357,9 +409,14 @@ class TestForms:
         assert client.get(url("start", planned.pk)).status_code == 403
 
     def test_posting_the_start_form_starts_the_audit(self, client, planned, sup):
-        go(services.state_independence, sup, planned)
+        go(
+            services.state_independence,
+            sup,
+            planned,
+            reason="The work selected is outside my responsibilities.",
+        )
         client.force_login(sup)
-        drawn = hidden_fields(client.get(url("start", planned.pk)))
+        drawn = form_inputs(client.get(url("start", planned.pk)))
         response = client.post(url("start", planned.pk), drawn)
         assert response.status_code == 302 and response["Location"] == url("detail", planned.pk)
         assert fresh(planned).status == AuditStatus.IN_PROGRESS
@@ -367,8 +424,14 @@ class TestForms:
     def test_a_stale_questions_form_is_drawn_again_with_the_input(self, client, planned, sup):
         client.force_login(sup)
         page = client.get(url("questions-add", planned.pk))
-        drawn = hidden_fields(page)
-        go(services.add_questions, sup, planned, questions="Someone else's question?")
+        drawn = form_inputs(page)
+        go(
+            services.add_questions,
+            sup,
+            planned,
+            questions="Someone else's question?",
+            reason="Cover the planned checks.",
+        )
         revision = fresh(planned).revision
         response = client.post(
             url("questions-add", planned.pk),
@@ -384,7 +447,13 @@ class TestForms:
     def test_removing_a_question_a_finding_refers_to_is_refused_on_the_form(
         self, client, running, sup
     ):
-        (question,) = go(services.add_questions, sup, running, questions="Is it labelled?")
+        (question,) = go(
+            services.add_questions,
+            sup,
+            running,
+            questions="Is it labelled?",
+            reason="Cover the planned checks.",
+        )
         record(running, sup, question=question)
         client.force_login(sup)
         address = url("question-remove", running.pk, question.pk)
@@ -397,7 +466,7 @@ class TestForms:
 
     def test_a_current_questions_form_adds_them(self, client, planned, sup):
         client.force_login(sup)
-        drawn = hidden_fields(client.get(url("questions-add", planned.pk)))
+        drawn = form_inputs(client.get(url("questions-add", planned.pk)))
         response = client.post(
             url("questions-add", planned.pk), {**drawn, "questions": "A?\nB?", "reference": ""}
         )
@@ -406,8 +475,8 @@ class TestForms:
 
     def test_a_stale_plan_form_is_drawn_again(self, client, planned, sup):
         client.force_login(sup)
-        drawn = hidden_fields(client.get(url("plan", planned.pk)))
-        go(services.add_questions, sup, planned, questions="Q?")
+        drawn = form_inputs(client.get(url("plan", planned.pk)))
+        go(services.add_questions, sup, planned, questions="Q?", reason="Cover the planned checks.")
         response = client.post(url("plan", planned.pk), {**drawn, "title": "Renamed"})
         assert response.status_code == 200
         assert escape(services.STALE) in main(response)
@@ -420,8 +489,13 @@ class TestForms:
 
     def test_the_finding_form_waits_for_the_class_list(self, client, make_audit, sup, modules_on):
         audit = make_audit()
-        go(services.state_independence, sup, audit)
-        go(services.start, sup, audit)
+        go(
+            services.state_independence,
+            sup,
+            audit,
+            reason="The work selected is outside my responsibilities.",
+        )
+        go(services.start, sup, audit, reason="The audit team is ready to begin.")
         client.force_login(sup)
         response = client.get(url("finding-add", audit.pk))
         assert response.status_code == 302
@@ -433,7 +507,7 @@ class TestForms:
         response = client.post(
             url("finding-add", running.pk),
             {
-                **hidden_fields(page),
+                **form_inputs(page),
                 "statement": "A tube was unlabelled.",
                 # The form's value names the list the class was chosen from.
                 "finding_class": "0:Observation",
@@ -459,6 +533,7 @@ class TestForms:
             {
                 "expected_revision": 1,
                 "action_classes": "Major nonconformity\nMinor",
+                "reason": "Add a minor class.",
                 "other_classes": "Observation",
             },
         )
@@ -471,25 +546,33 @@ class TestForms:
 
 class TestReportSigning:
     @pytest.fixture
-    def address(self, with_finding):
+    def address(self, with_finding, sup):
+        go(
+            services.prepare_report,
+            sup,
+            with_finding,
+            summary="In order.",
+            reason="The team has completed its review.",
+        )
         return url("report", with_finding.pk)
 
-    def test_a_wrong_password_is_refused_without_signing(self, client, address, with_finding, sup):
-        client.force_login(sup)
-        drawn = hidden_fields(client.get(address))
+    def test_a_wrong_password_is_refused_without_signing(self, client, address, with_finding, sup2):
+        client.force_login(sup2)
+        drawn = form_inputs(client.get(address))
         response = client.post(
-            address, {**drawn, "note": "In order.", "confirm_password": "wrong-password"}
+            address,
+            {**drawn, "confirm_username": sup2.username, "confirm_password": "wrong-password"},
         )
         assert response.status_code == 200
         assert "Incorrect password." in main(response)
         assert fresh(with_finding).status == AuditStatus.IN_PROGRESS
         assert not SignOff.objects.exists()
 
-    def test_the_right_password_signs(self, client, address, with_finding, sup):
-        client.force_login(sup)
-        drawn = hidden_fields(client.get(address))
+    def test_the_right_password_signs(self, client, address, with_finding, sup2):
+        client.force_login(sup2)
+        drawn = form_inputs(client.get(address))
         response = client.post(
-            address, {**drawn, "note": "In order.", "confirm_password": PASSWORD}
+            address, {**drawn, "confirm_username": sup2.username, "confirm_password": PASSWORD}
         )
         assert response.status_code == 302
         audit = fresh(with_finding)
@@ -498,68 +581,89 @@ class TestReportSigning:
         assert sign_off.meaning == "approved" and sign_off.record_type == "internal_audits.audit"
 
     def test_a_different_digest_is_refused_and_the_page_drawn_again(
-        self, client, address, with_finding, sup
+        self, client, address, with_finding, sup2
     ):
-        client.force_login(sup)
-        drawn = hidden_fields(client.get(address))
+        client.force_login(sup2)
+        drawn = form_inputs(client.get(address))
         refused = client.post(
             address,
-            {**drawn, "shown_digest": "0" * 64, "note": "In order.", "confirm_password": PASSWORD},
+            {
+                **drawn,
+                "shown_digest": "0" * 64,
+                "confirm_username": sup2.username,
+                "confirm_password": PASSWORD,
+            },
         )
         assert refused.status_code == 200
         assert escape(SIGNED_CHANGED) in main(refused)
         assert not SignOff.objects.exists()
         assert fresh(with_finding).status == AuditStatus.IN_PROGRESS
         # What was shown is drawn again, and signing that works.
-        again = hidden_fields(refused)
+        again = form_inputs(refused)
         assert again["shown_digest"] == drawn["shown_digest"]
-        signed = client.post(address, {**again, "note": "In order.", "confirm_password": PASSWORD})
+        signed = client.post(
+            address, {**again, "confirm_username": sup2.username, "confirm_password": PASSWORD}
+        )
         assert signed.status_code == 302
 
     def test_what_changed_since_the_page_was_drawn_is_refused(
-        self, client, address, with_finding, sup, aud
+        self, client, address, with_finding, sup2, aud
     ):
-        client.force_login(sup)
-        drawn = hidden_fields(client.get(address))
+        client.force_login(sup2)
+        drawn = form_inputs(client.get(address))
         aud.first_name, aud.last_name = "Sam", "Rivera"
         aud.save()
-        refused = client.post(address, {**drawn, "note": "In order.", "confirm_password": PASSWORD})
+        refused = client.post(
+            address, {**drawn, "confirm_username": sup2.username, "confirm_password": PASSWORD}
+        )
         assert refused.status_code == 200 and escape(SIGNED_CHANGED) in main(refused)
         assert not SignOff.objects.exists()
 
-    def test_only_the_lead_opens_it(self, client, address, aud, sup2, manager):
-        for who in (aud, sup2, manager):
+    def test_only_eligible_staff_can_open_it(self, client, address, aud, manager):
+        for who in (aud, manager):
             client.force_login(who)
             assert client.get(address).status_code == 403
 
     def test_a_stale_form_is_refused_before_the_password_is_checked(
-        self, client, address, with_finding, sup
+        self, client, address, with_finding, sup2
     ):
-        client.force_login(sup)
-        drawn = hidden_fields(client.get(address))
-        go(services.add_questions, sup, with_finding, questions="Another?")
+        client.force_login(sup2)
+        drawn = form_inputs(client.get(address))
+        go(
+            services.add_questions,
+            sup2,
+            with_finding,
+            questions="Another?",
+            reason="Cover the planned checks.",
+        )
         response = client.post(
-            address, {**drawn, "note": "In order.", "confirm_password": "not checked"}
+            address, {**drawn, "confirm_username": sup2.username, "confirm_password": "not checked"}
         )
         assert response.status_code == 200
         assert "Incorrect password." not in main(response)
         assert not SignOff.objects.exists()
 
-    def test_a_summary_is_required(self, client, address, with_finding, sup):
+    def test_a_summary_is_required(self, client, with_finding, sup):
+        address = url("report-prepare", with_finding.pk)
         client.force_login(sup)
-        drawn = hidden_fields(client.get(address))
-        response = client.post(address, {**drawn, "note": "", "confirm_password": PASSWORD})
-        assert response.status_code == 200 and not SignOff.objects.exists()
+        drawn = form_inputs(client.get(address))
+        response = client.post(address, {**drawn, "summary": ""})
+        assert response.status_code == 200 and "summary" in response.context["form"].errors
+        assert not SignOff.objects.exists()
 
 
 class TestAcknowledging:
     def test_the_manager_acknowledges_with_the_password(self, client, reported, manager):
         address = url("acknowledge", reported.pk)
         client.force_login(manager)
-        drawn = hidden_fields(client.get(address))
-        wrong = client.post(address, {**drawn, "confirm_password": "nope"})
+        drawn = form_inputs(client.get(address))
+        wrong = client.post(
+            address, {**drawn, "confirm_username": manager.username, "confirm_password": "nope"}
+        )
         assert wrong.status_code == 200 and fresh(reported).acknowledged_at is None
-        response = client.post(address, {**drawn, "confirm_password": PASSWORD})
+        response = client.post(
+            address, {**drawn, "confirm_username": manager.username, "confirm_password": PASSWORD}
+        )
         assert response.status_code == 302
         assert fresh(reported).acknowledged_at is not None
 
@@ -665,8 +769,22 @@ class TestAnsweringPanel:
         }
 
     def link_both(self, audit, finding, nc, capa, sup):
-        nc_link = go(services.link_record, sup, audit, finding=finding, number=nc.number)
-        capa_link = go(services.link_record, sup, audit, finding=finding, number=capa.number)
+        nc_link = go(
+            services.link_record,
+            sup,
+            audit,
+            finding=finding,
+            number=nc.number,
+            reason="Track follow-up work.",
+        )
+        capa_link = go(
+            services.link_record,
+            sup,
+            audit,
+            finding=finding,
+            number=capa.number,
+            reason="Track follow-up work.",
+        )
         return nc_link, capa_link
 
     @pytest.mark.parametrize("which", ["nc", "capa"])
@@ -715,7 +833,14 @@ class TestAnsweringPanel:
     def test_each_record_shows_only_its_own_links(
         self, client, with_finding, finding, nc, capa, sup
     ):
-        go(services.link_record, sup, with_finding, finding=finding, number=nc.number)
+        go(
+            services.link_record,
+            sup,
+            with_finding,
+            finding=finding,
+            number=nc.number,
+            reason="Track follow-up work.",
+        )
         client.force_login(sup)
         assert PANEL in text(client.get(self.pages(nc, capa)["nc"]))
         assert PANEL not in text(client.get(self.pages(nc, capa)["capa"]))
@@ -724,8 +849,22 @@ class TestAnsweringPanel:
         self, client, with_finding, finding, nc, sup
     ):
         second = record(with_finding, sup, statement="A second finding.")
-        go(services.link_record, sup, with_finding, finding=finding, number=nc.number)
-        go(services.link_record, sup, with_finding, finding=second, number=nc.number)
+        go(
+            services.link_record,
+            sup,
+            with_finding,
+            finding=finding,
+            number=nc.number,
+            reason="Track follow-up work.",
+        )
+        go(
+            services.link_record,
+            sup,
+            with_finding,
+            finding=second,
+            number=nc.number,
+            reason="Track follow-up work.",
+        )
         client.force_login(sup)
         body = main(client.get(reverse("nonconformance:detail", args=[nc.pk])))
         first_code, second_code = (f"{with_finding.number}-F{n}" for n in (1, 2))

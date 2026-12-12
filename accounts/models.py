@@ -1,5 +1,6 @@
 import uuid
 
+from django.contrib.auth.hashers import UNUSABLE_PASSWORD_PREFIX
 from django.contrib.auth.models import AbstractUser
 from django.db import models, transaction
 from django.db.models.functions import Now
@@ -17,6 +18,8 @@ def _may_change_access(update_fields):
 
 class User(AbstractUser):
     email = models.EmailField(unique=True)
+    # Connected systems are named on their own changes and never receive human access.
+    is_machine = models.BooleanField(default=False, db_default=False, editable=False)
     # Set for a client portal account, which sees only this organization (clients.portal).
     client = models.ForeignKey(
         "clients.Client",
@@ -171,6 +174,19 @@ class User(AbstractUser):
 
     class Meta(AbstractUser.Meta):
         permissions = list(CAPABILITIES.items())
+        constraints = [
+            models.CheckConstraint(
+                condition=models.Q(is_machine=False)
+                | models.Q(
+                    is_active=False,
+                    is_staff=False,
+                    is_superuser=False,
+                    client__isnull=True,
+                    password__startswith=UNUSABLE_PASSWORD_PREFIX,
+                ),
+                name="machine_identity_has_no_login",
+            )
+        ]
 
 
 class CapabilityEnd(models.Model):
@@ -299,6 +315,7 @@ class SignInEvent(models.Model):
         LOCKED_OUT = "locked_out", "Too many failed attempts"
         # A signed-in page asked for the password or a code again, and it was not accepted.
         REAUTHENTICATION_FAILED = "reauth_failed", "Re-authentication failed"
+        SIGNING_REFUSED = "signing_refused", "Signing refused"
         SIGNED_OUT = "signed_out", "Signed out"
 
     # The account, by id. Not a constraint in the database: an entry outlives its account (accounts

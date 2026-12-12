@@ -123,6 +123,7 @@ def world(module_on, today, lead, team, hematology, approver_one, approver_two, 
                 version_id=version.pk,
                 effective_from=from_day,
                 expected_revision=fresh(document).revision,
+                reason="Release the approved document for use.",
             )
         return fresh(version)
 
@@ -218,6 +219,11 @@ def test_the_file_is_a_utf8_csv_attachment_with_the_header_that_is_never_cached(
         "Next review",
         "Review status",
         "Retired from",
+        "Approval meaning",
+        "Approved at",
+        "Reviewed by",
+        "Review meaning",
+        "Reviewed at",
     ]
     assert tuple(header) == MASTER_HEADER
 
@@ -226,6 +232,18 @@ def test_the_file_is_a_utf8_csv_attachment_with_the_header_that_is_never_cached(
 def test_every_column_for_documents_in_every_state(signed_in_lead, world, today):
     rows = {row["Number"]: row for row in rows_of(signed_in_lead.get(export_url(show="every")))}
     assert sorted(rows) == sorted(d.number for d in world.values())
+    for row in rows.values():
+        approved = row.pop("Approved at")
+        reviewed = row.pop("Reviewed at")
+        assert row.pop("Approval meaning") == ("Approved" if row["Approved on"] else "")
+        assert row.pop("Review meaning") == ("Reviewed" if row["Last review"] else "")
+        assert bool(row.pop("Reviewed by")) == bool(row["Last review"])
+        for stamp, day_column in [(approved, "Approved on"), (reviewed, "Last review")]:
+            assert bool(stamp) == bool(row[day_column])
+            if stamp:
+                signed_at = datetime.fromisoformat(stamp)
+                assert signed_at.utcoffset() is not None
+                assert signed_at.date().isoformat() == row[day_column]
     day = timedelta
 
     assert rows["SOP-A-001"] == {
@@ -376,6 +394,7 @@ def test_approved_on_is_the_laboratorys_day_of_the_signing(
             version_id=version.pk,
             effective_from=yesterday,
             expected_revision=fresh(document).revision,
+            reason="Release the approved document for use.",
         )
     row = rows_of(signed_in_lead.get(export_url()))[0]
     assert row["Approved on"] == iso(yesterday)
@@ -543,6 +562,7 @@ def test_text_a_spreadsheet_would_read_as_a_formula_gets_an_apostrophe(
             version_id=version.pk,
             effective_from=timezone.localdate(),
             expected_revision=fresh(document).revision,
+            reason="Release the approved document for use.",
         )
     rows = {row["Number"]: row for row in rows_of(signed_in_lead.get(export_url()))}
     assert rows["SOP-FORM-001"]["Title"] == "'+cmd"
@@ -738,6 +758,7 @@ def test_an_unreviewed_document_with_a_review_of_an_earlier_version_shows_none(
             version_id=version.pk,
             effective_from=today,
             expected_revision=fresh(document).revision,
+            reason="Release the approved document for use.",
         )
     row = {r["Number"]: r for r in rows_of(signed_in_lead.get(export_url()))}["SOP-A-001"]
     assert row["Version in effect"] == "2"

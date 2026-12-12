@@ -77,9 +77,12 @@ supply an isolated restored database.
       or encode(sha256(b.data), 'hex') <> a.sha256;
    select count(*) from core_lablogo where encode(sha256(image), 'hex') <> sha256;
    ```
-4. Compare non-internal triggers against the original database and verify the restore
-   serves `/ready/`. Sign in, open a known ticket and download an attachment using an
-   account entitled to read it. Record the result of the drill.
+4. For a revision with shared signing, run `python manage.py check_signatures` on the restore
+   and record the result. Investigate any discrepancy or incomplete scan before relying on it.
+5. For a revision with record history, run `python manage.py check_history` on the restore
+   and record the result. Compare non-internal triggers against the original database.
+6. Verify the restore serves `/ready/`. Sign in, open a known ticket and download an
+   attachment using an account entitled to read it. Record the result of the drill.
 
 ## Recover production
 
@@ -95,12 +98,97 @@ retention requirements.
 
 Setup > Security settings shows administrators the values this deployment runs with, among them
 the session limits, the failed sign-in limit, `SECURE_HSTS_SECONDS`, `CONTENT_SECURITY_POLICY` and
-whether email sign-in codes are available. The session limits are set on that page; deployment
-settings are changed on the host, not on that page. The page compares the configuration files as they were when the application started, so
+whether email sign-in codes are available. Administrators set the session limits and signing
+policy on that page. Change deployment settings on the host. The page compares the configuration
+files as they were when the application started, so
 restart the application after changing them, and do not replace them while it starts or runs.
 Bytecode compiled in unchecked-hash mode is not compared with its source, so do not ship the
 configuration that way. The [safeguards reference](safeguards.md) separates what the application does from what
 stays with the laboratory and its host.
+
+## Set up Privacy records
+
+1. On **Laboratory profile**, turn on **Privacy records** and give a reason. A superuser
+   grants **Can view patient information** in the admin console. Check the recipients' team
+   and location access. Supervisors with the capability can record incidents.
+2. For request intake, use **Ticket categories** to **Load presets** and select **Privacy
+   requests**. Review the categories, staff forms and initial routing to Quality.
+3. In **Privacy settings**, enter the actual response period for each request type the
+   laboratory handles and add its approved identity and authority check methods. A request
+   needs a configured period before it can be registered, and a check needs an active
+   method for each of its two parts.
+4. On **Laboratory profile**, record the **Privacy contact** and **Security contact** so staff
+   can route reports to the right person or office under the laboratory's procedure.
+
+When someone reports a privacy issue, staff can send it to the privacy or security contact
+using the laboratory's approved channel. Use a ticket or order reference and keep patient
+names, identifiers and evidence out of ticket text and attachments. Staff handling a request
+or complaint log it in its restricted category, then record the date received using
+**Privacy request** on the ticket. They can keep a verification record against the ticket
+or a logged contact. Supervisors can choose **Record incident** on a ticket, or start from
+**Incidents**. When regional access is on, starting an incident without a ticket requires
+**Every region**. Use the list's discovery-year filter to review a year as part of the
+laboratory's reporting process. Lab Ops records notices after they are given and sends no
+external reports.
+
+Switching **Privacy records** off hides its working pages, stops new privacy intake and keeps
+the records. Existing tickets in privacy categories retain their protection. Switching off
+**Nonconformance and corrective action** independently hides incident links to corrective
+work and preserves them for when it is on again.
+
+## Upgrade for electronic signatures
+
+1. Arrange a maintenance window and take the [database backup](#take-a-backup). Plan for eligible
+   second signers, especially for in-progress internal audits and document or CAPA decisions.
+   Every signer needs a usable password. If you plan to require a signing code, check that
+   signers have enrolled an authenticator app for their account.
+2. Stop routing traffic to old web instances and drain in-flight requests and any other old
+   writers before reopening the service. Pause the old scheduled job runner and replace it with
+   the new revision. Run `python manage.py migrate` once with the new image. The upgrade is
+   additive for historical signatures. Old workers can still submit decisions under their old
+   rules on the expanded schema, bypassing new signing checks and writing historical-format
+   signatures or reviews. Keep them out of service once the new policy applies.
+3. Start only the new revision. Check `/ready/` and open **Setup > Security settings > Electronic
+   signatures**. The initial settings require a username and password at each signing, with a
+   15-minute pause after five consecutive incorrect attempts per account. The authenticator-code
+   requirement is off by default. Independence starts on for document approval and signed return,
+   CAPA plan approval and signed rejection, CAPA closing, CAPA action verification and signed
+   return, and internal audit report approval. Administrators can change these settings with
+   confirmation and a reason. Setting ranges are 1 to 100 failed attempts and 1 to 1,440 minutes
+   for the pause.
+4. Check existing signed records and run **Check signature integrity** with the new image and
+   production database before resuming normal traffic. Follow the [verification procedure below](#verify-stored-signatures).
+   Resume the scheduler on the same revision.
+
+Audit and access reviews signed before the upgrade keep their original signature and checksum.
+Their new link fields stay empty. New reviews store a link to a version 2 shared sign-off.
+Existing shared sign-offs keep their original version 1 content and checksums. In-progress
+internal audits use Prepare report before approval. If the audit changes after preparation,
+the lead auditor prepares it again and gives a reason.
+
+Use a forward fix if the new signing policy must stay in force during recovery. An older
+application cannot enforce that policy, and may not recognize a new decision or its evidence.
+Keep the migrated database and check compatibility before attempting a code-only rollback.
+The signing migrations protect stored evidence on reversal. In particular,
+`audit_review.0009` refuses reversal when linked reviews exist, and `core.0017` refuses reversal
+once there is a version 2 sign-off, a saved policy or a positive signing-failure count.
+The document, CAPA and software release migrations also guard new decision history on reversal.
+
+## Upgrade for record history
+
+1. Take a [database backup](#take-a-backup). Stop routing traffic to the old application and
+   drain in-flight writes. Pause the scheduled job runner. Old workers can still make changes
+   using the earlier audit format on the expanded schema.
+2. Run `python manage.py migrate` once with the new image. Run
+   `python manage.py check_history` against the migrated database. Resolve any [reported
+   problems](#verify-history-protection) before resuming writes.
+3. Start the web application and job runner on the new revision. Check `/ready/` and
+   **Setup > Security settings > History protection**. Open **Record history** on a known quality
+   record with an account entitled to read it.
+
+The migrations add revision storage and saved reasons. Older events retain the data available
+at the time, so older records can show incomplete history. Migration `core.0018` refuses reversal
+once a record revision exists. Use a forward fix to keep recording revisions during recovery.
 
 ## Marking a password as compromised during an upgrade
 
@@ -167,6 +255,32 @@ The country migrations refuse reversal once an affected address has a country. T
 calendar migration refuses reversal if records use an explicit calendar time zone, a target
 scoped to a laboratory or region, or clock transfer history or a saved zone different from the
 organization's. [Workflow setup](workflows.md#12-set-up-the-desk)
+
+## Upgrade for staff team access
+
+Apply the migrations and replace web and scheduled-job workers before enabling **Team access**.
+The setting starts off and the upgrade grants nobody **Can access tickets across teams**.
+Review team memberships and any direct grants before enabling the setting. With **Region access**
+on, test an ordinary ticket and an active assignment in each location where staff need to work.
+Rolling back to an older application version stops enforcement of **Team access**. Reversing
+the migrations also removes the setting and cross-team grants.
+
+## Assistant connections
+
+[Assistant access](assistant-access.md) starts off. Before enabling it, set the public
+origin, check proxy logging and test authorization, reads and disconnection with synthetic
+records. The guide covers changing the origin, ending a connection and recovering from
+interrupted token renewal. Review the list of approved services and their permissions
+whenever the laboratory changes what it shares.
+
+## Inbound API
+
+Apply the release's database migrations before connecting systems. Serve `/api/v1/` over HTTPS.
+If TLS terminates at a reverse proxy, have it set `X-Forwarded-Proto` from the actual connection
+and replace any client-supplied value. Keep authorization headers, idempotency keys, query
+strings and bodies out of proxy logs. Use `X-Request-ID` to match calls with request logs and
+audit activity. Run the scheduled jobs for `remove_snapshots` to delete expired ticket-link
+snapshot values. [Connection setup and API limits](inbound-api.md)
 
 ## Access records
 
@@ -261,11 +375,14 @@ rest for the next run.
 
 Run `python manage.py run_scheduled_jobs` every five minutes from the host's scheduler, with the
 same image, settings and database as the web service. One run retries waiting notices, sends
-service target notices, checks timed ticket rules (`ticket_rule_timers`), closes resolved tickets
+service target notices, checks timed ticket rules (`ticket_rule_timers`) and approval deadlines
+(`approval_reminders`), closes resolved tickets
 after the period an administrator sets, counts active trend rules when the nonconformance
-module is on, and removes typing kept across a sign-out after 24 hours. `count_trends` runs
+module is on, removes typing kept across a sign-out after 24 hours, and checks stored signatures. `count_trends` runs
 before `send_notices` so its notices can go out in the same run. Without the scheduler, notices
 are attempted once after a change, and a trend rule is counted only when a supervisor saves it.
+Approval requests remain open when a target passes. A delayed run sends the latest due
+reminder and records any outstanding supervisor escalation. The scheduler never decides a step.
 Typing expires after 24 hours and stays in the database until a job removes it.
 
 - Overlap is safe: a run that starts while another holds the lock prints that nothing was done and
@@ -274,7 +391,8 @@ Typing expires after 24 hours and stays in the database until a job removes it.
   records each job's counts and any error's class and frames.
 - The Scheduled jobs page (Setup) shows each job's last run and warns when no run started in the
   last 30 minutes. With region access on, job results that cover tickets across the organization
-  require **Every region**. Ticket notices follow the administrator's ticket access.
+  require **Every region**. When either team or region access is on, ticket notices follow
+  the administrator's ordinary ticket access.
 - Use `--job <name>` to run one job by hand, for example `--job send_notices`.
 
 On Render, a cron job with the web service's image works: schedule `*/5 * * * *`, command
@@ -284,6 +402,41 @@ Deploy it from the same release as the web service.
 
 Upgrade note: clocks already past their target when this release is installed are marked as
 noticed by migration `service_levels.0003`, so the first run does not notify old breaches.
+
+## Verify stored signatures
+
+Run the checks using the same image and database as the web application.
+
+| Command | Result |
+| --- | --- |
+| `python manage.py run_scheduled_jobs --job check_signatures` | Runs **Check signature integrity** now and updates **Setup > Security settings > Signature integrity**. A completed check records the result and discrepancy counts. An incomplete scan makes the job fail and preserves the last full result. |
+| `python manage.py check_signatures [--timeout SECONDS]` | Runs a read-only check and prints the finish time, checked and discrepancy counts, and up to ten discrepant row IDs in each group. It exits nonzero if it finds discrepancies or cannot finish. Use a larger timeout if the scan needs more than the default 30 seconds. |
+
+The scan covers shared sign-offs, including disabled modules, and both historical and linked
+audit and access reviews. It recomputes stored checksums and verifies the review links and signed
+facts. Its scope is stored signatures and signed reviews. It does not inventory all domain
+records for missing signatures or check whether the signed work was correct.
+
+Administrators with **Every region** when region access is on can see the last full check and
+any newer incomplete attempt. A completed result is marked stale after 30 minutes. A discrepancy
+shows which group and row to investigate. Preserve the affected records and compare them against
+a protected backup. If a scan stops early, investigate the reported timeout or database error
+and run it again. A full scan with discrepancies still completes the scheduled job, so consult
+the reported discrepancy count as well as the job status.
+
+## Verify history protection
+
+Run `python manage.py check_history` against the database used by the web application.
+Administrators see the same live result in **Setup > Security settings > History protection**.
+The check reads the PostgreSQL catalogue and verifies the expected triggers are on the relevant
+tables, enabled for application writes and configured for the expected events and timing. It
+includes triggers for modules that are switched off. The command exits with an error when a
+trigger is missing, disabled or has unexpected events or timing, or when it cannot read the
+catalogue.
+
+Use the reported table and trigger names to investigate the schema against the deployed release.
+The check reports the current protections. Verifying the contents of earlier records requires
+evidence such as a separately protected backup.
 
 ## Logs
 
@@ -296,7 +449,9 @@ limits (`signout.inactivity`, `signout.maximum`), a deactivation (`signout.deact
 password (`signout.new_password`), the person from another of their sessions
 (`signout.signed_out_elsewhere`) or a superuser (`signout.administrator`). Treat usernames as
 personal data. Set access and retention limits for platform and proxy logs too.
-Keep credentials, bodies, URLs carrying tokens and ticket contents out of operational logs.
+Authenticated signing refusals appear in database Sign-in history and as `signing.refused`
+change events. The signing pause uses its own per-account counter. Keep credentials, bodies,
+URLs carrying tokens and ticket contents out of operational logs.
 
 ## Software bill of materials
 
@@ -322,13 +477,16 @@ Use a dedicated deployment with synthetic data. To display shared sign-in creden
 run `seed_demo --announce-accounts` with a public `DEMO_PASSWORD` and a different,
 private `DEMO_ADMIN_PASSWORD`. The seed checks that announced accounts have the expected
 permissions, organization and site access. Publishing credentials requires a demonstration
-initialized from an empty database, with regional ticket access off and no regional grants
-on the shared accounts.
+initialized from an empty database, with team and regional ticket access off and no regional
+grants on the shared accounts.
 
 For a scheduled reset, set `ALLOW_DEMO_RESET=true` **only on the demonstration reset job**.
 The reset erases application records, including sessions, sign-in history, audit history and access records, and reseeds in
 one transaction. It requires an empty or sealed demonstration database and matching
 migrations. A laboratory initialized with `setup_lab` is ineligible.
+
+A fresh demo and each reset turn on Training records and create two synthetic training sessions.
+On an existing demo, rerunning `seed_demo` preserves the laboratory's Training records setting.
 
 `render.demo.yaml` defines an optional paid cron job for an existing demonstration web
 service and database. The job shares their source revision, database connection and signing
@@ -338,4 +496,6 @@ Change the schedule and the public reset notice together. A regular deployment u
 
 Deploy each release to the web service and reset job together. If using automatic deploys,
 point both services at the same branch and enable deployment after CI passes. A web deploy
-applies migrations. Seed changes take effect on the next demonstration reset.
+applies migrations. Seed changes take effect on the next demonstration reset. A fresh
+demonstration includes Privacy records with example periods, methods and records. On a
+laboratory deployment, enter your own periods and methods in Privacy settings.

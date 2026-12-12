@@ -1,0 +1,7 @@
+{% load ui %}
+{% if form.signing_history %}
+  {% include "includes/signing_history.html" with signing_history=form.signing_history only %}
+{% endif %}
+{% field field=form.confirm_username %}
+{% field field=form.confirm_password %}
+{% if form.confirm_code %}{% field field=form.confirm_code %}{% endif %}

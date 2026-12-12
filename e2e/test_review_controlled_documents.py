@@ -8,6 +8,7 @@ from conftest import DESKTOP, NARROW
 from django.urls import reverse
 from helpers import field, sign_in
 from playwright.sync_api import expect
+from signing_helpers import fill_signature
 from test_form_dialog import documents_surfaces
 
 from accounts.models import User
@@ -48,7 +49,7 @@ def open_form(page, url, dialog_mode, submit_label):
     "browser_context_args", [True, False], ids=["dialog", "fallback"], indirect=True
 )
 def test_document_list_detail_forms_and_approval_download(page, view, demo, browser_context_args):
-    """Eight forms in each surface, including a refused signing and the subsequent approval."""
+    """Check approval and signed return on both the dialog and the full page."""
     paths = documents_surfaces()
     dialog_mode = browser_context_args["java_script_enabled"]
     sign_in(page, "demo_supervisor", demo.password)
@@ -69,12 +70,12 @@ def test_document_list_detail_forms_and_approval_download(page, view, demo, brow
 
     for route, submit_label, fields in (
         ("create", "Create document", ("Number", "Title", "Type", "Owner team")),
-        ("edit", "Save details", ("Title", "Owner team")),
+        ("edit", "Save details", ("Title", "Owner team", "Reason")),
         ("retire", "Retire document", ("Retire from", "Reason")),
         ("version-add", "Upload version", ("File", "Version", "Change summary")),
-        ("version-submit", "Send for approval", ()),
+        ("version-submit", "Send for approval", ("Reason",)),
         ("version-withdraw", "Withdraw version", ("Reason",)),
-        ("version-schedule", "Set effective date", ("Effective from",)),
+        ("version-schedule", "Set effective date", ("Effective from", "Reason")),
     ):
         scope = open_form(page, paths[f"documents:{route}"], dialog_mode, submit_label)
         for label in fields:
@@ -94,21 +95,38 @@ def test_document_list_detail_forms_and_approval_download(page, view, demo, brow
     before = SignOff.objects.count()
     password = field(scope, "Your password")
     button = scope.get_by_role("button", name="Sign approval", exact=True)
-    password.fill(demo.password + "-incorrect")
+    field(scope, "Reason").fill("Reviewed the supporting document.")
+    fill_signature(scope, "demo_technical", demo.password + "-incorrect")
     button.click()
     expect(scope).to_contain_text("Incorrect password.")
     expect(password).to_have_value("")
+    expect(field(scope, "Your username")).to_have_value("")
     fits(page)
     pending.refresh_from_db()
     assert pending.state == "in_review" and pending.approval_id is None
     assert SignOff.objects.count() == before
-    password.fill(demo.password)
+    fill_signature(scope, "demo_technical", demo.password)
     button.click()
     expect(page.get_by_role("heading", level=1)).to_contain_text(doc.number)
     expect(page.get_by_text("Version approved.", exact=False).first).to_be_visible()
     pending.refresh_from_db()
     assert pending.state == "approved" and pending.approval.signer_username == "demo_technical"
     assert SignOff.objects.count() == before + 1
+
+    # Another procedure needs changes. The decision must remain visible after the return.
+    returned = Version.objects.get(document__number="SOP-CHEM-012", state="in_review")
+    path = reverse("documents:version-return", args=[returned.document_id, returned.pk])
+    scope = open_form(page, path, dialog_mode, "Sign return")
+    field(scope, "Reason").fill("Update the example reference.")
+    fill_signature(scope, "demo_technical", demo.password)
+    scope.get_by_role("button", name="Sign return", exact=True).click()
+    expect(page.get_by_text("Version returned.", exact=False).first).to_be_visible()
+    returned.refresh_from_db()
+    assert returned.state == "withdrawn" and returned.rejection.meaning == "rejected"
+    expect(page.get_by_role("table", name="All versions", exact=False)).to_contain_text(
+        f"Rejected by {returned.rejection.signer_name}"
+    )
+    fits(page)
 
     page.context.clear_cookies()
     sign_in(page, "demo_admin", demo.password)

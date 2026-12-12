@@ -34,7 +34,7 @@ def test_discard_retry_still_focuses_reason_after_using_the_open_dialog(
     page, returned_status, interaction
 ):
     again = interrupt_discard(page, returned_status)
-    reason = field(page, "Reason (optional)")
+    reason = field(page, "Reason")
     if interaction == "maximize":
         page.get_by_role("button", name="Maximize").click()
     else:
@@ -65,7 +65,7 @@ def test_discard_retry_still_focuses_reason_after_using_the_open_dialog(
 @pytest.mark.parametrize("phase", ["capture", "bubble"])
 def test_visible_try_again_reloads_after_a_save_cancelled_before_send(page, returned_status, phase):
     again = interrupt_discard(page, returned_status)
-    reason = field(page, "Reason (optional)")
+    reason = field(page, "Reason")
     original = reason.input_value()
     requests = []
 

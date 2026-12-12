@@ -390,6 +390,8 @@ class AccessRecord(models.Model):
     # The use of emergency access (desk.models.EmergencyAccess, by id) by which a staff account
     # opened the ticket, when it opened a restricted ticket that way; null for every other read.
     emergency_use_id = models.BigIntegerField(null=True, blank=True)
+    # The approved connection that received the answer. Browser reads leave this blank.
+    assistant_connection_id = models.BigIntegerField(null=True, blank=True)
 
     class Meta:
         # Written only by core.access: no model permission to grant, and no admin.
@@ -432,6 +434,20 @@ class AccessRecord(models.Model):
                 condition=models.Q(emergency_use_id__isnull=True)
                 | models.Q(capacity=AccessCapacity.LABORATORY),
                 name="access_record_emergency_staff",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(assistant_connection_id__isnull=True)
+                | (
+                    models.Q(emergency_use_id__isnull=True)
+                    & (
+                        models.Q(kind=AccessKind.TICKET)
+                        | models.Q(
+                            capacity=AccessCapacity.LABORATORY,
+                            kind__in=[AccessKind.PATIENT_ANSWER, AccessKind.PERSON_KEY],
+                        )
+                    )
+                ),
+                name="access_record_assistant_scope",
             ),
         ]
 
@@ -501,6 +517,59 @@ class UserPreference(models.Model):
         return f"{self.user} {self.key}"
 
 
+DEFAULT_INDEPENDENT = (
+    "document_approval",
+    "capa_plan",
+    "capa_closing",
+    "capa_verification",
+    "audit_report",
+)
+
+
+def default_independent_kinds():
+    return list(DEFAULT_INDEPENDENT)
+
+
+class SigningPolicy(models.Model):
+    """Lab-wide requirements for signatures, separate from sign-in and confirmation."""
+
+    require_totp = models.BooleanField(default=False)
+    failure_limit = models.PositiveSmallIntegerField(default=5)
+    refusal_minutes = models.PositiveSmallIntegerField(default=15)
+    independent_kinds = ArrayField(
+        models.CharField(max_length=40), default=default_independent_kinds, blank=True
+    )
+    revision = models.PositiveIntegerField(default=0)
+    changed_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        default_permissions = ()
+        constraints = [
+            models.CheckConstraint(condition=models.Q(id=1), name="signing_policy_single"),
+            models.CheckConstraint(
+                condition=models.Q(failure_limit__range=(1, 100), refusal_minutes__range=(1, 1440)),
+                name="signing_policy_limits",
+            ),
+        ]
+
+    def __str__(self):
+        return "Signing policy"
+
+
+class SigningAttempts(models.Model):
+    """One mutable counter per account. Each refusal also has two permanent history entries."""
+
+    user = models.OneToOneField(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, primary_key=True, related_name="+"
+    )
+    failures = models.PositiveIntegerField(default=0)
+    refused_until = models.DateTimeField(null=True)
+
+    class Meta:
+        default_permissions = ()
+        verbose_name_plural = "signing attempts"
+
+
 class SignOffMeaning(models.TextChoices):
     """What a sign-off means (core.signoffs). Approved: the signer approves what was signed for
     use. Reviewed: the signer reviewed it. Acknowledged: the signer read it."""
@@ -508,13 +577,15 @@ class SignOffMeaning(models.TextChoices):
     APPROVED = "approved", "Approved"
     REVIEWED = "reviewed", "Reviewed"
     ACKNOWLEDGED = "acknowledged", "Acknowledged"
+    VERIFIED = "verified", "Verified"
+    REJECTED = "rejected", "Rejected"
 
 
 class SignOff(models.Model):
     """One person's signature on one record (core.signoffs): who signed, by name, username and the
     roles they held as they stood when they signed, what the signature means, when, and exactly
     what was signed (`content`, the bytes of a JSON document, which names the record) with its
-    SHA-256 checksum. The password was entered again at signing. Written once: the database
+    SHA-256 checksum. The second format records the signing evidence. Written once: the database
     refuses to change or delete a row (migration 0012). reset_demo empties the table with
     TRUNCATE, which row triggers do not see.
 
@@ -528,6 +599,14 @@ class SignOff(models.Model):
     record_type = models.CharField(max_length=60)
     record_id = models.BigIntegerField()
     meaning = models.CharField(max_length=20, choices=SignOffMeaning.choices)
+    # Database defaults let older processes finish a version-one write during rollout.
+    version = models.PositiveSmallIntegerField(default=1, db_default=1)
+    kind = models.CharField(max_length=40, blank=True, default="", db_default="")
+    factors = ArrayField(models.CharField(max_length=20), blank=True, default=list, db_default=[])
+    session_factor = models.CharField(max_length=20, blank=True, default="", db_default="")
+    record_revision = models.PositiveBigIntegerField(null=True, blank=True)
+    policy_revision = models.PositiveIntegerField(null=True, blank=True)
+    origin = models.CharField(max_length=16, blank=True, default="", db_default="")
     # The signer, by id as for access records: a record outlives its account. Its name, username
     # and roles are kept as they stood when it signed: they are part of what was signed.
     signed_by = models.ForeignKey(
@@ -559,9 +638,87 @@ class SignOff(models.Model):
                 condition=models.Q(meaning__in=SignOffMeaning.values), name="sign_off_meaning"
             ),
             models.CheckConstraint(
+                condition=models.Q(
+                    version=1,
+                    kind="",
+                    factors=[],
+                    session_factor="",
+                    record_revision=None,
+                    policy_revision=None,
+                    origin="",
+                    meaning__in=["approved", "reviewed", "acknowledged"],
+                )
+                | (
+                    models.Q(
+                        version=2, record_revision__isnull=False, policy_revision__isnull=False
+                    )
+                    & ~models.Q(kind="")
+                    & (
+                        models.Q(origin="internal", factors=[], session_factor="")
+                        | models.Q(
+                            origin="web",
+                            factors__in=[
+                                ["username", "password"],
+                                ["username", "password", "totp"],
+                            ],
+                        )
+                    )
+                ),
+                name="sign_off_format",
+            ),
+            models.CheckConstraint(
                 condition=models.Q(checksum__regex=r"^[0-9a-f]{64}$"), name="sign_off_checksum"
             ),
         ]
 
     def __str__(self):
         return f"{self.get_meaning_display()} by account {self.signed_by_id}"
+
+
+class RecordRevision(models.Model):
+    """One aggregate change under the owning service's lock.
+
+    Event IDs preserve emission order, independent of UUID order or timestamp ties.
+    A baseline precedes the first indexed edit of an older record or a gap. A missing
+    baseline on the first revision denotes creation. Delta values are [before, after]
+    pairs of display strings, with JSON null reserved for absent fields.
+    """
+
+    id = models.BigAutoField(primary_key=True)
+    family = models.CharField(max_length=40)
+    record_id = models.PositiveBigIntegerField()
+    number = models.PositiveBigIntegerField()
+    event_ids = ArrayField(models.UUIDField())
+    signature_ids = ArrayField(models.PositiveBigIntegerField(), default=list)
+    actor_name = models.TextField()
+    reason = models.TextField(blank=True)
+    baseline = models.JSONField(null=True)
+    delta = models.JSONField()
+    fingerprint = models.CharField(max_length=64)
+
+    class Meta:
+        default_permissions = ()
+        constraints = [
+            models.UniqueConstraint(
+                fields=["family", "record_id", "number"], name="record_revision_number"
+            ),
+            models.CheckConstraint(
+                condition=models.Q(number__gt=0, event_ids__len__gt=0),
+                name="record_revision_event",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(number=1, baseline__isnull=True) | models.Q(reason__regex=r"\S"),
+                name="record_revision_reason",
+            ),
+        ]
+
+
+class ChangeReason(models.Model):
+    """Reusable wording. Retiring a choice never rewrites an earlier decision."""
+
+    text = models.CharField(max_length=200, unique=True)
+    active = models.BooleanField(default=True)
+    revision = models.PositiveIntegerField(default=1)
+
+    def __str__(self):
+        return self.text

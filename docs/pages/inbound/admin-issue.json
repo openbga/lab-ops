@@ -1,0 +1,42 @@
+{
+  "id": "inbound-admin-issue",
+  "routes": ["inbound_admin:issue"],
+  "title": "Issue token",
+  "purpose": "Create a scoped, expiring token and copy it into the calling system's credential store.",
+  "summary": "Choose what the token can do and when it expires. After you issue it, copy the bearer token before you leave the page.",
+  "tasks": [
+    {"title": "Give the system a token", "steps": [
+      "Choose the [[Scopes]] the system needs.",
+      "Set [[Expires at]] and select [[Issue token]].",
+      "Use [[Copy token]] to copy the value, then save it in the connected system's credential store.",
+      "Select [[Done]] to return to the connection."
+    ]},
+    {"title": "Recover after losing a token", "steps": [
+      "Return to the connection and use [[Revoke token]] on the lost token.",
+      "Issue a replacement and save it in the caller's credential store."
+    ]}
+  ],
+  "good_to_know": [
+    "The token appears once. The Token ID shown later identifies the token but cannot be used to authenticate.",
+    "Use an HTTPS connection to issue tokens.",
+    "The system's access policy still applies to the scopes you select.",
+    "A system can have two live tokens. If both slots are in use, wait for one to expire or revoke one."
+  ],
+  "sections": [
+    {"title": "Issuance fields", "items": [
+      {"label": "Scopes", "description": "Required. Select one or more listed permissions. The choices cover creating, reading or linking nonconformances, finding and linking tickets, and reading supply orders and pickups."},
+      {"label": "Expires at", "description": "Required. Choose a future date and time in the laboratory time zone, at most 366 days from issue."},
+      {"label": "Issue token", "description": "Issues the token over HTTPS, records the administrator and selected scopes, and displays the bearer value in the response."},
+      {"label": "Action unavailable", "description": "Issuance is unavailable over HTTP, while two tokens are live or when the connection cannot be used."},
+      {"label": "Cancel", "description": "Returns to the connection without issuing a token."}
+    ]},
+    {"title": "Token issued", "items": [
+      {"label": "Token", "description": "Copy the full bearer value. The application stores a digest and cannot show this value again."},
+      {"label": "Copy token", "description": "Copies the full bearer value on browsers that allow clipboard access. You can also select and copy the token value directly."},
+      {"label": "Token ID", "description": "Public identifier used for revocation and audit. It is safe to match with the ID shown in the token list."},
+      {"label": "Expires at", "description": "The date and time when this token stops working unless revoked first."},
+      {"label": "Done", "description": "Returns to the connection. Save the token value before leaving."}
+    ]}
+  ],
+  "sources": ["inbound/static/inbound/issued.js", "inbound/admin_forms.py", "inbound/admin_views.py", "inbound/models.py", "inbound/services.py", "inbound/templates/inbound/admin/form.html", "inbound/templates/inbound/admin/issued.html"]
+}

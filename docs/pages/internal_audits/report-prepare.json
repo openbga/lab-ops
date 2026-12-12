@@ -1,0 +1,135 @@
+{
+  "id": "internal-audits-report-prepare",
+  "routes": [
+    "internal_audits:report-prepare"
+  ],
+  "title": "Prepare report",
+  "purpose": "Review the audit and save the summary and conclusions for approval.",
+  "summary": "As lead auditor, review the audit and save your conclusions for approval. You can prepare the report once every auditor has made a statement and every question has an answer.",
+  "tasks": [
+    {
+      "title": "Prepare the report",
+      "steps": [
+        "On the audit select [[Prepare report]].",
+        "Check the plan, checklist, evidence and findings under [[Audit for review]].",
+        "Write the [[Summary and conclusions]], give a [[Reason]] and select [[Save report]]."
+      ]
+    },
+    {
+      "title": "Correct the report before approval",
+      "steps": [
+        "Select [[Prepare report]] again on the audit and review any changes.",
+        "Update [[Summary and conclusions]] as needed. Enter the [[Reason]] and select [[Save report]]."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "The audit stays In progress until someone signs the report.",
+    "The named manager cannot approve the report. By default a supervisor who did no work on the audit signs it.",
+    "If the audit changes after you save, review the changes and save again before approval."
+  ],
+  "sections": [
+    {
+      "title": "Access",
+      "paragraphs": [
+        "This page exists only while the optional internal audits module is on. While it is off, this address answers Not found and every audit is kept unchanged until an administrator switches the module on again. Accounts without a staff role and client portal accounts cannot open it.",
+        "Only the current lead auditor can prepare the report. They must be a supervisor or hold Can conduct internal audits. The audit must be In progress. The lead auditor saves the report after everyone has made a statement and every question has an answer. A change to the audit before signing requires a new preparation."
+      ]
+    },
+    {
+      "title": "Audit for review",
+      "paragraphs": [
+        "The page shows the current audit. Check it before saving. Each reader sees only the tickets they can open."
+      ],
+      "items": [
+        {
+          "label": "Audit, Planned, Started, Team responsible, Manager",
+          "description": "The audit's number and title, its planned dates, when it was started, the team responsible and the manager named, as they stand."
+        },
+        {
+          "label": "Areas audited, Processes audited, Requirements and documents audited, Audit criteria",
+          "description": "The scope and criteria as planned; processes and requirements only when given."
+        },
+        {
+          "label": "Auditors",
+          "description": "Each auditor named now, the lead first, with when they made their statement and, for a member of the team responsible, the reason they gave."
+        },
+        {
+          "label": "Checklist",
+          "description": "Every question not removed, by number, with its requirement or clause, its answer and note; No questions. when there are none."
+        },
+        {
+          "label": "What was examined",
+          "description": "Each record listed now, oldest first: its kind and number (a controlled document with the version in effect when it was examined), a record in another system with its label, type and system, scheme when it has one, and identifier, the note, and who added it and when; Nothing listed. when there are none. Records removed are left out. A ticket you may not open is left out of what you sign, without a trace."
+        },
+        {
+          "label": "Files",
+          "description": "Every file of the audit, oldest first: its name, (withdrawn) after a withdrawn one, its description, its size in bytes and its SHA-256 checksum. Not shown when the audit has no files."
+        },
+        {
+          "label": "Findings",
+          "description": "Every finding not withdrawn: its code and question, class (and whether it needs corrective action), response date, what was found, the requirement and the evidence; No findings. when there are none."
+        },
+        {
+          "label": "Withdrawn before the report",
+          "description": "Each withdrawn finding with what was found and the reason, when there are any."
+        }
+      ]
+    },
+    {
+      "title": "Fields and actions",
+      "items": [
+        {
+          "label": "Summary and conclusions",
+          "description": "Required, up to 4,000 characters. Describe what you found and what you concluded about the work audited. The previous summary appears when you prepare the report again."
+        },
+        {
+          "label": "Insert a saved reason",
+          "description": "When saved reasons are available, select one to insert its wording. Check the text and edit it as needed, or type your own."
+        },
+        {
+          "label": "Reason",
+          "description": "Required each time you prepare the report, including the first. Explain why it is ready for review or why you prepared it again, even if the summary stays the same. Up to 4,000 characters. The history keeps the text you save. Leave out patient details."
+        },
+        {
+          "label": "Save report",
+          "description": "Saves the summary for the current audit revision. The history records Report prepared with your name and the reason. The report awaits approval on the audit page. A supervisor who did no work on the audit signs the report. The named manager cannot sign. If an administrator turns off independence for audit reports with a reason, supervisors who worked on it and the lead auditor can sign. The lead must still be a supervisor or hold Can conduct internal audits."
+        },
+        {
+          "label": "Cancel",
+          "description": "Returns to the audit without saving."
+        },
+        {
+          "label": "Changed audit",
+          "description": "If the audit or the facts on this page changed while you were working, saving fails. Copy your text, reopen the form and review the current details before saving."
+        },
+        {
+          "label": "Signed out by a time limit",
+          "description": "Your text is kept for 24 hours in this browser. Check the current audit before submitting it again."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "internal_audits/urls.py",
+    "internal_audits/views.py",
+    "internal_audits/forms.py",
+    "internal_audits/services.py",
+    "internal_audits/models.py",
+    "internal_audits/templates/internal_audits/action_form.html",
+    "internal_audits/templates/internal_audits/audit_detail.html",
+    "nonconformance/views.py",
+    "accounts/kept.py",
+    "core/form_surfaces.py",
+    "internal_audits/templates/internal_audits/sign.html",
+    "internal_audits/templates/internal_audits/includes/report_facts.html",
+    "internal_audits/migrations/0001_initial.py",
+    "nonconformance/signing.py",
+    "core/signoffs.py",
+    "accounts/confirmation.py",
+    "internal_audits/templates/internal_audits/includes/examined_record.html",
+    "internal_audits/migrations/0002_examined.py",
+    "desk/selectors.py",
+    "core/change_reasons.py"
+  ]
+}

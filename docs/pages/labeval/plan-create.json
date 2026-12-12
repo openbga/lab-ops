@@ -1,0 +1,86 @@
+{
+  "id": "labeval-plan-create",
+  "routes": [
+    "labeval:plan-create",
+    "labeval:plan-edit"
+  ],
+  "title": "New validation plan",
+  "purpose": "Set out the testing approach for one software version.",
+  "summary": "Set out the testing approach for one software version. Work on the first plan, revise an approved plan or edit the current draft.",
+  "tasks": [
+    {
+      "title": "Describe the checks",
+      "steps": [
+        "Check [[System]] and [[Version]].",
+        "Enter a [[Testing approach]] or leave it to individual requirements.",
+        "Give a [[Reason]] for the plan and select [[Create plan]]."
+      ]
+    },
+    {
+      "title": "Change an approach",
+      "steps": [
+        "Review [[Testing approach]] and enter your changes.",
+        "Give a [[Reason]].",
+        "Select [[Save changes]] to edit a draft or [[Start new revision]] to work from an approved plan."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Starting a new revision pauses testing until someone approves the draft.",
+    "A new revision keeps earlier approvals and their evidence on file.",
+    "The laboratory chooses how much detail to include."
+  ],
+  "sections": [
+    {
+      "title": "Access",
+      "paragraphs": [
+        "On an active system, the owner with a laboratory role, supervisors and administrators can work on the draft for a version under validation. Approved plans are permanent. Lab eVal must be on."
+      ]
+    },
+    {
+      "title": "Fields and actions",
+      "items": [
+        {
+          "label": "System, Version and Revision",
+          "description": "Check that these details identify the intended system and version. Revision appears when editing a draft. A new revision identifies its starting point in a note."
+        },
+        {
+          "label": "Testing approach",
+          "description": "Optional, up to 2,000 characters. Explain how much checking the risks call for. Leave this blank to describe the work on each requirement instead."
+        },
+        {
+          "label": "Reason",
+          "description": "Why you are starting a plan, editing its approach or starting a new revision. Choose a suggested reason or type your own."
+        },
+        {
+          "label": "Create plan",
+          "description": "Saves the first draft. Add at least one requirement before asking a plan approver to sign."
+        },
+        {
+          "label": "Start new revision",
+          "description": "Starts from the last approved plan for this version and copies its requirements and evidence. Check them again before signing. Existing tests and results belong to the earlier revision. Only one draft may be open."
+        },
+        {
+          "label": "Edit approach",
+          "description": "Save changes updates only the testing approach in the draft and requires an actual change. If the system changes while the form is open, saving stops. Copy any notes, reopen the form and compare the current record before trying again."
+        },
+        {
+          "label": "Cancel",
+          "description": "Return without saving."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "labeval/plan_urls.py",
+    "labeval/plan_views.py",
+    "labeval/plans.py",
+    "labeval/models/plans.py",
+    "labeval/common.py",
+    "labeval/tests/test_plans.py",
+    "labeval/templates/labeval/plan_form.html",
+    "labeval/plan_forms.py",
+    "labeval/register_forms.py",
+    "core/change_reasons.py"
+  ]
+}

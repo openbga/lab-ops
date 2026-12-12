@@ -10,6 +10,7 @@ import pytest
 from conftest import NARROW
 from helpers import field, pick, sign_in
 from playwright.sync_api import Page, expect
+from signing_helpers import fill_signature
 
 from documents.sample import text_pdf
 
@@ -76,6 +77,7 @@ def test_a_document_goes_from_draft_to_in_effect_and_is_read_by_everyone(page: P
 
     action(page, "Send for approval").click()
     expect(dialog).to_be_visible()
+    field(dialog, "Reason").fill("The draft is ready for review.")
     dialog.get_by_role("button", name="Send for approval", exact=True).click()
     expect(page.get_by_text("Version sent for approval.")).to_be_visible()
     expect(version_panel).to_contain_text("In review")
@@ -90,13 +92,15 @@ def test_a_document_goes_from_draft_to_in_effect_and_is_read_by_everyone(page: P
     expect(dialog).to_contain_text("What you sign")
     expect(dialog).to_contain_text(NUMBER)
     sign = dialog.get_by_role("button", name="Sign approval", exact=True)
-    field(dialog, "Your password").fill("not-the-password-" + demo.password[:4])
+    expect(dialog).to_contain_text("Changes since the last signature")
+    field(dialog, "Reason").fill("Checked the draft and its file.")
+    fill_signature(dialog, "demo_technical", "not-the-password-" + demo.password[:4])
     sign.click()
     expect(dialog).to_contain_text("Incorrect password.")
     from documents.models import Version
 
     assert Version.objects.get(document__number=NUMBER).state == "in_review"
-    field(dialog, "Your password").fill(demo.password)
+    fill_signature(dialog, "demo_technical", demo.password)
     sign.click()
     expect(page.get_by_text("Version approved.", exact=False)).to_be_visible()
     expect(dialog).to_be_hidden()
@@ -107,11 +111,16 @@ def test_a_document_goes_from_draft_to_in_effect_and_is_read_by_everyone(page: P
     page.goto(document_url)
     action(page, "Set effective date").click()
     expect(dialog).to_be_visible()
+    field(dialog, "Reason").fill("The laboratory begins using the procedure today.")
     dialog.get_by_role("button", name="Set effective date", exact=True).click()
     expect(page.get_by_text("Effective date set.")).to_be_visible()
     expect(page.get_by_role("region", name=re.compile("^Version in effect"))).to_contain_text(
         "Approved"
     )
+
+    action(page, "Record history").click()
+    expect(page.get_by_role("heading", level=1)).to_contain_text("Record history")
+    expect(page.get_by_role("main")).to_contain_text("Checked the draft and its file.")
 
     # Client services read the version in effect and download it; they see no other versions.
     switch(page, demo, "demo_client_services")
@@ -124,6 +133,7 @@ def test_a_document_goes_from_draft_to_in_effect_and_is_read_by_everyone(page: P
     expect(current).to_contain_text("Version")
     expect(current).to_contain_text("1")
     expect(page.get_by_text("Effective").first).to_be_visible()
+    expect(page.get_by_role("link", name="Record history", exact=True)).to_have_count(0)
     expect(page.get_by_role("heading", name=re.compile("^All versions"))).to_have_count(0)
     expect(page.get_by_role("heading", name=re.compile("^Version on its way"))).to_have_count(0)
     with page.expect_download() as download:
@@ -142,6 +152,7 @@ def test_a_form_open_before_a_change_is_refused_as_stale(page: Page, demo):
 
     document = Document.objects.get(number="EXT-ANA-002")
     Document.objects.filter(pk=document.pk).update(revision=document.revision + 1)
+    field(dialog, "Reason").fill("The draft is ready for review.")
     dialog.get_by_role("button", name="Send for approval", exact=True).click()
     expect(dialog).to_contain_text("changed after you opened", timeout=15000)
     from documents.models import Version

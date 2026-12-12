@@ -9,8 +9,8 @@ from django.db import transaction
 from core.models import AuditEvent
 from internal_audits import services
 from internal_audits.models import AuditStatus
-from internal_audits.tests.conftest import fresh, go
-from internal_audits.tests.test_pages import hidden_fields
+from internal_audits.tests.conftest import fresh, go, prepare_and_sign
+from internal_audits.tests.test_pages import form_inputs
 from internal_audits.tests.test_review_audits_round1_forms import browser, submit
 from internal_audits.tests.test_review_audits_round1_forms import linked as linked
 from internal_audits.tests.test_review_audits_round1_forms import ongoing as ongoing
@@ -38,7 +38,7 @@ def test_incomplete_draft_names_the_item_removed_before_submission(
     original, ongoing, sup, required, draft
 ):
     writer, colleague = browser(original.person), browser(sup)
-    opened = hidden_fields(writer.get(original.address))
+    opened = form_inputs(writer.get(original.address))
     submit(colleague, original.removal_address, **original.removal_fields)
     revision, events = fresh(ongoing).revision, history(ongoing)
 
@@ -61,11 +61,18 @@ def test_restored_draft_still_names_the_removed_item_after_reporting(
     opened = writer.get(original.address)
     original_controls = keep_page(writer, original.person, opened, original.typed)
     submit(colleague, original.removal_address, **original.removal_fields)
-    go(services.sign_report, sup, ongoing, summary="Weekend handover review complete.")
+    prepare_and_sign(sup, ongoing, summary="Weekend handover review complete.")
     if final_state == AuditStatus.CLOSED:
         for finding in services.live_findings(ongoing):
-            go(services.close_finding, sup, ongoing, finding=finding, note="Rechecked the label.")
-        go(services.acknowledge, manager, ongoing)
+            go(
+                services.close_finding,
+                sup,
+                ongoing,
+                finding=finding,
+                note="Rechecked the label.",
+                reason="The correction has been checked.",
+            )
+        go(services.acknowledge, manager, ongoing, reason="I have reviewed the approved report.")
     assert fresh(ongoing).status == final_state
     revision, events = fresh(ongoing).revision, history(ongoing)
 
@@ -88,8 +95,8 @@ def test_overlapping_removal_and_submission_keep_only_the_committed_change(
     route, original, ongoing, sup, commit
 ):
     writer, colleague = browser(original.person), browser(sup)
-    fields = hidden_fields(writer.get(original.address))
-    remove_fields = hidden_fields(colleague.get(original.removal_address))
+    fields = form_inputs(writer.get(original.address))
+    remove_fields = form_inputs(colleague.get(original.removal_address))
     before = fresh(ongoing).revision
     events = history(ongoing)
 

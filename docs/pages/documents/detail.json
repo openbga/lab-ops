@@ -11,7 +11,7 @@
       "title": "Read the version in effect",
       "steps": [
         "Under Version in effect, select the Download button, which names the version, such as Download version 3.",
-        "If a To read notice asks you to read it, select the link in the notice, enter [[Your password]] and select [[Sign acknowledgement]]."
+        "If a To read notice asks you to read it, select the link in the notice, enter [[Your username]], [[Your password]] and, if asked, [[Authenticator code]] and select [[Sign acknowledgement]]."
       ]
     },
     {
@@ -26,7 +26,7 @@
       "title": "Approve a version sent to you",
       "steps": [
         "Select [[Approve version]], download the file from the form and read it.",
-        "Check [[What you sign]], enter [[Your password]] and select [[Sign approval]]."
+        "Check [[What you sign]], enter [[Your username]], [[Your password]] and, if asked, [[Authenticator code]] and select [[Sign approval]]."
       ]
     },
     {
@@ -34,7 +34,7 @@
       "steps": [
         "Supervisors: in Periodic review, select [[Set review period]], enter the months and a [[Reason]], and select [[Save review period]].",
         "Approvers of the type: select the button that names the version in effect, such as Review version 3, and read the file.",
-        "Choose [[No change needed]] or [[Revision needed]], write a [[Note]], enter [[Your password]] and select [[Sign review]]."
+        "Choose [[No change needed]] or [[Revision needed]], write a [[Note]], enter [[Your username]], [[Your password]] and, if asked, [[Authenticator code]] and select [[Sign review]]."
       ]
     },
     {
@@ -57,8 +57,9 @@
       "title": "Access",
       "paragraphs": [
         "Every staff role opens every document while the optional controlled documents module is on. While it is off, this page answers Not found and the document is kept unchanged. Accounts without a staff role and client portal accounts cannot open it. Controls a role can never use are not shown, and a step that is not possible in the document's current state is not offered; the server checks every change again.",
-        "Who does what: supervisors (the admin role included) add a document, edit its title and owner team, upload a version, send it for approval, set the day it takes effect, withdraw a version and retire the document, and assign it for reading to teams, laboratory roles and people and remove those assignments. Staff with a laboratory role who hold the approval permission for the document's type (Can approve procedures, Can approve policies, Can approve forms or Can approve external documents) approve a version in review, and may withdraw it instead; they also review the version in effect. Supervisors set how often it is reviewed. A superuser gives those permissions in the admin console. The person who uploaded or sent a version may also approve it when they hold the permission: the application does not require a different approver.",
-        "What each reader sees: every staff role sees the details, the version in effect, with its file and its approval, and the Periodic review panel with the reviews of the version in effect. Supervisors and the approvers of this document's type also see Reading, Version on its way, All versions, the reviews of every version and History. Someone asked to read the version in effect sees the To read notice, and once they acknowledge it, when they did. Anyone else cannot open or download a draft, a version in review, a withdrawn or retired version or one not in effect yet: those answer Not found."
+        "Who does what: supervisors (the admin role included) add a document, edit its title and owner team, upload a version, send it for approval, set the day it takes effect, withdraw a version and retire the document, and assign it for reading to teams, laboratory roles and people and remove those assignments. Staff with a laboratory role who hold the approval permission for the document's type (Can approve procedures, Can approve policies, Can approve forms or Can approve external documents) approve a version in review or sign a return with a reason; they also review the version in effect. Supervisors set how often it is reviewed. A superuser gives those permissions in the admin console. The person who uploaded or sent a version may also approve it when they hold the permission: the application does not require a different approver.",
+        "What each reader sees: every staff role sees the details, the version in effect, with its file and its approval, and the Periodic review panel with the reviews of the version in effect. Supervisors and the approvers of this document's type also see Reading, Version on its way, All versions, the reviews of every version and History. Someone asked to read the version in effect sees the To read notice, and once they acknowledge it, when they did. Anyone else cannot open or download a draft, a version in review, a withdrawn or retired version or one not in effect yet: those answer Not found.",
+        "By default the person who created the document and the person who uploaded this version cannot approve or return it. The laboratory sets this rule on Security settings."
       ]
     },
     {
@@ -106,7 +107,11 @@
         },
         {
           "label": "Waiting for approval",
-          "description": "Shown to an approver of this type while a version is in review: it waits for approval by a holder of the permission, such as you."
+          "description": "Shown when you can approve the version in review. If the laboratory requires an independent decision, the document creator and version uploader cannot sign."
+        },
+        {
+          "label": "Record history",
+          "description": "Supervisors, administrators and approvers of this document's type can see who changed each field, when and why. Compare two recorded revisions, or print or export the history with its signatures. Each export is recorded. Use the version's Reading page to open a person's reading request history."
         }
       ]
     },
@@ -294,8 +299,12 @@
       ],
       "items": [
         {
+          "label": "Return version",
+          "description": "Eligible approvers can return a version in review with a reason. Sign return records a Rejected decision and leaves the version Withdrawn. A supervisor can upload a replacement."
+        },
+        {
           "label": "Withdraw version",
-          "description": "Opens the form to withdraw the version with a reason (see Withdraw version). Supervisors see it for a draft, a version in review or an approved version without an effective date; approvers of the type for a version in review."
+          "description": "Supervisors may withdraw a draft, a version in review or an approved version without an effective date. They must give a reason."
         },
         {
           "label": "Version",
@@ -350,8 +359,8 @@
           "description": "The day it took or takes effect and, once set, the day it was or will be retired, or a dash."
         },
         {
-          "label": "Approved",
-          "description": "Who signed the approval and on which day, or a dash. When the document's number or title has changed since, Signed as gives them as the signer signed them. Each approval shows the signer's roles as they stood and the day and time of signing."
+          "label": "Decision",
+          "description": "Approved or Rejected, the name and roles of the person who signed, and the date and time with the time zone. A dash means there is no signature. Signed as gives the earlier title or number after a change."
         },
         {
           "label": "Change summary",
@@ -379,7 +388,7 @@
         },
         {
           "label": "In review",
-          "description": "Sent for approval. An approver of the type approves it, or an approver or a supervisor withdraws it. It cannot go back to Draft."
+          "description": "An approver can approve it or sign a return. A supervisor can withdraw it. It cannot go back to Draft."
         },
         {
           "label": "Approved",
@@ -406,12 +415,12 @@
     {
       "title": "History",
       "paragraphs": [
-        "Supervisors and approvers of this type only. Every change to the document and its versions, oldest first, with who made it, when and, for a withdrawal or a retirement, the reason."
+        "Supervisors and approvers of this type only. Every change to the document and its versions, oldest first, with who made it, when and, for a signed return, withdrawal or retirement, the reason."
       ],
       "items": [
         {
           "label": "Event titles",
-          "description": "Document added; Details edited; Version uploaded, with the version and whether people need to read it, such as Version 3, no new reading needed (nothing is added for a version uploaded before this was asked); Version sent for approval; Version approved and signed; Version withdrawn; Effective date set, with the version and the day it takes effect; Document retired, with the day; Review period changed, with the period before and after, such as None to Every 9 months; Version reviewed and signed, with the version and the outcome, such as Version 1, no change needed; Assigned for reading and Assignment for reading removed, with the team, role or person as named then, such as Technical staff (role), and for a removal the reason; People asked to read, with the version, how many people and the day they are asked from, such as Version 3, 4 people, from 2026-12-08. When people are asked because they were given an assigned role, People asked to read names the person who gave the role, or, when no one was recorded on the change, the account given it, with the reason Role given; no actor was recorded on the change. Events about a version name its label. Details edited lists the title and the owner team before and after when they changed."
+          "description": "Document added; Details edited; Version uploaded, with the version and whether people need to read it, such as Version 3, no new reading needed (nothing is added for a version uploaded before this was asked); Version sent for approval; Version approved and signed; Version returned and signed; Version withdrawn; Effective date set, with the version and the day it takes effect; Document retired, with the day; Review period changed, with the period before and after, such as None to Every 9 months; Version reviewed and signed, with the version and the outcome, such as Version 1, no change needed; Assigned for reading and Assignment for reading removed, with the team, role or person as named then, such as Technical staff (role), and for a removal the reason; People asked to read, with the version, how many people and the day they are asked from, such as Version 3, 4 people, from 2026-12-08. When people are asked because they were given an assigned role, People asked to read names the person who gave the role, or, when no one was recorded on the change, the account given it, with the reason Role given; no actor was recorded on the change. Events about a version name its label. Details edited lists the title and the owner team before and after when they changed."
         }
       ]
     },
@@ -458,6 +467,8 @@
     "core/modules.py",
     "accounts/roles.py",
     "templates/includes/more_actions.html",
-    "templates/includes/history_panel.html"
+    "templates/includes/history_panel.html",
+    "documents/record_history.py",
+    "core/record_history_views.py"
   ]
 }

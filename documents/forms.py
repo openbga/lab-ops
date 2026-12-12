@@ -1,13 +1,16 @@
 """Forms of the controlled documents module (documents.views)."""
 
 from django import forms
-from django.views.decorators.debug import sensitive_variables
+from django.core.exceptions import PermissionDenied
+from django.http import Http404
 
-from accounts import confirmation
 from attachments.forms import AttachmentsField
-from audit_review.review_forms import NO_PASSWORD, signing_refusal
+from core import history
+from core.change_reasons import reason_field
+from core.concurrency import one_reading
 from core.forms import SearchFilter, StaffChoiceField, StyledForm
 from core.lookups import RemoteSelect, role_holders
+from core.signing_forms import SigningForm as BaseSigningForm
 from teams.models import Team
 
 from . import reading, services
@@ -110,6 +113,7 @@ class DocumentForm(StyledForm, forms.Form):
         help_text="The team responsible for the document's content.",
     )
     expected_revision = forms.IntegerField(widget=forms.HiddenInput, min_value=1, required=False)
+    reason = reason_field()
 
     def __init__(self, *args, editing=False, **kwargs):
         super().__init__(*args, **kwargs)
@@ -118,6 +122,8 @@ class DocumentForm(StyledForm, forms.Form):
             del self.fields["number"]
             del self.fields["doc_type"]
             self.fields["expected_revision"].required = True
+        else:
+            del self.fields["reason"]
 
 
 class VersionForm(StyledForm, forms.Form):
@@ -137,7 +143,8 @@ class VersionForm(StyledForm, forms.Form):
         label="Change summary",
         max_length=services.TEXT_LIMIT,
         widget=forms.Textarea(attrs={"rows": 3}),
-        help_text="What changed from the version before, or First issue.",
+        help_text="What changed from the version before and why, or First issue. "
+        "Kept in the history.",
     )
     needs_reading = forms.ChoiceField(
         label="Do people need to read this version?",
@@ -164,8 +171,9 @@ class VersionForm(StyledForm, forms.Form):
 
 
 class RevisionForm(StyledForm, forms.Form):
-    """A change with nothing to enter (services.submit_version)."""
+    """Send a draft for approval (services.submit_version)."""
 
+    reason = reason_field()
     expected_revision = forms.IntegerField(widget=forms.HiddenInput, min_value=1)
 
 
@@ -184,6 +192,7 @@ class ScheduleForm(StyledForm, forms.Form):
         help_text=f"Today or a later day, at most {services.MOST_DAYS_AHEAD} days ahead. The "
         "version in effect now is retired that day.",
     )
+    reason = reason_field()
     expected_revision = forms.IntegerField(widget=forms.HiddenInput, min_value=1)
 
 
@@ -217,67 +226,50 @@ class ReviewPeriodForm(StyledForm, forms.Form):
     shown_version = forms.IntegerField(widget=forms.HiddenInput, required=False, min_value=0)
 
 
-class SigningForm(StyledForm, forms.Form):
-    """A form signed with the password entered again (core.signoffs). The password is asked for
-    at each signing, and checked only once everything else on the form is accepted
-    (check_password)."""
-
-    password_help = ""
-    password_required = ""
-    no_password = NO_PASSWORD_TO_SIGN
+class SigningForm(BaseSigningForm):
+    """The locked document revision and the facts shown to the signer."""
 
     expected_revision = forms.IntegerField(widget=forms.HiddenInput, min_value=1)
-    # services.digest_shown of what the form showed, the signer's name included.
-    shown_digest = forms.CharField(widget=forms.HiddenInput, required=False, max_length=64)
+    shown_digest = forms.CharField(widget=forms.HiddenInput, min_length=64, max_length=64)
 
-    def __init__(self, *args, request=None, **kwargs):
-        super().__init__(*args, **kwargs)
-        self.request = request
-        field = confirmation.password_field()
-        field.help_text = self.password_help
-        field.error_messages["required"] = self.password_required
-        self.fields[confirmation.PASSWORD_FIELD] = field
-        if self.request is not None:
-            confirmation.mark_sensitive(self.request)
+    def bind_history(self, family, pk, *, kinds=None):
+        try:
+            with one_reading():
+                return super().bind_history(family, pk, kinds=kinds)
+        except Http404, PermissionDenied:
+            if self.is_bound:
+                self.refused()
+            raise
 
-    @property
-    def password(self):
-        return self[confirmation.PASSWORD_FIELD]
-
-    @sensitive_variables()
-    def full_clean(self):
-        return super().full_clean()
-
-    @sensitive_variables()
-    def check_password(self):
-        """Once every other field is accepted: whether the password entered is accepted (the
-        refusal is added to its field). False without checking it when anything else is
-        refused."""
-        name = confirmation.PASSWORD_FIELD
-        if not self.is_valid():
-            return False
-        refusal = signing_refusal(self.request, self.cleaned_data.pop(name, ""))
-        if refusal == NO_PASSWORD:
-            refusal = self.no_password
-        if refusal:
-            self.add_error(name, refusal)
-            return False
-        self.checked_hash = getattr(self.request, confirmation.CHECKED, None)
-        return True
+    def redraw_history(self, family, pk):
+        """Keep other answers while displaying a new signing preview after refusal."""
+        self.signing_history = history.read_history(
+            self.request.user, family, pk, kinds=(self.signing_kind,)
+        )
+        self.data[self.add_prefix("history_boundary")] = self.signing_history.boundary
 
 
 class ApproveForm(SigningForm):
     """Approve a version and sign it (services.approve_version)."""
 
+    reason = reason_field()
+    signing_kind = "document_approval"
+    no_password = NO_PASSWORD_TO_SIGN
     password_help = (
         "Signing asks for your password each time. An approval cannot be changed or taken back."
     )
     password_required = "Enter your password to sign this approval."
 
 
+class ReturnForm(SigningForm):
+    signing_kind = "document_approval"
+    reason = _reason(help_text="What needs to change. Your reason is part of the signed return.")
+
+
 class ReviewForm(SigningForm):
     """Review the version in effect and sign the review (services.review_version)."""
 
+    signing_kind = "document_review"
     password_help = (
         "Signing asks for your password each time. A review cannot be changed or taken back."
     )
@@ -298,7 +290,8 @@ class ReviewForm(SigningForm):
         help_text="What you reviewed and found. Required when a revision is needed: say what "
         "needs to change.",
     )
-    field_order = ["outcome", "note"]
+    reason = reason_field()
+    field_order = ["outcome", "note", "reason"]
 
     def clean(self):
         cleaned = super().clean()
@@ -361,6 +354,7 @@ class AssignForm(StyledForm, forms.Form):
         help_text="One member of staff, by name. Choose a team, a role or a person.",
         error_messages={"invalid_choice": "Choose an active staff account."},
     )
+    reason = reason_field()
     expected_revision = forms.IntegerField(widget=forms.HiddenInput, min_value=1)
 
     def __init__(self, *args, **kwargs):
@@ -375,7 +369,8 @@ class AssignForm(StyledForm, forms.Form):
         chosen = [cleaned.get("team"), cleaned.get("role") or None, cleaned.get("person")]
         if sum(1 for target in chosen if target is not None) > 1:
             raise forms.ValidationError(reading.ASSIGN_ONE)
-        if all(target is None for target in chosen) and not self.errors:
+        target_errors = {"person", "team", "role"}.intersection(self.errors)
+        if all(target is None for target in chosen) and not target_errors:
             raise forms.ValidationError(reading.ASSIGN_NONE)
         return cleaned
 
@@ -389,16 +384,10 @@ class RemoveAssignmentForm(StyledForm, forms.Form):
 
 
 class AcknowledgeForm(SigningForm):
-    """Acknowledge the version in effect and sign it (documents.reading.acknowledge). The form
-    checks what it showed (shown_digest), not the document's revision."""
+    """Sign the version in effect against the current document revision."""
 
-    password_help = (
-        "Signing asks for your password each time. An acknowledgement cannot be changed or taken "
-        "back."
-    )
+    reason = reason_field()
+    signing_kind = "document_reading"
+    password_help = "An acknowledgement cannot be changed or taken back."
     password_required = "Enter your password to sign this acknowledgement."
     no_password = reading.NO_PASSWORD_TO_SIGN
-
-    def __init__(self, *args, **kwargs):
-        super().__init__(*args, **kwargs)
-        del self.fields["expected_revision"]

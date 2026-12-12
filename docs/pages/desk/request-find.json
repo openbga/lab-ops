@@ -37,7 +37,7 @@
   "good_to_know": [
     "Typing only digits, such as 123, opens the ticket with that number when you may open it.",
     "You only find tickets you may read. A restricted ticket never appears for someone outside its team who is not a supervisor.",
-    "If you hold Can use emergency access, the number of a restricted ticket you cannot open offers [[Use emergency access]]. Nobody else is told that the ticket exists.",
+    "If you can use emergency access, an exact restricted ticket number can offer [[Use emergency access]] within your team and location scope. This never applies to privacy tickets.",
     "Find returns up to 50 tickets and 20 organizations. Enter a more specific term to narrow either list. Use the Tickets list to filter tickets by status, team or assignee."
   ],
   "sections": [
@@ -57,7 +57,7 @@
         },
         {
           "label": "Restricted ticket",
-          "description": "A notice above Results, shown only to active staff with a laboratory role who hold Can use emergency access, when the text is the number of a restricted ticket they cannot open: for example REQ-000123 is in a restricted category, so it is not listed for you. In an emergency, when nobody who can open it is available, you can open it for 60 minutes after giving a reason. Only the ticket's number is shown. Anyone else is shown nothing about the ticket, as for a number no ticket has."
+          "description": "A notice above Results, shown only to active staff with a laboratory role who hold Can use emergency access, when the text is the number of a restricted ticket they cannot normally open within their team and location scope: for example REQ-000123 is in a restricted category, so it is not listed for you. In an emergency, when nobody who can open it is available, you can open it for 60 minutes after giving a reason. Only the ticket's number is shown. Anyone else is shown nothing about the ticket, as for a number no ticket has."
         },
         {
           "label": "Use emergency access",
@@ -122,7 +122,7 @@
       "items": [
         {
           "label": "Restricted tickets",
-          "description": "Results, the number shortcut and identifier matches all start from the tickets you may read. Tickets in a restricted category are included only for members of the ticket's team and for supervisors. The number of a ticket you may not read does not open it, unless it is a restricted ticket you opened with emergency access and that use is in force; such a ticket still never appears in Results or identifier matches. Emergency access cannot open a ticket outside your region and laboratory scope. Such a ticket shows no match and no emergency access option, even if you enter its exact number."
+          "description": "Results, the number shortcut and identifier matches all start from the tickets you may read. Tickets in a restricted category are included only for members of the ticket's team and for supervisors. The number of a ticket you may not read does not open it, unless it is a restricted ticket you opened with emergency access and that use is in force; such a ticket still never appears in Results or identifier matches. Emergency access follows the team and location limits and cannot open privacy tickets. When you lack ordinary access and emergency access does not apply, the ticket shows no match and no emergency access option, even if you enter its exact number."
         },
         {
           "label": "Result size and order",
@@ -132,6 +132,7 @@
     }
   ],
   "sources": [
+    "teams/access.py",
     "desk/urls.py",
     "desk/views.py",
     "desk/selectors.py",

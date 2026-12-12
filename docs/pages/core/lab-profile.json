@@ -28,13 +28,15 @@
     {
       "title": "Record a contact or the laboratory director",
       "steps": [
-        "Select [[Security contact]] or [[Privacy contact]], or [[Laboratory director]] in its own panel, fill in the details, give a reason and save."
+        "Select [[Security contact]] or [[Privacy contact]], or [[Laboratory director]] in its own panel, fill in the details, give a reason and save.",
+        "Use the recorded contacts to route privacy or security reports under your laboratory's procedure."
       ]
     },
     {
       "title": "Turn an optional module on or off",
       "steps": [
-        "Under Optional modules select [[Turn on]] or [[Turn off]] beside the module, give a reason and confirm."
+        "Under Optional modules select [[Turn on]] or [[Turn off]] beside the module, give a reason and confirm.",
+        "For [[Privacy records]], open [[Privacy settings]] to enter the laboratory's periods and methods."
       ]
     }
   ],
@@ -94,7 +96,8 @@
     {
       "title": "Security and privacy contacts",
       "paragraphs": [
-        "The person or office your laboratory names for questions about the security of its systems, and the one it names for the privacy of patient information, as the laboratory records them. Every staff role sees them here; the admin role also sees them on Security settings. Client portal accounts do not see them. The application checks nothing against them."
+        "The person or office your laboratory names for questions about the security of its systems, and the one it names for the privacy of patient information, as the laboratory records them. Every staff role sees them here; the admin role also sees them on Security settings. Client portal accounts do not see them. The application checks nothing against them.",
+        "Use the recorded details to reach the appropriate contact through the laboratory's process. The application does not send reports or grant access based on who is named."
       ],
       "items": [
         {
@@ -176,11 +179,11 @@
       "items": [
         {
           "label": "Module",
-          "description": "The module's name, for example Nonconformance and corrective action."
+          "description": "The module's name. Lab eVal adds the software register, validation plans, evidence, release decisions and periodic reviews. A supervisor sets up the risk scale before the first system is registered."
         },
         {
           "label": "What it adds",
-          "description": "What the module adds to the application."
+          "description": "What the module adds to the application. Training records adds Training under Quality, where supervisors record and review completed sessions and staff see their own training history."
         },
         {
           "label": "Status",
@@ -189,6 +192,10 @@
         {
           "label": "Turn on / Turn off",
           "description": "Admin role only. Opens the form to switch the module, with a reason (see Turn a module on or off)."
+        },
+        {
+          "label": "Privacy records",
+          "description": "An administrator turns on the module here and enters the laboratory's response periods and check methods in Privacy settings. To add staff intake categories and forms, load Privacy requests from Ticket categories. Working with records requires Can view patient information and ordinary scope. Incidents also require supervisor access."
         }
       ]
     },
@@ -221,6 +228,11 @@
     "documents/templates/documents/document_detail.html",
     "documents/templates/documents/version_approve.html",
     "core/addresses.py",
-    "core/countries.py"
+    "core/countries.py",
+    "privacy/templates/privacy/settings.html",
+    "privacy/permissions.py",
+    "privacy/incident_selectors.py",
+    "taxonomy/presets.py",
+    "core/templatetags/navigation.py"
   ]
 }

@@ -1,0 +1,33 @@
+{
+  "id": "inbound-admin-index",
+  "routes": ["inbound_admin:index"],
+  "title": "Inbound API",
+  "purpose": "Find external systems the laboratory has connected to the API and start a connection.",
+  "summary": "Connect external systems to Lab Ops or manage their API access. With regional access limits enabled, an administrator needs an Every region grant.",
+  "tasks": [
+    {"title": "Connect an external system", "steps": [
+      "In [[Available systems]], find the system you want to connect.",
+      "Select [[Connect system]] and confirm on the next screen."
+    ]},
+    {"title": "Review a connection", "steps": [
+      "In [[Connected systems]], select the system's name.",
+      "Review its [[Access policy]] and [[Tokens]]."
+    ]}
+  ],
+  "good_to_know": [
+    "Only active systems of kind OpenBGA product or Other can be connected.",
+    "A newly connected system has no tokens and no access to tickets.",
+    "An inactive connected system stays in the list, and its API calls are refused."
+  ],
+  "sections": [
+    {"title": "Systems", "items": [
+      {"label": "Connected systems", "description": "Shows connected systems by name. Select one to view its policy and tokens."},
+      {"label": "System status", "description": "The current active or inactive status in External systems. An incompatible system kind also blocks a connection. A connection can remain listed when the system is unavailable."},
+      {"label": "Available systems", "description": "Shows active external systems of kind OpenBGA product or Other that have not been connected. The system name opens its External systems settings."},
+      {"label": "Kind", "description": "The kind recorded in External systems."},
+      {"label": "Connect system", "description": "Starts a new connection for the selected system."},
+      {"label": "External systems", "description": "If there is no available system, go to External systems to add or activate one."}
+    ]}
+  ],
+  "sources": ["inbound/admin_urls.py", "inbound/admin_views.py", "inbound/services.py", "inbound/templates/inbound/admin/index.html"]
+}

@@ -1,4 +1,6 @@
-"""Quality work gates, linked counts and query budget across all three optional modules."""
+"""Quality work gates, linked counts and query budget across its optional modules."""
+
+from datetime import UTC, date, datetime, timedelta
 
 import pytest
 from django.contrib.auth.models import Permission
@@ -6,9 +8,12 @@ from django.db import connection
 from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 
-from accounts.roles import AUDIT_CAPABILITY
+from accounts.roles import AUDIT_CAPABILITY, SOFTWARE_RELEASE_CAPABILITY, VALIDATION_PLAN_CAPABILITY
 from core.models import AuditEvent, LabModule
+from desk.story import happened_at
 from documents.models import APPROVER_CAPABILITIES
+from labeval import history, register
+from labeval.tests.history_setup import args, released
 from nonconformance import services
 from nonconformance.models import Capa
 from tests.test_dashboard import keys, row, switch_on
@@ -25,6 +30,69 @@ def grant(user, capability):
     user.user_permissions.add(
         Permission.objects.get(content_type__app_label="accounts", codename=capability)
     )
+
+
+@pytest.mark.parametrize("capability", [VALIDATION_PLAN_CAPABILITY, SOFTWARE_RELEASE_CAPABILITY])
+def test_lab_eval_grant_opens_only_its_quality_row(client, staff, capability):
+    reader = staff("software-approver", "technical")
+    grant(reader, capability)
+    client.force_login(reader)
+    switch_on("documents", "internal_audits")
+    assert quality(client).status_code == 404
+    switch_on("labeval")
+    page = quality(client)
+    assert page.status_code == 200
+    assert keys(page) == ["overdue-software-reviews"]
+    assert row(page, "overdue-software-reviews").count == 0
+    assert b'id="period-heading"' not in page.content
+    reader.user_permissions.clear()
+    assert quality(client).status_code == 404
+
+
+def test_software_review_deadlines_and_ownership_match_the_linked_schedule(
+    client, staff, settings, monkeypatch
+):
+    settings.TIME_ZONE = "America/New_York"
+    supervisor = staff("software-supervisor", "supervisor")
+    owner = staff("software-owner", "technical")
+    monkeypatch.setattr("labeval.release.day_of", lambda moment: date(2026, 1, 15))
+    system = released(supervisor)
+    history.set_interval(**args(system), review_months=1, reason="Monthly review")
+    system = register.change_owner(**args(system), owner=owner, reason="Assign to system owner")
+    due = date(2026, 2, 15)
+    assert history.review_due_on(system) == due
+
+    def assert_row(page, key, count):
+        counted = row(page, key)
+        assert counted.count == count
+        assert counted.oldest_at == (due if count else None)
+        listed = client.get(counted.url)
+        assert listed.status_code == 200
+        assert list(listed.context["page_obj"]) == ([system] if count else [])
+        return counted
+
+    home = reverse("dashboard", query={"dashboard": "my-work"})
+    client.force_login(owner)
+    assert quality(client).status_code == 404
+    for days, overdue, upcoming in [(31, 0, 0), (30, 0, 1), (0, 0, 1), (-1, 1, 0)]:
+        # 01:00 UTC the next day is still the current laboratory date in New York.
+        next_day = due + timedelta(days=1 - days)
+        with happened_at(datetime(next_day.year, next_day.month, next_day.day, 1, tzinfo=UTC)):
+            page = client.get(home)
+            missed = assert_row(page, "my-overdue-software-reviews", overdue)
+            assert_row(page, "my-upcoming-software-reviews", upcoming)
+            if overdue:
+                assert missed.days_past_due == 1
+
+    client.force_login(supervisor)
+    with happened_at(datetime(2026, 2, 16, 12, tzinfo=UTC)):
+        assert_row(client.get(home), "my-overdue-software-reviews", 0)
+        missed = assert_row(quality(client), "overdue-software-reviews", 1)
+        assert missed.days_past_due == 1
+        LabModule.objects.filter(key="labeval").update(is_enabled=False)
+        assert quality(client).status_code == 404
+        assert "my-overdue-software-reviews" not in keys(client.get(home))
+        assert client.get(missed.url).status_code == 404
 
 
 @pytest.mark.parametrize("capability", [AUDIT_CAPABILITY, *APPROVER_CAPABILITIES.values()])
@@ -92,10 +160,10 @@ def test_all_quality_modules_counted_without_per_record_queries(client, demonstr
     assert quality(client).status_code == 200
     with CaptureQueriesContext(connection) as queries:
         page = quality(client)
-    assert len(page.context["queues"]) == 13
+    assert len(page.context["queues"]) == 14
     assert not [r.row.key for r in page.context["queues"] if r.failed]
-    # Measured at 91, including the shell, scope reads and a savepoint per queue.
-    assert len(queries) <= 93
+    # Includes the shell, scope reads and a savepoint per queue.
+    assert len(queries) <= 98
     for i in range(26):
         services.raise_nonconformance(
             actor=reader,

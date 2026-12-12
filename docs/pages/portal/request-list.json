@@ -17,7 +17,8 @@
     {
       "title": "See what waits for you",
       "steps": [
-        "Choose [[Waiting for you]] in [[Status]] and select [[Apply]]."
+        "Choose [[Waiting for you]] in [[Status]] and select [[Apply]].",
+        "If the ticket also says [[Waiting for a decision]], open it and check what the laboratory needs from you."
       ]
     },
     {
@@ -97,6 +98,10 @@
           "description": "Where the ticket stands: With the laboratory, Waiting for you, With a third party, Resolved or Closed. Sortable; the default sort puts open tickets first, then resolved, then closed, most recently updated first in each group."
         },
         {
+          "label": "Waiting for a decision, Approved or Declined",
+          "description": "When the laboratory needs to decide on your request, the overall result appears beside the ticket status. Waiting for a decision means the laboratory still needs to decide. You can still reply while the ticket is open."
+        },
+        {
           "label": "Last update",
           "description": "The date and time of the latest change to the ticket. Sortable."
         }
@@ -140,6 +145,10 @@
     "desk/templates/desk/portal/request_list.html",
     "desk/tests/test_portal.py",
     "core/lists.py",
-    "desk/portal_dashboard.py"
+    "desk/portal_dashboard.py",
+    "approvals/selectors.py",
+    "approvals/runtime_models.py",
+    "approvals/templates/approvals/_state.html",
+    "approvals/tests/test_ticket_filters.py"
   ]
 }

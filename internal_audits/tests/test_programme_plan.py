@@ -12,7 +12,7 @@ from attachments.inspection import inspect_bytes
 from core.models import AuditEvent
 from internal_audits import services
 from internal_audits.models import AuditCoverage, AuditStatus
-from internal_audits.tests.conftest import fresh, go
+from internal_audits.tests.conftest import fresh, go, prepare_and_sign
 from internal_audits.tests.test_programme_services import (  # noqa: F401  (fixtures and helpers)
     add,
     approve,
@@ -36,7 +36,14 @@ def items(approved, aud, sup):  # noqa: F811
 
 
 def replan(audit, actor, plan_args, items, **changes):
-    values = {**plan_args, "lead": actor, "auditors": [], "items": items, **changes}
+    values = {
+        **plan_args,
+        "reason": "Plan the approved items.",
+        "lead": actor,
+        "auditors": [],
+        "items": items,
+        **changes,
+    }
     return go(services.update_plan, actor, audit, **values)
 
 
@@ -142,9 +149,19 @@ def test_only_audit_staff_name_items(items, make_audit, tech):
 @pytest.fixture
 def reported(items, make_audit, aud, sup, make_ticket):
     audit = make_audit(auditors=[aud], items=[items[0]])
-    go(services.state_independence, sup, audit)
-    go(services.state_independence, aud, audit)
-    audit = go(services.start, sup, audit)
+    go(
+        services.state_independence,
+        sup,
+        audit,
+        reason="The work selected is outside my responsibilities.",
+    )
+    go(
+        services.state_independence,
+        aud,
+        audit,
+        reason="The work selected is outside my responsibilities.",
+    )
+    audit = go(services.start, sup, audit, reason="The audit team is ready to begin.")
     go(
         services.add_examined,
         aud,
@@ -152,6 +169,7 @@ def reported(items, make_audit, aud, sup, make_ticket):
         kind="ticket",
         number=make_ticket().number,
         note="Looked at it.",
+        reason="Support the audit conclusions.",
     )
     go(
         services.add_files,
@@ -159,8 +177,9 @@ def reported(items, make_audit, aud, sup, make_ticket):
         audit,
         description="Balance log",
         files=[inspect_bytes("balance-log.txt", b"08:00 ok\n")],
+        reason="Keep the supporting evidence.",
     )
-    audit = go(services.sign_report, sup, audit, summary="Receiving is in order.")
+    audit = prepare_and_sign(sup, audit, summary="Receiving is in order.")
     assert audit.status == AuditStatus.REPORTED
     return audit
 

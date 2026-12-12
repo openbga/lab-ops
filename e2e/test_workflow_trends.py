@@ -117,6 +117,7 @@ def test_a_supervisor_writes_a_rule_and_opens_a_capa_for_its_trend(page: Page, d
     dialog = form_of(page, "Start a CAPA")
     expect(field(dialog, "Title")).to_have_value(f"{RULE}: {AREA}")
     expect(field(dialog, "Problem statement")).to_contain_text(trend.number)
+    dialog.locator("[name=reason]").fill("The issue has occurred repeatedly.")
     dialog.get_by_role("button", name="Start a CAPA", exact=True).click()
     expect(page.get_by_text("CAPA opened for this trend.")).to_be_visible()
     capa = Capa.objects.get(title=f"{RULE}: {AREA}")
@@ -153,7 +154,7 @@ def test_no_capa_needs_a_reason_and_is_recorded_once(page: Page, demo: Lab):
     trend.refresh_from_db()
     assert trend.decision == ""
 
-    field(dialog, "Why no CAPA is needed").fill("Synthetic: each was corrected on its own.")
+    field(dialog, "Reason").fill("Synthetic: each was corrected on its own.")
     submit.click()
     expect(page.get_by_text("CAPA decision recorded.")).to_be_visible()
     section = page.locator("section[aria-labelledby=decision-heading]")

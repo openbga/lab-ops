@@ -99,10 +99,7 @@ def test_direct_settings_without_javascript_can_cancel_without_saving(
 
 
 def test_my_work_shows_one_row_for_each_list_in_a_group_for_each_area(page, demo):
-    """The roadmap's "up to seven rows" counted the dated quality work as one group. A row is one
-    link to one list, so each module that is on shows a group with a row for each of its lists
-    (docs/product.md, "Dashboards"): six desk and client rows for client services, and four more
-    in three groups with every module on."""
+    """Each area groups its queues, with one row per list."""
     sign_in(page, "demo_client_services", demo.password)
     expect(page.get_by_role("region", name="Your work")).to_be_visible()
     groups = {}
@@ -112,14 +109,15 @@ def test_my_work_shows_one_row_for_each_list_in_a_group_for_each_area(page, demo
             rows.evaluate_all("links => links.map(link => link.getAttribute('href'))")
         )
     assert {name: len(links) for name, links in groups.items()} == {
-        "Service Desk": 5,  # four under Your work and Waiting on the client too long, At risk
+        "Service Desk": 7,
         "Clients": 1,
         "Quality": 2,
         "Controlled Documents": 1,
         "Internal Audits": 1,
+        "Lab Eval": 2,
     }
     links = [link for rows in groups.values() for link in rows]
-    assert len(links) == len(set(links)) == 10  # each row opens a list of its own
+    assert len(links) == len(set(links))
 
 
 def test_hero_alternative_text_describes_the_oldest_values_in_the_picture(page, demo):

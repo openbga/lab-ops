@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
+{% block content %}
+{% if results != None %}
+  {% panel title="Approval order" table=True class="mb-3" %}
+    {% list_results items=results empty_title="No approval steps" empty_body="Add an active approval step to try it." %}
+      <div class="vr-table-wrap"><table class="table vr-table">
+        <thead><tr><th scope="col">Step</th><th scope="col">When needed</th><th scope="col">Result</th><th scope="col">Approvers</th></tr></thead>
+        <tbody>
+          {% for row in results %}
+            <tr>
+              <th scope="row" class="vr-wrap"><a class="vr-row-link" href="{% url 'approvals:setup-edit' row.step.pk %}">{{ row.step.name }}</a></th>
+              <td class="vr-wrap">{{ row.criteria }}</td>
+              <td>{{ row.result }}{% if row.note %}<div class="vr-muted">{{ row.note }}</div>{% endif %}</td>
+              <td class="vr-wrap">{% if row.needed %}{{ row.labels }}{% if row.unstaffed %} {% status label="No eligible approver" tone="warning" plain=True %}{% endif %}{% else %}—{% endif %}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table></div>
+    {% endlist_results %}
+  {% endpanel %}
+{% endif %}
+{% form_page form=form class="vr-form-wide" cancel_url=cancel_url submit_label=submit_label no_required_note=True %}
+  <fieldset class="vr-form-section">
+    <legend>Sample ticket · {{ template.name }}</legend>
+    <p class="vr-form-note">Use invented values as they would stand after routing. Enter each detail independently. This creates no ticket and sends no notices.</p>
+    {{ form.expected_revision }}
+    <div class="row g-3">
+      {% for field in form.visible_fields %}<div class="col-12 col-md-6">{{ field.as_field_group }}</div>{% endfor %}
+    </div>
+  </fieldset>
+{% endform_page %}
+{% endblock %}

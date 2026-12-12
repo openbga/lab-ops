@@ -26,7 +26,7 @@ def test_corrected_values_event_is_the_laboratorys(portal_user, agent, pickup):
         request=request,
         expected_definition=definition_of(request),
         values={"courier": "Route 4"},
-        reason="",
+        reason="Dispatch confirmed the route.",
         expected={"courier": None},
     )
     event = request.entries.get(event_action="form_values_changed")

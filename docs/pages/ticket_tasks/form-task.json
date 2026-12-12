@@ -1,0 +1,49 @@
+{
+  "id": "ticket-tasks-form-task",
+  "routes": ["ticket_tasks:recipe-add", "ticket_tasks:recipe-edit"],
+  "title": "Add or edit a form task",
+  "purpose": "Set up staff work for future tickets raised with this form.",
+  "summary": "Administrators can add, change or retire a form task. Choose whether it starts when a ticket is raised or only after final approval. Existing tickets keep the setup they started with.",
+  "tasks": [
+    {"title": "Start work when a ticket is raised", "steps": [
+      "Enter a permanent [[Key]] and a short [[Title]].",
+      "Choose the team or person in [[Assign to]].",
+      "Leave [[Wait for final approval]] clear and keep [[Active]] checked.",
+      "Select [[Add form task]]."]},
+    {"title": "Start work after approval", "steps": [
+      "Select [[Wait for final approval]].",
+      "Check that this form has an approval step with approvers.",
+      "For an existing task, explain the change in [[Reason]] and select [[Save changes]]."]},
+    {"title": "Retire a task", "steps": [
+      "On the ticket form, select [[Edit form task]].",
+      "Clear [[Active]], enter a [[Reason]] and select [[Save changes]]."]}
+  ],
+  "good_to_know": [
+    "If no approval is requested, a task set to wait for final approval does not start.",
+    "A second approval of the same ticket never creates the same form task twice.",
+    "Even work that starts later uses the setup saved when the ticket was raised. Retiring a task leaves that work in place.",
+    "If the named destination is no longer eligible when work starts, the ticket team receives the task instead."
+  ],
+  "sections": [
+    {"title": "Staff task", "items": [
+      {"label": "Key", "description": "Required when adding a task. Use up to 60 letters, digits, hyphens or underscores, unique within the form. The key is fixed and appears beside the form name on edit."},
+      {"label": "Title", "description": "Required, up to 120 characters. Staff see it on the ticket and in their task lists."},
+      {"label": "Assign to", "description": "Required. Ticket team when the task starts uses the team responsible after routing. Restricted forms use this choice only. Otherwise you may select an active team or a staff member on it. If the previous choice is unavailable, choose again."},
+      {"label": "Note", "description": "Optional instructions copied to the task. Keep sensitive details out of it. Form tasks have no due date."},
+      {"label": "Wait for final approval", "description": "Clear by default. When checked, work starts only after final approval. A pending or declined request starts no delayed work. Approval with changes counts as approval."},
+      {"label": "Active", "description": "Checked for a new task. Clear to leave it off future tickets. Staff and portal requests use the same setup. Only staff see the work."},
+      {"label": "Reason", "description": "Required when editing, including changes to timing, assignment or active status. Recorded with the change."}
+    ]},
+    {"title": "Actions", "items": [
+      {"label": "Add form task and Save changes", "description": "Administrators save the task on the form. Every change affects future requests only. A form already open for intake must be reviewed again. If another administrator changed setup, reload the form before editing again."},
+      {"label": "Cancel", "description": "Return to the ticket form without saving. Use Edit form task to change a saved task."},
+      {"label": "After assignment", "description": "An eligible named member can receive an email without ticket content. Each open task blocks resolution until staff finish or cancel it. If an assignment becomes unavailable, check the warning on the ticket."}
+    ]}
+  ],
+  "sources": [
+    "ticket_tasks/views.py", "ticket_tasks/forms.py", "ticket_tasks/models.py",
+    "ticket_tasks/services.py", "ticket_tasks/templates/ticket_tasks/form.html",
+    "ticket_tasks/templates/ticket_tasks/_recipes.html", "ticket_tasks/tests/test_services.py",
+    "approvals/workflow.py"
+  ]
+}

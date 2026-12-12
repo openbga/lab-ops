@@ -12,7 +12,8 @@
       "steps": [
         "On the form's page select [[Copy form]].",
         "Type the [[Name of the copy]] and, if you want a particular one, the [[Key]].",
-        "Select [[Copy form]], then edit the copy's fields and portal settings."
+        "Select [[Copy form]], then edit the copy's fields and portal settings.",
+        "On the new form check [[Approval steps]] and [[Form tasks]]. Add any reviews and staff work you need."
       ]
     },
     {
@@ -26,7 +27,8 @@
     "The copy keeps the field keys, labels, types, rules and order of the original, inactive fields included.",
     "The copy's client label starts empty, so the portal shows its name until you set one.",
     "Changing the copy never changes the original or the tickets raised with it.",
-    "Only administrators can copy forms."
+    "Only administrators can copy forms.",
+    "The copy starts without the original’s approval steps or form tasks. Check the new setup before raising tickets with it."
   ],
   "sections": [
     {
@@ -45,6 +47,10 @@
           "description": "Creates the copy and opens its page. The change is recorded in each copied item's history. To copy a form limited to selected organizations, you must be able to open every selected organization."
         },
         {
+          "label": "Approval steps and Form tasks",
+          "description": "On the new form, use Add approval step to choose approvers and Try approvals to check the conditions. Use Add form task for work that starts when a ticket is raised or after final approval. These settings apply to future tickets only."
+        },
+        {
           "label": "Cancel",
           "description": "Returns to the original form without copying."
         }
@@ -57,6 +63,11 @@
     "request_forms/services.py",
     "request_forms/tests/test_additions.py",
     "region_access/clients.py",
-    "clients/tests/test_client_regions.py"
+    "clients/tests/test_client_regions.py",
+    "request_forms/templates/request_forms/template_detail.html",
+    "approvals/templates/approvals/_steps.html",
+    "ticket_tasks/templates/ticket_tasks/_recipes.html",
+    "approvals/workflow.py",
+    "ticket_tasks/services.py"
   ]
 }

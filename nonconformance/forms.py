@@ -3,12 +3,11 @@
 nonconformance.services, whose refusals the views show on these forms."""
 
 from django import forms
-from django.views.decorators.debug import sensitive_variables
 
-from accounts import confirmation
 from attachments.forms import AttachmentsField
-from audit_review.review_forms import NO_PASSWORD, signing_refusal
-from core.forms import REASON_HELP, SearchFilter, StaffChoiceField, StyledForm
+from core.change_reasons import reason_field
+from core.forms import SearchFilter, StaffChoiceField, StyledForm
+from core.signing_forms import SigningForm
 from links.models import NON_PERSON_TYPES, ExternalSystem
 
 from .models import (
@@ -55,14 +54,6 @@ def _text(label, rows=3, required=True, help_text="", max_length=4000):
         help_text=help_text,
         widget=forms.Textarea(attrs={"rows": rows}),
     )
-
-
-def _optional_reason():
-    return _text("Reason (optional)", rows=2, required=False, help_text=REASON_HELP)
-
-
-def _reason(label="Reason", help_text=REASON_HELP):
-    return _text(label, rows=2, help_text=help_text)
 
 
 class RevisionForm(StyledForm, forms.Form):
@@ -152,8 +143,9 @@ class NonconformanceCreateForm(DetailsFields):
 
 
 class DetailsForm(DetailsFields, RevisionForm):
-    reason = _reason(
-        help_text="Why the details are corrected. Kept with the change in the history."
+    reason = reason_field(
+        max_length=4000,
+        help_text="Why the details are corrected. Kept with the change in the history.",
     )
 
 
@@ -161,12 +153,16 @@ class OwnerForm(RevisionForm):
     kept_fetched = ("owner",)
 
     owner = StaffChoiceField(label="Owner", empty_label="Choose a person")
-    reason = _optional_reason()
+    reason = reason_field(
+        max_length=4000,
+    )
 
 
 class StatusForm(RevisionForm):
     status = forms.ChoiceField(label="New status", widget=forms.RadioSelect)
-    reason = _optional_reason()
+    reason = reason_field(
+        max_length=4000,
+    )
 
     def __init__(self, *args, current, **kwargs):
         """`current` is the status the page shows, left out of the choices. A posted form keeps
@@ -196,6 +192,9 @@ class InvestigationForm(RevisionForm):
         "Similar cases",
         required=False,
         help_text="Whether similar nonconformities exist or could occur, and what was checked.",
+    )
+    reason = reason_field(
+        max_length=4000,
     )
 
 
@@ -232,6 +231,9 @@ class ImpactForm(RevisionForm):
     client_told_by = StaffChoiceField(
         required=False, label="Told by", empty_label="Choose a person"
     )
+    reason = reason_field(
+        max_length=4000,
+    )
 
 
 class ActionForm(RevisionForm):
@@ -244,22 +246,20 @@ class ActionForm(RevisionForm):
         widget=forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d"),
         help_text="Today or later.",
     )
-    reason = _reason()
-
-    def __init__(self, *args, editing=False, **kwargs):
-        super().__init__(*args, **kwargs)
-        if not editing:
-            del self.fields["reason"]
+    reason = reason_field(
+        max_length=4000,
+    )
 
 
 class FinishActionForm(RevisionForm):
-    note = _text("What was done", max_length=2000)
+    note = reason_field(
+        label="What was done", help_text="Explain what you did to complete this action."
+    )
 
     def __init__(self, *args, done=True, **kwargs):
         super().__init__(*args, **kwargs)
         if not done:
-            self.fields["note"].label = "Reason"
-            self.fields["note"].help_text = REASON_HELP
+            self.fields["note"] = reason_field()
 
 
 class LinkTicketForm(RevisionForm):
@@ -268,10 +268,15 @@ class LinkTicketForm(RevisionForm):
         max_length=40,
         help_text="For example REQ-000123.",
     )
+    reason = reason_field(
+        max_length=4000,
+    )
 
 
 class ReasonForm(RevisionForm):
-    reason = _reason()
+    reason = reason_field(
+        max_length=4000,
+    )
 
 
 NO_PERSON_LINKS = (
@@ -327,6 +332,9 @@ class LinkRecordForm(RevisionForm):
         help_text="Involved: where it happened or what it concerns. Reviewed: checked for an "
         "effect on its results, and whether it was affected. Corrected: issued to correct it.",
     )
+    reason = reason_field(
+        max_length=4000,
+    )
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -356,6 +364,9 @@ class RelationForm(RevisionForm):
         help_text="A recurrence is the same problem happening again: of the two, the record with "
         "the higher number is the recurrence of the one with the lower number.",
     )
+    reason = reason_field(
+        max_length=4000,
+    )
 
 
 NO_PATIENT_FILES = (
@@ -379,12 +390,16 @@ class FilesForm(RevisionForm):
         max_length=200,
         help_text="What the files show, such as Temperature log for 3 to 4 March.",
     )
+    reason = reason_field(
+        max_length=4000,
+    )
 
 
 class WithdrawFileForm(RevisionForm):
-    reason = _reason(
+    reason = reason_field(
+        max_length=4000,
         help_text="Kept with the file, which stays listed as Withdrawn. Only a supervisor can "
-        "still download it."
+        "still download it.",
     )
 
 
@@ -392,56 +407,24 @@ class EffectivenessForm(RevisionForm):
     result = forms.ChoiceField(
         label="Result", choices=Effectiveness.choices, widget=forms.RadioSelect
     )
-    note = _text("What was checked", help_text="What was checked and what it showed.")
+    note = reason_field(
+        label="What was checked", max_length=4000, help_text="What was checked and what it showed."
+    )
 
 
-class CloseForm(RevisionForm):
-    """Close the record and sign the closing (services.close, capa_services.close). The page shows
-    what is signed and carries a checksum of it (`shown_digest`, signing.facts_digest). The
-    password is asked for at each signing, and checked only once everything else on the form is
-    accepted (check_password). What a session limit keeps of it is the closing note, never the
-    password."""
-
-    note = _text("Closing note", help_text="Why the record can close.")
+class SignedRevisionForm(SigningForm, RevisionForm):
     shown_digest = forms.CharField(widget=forms.HiddenInput, min_length=64, max_length=64)
 
-    def __init__(self, *args, request=None, **kwargs):
-        super().__init__(*args, **kwargs)
-        self.request = request
-        field = confirmation.password_field()
-        field.help_text = (
-            "Signing asks for your password each time. A closing cannot be changed or taken "
-            "back; reopening keeps it."
-        )
-        field.error_messages["required"] = "Enter your password to sign this closing."
-        self.fields[confirmation.PASSWORD_FIELD] = field
-        if self.request is not None:
-            confirmation.mark_sensitive(self.request)
 
-    @property
-    def password(self):
-        return self[confirmation.PASSWORD_FIELD]
-
-    @sensitive_variables()
-    def full_clean(self):
-        return super().full_clean()
-
-    @sensitive_variables()
-    def check_password(self):
-        """Once every other field is accepted: whether the password entered is accepted (the
-        refusal is added to its field). False without checking it when anything else is
-        refused."""
-        name = confirmation.PASSWORD_FIELD
-        if not self.is_valid():
-            return False
-        refusal = signing_refusal(self.request, self.cleaned_data.pop(name, ""))
-        if refusal == NO_PASSWORD:
-            refusal = NO_PASSWORD_TO_CLOSE
-        if refusal:
-            self.add_error(name, refusal)
-            return False
-        self.checked_hash = getattr(self.request, confirmation.CHECKED, None)
-        return True
+class CloseForm(SignedRevisionForm):
+    history_family = "nc"
+    signing_kind = "nc_closing"
+    password_help = "A closing cannot be changed or taken back. Reopening keeps it."
+    password_required = "Enter your password to sign this closing."
+    no_password = NO_PASSWORD_TO_CLOSE
+    note = reason_field(
+        label="Closing note", max_length=4000, help_text="Why the record can close."
+    )
 
 
 class OpenFromComplaintForm(RevisionForm):

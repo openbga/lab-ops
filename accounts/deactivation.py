@@ -166,10 +166,10 @@ def open_tickets(user, viewer):
     """How many open tickets are assigned to the account now (the save returns them to their
     team queues): counted for the page, not part of what it holds."""
     from accounts.roles import ROLES, effective_roles
-    from desk.selectors import staff_requests
+    from desk.selectors import staff_requests, ticket_limits_enabled
     from desk.services import open_assignments
 
-    if not region_access_enabled():
+    if not ticket_limits_enabled():
         return open_assignments(user).count()
     roles = effective_roles(viewer)
     if not roles.intersection(ROLES):

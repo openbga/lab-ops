@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% load ui desk %}
+{% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
+{% block page_meta %}
+{% page_meta %}
+  <li>{% if version.status == "retired" %}{% status label="Retired" tone="neutral" %}
+    {% elif version.limits %}{% status label="Approved with limits" tone="warning" %}
+    {% elif version.approved_on %}{% status label="Approved for use" tone="success" %}
+    {% elif pending %}{% status label="Awaiting signature" tone="progress" %}
+    {% else %}{% status label="Under validation" tone="progress" %}{% endif %}</li>
+  <li>{{ system.name }}</li><li>Version {{ version.label }}</li><li>Owner {{ system.owner|person }}</li>
+{% endpage_meta %}
+{% endblock %}
+{% block page_actions %}
+  {% include 'includes/record_history_link.html' with history_family='eval' history_pk=system.pk only %}
+  <a class="btn btn-outline-secondary" href="{% url 'labeval:plan-list' system.pk version.pk %}">Validation plans</a>
+  {% if can_confirm %}
+    <a class="btn btn-outline-secondary" href="{% url 'labeval:release-sign' system.pk version.pk %}">Sign decision</a>
+    <a class="btn btn-primary" href="{% url 'labeval:release-confirm' system.pk version.pk pending.pk %}">Confirm decision</a>
+  {% elif can_start %}
+    {% if blocked %}<button type="button" class="btn btn-primary" disabled aria-describedby="cannot-sign">Sign decision</button>
+    {% else %}<a class="btn btn-primary" href="{% url 'labeval:release-sign' system.pk version.pk %}">Sign decision</a>{% endif %}
+  {% endif %}
+{% endblock %}
+{% block content %}
+{% if blocked and version.status == "validating" %}
+  {% notice tone="warning" label="Cannot sign" %}<span id="cannot-sign">{{ blocked }}</span>{% endnotice %}
+{% elif stale %}
+  {% notice tone="warning" label="Incomplete decision" %}{{ stale }}{% endnotice %}
+{% elif pending %}
+  {% notice tone="info" label="One signature recorded" %}Decision {{ pending.pk }} needs the {{ pending.pending_capacity.label|lower }} signature. A new decision replaces this proposal.{% endnotice %}
+{% endif %}
+{% record_layout %}
+  {% fill lead %}
+    {% panel title="Release decision" heading_id="decision-heading" %}
+      <dl class="vr-facts">
+        {% fact label="Intended use" value=version.intended_use|linebreaksbr wide=True %}
+        {% if version.approved_on %}
+          {% fact label="Approved from" %}<time datetime="{{ version.approved_on|date:'Y-m-d' }}">{{ version.approved_on|date:"Y-m-d" }}</time>{% endfact %}
+          {% if version.limits %}{% fact label="Limits on use" value=version.limits|linebreaksbr wide=True %}{% endif %}
+        {% elif pending %}
+          {% fact label="Proposed decision" value=pending.get_outcome_display %}
+          {% fact label="Reason" value=pending.reason|linebreaksbr wide=True %}
+          {% if pending.limits %}{% fact label="Proposed limits" value=pending.limits|linebreaksbr wide=True %}{% endif %}
+        {% else %}
+          {% fact label="Approved for use" value="No" %}
+        {% endif %}
+        {% fact label="Open failures" value=open_failures %}
+        {% fact label="Open exceptions" value=open_exceptions %}
+        {% fact label="Unanswered items" value=unanswered %}
+      </dl>
+      {% if version.status == "validating" %}{% include "labeval/release_gaps.html" with gaps=gaps limits_required=limits_required only %}{% endif %}
+    {% endpanel %}
+  {% endfill %}
+  {% panel title="Coverage" heading_id="coverage-heading" count=rows|length table=True class="mb-3" %}
+    {% include "labeval/release_coverage.html" with rows=rows version=version only %}
+  {% endpanel %}
+  {% panel title="Exceptions" heading_id="exceptions-heading" count=issues|length table=True class="mb-3" %}
+    {% fill actions %}{% if can_work %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'labeval:exception-add' system.pk version.pk %}">{% icon name="plus-lg" %}Add exception</a>{% endif %}{% endfill %}
+    {% include "labeval/release_exceptions.html" with issues=issues version=version can_work=can_work only %}
+  {% endpanel %}
+  {% panel title="Readiness" heading_id="readiness-heading" count=items|length table=True class="mb-3" %}
+    {% fill actions %}{% if can_work %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'labeval:readiness-add' system.pk version.pk %}">{% icon name="plus-lg" %}Add readiness item</a>{% endif %}{% endfill %}
+    {% include "labeval/release_readiness.html" with items=items version=version can_work=can_work only %}
+  {% endpanel %}
+  {% history_panel events=history title="Decision history" heading_id="history-heading" empty_title="No decisions yet" empty_body="The system owner and a quality signer each sign the same decision." %}
+    {% for entry in history %}{% history_item title=entry.title at=entry.last reason=entry.reason extra="labeval/release_signatures.html" %}{% endfor %}
+  {% endhistory_panel %}
+{% endrecord_layout %}
+{% endblock %}

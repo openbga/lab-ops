@@ -46,7 +46,7 @@ def sign_in(account, moment, kind=SignInEvent.Kind.SIGNED_IN):
     return SignInEvent.objects.create(user_id=account.pk, kind=kind, occurred_at=moment)
 
 
-def read(account, ticket, moment, kind=AccessKind.TICKET):
+def read(account, ticket, moment, kind=AccessKind.TICKET, *, connection_id=None):
     targets = {
         AccessKind.FILE: ("attachments.attachment", "1"),
         AccessKind.PATIENT_ANSWER: ("request_forms.fieldvalue", "1"),
@@ -60,6 +60,7 @@ def read(account, ticket, moment, kind=AccessKind.TICKET):
         ticket_id=ticket.pk,
         object_type=object_type,
         object_id=object_id,
+        assistant_connection_id=connection_id,
         occurred_at=moment,
     )
 
@@ -209,6 +210,7 @@ def test_each_count_holds_its_kinds_and_leaves_out_the_rest(
         "tickets": 2,
         "downloads": 1,
         "shown": 2,
+        "sent": 0,
         # this change and those the agent made logging the ticket (make_ticket)
         "changes": AuditEvent.objects.filter(actor=agent).count(),
     }
@@ -545,6 +547,7 @@ def test_the_export_holds_every_person_and_is_recorded(client, reviewer, agent, 
         "Tickets opened",
         "Files downloaded",
         "Patient information shown",
+        "Patient information sent to assistants",
         "Changes made",
         "Outside the hours of Weekday hours",
     ]
@@ -762,9 +765,9 @@ def test_the_changes_moment_is_the_newest_change_the_reading_holds(
         order.append("account")
         return original_account(request)
 
-    def newest_change():
+    def newest_change(scope):
         order.append("changes")
-        return original_newest()
+        return original_newest(scope)
 
     monkeypatch.setattr(views, "reading_account", account)
     monkeypatch.setattr(people_module, "newest_change", newest_change)

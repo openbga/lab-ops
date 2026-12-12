@@ -21,7 +21,7 @@
     ]}
   ],
   "good_to_know": [
-    "When region access is on, a staff member can read a ticket through its region or through any team they belong to at its performing laboratory. Restricted categories still apply.",
+    "Staff qualify for location access through a region grant or a team at the ticket’s performing laboratory. Team access and restricted categories can narrow what they can read.",
     "Administrators and supervisors also need a region or a team. Nobody gets every region from their role.",
     "A grant that has ended stays on the list. Check the last day before relying on it.",
     "You can prepare grants while the setting is off. Turning it off later keeps the grants and their history."
@@ -31,7 +31,8 @@
       {"label": "On or Off", "description": "Off initially. Only an administrator can open this page and change the setting. The limit applies to staff. Portal accounts keep their existing client and site access."},
       {"label": "Staff without a region or team", "description": "The count and warning cover active accounts with at least one staff role, including your own. They exclude client portal accounts. The warning lists usernames in order and names where recorded. Select a username to prefill Add region grant."},
       {"label": "Edit region access", "description": "Opens the setting and reason form. Disabled while the setting is off and any active staff account lacks both a team and a region grant in force. Staff can lose access later if a grant ends or a membership changes. The warning then returns and the setting stays on."},
-      {"label": "Teams", "description": "Opens the team list to manage membership. A team at a laboratory that serves every region gives access through that laboratory alone."},
+      {"label": "Teams", "description": "Opens the team list to manage membership. A team at a laboratory that serves every region only counts toward location access to that laboratory. Team access and restricted categories still apply."},
+      {"label": "Team access", "description": "Opens the setting that can limit ordinary staff ticket access to tickets of their teams. The team and location requirements both apply when both settings are on."},
       {"label": "Regions and laboratories", "description": "Opens the list of named regions and performing laboratories. A ticket keeps the region recorded on it when a country changes regions."}
     ]},
     {"title": "Region grants", "items": [
@@ -44,5 +45,5 @@
       {"label": "History", "description": "The latest 20 setting and grant changes, oldest first, with the person, time and reason. Grant changes name the affected account and region. A last-day change shows both dates or No end. Earlier changes stay recorded."}
     ]}
   ],
-  "sources": ["region_access/urls.py", "region_access/views.py", "region_access/services.py", "region_access/models.py", "region_access/scope.py", "region_access/templates/region_access/overview.html", "accounts/grant_ends.py", "core/lookups.py", "core/grids.py", "templates/includes/pagination.html", "region_access/tests/test_grants.py"]
+  "sources": ["region_access/urls.py", "region_access/views.py", "region_access/services.py", "region_access/models.py", "region_access/scope.py", "desk/selectors.py", "region_access/templates/region_access/overview.html", "accounts/grant_ends.py", "core/lookups.py", "core/grids.py", "templates/includes/pagination.html", "region_access/tests/test_grants.py"]
 }

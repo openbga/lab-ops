@@ -12,7 +12,7 @@
       "steps": [
         "Select the document's number in the list to open [[Acknowledge version]] for it.",
         "Download the version with the link at the top of the form and read it.",
-        "Enter [[Your password]] and select [[Sign acknowledgement]]."
+        "Enter [[Your username]], [[Your password]] and, if asked, [[Authenticator code]] and select [[Sign acknowledgement]]."
       ]
     },
     {
@@ -56,6 +56,10 @@
         {
           "label": "Apply, Clear all and filter chips",
           "description": "Apply combines the search and Show and returns to page 1. Clear all returns to To read with no search. Removing a chip clears one criterion."
+        },
+        {
+          "label": "Reading history",
+          "description": "Opens the history and any signature of your request for this version. Each row has its own history."
         }
       ]
     },
@@ -141,6 +145,7 @@
     "core/lists.py",
     "core/grids.py",
     "core/templatetags/navigation.py",
-    "templates/includes/grid_toolbar.html"
+    "templates/includes/grid_toolbar.html",
+    "documents/record_history.py"
   ]
 }

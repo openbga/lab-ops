@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% load ui desk %}
+{% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
+{% block page_meta %}
+{% page_meta %}
+  <li>{% if intact %}{% status label="Approved" tone="success" %}{% elif plan.is_approved %}{% status label="Cannot verify" tone="danger" %}{% else %}{% status label="Draft" tone="progress" %}{% endif %}</li>
+  <li>{{ version.system.name }}</li>
+  <li>Version {{ version.label }}</li>
+  <li>{{ version.get_status_display }}</li>
+{% endpage_meta %}
+{% endblock %}
+{% block page_actions %}
+  {% include 'includes/record_history_link.html' with history_family='eval' history_pk=version.system_id only %}
+  {% if can_edit %}<a class="btn btn-outline-secondary" href="{% url 'labeval:plan-edit' version.system_id version.pk plan.pk %}">Edit approach</a>{% endif %}
+  {% if intact %}<a class="btn btn-primary" href="{% url 'labeval:coverage' version.system_id version.pk plan.pk %}">Coverage</a>
+  {% elif can_approve %}
+    {% if items %}<a class="btn btn-primary" href="{% url 'labeval:plan-approve' version.system_id version.pk plan.pk %}">Approve plan</a>
+    {% else %}<button type="button" class="btn btn-primary" disabled aria-describedby="needs-requirement">Approve plan</button>{% endif %}
+  {% endif %}
+{% endblock %}
+{% block content %}
+{% if plan.is_approved and not intact %}
+  {% notice tone="danger" blocking=True label="Cannot verify approval" %}The sign-off no longer matches this plan. Ask the administrator to check the record.{% endnotice %}
+{% elif not current %}
+  {% notice tone="info" label="Earlier revision" %}Open <a href="{% url 'labeval:plan-list' version.system_id version.pk %}">Validation plans</a> for the latest revision.{% endnotice %}
+{% elif not plan.is_approved and version.status == "validating" %}
+  {% notice label="Testing waits for approval" tone="info" %}{% if not items %}<span id="needs-requirement">Add at least one requirement before approval.</span>{% else %}A validation plan approver must sign this revision before testing can begin.{% endif %}{% endnotice %}
+{% endif %}
+{% if can_edit and not has_risk %}{% notice label="No active risk levels" tone="warning" %}A supervisor needs to add a <a href="{% url 'labeval:risk-list' %}">risk level</a> before you can add or edit a requirement.{% endnotice %}{% endif %}
+{% record_layout %}
+  {% fill lead %}
+    {% panel title="Plan details" %}
+      {% include "labeval/plan_facts.html" with version=version plan=plan only %}
+      <dl class="vr-facts">
+        {% fact label="Started" wide=True %}<time datetime="{% reader_time plan.created_at 'c' %}">{% reader_time plan.created_at 'exact' %}</time> by {{ plan.created_by|person }}{% endfact %}
+        {% if plan.is_approved %}
+          {% fact label="Approved by" wide=True %}{{ plan.sign_off.signer_name }} ({{ plan.sign_off.signer_username }}) · {{ plan.sign_off.signer_roles }}{% endfact %}
+          {% fact label="Meaning" value=plan.sign_off.get_meaning_display %}
+          {% fact label="Signed" %}<time datetime="{% reader_time plan.sign_off.signed_at 'c' %}">{% reader_time plan.sign_off.signed_at 'Y-m-d H:i:s T' %}</time>{% endfact %}
+          {% fact label="Sign-off checksum (SHA-256)" wide=True %}<span class="vr-break-anywhere">{{ plan.sign_off.checksum }}</span>{% endfact %}
+        {% endif %}
+      </dl>
+    {% endpanel %}
+  {% endfill %}
+  {% panel title="Requirements" count=items|length table=True class="mb-3" %}
+    {% fill actions %}{% if can_edit and has_risk %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'labeval:requirement-add' version.system_id version.pk plan.pk %}">{% icon name="plus-lg" %}Add requirement</a>{% endif %}{% endfill %}
+    {% if items %}
+      {% include "labeval/plan_requirements.html" with items=items version=version plan=plan can_edit=can_edit has_risk=has_risk only %}
+    {% else %}
+      {% empty_state kind="empty" title="No requirements yet" body="The owner or a supervisor records what this version must do and how the laboratory will check it." %}
+    {% endif %}
+  {% endpanel %}
+  {% history_panel events=history %}
+    {% for entry in history %}
+      {% if entry.signature %}
+        {% history_item title=entry.title at=entry.signature.signed_at reason=entry.reason detail=entry.detail extra="labeval/history_signature.html" %}
+      {% else %}
+        {% history_item title=entry.title actor=entry.actor at=entry.occurred_at reason=entry.reason changes=entry.changes detail=entry.detail %}
+      {% endif %}
+    {% endfor %}
+  {% endhistory_panel %}
+{% endrecord_layout %}
+{% endblock %}
+{% block record_foot %}{% record_foot identifier=plan %}{% endblock %}

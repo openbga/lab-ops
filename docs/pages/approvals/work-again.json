@@ -1,0 +1,36 @@
+{
+  "id": "approvals-work-again",
+  "routes": ["approvals:ask-again"],
+  "title": "Ask again",
+  "purpose": "Request another decision on a previously decided ticket step.",
+  "summary": "Ask for a new decision after a correction or appeal. The earlier decision and its original answers stay in the step history.",
+  "tasks": [
+    {"title": "Request another decision", "steps": [
+      "Check the ticket number and step name.",
+      "Explain what needs another review in [[Reason]].",
+      "Select [[Ask again]]."
+    ]},
+    {"title": "Compare a decision with the current answers", "steps": [
+      "Select [[Cancel]].",
+      "Open [[Step history]] under [[Approval steps]] on the ticket.",
+      "Compare the earlier answers with the current form details."
+    ]}
+  ],
+  "good_to_know": [
+    "A correction after a decision marks it as made before the change. It does not automatically ask for a new decision.",
+    "A later step still waiting pauses while the earlier decision is reconsidered.",
+    "A new request has its own start time and deadline if a target applies."
+  ],
+  "sections": [
+    {"title": "Who can ask again", "paragraphs": [
+      "A supervisor or an eligible approver for the decided step must have ordinary ticket access. The ticket must be open or waiting on the client or a third party. The step must have a current approval, approval with changes or decline. An earlier waiting, declined or withdrawn step blocks this action."
+    ], "items": [
+      {"label": "Ticket and step", "description": "The ticket number and step name identify the decision to reconsider. Check the earlier decision and the current answers on the ticket first."},
+      {"label": "Reason", "description": "Required. Staff can see why the new decision was requested. The reason is not a message to the client."},
+      {"label": "Ask again", "description": "Checks current answers against the setup kept on the ticket. If the step no longer applies, the request is refused. Otherwise the ticket waits for another decision. A previous decline can be reconsidered and later unstarted steps can proceed after approval."},
+      {"label": "Cancel", "description": "Returns to the ticket with the last decision in place."},
+      {"label": "Review the ticket again", "description": "If someone changed the ticket, nothing is saved. If you still have access, copy any reason you need and reload the ticket before trying again."}
+    ]}
+  ],
+  "sources": ["approvals/work_urls.py", "approvals/work_views.py", "desk/forms.py", "approvals/templates/approvals/work_action.html", "approvals/templates/approvals/_work.html", "approvals/eligibility.py", "approvals/workflow.py"]
+}

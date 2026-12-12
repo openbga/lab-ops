@@ -12,6 +12,7 @@ from conftest import DESKTOP, NARROW, Lab
 from django.utils import timezone
 from helpers import field, sign_in
 from playwright.sync_api import Page, expect
+from signing_helpers import fill_signature
 from test_capa import dialog_of, plan_row, sign_in_fresh
 from test_phone_layout import check
 
@@ -49,6 +50,7 @@ def plan(demo: Lab):
         actor=admin, title=TITLE, problem="Synthetic problem.", origin="trend", owner=owner
     )
     capa = service.record_investigation(
+        reason="Record the findings of the review.",
         actor=admin,
         capa=capa,
         expected_revision=capa.revision,
@@ -60,6 +62,7 @@ def plan(demo: Lab):
     )
     for days, text in ((7, FIRST), (20, SECOND)):
         service.add_action(
+            reason="Address the cause found in the review.",
             actor=admin,
             capa=capa,
             expected_revision=fresh(capa).revision,
@@ -70,6 +73,7 @@ def plan(demo: Lab):
             done_when="Synthetic evidence.",
         )
     service.plan_check(
+        reason="Confirm the planned actions will work.",
         actor=admin,
         capa=fresh(capa),
         expected_revision=fresh(capa).revision,
@@ -77,9 +81,17 @@ def plan(demo: Lab):
         check_from=timezone.localdate(),
     )
     capa = service.submit_plan(
-        actor=admin, capa=fresh(capa), expected_revision=fresh(capa).revision
+        note="The proposed plan is ready for review.",
+        actor=admin,
+        capa=fresh(capa),
+        expected_revision=fresh(capa).revision,
     )
-    service.approve_plan(actor=admin, capa=capa, expected_revision=fresh(capa).revision)
+    service.approve_plan(
+        reason="The proposed actions address the cause.",
+        actor=User.objects.get(username="demo_supervisor"),
+        capa=capa,
+        expected_revision=fresh(capa).revision,
+    )
     return fresh(capa)
 
 
@@ -148,6 +160,7 @@ def test_a_done_action_is_not_verified_then_done_again_then_verified(
     dialog = dialog_of(page)
     expect(dialog).to_contain_text("Synthetic: printer changes are logged.")
     dialog.get_by_label(NOT_VERIFIED, exact=True).check()
+    fill_signature(dialog, "demo_client_services", demo.password)
     dialog.get_by_role("button", name="Record verification", exact=True).click()
     expect(dialog.get_by_label(NOT_VERIFIED, exact=True)).to_be_checked()
     expect(dialog).to_contain_text("Why it is not verified is required.")
@@ -155,6 +168,7 @@ def test_a_done_action_is_not_verified_then_done_again_then_verified(
     field(dialog, "What was checked, or why it is not verified").fill(
         "Synthetic: the log has no entry for the second printer."
     )
+    fill_signature(dialog, "demo_client_services", demo.password)
     dialog.get_by_role("button", name="Record verification", exact=True).click()
     expect(page.get_by_text("Verification recorded.")).to_be_visible()
     row = plan_row(page, FIRST)
@@ -182,6 +196,7 @@ def test_a_done_action_is_not_verified_then_done_again_then_verified(
     field(dialog, "What was checked, or why it is not verified").fill(
         "Synthetic: read both log entries."
     )
+    fill_signature(dialog, "demo_supervisor", demo.password)
     dialog.get_by_role("button", name="Record verification", exact=True).click()
     expect(page.get_by_text("Verification recorded.")).to_be_visible()
     row = plan_row(page, FIRST)
@@ -235,6 +250,7 @@ def test_more_time_is_asked_granted_and_then_refused(page: Page, demo: Lab, plan
     extension_row(page, FIRST).get_by_role("link", name="Decide", exact=True).click()
     dialog = dialog_of(page)
     expect(dialog).to_contain_text("Synthetic: the second printer arrives late.")
+    dialog.locator("[name=note]").fill("Allow time for the printer to arrive.")
     dialog.get_by_label(GRANT, exact=True).check()
     dialog.get_by_role("button", name="Record decision", exact=True).click()
     expect(page.get_by_text("Decision recorded.")).to_be_visible()
@@ -264,8 +280,8 @@ def test_more_time_is_asked_granted_and_then_refused(page: Page, demo: Lab, plan
     dialog.get_by_label(REFUSE, exact=True).check()
     dialog.get_by_role("button", name="Record decision", exact=True).click()
     expect(dialog.get_by_label(REFUSE, exact=True)).to_be_checked()
-    expect(dialog).to_contain_text("The reason for refusing is required.")
-    field(dialog, "Note").fill("Synthetic: order the printer now, the date stands.")
+    expect(dialog).to_contain_text("This field is required.")
+    field(dialog, "Reason").fill("Synthetic: order the printer now, the date stands.")
     dialog.get_by_role("button", name="Record decision", exact=True).click()
     expect(page.get_by_text("Decision recorded.")).to_be_visible()
     row = plan_row(page, FIRST)

@@ -90,6 +90,7 @@ def test_name_committed_during_version_lock_wait_is_current_at_signing(signing, 
             version_id=version.pk,
             expected_revision=int(submitted["expected_revision"]),
             shown_digest=submitted["shown_digest"],
+            reason=submitted["reason"],
             password_hash=director.password,
         )
         try:
@@ -128,7 +129,9 @@ def test_stable_display_name_signs_with_updated_account_details(signing, client,
     director.username = "mara.shift"
     director.email = "mara.shift@example.invalid"
     director.save(update_fields=["username", "email"])
-    saved = client.post(url, shown)
+    refused = client.post(url, shown)
+    assert "confirm_username" in refused.context["form"].errors
+    saved = client.post(url, {**shown, "confirm_username": director.username})
     assert saved.status_code == 302
     signature = resulting_signature(action, version)
     assert (signature.signed_by_id, signature.signer_name, signature.signer_username) == (
@@ -157,6 +160,7 @@ def test_legacy_approval_checks_revision_before_password(
         title="Updated review title",
         owner_team=document.owner_team,
         expected_revision=revision,
+        reason="Correct the details of the synthetic document.",
     )
     refused = client.post(url, legacy)
     assert refused.status_code == 200

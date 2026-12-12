@@ -4,8 +4,8 @@
     "security-settings"
   ],
   "title": "Security settings",
-  "purpose": "See the laboratory's security and privacy contacts, set the session limits, who must have a second sign-in factor and whether staff confirm it is them before revealing patient information, and see what protects sign-in, sessions and patient information here, with who sets each part.",
-  "summary": "Your security and privacy contacts, the session limits and sign-in rules you set, and what protects sign-in, sessions and patient information here. Only the admin role can open this page.",
+  "purpose": "See the laboratory's security contacts, the rules administrators set and what protects sign-in, sessions, patient information and electronic signatures.",
+  "summary": "Administrators can review sign-in and patient information settings, manage saved reasons, check electronic signatures and see whether the database protections for record history are enabled.",
   "tasks": [
     {
       "title": "Record or change a contact",
@@ -36,18 +36,18 @@
       ]
     },
     {
-      "title": "Find out who sets a protection",
+      "title": "Change the signing policy",
       "steps": [
-        "Find the setting in its group (Sign-in, Sessions, Patient information or Connection) and read [[Set by]].",
-        "A deployment setting names its environment variable. Ask whoever runs the deployment to change it."
+        "Under Electronic signatures select [[Edit]].",
+        "Set the authenticator code, failed-attempt limits and independence requirements, then explain the change in [[Reason]] and select [[Save changes]]."
       ]
     }
   ],
   "good_to_know": [
-    "You change the contacts, the session limits, the second-factor rule and the confirmation before revealing here, each with a reason; all but the contacts ask you to confirm it is you.",
+    "Saving session limits, the second-factor rule, the reveal confirmation or the signing policy asks you to confirm it is you unless you recently confirmed in this browser.",
     "A shorter limit applies from each session's next request: a session already idle longer is signed out then.",
     "A second-factor rule applies at each account's next sign-in; sessions it did not cover at sign-in are not interrupted.",
-    "Values are read from the running application each time the page opens. The page does not rate the deployment or say whether it meets any rule.",
+    "The page reads the current settings when it opens. Signature integrity shows when the last full checksum check finished.",
     "Staff see the contacts on the laboratory profile. Client portal accounts do not see them."
   ],
   "sections": [
@@ -139,12 +139,98 @@
       ]
     },
     {
+      "title": "Electronic signatures",
+      "paragraphs": [
+        "The laboratory's signing policy. Every signer enters their username and password at signing. The administrator can also require a code from an authenticator app, set how many failed attempts pause signing and for how long, and choose which steps require a signer who did not do the work being signed."
+      ],
+      "items": [
+        {
+          "label": "Edit",
+          "description": "Opens Edit signing policy. Give a reason and confirm it is you when asked. The form returns to Security settings."
+        },
+        {
+          "label": "Require an authenticator code at signing",
+          "description": "Yes or No. When Yes, signers enter a current code from their authenticator app at each signing. Starts at No."
+        },
+        {
+          "label": "Failed attempts before a pause",
+          "description": "The number of consecutive attempts with incorrect signing details that pause signing, per account and separately from sign-in. Starts at 5."
+        },
+        {
+          "label": "Signing pause",
+          "description": "How long signing is refused for an account after it reaches the attempt limit. Starts at 15 minutes."
+        },
+        {
+          "label": "Require an independent signer for",
+          "description": "The signing steps that require the signer to be someone who did not contribute to the work they sign. None selected is shown if the laboratory cleared the extra requirement for every kind of signature."
+        }
+      ]
+    },
+    {
+      "title": "Record history and saved reasons",
+      "items": [
+        {
+          "label": "Saved reasons",
+          "description": "Add, edit or retire wording staff can insert when they explain a change. Earlier records keep their original reasons."
+        },
+        {
+          "label": "Record history",
+          "description": "In Electronic signatures, open the signing policy history after the first change. Compare revisions or export the history."
+        }
+      ]
+    },
+    {
+      "title": "Signature integrity",
+      "paragraphs": [
+        "See the last full checksum check across all modules, including disabled ones, and the latest attempt if it stopped early. Only administrators with access to every region can see global counts and mismatch identifiers.",
+        "A result is stale after 30 minutes. To update it, a deployment operator can run python manage.py run_scheduled_jobs --job check_signatures."
+      ],
+      "items": [
+        {
+          "label": "Last full check",
+          "description": "The time an entire check finished. Stale result means it finished more than 30 minutes ago."
+        },
+        {
+          "label": "Result",
+          "description": "No discrepancies or Discrepancies found. See each group below for counts and available row identifiers."
+        },
+        {
+          "label": "Sign-offs, Historical audit reviews, Historical access reviews, Linked audit reviews, Linked access reviews",
+          "description": "The number of rows checked and the number with discrepancies in each group. Row IDs lists the first 10 discrepancies in the group, or all of them if there were fewer."
+        },
+        {
+          "label": "Latest check incomplete",
+          "description": "The time the latest check stopped, why, how many rows it read and how many discrepancies it found before it stopped. The last full result remains visible if there is one."
+        }
+      ]
+    },
+    {
+      "title": "History protection",
+      "paragraphs": [
+        "The page checks the database triggers that protect history each time it opens. It includes modules that are switched off. This check cannot tell whether older records have changed."
+      ],
+      "items": [
+        {
+          "label": "Enabled",
+          "description": "The expected triggers are present and enabled for the expected operations."
+        },
+        {
+          "label": "History protection incomplete",
+          "description": "Ask the database administrator to investigate the listed items."
+        },
+        {
+          "label": "Check unavailable",
+          "description": "Ask the database administrator to check the connection and run python manage.py check_history."
+        }
+      ]
+    },
+    {
       "title": "Groups of settings",
       "paragraphs": [
-        "Sign-in: how accounts are created, the password rule (15 characters, or 8 for accounts the second-factor rule covers, which it names as the rule stands now), the second sign-in factor (Optional, or whom the rule above requires it of) with the number of active staff and client portal accounts that have one, what changing the second factor asks for, what Changing access and security settings asks for (the person's password, and their second factor where they have one, again before saving a change to an account or a role in the admin console, or to the session limits, the second-factor rule or the confirmation before revealing patient information here, unless they gave them in that browser in the last 5 minutes; ending an account's sessions does not ask), the limit on failed sign-ins (counted in the database, so every server process counts the same attempts), sign-in with an emailed code, where sign-ins are recorded, and the sign-in history the database keeps for each account (what it holds, that no entry can be changed or deleted, that each person reads their own, and that staff who can review access and audit records read every account's in Audit review).",
+        "Sign-in: how accounts are created, the password rule (15 characters, or 8 for accounts the second-factor rule covers, which it names as the rule stands now), the second sign-in factor (Optional, or whom the rule above requires it of) with the number of active staff and client portal accounts that have one, what changing the second factor asks for, what Changing access and security settings asks for (the person's password, and their second factor where they have one, again before saving a change to an account or a role in the admin console, or to the session limits, the second-factor rule, the confirmation before revealing patient information or the signing policy here, unless they gave them in that browser in the last 5 minutes; ending an account's sessions does not ask), the limit on failed sign-ins (counted in the database, so every server process counts the same attempts), sign-in with an emailed code, where sign-ins are recorded, and the sign-in history the database keeps for each account (what it holds, that no entry can be changed or deleted, that each person reads their own, and that staff who can review access and audit records read every account's in Audit review).",
         "Sessions: sign-out after a period without activity and the longest session (both from Session limits above), what closing the browser does, what deactivating an account and setting a new password do to its sessions, that each person sees where they are signed in and signs out the others (with where the recorded address comes from behind a proxy), that a superuser ends a person's sessions from the admin console with a reason, what marking a password as compromised does and who marks one, that the browser keeps no copy of the pages, and how the session cookie is sent.",
         "Patient information: how many active staff accounts can view patient information, Can review access and audit records (how many active staff accounts with a laboratory role hold it, and what its holders read and export in Audit review), Activity review interval (Every so many days, or Not set: holders of that capability set it on Audit review's Reviews tab, where they record and sign each review), how many active ticket form fields are marked as holding patient information, Confirmation before a reveal (from Revealing patient information above: Asked once in each session or Not asked, with what it asks), Can use emergency access (how many active staff accounts with a laboratory role hold it, that emergency access is off while nobody holds it, and what a holder can do with it for 60 minutes after giving a reason: open one restricted ticket they cannot otherwise open, to read it without changing it, and, without the permission to view patient information, reveal the patient information on one ticket), how person-level links and the client portal show it, and where it is kept out of.",
-        "Connection: whether HTTPS is required and which content security policy is in force."
+        "Connection shows whether assistant access is on and who last switched it, whether HTTPS is required and which content security policy is in force. An administrator controls allowed assistants and permissions under Assistant access."
       ],
       "items": [
         {
@@ -170,7 +256,7 @@
       "items": [
         {
           "label": "History",
-          "description": "The newest 20 changes to the security contact, the privacy contact, the session limits, the second sign-in factor rule and the confirmation before revealing patient information, shown oldest first: Lab contact changed, with the contact it changed and the name before and after; Lab session limits changed, with the accounts they apply to and each value before and after; Lab second factor rule changed, with whom it requires a second factor of and whom it did before; or Lab reveal confirmation changed, with whether the confirmation is asked once in each session or not asked, and what it was before; then the reason given, the time and the administrator who made it. The laboratory profile's history lists the contact changes too."
+          "description": "The most recent 20 changes are listed from oldest to newest within that set. Each entry gives the administrator, the time and the reason. It shows the previous and new values for the security and privacy contacts, session limits, the second-factor rule, the confirmation before revealing patient information, or the signing policy. The laboratory profile also lists the contact changes."
         }
       ]
     }
@@ -203,6 +289,17 @@
     "desk/emergency.py",
     "templates/layouts/document.html",
     "templates/includes/context_nav.html",
-    "static/js/sidebar.js"
+    "static/js/sidebar.js",
+    "core/signature_policy_forms.py",
+    "core/signature_policy_views.py",
+    "core/signing_policy.py",
+    "core/signature_integrity.py",
+    "templates/core/_signing_policy_panel.html",
+    "templates/core/_signature_integrity.html",
+    "tests/test_signing_policy_settings.py",
+    "core/change_reason_views.py",
+    "core/history_integrity.py",
+    "templates/core/_history_integrity.html",
+    "tests/test_history_integrity.py"
   ]
 }

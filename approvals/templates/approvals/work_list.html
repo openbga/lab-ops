@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block content %}
+{% panel title=page_title table=True hidden_title=True %}
+  {% grid_toolbar label="Filter decisions" grid="approvals.todo" invalid=filter_form.errors chips=active_filters sort=sort %}
+  {% if team %}{% notice tone="info" label=team.name %}These tickets belong to the team. Only an approver can record a decision.{% endnotice %}{% endif %}
+  {% list_results items=page_obj noun="decisions" filtered=active_filters|default:q invalid=filter_form.errors clear_url=request.path error_body="Correct the highlighted filter to see decisions." no_results_title="No matching decisions" no_results_body="Try another search or clear the filters." empty_title="Nothing to decide" empty_body="You have no tickets waiting for your decision." %}
+  <div class="vr-table-wrap">
+    <table class="table table-hover vr-table" data-vr-grid="approvals.todo" data-vr-grid-version="1" aria-label="{{ page_title }}">
+      <thead>
+        <tr>
+          {% sort_header label="Ticket" asc="ticket" desc="-ticket" col="ticket" locked=True %}
+          {% sort_header label="Step" asc="step" desc="-step" col="step" %}
+          {% sort_header label="Team" asc="team" desc="-team" col="team" priority="low" %}
+          {% sort_header label="Asked" asc="asked" desc="-asked" col="asked" priority="low" %}
+          {% sort_header label="Due" asc="due" desc="-due" col="due" %}
+        </tr>
+      </thead>
+      <tbody>
+      {% for ask in page_obj %}
+        <tr>
+          <th scope="row"><a class="vr-row-link vr-id" href="{% url 'desk:request-detail' ask.ticket.pk %}#approvals-heading">{{ ask.ticket.number }}</a></th>
+          <td class="vr-wrap">{{ ask.slot.name }}</td>
+          <td class="vr-wrap">{{ ask.ticket.team.name }}</td>
+          <td><time datetime="{% reader_time ask.asked_at 'c' %}">{% reader_time ask.asked_at %}</time></td>
+          <td><div>{% if ask.due_at %}<time datetime="{% reader_time ask.due_at 'c' %}">{% reader_time ask.due_at %}</time>{% if ask.due_at < now %} {% status label="Overdue" tone="danger" plain=True %}{% endif %}{% else %}<span class="vr-muted">No target</span>{% endif %}</div></td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% endlist_results %}
+{% endpanel %}
+{% endblock %}

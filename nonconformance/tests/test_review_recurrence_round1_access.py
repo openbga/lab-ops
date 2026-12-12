@@ -121,6 +121,7 @@ def post_data(name, case, opened):
     if name == "capa-settings":
         current = capa_services.current_settings()
         return {
+            "reason": "Use the revised risk procedure.",
             "risk_levels": "\n".join(current.risk_levels),
             "root_cause_methods": "\n".join(current.root_cause_methods),
             "recurrence_watch_days": "12",
@@ -132,7 +133,12 @@ def post_data(name, case, opened):
             if opened.status_code == 200
             else {"expected_revision": cur(case.ready).revision}
         )
-        return {**fields, confirmation.PASSWORD_FIELD: PASSWORD, "note": NOTE}
+        return {
+            **fields,
+            "confirm_username": opened.wsgi_request.user.username,
+            confirmation.PASSWORD_FIELD: PASSWORD,
+            "note": NOTE,
+        }
     return {}
 
 

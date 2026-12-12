@@ -414,7 +414,11 @@ def test_an_owner_deactivating_an_owner_who_names_a_record_owner_never_deadlock(
 
     def choose():
         return nc_services.set_owner(
-            actor=owner_two, nc=record, expected_revision=record.revision, owner=owner_one
+            reason="Assign someone to investigate.",
+            actor=owner_two,
+            nc=record,
+            expected_revision=record.revision,
+            owner=owner_one,
         )
 
     change = Session(choose)

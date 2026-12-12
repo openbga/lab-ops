@@ -1,21 +1,12 @@
 {% extends "base.html" %}
 {% load ui nonconformance desk %}
 {% comment %}
-Approve a CAPA's plan and sign it (nonconformance.capa_views.capa_approve), for supervisors: a
-form in the shared form dialog, a full page without script. It shows exactly what the signature
-covers (capa_services.signed_facts): the CAPA's problem and investigation, every action of the
-plan, with the actions removed since the last approval, and the plan's effectiveness check. A
-change to the CAPA after the page was drawn advances its revision and refuses the signing. Signing asks for the password every time.
-Context: page_title, form (capa_forms.ApprovePlanForm), capa, actions (capa_services.plan_actions),
-revision (the number this approval gives), signer (the signed-in account), unavailable (why the
-plan can no longer be approved, after a refusal: no submit is offered), refused (why a signing was
-not accepted before its password was checked; the form then carries the revision this page shows),
-submit_label, cancel_url,
-crumbs.
+Supervisors sign the displayed proposal to approve it or reject it with a reason.
+The server checks the CAPA revision and the digest of the facts shown here.
 {% endcomment %}
 {% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
 {% block content %}
-{% form_page form=form cancel_url=cancel_url submit_label=submit_label no_submit=unavailable %}
+{% form_page form=form cancel_url=cancel_url submit_label=submit_label no_submit=unavailable kept=kept %}
   {% if refused %}{% notice tone="warning" label="Not signed" %}{{ refused }}{% if not unavailable %} The page now shows the CAPA as it stands: read it again before you sign.{% endif %}{% endnotice %}{% endif %}
   <fieldset class="vr-form-section">
     <legend>What you sign</legend>
@@ -40,10 +31,12 @@ crumbs.
       {% fact label="Can be done from" empty="Not planned" %}{% if capa.check_from %}<time datetime="{{ capa.check_from|date:'Y-m-d' }}">{{ capa.check_from|date:"Y-m-d" }}</time>{% endif %}{% endfact %}
     </dl>
   </fieldset>
+  {% if rejecting %}{{ form.note.as_field_group }}{% else %}{{ form.reason.as_field_group }}{% endif %}
   {% if not unavailable %}<fieldset class="vr-form-section">
     <legend>Sign-off</legend>
-    <p class="vr-form-note">By entering your password you sign revision {{ revision }} of the plan of <span class="vr-break-anywhere">{{ capa.number }}</span> as <strong>approved</strong> by you, <span class="vr-break-anywhere">{{ signer.get_full_name|default:signer.username }}</span>. The record keeps your name, username and roles as they are now, the time and a checksum of what you signed. The actions waiting for approval open. An approval cannot be changed or taken back; a later change to the plan needs a new approval.</p>
-    {{ form.password.as_field_group }}
+    {% if rejecting %}<p class="vr-form-note">You, {{ signer.get_full_name|default:signer.username }}, sign this proposed plan and your reason as <strong>Rejected</strong>. The plan returns for changes. Any previous approval stays on the record.</p>
+    {% else %}<p class="vr-form-note">You sign revision {{ revision }} of the plan of <span class="vr-break-anywhere">{{ capa.number }}</span> as <strong>approved</strong> by you, <span class="vr-break-anywhere">{{ signer.get_full_name|default:signer.username }}</span>. The record keeps your name, username and roles as they are now, the time and a checksum of what you signed. The actions waiting for approval open. An approval cannot be changed or taken back; a later change to the plan needs a new approval.</p>{% endif %}
+    {% include "includes/signing_fields.html" with form=form %}
   </fieldset>{% endif %}
   {% for field in form.hidden_fields %}{{ field }}{% endfor %}
 {% endform_page %}

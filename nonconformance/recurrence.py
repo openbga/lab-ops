@@ -36,16 +36,18 @@ the recipient is no longer the CAPA's owner and an active staff account.
 from datetime import UTC, datetime, time, timedelta
 
 from django.core.exceptions import PermissionDenied, ValidationError
-from django.db import connection
+from django.db import OperationalError, connection, transaction
 from django.db.models import Q
 from django.http import Http404
 from django.utils import timezone
 
 from accounts.acting import acting_change
 from accounts.roles import require_staff
+from core import history
 from core.audit import record_event
 from core.modules import ModuleOff, lock_enabled, require_enabled
 from desk.permissions import is_supervisor
+from jobs.locks import is_lock_unavailable
 
 from .models import (
     WATCH_LIMITS,
@@ -287,6 +289,9 @@ def end_watch(*, capa, actor, at):
 # ------------------------------------------------------------------------------ marking
 
 
+@history.change(
+    automatic_reason="The area and source match a recurrence watch.", propagate_reason=True
+)
 def mark(nc, actor):
     """Mark `nc` (just raised, or locked by a correction of its area or source) as a possible
     recurrence of each CAPA whose watch was in force when it was raised and watches for its area
@@ -309,8 +314,26 @@ def mark(nc, actor):
         .order_by("started_at", "pk")
     )
     marks = []
+    ids = {watch.capa_id for watch in watches}
+    if not ids:
+        return []
+    # A correction already holds its NC. Do not wait in reverse order for a CAPA
+    # whose owner may be changing a link to this same NC.
+    try:
+        with transaction.atomic():
+            capas = {
+                row.pk: row
+                for row in Capa.objects.select_for_update(nowait=True)
+                .filter(pk__in=ids)
+                .order_by("pk")
+            }
+    except OperationalError as error:
+        if not is_lock_unavailable(error):
+            raise
+        raise ValidationError("A watched CAPA is changing. Try saving again.") from error
     for watch in watches:
-        capa = watch.capa
+        capa = capas[watch.capa_id]
+        history.track("capa", capa)
         row = PossibleRecurrence.objects.create(
             watch=watch,
             nonconformance=nc,
@@ -340,6 +363,7 @@ def mark(nc, actor):
 
 
 @acting_change
+@history.change(reason_field="note", propagate_reason=True)
 def decide(*, actor, mark, expected_revision, decision, note):
     """Record once whether a possible recurrence is one (the CAPA's owner or a supervisor), with
     a note. The CAPA is locked first, then the mark."""
@@ -370,6 +394,8 @@ def decide(*, actor, mark, expected_revision, decision, note):
     if decision not in RecurrenceDecision.values:
         raise ValidationError({"decision": "Choose whether it is a recurrence."})
     note = nc_services._text(note, "note", "A note", NOTE_LIMIT)
+    history.track("capa", capa)
+    history.track("nc", row.nonconformance)
     row.decision, row.decision_note = decision, note
     row.decided_by, row.decided_at = actor, timezone.now()
     row.revision += 1

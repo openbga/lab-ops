@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% load ui desk %}
+{% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
+{% block content %}
+{% form_page form=form cancel_url=cancel_url submit_label=submit_label destructive=destructive no_submit=unavailable %}
+  {% if unavailable %}{% notice tone="warning" label="Cannot save" blocking=True %}{{ unavailable }}{% endnotice %}{% endif %}
+  {% if system %}<dl class="vr-facts">
+    {% fact label="System" value=system.name %}
+    {% fact label="Owner" value=system.owner|person %}
+    {% if approved %}{% fact label="Approved for use" value=approved.label %}{% endif %}
+    {% if version %}{% fact label="Version" value=version.label %}{% fact label="Status" value=version.get_status_display %}{% fact label="Intended use" value=version.intended_use|linebreaksbr wide=True %}
+    {% elif candidate %}{% fact label="Under validation" value=candidate.label %}{% endif %}
+  </dl>{% endif %}
+  {% if level %}<dl class="vr-facts">{% fact label="Risk level" value=level.name %}{% fact label="Description" value=level.description|linebreaksbr %}</dl>{% endif %}
+  {% if form.grouped %}
+    {% include "includes/grouped_fields.html" with form=form only %}
+  {% else %}
+    <fieldset class="vr-form-section">
+      {% for field in form.visible_fields %}{{ field.as_field_group }}{% endfor %}
+    </fieldset>
+    {% for field in form.hidden_fields %}{{ field }}{% endfor %}
+  {% endif %}
+{% endform_page %}
+{% endblock %}

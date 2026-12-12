@@ -39,7 +39,7 @@ edit form. Reordering is a POST per row (Move up, Move down).
       {% if not forloop.last %}<li>{% post_button action=down_url label="Move down" small=True %}</li>{% endif %}
     {% endmore_actions %}{% endif %}
     <a class="btn btn-sm btn-outline-secondary" href="{% url 'taxonomy:category-edit' group.pk %}">Edit group</a>
-    {% if group.is_active %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'taxonomy:category-create' %}?group={{ group.pk }}">Add category</a>{% endif %}
+    {% if group.is_active and group.preset != "privacy" %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'taxonomy:category-create' %}?group={{ group.pk }}">Add category</a>{% endif %}
   {% endfill %}
   {% list_results items=group.shown_children empty_title="No categories in this group" empty_body="Add a category, or show inactive ones." %}
     <div class="vr-table-wrap"><table class="table table-hover vr-table" data-vr-grid="taxonomy.group" data-vr-grid-version="1">

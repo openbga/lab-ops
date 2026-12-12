@@ -11,7 +11,7 @@
       "title": "Record an access review",
       "steps": [
         "Select [[Record an access review]].",
-        "Choose the accounts, decide Keep or Remove for every grant, enter your password and select Sign access review."
+        "Choose the accounts, decide Keep or Remove for every grant, supply your signing details and select Sign access review."
       ]
     },
     {

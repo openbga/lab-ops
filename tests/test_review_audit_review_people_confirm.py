@@ -112,7 +112,7 @@ def test_changes_link_and_csv_keep_snapshot_with_an_ahead_clock(
         commit()
     expected = 2 if phase == "before_snapshot" else 1
     [subject] = first.context["page_obj"]
-    cell = subject.cells[5]
+    cell = subject.cells[6]
     assert cell.label == "Changes made" and cell.value == expected
     [exported] = csv_rows(client.get(first.context["export_url"]))
     opened = client.get(cell.url)

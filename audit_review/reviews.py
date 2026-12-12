@@ -7,17 +7,10 @@ permissions) record and sign a review, add a note to one, and set how often revi
 reads every review. Nobody changes or removes a signed review or a note: the database refuses it
 (migration 0003).
 
-Signing. A review is written signed, in one step: the reviewer enters their password again on the
-form at each signing (docs/roadmap.md, open decision 3), which the form checks before anything is
-locked (audit_review.review_forms.ReviewForm.check_password; a password not accepted is written to
-the sign-in history as a failed re-authentication and counts toward the failed sign-in limit). The
-service then holds the acting account (accounts.acting), decides from the account as it is held
-that it still may review and still has the password that was checked, and writes the review with
-the sign-off: the signer's name, username and roles as they stand at that moment, the meaning
-(Reviewed), the time by the application's clock, and a SHA-256 checksum of exactly what was signed
-(signed_content), with its audit event, in one transaction. Signings take a lock in turn before
-they are numbered (SIGNING_LOCK), so numbers follow the order they commit in. The seed signs its
-synthetic example through the same service without a password.
+Signing. The reviewer supplies fresh signing details on each form. The service holds the acting
+account, checks permission again, and writes the review, linked sign-off and audit event in one
+transaction. Signings take a lock before numbering so their numbers follow commit order. Earlier
+reviews retain the checksum they originally recorded.
 
 Notes. A correction, or what a follow-up came to, is added as a note: who, when, the text. Notes are
 not part of what was signed. A note posts the review's revision as its page showed it (1 and one
@@ -34,22 +27,23 @@ import json
 from dataclasses import dataclass, field
 from datetime import UTC, date, timedelta
 
-from django.core.exceptions import PermissionDenied, ValidationError
+from django.core.exceptions import ObjectDoesNotExist, PermissionDenied, ValidationError
 from django.db import connection, transaction
 from django.db.models import Count, Max
 from django.http import Http404
 from django.utils import timezone
 
 from accounts.acting import hold_actor
-from accounts.roles import ROLE_LABELS, ROLES, effective_roles
+from core import signoffs
 from core.audit import record_event
 from core.models import AuditEvent
+from core.signing import signing_attempt
+from core.signoffs import roles_label as roles_label
 
 from . import hours
 from .models import (
     EXAMINED,
     NUMBER_PREFIX,
-    Meaning,
     Outcome,
     Review,
     ReviewNote,
@@ -58,6 +52,7 @@ from .models import (
 from .permissions import may_review
 
 SIGNED = "audit_review.signed"
+SIGNING_KIND = "audit_review"
 NOTE_ADDED = "audit_review.note_added"
 INTERVAL_CHANGED = "audit_review.interval_changed"
 # A review covers at most this many days, the first and last included.
@@ -91,12 +86,8 @@ GAPS_SHOWN = 10
 # ------------------------------------------------------------------------------ what is signed
 
 
-def signed_content(review):
-    """Exactly what a sign-off signs, as the bytes its checksum is taken of: the review's number,
-    its period, what was examined, its outcome, findings and follow-up, and the sign-off itself
-    (who by id, name, username and roles, the meaning and the moment), as JSON with sorted keys and
-    no spaces. Notes added later are not part of it."""
-    content = {
+def _facts(review):
+    return {
         "record": "audit review",
         "number": review.number,
         "period_from": review.period_from.isoformat(),
@@ -106,6 +97,12 @@ def signed_content(review):
         "outcome": review.outcome,
         "findings": review.findings,
         "follow_up": review.follow_up,
+    }
+
+
+def signed_content(review):
+    """The unchanged signed bytes for an audit review recorded before unified sign-offs."""
+    content = _facts(review) | {
         "signer": {
             "id": review.signed_by_id,
             "name": review.signer_name,
@@ -122,18 +119,58 @@ def checksum(review):
     return hashlib.sha256(signed_content(review)).hexdigest()
 
 
+def linked_intact(review, *, kind, facts):
+    """Validate both the linked sign-off and the review facts and signature fields it binds."""
+    try:
+        signature = review.sign_off
+    except ObjectDoesNotExist:
+        return False
+    return (
+        signature is not None
+        and signature.version == 2
+        and signature.kind == kind
+        and signature.record_type == review._meta.label_lower
+        and signature.record_id == review.pk
+        and signature.record_revision == 1
+        and signature.meaning == review.meaning == signoffs.SignOffMeaning.REVIEWED
+        and signature.signed_by_id == review.signed_by_id
+        and signature.signer_name == review.signer_name
+        and signature.signer_username == review.signer_username
+        and signature.signer_roles == review.signer_roles
+        and signature.signed_at == review.signed_at
+        and signature.checksum == review.checksum
+        and signoffs.intact(signature)
+        and signoffs.signed(signature).get("record") == facts
+    )
+
+
 def intact(review):
-    """Whether the review as stored still matches the checksum taken when it was signed."""
-    return checksum(review) == review.checksum
+    if review.sign_off_id is None:
+        return checksum(review) == review.checksum
+    return linked_intact(review, kind=SIGNING_KIND, facts=_facts(review))
 
 
-def roles_label(account):
-    """The account's roles as a sign-off records them: "Supervisor, Technical staff". The admin
-    role is named on its own (the roles its work includes are not repeated)."""
-    held = effective_roles(account)
-    if "admin" in held:
-        return ROLE_LABELS["admin"]
-    return ", ".join(ROLE_LABELS[role] for role in ROLES if role in held)
+def sign_record(review, *, signer, kind, facts, proof):
+    signature = signoffs.sign(
+        signer=signer,
+        meaning=signoffs.SignOffMeaning.REVIEWED,
+        record_type=review._meta.label_lower,
+        record_id=review.pk,
+        facts=facts,
+        request_ref=review.request_ref,
+        kind=kind,
+        record_revision=1,
+        proof=proof,
+        contributors=set(),  # This review has no saved draft or earlier work to separate.
+    )
+    review.sign_off = signature
+    review.signed_by_id = signature.signed_by_id
+    review.signer_name = signature.signer_name
+    review.signer_username = signature.signer_username
+    review.signer_roles = signature.signer_roles
+    review.meaning = signature.meaning
+    review.signed_at = signature.signed_at
+    review.checksum = signature.checksum
 
 
 # ------------------------------------------------------------------------------ checks
@@ -190,10 +227,6 @@ def _reviewer(actor):
     return current
 
 
-def _name(account):
-    return account.get_full_name() or account.username
-
-
 # ------------------------------------------------------------------------------ changes
 
 
@@ -203,6 +236,7 @@ def _next_id():
         return cursor.fetchone()[0]
 
 
+@signing_attempt
 @transaction.atomic
 def sign_review(
     *,
@@ -216,11 +250,9 @@ def sign_review(
     follow_up="",
     request_ref="",
     password_hash=None,
+    proof=None,
 ):
-    """Write a review signed by `actor` as reviewed (see the module docstring). The caller checked
-    the password entered at signing; `password_hash` is the stored hash that check accepted
-    (accounts.confirmation.password_checked), and the account as held must still have it: a
-    password changed after the check, in another tab, refuses the signing. Returns the review."""
+    """Record a review and its sign-off in the same transaction."""
     signer = _reviewer(actor)  # first: before anything else this change locks
     if password_hash is not None and signer.password != password_hash:
         raise ValidationError({"confirm_password": PASSWORD_CHANGED})
@@ -247,15 +279,9 @@ def sign_review(
         outcome=outcome,
         findings=findings,
         follow_up=follow_up,
-        signed_by_id=signer.pk,
-        signer_name=_name(signer),
-        signer_username=signer.username,
-        signer_roles=roles_label(signer),
-        meaning=Meaning.REVIEWED,
-        signed_at=timezone.now(),
         request_ref=(request_ref or "")[:32],
     )
-    review.checksum = checksum(review)
+    sign_record(review, signer=signer, kind=SIGNING_KIND, facts=_facts(review), proof=proof)
     review.save(force_insert=True)
     record_event(actor=signer, action=SIGNED, obj=review, after=_snapshot(review))
     return review
@@ -278,6 +304,7 @@ def _snapshot(review):
         "meaning": review.meaning,
         "signed_at": review.signed_at.isoformat(),
         "checksum": review.checksum,
+        "sign_off": review.sign_off_id,
     }
 
 
@@ -301,7 +328,7 @@ def add_note(*, actor, review, text, expected_revision, request_ref=""):
     note = ReviewNote.objects.create(
         review=locked,
         author_id=author.pk,
-        author_name=_name(author),
+        author_name=signoffs.name_of(author),
         text=text,
         added_at=timezone.now(),
         request_ref=(request_ref or "")[:32],

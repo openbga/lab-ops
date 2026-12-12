@@ -1,0 +1,96 @@
+{
+  "id": "labeval-system-create",
+  "routes": [
+    "labeval:system-create"
+  ],
+  "title": "New system",
+  "purpose": "Register software and its first version for validation.",
+  "summary": "Register software and its first version for validation. Supervisors and administrators can register a system.",
+  "tasks": [
+    {
+      "title": "Identify the system",
+      "steps": [
+        "Enter a permanent [[System name]] and choose an [[Owner]].",
+        "Give its [[Version]] and [[Supplier]], then describe its [[Intended use]], [[Configuration]] and any [[Connected systems]]."
+      ]
+    },
+    {
+      "title": "Record the risk",
+      "steps": [
+        "Choose the [[Risk level]] and explain the [[Reason for risk level]].",
+        "Check the details and select [[Register system]]."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Use your laboratory’s name as [[Supplier]] for a spreadsheet your staff wrote.",
+    "The system name is permanent. Check spelling before saving.",
+    "The first version starts under validation. It has no approval for use yet."
+  ],
+  "sections": [
+    {
+      "title": "Access",
+      "paragraphs": [
+        "Only supervisors and administrators can make this change while Lab eVal is on."
+      ]
+    },
+    {
+      "title": "Fields and actions",
+      "items": [
+        {
+          "label": "System name",
+          "description": "Required, up to 200 characters. Names must be unique even among retired records. Letter case and extra spaces do not distinguish names."
+        },
+        {
+          "label": "Owner",
+          "description": "Required. Search for an active staff member with a laboratory role. Only supervisors and administrators can change the owner later."
+        },
+        {
+          "label": "Version",
+          "description": "Required, up to 100 characters. Use the supplier’s label or your own revision. It may repeat when only the use, configuration or connections change."
+        },
+        {
+          "label": "Supplier",
+          "description": "Required, up to 200 characters. For a calculation or spreadsheet you wrote, name your laboratory or team."
+        },
+        {
+          "label": "Intended use",
+          "description": "Required, up to 2,000 characters. Explain how staff will use this version, including the decisions it supports."
+        },
+        {
+          "label": "Configuration",
+          "description": "Required, up to 2,000 characters. Describe relevant settings and features. Leave out passwords and keys."
+        },
+        {
+          "label": "Connected systems",
+          "description": "Optional, up to 2,000 characters. Name other systems and the information they exchange with this one."
+        },
+        {
+          "label": "Risk level",
+          "description": "Required. Select an active level on the laboratory’s Risk scale. If there are none, a supervisor must add one first."
+        },
+        {
+          "label": "Reason for risk level",
+          "description": "Required, up to 2,000 characters. Explain the effects of a problem and why the selected risk level fits the intended use."
+        },
+        {
+          "label": "Register system",
+          "description": "Saves the system and first version together, then opens the record. Resolve any errors before saving. The name and version facts are permanent."
+        },
+        {
+          "label": "Cancel",
+          "description": "Returns without saving. The history records successful changes with the person, time and any reason given."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "labeval/urls.py",
+    "labeval/register_views.py",
+    "labeval/register_forms.py",
+    "labeval/register.py",
+    "labeval/common.py",
+    "labeval/models/register.py",
+    "labeval/templates/labeval/register_form.html"
+  ]
+}

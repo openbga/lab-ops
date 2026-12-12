@@ -14,6 +14,7 @@ from core import signoffs
 from core.models import AuditEvent, SignOff
 from documents import services
 from documents.models import Review, ReviewOutcome, Version
+from documents.tests.conftest import signed_submission
 
 from .conftest import PASSWORD, grant
 from .test_review_pages import detail_url, messages_of, period_url, review_url, text_of
@@ -51,12 +52,11 @@ def sign(session, url, form, *, outcome=NO_CHANGE, note="", password=PASSWORD):
     return session.post(
         url,
         {
-            "expected_revision": form_revision(form),
-            # Adopted (coordinator): what the page's hidden field sends, as a browser does.
-            "shown_digest": form.context["form"]["shown_digest"].value() or "",
+            **signed_submission(
+                form, password, reason="Reviewed the document and its current version."
+            ),
             "outcome": outcome,
             "note": note,
-            "confirm_password": password,
         },
     )
 
@@ -386,7 +386,7 @@ def test_the_recorded_signer_name_matches_the_sign_off_statement(document, curre
     url = review_url(document, current)
     opened = reviewer.get(url)
     name_shown = opened.context["signer"].get_full_name()
-    statement = text_of(opened).split("By entering your password")[1].split("</p>")[0]
+    statement = text_of(opened).split("You sign your review")[1].split("</p>")[0]
     assert name_shown in statement
 
     director.first_name = "Rowan"

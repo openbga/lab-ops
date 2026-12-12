@@ -81,6 +81,7 @@ def at(moment):
 def set_days(c, days, actor=None):
     current = capa_services.current_settings()
     return capa_services.save_settings(
+        reason="Align the lists with the revised procedure.",
         actor=actor or c.lead,
         expected_revision=current.revision,
         risk_levels=current.risk_levels and "\n".join(current.risk_levels) or "",
@@ -103,18 +104,35 @@ def raise_nc(actor, *, area=AREA, source="internal", title="Synthetic record tit
 
 def link(c, nc):
     return capa_services.link_nonconformance(
-        actor=c.lead, capa=cur(c), expected_revision=rev(c), nc=nc
+        reason="The plan addresses this incident.",
+        actor=c.lead,
+        capa=cur(c),
+        expected_revision=rev(c),
+        nc=nc,
     )
 
 
-def prepare(c, *specs):
+def legacy_verification(c):
+    """A pre-0013 verification. A signed decision would prevent an earlier downgrade."""
+    c.capa.actions.filter(pk=c.action.pk).update(
+        state="verified",
+        verified_by=c.agent,
+        verified_at=timezone.now(),
+        verification_note="Checked the dispatch log.",
+    )
+
+
+def prepare(c, *specs, legacy=False):
     """Take `c.capa` to a closable state with a nonconformance linked for each (area, source)."""
     investigate(c)
     c.action = add(c)
     submit(c)
     approve(c)
     finish(c)
-    verify(c)
+    if legacy:
+        legacy_verification(c)
+    else:
+        verify(c)
     for area, source in specs:
         link(c, raise_nc(c.lead, area=area, source=source))
     c.linked_ncs = [
@@ -132,7 +150,7 @@ def other_world(c, title="Another CAPA", owner=None):
     """A second CAPA owned by the same people, as a copy of the world."""
     other = SimpleNamespace(**vars(c))
     other.capa = capa_services.raise_capa(
-        actor=c.lead,
+        actor=c.capa.raised_by,
         title=title,
         problem="Tubes were labelled from a stale list again.",
         origin="trend",
@@ -142,11 +160,11 @@ def other_world(c, title="Another CAPA", owner=None):
     return other
 
 
-def watched(c, days=DAYS, specs=((AREA, "internal"),), when=None):
+def watched(c, days=DAYS, specs=((AREA, "internal"),), when=None, *, legacy=False):
     """Set the period, take the CAPA to a signed closing and return the world with its watch."""
     if days is not None:
         set_days(c, days) if capa_services.current_settings().recurrence_watch_days != days else 0
-    prepare(c, *specs)
+    prepare(c, *specs, legacy=legacy)
     if when is None:
         close(c)
     else:
@@ -204,6 +222,7 @@ def test_a_stale_settings_revision_is_refused(ctx):  # noqa: F811
     set_days(ctx, 10)
     with pytest.raises(ValidationError, match="changed after you opened"):
         capa_services.save_settings(
+            reason="Align the lists with the revised procedure.",
             actor=ctx.lead,
             expected_revision=1,
             risk_levels="",
@@ -219,6 +238,7 @@ def test_an_unchanged_period_is_refused(ctx):  # noqa: F811
         set_days(ctx, 10)
     with pytest.raises(ValidationError, match="Change at least one entry"):
         capa_services.save_settings(
+            reason="Align the lists with the revised procedure.",
             actor=ctx.lead,
             expected_revision=capa_services.current_settings().revision,
             risk_levels="",
@@ -229,6 +249,7 @@ def test_an_unchanged_period_is_refused(ctx):  # noqa: F811
 def test_omitting_the_period_keeps_it_and_changes_the_lists(ctx):  # noqa: F811
     set_days(ctx, 45)
     saved = capa_services.save_settings(
+        reason="Align the lists with the revised procedure.",
         actor=ctx.lead,
         expected_revision=capa_services.current_settings().revision,
         risk_levels="Low\nHigh",
@@ -384,7 +405,12 @@ def post_close(client, c, drawn, note="Checked and complete."):
 
     return client.post(
         reverse("nonconformance:capa-close", args=[c.capa.pk]),
-        {**hidden(drawn), "note": note, confirmation.PASSWORD_FIELD: PASSWORD},
+        {
+            **hidden(drawn),
+            "note": note,
+            "confirm_username": drawn.wsgi_request.user.username,
+            confirmation.PASSWORD_FIELD: PASSWORD,
+        },
     )
 
 
@@ -839,7 +865,11 @@ def test_other_staff_and_accounts_cannot_decide(marked, who):
 def test_the_owner_after_a_change_of_owner_no_longer_decides(marked):
     reopen(marked)
     capa_services.set_owner(
-        actor=marked.lead, capa=cur(marked), expected_revision=rev(marked), owner=marked.tech
+        reason="Assign someone to investigate.",
+        actor=marked.lead,
+        capa=cur(marked),
+        expected_revision=rev(marked),
+        owner=marked.tech,
     )
     with pytest.raises(PermissionDenied):
         decide(marked, marked.agent)
@@ -997,7 +1027,11 @@ def test_a_notice_for_a_replaced_owner_is_dropped(marked):
     [notice] = notices()
     reopen(marked)
     capa_services.set_owner(
-        actor=marked.lead, capa=cur(marked), expected_revision=rev(marked), owner=marked.tech
+        reason="Assign someone to investigate.",
+        actor=marked.lead,
+        capa=cur(marked),
+        expected_revision=rev(marked),
+        owner=marked.tech,
     )
     assert recurrence.prepare_recurrence_notice(notice) is None
 
@@ -1194,7 +1228,7 @@ def test_the_migration_reverses_when_no_watch_exists_and_no_period_is_set(ctx): 
 @pytest.mark.django_db(transaction=True)
 def test_the_migration_is_not_reversed_while_a_watch_exists(ctx):  # noqa: F811
     leaves = MigrationExecutor(connection).loader.graph.leaf_nodes()
-    watched(ctx)
+    watched(ctx, legacy=True)
     try:
         with pytest.raises(DatabaseError, match="0010 cannot be reversed"):
             migrate_previous()

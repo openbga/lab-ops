@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
+{% block content %}
+{% form_page form=form cancel_url=cancel_url submit_label=submit_label %}
+  {% fill note %}
+    {% if task %}{{ ticket.number }} · {{ task.title }} · {{ task.team }}{% if task.due_date %} · Due {{ task.due_date|date:"Y-m-d" }}{% endif %}
+    {% elif ticket %}{{ ticket.number }} · {{ ticket.subject }}. Finish or cancel all tasks before resolving this ticket.
+    {% else %}{{ template.name }}{% if recipe %} · {{ recipe.key }}{% endif %}. Changes apply to future tickets only.{% endif %}
+  {% endfill %}
+{% endform_page %}
+{% endblock %}

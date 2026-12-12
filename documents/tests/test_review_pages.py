@@ -17,6 +17,7 @@ from attachments.inspection import inspect_bytes
 from core.models import LabModule, SignOff
 from documents import selectors, services
 from documents.models import Review, ReviewOutcome, Version, VersionFile
+from tests.signing_helpers import history_fields, signing_data
 
 from .conftest import PASSWORD, grant
 from .test_reviews import (
@@ -69,11 +70,20 @@ def signed_in(client, user):
     return client
 
 
-def review_form(version_document, outcome=NO_CHANGE, note="", password=PASSWORD, revision=None):
+def review_form(
+    version_document, signer, outcome=NO_CHANGE, note="", password=PASSWORD, revision=None
+):
     return {
         "outcome": outcome,
         "note": note,
-        "confirm_password": password,
+        **signing_data(signer, password),
+        **history_fields(signer, "document", version_document.pk),
+        "shown_digest": services.digest_shown(
+            services.review_shown(
+                fresh(version_document), version_document.versions.order_by("-pk").first()
+            ),
+            signer,
+        ),
         "expected_revision": fresh(version_document).revision if revision is None else revision,
     }
 
@@ -178,7 +188,10 @@ def test_a_version_of_another_document_is_not_found(
     foreign = in_effect(lead, director, other, pdf)
     signed_in(client, director)
     assert client.get(review_url(document, foreign)).status_code == 404
-    assert client.post(review_url(document, foreign), review_form(document)).status_code == 404
+    assert (
+        client.post(review_url(document, foreign), review_form(document, director)).status_code
+        == 404
+    )
     assert not Review.objects.exists()
 
 
@@ -270,6 +283,7 @@ def test_a_stale_period_form_is_drawn_again_with_the_input_kept(
         title="Glucose assay, revised title",
         owner_team=team,
         expected_revision=drawn,
+        reason="Correct the details of the synthetic document.",
     )
     signed_in(client, lead)
     answer = client.post(
@@ -385,7 +399,7 @@ def test_an_approver_signs_a_review_with_the_password_entered_again(
     signed_in(client, director)
     revision = fresh(document).revision
     done = client.post(
-        review_url(document, current), review_form(document, outcome, note), follow=True
+        review_url(document, current), review_form(document, director, outcome, note), follow=True
     )
     assert done.redirect_chain[-1][0] == detail_url(document)
     assert message in messages_of(done)
@@ -401,7 +415,7 @@ def test_a_wrong_password_writes_no_review(client, document, current, director):
     revision = fresh(document).revision
     answer = client.post(
         review_url(document, current),
-        review_form(document, REVISION, "Needs a rewrite.", password="not-it"),
+        review_form(document, director, REVISION, "Needs a rewrite.", password="not-it"),
     )
     page = text_of(answer)
     assert answer.status_code == 200
@@ -417,18 +431,18 @@ def test_a_missing_password_or_outcome_or_note_is_refused_before_signing(
 ):
     signed_in(client, director)
     url = review_url(document, current)
-    answer = client.post(url, review_form(document, NO_CHANGE, password=""))
+    answer = client.post(url, review_form(document, director, NO_CHANGE, password=""))
     assert "Enter your password to sign this review." in text_of(answer)
-    answer = client.post(url, review_form(document, outcome=""))
+    answer = client.post(url, review_form(document, director, outcome=""))
     assert "Choose what the review found." in text_of(answer)
-    answer = client.post(url, review_form(document, REVISION, note="  "))
+    answer = client.post(url, review_form(document, director, REVISION, note="  "))
     assert answer.status_code == 200 and "Say what needs to change." in text_of(answer)
     # The password was not checked on a form that was refused for something else: a wrong one
     # shows no "Incorrect password".
-    answer = client.post(url, review_form(document, REVISION, note="", password="not-it"))
+    answer = client.post(url, review_form(document, director, REVISION, note="", password="not-it"))
     assert "Say what needs to change." in text_of(answer)
     assert "confirm_password" not in answer.context["form"].errors
-    answer = client.post(url, review_form(document, NO_CHANGE, note="x" * 2001))
+    answer = client.post(url, review_form(document, director, NO_CHANGE, note="x" * 2001))
     assert answer.status_code == 200 and not Review.objects.exists()
 
 
@@ -437,7 +451,7 @@ def test_an_account_without_a_password_cannot_sign_a_review(client, document, cu
     director.set_unusable_password()
     director.save()
     signed_in(client, director)
-    answer = client.post(review_url(document, current), review_form(document))
+    answer = client.post(review_url(document, current), review_form(document, director))
     assert answer.status_code == 200
     assert "this review cannot be signed" in text_of(answer)
     assert not Review.objects.exists()
@@ -455,10 +469,11 @@ def test_a_form_drawn_before_the_document_changed_is_drawn_again(
         title="Glucose assay, revised title",
         owner_team=team,
         expected_revision=drawn,
+        reason="Correct the details of the synthetic document.",
     )
     answer = client.post(
         review_url(document, current),
-        review_form(document, REVISION, "My typed note.", revision=drawn),
+        review_form(document, director, REVISION, "My typed note.", revision=drawn),
     )
     page = text_of(answer)
     assert answer.status_code == 200 and "changed after you opened" in page
@@ -466,7 +481,9 @@ def test_a_form_drawn_before_the_document_changed_is_drawn_again(
     assert f'value="{fresh(document).revision}"' in page
     assert not Review.objects.exists() and not SignOff.objects.filter(meaning="reviewed").exists()
     # Posted again with the revision it now carries, it is signed.
-    again = client.post(review_url(document, current), review_form(document, REVISION, "Typed."))
+    again = client.post(
+        review_url(document, current), review_form(document, director, REVISION, "Typed.")
+    )
     assert again.status_code == 302 and Review.objects.count() == 1
 
 
@@ -485,15 +502,17 @@ def test_a_capability_removed_while_the_form_was_open_shows_it_stale_not_signed(
         title="Glucose assay, renamed",
         owner_team=document.owner_team,
         expected_revision=drawn,
+        reason="Correct the details of the synthetic document.",
     )
     lead.user_permissions.clear()
     answer = client.post(
-        review_url(document, current), review_form(document, NO_CHANGE, "Typed.", revision=drawn)
+        review_url(document, current),
+        review_form(document, lead, NO_CHANGE, "Typed.", revision=drawn),
     )
     assert answer.status_code == 200 and "changed after you opened" in text_of(answer)
     assert "Typed." in text_of(answer) and not Review.objects.exists()
     # Nothing newer than the form: not theirs any more.
-    refused = client.post(review_url(document, current), review_form(document, NO_CHANGE))
+    refused = client.post(review_url(document, current), review_form(document, lead, NO_CHANGE))
     assert refused.status_code == 403 and not Review.objects.exists()
 
 
@@ -514,6 +533,7 @@ def waiting(lead, director, document, pdf):
                 version_id=version.pk,
                 effective_from=timezone.localdate() + timedelta(days=4),
                 expected_revision=fresh(document).revision,
+                reason="Release the approved document for use.",
             )
         return fresh(version)
 
@@ -531,7 +551,7 @@ def test_a_version_not_in_effect_has_no_review_form_and_the_password_is_not_chec
     assert opened.redirect_chain[-1][0] == detail_url(document)
     assert services.REVIEW_NOT_IN_EFFECT in messages_of(opened)
     answer = client.post(
-        review_url(document, version), review_form(document, NO_CHANGE, password="not-it")
+        review_url(document, version), review_form(document, director, NO_CHANGE, password="not-it")
     )
     page = text_of(answer)
     assert answer.status_code == 200 and services.REVIEW_NOT_IN_EFFECT in page
@@ -549,7 +569,7 @@ def test_a_retired_version_has_no_review_form(client, document, lead, director, 
     signed_in(client, director)
     opened = client.get(review_url(document, first), follow=True)
     assert services.REVIEW_NOT_IN_EFFECT in messages_of(opened)
-    answer = client.post(review_url(document, first), review_form(document))
+    answer = client.post(review_url(document, first), review_form(document, director))
     assert services.REVIEW_NOT_IN_EFFECT in text_of(answer) and not Review.objects.exists()
 
 
@@ -569,7 +589,7 @@ def test_a_retired_or_retiring_document_has_no_review_form(
     opened = client.get(review_url(document, current), follow=True)
     assert services.REVIEW_RETIRED in messages_of(opened)
     answer = client.post(
-        review_url(document, current), review_form(document, NO_CHANGE, password="not-it")
+        review_url(document, current), review_form(document, director, NO_CHANGE, password="not-it")
     )
     assert services.REVIEW_RETIRED in text_of(answer)
     assert "confirm_password" not in answer.context["form"].errors
@@ -967,6 +987,7 @@ def test_the_revision_needed_notice(client, document, current, lead, director, t
         version_id=version.pk,
         effective_from=timezone.localdate() + timedelta(days=1),
         expected_revision=fresh(document).revision,
+        reason="Release the approved document for use.",
     )
     assert "found a revision needed" in text_of(client.get(detail_url(document)))
 
@@ -1019,15 +1040,15 @@ def test_quality_work_separates_missed_and_upcoming_reviews(client, mixed, lead)
 
 @pytest.mark.django_db
 def test_for_me_to_approve_filters_a_supervisors_list_and_export_by_type(
-    client, document, team, lead, pdf
+    client, document, team, lead, admin, pdf
 ):
     policy = new_document(lead, team, number="POL-TEST", doc_type="policy")
     for doc in (document, policy):
         submit(lead, doc, upload(lead, doc, pdf))
-    signed_in(client, lead)
+    signed_in(client, admin)
     url = reverse("documents:list")
     assert not numbers(client.get(url, {"show": "approve"}))
-    grant(lead, "approve_policies")
+    grant(admin, "approve_policies")
     assert set(numbers(client.get(url, {"show": "review"}))) == {"SOP-CHEM-012", "POL-TEST"}
     page = client.get(reverse("dashboard"), {"dashboard": "quality-work"})
     approve = next(r for r in page.context["queues"] if r.row.key == "approve-documents")

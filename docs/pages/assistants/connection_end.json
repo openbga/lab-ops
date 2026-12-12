@@ -1,0 +1,43 @@
+{
+  "id": "assistants-connection-end",
+  "routes": ["assistants:end"],
+  "title": "End connection",
+  "purpose": "Stop one assistant connection for an account and record the reason.",
+  "summary": "Administrators can end one person's connection here. Check the assistant, username and approval time before you continue.",
+  "tasks": [
+    {
+      "title": "Stop access for one connection",
+      "steps": [
+        "Check the assistant, account and approval time in the warning.",
+        "Enter a [[Reason]] that explains the change. Leave out patient information.",
+        "Confirm your identity if asked, then choose [[End connection]]."
+      ]
+    },
+    {
+      "title": "Keep the connection",
+      "steps": [
+        "Choose [[Cancel]] to leave without ending access."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Other connections for the account and assistant stay unchanged.",
+    "The account holder must approve a new connection to restore access.",
+    "If the connection has already ended, the list opens with a message."
+  ],
+  "sections": [
+    {
+      "title": "Fields and actions",
+      "items": [
+        {"label": "Access stops immediately", "description": "Shows the assistant, account username and approval time so you can distinguish connections to the same assistant."},
+        {"label": "Reason", "description": "Required, up to 1,000 characters. Saved with the connection, who ended it and when."},
+        {"label": "Confirm it is you", "description": "Enter your password and any requested authenticator or recovery code. A recent confirmation in this browser can count. Without a way to confirm, you cannot submit this form. If a field is refused, correct it and re-enter any requested password or code."},
+        {"label": "End connection", "description": "Checks your administrator role and the connection again, stops future reads through this connection and records the event. A connection that has expired or already ended stays as it was."},
+        {"label": "Cancel", "description": "Return to All assistant connections without saving the change."}
+      ]
+    }
+  ],
+  "sources": [
+    "assistants/urls.py", "assistants/connection_views.py", "assistants/connection_forms.py", "assistants/templates/assistants/connection_end.html", "assistants/base.py", "accounts/confirmation.py", "assistants/tests/test_connection_views.py"
+  ]
+}

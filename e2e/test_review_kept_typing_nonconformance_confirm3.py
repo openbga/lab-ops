@@ -35,7 +35,7 @@ LIMITATION = pytest.mark.xfail(
 )
 def test_discard_retry_focus_after_an_abandoned_close_or_save(page, returned_status, action):
     again = interrupt_discard(page, returned_status)
-    reason = field(page, "Reason (optional)")
+    reason = field(page, "Reason")
     reason.fill("The clinic confirmed the collection time.")
     requests = []
 

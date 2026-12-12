@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
+{% block content %}
+{% form_page form=form cancel_url=cancel_url submit_label=page_title multipart=test no_submit=blocked %}
+  <dl class="vr-facts">
+    {% fact label="System" value=system.name %}
+    {% fact label="Version" value=version.label %}
+    {% fact label="Plan" value=plan.number %}
+    {% if test %}
+      {% fact label="Test" value=test.title %}
+      {% if test.expected %}{% fact label="Expected results" wide=True value=test.expected|linebreaksbr %}
+      {% else %}{% fact label="What you examine" wide=True value=test.scope|linebreaksbr %}{% endif %}
+    {% endif %}
+    {% if original %}{% fact label="Correcting" wide=True %}Run {{ original.pk }} · {{ original.outcome }}<br>{{ original.actual|linebreaksbr }}{% endfact %}{% endif %}
+  </dl>
+  {% notice label="Use synthetic data" tone="warning" %}Keep real patient information out of all fields, files and filenames.{% endnotice %}
+  {% if original %}{% notice label="Correction" tone="info" %}The original result and files stay in the history. Attach any evidence for the correction here.{% endnotice %}
+  {% elif form.source.value %}{% notice label="Earlier test" tone="info" %}Review the copied definition and requirements. Earlier results stay with their plan.{% endnotice %}{% endif %}
+  <fieldset class="vr-form-section">
+    {% for field in form.visible_fields %}{{ field.as_field_group }}{% endfor %}
+    {% for field in form.hidden_fields %}{{ field }}{% endfor %}
+  </fieldset>
+{% endform_page %}
+{% endblock %}

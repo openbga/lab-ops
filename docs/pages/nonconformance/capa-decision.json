@@ -11,7 +11,7 @@
       "title": "Record that no CAPA is needed",
       "steps": [
         "On the nonconformance select [[Record CAPA decision]] under CAPA.",
-        "Choose [[No CAPA is needed]], explain [[Why no CAPA is needed]] and select [[Record decision]]."
+        "Choose [[No CAPA is needed]], give the [[Reason]] and select [[Record decision]]."
       ]
     },
     {
@@ -52,8 +52,8 @@
           "description": "Required: No CAPA is needed, or A CAPA is needed: link an open CAPA."
         },
         {
-          "label": "Why no CAPA is needed",
-          "description": "Up to 2,000 characters. Required when no CAPA is needed (Say why no CAPA is needed.), for example: a one-off error, corrected, with no sign of a wider cause. Shown in the CAPA panel and kept with the change in the history. Ignored when linking a CAPA."
+          "label": "Reason",
+          "description": "Required, up to 2,000 characters. Explain why no CAPA is needed or why the linked CAPA addresses the problem. Choose a saved reason if available or type your own. The history keeps your wording."
         },
         {
           "label": "CAPA number",
@@ -120,6 +120,8 @@
     "nonconformance/tests/test_capa_pages.py",
     "nonconformance/tests/test_capa_services.py",
     "accounts/kept.py",
-    "templates/includes/kept_notice.html"
+    "templates/includes/kept_notice.html",
+    "core/change_reasons.py",
+    "nonconformance/record_history.py"
   ]
 }

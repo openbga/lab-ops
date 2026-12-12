@@ -99,7 +99,7 @@ def test_only_the_owner_receives_both_numbers_and_a_sign_in_link(
             c.tech.pk,
             {},
             expected,
-            "",
+            "The area and source match a recurrence watch.",
         )
 
     decide(c, mark=mark, note=NOTE)
@@ -143,7 +143,11 @@ def test_waiting_notice_becomes_not_sent(live_watch, changed, settings):
     elif changed == "transferred":
         capa = reopen(c)
         capa_services.set_owner(
-            actor=c.lead, capa=capa, expected_revision=capa.revision, owner=c.tech
+            reason="Assign someone to investigate.",
+            actor=c.lead,
+            capa=capa,
+            expected_revision=capa.revision,
+            owner=c.tech,
         )
     elif changed == "inactive":
         User.objects.filter(pk=c.agent.pk).update(is_active=False)
@@ -323,7 +327,11 @@ def test_correction_records_a_notice_when_the_current_owner_always_wants_one(
 
     def transfer():
         capa_services.set_owner(
-            actor=c.lead2, capa=capa, expected_revision=capa.revision, owner=c.helper
+            reason="Assign someone to investigate.",
+            actor=c.lead2,
+            capa=capa,
+            expected_revision=capa.revision,
+            owner=c.helper,
         )
 
     def opt_out():

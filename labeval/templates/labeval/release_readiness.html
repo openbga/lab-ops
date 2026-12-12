@@ -1,0 +1,27 @@
+{% load ui desk %}
+{% list_results items=items empty_title="No readiness items" empty_body="The laboratory chooses which checks to record for this version." %}
+<div class="vr-table-wrap">
+  <table class="table vr-table" aria-label="Readiness">
+    <thead><tr><th scope="col">Readiness item</th><th scope="col">Answers, newest first</th>{% if can_work %}<th scope="col">Action</th>{% endif %}</tr></thead>
+    <tbody>
+    {% for item in items %}
+      <tr>
+        <th scope="row" class="vr-wrap"><span class="vr-break-anywhere">{{ item.question }}</span>
+          <div class="vr-muted">{{ item.created_by|person }} · <time datetime="{% reader_time item.created_at 'c' %}">{% reader_time item.created_at 'exact' %}</time></div>
+        </th>
+        <td class="text-wrap"><div>
+          {% for answer in item.answers.all %}
+            <div class="vr-break-anywhere">{% if not forloop.first %}Earlier answer · {% endif %}{{ answer.note|linebreaksbr }}</div>
+            {% if answer.reason %}<div class="vr-break-anywhere">Reason for correction · {{ answer.reason|linebreaksbr }}</div>{% endif %}
+            <div class="vr-muted">{{ answer.created_by|person }} · <time datetime="{% reader_time answer.created_at 'c' %}">{% reader_time answer.created_at 'exact' %}</time></div>
+          {% empty %}
+            {% status label="Unanswered" tone="warning" plain=True %}
+          {% endfor %}
+        </div></td>
+        {% if can_work %}<td><a class="btn btn-sm btn-outline-secondary" href="{% url 'labeval:readiness-answer' version.system_id version.pk item.pk %}">{% if item.answers.all %}Correct answer{% else %}Record answer{% endif %}<span class="visually-hidden"> for {{ item.question }}</span></a></td>{% endif %}
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endlist_results %}

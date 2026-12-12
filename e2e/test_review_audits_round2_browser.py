@@ -6,7 +6,7 @@ import pytest
 from django.urls import reverse
 from helpers import field, sign_in
 from playwright.sync_api import expect
-from test_review_audits_round1_browser import audit_url, change, show_help
+from test_review_audits_round1_browser import audit_url, change, review_report, show_help
 
 from accounts.models import User
 from internal_audits import services
@@ -25,12 +25,20 @@ def add_observation(audit, lead, statement):
         class_rule=False,  # Adopted: the rule as the form offered it, apart from the name
         requirement="SYN-QA-07",
         evidence="Synthetic shift log checked.",
+        reason="Document the inspection evidence.",
     )
 
 
 def finish_checklist(audit, lead):
     for question in services.live_questions(audit).filter(answer=""):
-        change(audit, services.answer_question, lead, question=question, answer=Answer.CONFORMING)
+        change(
+            audit,
+            services.answer_question,
+            lead,
+            question=question,
+            answer=Answer.CONFORMING,
+            reason="Record the outcome of the inspection.",
+        )
 
 
 @pytest.fixture
@@ -52,11 +60,7 @@ def ready(demo):
 
 def preview(page, demo, ready, route):
     audit, lead = ready
-    if route == "acknowledge":
-        change(audit, services.sign_report, lead, summary="The equipment logs were checked.")
-        signer = audit.manager
-    else:
-        signer = lead
+    signer = review_report(audit, lead, demo, route)
     sign_in(page, signer.username, demo.password)
     page.goto(audit_url(route, audit))
     facts = services.report_facts(audit)
@@ -104,7 +108,13 @@ def test_start_audits_common_tasks_allow_an_empty_checklist(page, demo):
     audit = Audit.objects.get(status=AuditStatus.PLANNED)
     lead = User.objects.get(username="demo_supervisor")
     for question in services.live_questions(audit):
-        change(audit, services.remove_question, lead, question=question)
+        change(
+            audit,
+            services.remove_question,
+            lead,
+            question=question,
+            reason="Outside the revised scope.",
+        )
     sign_in(page, lead.username, demo.password)
     page.goto(audit_url("start", audit))
     dialog = page.locator("#vr-form-dialog")
@@ -112,9 +122,13 @@ def test_start_audits_common_tasks_allow_an_empty_checklist(page, demo):
     panel = show_help(page, "start")
     tasks = panel.get_by_role("region", name="Common tasks").inner_text()
     panel.get_by_role("button", name="Close documentation").click()
+    field(dialog, "Reason").fill("The audit team is ready to begin.")
     dialog.get_by_role("button", name="Start audit", exact=True).click()
     expect(dialog).to_be_hidden()
     change(audit, services.state_independence, lead, reason="Reviewed another team member's work.")
+    signer = review_report(audit, lead, demo, "report")
+    page.context.clear_cookies()
+    sign_in(page, signer.username, demo.password)
     page.goto(audit_url("report", audit))
     expect(dialog.get_by_role("group", name="What you sign")).to_contain_text("No questions.")
     expect(dialog.get_by_role("button", name="Sign report", exact=True)).to_be_enabled()
@@ -127,7 +141,13 @@ def test_old_question_and_link_bookmarks_return_to_the_audit_with_the_reason(pag
     audit = Audit.objects.get(status=AuditStatus.IN_PROGRESS)
     lead = User.objects.get(username="demo_supervisor")
     question = services.live_questions(audit).filter(answer="").first()
-    change(audit, services.remove_question, lead, question=question)
+    change(
+        audit,
+        services.remove_question,
+        lead,
+        question=question,
+        reason="Outside the revised scope.",
+    )
     sign_in(page, lead.username, demo.password)
     for route in ("question-answer", "question-edit", "question-remove"):
         page.goto(audit_url(route, audit, question))
@@ -142,6 +162,7 @@ def test_old_question_and_link_bookmarks_return_to_the_audit_with_the_reason(pag
         finding=finding,
         title="Review synthetic handover",
         problem="Two shift records were kept separately.",
+        reason="Plan corrective action.",
     )
     link = FindingLink.objects.get(finding=finding, capa=capa)
     change(audit, services.withdraw_finding, lead, finding=finding, reason="Duplicate review.")
@@ -213,6 +234,7 @@ def test_help_explains_removing_links_on_a_withdrawn_finding(page, demo, route):
         finding=finding,
         title="Check synthetic dispatch",
         problem="Two handover records described the same transfer.",
+        reason="Plan corrective action.",
     )
     sign_in(page, lead.username, demo.password)
     if route == "finding-withdraw":

@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block breadcrumbs %}{% if crumbs %}{% breadcrumbs crumbs=crumbs %}{% endif %}{% endblock %}
+{% block content %}
+{% panel title=page_title table=True hidden_title=True %}
+  {% grid_toolbar label="Filter training history" grid="training.person" %}
+  {% list_results items=page_obj noun="entries" filtered=active_filters invalid=filter_form.errors clear_url=request.path empty_title="No training history yet" empty_body="Completed training and document acknowledgements appear here." %}
+    <div class="vr-table-wrap">
+      <table class="table table-hover vr-table" data-vr-grid="training.person" data-vr-grid-version="1" aria-label="Training and acknowledgements">
+        <thead><tr>
+          {% sort_header label="Topic or document" asc="title" desc="-title" col="title" locked=True %}
+          {% sort_header label="Date" asc="date" desc="-date" first="desc" col="date" %}
+          <th scope="col" data-vr-col="kind">Entry type</th>
+          <th scope="col" data-vr-col="status">Status</th>
+          <th scope="col" data-vr-col="method" data-vr-col-priority="low">Method</th>
+          <th scope="col" data-vr-col="trainer" data-vr-col-priority="low">Trainer</th>
+          <th scope="col" data-vr-col="next">Expiry or repeat date</th>
+        </tr></thead>
+        <tbody>
+          {% for item in page_obj %}
+            <tr>
+              <th scope="row" class="vr-wrap">
+                {% if item.record_id %}<a class="vr-row-link vr-break-anywhere" href="{% url 'training:detail' item.record_id %}">{{ item.title }}</a>
+                {% elif item.document_id %}<a class="vr-row-link vr-break-anywhere" href="{% url 'documents:detail' item.document_id %}">{{ item.title }}</a>
+                {% else %}<span class="vr-break-anywhere">{{ item.title }}</span>{% endif %}
+              </th>
+              <td class="vr-nowrap"><time datetime="{{ item.day|date:'Y-m-d' }}">{{ item.day|date:"Y-m-d" }}</time></td>
+              <td>{{ item.kind }}</td>
+              <td>{% include "training/status.html" with value=item.status plain=True only %}</td>
+              <td class="vr-wrap">{{ item.method|default:"—" }}</td>
+              <td class="vr-wrap">{{ item.trainer|default:"—" }}</td>
+              <td>{% if item.next_on %}<time datetime="{{ item.next_on|date:'Y-m-d' }}">{{ item.next_on|date:"Y-m-d" }}</time> {% due_pill due=item.next_on plain=True %}{% else %}—{% endif %}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% endlist_results %}
+{% endpanel %}
+{% endblock %}

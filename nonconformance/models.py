@@ -376,6 +376,26 @@ class ExternalLink(models.Model):
         return f"Linked record {self.pk}"
 
 
+class ExternalOrigin(models.Model):
+    """The first reference and the name supplied by the system that opened the record.
+
+    The reference remains in history even if a supervisor later removes it from current links.
+    """
+
+    nonconformance = models.OneToOneField(
+        Nonconformance, on_delete=models.PROTECT, related_name="external_origin"
+    )
+    reference = models.OneToOneField(ExternalLink, on_delete=models.PROTECT, related_name="+")
+    raised_by_name = models.CharField(max_length=120)
+
+    class Meta:
+        constraints = [
+            models.CheckConstraint(
+                condition=~Q(raised_by_name=""), name="nonconformance_origin_name"
+            ),
+        ]
+
+
 class RelationKind(models.TextChoices):
     RELATED = "related", "Related"
     RECURRENCE = "recurrence", "Recurrence"
@@ -1195,6 +1215,26 @@ class NonconformanceCapaDecision(models.Model):
 
     def __str__(self):
         return f"CAPA decision of nonconformance {self.nonconformance_id}"
+
+
+class CapaDecisionSignature(models.Model):
+    """An action verification or rejection, or a rejected plan (no action).
+
+    Revision is the CAPA revision before signing. A rejected plan consumes no approval
+    number. Every decision survives a return, rework and resubmission.
+    """
+
+    capa = models.ForeignKey(Capa, on_delete=models.PROTECT, related_name="signed_decisions")
+    action = models.ForeignKey(CapaAction, on_delete=models.PROTECT, null=True)
+    revision = models.PositiveBigIntegerField()
+    sign_off = models.OneToOneField("core.SignOff", on_delete=models.PROTECT)
+
+    class Meta:
+        default_permissions = ()
+        ordering = ["-revision"]
+        constraints = [
+            models.UniqueConstraint(fields=["capa", "revision"], name="capa_decision_signed_once"),
+        ]
 
 
 class PlanApproval(models.Model):

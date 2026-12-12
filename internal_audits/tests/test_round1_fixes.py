@@ -9,7 +9,7 @@ from django.db import DatabaseError, connection, transaction
 from core.models import LabModule
 from internal_audits import services
 from internal_audits.models import Answer, Finding, FindingLink
-from internal_audits.tests.conftest import fresh, go, tomorrow
+from internal_audits.tests.conftest import fresh, go, prepare_and_sign, tomorrow
 
 pytestmark = pytest.mark.django_db
 
@@ -27,8 +27,13 @@ def lists(modules_on, sup):
 @pytest.fixture
 def running(make_audit, lists, sup):
     audit = make_audit()
-    go(services.state_independence, sup, audit)
-    return go(services.start, sup, audit)
+    go(
+        services.state_independence,
+        sup,
+        audit,
+        reason="The work selected is outside my responsibilities.",
+    )
+    return go(services.start, sup, audit, reason="The audit team is ready to begin.")
 
 
 def record(audit, actor, choice, **changes):
@@ -43,13 +48,19 @@ def record(audit, actor, choice, **changes):
         "respond_by": tomorrow(),
         **changes,
     }
-    return go(services.record_finding, actor, audit, **values)
+    return go(
+        services.record_finding, actor, audit, **values, reason="Document the inspection evidence."
+    )
 
 
 def move(sup, action, other):
     row = services.current_settings()
     services.save_settings(
-        actor=sup, expected_revision=row.revision, action_classes=action, other_classes=other
+        actor=sup,
+        expected_revision=row.revision,
+        action_classes=action,
+        other_classes=other,
+        reason="Apply the revised classification list.",
     )
 
 
@@ -90,6 +101,7 @@ def test_a_finding_keeps_its_own_class_and_rule_when_saved_again(running, sup):
         requirement=finding.requirement,
         evidence=finding.evidence,
         respond_by=finding.respond_by,
+        reason="Clarify the evidence collected.",
     )
     assert fresh(finding).needs_action is True
     # Choosing it from the list, where it now needs no action, applies the list's rule.
@@ -104,6 +116,7 @@ def test_a_finding_keeps_its_own_class_and_rule_when_saved_again(running, sup):
         requirement=finding.requirement,
         evidence=finding.evidence,
         respond_by=finding.respond_by,
+        reason="Clarify the evidence collected.",
     )
     assert fresh(finding).needs_action is False
 
@@ -116,7 +129,14 @@ def linked(running, sup, agent):
     nc = nc_services.raise_nonconformance(
         actor=agent, title="Synthetic", description="Synthetic.", source="audit", severity="minor"
     )
-    go(services.link_record, sup, running, finding=finding, number=nc.number)
+    go(
+        services.link_record,
+        sup,
+        running,
+        finding=finding,
+        number=nc.number,
+        reason="Track follow-up work.",
+    )
     return finding, FindingLink.objects.get(finding=finding)
 
 
@@ -124,7 +144,14 @@ def test_a_withdrawn_findings_link_can_be_removed_but_none_added(running, sup, l
     finding, link = linked
     go(services.withdraw_finding, sup, running, finding=finding, reason="Recorded in error.")
     with pytest.raises(ValidationError) as refused:
-        go(services.link_record, sup, running, finding=finding, number="NC-1")
+        go(
+            services.link_record,
+            sup,
+            running,
+            finding=finding,
+            number="NC-1",
+            reason="Track follow-up work.",
+        )
     assert refused.value.messages == [services.FINDING_GONE]
     go(services.unlink_record, sup, running, link=link, reason="The finding was withdrawn.")
     assert fresh(link).removed_at is not None
@@ -141,9 +168,22 @@ def test_a_link_is_not_removed_while_the_nonconformance_module_is_off(running, s
 
 @pytest.fixture
 def reported(running, sup):
-    (question,) = go(services.add_questions, sup, running, questions="Labels checked?")
-    go(services.answer_question, sup, running, question=question, answer=Answer.CONFORMING)
-    return go(services.sign_report, sup, running, summary="Synthetic summary.")
+    (question,) = go(
+        services.add_questions,
+        sup,
+        running,
+        questions="Labels checked?",
+        reason="Cover the planned checks.",
+    )
+    go(
+        services.answer_question,
+        sup,
+        running,
+        question=question,
+        answer=Answer.CONFORMING,
+        reason="Record the outcome of the inspection.",
+    )
+    return prepare_and_sign(sup, running, summary="Synthetic summary.")
 
 
 @pytest.mark.parametrize(

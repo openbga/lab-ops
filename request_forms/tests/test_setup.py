@@ -225,7 +225,7 @@ def test_presets_load_additively_and_idempotently(admin):
     counts = AuditEvent.objects.count()
     second = presets.load_form_presets(actor=admin, keys=["all", "clinical"])
     assert {k: v for k, v in second.items() if "skipped" not in k} == dict.fromkeys(
-        ("catalogs", "items", "templates", "fields"), 0
+        ("catalogs", "items", "templates", "fields", "approval_steps", "task_recipes"), 0
     )
     assert AuditEvent.objects.count() == counts
 

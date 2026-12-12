@@ -136,7 +136,7 @@ class ClosedSignupAdapter(DefaultAccountAdapter):
     def send_password_reset_mail(self, user, email, context):
         # A shared demonstration account keeps its published password (accounts.middleware).
         # The page answers as for any address, so it does not reveal which accounts are shared.
-        if user.credentials_locked:
+        if user.credentials_locked or user.is_machine:
             return
         super().send_password_reset_mail(user, email, context)
 

@@ -3,13 +3,14 @@
   "routes": ["decision_tables:table-detail"],
   "title": "Decision table",
   "purpose": "Review a table's current version, import a new version, and download the current or any earlier version.",
-  "summary": "Review the version that ticket rules use and the history of imports. Administrators can export or replace a version if they can read all the organizations and sites it names.",
+  "summary": "Review the version that ticket rules or approval steps use and the history of imports. Administrators can export or replace a version if they can read all the organizations and sites it names.",
   "tasks": [
     {"title": "Prepare a replacement", "steps": ["Choose [[Export current CSV]] to download the current table.", "Edit the copy, then choose [[Import new version]] to check the whole replacement file."]},
     {"title": "Retrieve an earlier file", "steps": ["In [[History]], find the import by version, date, person or reason.", "Choose the CSV export link for that version."]},
     {"title": "Check what a column does", "steps": ["Find the header in [[Match columns]] or [[Return columns]].", "Choose [[CSV column reference]] to look up the header and its current format."]}
   ],
   "good_to_know": [
+    "An approval step keeps the table version from the day the ticket was raised. Even a later correction uses that version.",
     "Every successful import makes a new version, including an import with no row changes.",
     "Each new rule run uses the current table version. Earlier rule runs keep their recorded version and row.",
     "If you cannot open every organization and site in a version, its CSV is unavailable. This does not change which version the rules use.",
@@ -18,8 +19,9 @@
   "sections": [
     {"title": "Current version and actions", "items": [
       {"label": "Version and row count", "description": "Shown above the details when a version has been published. The count excludes the CSV header row."},
+      {"label": "Ticket routing or Approval steps", "description": "The table keeps its original purpose. For Approval steps, Ticket form identifies the one form that can use the table. Only tickets raised after an import use the replacement. A person with an intake form already open must review it again if the replacement affects an active step."},
       {"label": "Match columns", "description": "Headers for the ticket facts the current version uses to find a row."},
-      {"label": "Return columns", "description": "Headers for the team and/or priority outputs available in the current version."},
+      {"label": "Return columns", "description": "Headers for the routing team and priority, or for the staff and team who can decide a step."},
       {"label": "CSV column reference", "description": "Open the current configuration reference for match inputs and return codes."},
       {"label": "Export current CSV", "description": "Download the current version as a UTF-8 CSV of the stored headers and row values. Requires access to every organization and site in this version."},
       {"label": "Import new version", "description": "Open the upload and preview form. A successful import replaces the entire current version and requires a reason. To replace it you must be able to open every organization and site in the current version."}

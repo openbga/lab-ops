@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block page_header_class %}text-break{% endblock %}
+{% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
+{% block page_meta %}
+{% page_meta %}
+  <li>{% if connection_block %}{% status label="Connection unavailable" tone="warning" %}{% else %}{% status label="Connected" tone="success" %}{% endif %}</li>
+  <li>{{ system.get_kind_display }}</li>
+  <li>{{ live_count }} live token{{ live_count|pluralize }}</li>
+{% endpage_meta %}
+{% endblock %}
+{% block page_actions %}
+  <a class="btn btn-outline-secondary" href="{% url 'inbound_admin:policy' system.pk %}">Edit access policy</a>
+  {% if issue_block %}<button class="btn btn-primary" type="button" disabled>Issue token</button>{% else %}<a class="btn btn-primary" href="{% url 'inbound_admin:issue' system.pk %}">Issue token</a>{% endif %}
+{% endblock %}
+{% block content %}
+{% if connection_block %}{% notice label="Connection unavailable" tone="warning" blocking=True %}{{ connection_block }}{% endnotice %}
+{% elif issue_block %}{% notice label="Token issuance unavailable" tone="neutral" %}{{ issue_block }}{% endnotice %}{% endif %}
+{% record_layout %}
+  {% fill lead %}
+    {% panel title="Access policy" %}
+      <dl class="vr-facts">
+        {% for label, value in policy_rows %}{% fact label=label value=value empty="None" wide=True %}{% endfor %}
+        {% fact label="Allow person links" %}{{ connection.allow_person_links|yesno:"Yes,No" }}{% endfact %}
+        {% fact label="Snapshot keys" empty="None" wide=True %}{{ connection.snapshot_keys|join:", " }}{% endfact %}
+        {% fact label="Snapshot lifetime" %}{{ connection.snapshot_days }} day{{ connection.snapshot_days|pluralize }}{% endfact %}
+      </dl>
+      {% panel_section %}<p><a href="https://github.com/openbga/lab-ops/blob/main/docs/inbound-api.md" referrerpolicy="no-referrer">Inbound API reference</a></p>{% endpanel_section %}
+    {% endpanel %}
+  {% endfill %}
+  {% panel title="Tokens" table=True class="mb-3" %}
+    {% if tokens %}
+    <div class="vr-table-wrap">
+      <table class="table table-hover vr-table vr-table-compact">
+        <thead>
+          <tr><th scope="col">Token ID</th><th scope="col">Status</th><th scope="col">Scopes</th><th scope="col">Expires at</th><th scope="col">Action</th></tr>
+        </thead>
+        <tbody>
+          {% for token in tokens %}
+          <tr>
+            <th scope="row" class="vr-wrap text-break"><code>{{ token.pk }}</code></th>
+            <td>{% if token.revoked_at %}{% status label="Revoked" tone="neutral" plain=True %}{% elif token.closed %}{% status label="Expired" tone="neutral" plain=True %}{% else %}{% status label="Live" tone="success" plain=True %}{% endif %}</td>
+            <td><ul class="list-unstyled mb-0">{% for label in token.scope_labels %}<li>{{ label }}</li>{% endfor %}</ul></td>
+            <td><time datetime="{% reader_time token.expires_at 'c' %}">{% reader_time token.expires_at "Y-m-d H:i T" %}</time></td>
+            <td>{% if not token.closed %}<a class="btn btn-sm btn-outline-danger" href="{% url 'inbound_admin:revoke' system.pk token.pk %}" aria-label="Revoke token {{ token.pk }}">Revoke token</a>{% else %}—{% endif %}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}{% empty_state kind="empty" title="No tokens issued" body="Issue a token when you are ready to connect the calling system." %}{% endif %}
+  {% endpanel %}
+  {% history_panel events=history %}
+    {% for event in history %}
+      {% if event.action == "inbound.connected" %}
+        {% history_item title="Connected system" at=event.occurred_at actor=event.actor %}
+      {% elif event.action == "inbound.policy" %}
+        {% history_item title="Saved access policy" at=event.occurred_at actor=event.actor reason=event.reason changes=event.changes %}
+      {% elif event.action == "inbound.issued" %}
+        {% history_item title="Issued token" at=event.occurred_at actor=event.actor detail=event.object_id %}
+      {% else %}
+        {% history_item title="Revoked token" at=event.occurred_at actor=event.actor reason=event.reason detail=event.object_id %}
+      {% endif %}
+    {% endfor %}
+  {% endhistory_panel %}
+{% endrecord_layout %}
+{% endblock %}
+{% block record_foot %}{% record_foot identifier=system.key %}{% endblock %}

@@ -25,6 +25,7 @@ checks every change again.
   {% if programme.approved_revision %}<li>Revision {{ programme.approved_revision }} approved</li>{% endif %}
 {% endpage_meta %}{% endblock %}
 {% block page_actions %}
+{% include "includes/record_history_link.html" with history_family="programme" history_pk=programme.pk only %}
 {% if can_keep %}<a class="btn btn-outline-secondary" href="{% url 'internal_audits:programme-edit' programme.pk %}">Edit programme</a><a class="btn btn-outline-secondary" href="{% url 'internal_audits:programme-item-add' programme.pk %}">Add an item</a>{% endif %}
 {% if can_approve and programme.status != "approved" %}{% if approve_refusal %}<button class="btn btn-primary" type="button" disabled aria-describedby="approve-unavailable">Approve programme</button>{% else %}<a class="btn btn-primary" href="{% url 'internal_audits:programme-approve' programme.pk %}">Approve programme</a>{% endif %}{% endif %}
 {% endblock %}
@@ -108,8 +109,8 @@ checks every change again.
           {% for approval in approvals %}
           <tr>
             <th scope="row"><a href="{% url 'internal_audits:programme-revision' programme.pk approval.number %}">Revision {{ approval.number }}</a></th>
-            <td class="vr-wrap">{% if approval.sign_off %}<span class="vr-break-anywhere">{{ approval.sign_off.signer_name }}</span>{% endif %}</td>
-            <td class="vr-nowrap"><div>{% if approval.sign_off %}<time datetime="{% reader_time approval.sign_off.signed_at "c" %}">{% reader_time approval.sign_off.signed_at %}</time>{% endif %}{% if not approval.holds %}<br>{% status label="Does not match what was signed" tone="danger" plain=True %}{% endif %}</div></td>
+            <td class="vr-wrap">{% if approval.sign_off %}<span class="vr-break-anywhere">{{ approval.sign_off.signer_name }}</span> · {{ approval.sign_off.get_meaning_display }}{% endif %}</td>
+            <td class="vr-nowrap"><div>{% if approval.sign_off %}<time datetime="{% reader_time approval.sign_off.signed_at "c" %}">{% reader_time approval.sign_off.signed_at "exact" %}</time>{% endif %}{% if not approval.holds %}<br>{% status label="Does not match what was signed" tone="danger" plain=True %}{% endif %}</div></td>
           </tr>
           {% endfor %}
         </tbody>

@@ -31,7 +31,6 @@ from core.concurrency import one_reading, reading_account
 from core.ids import whole_number
 from core.lists import list_response
 from core.models import AuditEvent
-from core.modules import ModuleOff
 from desk.forms import person_name
 from desk.permissions import is_supervisor
 from links.models import RecordType
@@ -65,6 +64,7 @@ from .capa_forms import (
     OpenFromNonconformanceForm,
     PlanCheckForm,
     ReasonForm,
+    RejectPlanForm,
     SettingsForm,
     SubmitPlanForm,
     UnlinkForm,
@@ -105,7 +105,6 @@ from .views import (
     _form_response,
     _nc_number,
     _no_systems,
-    _NotDrawn,
     _posted_earlier,
     _rank,
     _record_or_404,
@@ -349,6 +348,7 @@ HISTORY_TITLES = {
     "capa.investigation_recorded": "Investigation recorded",
     "capa.status_changed": "Status changed",
     "capa.plan_submitted": "Plan sent for approval",
+    "capa.plan_rejected": "Plan rejected",
     "capa.plan_returned": "Plan returned for changes",
     "capa.plan_approved": "Plan approved and signed",
     "capa.check_planned": "Effectiveness check planned",
@@ -481,12 +481,18 @@ def _history(capa, actions, visible_trends):
                 # The kind of record linked or removed, never its identifier or label.
                 record_type = dict(RecordType.choices).get(values.get("record_type"), "")
                 detail = f"{detail}, {record_type}" if record_type else detail
+        # Keep the short timeline free of check notes and restricted trend details.
+        reason = event.reason
+        if event.action in ("capa_action.done", "capa.effectiveness_recorded") or (
+            event.action == "capa.trend_linked" and not detail
+        ):
+            reason = ""
         items.append(
             {
                 "title": HISTORY_TITLES.get(event.action, event.action),
                 "at": event.occurred_at,
                 "actor": event.actor,
-                "reason": event.reason,
+                "reason": reason,
                 "changes": changes,
                 "detail": detail,
             }
@@ -643,7 +649,16 @@ def _detail_page(request, pk):
         len(action.attached_files) + len(action.linked_records) for action in actions
     )
     links = list(capa_selectors.linked_nonconformances(capa))
+    references = list(capa_selectors.nonconformance_records(capa)) if links else []
     approvals = capa_selectors.approvals(capa)
+    decisions = capa_selectors.signed_decisions(capa)
+    verified = {
+        row.action_id: row.sign_off
+        for row in decisions
+        if row.intact and row.action_id and row.signed["result"] == "verified"
+    }
+    for action in actions:
+        action.signature = verified.get(action.pk)
     closings = capa_selectors.closings(capa)
     checks = list(capa_selectors.checks_of(capa))
     # The latest check when not effective, and when it is of the revision approved now: from the
@@ -696,6 +711,11 @@ def _detail_page(request, pk):
         ("details-heading", "Details"),
         ("investigation-heading", "Investigation"),
         ("nonconformances-heading", f"Nonconformances ({len(links)})"),
+        *(
+            [("references-heading", f"Records on nonconformances ({len(references)})")]
+            if references
+            else []
+        ),
         *([("trends-heading", f"Trends ({len(trends)})")] if trends else []),
         *(
             [("audit-findings-heading", f"Audit findings ({len(audit_findings)})")]
@@ -705,6 +725,7 @@ def _detail_page(request, pk):
         ("plan-heading", f"Plan ({len(live)})"),
         ("evidence-heading", f"Evidence ({evidence_count})"),
         ("extensions-heading", f"More time ({len(extensions)})"),
+        *([("decisions-heading", f"Signed decisions ({len(decisions)})")] if decisions else []),
         ("approvals-heading", f"Approved revisions ({len(approvals)})"),
         ("effectiveness-heading", f"Effectiveness check ({len(checks)})"),
         ("closing-heading", "Closing"),
@@ -732,6 +753,7 @@ def _detail_page(request, pk):
             ),
             "today": today,
             "links": links,
+            "references": references,
             "trends": trends,
             "audit_findings": audit_findings,
             "watches": watches,
@@ -743,6 +765,7 @@ def _detail_page(request, pk):
                 else "Its owner or a supervisor links nonconformances while it is open."
             ),
             "approvals": approvals,
+            "decisions": decisions,
             "closings": closings,
             "checks": list(reversed(checks)),
             "failed": failed,
@@ -881,7 +904,11 @@ def capa_decision(request, pk):
         if capa is None:
             raise _unknown(request, nc, "number", NO_CAPA, nc_services.STALE)
         capa_services.link_from_nonconformance(
-            actor=user, nc=nc, expected_revision=data["expected_revision"], capa=capa
+            actor=user,
+            nc=nc,
+            expected_revision=data["expected_revision"],
+            capa=capa,
+            reason=data["note"],
         )
 
     return _form_response(
@@ -1088,7 +1115,6 @@ def capa_check_plan(request, pk):
     approved = bool(capa.approved_revision)
     form = PlanCheckForm(
         request.POST or None,
-        approved=approved,
         initial={
             **_revision(capa),
             "check_plan": capa.check_plan,
@@ -1159,13 +1185,13 @@ def capa_close(request, pk):
     user = request.user
     title = "Close CAPA"
 
-    def close(capa, data, password_hash, request_ref):
+    def close(capa, data, proof, request_ref):
         capa_services.close(
             actor=user,
             capa=capa,
             expected_revision=data["expected_revision"],
             note=data["note"],
-            password_hash=password_hash,
+            proof=proof,
             shown_digest=data["shown_digest"],
             request_ref=request_ref,
         )
@@ -1232,7 +1258,11 @@ def capa_link(request, pk):
         if nc is None:
             raise _unknown(request, capa, "number", NO_RECORD, capa_services.STALE)
         capa_services.link_nonconformance(
-            actor=user, capa=capa, expected_revision=data["expected_revision"], nc=nc
+            actor=user,
+            capa=capa,
+            expected_revision=data["expected_revision"],
+            nc=nc,
+            reason=data["reason"],
         )
 
     return _form(
@@ -1384,8 +1414,6 @@ def capa_action_edit(request, pk, action_pk):
     approved = action.approved_in is not None
     form = CapaActionForm(
         request.POST or None,
-        editing=True,
-        approved=approved,
         initial={
             **_revision(capa),
             "kind": action.kind,
@@ -1490,55 +1518,73 @@ def capa_action_done(request, pk, action_pk):
 @_drawn_in_reading
 def capa_action_verify(request, pk, action_pk):
     user = request.user
-    capa, action = _capa_and_action(user, pk, action_pk)
-    form = VerifyCapaActionForm(request.POST or None, initial=_revision(capa))
+    from accounts.models import User
 
-    def apply(data):
-        # The form always sends the checksum of the evidence it showed; a request without one
-        # did not come from the form, and there is nothing shown to compare.
-        data = {**data, "shown_evidence": data.get("shown_evidence") or None}
-        capa_services.verify_action(actor=user, capa=capa, action=action, **data)
+    def read():
+        with one_reading():
+            capa, action = _capa_and_action(user, pk, action_pk)
+            files, records = _evidence_for(capa, action)
+            facts = capa_services.verification_facts(capa, action, files, records)
+            capa.verifying = action
+            capa.evidence = (files, records)
+            return Closing(
+                record=capa,
+                facts=facts,
+                signer=User.objects.get(pk=user.pk),
+                allowed=capa_services.can_work(user, capa),
+                unavailable=capa_services.verify_refusal(user, capa, action),
+                url=_capa_url(capa),
+                hidden={"shown_evidence": facts["evidence_digest"]},
+                changed=capa_services.EVIDENCE_CHANGED,
+            )
 
-    def drawn():
-        # The evidence shown and the checksum the form carries come from one read, whenever the
-        # form is drawn (opened, or shown again after a refusal or a field error), so saving it
-        # verifies exactly the evidence that response showed.
-        files, records = _evidence_for(capa, action)
-        digest = capa_services.evidence_digest_of(files, records)
-        if form.is_bound:
-            form.data = form.data.copy()
-            form.data["shown_evidence"] = digest
-        else:
-            form.initial["shown_evidence"] = digest
-        return {"action": action, "verifying": True, "evidence": (files, records)}
+    def verify(capa, data, proof, request_ref):
+        capa_services.verify_action(
+            actor=user,
+            capa=capa,
+            action=capa.verifying,
+            result=data["result"],
+            note=data["note"],
+            expected_revision=data["expected_revision"],
+            shown_evidence=data["shown_evidence"],
+            shown_digest=data["shown_digest"],
+            proof=proof,
+            request_ref=request_ref,
+        )
 
-    return _form(
+    return _closing_response(
         request,
-        capa,
-        form,
-        title="Verify action",
-        submit_label="Record verification",
-        apply=apply,
-        allowed=capa_services.can_work(user, capa),
+        read,
+        form_class=VerifyCapaActionForm,
+        close=verify,
+        stale=capa_services.STALE,
         refusal=capa_services.VERIFIER,
         success="Verification recorded.",
-        keep=_key(capa.pk, "action", action.pk, "verify"),
-        notes=(
-            "Check what was done, and its evidence, against what will show it is done. Not "
-            "verified returns the "
-            "action to Open for its person, with your reason and what was done shown on it until "
-            "it is marked done again or removed.",
-            *(
-                (
-                    "Not verified also moves the CAPA back to Implementing and clears the result "
-                    "of its effectiveness check; the check stays listed on the CAPA.",
-                )
-                if capa.status == CapaStatus.EFFECTIVENESS_CHECK
-                else ()
+        keep=_key(pk, "action", action_pk, "verify"),
+        template="nonconformance/capa_form.html",
+        context=lambda state: {
+            "page_title": "Verify action",
+            "submit_label": "Record verification",
+            "crumbs": _crumbs(state.record, "Verify action"),
+            "capa": state.record,
+            "verifying": True,
+            "action": state.record.verifying,
+            "evidence": state.record.evidence,
+            "notes": (
+                "Check what was done, and its evidence, against what will show it is done. Not "
+                "verified returns the action to Open for its person, with your reason and what "
+                "was done shown on it until "
+                "it is marked done again or removed.",
+                *(
+                    (
+                        "Not verified also moves the CAPA back to Implementing and clears the "
+                        "result of its effectiveness check; the check stays listed on the CAPA.",
+                    )
+                    if state.record.status == CapaStatus.EFFECTIVENESS_CHECK
+                    else ()
+                ),
             ),
-        ),
-        extra=drawn,
-        unavailable=capa_services.verify_refusal(user, capa, action),
+        },
     )
 
 
@@ -1921,7 +1967,10 @@ def capa_return(request, pk):
         refusal=WORK_REFUSAL,
         success="Plan returned for changes.",
         keep=_key(capa.pk, "plan-return"),
-        notes=(f"The CAPA goes back to {back} and its plan can change again.",),
+        notes=(
+            "This withdraws the submission without a signed decision. "
+            f"The CAPA goes back to {back} and its plan can change again.",
+        ),
         unavailable=_closed(capa)
         or (
             ""
@@ -1934,110 +1983,89 @@ def capa_return(request, pk):
 @login_required
 @_drawn_in_reading
 def capa_approve(request, pk):
-    """Approve the plan and sign it (a supervisor), from a page that shows exactly what is
-    signed: the form carries the CAPA's revision and a checksum of those facts
-    (capa_services.facts_digest), and the service refuses a signing of anything else. A signing
-    drawn from an earlier reading, or of a plan no longer waiting, is refused before its password
-    is checked. After a refusal for a change, the page is drawn again from a new reading and its
-    form carries that reading, so signing again signs what the page then shows. No typing is
-    kept: the form holds only the password."""
-    user = request.user
-    capa, actions, revision, signer, digest = _approval_reading(user, pk)
-    form = ApprovePlanForm(
-        request.POST if request.method == "POST" else None,
-        request=request,
-        initial={**_revision(capa), "shown_digest": digest},
-    )
-    title = "Approve plan"
-    earlier = _posted_earlier(request, capa.revision)
-    unavailable = refused = ""
-    if not is_supervisor(user):
-        if not earlier:
-            raise PermissionDenied(capa_services.APPROVER)
-        refused = unavailable = capa_services.STALE
-    else:
-        reason = capa_services.approve_refusal(user, capa, len(_live(actions)), capa.failure)
-        if reason and request.method != "POST":
-            messages.info(request, reason)
-            raise _NotDrawn(redirect(_capa_url(capa)))
-        shown = request.POST.get("shown_digest", "") if request.method == "POST" else digest
-        if request.method == "POST" and (reason or earlier):
-            # Refused before the password is checked.
-            refused, unavailable = (capa_services.STALE if earlier else reason), reason
-        elif request.method == "POST" and shown != digest:
-            # What the page showed differs from what it would show now: refused before the
-            # password is checked, so every page drawn again carries what it shows.
-            refused = capa_services.SIGNED_CHANGED
-        elif request.method == "POST" and form.check_password():
-            opened = sum(1 for action in actions if action.state == CapaActionState.PLANNED)
-            try:
-                capa_services.approve_plan(
-                    actor=user,
-                    capa=capa,
-                    expected_revision=form.cleaned_data["expected_revision"],
-                    password_hash=form.checked_hash,
-                    shown_digest=form.cleaned_data["shown_digest"],
-                    request_ref=getattr(request, "request_id", "") or "",
-                )
-            except ValidationError as exc:
-                changed = {capa_services.STALE, capa_services.SIGNED_CHANGED}
-                if changed & set(exc.messages):
-                    refused = next(m for m in exc.messages if m in changed)
-                    capa, actions, revision, signer, digest = _approval_reading(user, pk)
-                    unavailable = capa_services.approve_refusal(
-                        user, capa, len(_live(actions)), capa.failure
-                    )
-                else:
-                    _errors(form, exc)
-            except PermissionDenied as exc:
-                if not _still_staff(user):
-                    raise
-                # No longer theirs to sign (a role taken away meanwhile): no signing is offered.
-                refused = unavailable = str(exc)
-            except ModuleOff:
-                raise
-            else:
-                done = f"Plan revision {revision} approved."
-                if opened:
-                    done += f" {opened} action{'s' if opened != 1 else ''} waiting for it opened."
-                messages.success(request, done)
-                return redirect(_capa_url(capa))
-    if refused:
-        form = ApprovePlanForm(request=request, initial={**_revision(capa), "shown_digest": digest})
-    return _page(
-        request,
-        "nonconformance/capa_approve.html",
-        {
-            "page_title": title,
-            "form": form,
-            "refused": refused,
-            "capa": capa,
-            "actions": actions,
-            "revision": revision,
-            "signer": signer,
-            "unavailable": unavailable,
-            "submit_label": "Sign approval",
-            "cancel_url": _capa_url(capa),
-            "crumbs": _crumbs(capa, title),
-        },
-    )
+    return _plan_decision(request, pk, rejecting=False)
 
 
-def _approval_reading(user, pk):
-    """(CAPA, the actions an approval signs, the revision it would make, the signer as the page
-    names them, the checksum of what it would sign) from one reading (inside the page's own on
-    GET)."""
+@login_required
+@_drawn_in_reading
+def capa_reject(request, pk):
+    return _plan_decision(request, pk, rejecting=True)
+
+
+def _plan_decision(request, pk, *, rejecting):
     from accounts.models import User
 
-    with one_reading():
-        capa = _capa_or_404(user, pk)
-        # The latest check when it found the plan not effective, from the same reading.
-        capa.failure = capa_services.latest_failure(capa)
-        actions = capa_services.plan_actions(capa)
-        revision = capa.approved_revision + 1
-        facts = capa_services.signed_facts(capa, actions, revision)
-        signer = User.objects.get(pk=user.pk)
-    return capa, actions, revision, signer, capa_services.facts_digest(facts, signer)
+    user = request.user
+    title = "Reject plan" if rejecting else "Approve plan"
+
+    def read():
+        with one_reading():
+            capa = _capa_or_404(user, pk)
+            actions = capa_services.plan_actions(capa)
+            capa.signed_actions = actions
+            facts = capa_services.signed_facts(capa, actions, capa.approved_revision + 1)
+            if rejecting:
+                unavailable = (
+                    ""
+                    if capa.status == CapaStatus.PLAN_APPROVAL
+                    else "The plan is not waiting for approval."
+                )
+            else:
+                unavailable = capa_services.approve_refusal(
+                    user, capa, len(_live(actions)), capa_services.latest_failure(capa)
+                )
+            return Closing(
+                record=capa,
+                facts=facts,
+                signer=User.objects.get(pk=user.pk),
+                allowed=is_supervisor(user),
+                unavailable=unavailable,
+                url=_capa_url(capa),
+            )
+
+    def decide(capa, data, proof, request_ref):
+        service = capa_services.reject_plan if rejecting else capa_services.approve_plan
+        service(
+            actor=user,
+            capa=capa,
+            expected_revision=data["expected_revision"],
+            proof=proof,
+            shown_digest=data["shown_digest"],
+            request_ref=request_ref,
+            reason=data["note"] if rejecting else data["reason"],
+        )
+
+    def success(state):
+        if rejecting:
+            return "Plan rejected and returned for changes."
+        opened = sum(
+            action.state == CapaActionState.PLANNED for action in state.record.signed_actions
+        )
+        done = f"Plan revision {state.facts['plan_revision']} approved."
+        if opened:
+            done += f" {opened} action{'s' if opened != 1 else ''} waiting for it opened."
+        return done
+
+    return _closing_response(
+        request,
+        read,
+        form_class=RejectPlanForm if rejecting else ApprovePlanForm,
+        close=decide,
+        stale=capa_services.STALE,
+        refusal="A supervisor rejects a CAPA's plan." if rejecting else capa_services.APPROVER,
+        success=success,
+        keep=_key(pk, "plan-reject") if rejecting else "",
+        template="nonconformance/capa_approve.html",
+        context=lambda state: {
+            "page_title": title,
+            "capa": state.record,
+            "actions": state.record.signed_actions,
+            "revision": state.facts["plan_revision"],
+            "rejecting": rejecting,
+            "submit_label": "Sign rejection" if rejecting else "Sign approval",
+            "crumbs": _crumbs(state.record, title),
+        },
+    )
 
 
 # ------------------------------------------------------------------------------ the lists
@@ -2071,6 +2099,11 @@ def capa_settings(request):
             "recurrence_watch_days": lists.recurrence_watch_days,
         },
     )
+    saved = not lists._state.adding
+    if saved:
+        form.fields["reason"].required = True
+    else:
+        del form.fields["reason"]
     if request.method == "POST" and not form.is_valid():
         # A field refused here never reaches the service's revision check: say too that the lists
         # changed since the form was drawn, so the next save is not refused for that afterwards.
@@ -2099,6 +2132,7 @@ def capa_settings(request):
             "kept": contents,
             "lists": lists,
             "can_keep": keeper,
+            "has_settings": saved,
             "submit_label": "Save lists",
             "cancel_url": list_url,
             "crumbs": [(LIST_TITLE, list_url), ("CAPA lists", None)],

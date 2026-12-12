@@ -1,0 +1,104 @@
+{
+  "id": "labeval-coverage",
+  "routes": [
+    "labeval:coverage"
+  ],
+  "title": "Coverage",
+  "purpose": "See which requirements still need a test, which tests have no results and which failures remain open for this plan.",
+  "summary": "See which requirements still need a test, which tests have no results and which failures remain open for this plan.",
+  "tasks": [
+    {
+      "title": "Find gaps",
+      "steps": [
+        "Check [[Coverage summary]].",
+        "Look for [[Missing test]] in [[Requirements]] and [[Not run]] in [[Tests]].",
+        "Select a test name to review its results."
+      ]
+    },
+    {
+      "title": "Set up a check",
+      "steps": [
+        "Select [[Add test]] to start a definition.",
+        "To adapt a previous check, use [[Add test]] on its row in [[Earlier tests]] instead."
+      ]
+    },
+    {
+      "title": "Follow up a failure",
+      "steps": [
+        "Find the run number under [[Open failures]].",
+        "Open [[Exceptions and release]] to review what happened."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "The page recalculates coverage each time you open it. Check the version and plan number before acting.",
+    "A decision to skip testing has its own count. The plan must give a reason.",
+    "A later pass alone leaves the earlier failure open.",
+    "A clear coverage summary does not approve the software for use."
+  ],
+  "sections": [
+    {
+      "title": "Access and timing",
+      "paragraphs": [
+        "Staff can read approved plans while Lab eVal is on. Clients cannot open these records.",
+        "Only the system owner, supervisors and administrators can record work. This requires an active system and the latest plan signed for a version still under validation. A newer draft makes the earlier plan read-only."
+      ]
+    },
+    {
+      "title": "Fields and actions",
+      "items": [
+        {
+          "label": "Coverage summary",
+          "description": "The heading identifies the system, version and approved plan. Open failures take priority in the status, followed by outstanding tests. Counts apply to this plan only."
+        },
+        {
+          "label": "Requirements missing a test",
+          "description": "Laboratory test requirements with no linked test definition. Each requirement counts once."
+        },
+        {
+          "label": "Tests not run",
+          "description": "Tests with no recorded run, even if another test covers the same requirement."
+        },
+        {
+          "label": "Open failures",
+          "description": "Failed runs without a later correction or resolved exception. The test row lists the run numbers."
+        },
+        {
+          "label": "No test by decision",
+          "description": "Requirements the approved plan explicitly leaves untested, with their reasons."
+        },
+        {
+          "label": "Requirements",
+          "description": "Each row shows the description, risk, planned method and coverage. Coverage shows the names of linked tests, a missing test warning, a decision to skip testing or a supplier or earlier evidence download. The reason appears when recorded. Downloads use a generated filename and require a matching checksum. Files have no virus scan."
+        },
+        {
+          "label": "Tests",
+          "description": "Open a test by name to read its definition and history. Type distinguishes scripts from exploratory checks. Results counts all records including corrections. An empty table means no definitions have been added."
+        },
+        {
+          "label": "Add test",
+          "description": "Available to people recording work when at least one requirement calls for a laboratory test. Define a test that covers one or more of those requirements."
+        },
+        {
+          "label": "Earlier tests",
+          "description": "When available, open an earlier test by name or add a copy for this plan. Rows show the name, source version and plan, and type of each earlier definition available to copy. Only the latest copy of each test is offered. You choose which tests to repeat."
+        },
+        {
+          "label": "Exceptions and release",
+          "description": "Open the version to review or record unexpected behavior, failures and their resolution, readiness and the release decision."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "labeval/testing_urls.py",
+    "labeval/testing_views.py",
+    "labeval/testing.py",
+    "labeval/common.py",
+    "labeval/models/testing.py",
+    "labeval/plans.py",
+    "labeval/plan_evidence.py",
+    "labeval/exceptions.py",
+    "labeval/templates/labeval/coverage.html"
+  ]
+}

@@ -43,6 +43,12 @@ JOBS = (
         "routing.timers.ticket_rule_timers",
     ),
     Job(
+        "approval_reminders",
+        "Approval reminders",
+        "Reminds approvers and tells supervisors once about a late decision.",
+        "approvals.reminders.notice_reminders",
+    ),
+    Job(
         "count_trends",
         "Count trends",
         "Counts each trend rule of the nonconformance module and records the trends reached. "
@@ -56,11 +62,23 @@ JOBS = (
         "jobs.outbox.deliver_due",
     ),
     Job(
+        "remove_snapshots",
+        "Remove expired snapshots",
+        "Removes expired ticket link values sent by connected systems. The links remain.",
+        "inbound.snapshots.remove_snapshots",
+    ),
+    Job(
         "remove_kept_typing",
         "Remove kept typing",
         "Removes what people were typing when a session limit signed them out, 24 hours after "
         "the sign-out.",
         "accounts.kept.remove_expired",
+    ),
+    Job(
+        "check_signatures",
+        "Check signature integrity",
+        "Checks stored signatures and historical review checksums, including in disabled modules.",
+        "core.signature_integrity.scheduled_check",
     ),
 )
 JOBS_BY_NAME = {job.name: job for job in JOBS}
@@ -70,6 +88,8 @@ NOTICE_TOPICS = {
     "desk.request": "desk.notifications.prepare_request_notice",
     "desk.breach": "desk.notifications.prepare_breach_notice",
     "routing.rule": "routing.notices.prepare",
+    "approvals.decision": "approvals.notices.prepare",
+    "ticket_tasks.assignment": "ticket_tasks.hooks.prepare",
     "accounts.security": "accounts.security_notices.prepare_security_notice",
     "desk.emergency": "desk.emergency.prepare_emergency_notice",
     "nonconformance.trend": "nonconformance.trends.prepare_trend_notice",

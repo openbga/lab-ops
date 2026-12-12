@@ -39,6 +39,7 @@ def record(module_on, lead, agent):
 def add_action(nc, actor, assignee, due_on):
     nc = fresh(nc)
     return services.add_action(
+        reason="Address the cause found in the review.",
         actor=actor,
         nc=nc,
         expected_revision=nc.revision,
@@ -67,7 +68,13 @@ def finish(nc, actor, action, done=True):
 
 def link(nc, actor, ticket):
     nc = fresh(nc)
-    return services.link_ticket(actor=actor, nc=nc, expected_revision=nc.revision, request=ticket)
+    return services.link_ticket(
+        reason="The ticket reports the same incident.",
+        actor=actor,
+        nc=nc,
+        expected_revision=nc.revision,
+        request=ticket,
+    )
 
 
 # staff_nonconformances and staff_actions

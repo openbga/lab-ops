@@ -15,7 +15,7 @@ from core.models import AuditEvent, LabModule, SignOff
 from internal_audits import services
 from internal_audits.models import Audit, Programme, ProgrammeItem
 from internal_audits.tests.conftest import PASSWORD, fresh, grant_audit
-from internal_audits.tests.test_pages import main, url
+from internal_audits.tests.test_pages import form_inputs, main, url
 from internal_audits.tests.test_programme_services import add, approve, item_values, write
 
 pytestmark = pytest.mark.django_db
@@ -117,7 +117,7 @@ def filled_forms(records, signer):
     pages = routes(records)
     drawing = Client()
     drawing.force_login(signer)
-    approval = drawing.get(pages["programme-approve"]).context["form"].initial
+    approval = form_inputs(drawing.get(pages["programme-approve"]))
     details = {
         "title": "Changed programme",
         "approach": "Synthetic quality office coordinates the review.",
@@ -136,9 +136,13 @@ def filled_forms(records, signer):
             "change_reason": "Scope clarified.",
         },
         "programme-item-remove": {**revision, "reason": "No longer used."},
-        "programme-approve": {**approval, "confirm_password": PASSWORD},
+        "programme-approve": {
+            **approval,
+            "confirm_username": signer.username,
+            "confirm_password": PASSWORD,
+        },
         "create": {**plan, "items": [approved.pk]},
-        "plan": {**plan, "items": []},
+        "plan": {**plan, "items": [], "reason": "Remove this item."},
     }
 
 
@@ -176,6 +180,13 @@ def test_audiences_at_programme_and_audit_addresses(client, request, records, su
             if method == "post" and expected == 302 and AUDIENCES[who] != "login":
                 assert AuditEvent.objects.filter(action=WRITE_EVENTS[page], actor=user).exists()
                 assert AuditEvent.objects.count() > before
+            elif (
+                page == "programme-approve"
+                and method == "post"
+                and AUDIENCES[who] in {"reader", "writer"}
+            ):
+                assert AuditEvent.objects.count() == before + 1
+                assert AuditEvent.objects.filter(action="signing.refused", actor=user).exists()
             else:
                 assert AuditEvent.objects.count() == before
             transaction.set_rollback(True)
@@ -273,7 +284,9 @@ def test_plan_displays_the_reason_when_its_only_offered_item_is_removed(
     assert list(form.fields["items"].queryset) == [item]
     # The new audit needs its people and dates filled in. Both forms name the one offered item.
     data = {**client.get(url("plan", audit.pk)).context["form"].initial, **form.initial}
-    data.update(title="Audit with selected item", items=[item.pk])
+    data.update(
+        title="Audit with selected item", items=[item.pk], reason="Check the approved area."
+    )
     colleague = Client()
     colleague.force_login(sup)
     remove = url("programme-item-remove", programme.pk, item.pk)
@@ -299,7 +312,10 @@ def test_every_staff_audience_reads_the_programme_and_plan_changes(client, reque
     edit.update(area="Revised synthetic area", change_reason=reason)
     assert client.post(pages["programme-item-edit"], edit).status_code == 302
     plan = client.get(pages["plan"]).context["form"].initial
-    assert client.post(pages["plan"], {**plan, "items": []}).status_code == 302
+    assert (
+        client.post(pages["plan"], {**plan, "items": [], "reason": "Remove this item."}).status_code
+        == 302
+    )
     for who, access in AUDIENCES.items():
         if access in {"login", "denied"}:
             continue

@@ -4,21 +4,22 @@
     "documents:version-approve"
   ],
   "title": "Approve version",
-  "purpose": "Approve a version of a controlled document that is in review, signing the approval with your password.",
-  "summary": "Read the version's file and what you sign, then sign the approval with your password. Only staff who hold the approval permission for this document's type can approve.",
+  "purpose": "Approve a version of a controlled document that is in review, signing the approval.",
+  "summary": "Read the version's file and what you sign, then sign the approval. Only staff who hold the approval permission for this document's type can approve.",
   "tasks": [
     {
       "title": "Approve the version",
       "steps": [
         "Download the file with the link at the top of the form and read it.",
         "Check [[What you sign]]: the document, the version, the file and its checksum, the change summary and whether people need to read it.",
-        "Enter [[Your password]] and select [[Sign approval]]."
+        "Give a [[Reason]] before you submit.",
+        "Enter [[Your username]], [[Your password]] and, if asked, [[Authenticator code]] and select [[Sign approval]]."
       ]
     },
     {
-      "title": "Decline the version",
+      "title": "Return a version that needs changes",
       "steps": [
-        "Select [[Cancel]]. On the document's page select [[Withdraw version]] and give the reason."
+        "Select [[Cancel]]. On the document's page select [[Return version]], explain what needs to change and sign the return."
       ]
     }
   ],
@@ -26,15 +27,15 @@
     "An approval cannot be changed or taken back. The version then takes effect on the day a supervisor sets.",
     "The record keeps your name, username and roles as they are now, the time and a checksum of exactly what you signed.",
     "If the document changed after this form opened, signing is refused. Read it as it now stands and sign again.",
-    "A wrong password counts toward the failed sign-in limit. After too many tries, wait a minute.",
-    "The laboratory director is shown for reference. The application checks nothing against it."
+    "The laboratory sets a separate limit and pause for failed signing attempts. Each refusal appears in sign-in history and the change log.",
+    "By default the person who created the document and the person who uploaded this version cannot approve or return it. The laboratory sets this rule on Security settings."
   ],
   "sections": [
     {
       "title": "Access",
       "paragraphs": [
         "Staff with a laboratory role who hold the approval permission for the document's type: Can approve procedures, Can approve policies, Can approve forms or Can approve external documents. A superuser gives it in the admin console, to a person or to a role group; nobody holds it until then. Supervisors who do not hold it are refused, and anyone who does not read this document's versions gets Not found.",
-        "It opens from Approve version on the document's page, as a dialog or a full page, only while the version is in review; opened for a version in another state, it returns to the document with Only a version in review is approved. Your access is checked again when you sign: if the permission or your role was removed meanwhile, nothing is signed. The person who uploaded or sent the version may approve it when they hold the permission. While the optional controlled documents module is off it answers Not found."
+        "It opens from Approve version on the document's page, as a dialog or a full page, only while the version is in review; opened for a version in another state, it returns to the document with Only a version in review is approved. Your access is checked again when you sign: if the permission or your role was removed meanwhile, nothing is signed. By default the person who created the document and the person who uploaded this version cannot approve or return it. The laboratory sets this rule on Security settings. While the optional controlled documents module is off it answers Not found."
       ]
     },
     {
@@ -75,6 +76,14 @@
         {
           "label": "Laboratory director",
           "description": "Shown when the laboratory profile records one: the director's name and title, for reference. It gives no right, and nothing is checked against it: who approves is decided by who holds the permission."
+        },
+        {
+          "label": "Reason",
+          "description": "Required. Choose a laboratory reason or type why you are approving this version. The reason stays in Record history."
+        },
+        {
+          "label": "Changes since the last signature",
+          "description": "Review the changes since the last signed approval or return before signing. Earlier entries may show only what was recorded at the time. If the record history changes while the form is open, review it again before submitting."
         }
       ]
     },
@@ -82,8 +91,16 @@
       "title": "Sign-off",
       "items": [
         {
+          "label": "Your username",
+          "description": "Type the username of the account you are signed in with, even if you recently confirmed your identity."
+        },
+        {
           "label": "Your password",
-          "description": "Your own password, entered at each signing. It is checked only once the rest of the form is accepted. A password not accepted shows Incorrect password., signs nothing, and is written to your sign-in history as a failed re-authentication, where it counts toward the failed sign-in limit. After too many attempts: Too many attempts to enter your password. Wait a minute, then try again. An account without a password cannot sign. The second factor is not asked, and signing does not count as confirming it is you for other changes."
+          "description": "Type your current password for this signature. If you do not have one, set it on Change password first. A wrong username or password counts toward the signing limit."
+        },
+        {
+          "label": "Authenticator code",
+          "description": "Shown only if the laboratory requires this step for signing. Use a new code from your authenticator app each time. A recovery code cannot sign. A wrong code counts toward the signing limit."
         },
         {
           "label": "Sign approval",
@@ -100,15 +117,15 @@
       "items": [
         {
           "label": "Stale form",
-          "description": "If the document or any of its versions changed after the form was drawn (a new title or owner team included), signing is refused with This document changed after you opened this page and nothing is signed. The form is shown again with what you would now sign; enter your password again and sign. A change saved before you select Sign approval is refused before your password is checked, so no attempt is counted; one saved while your password is being checked is refused after the check. Either way the form is shown again with the document as it now stands."
+          "description": "If the document or any of its versions changed after the form was drawn (a new title or owner team included), signing is refused with This document changed after you opened this page and nothing is signed. The form is shown again with what you would now sign; enter your signing details again and sign. A change saved before you select Sign approval is refused before your password is checked, so no attempt is counted; one saved while your password is being checked is refused after the check. Either way the form is shown again with the document as it now stands."
         },
         {
           "label": "What this page shows changed after you opened it, your name included. Your input has been kept: read it as it now stands, then sign again.",
-          "description": "What the form shows, or your own name in the sign-off statement, changed after it was drawn without the document changing, for example your name was corrected in your account. Nothing is signed. The form is shown again as it now stands; enter your password again and sign."
+          "description": "What the form shows, or your own name in the sign-off statement, changed after it was drawn without the document changing, for example your name was corrected in your account. Nothing is signed. The form is shown again as it now stands; enter your signing details again and sign."
         },
         {
           "label": "Your password changed while this page was open.",
-          "description": "Your password was changed between the check and the signing. Enter your password again to sign."
+          "description": "Your password was changed between the check and the signing. Check the updated record and enter your signing details again."
         },
         {
           "label": "This needs an explicit permission",
@@ -121,6 +138,10 @@
         {
           "label": "Does not match what was signed",
           "description": "Shown later beside an approval on the document's page when the stored sign-off no longer matches what was signed."
+        },
+        {
+          "label": "Signing policy changed",
+          "description": "Check the record and the current signing requirements again. A change to the signing policy after you opened the form means you must sign again. Typed signing details are always cleared."
         }
       ]
     }
@@ -140,8 +161,15 @@
     "core/models.py",
     "core/migrations/0012_signoff_and_director.py",
     "core/lab_profile.py",
-    "audit_review/review_forms.py",
     "accounts/confirmation.py",
-    "accounts/roles.py"
+    "accounts/roles.py",
+    "core/signing.py",
+    "core/signing_forms.py",
+    "core/signing_policy.py",
+    "templates/includes/signing_fields.html",
+    "documents/tests/test_signing.py",
+    "core/change_reasons.py",
+    "documents/record_history.py",
+    "templates/includes/signing_history.html"
   ]
 }

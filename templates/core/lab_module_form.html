@@ -13,7 +13,7 @@ enable, submit_label. Saving returns to the laboratory profile.
 {% form_page form=form cancel_url=cancel_url submit_label=submit_label destructive=enable|yesno:",1" %}
   <p class="vr-form-note">{{ module.description }}</p>
   {% if enable %}
-  <p class="vr-form-note">Every staff role then sees its pages and menu entry. Records kept from an earlier time it was on reappear unchanged.</p>
+  <p class="vr-form-note">Staff see the pages and menu entries their permissions allow. Any records kept when the module was turned off reappear unchanged.</p>
   {% else %}
   <p class="vr-form-note">Its pages, menu entry, links and buttons disappear for everyone, and its addresses answer Not found. Its records are kept unchanged and reappear when it is turned on again.</p>
   {% endif %}

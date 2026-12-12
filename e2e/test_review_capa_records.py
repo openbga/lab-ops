@@ -37,32 +37,25 @@ def check_day_today(record, actor):
     apply_to(
         record,
         service.plan_check,
-        actor,
+        record.owner,
         check_plan=record.check_plan,
         check_from=timezone.localdate(),
         reason="The check can be done now.",
     )
-    apply_to(record, service.submit_plan, actor)
-    apply_to(record, service.approve_plan, actor)
+    apply_to(record, service.submit_plan, actor, note="The proposed plan is ready for review.")
+    apply_to(record, service.approve_plan, actor, reason="The proposed actions address the cause.")
 
 
 def finish_open_actions(record, actor):
     from nonconformance import capa_services as service
 
     for action in record.actions.filter(state="open"):
-        apply_to(record, service.finish_action, actor, action=action, note="Completion checked.")
-    # Verified by someone who is neither its person nor whoever marked it done: the administrator,
-    # or the CAPA's owner for the administrator's own action.
-    from accounts.models import User
-
-    for action in record.actions.filter(state="done"):
-        verifier = User.objects.get(
-            username="demo_client_services"
-            if action.owner.username == "demo_admin"
-            else "demo_admin"
-        )
         apply_to(
-            record, service.verify_action, verifier, action=action, result="verified", note="Seen."
+            record, service.finish_action, record.owner, action=action, note="Completion checked."
+        )
+    for action in record.actions.filter(state="done"):
+        apply_to(
+            record, service.verify_action, actor, action=action, result="verified", note="Seen."
         )
 
 
@@ -147,19 +140,31 @@ def test_all_capa_page_states_and_form_surfaces(page, browser, view, supervisor,
         form("capa-unlink", draft.pk, link.pk)
         for name in ("capa-action-edit", "capa-action-remove"):
             form(name, draft.pk, action.pk)
-        apply_to(draft, service.submit_plan, supervisor)
+        apply_to(
+            draft, service.submit_plan, supervisor, note="The proposed plan is ready for review."
+        )
         detail(draft, "Plan approval")
-        for name in ("capa-approve", "capa-return"):
+        for name in ("capa-approve", "capa-reject", "capa-return"):
             form(name, draft.pk)
         detail(approved, "Implementing")
         form("capa-action-done", approved.pk, open_action.pk)
         finish_open_actions(approved, supervisor)
         check_day_today(approved, supervisor)
-        apply_to(approved, service.change_status, supervisor, status="effectiveness_check")
+        apply_to(
+            approved,
+            service.change_status,
+            supervisor,
+            reason="Move to the next stage of the investigation.",
+            status="effectiveness_check",
+        )
         detail(approved, "Effectiveness check")
         form("capa-effectiveness", approved.pk)
         apply_to(
-            approved, service.record_effectiveness, supervisor, result="effective", note="Checked."
+            approved,
+            service.record_effectiveness,
+            approved.owner,
+            result="effective",
+            note="Checked.",
         )
         form("capa-close", approved.pk)
         apply_to(approved, service.close, supervisor, note="Reviewed.")
@@ -207,17 +212,23 @@ def test_each_record_dialog_names_the_object_being_changed(page, supervisor):
     check_dialog("capa-unlink", nc_names, draft.pk, link.pk)
     for name in ("capa-action-edit", "capa-action-remove"):
         check_dialog(name, (action.description,), draft.pk, action.pk)
-    apply_to(draft, service.submit_plan, supervisor)
-    for name in ("capa-approve", "capa-return"):
+    apply_to(draft, service.submit_plan, supervisor, note="The proposed plan is ready for review.")
+    for name in ("capa-approve", "capa-reject", "capa-return"):
         check_dialog(name, capa, draft.pk)
     check_dialog("capa-action-done", (open_action.description,), approved.pk, open_action.pk)
     capa = (approved.number, approved.title)
     finish_open_actions(approved, supervisor)
     check_day_today(approved, supervisor)
-    apply_to(approved, service.change_status, supervisor, status="effectiveness_check")
+    apply_to(
+        approved,
+        service.change_status,
+        supervisor,
+        reason="Move to the next stage of the investigation.",
+        status="effectiveness_check",
+    )
     check_dialog("capa-effectiveness", capa, approved.pk)
     apply_to(
-        approved, service.record_effectiveness, supervisor, result="effective", note="Checked."
+        approved, service.record_effectiveness, approved.owner, result="effective", note="Checked."
     )
     check_dialog("capa-close", capa, approved.pk)
     apply_to(approved, service.close, supervisor, note="Reviewed.")
@@ -229,11 +240,12 @@ def test_the_record_explains_when_the_waiting_plan_cannot_be_signed(page, superv
     from nonconformance import capa_services as service
 
     record = capa_named(SEAL)
-    apply_to(record, service.submit_plan, supervisor)
+    apply_to(record, service.submit_plan, supervisor, note="The proposed plan is ready for review.")
     apply_to(
         record,
         service.record_investigation,
         supervisor,
+        reason="Record the findings of the review.",
         extent=record.extent,
         risk_level=record.risk_level,
         risk_reasoning=record.risk_reasoning,
@@ -254,6 +266,7 @@ def test_the_read_only_method_list_fits_a_phone_with_an_eighty_character_code(pa
     levels = service.current_settings()
     method = "Method" + "M" * 74
     service.save_settings(
+        reason="Align the lists with the revised procedure.",
         actor=User.objects.get(username="demo_supervisor"),
         expected_revision=levels.revision,
         risk_levels="\n".join(levels.risk_levels),

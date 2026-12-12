@@ -12,6 +12,7 @@ from conftest import DESKTOP, NARROW, Lab
 from django.utils import timezone
 from helpers import field, grid_search, pick, sign_in
 from playwright.sync_api import Page, expect
+from signing_helpers import fill_signature
 from test_phone_layout import check
 
 pytestmark = pytest.mark.django_db(transaction=True)
@@ -84,6 +85,7 @@ def test_the_owner_plans_a_supervisor_signs_and_the_owner_works_the_actions(
     field(dialog, "Action").fill("Synthetic: log every seal replacement.")
     pick(field(dialog, "Person"), label="Demo Technical staff (demo_technical)")
     field(dialog, "Due date").fill(tomorrow())
+    dialog.locator("[name=reason]").fill("Keep a record of every replacement.")
     field(dialog, "What will show it is done").fill("Synthetic: the log has an entry per seal.")
     add.click()
     expect(page.get_by_text("Action added. It opens when the plan is approved.")).to_be_visible()
@@ -94,6 +96,7 @@ def test_the_owner_plans_a_supervisor_signs_and_the_owner_works_the_actions(
     # Send the plan for approval.
     page.get_by_role("link", name="Send plan for approval", exact=True).click()
     dialog = dialog_of(page)
+    dialog.locator("[name=note]").fill("The plan is ready for review.")
     dialog.get_by_role("button", name="Send for approval", exact=True).click()
     expect(page.get_by_text("Plan sent for approval.")).to_be_visible()
     expect(page.get_by_text("Plan approval", exact=True).first).to_be_visible()
@@ -107,14 +110,15 @@ def test_the_owner_plans_a_supervisor_signs_and_the_owner_works_the_actions(
     expect(dialog).to_contain_text("What you sign")
     expect(dialog).to_contain_text("log every seal replacement")
     expect(dialog).to_contain_text("Ask the service company to replace door seals")
+    dialog.locator("[name=reason]").fill("The proposed changes address the cause.")
     sign = dialog.get_by_role("button", name="Sign approval", exact=True)
     sign.click()
     expect(dialog).to_contain_text("Enter your password")
-    field(dialog, "Your password").fill("not-the-password-" + demo.password[:4])
+    fill_signature(dialog, "demo_supervisor", "not-the-password-" + demo.password[:4])
     sign.click()
     expect(dialog).to_contain_text("Incorrect password.")
     assert not PlanApproval.objects.filter(capa=capa_named(SEAL)).exists()
-    field(dialog, "Your password").fill(demo.password)
+    fill_signature(dialog, "demo_supervisor", demo.password)
     sign.click()
     expect(dialog).to_be_hidden()
     expect(page.get_by_role("heading", name="Revision 1")).to_be_visible()
@@ -195,7 +199,7 @@ def test_a_nonconformance_records_no_capa_needed_and_starts_a_capa(page: Page, d
     dialog.get_by_label("No CAPA is needed", exact=True).check()
     record.click()
     expect(dialog).to_contain_text("Say why no CAPA is needed.")
-    field(dialog, "Why no CAPA is needed").fill("Synthetic: a one-off error, corrected.")
+    field(dialog, "Reason").fill("Synthetic: a one-off error, corrected.")
     record.click()
     expect(page.get_by_text("CAPA decision recorded.")).to_be_visible()
     expect(capa_panel).to_contain_text("No CAPA needed")
@@ -215,6 +219,7 @@ def test_a_nonconformance_records_no_capa_needed_and_starts_a_capa(page: Page, d
     dialog = dialog_of(page)
     field(dialog, "Title").fill("Synthetic: a CAPA from a nonconformance")
     field(dialog, "Problem statement").fill("Synthetic: the same error happened twice.")
+    dialog.locator("[name=reason]").fill("The issue has occurred repeatedly.")
     dialog.get_by_role("button", name="Start a CAPA", exact=True).click()
     expect(page.get_by_text("CAPA opened and linked to this nonconformance.")).to_be_visible()
     created = Capa.objects.get(title="Synthetic: a CAPA from a nonconformance")
@@ -238,6 +243,7 @@ def test_a_supervisor_changes_the_capa_lists_and_the_technician_reads_them(page:
         re.compile("Five whys")
     )
     levels.fill("Low\nMedium\nHigh\nCritical")
+    page.locator("[name=reason]").fill("Apply the revised procedure.")
     page.get_by_role("button", name="Save lists", exact=True).click()
     expect(page.get_by_text("CAPA lists saved.")).to_be_visible()
     expect(page.get_by_label("Risk levels", exact=True)).to_have_value(

@@ -26,8 +26,13 @@ pytestmark = pytest.mark.django_db
 @pytest.fixture
 def audit(make_audit, aud):
     row = make_audit(lead=aud)
-    go(services.state_independence, aud, row)
-    return go(services.start, aud, row)
+    go(
+        services.state_independence,
+        aud,
+        row,
+        reason="The work selected is outside my responsibilities.",
+    )
+    return go(services.start, aud, row, reason="The audit team is ready to begin.")
 
 
 def choice(page, group, name):
@@ -44,13 +49,18 @@ def test_moved_class_and_any_missing_evidence_are_explained_on_the_returned_form
     auditor, supervisor = browser(aud), browser(sup)
     if edit:
         finding = go(
-            services.record_finding, aud, audit, **finding_data(finding_class="Observation")
+            services.record_finding,
+            aud,
+            audit,
+            **finding_data(finding_class="Observation"),
+            reason="Document the inspection evidence.",
         )
         address = url("finding-edit", audit.pk, finding.pk)
     else:
         address = url("finding-add", audit.pk)
     page = auditor.get(address)
     posted = PostedControls(page).values
+    posted["reason"] = "Record the inspection findings."
     posted.update(
         finding_data(
             finding_class=choice(page, "Needs no corrective action", "Follow-up"),
@@ -89,6 +99,7 @@ def test_a_removed_class_can_be_replaced_using_the_returned_draft(audit, aud, su
     address = url("finding-add", audit.pk)
     page = auditor.get(address)
     posted = PostedControls(page).values
+    posted["reason"] = "Record the inspection findings."
     posted.update(finding_data(finding_class=choice(page, "Needs no corrective action", "Note")))
     submit(
         supervisor,
@@ -103,6 +114,7 @@ def test_a_removed_class_can_be_replaced_using_the_returned_draft(audit, aud, su
     ]
     assert not Finding.objects.filter(audit=audit).exists()
     draft = PostedControls(refused).values
+    draft["reason"] = "Record the inspection findings."
     assert draft["evidence"] == posted["evidence"]
     if last_class:
         assert auditor.get(address).status_code == 302
@@ -124,7 +136,11 @@ def test_empty_lists_still_offer_and_save_the_recorded_class(audit, aud, sup, ne
     save_classes(sup, 0, action=name if needs_action else "", other="" if needs_action else name)
     due = tomorrow() if needs_action else None
     finding = go(
-        services.record_finding, aud, audit, **finding_data(finding_class=name, respond_by=due)
+        services.record_finding,
+        aud,
+        audit,
+        **finding_data(finding_class=name, respond_by=due),
+        reason="Document the inspection evidence.",
     )
     auditor, supervisor = browser(aud), browser(sup)
     submit(supervisor, url("classes"), action_classes="", other_classes="")
@@ -136,6 +152,7 @@ def test_empty_lists_still_offer_and_save_the_recorded_class(audit, aud, sup, ne
         RECORDED_ACTION if needs_action else RECORDED_NO_ACTION,
     ]
     posted = PostedControls(page).values
+    posted["reason"] = "Record the inspection findings."
     assert posted["finding_class"] == field.value()
     posted["evidence"] = "Two additional synthetic delivery receipts."
     assert auditor.post(address, posted).status_code == 302
@@ -149,7 +166,10 @@ def test_session_draft_omits_a_moved_selection_and_keeps_the_other_fields(audit,
     auditor, supervisor = browser(aud), browser(sup)
     address = url("finding-add", audit.pk)
     page = auditor.get(address)
-    typed = finding_data(finding_class=choice(page, "Needs no corrective action", "Follow-up"))
+    typed = finding_data(
+        reason="Record the inspection findings.",
+        finding_class=choice(page, "Needs no corrective action", "Follow-up"),
+    )
     keep_page(auditor, aud, page, typed)
     submit(supervisor, url("classes"), action_classes="Follow-up", other_classes="")
     restored = auditor.get(address)
@@ -175,14 +195,33 @@ def test_two_audits_can_read_the_same_list_before_either_classification_changes(
     first = make_audit(lead=aud)
     second = make_audit(lead=aud2)
     for row, actor in ((first, aud), (second, aud2)):
-        go(services.state_independence, actor, row)
-        go(services.start, actor, row)
+        go(
+            services.state_independence,
+            actor,
+            row,
+            reason="The work selected is outside my responsibilities.",
+        )
+        go(services.start, actor, row, reason="The audit team is ready to begin.")
     data = finding_data(finding_class="Observation", class_rule=False)
     with ThreadPoolExecutor(1) as pool:
         with transaction.atomic():
-            initial = go(services.record_finding, aud, first, **data)
+            initial = go(
+                services.record_finding,
+                aud,
+                first,
+                **data,
+                reason="Document the inspection evidence.",
+            )
             pid, worker = in_thread(
-                pool, partial(go, services.record_finding, aud2, second, **data)
+                pool,
+                partial(
+                    go,
+                    services.record_finding,
+                    aud2,
+                    second,
+                    reason="Document the inspection evidence.",
+                    **data,
+                ),
             )
             waited = wait_until_finished_or_blocked(pid, worker)
         other = worker.result(timeout=15)
@@ -194,8 +233,16 @@ def test_two_audits_can_read_the_same_list_before_either_classification_changes(
 def test_edit_service_keeps_a_literal_name_and_checks_the_separate_rule(audit, aud, sup):
     name = "1: Major deviation"
     save_classes(sup, 0, action=name, other="Observation")
-    finding = go(services.record_finding, aud, audit, **finding_data(finding_class="Observation"))
-    update = partial(go, services.update_finding, aud, audit, finding=finding)
+    finding = go(
+        services.record_finding,
+        aud,
+        audit,
+        **finding_data(finding_class="Observation"),
+        reason="Document the inspection evidence.",
+    )
+    update = partial(
+        go, services.update_finding, aud, audit, finding=finding, reason="Apply the revised class."
+    )
     args = finding_data(finding_class=name, respond_by=tomorrow())
     update(**args)
     assert (fresh(finding).finding_class, fresh(finding).needs_action) == (name, True)
@@ -208,7 +255,13 @@ def test_edit_service_keeps_a_literal_name_and_checks_the_separate_rule(audit, a
 def test_recorded_class_rejoins_its_ordered_group_after_the_rule_is_restored(audit, aud, sup):
     name = "Receiving variance"
     save_classes(sup, 0, other=name)
-    finding = go(services.record_finding, aud, audit, **finding_data(finding_class=name))
+    finding = go(
+        services.record_finding,
+        aud,
+        audit,
+        **finding_data(finding_class=name),
+        reason="Document the inspection evidence.",
+    )
     auditor, supervisor = browser(aud), browser(sup)
     submit(supervisor, url("classes"), action_classes=name, other_classes="Recommendation")
     address = url("finding-edit", audit.pk, finding.pk)
@@ -218,6 +271,7 @@ def test_recorded_class_rejoins_its_ordered_group_after_the_rule_is_restored(aud
     superseded = choice(page, "Needs corrective action", name)
     submit(supervisor, url("classes"), action_classes="", other_classes=f"Recommendation\n{name}")
     posted = PostedControls(page).values
+    posted["reason"] = "Record the inspection findings."
     posted["finding_class"] = superseded
     posted["evidence"] = "Synthetic receipt for the remaining shift."
     refused = auditor.post(address, posted)

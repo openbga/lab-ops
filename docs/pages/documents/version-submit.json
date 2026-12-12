@@ -10,7 +10,7 @@
     {
       "title": "Send the draft",
       "steps": [
-        "Check the version and the change summary shown, then select [[Send for approval]]."
+        "Check the version and change summary, give a [[Reason]], and select [[Send for approval]]."
       ]
     },
     {
@@ -23,7 +23,7 @@
   "good_to_know": [
     "The application sends no notice. Tell the approvers; they find the version with Show In review on Controlled documents.",
     "A version in review cannot go back to Draft. To change it, withdraw it and upload again.",
-    "If you also hold the approval permission for this type, you can approve the version yourself. The application does not require a different approver; your laboratory decides that."
+    "By default the person who created the document and the person who uploaded this version cannot approve or return it. The laboratory sets this rule on Security settings."
   ],
   "sections": [
     {
@@ -37,15 +37,19 @@
       "items": [
         {
           "label": "Document, Version, Status, Uploaded and Change summary",
-          "description": "The version you send, as it stands: its label, Draft, when and by whom it was uploaded, and what changed. There is nothing to fill in."
+          "description": "The version you send, as it stands: its label, Draft, when and by whom it was uploaded, and what changed."
         },
         {
           "label": "Send for approval",
-          "description": "Moves the version to In review, records you and the time as Sent for approval, confirms Version sent for approval. and returns to the document. The history records Version sent for approval. Holders of the approval permission for the document's type then see Approve version on its page."
+          "description": "Moves the version to In review, records you and the time as Sent for approval, confirms Version sent for approval. and returns to the document. The history records Version sent for approval. Eligible approvers then see Approve version and Return version on its page."
         },
         {
           "label": "Cancel",
           "description": "Returns to the document; the version stays a draft."
+        },
+        {
+          "label": "Reason",
+          "description": "Required. Choose a laboratory reason or type why the draft is ready for approval. The reason stays in Record history."
         }
       ]
     },
@@ -69,6 +73,8 @@
     "documents/forms.py",
     "documents/services.py",
     "documents/migrations/0001_initial.py",
-    "documents/templates/documents/version_action.html"
+    "documents/templates/documents/version_action.html",
+    "core/change_reasons.py",
+    "documents/record_history.py"
   ]
 }

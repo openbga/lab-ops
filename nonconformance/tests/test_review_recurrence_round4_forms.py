@@ -57,7 +57,12 @@ def test_refused_current_form_reports_only_the_applicable_errors(client, ctx, ot
         colleague = Client()
         colleague.force_login(ctx.lead2)
         change = PostedControls(colleague.get(url)).values
-        assert colleague.post(url, {**change, "recurrence_watch_days": "1"}).status_code == 302
+        assert (
+            colleague.post(
+                url, {**change, "recurrence_watch_days": "1", "reason": "Apply the shorter watch."}
+            ).status_code
+            == 302
+        )
     response = client.post(url, {**data, "risk_levels": "Bench A", "recurrence_watch_days": "0"})
     form = response.context["form"]
     assert "recurrence_watch_days" in form.errors and not form.errors.get("expected_revision")

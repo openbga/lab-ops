@@ -55,9 +55,9 @@ Each ticket has a permanent number, a team, a category, a status and a priority.
 if any, must be an active member of its team. When the assignee leaves the team or their
 account is deactivated, work that is still open or resolved returns to the team's queue.
 Among staff with access to its location, a restricted ticket appears only to the responsible
-team's members and supervisors. In the client portal it appears only to the account that raised it. Staff the laboratory names can open
-one restricted ticket for a short time with emergency access (below), to read it without changing
-it; it still appears in none of their lists.
+team's members and supervisors. In the client portal it appears only to the account that raised it.
+Staff the laboratory names can temporarily read certain restricted tickets with emergency
+access (below). Privacy tickets always require ordinary access and Can view patient information.
 
 | Status | Who acts next |
 | --- | --- |
@@ -225,6 +225,104 @@ time itself a target is still met; a notice waiting to be sent from an earlier r
 dropped. Clocks already past due when a deployment installs this
 release get no notice for that breach. The ticket itself does not change.
 
+## Electronic signatures
+
+At each signing, enter the current username and password for the signed-in staff account. If the
+laboratory requires an authenticator code for signing, enter a fresh code from the account's app.
+Each signature requires a fresh check. Sign-in, emailed codes, recovery codes and other account
+confirmations cannot supply the signing details. If your account has no password or lacks a
+required app, set it up before signing.
+
+The signed record shows the signer's printed name, the meaning and the date and time with its time
+zone. A sign-off binds the facts and the record signed to the signer and their roles at that time.
+It also keeps the record and policy revisions, the types of signing details checked and the method
+used to sign in to the session. It keeps no typed credentials. Records signed before this information
+was collected keep their original evidence. A changed record can require the signer to read a fresh
+copy before proceeding.
+
+Administrators set the policy under **Setup > Security settings > Electronic signatures**. The
+starting policy asks for an authenticator code only if an administrator turns that requirement on.
+Five consecutive incorrect entries start a 15-minute signing pause for the account. An accepted
+check or expiry of the pause clears the count. Signing has its own limit, separate from sign-in.
+An authenticated signing refusal is recorded in Sign-in history and in the change history that
+Audit review lists. A refusal because the facts changed, the policy changed or the signer is
+ineligible does not count as incorrect credentials.
+
+The policy starts by requiring a signer who did not do the work for document approval and signed
+returns, CAPA plan approval and signed rejection, CAPA closing, CAPA action verification and signed
+return, and internal audit report approval. An administrator can choose which kinds require
+independence and gives a reason for each change. The policy adds to each workflow's eligibility
+rules. Those rules still apply when a kind's independence setting is turned off. Audit reviews
+and access reviews are signed as they are created and have no separate preparer.
+
+## Record history
+
+Open **Record history** to see the values you can read, what changed at each save, who changed it,
+when and why. Choose two numbered revisions to compare the available fields side by side.
+Corrections add a revision and keep the earlier saves. The history marks gaps where older events
+have only part of the information or where details of a change are unavailable to the reader.
+
+History covers nonconformances and CAPAs, their actions and related trend records, internal audits
+and programmes, controlled documents and individual reading requests, Lab eVal and covered
+settings. Controlled document history is available to staff who can read every version of that
+document. They and the person asked to read a version can see the history of that reading request.
+
+A change to a covered quality record after creation requires a reason. When a form already asks
+why, that explanation can serve as the reason. Administrators offer reusable wording under
+**Setup > Security settings > Saved reasons**. Staff can insert and edit a suggestion or type their
+own reason. Editing or retiring a suggestion preserves the wording previously saved with each
+change.
+
+Ticket form history draws on the stored answers and their corrections. Only staff with ordinary
+access to the ticket can open or export it. Patient-marked fields, including their earlier values,
+are excluded. A correction solely to protected answers does not appear, and a shared reason is
+hidden if a field involved in the change is later marked as patient information.
+
+Signing forms for covered quality decisions show the available changes since the latest
+applicable verified signature tied to a revision. If no such signature exists, the form shows
+the available history. A change to what the signer reviewed requires a fresh reading before
+signing.
+
+**Printable history** and **Download CSV** include the current values, available history and
+signatures the reader may see. The application rechecks access, verifies the signatures and
+records each export with who made it, its format and a checksum. A missing linked signature or
+one that fails verification blocks export.
+
+## Ticket approvals and tasks
+
+An administrator can add up to three approval steps to a ticket form and try them with
+example answers. Each step can use conditions and name staff or a team. An approver table
+can select the people for a matching row. Administrators can start with the tracking forms
+in the preset library. Their approval steps stay dormant until someone selects approvers.
+
+A ticket keeps the rules, instructions and table versions it started with. Only the first
+needed step waits. One eligible person decides it. A person who raised an internal ticket
+without a client cannot decide its steps. If no one is eligible, the ticket shows the problem
+and still waits. The assignee or a supervisor can withdraw the request with a reason.
+
+| Decision | Effect |
+| --- | --- |
+| Approved | Ask for the next needed decision or complete the approval. |
+| Approved with changes | Record the reason and continue in the same way. The recorded answers stay as they were. |
+| Declined | Record the reason and stop the later steps. An eligible approver or supervisor with ticket access can ask again with a reason. |
+
+Staff can correct answers and see which decisions preceded the change. An outstanding
+step can become unnecessary or newly required. Earlier decisions and the answers they
+covered stay on the record. The client sees the overall result and any separate reply
+a staff member sends. Individual steps, tasks and staff reasons stay in the laboratory.
+
+**To decide** lists requests awaiting the reader. **My tasks** lists work assigned to
+that person. A task can also belong to a team. A form can create a task at intake or
+after final approval. Staff finish or cancel a task with a result. A waiting step or an
+open task prevents resolution. A temporary work assignment on an unrestricted ticket
+allows the assigned work while it is open. Other changes require ordinary ticket access.
+Restricted tickets still require access to their category.
+
+An optional approval target follows the selected calendar. Reminders use elapsed hours
+from the request. After a target passes, supervisors receive one overdue notice for that
+request. Time alone never makes a decision. The laboratory can pause a resolution clock
+while a decision is pending. This setting starts off.
+
 ## Optional modules
 
 An administrator switches optional modules on or off on the laboratory profile, with a reason.
@@ -233,7 +331,45 @@ link or action, and its addresses do not exist. Its records are kept and reappea
 switched on again. History elsewhere keeps what it recorded: a ticket's timeline and a complaint's
 record still show the number of a nonconformance, without a link. The desk works with every
 module off. A new installation starts with every module off. The optional modules are
-nonconformance and corrective action (with CAPA), controlled documents and internal audits.
+nonconformance and corrective action (with CAPA), controlled documents, training records,
+internal audits, Privacy records and Lab eVal for software validation.
+
+### Privacy records
+
+Privacy records is an administrative module for privacy requests, identity and authority checks,
+disclosures and security incidents. An administrator turns it on in **Laboratory profile**.
+For request intake, load the **Privacy requests** preset from **Ticket categories**. It adds staff
+forms and restricted categories for access to records, amendment, restriction, confidential
+communication, accounting of disclosures and privacy complaints. The preset routes new tickets
+to Quality initially and is available for any laboratory type.
+
+An administrator enters the laboratory's actual response periods in calendar days and its
+approved identity and authority check methods in **Privacy settings**. Each request type needs a
+period before registration, and recording a check needs an active method of each type. Start by
+logging the ticket, then register the date the request arrived. The registered request keeps its
+original period. Record one extension if needed, the decision and the date the laboratory told
+the person. Staff can record a check for an authorized ticket or link it to a particular logged
+contact.
+
+The **Disclosure log** records the date, recipient, address if known, information disclosed and
+the purpose or a request reference. A current person link can tie an entry to one person. The
+accounting export covers current entries explicitly linked to that same person record on tickets
+the reader can open, for the inclusive dates the reader chooses. The laboratory determines
+what belongs in an accounting and delivers it through its own process.
+
+**Incidents** gives supervisors a discovery-year list and a place to document the incident,
+response, four assessment factors, their conclusion and notices already given. An incident can
+link to an authorized ticket, its non-person record references and relevant external systems.
+With regional access on, a standalone incident requires **Every region**. When **Nonconformance
+and corrective action** is on, the incident can link to an authorized nonconformance or CAPA.
+Turning that module off hides the corrective-work link and keeps the reference in history.
+
+Privacy work requires **Can view patient information** and ordinary ticket access. Incidents
+also require the supervisor role. Portal access, emergency access and an approval or task
+assignment alone give no access to privacy records. Turning off **Privacy records** hides its
+pages and pauses privacy intake. Existing privacy tickets remain protected by the same grant
+and ordinary scope. Corrections preserve earlier records and their attribution. The laboratory
+conducts verification, makes determinations and handles all notification and external reporting.
 
 ### Nonconformance and corrective action
 
@@ -369,11 +505,15 @@ removes actions while the CAPA is Open, Investigating or Implementing. The plan 
 effectiveness check: what will be checked (the records, results or measures, over which period,
 and what will show the actions worked) and the first day it can be done, today or later when set.
 They send the plan for approval once the root cause is recorded, the plan has an action and its
-check is planned; either can return it with a reason. Actions wait for approval until a supervisor
-approves the plan. The approval form shows what the signature covers: the problem, the
-investigation, every action, with the actions removed since the last approval, and the planned
-check. The supervisor signs by entering their password again, and the
-sign-off keeps the meaning Approved, the signer's name, username and roles as they stood, the time,
+check is planned. While it waits, the owner or a supervisor can use Return plan for changes to
+withdraw the submission with a reason. A supervisor can instead sign a rejection of the proposal
+with the meaning Rejected and a reason. The CAPA returns to Investigating, or to Implementing if
+there is an earlier approved revision. The rejection stays under Signed decisions and leaves the
+earlier approved revision in place.
+
+Actions wait for approval until a supervisor signs approval. The approval form shows the problem,
+investigation, actions including those removed since the last approval, and the planned check.
+The sign-off keeps the meaning Approved, the signer's name, username and roles as they stood, the time,
 what was signed and its checksum, as for controlled documents. Each approval is a new revision of
 the plan: the actions waiting for it open and the CAPA moves to Implementing. Adding, changing or
 removing an action, or changing the planned check, afterwards marks the plan changed. A changed
@@ -388,19 +528,19 @@ number. Signing is
 refused when what would be signed, or the signer's own name, differs from what the form showed, for
 example when an action's person's name changed; the form then shows it as it stands. The sign-off
 keeps the signer's name as it stands when signing, which is therefore the name the form showed. The details and the investigation can be corrected without a new
-approval; each revision keeps what it signed. A supervisor may approve the plan of a CAPA they own:
-the rule that a signer does not sign their own work comes with the signatures item on the
-[roadmap](roadmap.md) (open decision 11).
+approval. Each revision keeps what it signed. By default, a supervisor who contributed to the plan
+or its investigation cannot approve or reject it, including when the work has been reassigned.
 
 An open action's person, the owner or a supervisor marks it done with what was done and what shows
 it: the record, result or check, with its number or reference. The action then waits as "Done, to
 verify". The owner or a supervisor who is neither the action's person nor whoever marked it done
-verifies it: Verified, with their name, the time and, optionally, what they checked; or Not
-verified, with a reason, which returns it to Open for its person. Until it is marked done again or
-removed, its row and its Mark done form show who returned it, when and why, with what was done as
-it was marked before it was returned; a removed action's row shows its removal instead, and the
-history keeps the return. Requiring
-someone else to verify is this product's choice; a closed CAPA's actions are not verified.
+signs Verified with an optional note on what they checked, or signs Not verified with a required
+reason and returns it to Open for its person. The decision keeps the action details and evidence
+shown at signing. Signed decisions keeps each verification with the meaning Verified and each
+return with the meaning Rejected. The default independence policy also excludes contributors to
+the work or its evidence. Until it is marked done again or removed, its row and its Mark done form
+show who returned it, when, why and what was marked done. A removed action shows its removal and
+the history keeps the return. Verification is available while the CAPA is open.
 
 An action that needs longer gets more time on request. Its person, the owner or a supervisor asks,
 on an open action, for a new due date after its due date and not in the past, with a reason; one
@@ -594,8 +734,7 @@ without setting them.
 #### Signed closings
 
 Closing a nonconformance or a CAPA is a signature. The closing page shows exactly what the
-signature covers, under What you sign, and the supervisor who closes it writes a closing note and
-enters their password again. For a CAPA that is the CAPA (number, title, owner, what it was opened
+signature covers, under What you sign. The supervisor writes a closing note and signs. For a CAPA that is the CAPA (number, title, owner, what it was opened
 for, the approved plan revision, the problem, extent, risk with its reasoning, root cause and
 method), every action (its kind, text, person and due date, the extensions granted with the first
 due date, what will show it is done, its status, when and by whom it was marked done with what was
@@ -612,14 +751,12 @@ with their checksums and whether each is withdrawn, the closing's number and the
 linked tickets are not part of it, because who may read each ticket differs.
 
 The sign-off keeps the meaning Approved, the signer's name, username and roles as they stood, the
-time, what was signed and its checksum, as for a plan's approval. Signing is refused, before the
-password is checked, when the record changed after the page was opened or when anything the page
-shows changed without it, such as a person's name, a linked record's title or status or the
-signer's own name; an edit of a linked record's label or its system's name saved while a closing is
-signed waits for the signature. The page is then drawn again as the record stands, with the closing note kept.
-A wrong password signs nothing and counts toward the failed sign-in limit, as for the other
-signatures. Typing kept across a session limit keeps the closing note, never the password. Only
-a supervisor who is not the record's owner signs a closing.
+time, what was signed and its checksum, as for a plan's approval. Signing is refused if the record
+changed after the page opened or if any facts shown changed, such as a person's name or a linked
+record's title or status. The refreshed form keeps the closing note. Typing kept across a session
+limit keeps that note and excludes signing credentials. Only a supervisor other than the owner
+can sign a closing. The starting policy for a CAPA also excludes someone who contributed to the
+work being closed.
 
 The record's page lists every signed closing under Closing, newest first, with its signer, time,
 meaning and checksum and what was signed, and marks one whose stored sign-off no longer matches.
@@ -649,14 +786,13 @@ It decides who is asked to read the version (Reading, below).
 Supervisors, the admin role included, add documents, change their title and owner team, upload
 versions and take each version through its steps. Approving needs one of four explicit grants, one
 for each type: Can approve procedures, Can approve policies, Can approve forms and Can approve
-external documents. Who must approve each type is the laboratory's decision. It names its approvers
-by giving these grants, and the application does not require the approver to differ from the person
-who uploaded or sent the version.
+external documents. The laboratory names its approvers by giving these grants. By default, neither
+the person who created the document nor the uploader can approve or sign a return of that version.
 
 | Status | What happens |
 | --- | --- |
 | Draft | Uploaded by a supervisor, who sends it for approval or withdraws it. |
-| In review | Sent for approval. An approver of the type approves it, or an approver or a supervisor withdraws it. |
+| In review | Sent for approval. An eligible approver signs an approval or a return. A supervisor can also withdraw it administratively. |
 | Approved | Signed by the approver. A supervisor sets the day it takes effect, today or up to 366 days ahead, or withdraws it. |
 | Effective | Its effective date has come. The version in effect before it was retired that day. |
 | Retired | Replaced by a later version, or its document was retired. |
@@ -669,22 +805,26 @@ day.
 
 The approver reads the file and the form shows what the signature covers: the document's number,
 title and type, the version's label and change summary, whether people need to read it, and the
-file's SHA-256 checksum, size and type. They sign by entering their password again. The sign-off keeps the signer's name, username and
-roles as they stood, the meaning Approved, the time, exactly what was signed and its checksum. It
-cannot be changed or taken back. Signing is refused when the document changed after the form was
-opened. The document's page shows each approval with its signer and time, and marks one whose
-stored record no longer matches what was signed.
+file's SHA-256 checksum, size and type. The sign-off keeps the signer's name, username and roles as
+they stood, the meaning Approved, the time, the facts and their checksum. Signing is refused when
+the document changed after the form was opened. The document's page shows the signer and time and
+marks an approval whose stored signature no longer matches.
+
+An approver who returns a version signs the same facts with the meaning Rejected and gives a reason.
+The version becomes Withdrawn and keeps the rejection. Upload the corrected file as a new version.
+A supervisor can use Withdraw version for a draft, a version in review or an approved version
+without an effective date. That action keeps the reason and any existing approval in history.
 
 A supervisor can give a document a review period, from 1 to 60 months, with a reason; no document
 has one until a supervisor sets it, and the reason is kept in the history. How often to review is
 the laboratory's decision; CMS State Operations Manual Appendix C, D5409, does not require an
 annual review. An approver of the document's type reviews the version
-in effect: they read the file and sign the review by entering their password again, with the
-meaning Reviewed. They record either no change needed or revision needed, with a note, which is
+in effect. They read the file and sign the review with the meaning Reviewed. They record either no change needed or revision needed, with a note, which is
 required for a revision. The sign-off covers the document, the version's label, effective date and
 file checksum, the review period, the outcome and the note. A review can be signed at any time, with
 or without a review period, and cannot be changed or deleted. A supervisor who holds the grant may
-review, and so may the person who wrote or approved the version.
+review. The laboratory can require document reviews to be independent of the document's creator
+and version uploader.
 
 The next review is worked out on each reading, and nothing is stored: it is the review period after
 the later of the day the version took effect and its latest review that found no change needed.
@@ -763,8 +903,8 @@ person is asked to read a version once.
 Each staff member has a To read tab beside Documents, listing only their own requests: To read (the
 version is in effect, asked from today or earlier, not acknowledged, and the document still assigned
 to them, to a team they belong to or to a role they hold), Acknowledged and Lapsed. The document's page shows a To read
-notice to the person asked. They open the version in effect, read its file and acknowledge it by
-entering their password again. The sign-off has the meaning Acknowledged and covers the document's
+notice to the person asked. They open the version in effect, read its file and sign the
+acknowledgement. The sign-off has the meaning Acknowledged and covers the document's
 number, title and type and the version's label, effective date and file checksum, size and type, as
 the form showed them; it cannot be changed or taken back. A request not acknowledged lapses when its
 version is no longer in effect, because the next version took effect or the document was retired,
@@ -793,6 +933,33 @@ stands when it is read, one after another, so a document retired or a version ac
 same moment can leave a request that shows as Lapsed, or one the acknowledgement would have
 excused.
 
+### Training records
+
+In **Training**, a supervisor (including the admin role) records a completed session with a topic,
+a controlled document version, or both. Each session has a completion date, method, trainer and
+one or more staff attendees. With Controlled documents on, a supervisor can select a version
+that was in effect on the completion date. The laboratory can record an expiry date or a repeat
+interval in whole months. When it records an interval, Training calculates the next date from
+the day the session took place. Both fields are optional.
+
+| Type | Additional information |
+| --- | --- |
+| General | Optional session summary. |
+| Bloodborne pathogens | Session summary, trainer qualifications and each attendee's job title. |
+| Hazardous materials shipping | Description or location of the training materials, trainer address and a statement that each listed attendee was trained and tested. |
+| Privacy or Security awareness | Session summary. |
+
+A supervisor outside the attendee list can review each revision once, with a required note.
+The review keeps who reviewed and when. A correction takes a reason and keeps the earlier
+details, attendee list and review in history. The new revision awaits its own review. If
+Controlled documents is off, a linked version appears as **Controlled document** without a
+link. A supervisor can correct or review that record when Controlled documents is on again.
+
+Supervisors can browse the register and open the history of any staff member, including former
+staff with records. Other staff see only their own completed training and review status. With
+Controlled documents on, their history also shows their document acknowledgements. Recording,
+reviewing or repeating training is independent of other work in Lab Ops.
+
 ### Internal audits
 
 The internal audits module records audits of the laboratory's own work against its requirements.
@@ -808,9 +975,9 @@ name another manager with a reason.
 
 | Status | What happens |
 | --- | --- |
-| Planned | Audit staff write the plan and the checklist. Each auditor makes their statement. The lead auditor starts the audit. |
+| Planned | Audit staff write the plan and the checklist and give a reason when changing the plan after its first save. Each auditor makes their statement. The lead auditor starts the audit. |
 | In progress | The auditors who have made their statement answer the checklist, list what they examined, add files and record findings. The plan can still change, with a reason. |
-| Reported | The lead auditor has signed the report. The plan, the auditors, the checklist, what was examined, the files and the findings no longer change, except that a supervisor can withdraw a file. Findings are followed up and closed, and the manager named acknowledges the report. |
+| Reported | An eligible signer has approved the prepared report. The plan, the auditors, the checklist, what was examined, the files and the findings no longer change, except that a supervisor can withdraw a file. Findings are followed up and closed, and the manager named acknowledges the report. |
 | Closed | The report is acknowledged and every finding is closed. Nothing changes any more, except that a supervisor can withdraw a file. |
 
 Each auditor states on the audit that they do not audit their own work in it. An auditor who
@@ -858,9 +1025,15 @@ audit is closed; a withdrawn file stays listed and only supervisors can still do
 staff role reads what was examined and the files and downloads the files; each download is
 recorded, and supervisors read who downloaded which file.
 
-The lead auditor signs the report, once every auditor has made their statement and every question
-is answered, by writing a summary and conclusions and entering their password again. The sign-off
-keeps the meaning Approved and covers the plan, the auditors with their statements, the checklist
+Once every auditor has made their statement and every question is answered, the lead auditor uses
+Prepare report to save the summary and conclusions. A later change to the audit requires the lead
+to prepare it again. Preparing it again requires a reason and keeps the earlier summary in
+history. By default, a supervisor who did no work on the audit signs the prepared report. If the
+laboratory turns off independence for audit reports, the lead auditor or a supervisor can sign,
+subject to their existing eligibility. The named manager cannot sign approval and is responsible
+for acknowledging the report after approval.
+
+Approval keeps the meaning Approved and covers the plan, the auditors with their statements, the checklist
 with its answers, what was examined (each record by its number, a document with its version, a
 record in another system by its system, type, scheme, identifier and label, with the notes; the
 tickets the signer may open), the files (name, description, size and SHA-256 checksum, withdrawn
@@ -901,17 +1074,18 @@ and how results are reported. Its items are the areas, processes and requirement
 numbered in the programme, with how many audits of it fall due in the period (1 to 12), what that
 frequency takes into account (importance and risk, changes affecting it, results of previous
 audits, nonconformances and incidents, complaints, external assessments) and the reason for it. The
-product sets no default frequency. Every staff role reads every programme. Audit staff write it and
-change it; an item is removed with a reason, kept as removed, and never deleted.
+product sets no default frequency. Every staff role reads every programme. Audit staff give a
+reason when they change the programme or an existing item, even before the first approval. Adding
+an item uses its reason for the frequency as the reason for the addition. Editing an item requires
+its own change reason. A removed item stays on record with the reason it was removed.
 
-A supervisor, the admin role included, approves the programme with a sign-off (meaning Approved,
-the password entered again) that covers its details and every item, those new in this revision
+A supervisor, including an administrator, signs the programme with the meaning Approved. The
+signature covers its details and every item, with those new in this revision
 marked, and the items removed with their reasons. Each approval is a numbered revision, kept with
 what it signed and readable on its own page. A programme is a Draft until its first approval, and
-Approved after one; any change to its details or items after an approval makes it Changed since
-approval until a supervisor approves it again, and a change to the details or to an approved item
-then needs a reason. Approval is refused while the programme has no item or nothing has changed
-since the last approval.
+Approved after one. Any change to its details or items after an approval makes it Changed since
+approval until a supervisor approves it again. Approval is refused while the programme has no
+item or nothing has changed since the last approval.
 
 An audit's plan names the items it is planned from: items an approval has included, not removed,
 of programmes whose period has not ended. An item the plan already names stays on it if it is
@@ -953,6 +1127,36 @@ rate, target or judgement, and links the responses past their date to the findin
 them. Which figures a review needs is the laboratory's decision; the choice of these figures is
 this product's.
 
+### Lab eVal
+
+Staff can read the software register while the module is on. A supervisor sets the risk
+scale and records a system with its owner, supplier, intended use and connections. A
+proposed version includes its configuration and the change from the previous approval.
+The version under evaluation and the version approved for use are distinct.
+
+The owner or a supervisor prepares a plan. Each requirement has a risk rating and a way
+to evaluate it. The laboratory can plan a test, accept existing evidence with a reason,
+or give a reason for requiring no test. A staff member with the plan approval grant
+signs a particular revision before testing. An approved revision stays in the history.
+
+Record a scripted or unscripted test against the requirements it covers. Each result
+keeps the tester, time, observations and evidence. A correction adds a reason and a
+new record. The coverage page shows missing work and open failures. For an exception,
+record its impact, correction and retest or the reason for accepting it and any limits.
+
+The release decision brings the evidence, exceptions, gaps and readiness answers together.
+The owner signs in one capacity and a person with the quality grant signs in the other.
+Both sign the same facts. The second signature cannot change the proposal. Approval,
+approval with limits and rejection are separate outcomes. A rejected proposal leaves
+the previous approval in place. An approved version has a printable package and a ZIP
+archive with its evidence and checksums. Each export is recorded.
+
+Record a supplier release or other change and the functions it affects. Either give the
+reason it needs no new validation or start a new evaluation from the approved version.
+A supervisor can set the review interval for each system. The signed review gathers
+changes, exceptions and linked nonconformances. Retirement records why use ended and
+where the records remain readable. It preserves the approval history.
+
 ## Dashboards
 
 Staff land on **My work** unless they have the supervisor role, including through the
@@ -964,9 +1168,13 @@ dashboards. Portal users land on their own [home page](#client-portal-rules).
 | My work | All staff | Personal queues and deadlines |
 | Desk oversight | Supervisors and team leads | Open tickets by team, age and member, work due soon or overdue, complaints and service measures |
 | Client accounts | Owners of active organizations and account managers | Tickets and complaints for the organizations they own, longest waits, missing contacts and portal access ending within 30 days |
-| Quality work | Supervisors, document approvers and internal auditors with a quality module on | Their decisions, overdue work, document reviews due within 30 days and links to the available summaries |
+| Quality work | Supervisors and the approvers and auditors of enabled quality modules | Their decisions, overdue work, document reviews due within 30 days and links to the available summaries |
 | Laboratory setup | Administrators | Empty teams, missing service targets, certificates expired or expiring within 90 days, scheduled jobs and notices |
 | Records review | Staff with Can review access and audit records | Audit review dates, emergency access to review and unused accounts |
+
+With Lab eVal on, **My work** separates overdue reviews of systems you own from those due
+today through the next 30 days. **Quality work** shows overdue reviews across the laboratory
+to supervisors, administrators and holders of either software approval permission.
 
 Every dashboard keeps these rules:
 
@@ -1035,6 +1243,27 @@ Reopenings can exceed resolutions. A ticket that changed status several times ap
 the linked list. Client accounts uses 90 laboratory days including today for its service history
 and leaves out restricted categories. Its current work follows the owner's access.
 
+## Inbound API
+
+The laboratory can connect external systems to open and follow nonconformances, attach
+external references to tickets and read selected order and pickup information. Administrators
+choose each token's scopes and the connection's client, site and category grants. Restricted
+tickets stay out of the API. Staff can review calls in **Audit review → Inbound API** with
+the audit review capability. [Inbound API setup and reference](inbound-api.md)
+
+## Assistant access
+
+A laboratory can enable [read-only assistant access](assistant-access.md) for selected
+staff roles and portal accounts. People choose which look-ups to share with an approved
+assistant. Every read needs both the connection grant and current access to the record.
+An administrator or the person who connected the assistant can end its access.
+The application calls no AI model.
+
+Patient information starts off and needs a separate agreement statement, registration,
+staff capability and personal approval. Each permitted read returns one value and leaves
+an access record. The **Assistants** list in Audit review records the outcome of calls
+without keeping the conversation or returned values.
+
 ## Roles and capabilities
 
 | Account or grant | Access |
@@ -1042,14 +1271,37 @@ and leaves out restricted categories. Its current work follows the owner's acces
 | Any staff role | Read and work authorized tickets. Log contact, assign tickets, manage non-person links, fill form details and save personal views. Acknowledge the controlled documents they are asked to read. |
 | Client services or account manager | Maintain client organizations, sites, contacts and portal access. Import organization data. |
 | Supervisor | Read restricted tickets across teams within their location scope, review eligible complaints, withdraw replies or files, read a ticket's audit history and who opened it, share saved views and manage team membership. Choose the owner of a nonconformance, close one they do not own with a signature, reopen one and withdraw its files. Open a CAPA and choose its owner, approve its plan with a signature, verify done actions that are not their own and that they did not mark done, grant or refuse more time asked for by someone else, close one they do not own with a signature, reopen one, and keep the CAPA lists, the recurrence watch period included. Write, change and retire trend rules and record each trend's CAPA decision. Record whether a possible recurrence of any CAPA is one (its owner can too). Manage controlled documents: add them, upload versions, send them for approval, set the day each takes effect, withdraw versions, retire documents and assign them for reading. Plan internal audits, be named as an auditor, write and approve the audit programme, keep the list of finding classes, start a CAPA from a finding, close the findings of audits they do not manage, withdraw an audit's files and see who downloaded them. |
-| Administrator role | All operational roles plus laboratory settings, security and privacy contacts, the laboratory director, the Security settings page, optional modules, the dashboards' settings, teams, taxonomy, forms, catalogs, external systems, regions, laboratories, regional staff grants, placement and ticket rules, business calendars, targets and scheduled jobs. |
+| Administrator role | All operational roles plus laboratory settings, security and privacy contacts, the laboratory director, the Security settings page, optional modules, the dashboards' settings, teams, team access, taxonomy, forms, catalogs, external systems, regions, laboratories, regional staff grants, placement and ticket rules, business calendars, targets and scheduled jobs. |
 | Superuser | Manage identities and explicit grants through the admin console, including an optional last day for a capability given directly to an account. The staff workspace still requires a role. |
-| Can view patient information | An explicit grant to a staff account or group. It permits protected person-link actions and protected form-field actions on authorized records. |
-| Can use emergency access | An explicit grant to a staff account or group, effective with a laboratory role. Nobody holds it until a superuser gives it. After giving a reason, its holder can, for 60 minutes, open one restricted ticket within their location scope to read it without changing it, and, without Can view patient information, reveal the patient-marked answers and person-level key of one ticket they may open (Emergency access, below). |
+| Can view patient information | An explicit grant to a staff account or group. It permits protected person-link actions and protected form-field actions on authorized records, and privacy work within ordinary scope while Privacy records is on. |
+| Can access tickets across teams | An explicit grant to a staff account or group, effective with a laboratory role. When team access is on, it permits access to unrestricted tickets across teams within the holder’s location scope. A superuser can give a direct grant a last day. |
+| Can use emergency access | An explicit grant to a staff account or group, effective with a laboratory role. Nobody holds it until a superuser gives it. After giving a reason, its holder can, for 60 minutes, open one eligible restricted ticket within their location and team scope to read it without changing it, and, without Can view patient information, reveal the patient-marked answers and person-level key of one ticket they may open (Emergency access, below). |
 | Can review access and audit records | An explicit grant to a staff account or group, effective with a laboratory role. It opens the Audit review workspace for change events, access records and account sign-in history, filtered and exported, and counts of them by person over a period, with each use recorded. Its holders also record and sign reviews of these records, add notes to them and set how often reviews are due. They also open Access review: every account with what it holds and who gave it, and the accounts unused for a period they set; and they record and sign access reviews there, deciding to keep or remove each grant the accounts hold, and review each use of emergency access. |
-| Can approve procedures, Can approve policies, Can approve forms, Can approve external documents | Explicit grants to a staff account or group, one for each type of controlled document, effective with a laboratory role. Nobody holds them until a superuser gives them. Their holders approve a version of a document of that type that is in review, signing with their password, or withdraw it instead, and read every version of those documents, their history and who has read each version. |
+| Can approve procedures, Can approve policies, Can approve forms, Can approve external documents | Explicit grants to a staff account or group, one for each type of controlled document, effective with a laboratory role. Nobody holds them until a superuser gives them. Eligible holders sign approvals or returns for versions of that type in review and read every version, its history and who has read it. Administrative withdrawal requires a supervisor. |
 | Can conduct internal audits | An explicit grant to a staff account or group, effective with a laboratory role. Nobody holds it until a superuser gives it. Where the internal audits module is on, its holders plan internal audits and change their plan and checklist, and write and change the audit programme, as supervisors do, may be named as auditors, and as auditors named on an audit record it and close its findings unless they are its manager. |
+| Can approve software validation plans | Staff with this grant can sign a Lab eVal plan. |
+| Can sign software releases for quality | Staff with this grant can sign a Lab eVal release in the quality capacity. The other capacity belongs to the system owner. |
 | Client account | Raise, read and reply to tickets within its portal scope. |
+
+### Staff team access
+
+**Team access** starts off. An administrator can switch it on under **Setup** with a reason.
+The change requires recent identity confirmation and is recorded in the setting’s history.
+Prepare team memberships first. Staff with no team can lose ordinary ticket access when the
+setting is on.
+
+With the setting on, staff normally see only tickets assigned to their teams. Administrators
+and supervisors can read across teams. **Can access tickets across teams** extends access to
+unrestricted tickets. Restricted categories still require membership of the responsible team
+or a supervisor or administrator role. When **Region access** is on, everyone must also have
+access to the ticket’s region or performing laboratory. Client portal accounts use their
+organization and site rules.
+
+A current approval or task assignment can let staff open an unrestricted ticket for that
+work even when they lack ordinary ticket access. With **Team access** on, the ticket must
+also be within their location scope. Assignment alone gives no access through ordinary
+queues, search, counts or client timelines. It gives no permission to reveal patient
+information, send a staff reply or make other ordinary ticket changes.
 
 ### Staff region access
 
@@ -1134,7 +1386,8 @@ when a change is saved, its notices are recorded as not sent and are never sent 
 One command, `manage.py run_scheduled_jobs`, run by the deployment's scheduler every few minutes,
 retries notices, sends service target notices, evaluates timed ticket rules, closes resolved
 tickets after the configured period, counts the nonconformance module's trend rules and removes
-typing kept across a sign-out after 24 hours. Without a scheduler, notices are attempted once
+typing kept across a sign-out after 24 hours. It also checks stored signatures, including those in
+disabled modules and historical audit and access reviews. Without a scheduler, notices are attempted once
 right after each change, and trend rules are counted only when a supervisor saves them. The Scheduled jobs page shows
 administrators when each job last ran, warns when no run happened in the last 30 minutes, and
 lists notices that failed or wait to be retried; a notice about a person's sign-in factors is
@@ -1150,7 +1403,8 @@ office, a title, an email address and a phone number. Every staff member reads t
 profile. An administrator records, changes or clears a contact with a reason, and the change is
 kept in the profile's history with the details before and after. The application designates no
 one and checks nothing against a contact. Email notices about a person's sign-in factors name the
-security contact as whom to contact.
+security contact as whom to contact. Staff use the recorded contacts to route reports under the
+laboratory's own procedure. Contact details give no account a permission.
 
 The profile also names the laboratory director, in a panel of its own, with the same details. An
 administrator records, changes or clears it the same way, with a reason. It is not listed on
@@ -1165,10 +1419,13 @@ It shows the password rule, the failed sign-in limit, sign-in with an emailed co
 access and security settings asks for, the session limits and what ends a session, how many active staff accounts with a role can view patient information, use emergency access or review access and audit records,
 whether staff confirm it is them before the first reveal of patient information in a session,
 how many active staff and portal accounts have a second factor, how many form fields hold patient
-information, and the HTTPS and content security policy settings. It describes this release's
-configuration and follows the deployment settings read from the environment; where a deployment
-has changed a setting in `config/settings.py`, the item says so and names the setting. It
-reports facts and gives no score. Administrators set the session limits on this page, separately
+information, and the HTTPS and content security policy settings. The Electronic signatures panel
+shows the active signing policy and lets an administrator edit it with a reason. Signature integrity
+shows the latest full scheduled check and warns of a newer incomplete check. When region access is
+on, these results require Every region. **History protection** checks the live database schema
+for the expected history triggers, including those for modules switched off. The page follows
+deployment settings read from the environment and names any setting that the deployment has changed
+in `config/settings.py`. Administrators set the session limits on this page, separately
 for staff and for client portal accounts: after how long without activity a session is signed out
 (5 to 60 minutes) and how long a session may last at most (1 to 24 hours), starting at 30 minutes
 and 12 hours. Each change needs a reason and is kept in the page's history with the values before
@@ -1273,7 +1530,8 @@ accepted), attempts refused by the failed sign-in limit before the password or c
 sign-ins refused because the account is deactivated (also when it was deactivated while the
 sign-in was under way) or the password alone was given while marked as compromised, and a password
 or code not accepted when a signed-in page asked for it again (the re-authentication pages, Confirm
-it is you, and the current password on Change password). Each entry shows the browser and the address the request
+it is you, and the current password on Change password). The list also includes signing refusals.
+Each entry shows the browser and the address the request
 reported; a sign-out shows those its session reported at sign-in. A warning above the list counts
 the failures and refusals shown. A wrong password, or one the failed sign-in limit refused, is kept
 only when the username or email address given names exactly one account; one that names no
@@ -1354,9 +1612,9 @@ The Audit review workspace brings the three histories together for review across
 with a laboratory role who hold the capability "Can review access and audit records", which a
 superuser grants to a person or to a role group and no role has otherwise, open it from the
 sidebar's Oversight section. It has four lists, each newest first, 50 rows a page. Changes and
-Access records follow the reviewer's current ticket and client scope when regional access
-is on. Sign-ins covers every account. Workspace use shows activity in the review workspace and
-applies scope to the records named in each use. Each list can be filtered by person, action and
+Access records follow the reviewer's current ticket and client scope when either team or region
+access is on. Sign-ins covers every account. Workspace use shows activity in the review workspace
+and applies scope to the records named in each use. Each list can be filtered by person, action and
 days in the deployment time zone, all but Workspace use also by client
 organization, and Changes and Access records also by ticket number; on Changes a ticket takes its
 parts (entries, files, links, the complaint record, the ticket's form, its service clock and its
@@ -1373,7 +1631,7 @@ refused attempt at once, and Access records' What filter every patient-marked an
 person-level key shown. Export CSV gives every matching row, at most 10,000, as a
 spreadsheet file in which a cell that would run as a formula is written as text. Rows say who did
 what to which record and when, never a change's values or reason or what was shown; a ticket is
-named by its number and organization. With regional access off, this includes every category.
+named by its number and organization. With both team and region access off, this includes every category.
 Opening the ticket requires ticket access. The browser and address of a shared demonstration account's sign-ins are left out. The
 lists change nothing. Each page of it shown and each export is recorded, with the account, the
 time, the list, the accepted filters (ids, codes and dates, never text as typed), the rows matched
@@ -1396,9 +1654,9 @@ system activity review, and §164.316(b), a written record of it, both read 2026
 the capability records a review for a period of at most 366 days that ends today or earlier: the
 lists examined (Changes, Access records, Sign-ins, People, Workspace use) or other records examined,
 the outcome (nothing that needs follow-up, or findings that need follow-up, which must then be
-described), the findings and the follow-up. They sign it in the same step by entering their password
-again; there are no drafts, and the second factor is not asked. A password not accepted signs
-nothing, keeps what was typed and is written to the sign-in history as a failed re-authentication.
+described), the findings and the follow-up. They sign it in the same step using the laboratory's
+signing policy. A refusal keeps the review entries for another attempt and clears the signing
+credentials.
 The review gets a number (AR-000001) and keeps the signer's name, username and roles as they stood,
 the meaning Reviewed, the time by the application's clock and a SHA-256 checksum of exactly what was
 signed. The database refuses to change or delete a review. Its page shows everything, opens each
@@ -1413,9 +1671,8 @@ pages, each review shown and each export are recorded as Workspace use, and sign
 interval changes are change events. The application keeps every review; how long to keep them is
 the laboratory's (§164.316(b)(2)(i) names six years from creation or from when the record was last
 in effect, whichever is later). Nothing reminds anyone when a review is due, a review has no second
-approver, and counts are not stored with it. Reviews keep their own signature columns rather than
-the sign-off record that controlled documents use; moving them onto it is planned on the
-[roadmap](roadmap.md).
+approver, and counts are not stored with it. New reviews link to the shared sign-off. Reviews
+signed before this change keep their original signature and checksum.
 
 Access review, also under Oversight and for the same holders, shows who can do what. Its Accounts
 tab lists every account, staff, client portal and the scheduled jobs' own, with its kind and
@@ -1443,9 +1700,9 @@ passed, with that day, and for a portal account the portal account itself with w
 organization it may see and the last day of that access. The scheduled jobs' account and
 staff accounts that hold no role, group, capability or admin console access are left out. One review
 covers at most 500 accounts and 900 grants. The reviewer decides Keep or Remove for every grant, with
-no default, may add findings and follow-up, and signs by entering their password again, as for the
-audit reviews: there are no drafts, the second factor is not asked, and a password not accepted
-signs nothing, keeps what was typed and is a failed re-authentication in the sign-in history. If an
+no default, may add findings and follow-up, and signs in the same step using the laboratory's
+signing policy. New reviews use the shared sign-off. Earlier reviews keep their original signature
+and checksum. If an
 account or its grants changed after the form was opened, a last day included, or a last day passed
 in the meantime, signing is refused and the form is drawn
 again as they stand, keeping the decisions on grants that did not change and marking the others "New
@@ -1494,7 +1751,7 @@ laboratory and its host.
 ### Emergency access
 
 Staff sometimes need, urgently and when nobody who can is available, the patient information on a
-ticket that is hidden from them, or a restricted ticket outside their team. Emergency access lets
+ticket that is hidden from them, or a restricted ticket in their access scope. Emergency access lets
 staff the laboratory names reveal the patient information on one ticket, or open one restricted
 ticket, for a short time, with a reason, and keeps each use for a review by someone else. The
 emergency access procedure (45 CFR §164.312(a)(2)(ii), required) is the laboratory's; this gives it
@@ -1515,10 +1772,10 @@ app, unless they confirmed in that browser in the last 5 minutes). Whether the p
 emergency access on that ticket is decided before they confirm it is them, so a refused request
 checks no password. A use lasts 60 minutes from its start, by the database's clock, fixed in this
 release, and a banner on the ticket says until when. A ticket must remain within the account's
-region and laboratory scope. Removing the capability or the role, or deactivating the account,
-stops what a use gives at once; given back before the use's end, it gives
-again until then. Starting again on the same ticket while a use of the same kind is in force starts
-nothing.
+team and location scope. Privacy tickets require ordinary access and Can view patient information.
+Removing the capability or the role, or deactivating the account, stops what a use gives at once.
+Restoring access before the use ends lets the account continue. Starting the same kind of use
+again on the same ticket leaves the existing use in force.
 
 On a ticket the person may open that holds a person-level link or a patient-marked answer with a
 value (a cleared answer has none) hidden from them, the ticket's page shows Patient information
@@ -1532,12 +1789,11 @@ session asks the person to confirm it is them. It gives nothing else: no other t
 patient key, no person-level link page, no entering or correcting patient information and no adding,
 changing or removing a person-level link.
 
-To open a restricted ticket, the person types its number in Find. To a person who may use emergency
-access and cannot open the ticket, Find says that it is in a restricted category, so it is not
-listed for them, and offers **Use emergency access**; it shows the ticket's number and nothing
-else of it. Anyone else is told nothing about the ticket, as for a number no ticket has. The page
-that follows shows only the ticket's number and its team; when the person can open the ticket
-already, it says so instead. During the use, the ticket's number in Find opens the ticket, and the
+To open a restricted ticket, the person types its number in Find. If the ticket is within their
+location and team scope, and they can use emergency access but cannot open the ticket, Find shows
+its number and offers **Use emergency access**. An out-of-scope number gives no match. Privacy
+tickets are ineligible. The page that follows shows only the ticket's number and its team. If the
+person can already open the ticket, the page says so. During the use, its number in Find opens it, and the
 person reads it as its team's members do: its details, conversation, form details and links, and its
 files, which download. They change nothing: the page offers no Take it, Assign, Status, More menu,
 Add entry or entry form, no Edit form details, no link actions or links to link pages and no
@@ -1556,7 +1812,9 @@ Starting a use records, in one step, the use (the person's name, username and ro
 the ticket, what it gives, the reason, the explanation, the start and the end), a change event with
 what it gives, the reason and the times but not the explanation, and an email notice to every active
 supervisor (the supervisor or admin role) and every staff member with a laboratory role who holds
-"Can review access and audit records", except the person, who has an email address. The notice gives
+"Can review access and audit records", except the person who started the use. Recipients need
+an email address. When either access setting is on, recipients must be able to read the ticket
+through their ordinary access. The notice gives
 the ticket number, a fixed sentence (that a member of staff used emergency access to the patient
 information on the ticket, or to open the restricted ticket), the laboratory's name and a sign-in
 link: to the use's page for a reviewer, to the ticket's Who opened it page for other supervisors. It
@@ -1564,8 +1822,8 @@ never holds the person's name, reason or explanation, and it is sent whatever ea
 for their own email notices. With email off, as on the public demonstration, it is recorded as not
 sent.
 
-Holders of "Can review access and audit records" find every use on the Emergency access tab of
-Access review, newest first, 50 a page, by status (In force, Waiting for review or Reviewed), with
+Holders of "Can review access and audit records" find uses within their review scope on the
+Emergency access tab of Access review, newest first, 50 a page, by status (In force, Waiting for review or Reviewed), with
 what each gave under its ticket and how many wait for review. A use's page shows who used it, the
 ticket, what it gave, the reason and explanation, the start and end, and what was revealed under it,
 read from the change history and named by the field's label or the link's record type, never by the

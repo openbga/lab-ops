@@ -81,7 +81,15 @@ def test_reopened_capa_changes_owner_between_the_decision_page_and_save(ctx, mar
     assert (
         submit(supervisor, path("capa-reopen", ctx.capa), reason="Review again.").status_code == 302
     )
-    assert submit(supervisor, path("capa-owner", ctx.capa), owner=ctx.tech.pk).status_code == 302
+    assert (
+        submit(
+            supervisor,
+            path("capa-owner", ctx.capa),
+            owner=ctx.tech.pk,
+            reason="Transfer to the bench.",
+        ).status_code
+        == 302
+    )
     denied = old_owner.post(url, {**hidden(opened), "decision": "recurrence", "note": "My review."})
     assert denied.status_code == 403
     assert fresh(mark).is_waiting
@@ -123,7 +131,9 @@ def test_closing_refreshes_what_the_second_browser_changed_before_it_signs(ctx, 
     opened = signer.get(path("capa-close", ctx.capa))
     assert opened.status_code == 200
     if changed == "period":
-        saved = submit(editor, path("capa-settings"), recurrence_watch_days=17)
+        saved = submit(
+            editor, path("capa-settings"), recurrence_watch_days=17, reason="Extend monitoring."
+        )
     else:
         saved = submit(
             editor,
@@ -168,6 +178,7 @@ def test_previous_release_settings_form_does_not_silently_clear_the_period(ctx):
     # These are all the fields on the CAPA lists form at 4225238. The supervisor
     # opens it on an older instance after someone has set a period on the new one.
     previous_form = {
+        "reason": "Use the revised risk procedure.",
         "expected_revision": capa_services.current_settings().revision,
         "risk_levels": "Routine",
         "root_cause_methods": "",
@@ -182,7 +193,12 @@ def test_previous_release_settings_form_does_not_silently_clear_the_period(ctx):
 def test_explicitly_empty_period_on_current_form_stops_only_future_watches(ctx):  # noqa: F811
     watched(ctx, days=45)
     assert (
-        submit(browser(ctx.lead2), path("capa-settings"), recurrence_watch_days="").status_code
+        submit(
+            browser(ctx.lead2),
+            path("capa-settings"),
+            recurrence_watch_days="",
+            reason="End monitoring.",
+        ).status_code
         == 302
     )
     assert recurrence.watch_days() == 0

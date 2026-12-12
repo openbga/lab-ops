@@ -1,0 +1,101 @@
+{
+  "id": "labeval-test-add",
+  "routes": [
+    "labeval:test-add"
+  ],
+  "title": "Add test",
+  "purpose": "Describe a software check for one or more requirements in an approved plan.",
+  "summary": "Describe a software check for one or more requirements in an approved plan.",
+  "tasks": [
+    {
+      "title": "Define a script",
+      "steps": [
+        "Enter a [[Test name]] and choose [[Requirements]].",
+        "Set [[Test type]] to [[Scripted]].",
+        "Fill in [[Steps]] and [[Expected results]].",
+        "Give a [[Reason]] for the test definition and select [[Add test]]."
+      ]
+    },
+    {
+      "title": "Define an exploratory check",
+      "steps": [
+        "Name the test and choose its requirements.",
+        "Set [[Test type]] to [[Exploratory]].",
+        "Describe the scope in [[What you examine]].",
+        "Give a [[Reason]] for the test definition and select [[Add test]]."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Use only synthetic information.",
+    "Check the requirements of a copied test. The plan may have changed.",
+    "Saving fixes the definition. Record what you found separately after testing."
+  ],
+  "sections": [
+    {
+      "title": "Access and timing",
+      "paragraphs": [
+        "Staff can read approved plans while Lab eVal is on. Clients cannot open these records.",
+        "Only the system owner, supervisors and administrators can record work. This requires an active system and the latest plan signed for a version still under validation. A newer draft makes the earlier plan read-only.",
+        "Confirm the system, version and plan before saving. Use synthetic data throughout. Keep patient information out of fields, filenames and uploads.",
+        "Correct highlighted fields before saving. A change to the system while the form is open prevents saving. Review the current record and reopen the form."
+      ]
+    },
+    {
+      "title": "Fields and actions",
+      "items": [
+        {
+          "label": "Test name",
+          "description": "Required, up to 200 characters. Use a name staff will recognize on the coverage page."
+        },
+        {
+          "label": "Requirements",
+          "description": "Choose one or more approved requirements marked for a laboratory test in this plan. Other evidence methods and no-test decisions are excluded."
+        },
+        {
+          "label": "Test type",
+          "description": "Required. A new test starts as Scripted. Choose Exploratory for an unscripted check."
+        },
+        {
+          "label": "Steps",
+          "description": "Required for a script. Give the procedure in up to 2,000 characters. Leave blank for exploratory work."
+        },
+        {
+          "label": "Expected results",
+          "description": "Required for a script. State the expected behavior in up to 2,000 characters. Leave blank for exploratory work."
+        },
+        {
+          "label": "What you examine",
+          "description": "Required for exploratory work, up to 2,000 characters. Leave blank for a script."
+        },
+        {
+          "label": "Earlier test",
+          "description": "When copying a definition, the name, type and instructions start from the earlier test. Matching requirements still marked for laboratory testing are selected. Review or adapt them before saving."
+        },
+        {
+          "label": "Reason",
+          "description": "Why this definition is needed for the evaluation. Choose a suggested reason or type your own."
+        },
+        {
+          "label": "Add test",
+          "description": "Save the definition, its links, author and time. Open the test ready to record the first run. Prior results and files stay on the earlier plan."
+        },
+        {
+          "label": "Cancel",
+          "description": "Return without adding a record."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "labeval/testing_urls.py",
+    "labeval/testing_views.py",
+    "labeval/testing.py",
+    "labeval/common.py",
+    "labeval/models/testing.py",
+    "labeval/plans.py",
+    "labeval/testing_forms.py",
+    "labeval/templates/labeval/testing_form.html",
+    "core/change_reasons.py"
+  ]
+}

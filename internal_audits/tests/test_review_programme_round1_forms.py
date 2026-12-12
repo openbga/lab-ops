@@ -18,7 +18,7 @@ from internal_audits import programme_services as ps
 from internal_audits.forms import SignForm
 from internal_audits.models import Programme, ProgrammeApproval
 from internal_audits.tests.conftest import PASSWORD, fresh
-from internal_audits.tests.test_pages import hidden_fields, main, url
+from internal_audits.tests.test_pages import form_inputs, main, url
 from internal_audits.tests.test_programme_services import (
     add,
     approve,
@@ -41,7 +41,11 @@ def programme(modules_on, aud):
 
 
 def signing_fields(page):
-    return {**hidden_fields(page), "confirm_password": PASSWORD}
+    return {
+        **form_inputs(page),
+        "confirm_username": page.wsgi_request.user.username,
+        "confirm_password": PASSWORD,
+    }
 
 
 @pytest.mark.parametrize("change", ["add", "edit", "remove", "period", "signer-name"])
@@ -69,13 +73,14 @@ def test_changed_approval_shows_current_facts_and_can_be_signed_on_retry(
         edit_url = url("programme-edit", programme.pk)
         values = PostedControls(editor.get(edit_url)).values
         values["period_to"] = "2027-11-30"
+        values["reason"] = "Finish before December."
         assert editor.post(edit_url, values).status_code == 302
     else:
         sup.first_name = "Morgan"
         sup.save(update_fields=["first_name"])
 
     with patch.object(
-        SignForm, "check_password", side_effect=AssertionError("Premature password check")
+        SignForm, "check_signing", side_effect=AssertionError("Premature password check")
     ):
         refused = signer.post(address, original)
     assert refused.status_code == 200
@@ -97,7 +102,7 @@ def test_renamed_signer_can_sign_the_form_returned_after_a_mid_submit_refusal(pr
     signer = browser(sup)
     address = url("programme-approve", programme.pk)
     original = signing_fields(signer.get(address))
-    check_password = SignForm.check_password
+    check_signing = SignForm.check_signing
 
     def rename():
         try:
@@ -108,14 +113,14 @@ def test_renamed_signer_can_sign_the_form_returned_after_a_mid_submit_refusal(pr
             connections.close_all()
 
     def check_then_rename(form):
-        accepted = check_password(form)
+        accepted = check_signing(form)
         assert accepted
         # The account change commits after the POST read its signer and before approve locks it.
         with ThreadPoolExecutor(max_workers=1) as pool:
             pool.submit(rename).result(timeout=10)
         return accepted
 
-    with patch.object(SignForm, "check_password", check_then_rename):
+    with patch.object(SignForm, "check_signing", check_then_rename):
         refused = signer.post(address, original)
     assert refused.status_code == 200 and refused.context["refused"] == SIGNED_CHANGED
     assert not ProgrammeApproval.objects.exists()
@@ -256,11 +261,13 @@ def test_longest_multiline_fields_survive_full_page_submit_and_resave(programme,
     writer = browser(aud)
     address = url("programme-edit", programme.pk)
     initial = PostedControls(writer.get(address)).values
+    initial["reason"] = "Update the approach."
     approach = "a" * 3998 + "\r\nz"
     ok = writer.post(address, {**initial, "title": "p" * 160, "approach": approach})
     assert ok.status_code == 302
     assert fresh(programme).approach == approach.replace("\r\n", "\n")
     form = PostedControls(writer.get(address)).values
+    form["reason"] = "Review approach."
     refused = writer.post(address, {**form, "approach": approach})
     assert ps.UNCHANGED in refused.context["form"].non_field_errors()
     refused = writer.post(address, {**form, "approach": approach + "z", "title": "p" * 161})
@@ -375,13 +382,20 @@ def test_previously_drawn_item_edit_keeps_typing_after_colleagues_change(
     if other_change == "period":
         other = url("programme-edit", programme.pk)
         controls = PostedControls(second.get(other)).values
-        assert second.post(other, {**controls, "period_to": "2027-11-01"}).status_code == 302
+        assert (
+            second.post(
+                other, {**controls, "period_to": "2027-11-01", "reason": "Shorten the programme."}
+            ).status_code
+            == 302
+        )
     elif other_change == "item":
         submit(second, address, **item_values(area="Dispatch"))
     else:
         submit(second, url("programme-item-remove", programme.pk, item.pk), reason="Reassigned.")
     saved, count = fresh(item), events(programme).count()
-    refused = first.post(address, {**original, "area": "Evening shift"})
+    refused = first.post(
+        address, {**original, "area": "Evening shift", "change_reason": "Cover the next shift."}
+    )
     assert refused.status_code == 200
     # Adapted after review round 1 (finding 9): an item removed meanwhile says so rather than
     # that the programme changed.

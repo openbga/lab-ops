@@ -68,6 +68,57 @@ def runs(ticket):
     return list(ticket.rule_runs.order_by("pk").values_list("event", "outcome"))
 
 
+@pytest.mark.parametrize("outcome", ["approved", "changes", "declined"])
+def test_approval_uses_one_rule_pass_with_the_pinned_key(
+    admin, agent, pickup, monkeypatch, outcome
+):
+    from approvals import workflow
+    from approvals.models import Step
+    from service_levels import hooks
+
+    team = Team.objects.create(name="Office", slug="office")
+    step = Step.objects.create(template=pickup, key="review", name="Dispatch review", position=1)
+    step.people.add(admin)
+    rule(admin, Event.ASSIGNED, note="Another assignment")
+    rule(admin, Event.PRIORITY, priority="low")
+    rule(
+        admin,
+        Event.APPROVAL,
+        equals("approval_step", "review"),
+        equals("approval_outcome", outcome),
+        priority="urgent",
+        team=team,
+        note="Decision recorded.",
+    )
+    rule(admin, Event.APPROVAL, equals("priority", "urgent"), priority="low")
+    ticket = staff_raise(agent, pickup, {"count": 1})
+    step.active = False
+    step.save(update_fields=["active"])
+    attempt = ticket.approval_attempts.get()
+    arguments = dict(
+        actor=admin,
+        ticket=ticket,
+        expected_revision=1,
+        attempt_id=attempt.pk,
+        reason="Office decision",
+    )
+    monkeypatch.setattr(
+        hooks, "request_changed", lambda *a, **kw: pytest.fail("Premature clock update")
+    )
+    with pytest.raises(ValidationError):
+        workflow.decide(**arguments, outcome="withdrawn")
+    assert not ticket.rule_runs.exists()
+    ticket = workflow.decide(**arguments, outcome=outcome)
+    assert (ticket.team, ticket.priority, ticket.revision) == (team, "urgent", 2)
+    assert (attempt.end.actor, attempt.end.outcome) == (admin, outcome)
+    ticket.refresh_from_db()
+    assert (ticket.team, ticket.priority, ticket.revision) == (team, "urgent", 2)
+    assert runs(ticket) == [(Event.APPROVAL, Outcome.APPLIED), (Event.APPROVAL, Outcome.UNMATCHED)]
+    assert (
+        ticket.entries.filter(body="Decision recorded.", author_id=system_account_id()).count() == 1
+    )
+
+
 @pytest.mark.parametrize("final", ["normal", "low"])
 def test_only_final_priority_recalculates_the_clock(
     agent, admin, pickup_category, monkeypatch, final

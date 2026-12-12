@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
+{% block page_intro %}The laboratory sets the risk levels used for software and its requirements.{% endblock %}
+{% block page_actions %}{% if can_manage %}<a class="btn btn-primary" href="{% url 'labeval:risk-add' %}">{% icon name="plus-lg" %}Add risk level</a>{% endif %}{% endblock %}
+{% block content %}
+{% panel title="Risk levels" count=levels|length table=True class="mb-3" %}
+  {% if levels %}
+  <div class="vr-table-wrap">
+    <table class="table vr-table" aria-label="Risk levels">
+      <thead><tr>
+        <th scope="col">Name</th><th scope="col" class="text-end">Rank</th><th scope="col">Description</th><th scope="col">Status</th>
+        {% if can_manage %}<th scope="col">Action</th>{% endif %}
+      </tr></thead>
+      <tbody>
+      {% for level in levels %}
+        <tr>
+          <th scope="row" class="vr-wrap"><a class="vr-row-link" href="{% url 'record_history:detail' 'eval-risk' level.pk %}">{{ level.name }}</a></th>
+          <td class="text-end">{{ level.rank }}</td>
+          <td class="vr-wrap"><span class="vr-break-anywhere">{{ level.description|default:"—"|linebreaksbr }}</span></td>
+          <td>{% if level.is_active %}{% status label="Active" tone="success" plain=True %}{% else %}{% status label="Retired" tone="neutral" plain=True %}{% endif %}</td>
+          {% if can_manage %}<td>{% if level.is_active %}<a class="btn btn-sm btn-outline-danger" href="{% url 'labeval:risk-retire' level.pk %}">Retire risk level<span class="visually-hidden"> {{ level.name }}</span></a>{% endif %}</td>{% endif %}
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  {% empty_state kind="empty" title="No risk levels yet" body="A supervisor adds the first risk level before registering software." %}
+  {% endif %}
+{% endpanel %}
+{% history_panel events=history %}
+  {% for entry in history %}
+    {% if entry.action == "labeval.risk_added" %}{% history_item title="Risk level added" detail=entry.after.name actor=entry.actor at=entry.occurred_at %}
+    {% else %}{% history_item title="Risk level retired" detail=entry.after.name actor=entry.actor at=entry.occurred_at reason=entry.reason %}{% endif %}
+  {% endfor %}
+{% endhistory_panel %}
+{% endblock %}

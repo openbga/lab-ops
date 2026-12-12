@@ -1,0 +1,91 @@
+{
+  "id": "labeval-run-add",
+  "routes": [
+    "labeval:run-add"
+  ],
+  "title": "Record run",
+  "purpose": "Record the outcome of a software check you carried out.",
+  "summary": "Record the outcome of a software check you carried out. You can attach screenshots, exports or logs.",
+  "tasks": [
+    {
+      "title": "Report the outcome",
+      "steps": [
+        "Describe what you found in [[Actual result]].",
+        "Choose the [[Outcome]].",
+        "Give a [[Reason]] for the run and select [[Record run]]."
+      ]
+    },
+    {
+      "title": "Keep supporting files",
+      "steps": [
+        "Check the files and their names for patient information.",
+        "Choose the files under [[Evidence]] before saving."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Lab eVal records results. You run the test in your own tools.",
+    "The entry records your account and the time you save.",
+    "A new pass leaves any earlier failure open for separate review.",
+    "A saved entry stays in the history even if you correct it later."
+  ],
+  "sections": [
+    {
+      "title": "Access and timing",
+      "paragraphs": [
+        "Staff can read approved plans while Lab eVal is on. Clients cannot open these records.",
+        "Only the system owner, supervisors and administrators can record work. This requires an active system and the latest plan signed for a version still under validation. A newer draft makes the earlier plan read-only.",
+        "Confirm the system, version and plan before saving. Use synthetic data throughout. Keep patient information out of fields, filenames and uploads.",
+        "Correct highlighted fields before saving. A change to the system while the form is open prevents saving. Review the current record and reopen the form."
+      ]
+    },
+    {
+      "title": "Fields and actions",
+      "items": [
+        {
+          "label": "Test",
+          "description": "Read-only name and either the script’s expected results or the exploratory scope. Check that these match the work you are recording."
+        },
+        {
+          "label": "Actual result",
+          "description": "Required, up to 2,000 characters. Describe what you observed."
+        },
+        {
+          "label": "Outcome",
+          "description": "Required. Choose Passed or Failed according to your laboratory’s assessment."
+        },
+        {
+          "label": "Evidence",
+          "description": "Optional. Choose one or more files within the count and size limits shown. Use PDF, PNG, JPEG, GIF, WebP, TIFF, plain text (.txt), CSV, Word (.docx) or Excel (.xlsx). The application inspects content and stores a SHA-256 checksum. A rejected file prevents saving the entire entry. After an error choose files again or confirm leaving them out."
+        },
+        {
+          "label": "Reason",
+          "description": "Why you ran the test, such as a planned check or a retest. Choose a suggested reason or type your own."
+        },
+        {
+          "label": "Record run",
+          "description": "Save your account, the current time, result and files together, then return to the test. Every submission creates a new result. An open failure appears on the coverage page."
+        },
+        {
+          "label": "Cancel",
+          "description": "Return without adding a record."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "labeval/testing_urls.py",
+    "labeval/testing_views.py",
+    "labeval/testing.py",
+    "labeval/common.py",
+    "labeval/models/testing.py",
+    "labeval/plans.py",
+    "labeval/testing_forms.py",
+    "labeval/plan_evidence.py",
+    "labeval/exceptions.py",
+    "attachments/forms.py",
+    "attachments/inspection.py",
+    "labeval/templates/labeval/testing_form.html",
+    "core/change_reasons.py"
+  ]
+}

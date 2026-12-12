@@ -104,6 +104,14 @@ class CategoryForm(_KeyMixin, GroupedForm, StyledForm, forms.ModelForm):
             teams = teams.filter(is_active=True) | teams.filter(pk=instance.default_team_id)
         else:
             groups, teams = groups.filter(is_active=True), teams.filter(is_active=True)
+        if instance.preset == catalogue.PRIVACY.key:
+            for name in ("parent", "is_restricted", "client_may_raise"):
+                self.fields[name].disabled = True
+            self.fields[
+                "is_restricted"
+            ].help_text = "Privacy tickets also require Can view patient information."
+        else:
+            groups = groups.exclude(preset=catalogue.PRIVACY.key)
         self.fields["parent"].queryset = groups.order_by("position", "name")
         self.fields["parent"].required = True
         self.fields["parent"].empty_label = None
@@ -157,6 +165,14 @@ class PresetForm(StyledForm, forms.Form):
         help_text="“All laboratories” is always loaded with them. Loading again adds only what "
         "is missing and never changes a category you have edited.",
     )
+
+    def __init__(self, *args, privacy=False, **kwargs):
+        super().__init__(*args, **kwargs)
+        if privacy:
+            self.fields["presets"].choices = [
+                *PRESET_CHOICES,
+                (catalogue.PRIVACY.key, catalogue.PRIVACY.name),
+            ]
 
 
 class CategoryListFilter(StyledForm, forms.Form):

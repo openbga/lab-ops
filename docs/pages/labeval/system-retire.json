@@ -1,0 +1,77 @@
+{
+  "id": "labeval-system-retire",
+  "routes": [
+    "labeval:system-retire"
+  ],
+  "title": "Retire system",
+  "purpose": "End use of a system and preserve its record location.",
+  "summary": "Supervisors and administrators can retire a system permanently. Record where staff can continue reading its records.",
+  "tasks": [
+    {
+      "title": "Check what will end",
+      "steps": [
+        "Confirm the system name.",
+        "Choose [[Cancel]] if a proposal or review needs to be completed first."
+      ]
+    },
+    {
+      "title": "Retire the system",
+      "steps": [
+        "Enter the [[Reason]] and [[Records location]].",
+        "Choose [[Retire system]]."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "This retires every active version immediately, including any proposal.",
+    "Retirement ends scheduled reviews.",
+    "Staff can still read the history and download packages for previously approved versions."
+  ],
+  "sections": [
+    {
+      "title": "Access",
+      "paragraphs": [
+        "Supervisors and administrators can do this while Lab eVal is on and the system is active.",
+        "If another change intervenes, saving stops. Check the current record and what you typed before trying again."
+      ]
+    },
+    {
+      "title": "Fields and actions",
+      "items": [
+        {
+          "label": "System and approved version",
+          "description": "Check the system name and, when present, the version currently approved for use."
+        },
+        {
+          "label": "Reason",
+          "description": "Required, up to 2,000 characters. Explain why the laboratory stopped using this software. Choose a suggested reason or type your own."
+        },
+        {
+          "label": "Records location",
+          "description": "Required, up to 2,000 characters. Tell staff where records can still be read. Omit credentials."
+        },
+        {
+          "label": "Retire system",
+          "description": "Retires all active versions and the system on the current laboratory day. Records the person, date, reason and location permanently. New work stops. Existing approvals, versions, changes, reviews and evidence remain readable."
+        },
+        {
+          "label": "Cancel",
+          "description": "Returns to Changes and reviews without saving."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "labeval/history_urls.py",
+    "labeval/history_views.py",
+    "labeval/history.py",
+    "labeval/common.py",
+    "labeval/models/history.py",
+    "labeval/models/register.py",
+    "labeval/tests/test_history.py",
+    "labeval/history_forms.py",
+    "labeval/register_forms.py",
+    "labeval/templates/labeval/history_form.html",
+    "core/change_reasons.py"
+  ]
+}

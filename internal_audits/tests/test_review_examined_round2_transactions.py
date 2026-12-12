@@ -9,7 +9,7 @@ from django.db.migrations.executor import MigrationExecutor
 from core import signoffs
 from core.models import SignOff
 from internal_audits import services
-from internal_audits.tests.conftest import fresh, go
+from internal_audits.tests.conftest import fresh, go, prepare_and_sign
 from internal_audits.tests.test_examined import add, capa, nc, record_args  # noqa: F401
 from internal_audits.tests.test_examined_files import add as add_file
 from internal_audits.tests.test_review_examined_round1_database import downgrade
@@ -32,7 +32,13 @@ def test_reversal_preserves_the_first_committed_listing(
                 if kind == "file":
                     (row,) = add_file(aud, running)
                 elif kind == "record":
-                    row = go(services.link_examined_record, aud, running, **record_args(lis))
+                    row = go(
+                        services.link_examined_record,
+                        aud,
+                        running,
+                        **record_args(lis),
+                        reason="Cite the external evidence.",
+                    )
                 elif kind == "document":
                     row = add(aud, running, kind, make_document().number)
                 elif kind == "ticket":
@@ -51,16 +57,21 @@ def test_reversal_preserves_the_first_committed_listing(
 @pytest.mark.parametrize("phase", ["report", "acknowledgement"])
 def test_reversal_with_no_evidence_preserves_a_signing_in_progress(running, sup, manager, phase):
     if phase == "acknowledgement":
-        go(services.sign_report, sup, running, summary="Synthetic shift review.")
+        prepare_and_sign(sup, running, summary="Synthetic shift review.")
     latest = MigrationExecutor(connection).loader.graph.leaf_nodes()
     try:
         with ThreadPoolExecutor(1) as pool:
             with transaction.atomic():
                 if phase == "report":
-                    signed = go(services.sign_report, sup, running, summary="Synthetic review.")
+                    signed = prepare_and_sign(sup, running, summary="Synthetic review.")
                     signature_id = signed.report_sign_off_id
                 else:
-                    signed = go(services.acknowledge, manager, running)
+                    signed = go(
+                        services.acknowledge,
+                        manager,
+                        running,
+                        reason="I have reviewed the approved report.",
+                    )
                     signature_id = signed.acknowledgement_sign_off_id
                 pid, reversal = submit(pool, downgrade)
                 assert wait_until_finished_or_blocked(pid, reversal) == "blocked"

@@ -25,7 +25,7 @@ assignment, a member added to a team, a role given and an effective date set at 
 each see the others.
 
 Acknowledging. The person opens the version in effect and acknowledges it with a sign-off (meaning
-Acknowledged, the password entered again) of the document and the version as shown, its file's
+Acknowledged) of the document and the version as shown, its file's
 checksum included. A request not acknowledged lapses, and stays on record, when its version is no
 longer in effect: the next version took effect or the document was retired.
 
@@ -45,10 +45,11 @@ from django.http import Http404
 
 from accounts.acting import hold_actor
 from accounts.roles import ROLE_LABELS, ROLES, has_role
-from core import signoffs
+from core import history, signoffs
 from core.audit import record_event
 from core.models import SignOffMeaning
 from core.modules import lock_enabled
+from core.signing import signing_attempt
 from jobs.locks import share_lock
 from teams.models import Team, TeamMembership
 
@@ -206,6 +207,10 @@ def _excused(document, version, people):
     )
 
 
+READING_DELIVERY_REASON = "The person was asked to read an assigned version."
+
+
+@history.change(reason_field=None, automatic_reason=READING_DELIVERY_REASON)
 def _ask(actor, document, version, people, asked_on, because, reason=""):
     """Ask `people` to read `version` from `asked_on`, except those excused and those asked
     already, and record whom (with `reason`, when given). Returns the ids of the people asked."""
@@ -218,10 +223,13 @@ def _ask(actor, document, version, people, asked_on, because, reason=""):
     if not people:
         return []
     asked = sorted(people)
-    ReadingRequest.objects.bulk_create(
-        [ReadingRequest(version=version, person_id=pk, asked_on=asked_on) for pk in asked],
-        ignore_conflicts=True,
+    # The audience lock serializes all writers of requests. Each request has its own history so
+    # deliveries and later signatures can use their existing locks and readers see only theirs.
+    requests = ReadingRequest.objects.bulk_create(
+        [ReadingRequest(version=version, person_id=pk, asked_on=asked_on) for pk in asked]
     )
+    for request in requests:
+        history.track("document-reading", request, created=True)
     record_event(
         actor=actor,
         action="document.reading_asked",
@@ -232,7 +240,7 @@ def _ask(actor, document, version, people, asked_on, because, reason=""):
             "asked_on": asked_on.isoformat(),
             **because,
         },
-        reason=reason,
+        reason=reason or READING_DELIVERY_REASON,
     )
     return asked
 
@@ -250,7 +258,7 @@ def _versions_to_ask(document, today):
     return [version for version in found if version is not None]
 
 
-def ask_on_schedule(actor, document, version):
+def ask_on_schedule(actor, document, version, reason=""):
     """Inside services.schedule_version, once the version has its effective date: ask everyone the
     document is assigned to now, from that day."""
     if document.retired_on is not None:
@@ -263,6 +271,7 @@ def ask_on_schedule(actor, document, version):
         assigned_people(document),
         version.effective_from,
         {"because": "effective"},
+        reason,
     )
 
 
@@ -495,7 +504,8 @@ def _assignment_payload(assignment, name):
 
 
 @transaction.atomic
-def assign(*, actor, document, expected_revision, team=None, person=None, role=""):
+@history.change
+def assign(*, actor, document, expected_revision, team=None, person=None, role="", reason=""):
     """Assign `document` for reading to a team, a laboratory role or a person (one of them), and
     ask whoever that adds to read the version in effect and the version due to take effect.
     Returns (assignment, {version id: [people asked]})."""
@@ -520,6 +530,7 @@ def assign(*, actor, document, expected_revision, team=None, person=None, role="
     refusal = assign_refusal(document)
     if refusal:
         raise ValidationError(refusal)
+    reason = services._text(reason, "reason", "A reason", services.TEXT_LIMIT)
     if team is not None:
         team = _eligible_team(held_team)
         if active_assignments(document).filter(team=team).exists():
@@ -549,6 +560,7 @@ def assign(*, actor, document, expected_revision, team=None, person=None, role="
         action="document.reading_assigned",
         obj=document,
         after=_assignment_payload(assignment, name),
+        reason=reason,
     )
     hold_audience()
     people = assigned_people(document)
@@ -558,11 +570,13 @@ def assign(*, actor, document, expected_revision, team=None, person=None, role="
         people,
         {"because": "assigned", "assignment": assignment.pk},
         services.laboratory_today(),
+        reason,
     )
     return assignment, asked
 
 
 @transaction.atomic
+@history.change
 def remove_assignment(*, actor, document, assignment_id, reason, expected_revision):
     """Remove an assignment, with a reason. The requests already written stay as they are."""
     from django.utils import timezone
@@ -640,13 +654,23 @@ def acknowledge_refusal(request, version, today):
     return ""
 
 
+@signing_attempt
 @transaction.atomic
+@history.change
 def acknowledge(
-    *, actor, document, version_id, password_hash=None, shown_digest=None, request_ref=""
+    *,
+    actor,
+    document,
+    version_id,
+    reason="",
+    proof=None,
+    expected_revision=None,
+    password_hash=None,
+    shown_digest=None,
+    request_ref="",
 ):
     """`actor` acknowledges their request to read version `version_id` of `document`, signing it
-    (meaning Acknowledged). The caller checked the password entered at signing; `password_hash` is
-    the stored hash that check accepted, and the account as held must still have it.
+    (meaning Acknowledged) against the document revision and file the reader saw.
     `shown_digest` is services.digest_shown of reading_facts and the signer as the form showed
     them (None: not checked). Returns the request."""
     signer = hold_actor(actor)  # first: before anything else this change locks
@@ -678,13 +702,21 @@ def acknowledge(
     refusal = acknowledge_refusal(request, version, services.laboratory_today())
     if refusal:
         raise ValidationError(refusal)
+    if proof is not None or expected_revision is not None:
+        services._check_revision(document, expected_revision)
     facts = reading_facts(document, version)
-    services._check_shown(shown_digest, facts, signer)
+    services._check_shown(shown_digest, facts, signer, proof=proof)
+    history.track("document-reading", request)
+    reason = services._text(reason, "reason", "A reason", services.TEXT_LIMIT)
     sign_off = signoffs.sign(
         signer=signer,
         meaning=SignOffMeaning.ACKNOWLEDGED,
         record_type=SIGNED_RECORD,
         record_id=request.pk,
+        kind="document_reading",
+        record_revision=document.revision,
+        contributors=services.contributors(document, version),
+        proof=proof,
         facts=facts,
         request_ref=request_ref,
     )
@@ -701,6 +733,7 @@ def acknowledge(
         actor=signer,
         action="document.reading_acknowledged",
         obj=request,
+        reason=reason,
         after={
             "document": document.pk,
             "version": version.pk,
@@ -779,7 +812,7 @@ def version_requests(version, today):
         request.status_label = STATUS_LABELS[request.status]
         request.status_tone = STATUS_TONES[request.status]
         request.sign_off_intact = (
-            signoffs.intact(request.sign_off) if request.sign_off_id is not None else None
+            acknowledgement_intact(request) if request.sign_off_id is not None else None
         )
     found.sort(
         key=lambda r: (
@@ -803,3 +836,21 @@ def counts(requests):
 def overdue_since(request, today):
     """How many days `request` has waited on `today` (0 on the day it is asked)."""
     return max((today - request.asked_on) // timedelta(days=1), 0)
+
+
+def acknowledgement_intact(request):
+    facts = services.signature_facts(
+        request.version,
+        request.sign_off,
+        "document_reading",
+        SignOffMeaning.ACKNOWLEDGED,
+        record_type=SIGNED_RECORD,
+        record_id=request.pk,
+    )
+    return bool(
+        facts
+        and request.person_id == request.sign_off.signed_by_id
+        and request.acknowledged_at == request.sign_off.signed_at
+        and request.version.effective_from is not None
+        and facts["version"].get("effective_from") == request.version.effective_from.isoformat()
+    )

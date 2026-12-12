@@ -4,10 +4,8 @@ Who. Supervisors (the admin role included) manage documents: they add one, edit 
 owner team, upload a version, send it for approval, set the day it takes effect, withdraw a
 version that will not be used and retire a document. A version is approved by an account with a
 laboratory role that holds the capability for the document's type ("Can approve procedures" and
-the others, accounts.roles), who may also withdraw a version sent to them. Nobody holds those
-capabilities until the laboratory gives them. The person who uploaded or sent a version may
-approve it when they hold the capability: the product does not decide that the author and the
-approver must differ.
+the others, accounts.roles). They can instead sign a return with a reason. By default neither
+the document's author nor the version's uploader can sign that decision.
 
 How. Every change runs in one transaction that holds the acting account first
 (accounts.acting.hold_actor) and decides from the account as it is held, then takes the module's
@@ -16,12 +14,9 @@ document's revision is not the one the form showed (every change to a document o
 advances it), and is audited with the values before and after. File names never reach an audit
 event.
 
-Approving signs. The approver enters their password again at signing; the form checks it
-(audit_review.review_forms.signing_refusal) and the service refuses when the account as held no
-longer has the password that was checked. The sign-off (core.signoffs) records the signer, their
-roles as they stand, the meaning Approved, the time and a checksum of what was signed: the
-document's number, title and type, the version's label and change summary, whether people need
-to read it, and its file's SHA-256 checksum, size and type.
+Signing. Approvals and returns sign the document's number, title and type, the version's
+label and change summary, reading decision and file checksum, size and type. A return includes
+its reason and ends the version in review, keeping it alongside other withdrawn versions.
 
 Reading. The supervisor who uploads a version records whether people need to read it: yes unless
 they say otherwise, as for a corrected spelling or layout. It is set once, shown to the approver
@@ -37,7 +32,7 @@ people the document is assigned to for reading to read the version from that day
 Periodic review. A supervisor sets how often the version in effect is reviewed (1 to
 REVIEW_MONTHS_MOST months, or none, the default), with a reason. An approver of the document's
 type reviews the version in effect at any time while the document is not retired or being
-retired, signing with the meaning Reviewed and the password entered again: no change needed, which
+retired, signing with the meaning Reviewed: no change needed, which
 moves the next review to the review period after that day, or revision needed, with a note of what
 needs to change, which marks the document until a new version takes effect (a supervisor uploads
 it as a draft). The next review is worked out on each reading (selectors.with_review): the review
@@ -62,10 +57,11 @@ from django.utils import timezone
 from accounts.acting import hold_actor
 from accounts.roles import ROLES, has_capability, has_role
 from attachments.inspection import Inspected, inspect_bytes
-from core import signoffs
+from core import history, signing_policy, signoffs
 from core.audit import record_event
 from core.models import SignOffMeaning
 from core.modules import lock_enabled
+from core.signing import signing_attempt
 from teams.models import Team
 
 from .models import (
@@ -272,6 +268,7 @@ def _locked(document):
     locked = Document.objects.select_for_update().filter(pk=pk).first() if pk else None
     if locked is None:
         raise Http404("No such document.")
+    history.track("document", locked)
     return locked
 
 
@@ -354,6 +351,7 @@ def _version_payload(version):
 
 
 @transaction.atomic
+@history.change
 def create_document(*, actor, number, title, doc_type, owner_team):
     current = _manager(actor)
     lock_enabled(MODULE)
@@ -371,6 +369,7 @@ def create_document(*, actor, number, title, doc_type, owner_team):
             )
     except IntegrityError as error:  # the same number added at the same moment
         raise ValidationError({"number": "Another document has this number."}) from error
+    history.track("document", document, created=True)
     record_event(
         actor=current, action="document.created", obj=document, after=_document_payload(document)
     )
@@ -378,7 +377,8 @@ def create_document(*, actor, number, title, doc_type, owner_team):
 
 
 @transaction.atomic
-def edit_document(*, actor, document, title, owner_team, expected_revision):
+@history.change
+def edit_document(*, actor, document, title, owner_team, expected_revision, reason=""):
     """Change the title and the owner team. Returns (document, changed)."""
     current = _manager(actor)
     lock_enabled(MODULE)
@@ -392,6 +392,7 @@ def edit_document(*, actor, document, title, owner_team, expected_revision):
     )
     if title == document.title and team.pk == document.owner_team_id:
         return document, False
+    reason = _text(reason, "reason", "A reason", TEXT_LIMIT)
     # Both teams' names from one statement, so the event never pairs names from two moments.
     names = dict(
         Team.objects.filter(pk__in=[document.owner_team_id, team.pk]).values_list("pk", "name")
@@ -407,11 +408,13 @@ def edit_document(*, actor, document, title, owner_team, expected_revision):
         obj=document,
         before=before,
         after={**_document_payload(document), "owner_team_name": names.get(team.pk)},
+        reason=reason,
     )
     return document, True
 
 
 @transaction.atomic
+@history.change
 def retire_document(*, actor, document, retired_on, reason, expected_revision):
     """Retire the document from `retired_on` (today or later), with a reason: its version in
     effect is retired that day. Refused while a version is on its way."""
@@ -459,6 +462,7 @@ def retire_document(*, actor, document, retired_on, reason, expected_revision):
 
 
 @transaction.atomic
+@history.change
 def add_version(
     *, actor, document, label, change_summary, upload, expected_revision, needs_reading=True
 ):
@@ -508,12 +512,14 @@ def add_version(
         action="document.version_added",
         obj=document,
         after={**_version_payload(version), "needs_reading": needs_reading},
+        reason=change_summary,
     )
     return version
 
 
 @transaction.atomic
-def submit_version(*, actor, document, version_id, expected_revision):
+@history.change
+def submit_version(*, actor, document, version_id, expected_revision, reason=""):
     """Send a draft for approval."""
     current = _manager(actor)
     lock_enabled(MODULE)
@@ -522,6 +528,7 @@ def submit_version(*, actor, document, version_id, expected_revision):
     version = _version(document, version_id)
     if version.state != VersionState.DRAFT:
         raise ValidationError("Only a draft is sent for approval.")
+    reason = _text(reason, "reason", "A reason", TEXT_LIMIT)
     version.state = VersionState.IN_REVIEW
     version.submitted_by = current
     version.submitted_at = timezone.now()
@@ -533,6 +540,7 @@ def submit_version(*, actor, document, version_id, expected_revision):
         obj=document,
         before={"version": version.pk, "state": VersionState.DRAFT},
         after=_version_payload(version),
+        reason=reason,
     )
     return version
 
@@ -546,11 +554,12 @@ def digest_shown(facts, signer):
     return hashlib.sha256(content.encode()).hexdigest()
 
 
-def _check_shown(shown_digest, facts, signer):
+def _check_shown(shown_digest, facts, signer, *, proof):
     """Refuse a signing whose form showed other facts or another name for the signer than
-    `signer` as held now (None: a form sent without the digest, such as one drawn before forms
-    carried it, is not checked)."""
-    if shown_digest is not None and shown_digest != digest_shown(facts, signer):
+    `signer` as held now. Only a direct service call can omit a displayed digest."""
+    if (proof is not None or shown_digest is not None) and shown_digest != digest_shown(
+        facts, signer
+    ):
         raise ValidationError(SHOWN_CHANGED)
 
 
@@ -578,21 +587,90 @@ def signed_facts(document, version):
     }
 
 
+def contributors(document, version):
+    """The author of the document and the person who supplied this version's file and summary."""
+    return {document.created_by_id, version.created_by_id}
+
+
+def independent_refusal(user, document, version, kind):
+    if user.pk in contributors(document, version) and signing_policy.is_independent(kind):
+        return (
+            "The document creator and version uploader cannot sign this step. Ask another signer."
+        )
+    return ""
+
+
+@signing_attempt
 @transaction.atomic
+@history.change
 def approve_version(
     *,
     actor,
     document,
     version_id,
     expected_revision,
+    reason="",
+    proof=None,
     password_hash=None,
     request_ref="",
     shown_digest=None,
 ):
-    """Approve a version in review, signed by `actor` (see the module docstring). The caller
-    checked the password entered at signing; `password_hash` is the stored hash that check
-    accepted, and the account as held must still have it. `shown_digest` is digest_shown of the
-    facts and signer the form showed (None for a form drawn without one). Returns the version."""
+    return _decide_version(
+        actor,
+        document,
+        version_id,
+        expected_revision,
+        proof,
+        password_hash,
+        request_ref,
+        shown_digest,
+        returning=False,
+        reason=reason,
+    )
+
+
+@signing_attempt
+@transaction.atomic
+@history.change
+def return_version(
+    *,
+    actor,
+    document,
+    version_id,
+    expected_revision,
+    reason,
+    proof=None,
+    request_ref="",
+    shown_digest=None,
+):
+    """Reject a version in review. The file stays on record and a revision needs a new upload."""
+    return _decide_version(
+        actor,
+        document,
+        version_id,
+        expected_revision,
+        proof,
+        None,
+        request_ref,
+        shown_digest,
+        returning=True,
+        reason=reason,
+    )
+
+
+def _decide_version(
+    actor,
+    document,
+    version_id,
+    expected_revision,
+    proof,
+    password_hash,
+    request_ref,
+    shown_digest,
+    *,
+    returning,
+    reason,
+):
     signer = hold_actor(actor)  # first: before anything else this change locks
     if signer is None:
         raise PermissionDenied(MANAGE_REFUSAL)
@@ -606,23 +684,52 @@ def approve_version(
         raise ValidationError({"confirm_password": PASSWORD_CHANGED})
     _check_revision(document, expected_revision)
     if version.state != VersionState.IN_REVIEW:
-        raise ValidationError("Only a version in review is approved.")
-    _check_shown(shown_digest, signed_facts(document, version), signer)
+        raise ValidationError(
+            "Only a version in review is returned."
+            if returning
+            else "Only a version in review is approved."
+        )
+    facts = signed_facts(document, version)
+    _check_shown(shown_digest, facts, signer, proof=proof)
+    reason = _text(reason, "reason", "A reason", TEXT_LIMIT)
+    if returning:
+        facts["reason"] = reason
     sign_off = signoffs.sign(
         signer=signer,
-        meaning=SignOffMeaning.APPROVED,
+        meaning=SignOffMeaning.REJECTED if returning else SignOffMeaning.APPROVED,
         record_type=SIGNED_RECORD,
         record_id=version.pk,
-        facts=signed_facts(document, version),
+        facts=facts,
         request_ref=request_ref,
+        kind="document_approval",
+        record_revision=document.revision,
+        contributors=contributors(document, version),
+        proof=proof,
     )
-    version.state = VersionState.APPROVED
-    version.approval = sign_off
-    version.save(update_fields=["state", "approval"])
+    if returning:
+        version.state = VersionState.WITHDRAWN
+        version.rejection = sign_off
+        version.withdrawn_by = signer
+        version.withdrawn_at = sign_off.signed_at
+        version.withdrawal_reason = reason
+        version.save(
+            update_fields=[
+                "state",
+                "rejection",
+                "withdrawn_by",
+                "withdrawn_at",
+                "withdrawal_reason",
+            ]
+        )
+    else:
+        version.state = VersionState.APPROVED
+        version.approval = sign_off
+        version.save(update_fields=["state", "approval"])
     _advance(document)
     record_event(
         actor=signer,
-        action="document.version_approved",
+        action="document.version_returned" if returning else "document.version_approved",
+        reason=reason,
         obj=document,
         before={"version": version.pk, "state": VersionState.IN_REVIEW},
         after={
@@ -639,9 +746,7 @@ def approve_version(
 
 def withdrawable(user, document, version, today=None):
     """Whether `user` may withdraw `version` now: a manager a draft, a version in review or one
-    approved without an effective date; an approver of the document's type a version in review."""
-    if version.state == VersionState.IN_REVIEW and may_approve(user, document.doc_type):
-        return True
+    approved without an effective date. A signed return is a separate decision."""
     if not may_manage(user):
         return False
     return version.state in OPEN_STATES or (
@@ -650,6 +755,7 @@ def withdrawable(user, document, version, today=None):
 
 
 @transaction.atomic
+@history.change
 def withdraw_version(*, actor, document, version_id, reason, expected_revision):
     """Withdraw a version that will not be used, with a reason. It is kept, shown as Withdrawn."""
     current = hold_actor(actor)
@@ -657,7 +763,7 @@ def withdraw_version(*, actor, document, version_id, reason, expected_revision):
         raise PermissionDenied(MANAGE_REFUSAL)
     lock_enabled(MODULE)
     document = _locked(document)
-    if not may_manage(current) and not may_approve(current, document.doc_type):
+    if not may_manage(current):
         raise PermissionDenied(MANAGE_REFUSAL)
     _check_revision(document, expected_revision)
     version = _version(document, version_id)
@@ -687,7 +793,8 @@ def withdraw_version(*, actor, document, version_id, reason, expected_revision):
 
 
 @transaction.atomic
-def schedule_version(*, actor, document, version_id, effective_from, expected_revision):
+@history.change
+def schedule_version(*, actor, document, version_id, effective_from, expected_revision, reason=""):
     """Set the day an approved version takes effect (today or later); the version in effect is
     retired that day."""
     current = _manager(actor)
@@ -701,6 +808,7 @@ def schedule_version(*, actor, document, version_id, effective_from, expected_re
     if version.state != VersionState.APPROVED or version.effective_from is not None:
         raise ValidationError("Only an approved version without an effective date takes one.")
     check_day(effective_from, "effective_from", today)
+    reason = _text(reason, "reason", "A reason", TEXT_LIMIT)
     replaced = unretired_version(document)
     if replaced is not None:
         if replaced.effective_from > effective_from:  # cannot happen: one version on its way
@@ -722,10 +830,11 @@ def schedule_version(*, actor, document, version_id, effective_from, expected_re
             "effective_from": effective_from.isoformat(),
             "replaces": replaced.pk if replaced else None,
         },
+        reason=reason,
     )
     from . import reading
 
-    reading.ask_on_schedule(current, document, version)
+    reading.ask_on_schedule(current, document, version, reason=reason)
     return version
 
 
@@ -772,6 +881,7 @@ def in_effect_version(document, today):
 
 
 @transaction.atomic
+@history.change
 def set_review_period(
     *, actor, document, review_months, reason, expected_revision, shown_version=None
 ):
@@ -859,7 +969,9 @@ def review_shown(document, version):
     return facts
 
 
+@signing_attempt
 @transaction.atomic
+@history.change
 def review_version(
     *,
     actor,
@@ -868,14 +980,15 @@ def review_version(
     outcome,
     note,
     expected_revision,
+    reason="",
+    proof=None,
     password_hash=None,
     request_ref="",
     shown_digest=None,
 ):
     """Review the version of `document` in effect, signed by `actor` with the meaning Reviewed
     (see the module docstring): `outcome` a models.ReviewOutcome, `note` required when a revision
-    is needed. The caller checked the password entered at signing; `password_hash` is the stored
-    hash that check accepted, and the account as held must still have it. `shown_digest` is
+    is needed. `shown_digest` is
     digest_shown of review_shown and the signer as the form showed them. Returns the review."""
     signer = hold_actor(actor)  # first: before anything else this change locks
     if signer is None:
@@ -900,13 +1013,18 @@ def review_version(
     if needed and not note:
         raise ValidationError({"note": "Say what needs to change."})
     note = _text(note, "note", "A note", TEXT_LIMIT, required=False)
-    _check_shown(shown_digest, review_shown(document, version), signer)
+    _check_shown(shown_digest, review_shown(document, version), signer, proof=proof)
+    reason = _text(reason, "reason", "A reason", TEXT_LIMIT)
     sign_off = signoffs.sign(
         signer=signer,
         meaning=SignOffMeaning.REVIEWED,
         record_type=SIGNED_RECORD,
         record_id=version.pk,
         facts=review_facts(document, version, outcome, note),
+        kind="document_review",
+        record_revision=document.revision,
+        contributors=contributors(document, version),
+        proof=proof,
         request_ref=request_ref,
     )
     # The review is of the laboratory's day it is signed on: when midnight passed while this
@@ -929,6 +1047,7 @@ def review_version(
         actor=signer,
         action="document.reviewed",
         obj=document,
+        reason=reason,
         after={
             "version": version.pk,
             "review": review.pk,
@@ -943,3 +1062,73 @@ def review_version(
         },
     )
     return review
+
+
+def signature_facts(version, sign_off, kind, meaning, *, record_type=SIGNED_RECORD, record_id=None):
+    """Check the frozen file and immutable identifiers. A document can be retitled later."""
+    if (
+        sign_off is None
+        or sign_off.record_type != record_type
+        or sign_off.record_id != (version.pk if record_id is None else record_id)
+        or sign_off.meaning != meaning
+        or (sign_off.version == 2 and sign_off.kind != kind)
+        or not signoffs.intact(sign_off)
+    ):
+        return None
+    facts = signoffs.signed(sign_off).get("record")
+    if not isinstance(facts, dict):
+        return None
+    document = facts.get("document")
+    shown = facts.get("version")
+    if not isinstance(document, dict) or not isinstance(shown, dict):
+        return None
+    if (
+        type(document.get("id")) is not int
+        or document["id"] != version.document_id
+        or type(shown.get("id")) is not int
+        or shown["id"] != version.pk
+        or shown.get("label") != version.label
+        or shown.get("file")
+        != {"sha256": version.sha256, "size": version.size, "content_type": version.content_type}
+    ):
+        return None
+    return facts
+
+
+def decision_intact(version, sign_off):
+    returned = version.rejection_id is not None
+    if sign_off is None or sign_off.pk != (
+        version.rejection_id if returned else version.approval_id
+    ):
+        return False
+    meaning = SignOffMeaning.REJECTED if returned else SignOffMeaning.APPROVED
+    facts = signature_facts(version, sign_off, "document_approval", meaning)
+    if not facts or facts["version"].get("change_summary") != version.change_summary:
+        return False
+    shown = facts["version"]
+    if (sign_off.version == 2 or "needs_reading" in shown) and shown.get(
+        "needs_reading"
+    ) is not version.needs_reading:
+        return False
+    if not returned:
+        return True
+    return (
+        sign_off.signed_by_id == version.withdrawn_by_id
+        and sign_off.signed_at == version.withdrawn_at
+        and facts.get("reason") == version.withdrawal_reason
+    )
+
+
+def review_intact(review):
+    facts = signature_facts(
+        review.version, review.sign_off, "document_review", SignOffMeaning.REVIEWED
+    )
+    return bool(
+        facts
+        and review.document_id == review.version.document_id
+        and review.version.effective_from is not None
+        and facts["version"].get("effective_from") == review.version.effective_from.isoformat()
+        and isinstance(facts.get("review"), dict)
+        and facts["review"].get("outcome") == review.outcome
+        and facts["review"].get("note") == review.note
+    )

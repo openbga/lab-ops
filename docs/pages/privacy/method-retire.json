@@ -1,0 +1,67 @@
+{
+  "id": "privacy-method-retire",
+  "routes": [
+    "privacy:method-retire"
+  ],
+  "title": "Retire check method",
+  "purpose": "Change the availability of an active check method.",
+  "summary": "Change the availability of an active check method.",
+  "tasks": [
+    {
+      "title": "Retire the method",
+      "steps": [
+        "Check the method's name and type.",
+        "Enter [[Reason]] and select [[Retire check method]]."
+      ]
+    },
+    {
+      "title": "Verify its status",
+      "steps": [
+        "Find the same method in [[Check methods]] on Privacy settings."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Checks already recorded keep the name of the method used.",
+    "The method stops appearing in verification forms.",
+    "You can reverse the change with [[Restore check method]] in Privacy settings."
+  ],
+  "sections": [
+    {
+      "title": "Fields and actions",
+      "items": [
+        {
+          "label": "Reason",
+          "description": "Required, up to 500 characters. Describe why the laboratory changed its method list."
+        },
+        {
+          "label": "Retire check method",
+          "description": "The method stops appearing in verification forms. The form returns to Privacy settings."
+        }
+      ]
+    },
+    {
+      "title": "Access and validation",
+      "paragraphs": [
+        "Only admins can change these settings. Privacy records must be on.",
+        "A save that no longer matches the record is refused. The form keeps any values that still apply. Reload and compare the current record before submitting again."
+      ],
+      "items": [
+        {
+          "label": "Cancel",
+          "description": "Closes the dialog. On a page of its own, returns to Privacy settings."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "privacy/urls.py",
+    "privacy/views.py",
+    "privacy/forms.py",
+    "privacy/models.py",
+    "privacy/permissions.py",
+    "privacy/selectors.py",
+    "privacy/templates/privacy/action_form.html",
+    "privacy/services.py"
+  ]
+}

@@ -1,0 +1,71 @@
+{
+  "id": "privacy-method-add",
+  "routes": [
+    "privacy:method-add"
+  ],
+  "title": "Add check method",
+  "purpose": "Add a method the laboratory uses to verify identity or authority.",
+  "summary": "Add a method the laboratory uses to verify identity or authority.",
+  "tasks": [
+    {
+      "title": "Add a choice to the list",
+      "steps": [
+        "Choose a [[Check type]].",
+        "Enter [[Method name]] and select [[Add check method]]."
+      ]
+    },
+    {
+      "title": "Check the method's availability",
+      "steps": [
+        "On [[Privacy settings]], find the method under [[Check methods]]."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "A new method is active immediately.",
+    "The same name can only appear once for each check type, including retired methods.",
+    "Use [[Restore check method]] if a retired option should be offered again."
+  ],
+  "sections": [
+    {
+      "title": "Fields and actions",
+      "items": [
+        {
+          "label": "Check type",
+          "description": "Required. Choose Identity or Authority."
+        },
+        {
+          "label": "Method name",
+          "description": "Required, up to 120 characters. Duplicate names within a type are refused regardless of capitalization."
+        },
+        {
+          "label": "Add check method",
+          "description": "Makes the method available on verification forms. Returns to Privacy settings."
+        }
+      ]
+    },
+    {
+      "title": "Access and validation",
+      "paragraphs": [
+        "Only admins can change these settings. Privacy records must be on.",
+        "A save that no longer matches the record is refused. The form keeps any values that still apply. Reload and compare the current record before submitting again."
+      ],
+      "items": [
+        {
+          "label": "Cancel",
+          "description": "Closes the dialog. On a page of its own, returns to Privacy settings."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "privacy/urls.py",
+    "privacy/views.py",
+    "privacy/forms.py",
+    "privacy/models.py",
+    "privacy/permissions.py",
+    "privacy/selectors.py",
+    "privacy/templates/privacy/action_form.html",
+    "privacy/services.py"
+  ]
+}

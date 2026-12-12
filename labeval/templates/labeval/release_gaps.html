@@ -1,0 +1,7 @@
+{% load ui %}
+{% if gaps %}
+  {% notice tone="warning" label="Before approval" %}Only a decision of “Not approved” is available while work remains.
+    <ul>{% for gap in gaps %}<li>{{ gap }}</li>{% endfor %}</ul>
+  {% endnotice %}
+{% endif %}
+{% if limits_required %}{% notice tone="warning" label="Limits required" %}An accepted exception limits use. Include all restrictions in any approval.{% endnotice %}{% endif %}

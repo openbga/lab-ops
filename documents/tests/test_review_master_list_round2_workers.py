@@ -16,6 +16,7 @@ from core import signoffs
 from core.models import AuditEvent, SignOff
 from documents import services
 from documents.models import Review, Version
+from tests.signing_helpers import history_fields, signing_data
 
 from .conftest import PASSWORD
 from .test_reading import add
@@ -71,7 +72,8 @@ def test_mixed_release_journey_keeps_the_accepted_signature_and_review(
             {
                 "expected_revision": hidden(opened, "expected_revision"),
                 "shown_digest": hidden(opened, "shown_digest"),
-                "confirm_password": PASSWORD,
+                **signing_data(director, PASSWORD),
+                **history_fields(director, "document", document.pk),
             },
         )
         assert retry.status_code == 302
@@ -145,6 +147,7 @@ name, cookie, url, data = json.load(sys.stdin)
 assert connection.settings_dict["NAME"] == name
 assert not any(f.name == "needs_reading" for f in Version._meta.fields)
 settings.ALLOWED_HOSTS = ["testserver"]
+settings.STORAGES["staticfiles"]={"BACKEND":"django.contrib.staticfiles.storage.StaticFilesStorage"}
 settings.PASSWORD_HASHERS = ["django.contrib.auth.hashers.MD5PasswordHasher"]
 setup_test_environment()
 client = Client(raise_request_exception=False)
@@ -310,7 +313,17 @@ def test_cross_release_approval_form_requires_the_reader_to_check_the_changed_fa
 
     form = session.get(url).context["form"]
     checked = {field.name: field.value() for field in form.hidden_fields()}
-    assert session.post(url, {**checked, "confirm_password": PASSWORD}).status_code == 302
+    assert (
+        session.post(
+            url,
+            {
+                **checked,
+                **signing_data(director, PASSWORD),
+                **history_fields(director, "document", document.pk),
+            },
+        ).status_code
+        == 302
+    )
     signed = fresh(version).approval
     assert (
         signoffs.intact(signed)

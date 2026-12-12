@@ -90,6 +90,20 @@ STAFF_NAV = (
         ),
     ),
     NavItem(
+        "to-decide",
+        "To decide",
+        "approvals:todo",
+        "check2",
+        ("approvals:decide", "approvals:withdraw", "approvals:ask-again"),
+    ),
+    NavItem(
+        "my-tasks",
+        "My tasks",
+        "ticket_tasks:mine",
+        "list-check",
+        ("ticket_tasks:team", "ticket_tasks:add", "ticket_tasks:finish"),
+    ),
+    NavItem(
         "teams",
         "Teams",
         "teams:team-list",
@@ -132,6 +146,7 @@ STAFF_NAV = (
         (
             "nonconformance:action-list",
             "nonconformance:summary",
+            "record_history:detail",
             "nonconformance:create",
             "nonconformance:detail",
             "nonconformance:edit",
@@ -183,6 +198,7 @@ STAFF_NAV = (
             "nonconformance:capa-submit",
             "nonconformance:capa-return",
             "nonconformance:capa-approve",
+            "nonconformance:capa-reject",
             "nonconformance:capa-check-plan",
             "nonconformance:capa-effectiveness",
             "nonconformance:capa-close",
@@ -213,6 +229,7 @@ STAFF_NAV = (
             "documents:version-add",
             "documents:version-submit",
             "documents:version-approve",
+            "documents:version-return",
             "documents:version-withdraw",
             "documents:version-schedule",
             "documents:review-period",
@@ -222,6 +239,20 @@ STAFF_NAV = (
             "documents:version-reading",
             "documents:reading-assign",
             "documents:reading-remove",
+        ),
+    ),
+    NavItem(
+        "training",
+        "Training",
+        "training:list",
+        "journal-text",
+        (
+            "training:people",
+            "training:person",
+            "training:create",
+            "training:detail",
+            "training:correct",
+            "training:review",
         ),
     ),
     # Quality (optional module "internal_audits", core.modules)
@@ -258,6 +289,7 @@ STAFF_NAV = (
             "internal_audits:files-add",
             "internal_audits:file-withdraw",
             "internal_audits:file-downloads",
+            "internal_audits:report-prepare",
             "internal_audits:report",
             "internal_audits:acknowledge",
             "internal_audits:programme-list",
@@ -271,6 +303,53 @@ STAFF_NAV = (
             "internal_audits:programme-revision",
         ),
     ),
+    NavItem(
+        "lab-eval",
+        "Lab eVal",
+        "labeval:system-list",
+        "journal-text",
+        (
+            "labeval:system-detail",
+            "labeval:system-create",
+            "labeval:system-owner",
+            "labeval:version-add",
+            "labeval:version-withdraw",
+            "labeval:risk-list",
+            "labeval:risk-add",
+            "labeval:risk-retire",
+            "labeval:record-unlink",
+            "labeval:release-detail",
+            "labeval:history",
+            "labeval:review-list",
+            "labeval:review-detail",
+            "labeval:exception-add",
+            "labeval:exception-resolve",
+            "labeval:readiness-add",
+            "labeval:readiness-answer",
+            "labeval:release-sign",
+            "labeval:release-confirm",
+            "labeval:change-add",
+            "labeval:change-waive",
+            "labeval:change-validate",
+            "labeval:review-interval",
+            "labeval:review-sign",
+            "labeval:record-link",
+            "labeval:system-retire",
+            "labeval:plan-list",
+            "labeval:plan-detail",
+            "labeval:coverage",
+            "labeval:test-detail",
+            "labeval:plan-create",
+            "labeval:plan-edit",
+            "labeval:plan-approve",
+            "labeval:requirement-add",
+            "labeval:requirement-edit",
+            "labeval:requirement-remove",
+            "labeval:test-add",
+            "labeval:run-add",
+            "labeval:run-correct",
+        ),
+    ),
     # Oversight: the audit review workspace (audit_review), for holders of its capability
     NavItem(
         "audit-review",
@@ -280,6 +359,8 @@ STAFF_NAV = (
         (
             "audit_review:access",
             "audit_review:sign-ins",
+            "audit_review:assistants",
+            "audit_review:inbound",
             "audit_review:people",
             "audit_review:uses",
             "audit_review:reviews",
@@ -316,6 +397,60 @@ STAFF_NAV = (
             "locations:laboratory-create",
             "locations:laboratory-edit",
         ),
+    ),
+    NavItem(
+        "privacy-requests",
+        "Privacy requests",
+        "privacy:request-list",
+        "lock",
+        (
+            "privacy:request-detail",
+            "privacy:request-register",
+            "privacy:request-extend",
+            "privacy:request-decide",
+            "privacy:request-notify",
+            "privacy:request-correct",
+            "privacy:check-record",
+            "privacy:check-correct",
+        ),
+    ),
+    NavItem(
+        "disclosures",
+        "Disclosure log",
+        "privacy:disclosures",
+        "journal-text",
+        (
+            "privacy:disclosure-ticket",
+            "privacy:disclosure-add",
+            "privacy:disclosure-correct",
+            "privacy:disclosure-accounting",
+        ),
+    ),
+    NavItem(
+        "incidents",
+        "Incidents",
+        "privacy:incident-list",
+        "exclamation-triangle",
+        ("privacy:incident-create", "privacy:incident-detail", "privacy:incident-update"),
+    ),
+    NavItem(
+        "privacy-settings",
+        "Privacy settings",
+        "privacy:settings",
+        "sliders",
+        (
+            "privacy:period-edit",
+            "privacy:method-add",
+            "privacy:method-retire",
+            "privacy:method-restore",
+        ),
+    ),
+    NavItem(
+        "team-access",
+        "Team access",
+        "teams:access-overview",
+        "people",
+        ("teams:policy-edit",),
     ),
     NavItem(
         "region-access",
@@ -396,6 +531,12 @@ STAFF_NAV = (
         (
             "links:system-create",
             "links:system-edit",
+            "inbound_admin:index",
+            "inbound_admin:connect",
+            "inbound_admin:detail",
+            "inbound_admin:policy",
+            "inbound_admin:issue",
+            "inbound_admin:revoke",
         ),
     ),
     # Ticket forms
@@ -405,6 +546,11 @@ STAFF_NAV = (
         "request_forms:template-list",
         "list-check",
         (
+            "approvals:setup-add",
+            "approvals:setup-edit",
+            "approvals:setup-trial",
+            "ticket_tasks:recipe-add",
+            "ticket_tasks:recipe-edit",
             "request_forms:template-create",
             "request_forms:template-detail",
             "request_forms:template-edit",
@@ -437,11 +583,32 @@ STAFF_NAV = (
         ),
     ),
     NavItem(
+        "assistant-access",
+        "Assistant access",
+        "assistants:settings",
+        "key",
+        (
+            "assistants:edit",
+            "assistants:client-add",
+            "assistants:client-edit",
+            "assistants:all-connections",
+            "assistants:end",
+        ),
+    ),
+    NavItem(
         "security-settings",
         "Security settings",
         "security-settings",
         "shield-lock",
-        ("session-limits-edit", "second-factor-edit", "reveal-confirmation-edit"),
+        (
+            "session-limits-edit",
+            "second-factor-edit",
+            "reveal-confirmation-edit",
+            "signing-policy-edit",
+            "change-reason-list",
+            "change-reason-create",
+            "change-reason-edit",
+        ),
     ),
     NavItem("record-retention", "Record retention", "record-retention", "archive"),
     NavItem(
@@ -486,9 +653,14 @@ PORTAL_NAV = (
 # effective_roles. A section key is also its accent line (--vr-line-<key> in static/css/app.css).
 STAFF_SECTIONS = (
     ("home", "", ("dashboard",)),
-    ("desk", "Service desk", ("requests", "teams")),
+    ("desk", "Service desk", ("requests", "to-decide", "my-tasks", "teams")),
     ("clients", "Clients", ("clients", "import")),
-    ("quality", "Quality", ("nonconformances", "documents", "internal-audits")),
+    (
+        "quality",
+        "Quality",
+        ("nonconformances", "documents", "training", "internal-audits", "lab-eval"),
+    ),
+    ("privacy", "Privacy", ("privacy-requests", "disclosures", "incidents")),
     ("oversight", "Oversight", ("audit-review", "access-review")),
     (
         "setup",
@@ -502,7 +674,10 @@ STAFF_SECTIONS = (
             "request-forms",
             "locations",
             "region-access",
+            "privacy-settings",
+            "team-access",
             "lab-profile",
+            "assistant-access",
             "security-settings",
             "record-retention",
             "scheduled-jobs",
@@ -515,6 +690,8 @@ STAFF_MENU_ROLES = {
     "dashboard": ROLES,
     # Desk items: every staff role works tickets and reads teams
     "requests": ROLES,
+    "to-decide": ROLES,
+    "my-tasks": ROLES,
     "teams": ROLES,
     "clients": ROLES,  # every staff role reads client organizations; CLIENT_ROLES change them
     "import": ("account_manager", "client_services"),  # clients.permissions.MANAGE_ROLES
@@ -522,8 +699,10 @@ STAFF_MENU_ROLES = {
     "nonconformances": ROLES,
     # Every staff role reads controlled documents, while the module is on
     "documents": ROLES,
+    "training": ROLES,
     # Every staff role reads internal audits, while the module is on
     "internal-audits": ROLES,
+    "lab-eval": ROLES,
     # Oversight: any staff role, with the capability below (CAPABILITY_ITEMS)
     "audit-review": ROLES,
     "access-review": ROLES,
@@ -536,7 +715,13 @@ STAFF_MENU_ROLES = {
     "request-forms": ("admin",),
     "locations": ("admin",),
     "region-access": ("admin",),
+    "privacy-requests": ROLES,
+    "disclosures": ROLES,
+    "incidents": ("supervisor",),
+    "privacy-settings": ("admin",),
+    "team-access": ("admin",),
     "lab-profile": ROLES,  # every staff role reads it; the admin role changes it
+    "assistant-access": ("admin",),
     "security-settings": ("admin",),  # core.security_settings.SECURITY_ROLES
     "record-retention": ("admin",),
     "scheduled-jobs": ("admin",),
@@ -549,11 +734,20 @@ STAFF_MENU_ROLES = {
 MODULE_ITEMS = {
     "nonconformances": "nonconformance",
     "documents": "documents",
+    "training": "training",
     "internal-audits": "internal_audits",
+    "lab-eval": "labeval",
+    "privacy-requests": "privacy",
+    "disclosures": "privacy",
+    "incidents": "privacy",
+    "privacy-settings": "privacy",
 }
 # Items that also need an explicit capability (accounts.roles.CAPABILITIES): shown only to an
 # account that holds it, directly or through a group.
 CAPABILITY_ITEMS = {
+    "privacy-requests": "view_patient_information",
+    "disclosures": "view_patient_information",
+    "incidents": "view_patient_information",
     "audit-review": "review_audit_records",
     "access-review": "review_audit_records",
 }
@@ -607,6 +801,8 @@ ACCOUNT_ROUTES = frozenset(
         "account-sessions",
         "account-sign-ins",
         "account-time-zone",
+        "assistants:connections",
+        "assistants:authorize",
         "account-second-factor",
         "account-new-password",
         "account-confirm-reveal",
@@ -631,6 +827,8 @@ SECTION_TABS = {
             Tab("Changes", "audit_review:changes"),
             Tab("Access records", "audit_review:access"),
             Tab("Sign-ins", "audit_review:sign-ins"),
+            Tab("Assistants", "audit_review:assistants"),
+            Tab("Inbound API", "audit_review:inbound"),
             Tab("People", "audit_review:people"),
             Tab("Workspace use", "audit_review:uses"),
             Tab("Reviews", "audit_review:reviews"),
@@ -670,7 +868,16 @@ SECTION_TABS = {
 # declared under its usual item above; its view may name one of the alternatives listed here as
 # "nav_item" in the template context (a contact page that belongs to another item, say).
 # Any other value is ignored.
-SHARED_ROUTES = {}
+SHARED_ROUTES = {
+    "record_history:detail": {
+        "documents",
+        "internal-audits",
+        "lab-eval",
+        "requests",
+        "request-forms",
+        "security-settings",
+    }
+}
 
 ITEMS = {item.key: item for item in STAFF_NAV + PORTAL_NAV}
 

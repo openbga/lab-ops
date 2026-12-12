@@ -25,9 +25,10 @@
       ]
     },
     {
-      "title": "Pause the clock for third parties",
+      "title": "Choose when to pause the resolution clock",
       "steps": [
-        "Tick [[Pause while waiting on a third party]] and save. Waiting on the client always pauses it."
+        "Select [[Pause while waiting on a third party]], [[Pause while waiting for approval]] or both.",
+        "Save the target. Waiting on the client always pauses the resolution clock."
       ]
     },
     {
@@ -88,6 +89,10 @@
           "description": "Off by default. When on, the resolution clock also pauses while the ticket is Waiting on third party. It always pauses while Waiting on client."
         },
         {
+          "label": "Pause while waiting for approval",
+          "description": "Off by default. When selected, the resolution clock pauses during a pending approval, even if the step has no deadline. Overlapping waits count once. First response and the approval deadline keep running."
+        },
+        {
           "label": "Active",
           "description": "Edit only. An inactive target is not used for new tickets. Tickets keep the times they were given; new and recalculated tickets use the next most specific target."
         },
@@ -141,6 +146,9 @@
     }
   ],
   "sources": [
+    "service_levels/tests/test_approval_timing.py",
+    "service_levels/hooks.py",
+    "approvals/runtime_models.py",
     "service_levels/urls.py",
     "service_levels/views.py",
     "service_levels/forms.py",

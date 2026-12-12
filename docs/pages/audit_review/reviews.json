@@ -11,7 +11,7 @@
       "title": "Record a review",
       "steps": [
         "Examine the period on the other tabs, such as [[Changes]] and [[Sign-ins]].",
-        "Select [[Record a review]], fill in what you examined and found, enter your password and select [[Sign review]]."
+        "Select [[Record a review]], fill in what you examined and found, supply your signing details and select [[Sign review]]."
       ]
     },
     {
@@ -50,7 +50,7 @@
     {
       "title": "The Reviews tab",
       "paragraphs": [
-        "A tab of the Audit review workspace, beside Changes, Access records, Sign-ins, People and Workspace use. A review record is the laboratory's record that a person examined the activity records for a period: the days it covers, which lists and other records were examined, the outcome, findings and follow-up, and the reviewer's sign-off. The procedure, what to examine and how often stay the laboratory's choice."
+        "A tab of the Audit review workspace, beside Changes, Access records, Sign-ins, Assistants, Inbound API, People and Workspace use. A review record is the laboratory's record that a person examined the activity records for a period: the days it covers, which lists and other records were examined, the outcome, findings and follow-up, and the reviewer's sign-off. The procedure, what to examine and how often stay the laboratory's choice."
       ]
     },
     {

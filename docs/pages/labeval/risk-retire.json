@@ -1,0 +1,69 @@
+{
+  "id": "labeval-risk-retire",
+  "routes": [
+    "labeval:risk-retire"
+  ],
+  "title": "Retire risk level",
+  "purpose": "Stop offering a risk level for new work.",
+  "summary": "Stop offering a risk level for new work. Supervisors and administrators can retire a level.",
+  "tasks": [
+    {
+      "title": "Check the level",
+      "steps": [
+        "Review the [[Risk level]] and [[Description]].",
+        "Select [[Cancel]] if it should stay available."
+      ]
+    },
+    {
+      "title": "Retire it",
+      "steps": [
+        "Give the [[Reason]] for retiring this level.",
+        "Select [[Retire risk level]]."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Existing records keep the level and its definition.",
+    "You can reuse the rank but the name stays reserved.",
+    "If no active levels remain, a supervisor must add one before registering another system or version."
+  ],
+  "sections": [
+    {
+      "title": "Access",
+      "paragraphs": [
+        "Only supervisors and administrators can make this change while Lab eVal is on."
+      ]
+    },
+    {
+      "title": "Fields and actions",
+      "items": [
+        {
+          "label": "Risk level and Description",
+          "description": "The level and its original definition. Only an active level can be retired."
+        },
+        {
+          "label": "Reason",
+          "description": "Required, up to 2,000 characters. The reason appears in the history of the scale. Choose a suggested reason or type your own."
+        },
+        {
+          "label": "Retire risk level",
+          "description": "Retires the level permanently and returns to the scale. A level retired while the form was open cannot be retired again."
+        },
+        {
+          "label": "Cancel",
+          "description": "Returns without saving. The history records successful changes with the person, time and any reason given."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "labeval/urls.py",
+    "labeval/register_views.py",
+    "labeval/register_forms.py",
+    "labeval/register.py",
+    "labeval/common.py",
+    "labeval/models/register.py",
+    "labeval/templates/labeval/register_form.html",
+    "core/change_reasons.py"
+  ]
+}

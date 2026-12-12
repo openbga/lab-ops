@@ -1,7 +1,7 @@
 """Internal audits in the browser, on the demonstration laboratory: a lead auditor plans an audit,
-works it and signs its report, the manager acknowledges it and the lead closes the finding through
-a nonconformance (desktop, light); the audit pages fit a phone in the dark theme; staff without the
-grant read an audit and a portal account is refused."""
+prepares its report, another supervisor signs and the manager acknowledges it. The lead closes
+the finding through a nonconformance (desktop, light). The audit pages fit a phone in the dark
+theme. Staff without the grant read an audit and a portal account is refused."""
 
 import re
 from datetime import timedelta
@@ -70,6 +70,7 @@ def test_a_lead_auditor_runs_an_audit_from_plan_to_closed_finding(page: Page, de
     page.goto("/audits/classes/")
     action = field(page, "Classes that need corrective action")
     action.fill(action.input_value().rstrip() + "\n" + EXTRA_CLASS)
+    field(page, "Reason").fill("Apply the revised classification list.")
     page.get_by_role("button", name="Save classes", exact=True).click()
     expect(page.get_by_text("Finding classes saved.")).to_be_visible()
 
@@ -101,6 +102,7 @@ def test_a_lead_auditor_runs_an_audit_from_plan_to_closed_finding(page: Page, de
         "Synthetic: is access to the room restricted?"
     )
     field(dialog, "Requirement or clause (optional)").fill("SYN-STORE-1")
+    field(dialog, "Reason").fill("Cover the planned checks.")
     dialog.get_by_role("button", name="Add questions", exact=True).click()
     saved(page, dialog)
     checklist = page.locator("table[aria-labelledby=checklist-heading] tbody tr")
@@ -109,11 +111,13 @@ def test_a_lead_auditor_runs_an_audit_from_plan_to_closed_finding(page: Page, de
     # Statement of independence, then start.
     page.get_by_role("link", name="Make statement").first.click()
     dialog = dialog_of(page)
+    field(dialog, "Reason").fill("The work selected is outside my responsibilities.")
     dialog.get_by_role("button", name="Make statement", exact=True).click()
     saved(page, dialog)
     expect(page.get_by_role("link", name="Make statement")).to_have_count(0)
     page.get_by_role("link", name="Start audit", exact=True).click()
     dialog = dialog_of(page)
+    field(dialog, "Reason").fill("The audit team is ready to begin.")
     dialog.get_by_role("button", name="Start audit", exact=True).click()
     saved(page, dialog)
     expect(page.get_by_text("In progress", exact=True).first).to_be_visible()
@@ -127,6 +131,7 @@ def test_a_lead_auditor_runs_an_audit_from_plan_to_closed_finding(page: Page, de
         dialog.get_by_label(choice, exact=True).check()
         if note:
             field(dialog, "Note").fill(note)
+        field(dialog, "Reason").fill("Record the outcome of the inspection.")
         dialog.get_by_role("button", name="Save answer", exact=True).click()
         saved(page, dialog)
 
@@ -143,6 +148,7 @@ def test_a_lead_auditor_runs_an_audit_from_plan_to_closed_finding(page: Page, de
     field(dialog, "Requirement").fill("SYN-STORE-1: log the temperature each day.")
     field(dialog, "Evidence").fill("Synthetic: the log sheet is blank from Monday.")
     field(dialog, "Response due").fill((today + timedelta(days=30)).isoformat())
+    field(dialog, "Reason").fill("Document the inspection evidence.")
     dialog.get_by_role("button", name="Record finding", exact=True).click()
     saved(page, dialog)
     finding = page.locator("#finding-1")
@@ -150,15 +156,28 @@ def test_a_lead_auditor_runs_an_audit_from_plan_to_closed_finding(page: Page, de
     expect(finding).to_contain_text("needs corrective action")
     expect(finding).to_contain_text("Checklist question")
 
-    # The report waits for the password.
+    # The lead prepares the report. A supervisor outside the audit signs it.
+    page.get_by_role("link", name="Prepare report", exact=True).click()
+    dialog = dialog_of(page)
+    field(dialog, "Summary and conclusions").fill("Synthetic: one nonconformity found.")
+    field(dialog, "Reason").fill("The team has completed its review.")
+    dialog.get_by_role("button", name="Save report", exact=True).click()
+    saved(page, dialog)
+    expect(page.get_by_role("link", name="Sign report", exact=True)).to_have_count(0)
+    sign_in_fresh(page, "demo_admin", demo)
+    page.goto(audit_path)
     page.get_by_role("link", name="Sign report", exact=True).click()
     dialog = dialog_of(page)
     expect(dialog).to_contain_text("What you sign")
-    field(dialog, "Summary and conclusions").fill("Synthetic: one nonconformity found.")
+    expect(dialog).to_contain_text("Synthetic: one nonconformity found.")
+    field(dialog, "Your username").fill("demo_admin")
+    expect(dialog.get_by_role("group", name="Changes since the last signature")).to_be_visible()
+    field(dialog, "Reason").fill("The findings support the report.")
     sign = dialog.get_by_role("button", name="Sign report", exact=True)
     field(dialog, "Your password").fill("not-the-password-" + demo.password[:4])
     sign.click()
     expect(dialog).to_contain_text("Incorrect password.")
+    field(dialog, "Your username").fill("demo_admin")
     field(dialog, "Your password").fill(demo.password)
     sign.click()
     saved(page, dialog)
@@ -174,7 +193,9 @@ def test_a_lead_auditor_runs_an_audit_from_plan_to_closed_finding(page: Page, de
     page.get_by_role("link", name="Acknowledge report", exact=True).click()
     dialog = dialog_of(page)
     expect(dialog).to_contain_text("What you sign")
+    field(dialog, "Your username").fill("demo_technical")
     field(dialog, "Your password").fill(demo.password)
+    field(dialog, "Reason").fill("I have reviewed the approved report.")
     dialog.get_by_role("button", name="Acknowledge report", exact=True).click()
     saved(page, dialog)
     expect(page.get_by_role("region", name="Report")).to_contain_text("Acknowledged")
@@ -189,6 +210,7 @@ def test_a_lead_auditor_runs_an_audit_from_plan_to_closed_finding(page: Page, de
     expect(field(dialog, "Title")).to_have_value(re.compile(r"^.+-F1: Synthetic: temperature"))
     expect(field(dialog, "What happened")).to_have_value(re.compile("Synthetic: temperature"))
     pick(field(dialog, "Severity"), label="Minor")
+    field(dialog, "Reason").fill("Investigate the finding.")
     dialog.get_by_role("button", name="Raise nonconformance", exact=True).click()
     expect(page).to_have_url(re.compile(r"/quality/nonconformances/\d+/$"))
     expect(page.get_by_role("main")).to_contain_text("Synthetic: temperature")
@@ -199,11 +221,14 @@ def test_a_lead_auditor_runs_an_audit_from_plan_to_closed_finding(page: Page, de
     field(dialog, "What was carried out and how it was checked").fill(
         "Synthetic: log restarted; checked the next two weeks."
     )
+    field(dialog, "Reason").fill("The correction has been checked.")
     dialog.get_by_role("button", name="Close finding", exact=True).click()
     saved(page, dialog)
     expect(page.locator("#finding-1")).to_contain_text("Closed")
     expect(page.get_by_text("Closed", exact=True).first).to_be_visible()
     expect(page.get_by_text("This audit is closed")).to_be_visible()
+    page.get_by_role("link", name="Record history", exact=True).click()
+    expect(page.get_by_role("main")).to_contain_text("The correction has been checked.")
     page.wait_for_load_state("networkidle")
     assert page.console_errors == []
 
@@ -224,6 +249,7 @@ def test_the_audit_pages_fit_a_phone_in_the_dark(page: Page, demo: Lab):
             expected_revision=Audit.objects.get(pk=audit.pk).revision,
             question=question,
             answer=Answer.CONFORMING,
+            reason="Record the outcome of the inspection.",
         )
     assert not services.report_refusal(Audit.objects.get(pk=audit.pk))
 
@@ -245,7 +271,7 @@ def test_the_audit_pages_fit_a_phone_in_the_dark(page: Page, demo: Lab):
 
     page.goto(f"/audits/{audit.pk}/")
     expect(page.get_by_role("heading", level=1)).to_contain_text(audit.title)
-    sign_link = page.get_by_role("link", name="Sign report", exact=True)
+    sign_link = page.get_by_role("link", name="Prepare report", exact=True)
     expect(sign_link).to_be_visible()
     sign_link.scroll_into_view_if_needed()
     no_sideways_scroll(page, "Audit page")
@@ -259,6 +285,15 @@ def test_the_audit_pages_fit_a_phone_in_the_dark(page: Page, demo: Lab):
     no_sideways_scroll(page, "Finding section")
 
     sign_link.click()
+    dialog = dialog_of(page)
+    no_sideways_scroll(page, "Report preparation")
+    field(dialog, "Summary and conclusions").fill("Synthetic inspection complete.")
+    field(dialog, "Reason").fill("The team has completed its review.")
+    dialog.get_by_role("button", name="Save report", exact=True).click()
+    saved(page, dialog)
+    sign_in_fresh(page, "demo_admin", demo)
+    page.goto(f"/audits/{audit.pk}/")
+    page.get_by_role("link", name="Sign report", exact=True).click()
     dialog = dialog_of(page)
     expect(dialog).to_contain_text("What you sign")
     sign = dialog.get_by_role("button", name="Sign report", exact=True)
