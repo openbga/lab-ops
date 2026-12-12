@@ -36,9 +36,9 @@ def test_workspace_use_shows_the_one_day_list_visit_after_an_empty_result(page, 
     expect(page.get_by_text("No unused accounts", exact=True).first).to_be_visible()
     expect(
         page.get_by_text(
-            # Adapted in the second confirmation round to the reworded empty state, which leaves
-            # out the scheduled jobs' account.
-            re.compile("a creation if it never signed in, older than the period")
+            "The list checks active staff and client portal accounts you can review. "
+            "Each signed in within the period or was created within it and has never signed in.",
+            exact=True,
         ).first
     ).to_be_visible()
     assert visits.count() == before + 1
