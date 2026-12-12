@@ -19,6 +19,7 @@ from django.views.decorators.cache import never_cache
 from accounts.grant_ends import database_today, last_day_of
 from core.concurrency import one_reading, reading_account
 from core.lab_profile import logo_facts
+from core.modules import enabled_for
 from locations.models import INITIAL_LABORATORY_ID, PerformingLaboratory
 
 from .models import ClientContact, PortalAccess
@@ -94,6 +95,7 @@ def _access_ending(user):
 @client_required
 def home(request):
     from desk.portal_dashboard import home_queues
+    from documents.client_instructions import portal_reader
 
     with one_reading():
         reader = reading_account(request)
@@ -114,6 +116,7 @@ def home(request):
             request,
             "clients/portal/home.html",
             {
+                "show_instructions": enabled_for(request, "documents") and portal_reader(reader),
                 "queues": queues,
                 "open_count": queues["open"].count,
                 "waiting_count": queues["waiting"].count,

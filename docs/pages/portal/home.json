@@ -109,6 +109,10 @@
         {
           "label": "Auto-close from",
           "description": "The first day the scheduled job can close this ticket. With multiple performing laboratories, the date uses the ticket's performing laboratory's time zone. A dash appears when the laboratory has no automatic close period or the ticket does not qualify. The job may run after the day shown."
+        },
+        {
+          "label": "Instructions",
+          "description": "Opens the library of instructions in effect. Shown while Controlled documents is on, including when the library is empty."
         }
       ]
     },
@@ -187,6 +191,7 @@
     "core/addresses.py",
     "core/countries.py",
     "desk/local_days.py",
-    "locations/timezones.py"
+    "locations/timezones.py",
+    "documents/instruction_views.py"
   ]
 }

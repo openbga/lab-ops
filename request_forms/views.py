@@ -10,7 +10,10 @@ from django.urls import reverse
 from django.views.decorators.http import require_POST
 
 from core.models import AuditEvent
+from core.modules import is_enabled
 from desk.selectors import staff_requests
+from documents.client_instructions import preview_instruction
+from documents.services import MODULE as DOCUMENTS_MODULE
 from region_access.clients import staff_clients
 
 from .forms import (
@@ -155,6 +158,8 @@ def template_detail(request, pk):
     if show == "active":
         fields = fields.filter(is_active=True)
     category = template.category
+    documents_enabled = is_enabled(DOCUMENTS_MODULE)
+    instruction = template.instruction if documents_enabled else None
     return render(
         request,
         "request_forms/template_detail.html",
@@ -171,6 +176,11 @@ def template_detail(request, pk):
             "request_count": template.filled_forms.filter(request__in=tickets).count(),
             "offered_to": template.clients.filter(pk__in=clients),
             "other_clients": template.clients.exclude(pk__in=clients).exists(),
+            "documents_enabled": documents_enabled,
+            "instruction": instruction,
+            "published_instruction": preview_instruction(request.user, instruction.pk)
+            if instruction
+            else None,
             "history": _history(template),
         },
     )
@@ -227,10 +237,14 @@ def template_copy(request, pk):
     require_setup(request.user)
     template = get_object_or_404(RequestTemplate, pk=pk)
     detail_url = reverse("request_forms:template-detail", args=[template.pk])
-    form = CopyForm(request.POST or None, initial={"name": f"{template.name} (copy)"})
+    form = CopyForm(
+        request.POST or None, template=template, initial={"name": f"{template.name} (copy)"}
+    )
     if request.method == "POST" and form.is_valid():
         try:
-            copy = clone_template(actor=request.user, template_id=template.pk, **form.cleaned_data)
+            # A copy form drawn while documents was off had no instruction to submit.
+            data = {"instruction": None, **form.cleaned_data}
+            copy = clone_template(actor=request.user, template_id=template.pk, **data)
         except ValidationError as exc:
             _errors(form, exc)
         else:
@@ -259,6 +273,9 @@ def template_preview(request, pk):
         {
             "page_title": f"Preview {template.name}",
             "template": template,
+            "instruction": preview_instruction(request.user, template.instruction_id)
+            if template.instruction_id
+            else None,
             "values_form": ValuesForm(template, user=preview),
             "crumbs": [(LIST_TITLE, _list_url()), (template.name, detail_url), ("Preview", None)],
             "detail_url": detail_url,

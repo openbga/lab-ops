@@ -109,7 +109,11 @@ class DocumentForm(StyledForm, forms.Form):
     doc_type = forms.ChoiceField(
         label="Type",
         choices=[("", "Choose a type"), *DocumentType.choices],
-        help_text="Who may approve its versions depends on the type. It cannot be changed later.",
+        help_text=(
+            "The type determines who can approve versions and cannot change later. "
+            "Choose Instruction for clients only for files that signed-in users from every "
+            "active client organization can download once in effect."
+        ),
     )
     owner_team = forms.ModelChoiceField(
         label="Owner team",
@@ -127,6 +131,11 @@ class DocumentForm(StyledForm, forms.Form):
         if document:
             del self.fields["number"]
             del self.fields["doc_type"]
+            if document.doc_type == DocumentType.CLIENT_INSTRUCTION:
+                self.fields["title"].help_text = (
+                    "Clients see the title signed at approval. To show a new title, upload "
+                    "a new version and have it approved, then set its effective date."
+                )
             self.fields["expected_revision"].required = True
             self.configure_laboratory(document)
         else:

@@ -39,9 +39,9 @@ MODULES = {
     ),
     "documents": (
         "Controlled documents",
-        "Procedures, policies, forms and external documents under the laboratory's own numbers, "
-        "with versions as files, approval by the people allowed to approve each type, effective "
-        "and retirement dates, and a current list every staff member can read.",
+        "Controlled procedures, policies, forms, external documents and instructions for clients. "
+        "Each type has its own approvers. Staff can read the current list. The portal shows "
+        "clients the approved instructions in effect.",
     ),
     "training": (
         "Training records",
@@ -190,11 +190,11 @@ def _module_match(path, root=None):
 _URLCONFS = {}
 
 
-def _patterns_without(patterns, modules):
+def _patterns_without(patterns, modules, disabled):
     """`patterns` without the addresses of `modules` (URLconf modules), at any depth: an include
     of a module's address list by dotted path or as the module is left out, and so is each of
-    its own pattern objects wherever a host list reuses them; everything else is kept (the
-    project's or a host's addresses may be included beneath a prefix, or mixed with them)."""
+    its own pattern objects wherever a host list reuses them. Views mounted separately, such
+    as the client instructions in the portal, carry their own module key."""
     own = {id(pattern) for module in modules for pattern in module.urlpatterns}
     kept = []
     for pattern in patterns:
@@ -209,11 +209,13 @@ def _patterns_without(patterns, modules):
                 continue
             pattern = URLResolver(
                 pattern.pattern,
-                _patterns_without(pattern.url_patterns, modules),
+                _patterns_without(pattern.url_patterns, modules, disabled),
                 pattern.default_kwargs,
                 app_name=pattern.app_name,
                 namespace=pattern.namespace,
             )
+        elif getattr(pattern.callback, "module_key", None) in disabled:
+            continue
         kept.append(pattern)
     return kept
 
@@ -227,7 +229,7 @@ def _urlconf_without(disabled, root=None):
         base = import_module(root) if isinstance(root, str) else root
         modules = [import_module(MODULE_URLCONFS[module]) for module in key[1]]
         urlconf = types.ModuleType(f"{base.__name__}__without_{'_'.join(sorted(key[1]))}")
-        urlconf.urlpatterns = _patterns_without(base.urlpatterns, modules)
+        urlconf.urlpatterns = _patterns_without(base.urlpatterns, modules, key[1])
         for handler in ("handler400", "handler403", "handler404", "handler500"):
             if hasattr(base, handler):
                 setattr(urlconf, handler, getattr(base, handler))

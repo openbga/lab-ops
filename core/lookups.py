@@ -97,6 +97,31 @@ def staff_label(user):
     return f"{full_name} ({user.username})" if full_name else user.username
 
 
+def _ticket_form_instructions(request):
+    from request_forms.selectors import selectable_instructions
+    from request_forms.services import require_setup
+
+    require_setup(request.user)
+    return selectable_instructions()
+
+
+def _instruction_label(document):
+    from request_forms.selectors import instruction_choice_label
+
+    return instruction_choice_label(document)
+
+
+register(
+    Lookup(
+        "ticket-form-instructions",
+        _ticket_form_instructions,
+        ("number", "title"),
+        ("number", "pk"),
+        label=_instruction_label,
+    )
+)
+
+
 def _clients(request):
     from region_access.clients import staff_clients
 

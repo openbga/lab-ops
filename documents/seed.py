@@ -1,5 +1,5 @@
 """Demonstration data for controlled documents (core.seeding): the module switched on,
-demo_technical given the four capabilities that approve documents, and five synthetic documents
+demo_technical given the capabilities that approve documents, and synthetic documents
 at different steps, written through the audited services as if each step had happened on its day.
 The laboratory director is left for the demonstration's administrator to name: the profile's own
 seed (seed_demo) records its contacts only on a profile never changed. demo_supervisor, who
@@ -48,6 +48,7 @@ APPROVER_CAPABILITIES = (
     "approve_policies",
     "approve_forms",
     "approve_external_documents",
+    "approve_client_instructions",
 )
 
 
@@ -64,8 +65,8 @@ def seed_setup(ctx):
     )
 
 
-def grant_approver():
-    """The four approval capabilities for demo_technical, each audited like an admin grant, in one
+def grant_approver(*, fresh_demo):
+    """The approval capabilities for demo_technical, each audited like an admin grant, in one
     transaction that takes the seed's lock first (core.demo.hold_seed_lock)."""
     from core.demo import hold_seed_lock
 
@@ -76,6 +77,8 @@ def grant_approver():
         if holder is None or admin is None:  # a seed step run on its own
             return
         for codename in APPROVER_CAPABILITIES:
+            if codename == "approve_client_instructions" and not fresh_demo:
+                continue
             permission = Permission.objects.get(
                 codename=codename, content_type__app_label="accounts", content_type__model="user"
             )
@@ -109,6 +112,14 @@ def _fresh(document):
 
 
 def _file(number, title, label):
+    guidance = []
+    if number == "CLI-DESK-001":
+        guidance = [
+            "",
+            "Open Technical support from the service menu.",
+            "Describe the page and the help you need. Leave out sensitive information.",
+            "Save the ticket number and use the same ticket to follow up.",
+        ]
     data = text_pdf(
         [
             f"{number}  {title}",
@@ -116,6 +127,7 @@ def _file(number, title, label):
             "",
             "Synthetic demonstration document of the OpenBGA Lab Ops example laboratory.",
             "It is not a procedure of any real laboratory and must not be used as one.",
+            *guidance,
         ]
     )
     return inspect_bytes(f"{number}-v{label}.pdf", data)
@@ -265,13 +277,44 @@ def _document(manager, team, number, title, doc_type, day, *, laboratory=None):
         )
 
 
+def _client_instruction(manager, approver, admin, team, day):
+    from request_forms.models import RequestTemplate
+    from request_forms.services import update_template
+
+    instruction = _document(
+        manager, team, "CLI-DESK-001", "Contacting the service desk", "client_instruction", day(35)
+    )
+    _version(
+        manager,
+        approver,
+        instruction,
+        "1",
+        "Explain how to ask for help with the portal.",
+        uploaded=day(34),
+        sent=day(33),
+        approved=day(32),
+        effective=day(31),
+    )
+    # Only run for the fresh demonstration's own preset, never a reused key.
+    template = RequestTemplate.objects.filter(key="technical-support", preset="all").first()
+    if template:
+        update_template(
+            actor=admin,
+            template_id=template.pk,
+            expected_revision=template.revision,
+            reason="Offer the approved support guide on the example ticket form.",
+            instruction=instruction,
+        )
+    return instruction
+
+
 def seed_records(ctx):
     if Document.objects.exists() or not modules.is_enabled(MODULE):
         return
     users = User.objects.in_bulk([MANAGER, APPROVER, "demo_admin"], field_name="username")
     if len(users) < 3:  # a seed step run on its own, without every demonstration account
         return
-    grant_approver()
+    grant_approver(fresh_demo=ctx.fresh_demo)
     manager, approver = users[MANAGER], users[APPROVER]
     approver = User.objects.get(pk=approver.pk)  # with the grants just given
     teams = {team.slug: team for team in Team.objects.filter(is_active=True)}
@@ -460,3 +503,8 @@ def seed_records(ctx):
     ctx.created["documents"] = {
         document.number: document for document in (glucose, privacy, rejection, manual, culture)
     }
+    if ctx.fresh_demo:
+        instruction = _client_instruction(
+            manager, approver, users["demo_admin"], client_services or quality, day
+        )
+        ctx.created["documents"][instruction.number] = instruction

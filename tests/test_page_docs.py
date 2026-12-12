@@ -95,6 +95,7 @@ NON_PAGE_ROUTES = {
     "desk:view-move": "POST action on the saved view's edit page (Move up, Move down)",
     "teams:member-remove": "POST action on the team page (Remove, after confirmation)",
     "teams:member-lead": "POST action on the team page (Make lead, Not lead)",
+    "portal:instruction-file": "Download the current approved client instruction file",
     "portal:request-reply": "POST-only reply on the portal ticket page",
     "taxonomy:category-move": "POST Move up/down on Ticket categories",
     "link_records:attachment-shown": "POST Show to client / Hide from client on a ticket's Links",

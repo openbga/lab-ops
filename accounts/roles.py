@@ -38,6 +38,7 @@ CAPABILITIES = {
     "approve_policies": "Can approve policies",
     "approve_forms": "Can approve forms",
     "approve_external_documents": "Can approve external documents",
+    "approve_client_instructions": "Can approve client instructions",
     # Internal audits (internal_audits.services): planning audits, being named as an auditor and
     # recording checklists and findings, as supervisors do. Nobody holds it until the laboratory
     # names its auditors.

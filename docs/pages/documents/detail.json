@@ -57,7 +57,7 @@
       "title": "Access",
       "paragraphs": [
         "Every staff role opens every document while the optional controlled documents module is on. While it is off, this page answers Not found and the document is kept unchanged. Accounts without a staff role and client portal accounts cannot open it. Controls a role can never use are not shown, and a step that is not possible in the document's current state is not offered; the server checks every change again.",
-        "Who does what: supervisors (the admin role included) add a document, edit its title and owner team, upload a version, send it for approval, set the day it takes effect, withdraw a version and retire the document, and assign it for reading to teams, laboratory roles and people and remove those assignments. Staff with a laboratory role who hold the approval permission for the document's type (Can approve procedures, Can approve policies, Can approve forms or Can approve external documents) approve a version in review or sign a return with a reason; they also review the version in effect. Supervisors set how often it is reviewed. A superuser gives those permissions in the admin console. The person who uploaded or sent a version may also approve it when they hold the permission: the application does not require a different approver.",
+        "Who does what: supervisors (the admin role included) add a document, edit its title and owner team, upload a version, send it for approval, set the day it takes effect, withdraw a version and retire the document, and assign it for reading to teams, laboratory roles and people and remove those assignments. Staff with a laboratory role who hold the approval permission for the document's type (Can approve procedures, Can approve policies, Can approve forms, Can approve external documents or Can approve client instructions) approve a version in review or sign a return with a reason; they also review the version in effect. Supervisors set how often it is reviewed. A superuser gives those permissions in the admin console. By default, the document's creator and the version's uploader must ask another eligible approver. The laboratory sets this rule in Security settings.",
         "What each reader sees: every staff role sees the details, the version in effect, with its file and its approval, and the Periodic review panel with the reviews of the version in effect. Supervisors and the approvers of this document's type also see Reading, Version on its way, All versions, the reviews of every version and History. Someone asked to read the version in effect sees the To read notice, and once they acknowledge it, when they did. Anyone else cannot open or download a draft, a version in review, a withdrawn or retired version or one not in effect yet: those answer Not found.",
         "By default the person who created the document and the person who uploaded this version cannot approve or return it. The laboratory sets this rule on Security settings."
       ]
@@ -172,7 +172,7 @@
         },
         {
           "label": "Type",
-          "description": "Procedure, Policy, Form or External document. It cannot be changed."
+          "description": "Procedure, Policy, Form, External document or Instruction for clients. It cannot be changed. For Instruction for clients, the version in effect is available to signed-in portal accounts at every active client organization. The portal displays the title signed for that version."
         },
         {
           "label": "Owner team",
@@ -476,6 +476,7 @@
     "templates/includes/history_panel.html",
     "documents/record_history.py",
     "core/record_history_views.py",
-    "locations/quality.py"
+    "locations/quality.py",
+    "documents/client_instructions.py"
   ]
 }
