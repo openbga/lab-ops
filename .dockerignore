@@ -43,6 +43,7 @@
 !labeval/**/*.py
 !assistants/**/*.py
 !inbound/**/*.py
+!webhooks/**/*.py
 !privacy/**/*.py
 !request_forms/**/*.py
 !service_levels/**/*.py

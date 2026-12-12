@@ -426,6 +426,7 @@ _text = nc_services._text
 _reason = nc_services._reason
 _staff_account = nc_services._staff_account
 _current_actor = nc_services._current_actor
+_save = nc_services._save
 
 
 def _choice(value, choices, field, message):
@@ -464,11 +465,6 @@ def _work(actor, capa, expected_revision):
     if not can_work(actor, locked):
         raise PermissionDenied(WORK)
     return locked, actor
-
-
-def _save(record):
-    record.revision += 1
-    record.save()
 
 
 def _audit(actor, action, obj, before, reason=""):
@@ -736,8 +732,7 @@ def change_status(*, actor, capa, expected_revision, status, reason=""):
     before = snapshot(capa)
     if capa.status == CapaStatus.EFFECTIVENESS_CHECK:
         _clear_effectiveness(capa)
-    capa.status = status
-    _save(capa)
+    _save(capa, status=status)
     _audit(actor, "capa.status_changed", capa, before, _reason(reason))
     return capa
 
@@ -783,10 +778,10 @@ def record_effectiveness(*, actor, capa, expected_revision, result, note):
     if result == CapaEffectiveness.EFFECTIVE:
         capa.effectiveness, capa.effectiveness_note = result, note
         capa.effectiveness_checked_by, capa.effectiveness_checked_at = actor, now
+        _save(capa)
     else:
         _clear_effectiveness(capa)
-        capa.status = CapaStatus.IMPLEMENTING
-    _save(capa)
+        _save(capa, status=CapaStatus.IMPLEMENTING)
     record_event(
         actor=actor,
         action="capa.effectiveness_recorded",
@@ -1018,10 +1013,9 @@ def close(
     )
     closing = CapaClosing.objects.create(capa=capa, number=number, sign_off_id=sign_off.pk)
     before = snapshot(capa)
-    capa.status = CapaStatus.CLOSED
     capa.closed_at, capa.closed_by = sign_off.signed_at, signer
     capa.closure_note = note
-    _save(capa)
+    _save(capa, status=CapaStatus.CLOSED)
     record_event(
         actor=signer,
         action="capa.closed",
@@ -1053,10 +1047,10 @@ def reopen(*, actor, capa, expected_revision, reason):
     # Ended, and who ended it named, before the CAPA leaves Closed (migration 0010's trigger ends a
     # watch still running then, naming nobody).
     recurrence.end_watch(capa=capa, actor=actor, at=timezone.now())
-    capa.status = CapaStatus.IMPLEMENTING if capa.approved_revision else CapaStatus.INVESTIGATING
+    status = CapaStatus.IMPLEMENTING if capa.approved_revision else CapaStatus.INVESTIGATING
     capa.closed_at, capa.closed_by, capa.closure_note = None, None, ""
     _clear_effectiveness(capa)
-    _save(capa)
+    _save(capa, status=status)
     _audit(actor, "capa.reopened", capa, before, reason)
     return capa
 
@@ -1449,8 +1443,7 @@ def verify_action(
     if not verified and capa.status == CapaStatus.EFFECTIVENESS_CHECK:
         capa_before = snapshot(capa)
         _clear_effectiveness(capa)
-        capa.status = CapaStatus.IMPLEMENTING
-        _save(capa)
+        _save(capa, status=CapaStatus.IMPLEMENTING)
         _audit(actor, "capa.status_changed", capa, capa_before, BACK_TO_IMPLEMENTING)
     else:
         _save(capa)
@@ -1838,8 +1831,7 @@ def submit_plan(*, actor, capa, expected_revision, note=""):
     if refusal := submit_refusal(capa, live_count(capa), latest_failure(capa)):
         raise ValidationError(refusal)
     before = snapshot(capa)
-    capa.status = CapaStatus.PLAN_APPROVAL
-    _save(capa)
+    _save(capa, status=CapaStatus.PLAN_APPROVAL)
     _audit(actor, "capa.plan_submitted", capa, before, _text(note, "note", "A reason"))
     return capa
 
@@ -1854,8 +1846,8 @@ def return_plan(*, actor, capa, expected_revision, reason):
         raise ValidationError("The plan is not waiting for approval.")
     reason = _reason(reason)
     before = snapshot(capa)
-    capa.status = CapaStatus.IMPLEMENTING if capa.approved_revision else CapaStatus.INVESTIGATING
-    _save(capa)
+    status = CapaStatus.IMPLEMENTING if capa.approved_revision else CapaStatus.INVESTIGATING
+    _save(capa, status=status)
     _audit(actor, "capa.plan_returned", capa, before, reason)
     return capa
 
@@ -1980,8 +1972,8 @@ def reject_plan(
     sign_off, _ = _sign_plan(capa, signer, shown_digest, proof, request_ref, reason=reason)
     CapaDecisionSignature.objects.create(capa=capa, revision=capa.revision, sign_off=sign_off)
     before = snapshot(capa)
-    capa.status = CapaStatus.IMPLEMENTING if capa.approved_revision else CapaStatus.INVESTIGATING
-    _save(capa)
+    status = CapaStatus.IMPLEMENTING if capa.approved_revision else CapaStatus.INVESTIGATING
+    _save(capa, status=status)
     record_event(
         actor=signer,
         action="capa.plan_rejected",
@@ -2027,8 +2019,7 @@ def approve_plan(
     planned = [action for action in actions if action.state == CapaActionState.PLANNED]
     before = snapshot(capa)
     capa.approved_revision, capa.plan_changed = revision, False
-    capa.status = CapaStatus.IMPLEMENTING
-    _save(capa)
+    _save(capa, status=CapaStatus.IMPLEMENTING)
     record_event(
         actor=signer,
         action="capa.plan_approved",

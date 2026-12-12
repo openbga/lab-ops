@@ -29,6 +29,7 @@ from taxonomy import terms
 from taxonomy.choices import Priority
 from taxonomy.models import RequestCategory
 from teams.models import Team, TeamMembership, ensure_default_team
+from webhooks import tickets as ticket_webhooks
 
 from . import notifications
 from .models import (
@@ -612,6 +613,7 @@ def _open_ticket(
         notifications.entry_added(request, entry)
     if assignee is not None and assignee != actor:
         notifications.assigned(request, assignee=assignee, actor=actor)
+    ticket_webhooks.opened(request)
     return request
 
 
@@ -787,6 +789,7 @@ def _append_entry(request, actor, kind, capacity, body, new_status, *, work_time
             clock_hooks.entry_added(request, entry)
     if old_status is not None:
         notifications.status_changed(request, old=old_status, new=request.status, actor=actor)
+        ticket_webhooks.status_changed(request)
     notifications.entry_added(request, entry)
     return entry
 
@@ -1244,6 +1247,7 @@ def _change_status(
     if duplicate_of is not None:
         notifications.duplicate_closed(request)
     notifications.status_changed(request, old=old, new=request.status, actor=actor)
+    ticket_webhooks.status_changed(request)
 
 
 @acting_change

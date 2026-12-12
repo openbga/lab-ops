@@ -24,6 +24,7 @@ served locally. [Browser dependency versions and licenses](../static/vendor/READ
 | `attachments` | Upload inspection, file metadata, bytes, withdrawal and authorized downloads, and the download answer every file download in the application uses |
 | `dataimport` | CSV previews and transactional updates for the client directory |
 | `jobs` | The notification outbox, the scheduled jobs command, its settings and the account the jobs act as |
+| `webhooks` | Outbound subscriptions, queued record events and their delivery attempts |
 | `due` | Staff views of dated work, the laboratory reminder intervals and reminder history |
 | `ticket_mail` | Optional ticket mailbox policy, signed inbound provider boundary, threading, held email review and contact delivery through the existing outbox |
 | `nonconformance` | The optional nonconformance and corrective action module: records, actions, linked tickets, linked records in other systems, links between records, files and monthly counts; CAPAs with their linked nonconformances, plans, action verifications, action evidence, requests for more time and approved plan revisions, the laboratory's CAPA lists, and each nonconformance's CAPA decision; trend rules, the trends they reach with the records each counted, and each trend's CAPA decision; the recurrence watch each CAPA closing starts, the nonconformances it marks as possible recurrences and the decision on each |
@@ -326,6 +327,20 @@ external system has an account for attribution and a policy shared by its tokens
 the current token, policy and applicable module authorization through the domain transaction.
 Successful writes commit with an append-only receipt and activity. Activity review checks the
 reviewer's current access to every target. [Inbound API reference](inbound-api.md)
+
+## Outbound webhooks
+
+`webhooks` uses the existing connected systems and ticket grants. Its outbox stores one
+event per eligible receiver for a record change, in the same transaction as that change.
+Nonconformance and CAPA eligibility derives from the system that opened the nonconformance
+and the CAPA's current links to those records. The database keeps recorded event identities
+and delivery attempts. Subscription changes have an attributed audit event with a reason.
+
+The scheduled sender checks current record scope, connection eligibility and subscription
+revision before each delivery. The receiver must still have the same system and exact URL in
+deployment settings. The sender projects the stored event into a minimal payload and signs
+it using a destination-specific key supplied to the scheduled process. Attempt history and
+job summaries keep generic outcomes. [Outbound webhook reference](webhooks.md)
 
 ## Ticket email
 

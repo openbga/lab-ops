@@ -83,6 +83,12 @@ JOBS = (
         "jobs.outbox.deliver_due",
     ),
     Job(
+        "send_webhooks",
+        "Send webhooks",
+        "Sends and retries notices for connected systems with an active webhook subscription.",
+        "webhooks.dispatch.deliver_due",
+    ),
+    Job(
         "remove_snapshots",
         "Remove expired snapshots",
         "Removes expired ticket link values sent by connected systems. The links remain.",
