@@ -538,7 +538,9 @@ def closing_holds(closing, sign_off, record_type, record_id, key):
     empty). Anything else stored there is not shown as signed."""
     if sign_off is None or (sign_off.record_type, sign_off.record_id) != (record_type, record_id):
         return False
-    if sign_off.meaning != SignOffMeaning.APPROVED or not signoffs.intact(sign_off):
+    if sign_off.meaning != SignOffMeaning.APPROVED or not signoffs.intact(
+        sign_off, strict_decode=True
+    ):
         return False
     if sign_off.version == 2 and sign_off.kind != (
         "capa_closing" if key == "capa" else "nc_closing"

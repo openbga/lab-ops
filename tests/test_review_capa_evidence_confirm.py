@@ -342,6 +342,7 @@ def test_an_edit_to_a_removed_record_does_not_invalidate_current_evidence(world)
         {
             **PostedControls(opened).values,
             "result": "verified",
+            "note": "Reviewed the current shipment.",
             **signing_data(world.agent, PASSWORD),
         },
     )
@@ -391,6 +392,7 @@ def test_verify_after_session_expiry_checks_the_evidence_displayed_on_return(wor
             upload_url,
             {
                 **upload_fields,
+                "reason": "Preserve the supporting evidence.",
                 "description": "Reviewed on the receiving bench",
                 "files": [evidence.upload("dispatch-worksheet.txt")],
             },

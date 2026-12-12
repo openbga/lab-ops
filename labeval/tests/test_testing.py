@@ -61,6 +61,7 @@ def script(plan, **extra):
             steps="Print a week",
             expected="Seven days",
             requirements=list(plan.requirements.all()),
+            reason="Check each day in a printed week.",
         )
         | extra
     )
@@ -68,7 +69,14 @@ def script(plan, **extra):
 
 def run(test, **extra):
     return testing.record_run(
-        **params(test.plan, test_pk=test.pk, actual="Five days", passed=False) | extra
+        **params(
+            test.plan,
+            test_pk=test.pk,
+            actual="Five days",
+            passed=False,
+            reason="Record the result of the weekly print check.",
+        )
+        | extra
     )
 
 
@@ -102,6 +110,7 @@ def test_only_current_signed_plan_and_applicable_requirements(plan, client):
         method="no_test",
         risk_level=plan.version.risk_level,
         rationale="Decoration only",
+        reason="Record whether borders are part of intended use.",
     )
     evidence = plans.add_requirement(
         **params(draft),
@@ -110,6 +119,7 @@ def test_only_current_signed_plan_and_applicable_requirements(plan, client):
         risk_level=plan.version.risk_level,
         rationale="Unchanged",
         evidence=inspect_bytes("notes.txt", b"Arial"),
+        reason="Capture the font specified for the printed calendar.",
     )
     current = approve(owner, draft)
     for req in (waiver, evidence, plan.requirements.get()):
@@ -205,7 +215,12 @@ def test_role_module_relationships_and_stale_inputs(client, plan):
         run(test, actor=worker)
     client.force_login(plan.created_by)
     add = url("run-add", plan, test)
-    data = dict(revision=params(plan)["revision"], actual="Draft retained", passed="pass")
+    data = dict(
+        revision=params(plan)["revision"],
+        actual="Draft retained",
+        passed="pass",
+        reason="Retest the weekly layout.",
+    )
     bad = client.post(add, data | {"files": SimpleUploadedFile("fake.png", b"invalid")})
     assert bad.context["form"].errors["files"]
     run(test)
@@ -252,7 +267,11 @@ def test_retest_after_skipped_revision_resolves_only_the_linked_failure(plan, cl
     original = script(plan)
     failure = run(original)
     issue = exceptions.raise_exception(
-        **exception_args(), failure=failure, happened="Missing column", effect="Incomplete week"
+        **exception_args(),
+        failure=failure,
+        happened="Missing column",
+        effect="Incomplete week",
+        reason="Track the missing column through remediation.",
     )
     with pytest.raises(ValidationError, match="exception"):
         run(original, corrects=failure, reason="Original already linked")
@@ -277,6 +296,11 @@ def test_retest_after_skipped_revision_resolves_only_the_linked_failure(plan, cl
         run(repeated, corrects=retest, reason="Retest already linked")
     stale = client.post(
         url("run-add", plan, original),
-        dict(revision=params(plan)["revision"], actual="Keep this text", passed="pass"),
+        dict(
+            revision=params(plan)["revision"],
+            actual="Keep this text",
+            passed="pass",
+            reason="Record a follow-up print check.",
+        ),
     )
     assert b"Keep this text" in stale.content and stale.context["blocked"]

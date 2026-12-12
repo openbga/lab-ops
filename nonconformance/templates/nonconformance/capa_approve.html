@@ -31,7 +31,7 @@ The server checks the CAPA revision and the digest of the facts shown here.
       {% fact label="Can be done from" empty="Not planned" %}{% if capa.check_from %}<time datetime="{{ capa.check_from|date:'Y-m-d' }}">{{ capa.check_from|date:"Y-m-d" }}</time>{% endif %}{% endfact %}
     </dl>
   </fieldset>
-  {% if rejecting %}{{ form.note.as_field_group }}{% endif %}
+  {% if rejecting %}{{ form.note.as_field_group }}{% else %}{{ form.reason.as_field_group }}{% endif %}
   {% if not unavailable %}<fieldset class="vr-form-section">
     <legend>Sign-off</legend>
     {% if rejecting %}<p class="vr-form-note">You, {{ signer.get_full_name|default:signer.username }}, sign this proposed plan and your reason as <strong>Rejected</strong>. The plan returns for changes. Any previous approval stays on the record.</p>

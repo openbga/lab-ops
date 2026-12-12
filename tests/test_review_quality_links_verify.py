@@ -157,6 +157,7 @@ def test_long_identifier_with_optional_label_on_other_carrier_forms(
     saved = client.post(
         address,
         {
+            "reason": "Link the supporting records.",
             "system": lis.pk,
             "record_type": "order",
             "identifier": identifier,
@@ -202,6 +203,7 @@ def test_existing_quality_link_keeps_its_address_on_other_carrier_forms(
         revision = {}
         attachments = LinkAttachment.objects.filter(client=clinic)
     posted = {
+        "reason": "Link the supporting records.",
         "system": lis.pk,
         "record_type": "order",
         "identifier": previous.link.identifier,
@@ -304,7 +306,11 @@ def test_a_competing_save_at_the_record_read_keeps_each_valid_form(
         read_name = "_record_and_external"
     else:
         fields = {"relation": "related", "other": second.number}
-        winner_fields = {**fields, "relation": "recurred_in"}
+        winner_fields = {
+            "reason": "These incidents concern the same process.",
+            **fields,
+            "relation": "recurred_in",
+        }
     address = nc_url(action, *ids)
     revision = drawn_revision(owner_client.get(address))
     assert revision == fresh(owned).revision

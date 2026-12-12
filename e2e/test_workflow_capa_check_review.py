@@ -78,11 +78,12 @@ def test_planning_full_page_and_dialog_and_opened_signed_approval(page, demo, ca
     field(main, "What will be checked").fill(PLANNED)
     field(main, "Can be done from").fill(today)
     assert_layout(full, main, view)
+    main.locator("[name=reason]").fill("Confirm the revised procedure works.")
     main.get_by_role("button", name="Save planned check").click()
     expect(panel_of(full).get_by_text(PLANNED, exact=True)).to_be_visible()
     assert_layout(full, panel_of(full), view)
 
-    change(capa_services.submit_plan, capa)
+    change(capa_services.submit_plan, capa, note="The proposed plan is ready for review.")
     from test_capa import sign_in_fresh
 
     sign_in_fresh(full, "demo_supervisor", demo)
@@ -92,6 +93,7 @@ def test_planning_full_page_and_dialog_and_opened_signed_approval(page, demo, ca
     expect(what.get_by_text(today, exact=True)).to_be_visible()
     assert_layout(full, what, view)
     fill_signature(main, "demo_supervisor", demo.password)
+    main.locator("[name=reason]").fill("The proposal addresses the recorded cause.")
     main.get_by_role("button", name="Sign approval").click()
     disclosure = full.locator("section[aria-labelledby=approvals-heading] details")
     disclosure.locator("summary").click()
@@ -116,7 +118,12 @@ def test_closing_with_two_rounds_shows_the_same_checks_before_and_after_signing(
     today = timezone.localdate().isoformat()
     plan(capa, what=PLANNED, day=today, reason="Use the follow-up receipts.")
     approve(capa)
-    change(capa_services.change_status, capa, status="effectiveness_check")
+    change(
+        capa_services.change_status,
+        capa,
+        reason="Move to the next stage of the investigation.",
+        status="effectiveness_check",
+    )
     change(capa_services.record_effectiveness, capa, result="effective", note=CURRENT_NOTE)
 
     sign_in(page, "demo_supervisor", demo.password)
@@ -193,6 +200,7 @@ def test_a_2000_character_multiline_check_can_be_saved(
         with tab.expect_response(
             lambda response: response.request.method == "POST" and response.url.endswith(path)
         ):
+            surface.locator("[name=reason]").fill("Confirm the revised procedure works.")
             surface.get_by_role("button", name="Save planned check").click()
         saved = Capa.objects.get(pk=capa.pk)
         assert saved.check_plan.replace("\r\n", "\n") == value, (

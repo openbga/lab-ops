@@ -11,13 +11,14 @@
       "title": "Check the evidence",
       "steps": [
         "Review [[What you sign]] and each row under [[Requirements]].",
-        "Download and read each [[Evidence file]] before continuing."
+        "Download and read each [[Evidence file]] before continuing.",
+        "Read [[Changes since the last signature]] before continuing."
       ]
     },
     {
       "title": "Sign this plan",
       "steps": [
-        "Check your details under [[Sign-off]].",
+        "Check your details under [[Sign-off]] and give a [[Reason]] for approval.",
         "Retype [[Your username]] and [[Your password]]. Enter [[Authenticator code]] if shown. Select [[Sign approval]]."
       ]
     }
@@ -55,6 +56,14 @@
         {
           "label": "Evidence file",
           "description": "Select each filename to download it. Check the byte count, type and SHA-256 checksum against the file you reviewed. Files have no virus scan."
+        },
+        {
+          "label": "Reason",
+          "description": "Why the plan is ready for testing. Choose a suggested reason or type your own."
+        },
+        {
+          "label": "Changes since the last signature",
+          "description": "See the changes to this system since the last verified plan approval. The form shows available history when no numbered revision is linked to a prior approval."
         },
         {
           "label": "Your username",
@@ -105,6 +114,9 @@
     "core/signing_policy.py",
     "core/signing_forms.py",
     "labeval/signing_forms.py",
-    "templates/includes/signing_fields.html"
+    "templates/includes/signing_fields.html",
+    "core/change_reasons.py",
+    "labeval/record_history.py",
+    "templates/includes/signing_history.html"
   ]
 }

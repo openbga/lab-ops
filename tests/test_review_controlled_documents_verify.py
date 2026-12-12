@@ -67,7 +67,11 @@ FORM_STAGES = {
 def action_data(action, revision, team, pdf):
     data = {"expected_revision": revision}
     if action == "edit":
-        data.update(title="Edited intake log", owner_team=team.pk)
+        data.update(
+            title="Edited intake log",
+            owner_team=team.pk,
+            reason="Clarify which log is in use.",
+        )
     elif action == "retire":
         data.update(retired_on=timezone.localdate().isoformat(), reason="End of use.")
     elif action == "version-add":
@@ -78,10 +82,13 @@ def action_data(action, revision, team, pdf):
                 "intake.pdf", bytes(pdf.data), content_type="application/pdf"
             ),
         )
+    elif action == "version-submit":
+        data["reason"] = "The draft is ready for approval."
     elif action == "version-withdraw":
         data["reason"] = "Replace the table."
     elif action == "version-schedule":
         data["effective_from"] = timezone.localdate().isoformat()
+        data["reason"] = "Release the approved version."
     elif action == "version-approve":
         data["confirm_password"] = first_round.PASSWORD
     return data
@@ -131,7 +138,7 @@ def test_open_workflow_form_after_refusal(
     opened = editor.get(address)
     revision = form_revision(opened)
     data = (
-        signed_submission(opened)
+        signed_submission(opened, reason="Reviewed the document and its current version.")
         if action == "version-approve"
         else action_data(action, revision, team, pdf)
     )
@@ -158,6 +165,7 @@ def test_open_workflow_form_after_refusal(
             manager.post(
                 edit,
                 {
+                    "reason": "Clarify the details of the document.",
                     "expected_revision": form_revision(manager.get(edit)),
                     "owner_team": team.pk,
                     "title": "Corrected intake register",
@@ -205,7 +213,7 @@ def test_competing_state_change_refuses_each_open_workflow_form(
     address = document_url(action, document, version)
     opened = first.get(address)
     data = (
-        signed_submission(opened)
+        signed_submission(opened, reason="Reviewed the document and its current version.")
         if action == "version-approve"
         else action_data(action, form_revision(opened), team, pdf)
     )
@@ -218,7 +226,9 @@ def test_competing_state_change_refuses_each_open_workflow_form(
         other_action = "version-withdraw"
     other_url = document_url(other_action, document, version)
     other_data = (
-        signed_submission(second.get(other_url))
+        signed_submission(
+            second.get(other_url), reason="Reviewed the document and its current version."
+        )
         if other_action == "version-approve"
         else action_data(other_action, form_revision(second.get(other_url)), team, pdf)
     )
@@ -247,7 +257,9 @@ def test_form_opened_by_a_technical_approver_loses_access_after_grant_removal(
     document, version = at_stage("in_review")
     session = review_session(director)
     address = document_url(action, document, version)
-    data = signed_submission(session.get(address))
+    data = signed_submission(
+        session.get(address), reason="Reviewed the document and its current version."
+    )
     if action == "version-return":
         data["reason"] = "Correct the table."
     director.user_permissions.clear()
@@ -297,7 +309,13 @@ def test_owner_name_on_refused_edit_matches_the_selected_option_for_that_team(
 
     monkeypatch.setattr(views, "_render", draw)
     refused = editing.post(
-        address, {"expected_revision": revision, "title": "", "owner_team": team.pk}
+        address,
+        {
+            "reason": "Clarify the details of the document.",
+            "expected_revision": revision,
+            "title": "",
+            "owner_team": team.pk,
+        },
     )
     assert form_revision(refused) == revision
     assert "title" in refused.context["form"].errors
@@ -333,6 +351,7 @@ def test_approval_refusal_names_the_signer_whose_name_will_be_recorded(
                 editor.post(
                     edit,
                     {
+                        "reason": "Clarify the details of the document.",
                         "expected_revision": form_revision(editor.get(edit)),
                         "title": "Updated title",
                         "owner_team": team.pk,
@@ -350,7 +369,9 @@ def test_approval_refusal_names_the_signer_whose_name_will_be_recorded(
     monkeypatch.setattr(signing_service, "check_factors", during_refusal)
     refused = signing.post(
         address,
-        signed_submission(opened, "incorrect"),
+        signed_submission(
+            opened, "incorrect", reason="Reviewed the document and its current version."
+        ),
     )
     # Django test clients broadcast template-render signals across threads. Inspect the
     # actual response delivered to the signing browser, which contains only its own form.
@@ -416,6 +437,7 @@ def test_refused_schedule_shows_status_on_the_calendar_day_of_the_redraw(
         second.post(
             address,
             {
+                "reason": "Release the approved document for use.",
                 "expected_revision": form_revision(second.get(address)),
                 "effective_from": tomorrow,
             },
@@ -432,7 +454,14 @@ def test_refused_schedule_shows_status_on_the_calendar_day_of_the_redraw(
         return result
 
     monkeypatch.setattr(views, "_apply", through_midnight)
-    refused = first.post(address, {"expected_revision": drawn, "effective_from": tomorrow})
+    refused = first.post(
+        address,
+        {
+            "reason": "Release the approved document for use.",
+            "expected_revision": drawn,
+            "effective_from": tomorrow,
+        },
+    )
     assert form_revision(refused) == revision_of(document)
     assert "changed after you opened" in form_body(refused)
     assert first.get(document_url("detail", document)).context["current"].pk == version.pk
@@ -448,7 +477,9 @@ def test_signing_refusal_identifies_when_the_version_cannot_be_signed_any_more(
     document, version = at_stage("in_review")
     signing, managing = review_session(director), review_session(lead)
     address = document_url("version-approve", document, version)
-    drawn = signed_submission(signing.get(address))
+    drawn = signed_submission(
+        signing.get(address), reason="Reviewed the document and its current version."
+    )
     withdraw = document_url("version-withdraw", document, version)
     assert (
         managing.post(
@@ -465,7 +496,9 @@ def test_signing_refusal_identifies_when_the_version_cannot_be_signed_any_more(
     refused = signing.post(address, drawn)
     assert form_revision(refused) == revision_of(document)
     body = strip_tags(form_body(refused)).lower()
-    retry = signing.post(address, signed_submission(refused))
+    retry = signing.post(
+        address, signed_submission(refused, reason="Reviewed the document and its current version.")
+    )
     assert "Only a version in review is approved" in form_body(retry)
     check.assert_not_called()
     assert not SignOff.objects.exists()
@@ -499,6 +532,7 @@ def test_approval_help_explains_the_check_already_started_before_a_document_chan
             answer = managing.post(
                 edit,
                 {
+                    "reason": "Clarify the details of the document.",
                     "title": "Revised inventory",
                     "owner_team": team.pk,
                     "expected_revision": edit_revision,
@@ -510,7 +544,9 @@ def test_approval_help_explains_the_check_already_started_before_a_document_chan
         return result
 
     monkeypatch.setattr(signing_service, "check_factors", renamed_while_signing)
-    refused = signing.post(approve, signed_submission(opened))
+    refused = signing.post(
+        approve, signed_submission(opened, reason="Reviewed the document and its current version.")
+    )
     assert refused.status_code == 200 and calls == [True]
     assert "changed after you opened" in form_body(refused)
     assert not SignOff.objects.exists()
@@ -732,6 +768,7 @@ def test_each_signed_version_shows_its_own_title_signer_roles_and_time_after_ren
             title=title,
             owner_team=team,
             expected_revision=document.revision,
+            reason="Correct the details of the synthetic document.",
         )
         document.refresh_from_db()
 
@@ -743,6 +780,7 @@ def test_each_signed_version_shows_its_own_title_signer_roles_and_time_after_ren
             version_id=version.pk,
             effective_from=timezone.localdate(),
             expected_revision=document.revision,
+            reason="Release the approved document for use.",
         )
 
     versions = []
@@ -809,6 +847,7 @@ def test_later_team_renames_preserve_the_owner_names_on_the_original_history_ent
         title="Updated document",
         owner_team=receiving,
         expected_revision=document.revision,
+        reason="Correct the details of the synthetic document.",
     )
     client.force_login(lead)
     url = reverse("documents:detail", args=[document.pk])
@@ -1125,6 +1164,7 @@ def test_edit_refusal_warns_about_a_transfer_committed_before_the_new_revision_i
         changed = transferring.post(
             edit,
             {
+                "reason": "Clarify the details of the document.",
                 "expected_revision": other_revision,
                 "title": document.title,
                 "owner_team": receiving.pk,
@@ -1141,7 +1181,13 @@ def test_edit_refusal_warns_about_a_transfer_committed_before_the_new_revision_i
     with monkeypatch.context() as patch:
         patch.setattr(views, "one_reading", commit_before_redraw)
         refused = editing.post(
-            edit, {"expected_revision": original_revision, "title": "", "owner_team": team.pk}
+            edit,
+            {
+                "reason": "Clarify the details of the document.",
+                "expected_revision": original_revision,
+                "title": "",
+                "owner_team": team.pk,
+            },
         )
 
     body = form_body(refused)
@@ -1154,6 +1200,7 @@ def test_edit_refusal_warns_about_a_transfer_committed_before_the_new_revision_i
     corrected = editing.post(
         edit,
         {
+            "reason": "Clarify the details of the document.",
             "expected_revision": newly_drawn,
             "title": "Inventory notes",
             "owner_team": kept_team,

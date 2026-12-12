@@ -11,7 +11,7 @@
       "title": "Make your statement",
       "steps": [
         "On the audit select [[Make statement]].",
-        "If you belong to the team responsible, write [[Why you audit it all the same]].",
+        "If you belong to the team responsible, write [[Why you audit it all the same]]. Otherwise enter your [[Reason]].",
         "Select [[Make statement]]."
       ]
     },
@@ -46,6 +46,14 @@
           "description": "Shown and required only when you belong to the team responsible. Up to 1,000 characters: why you audit it, such as no other auditor being available, and how your own work is kept out of it. Kept with the statement and part of the signed report."
         },
         {
+          "label": "Insert a saved reason",
+          "description": "When saved reasons are available, select one to insert its wording. Check the text and edit it as needed, or type your own."
+        },
+        {
+          "label": "Reason",
+          "description": "Required when you do not belong to the team responsible. Explain how you can audit this work independently in up to 1,000 characters. The history keeps the text you save. Leave out patient details."
+        },
+        {
           "label": "Make statement",
           "description": "Records the statement with the time, whether you belonged to the team responsible then and the reason, confirms Statement made. and returns to the audit. The history records Statement of independence made with your name, and a member of the team responsible when you were."
         },
@@ -60,7 +68,7 @@
       "items": [
         {
           "label": "Membership decided when you save",
-          "description": "Whether you belong to the team responsible is read again when you save. If you joined it after the form opened, the save is refused with a message naming the team, such as You belong to Client services, the team responsible: the reason you audit it is required. Open the form again to give the reason."
+          "description": "Your membership is checked again when you save. If you joined or left the team after opening the form, reopen it and review your reason."
         },
         {
           "label": "Member of the team responsible",
@@ -97,6 +105,7 @@
     "accounts/kept.py",
     "core/form_surfaces.py",
     "teams/models.py",
-    "internal_audits/migrations/0001_initial.py"
+    "internal_audits/migrations/0001_initial.py",
+    "core/change_reasons.py"
   ]
 }

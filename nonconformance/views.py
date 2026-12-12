@@ -445,7 +445,13 @@ def _closing_response(
     def current_fields():
         return {**_revision(state.record), "shown_digest": state.digest, **state.hidden}
 
-    form = form_class(request.POST if posting else None, request=request, initial=current_fields())
+    def signing_form(data=None, *, initial):
+        form = form_class(data, request=request, initial=initial)
+        return form.bind_history(
+            form.history_family, state.record.pk, kinds=getattr(form, "history_kinds", None)
+        )
+
+    form = signing_form(request.POST if posting else None, initial=current_fields())
     unavailable, refused = state.unavailable, ""
     if not state.allowed:
         if posting:
@@ -504,12 +510,16 @@ def _closing_response(
             data["shown_digest"] = state.digest
             for name, value in state.hidden.items():
                 data[name] = value
-            form = form_class(data, request=request, initial=initial)
+            form = signing_form(data, initial=initial)
             form.is_valid()
             form.add_error(None, refused)
         else:
-            form = form_class(
-                request=request, initial={**initial, "note": request.POST.get("note", "")}
+            form = signing_form(
+                initial={
+                    **initial,
+                    "note": request.POST.get("note", ""),
+                    "reason": request.POST.get("reason", ""),
+                }
             )
     contents = kept.prepare(request, form, keep, taken=taken) if keep else None
     response = render(
@@ -1533,7 +1543,6 @@ def action_edit(request, pk, action_pk):
     nc, action = _record_and_action(user, pk, action_pk)
     form = ActionForm(
         request.POST or None,
-        editing=True,
         initial={
             **_revision(nc),
             "description": action.description,
@@ -1633,7 +1642,11 @@ def ticket_link(request, pk):
             raise ValidationError({"ticket": NO_TICKET})
         try:
             services.link_ticket(
-                actor=user, nc=nc, expected_revision=data["expected_revision"], request=ticket
+                actor=user,
+                nc=nc,
+                expected_revision=data["expected_revision"],
+                request=ticket,
+                reason=data["reason"],
             )
         except ModuleOff:
             raise
@@ -1852,6 +1865,7 @@ def relation_add(request, pk):
             expected_revision=data["expected_revision"],
             other=other,
             relation=data["relation"],
+            reason=data["reason"],
         )
 
     return _form_response(

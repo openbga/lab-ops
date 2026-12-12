@@ -10,6 +10,7 @@ kept, lists (models.CapaSettings, unsaved and empty until first saved), can_keep
 supervisor), submit_label, cancel_url, crumbs.
 {% endcomment %}
 {% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
+{% block page_actions %}{% if has_settings %}{% include 'includes/record_history_link.html' with history_family='capa-settings' history_pk=lists.pk only %}{% endif %}{% endblock %}
 {% block content %}
 {% if lists.updated_at %}<p class="vr-muted small">Last changed <time datetime="{% reader_time lists.updated_at "c" %}">{% reader_time lists.updated_at %}</time> by {{ lists.updated_by|person }}. Each change is kept in the change history.</p>{% endif %}
 {% if can_keep %}
@@ -24,6 +25,7 @@ supervisor), submit_label, cancel_url, crumbs.
     {{ form.recurrence_watch_days.as_field_group }}
     <p class="vr-form-note">A watch starts with each closing and keeps the period it began with. Watches already running keep their period when you change it.</p>
   </fieldset>
+  {% if form.reason %}{{ form.reason.as_field_group }}{% endif %}
   {% for field in form.hidden_fields %}{{ field }}{% endfor %}
 {% endform_page %}
 {% else %}

@@ -9,6 +9,7 @@ from django.views.decorators.cache import never_cache
 from accounts import compromised, enrolment, session_views, time_zone
 from core import (
     announcement_views,
+    change_reason_views,
     dashboard_settings_views,
     lab_profile_views,
     lookups,
@@ -40,6 +41,7 @@ def admin_login(request, extra_context=None):
 admin.site.login = admin_login
 
 urlpatterns = [
+    path("record-history/", include("core.record_history_urls")),
     path("", include("assistants.urls")),
     path("", views.dashboard, name="dashboard"),
     path(
@@ -129,6 +131,11 @@ urlpatterns = [
         "lab/security/",
         security_settings_views.security_settings_page,
         name="security-settings",
+    ),
+    path("lab/security/reasons/", change_reason_views.reason_list, name="change-reason-list"),
+    path("lab/security/reasons/new/", change_reason_views.reason_form, name="change-reason-create"),
+    path(
+        "lab/security/reasons/<int:pk>/", change_reason_views.reason_form, name="change-reason-edit"
     ),
     path(
         "lab/security/signing-policy/",

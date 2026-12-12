@@ -481,12 +481,18 @@ def _history(capa, actions, visible_trends):
                 # The kind of record linked or removed, never its identifier or label.
                 record_type = dict(RecordType.choices).get(values.get("record_type"), "")
                 detail = f"{detail}, {record_type}" if record_type else detail
+        # Keep the short timeline free of check notes and restricted trend details.
+        reason = event.reason
+        if event.action in ("capa_action.done", "capa.effectiveness_recorded") or (
+            event.action == "capa.trend_linked" and not detail
+        ):
+            reason = ""
         items.append(
             {
                 "title": HISTORY_TITLES.get(event.action, event.action),
                 "at": event.occurred_at,
                 "actor": event.actor,
-                "reason": event.reason,
+                "reason": reason,
                 "changes": changes,
                 "detail": detail,
             }
@@ -891,7 +897,11 @@ def capa_decision(request, pk):
         if capa is None:
             raise _unknown(request, nc, "number", NO_CAPA, nc_services.STALE)
         capa_services.link_from_nonconformance(
-            actor=user, nc=nc, expected_revision=data["expected_revision"], capa=capa
+            actor=user,
+            nc=nc,
+            expected_revision=data["expected_revision"],
+            capa=capa,
+            reason=data["note"],
         )
 
     return _form_response(
@@ -1098,7 +1108,6 @@ def capa_check_plan(request, pk):
     approved = bool(capa.approved_revision)
     form = PlanCheckForm(
         request.POST or None,
-        approved=approved,
         initial={
             **_revision(capa),
             "check_plan": capa.check_plan,
@@ -1242,7 +1251,11 @@ def capa_link(request, pk):
         if nc is None:
             raise _unknown(request, capa, "number", NO_RECORD, capa_services.STALE)
         capa_services.link_nonconformance(
-            actor=user, capa=capa, expected_revision=data["expected_revision"], nc=nc
+            actor=user,
+            capa=capa,
+            expected_revision=data["expected_revision"],
+            nc=nc,
+            reason=data["reason"],
         )
 
     return _form(
@@ -1394,8 +1407,6 @@ def capa_action_edit(request, pk, action_pk):
     approved = action.approved_in is not None
     form = CapaActionForm(
         request.POST or None,
-        editing=True,
-        approved=approved,
         initial={
             **_revision(capa),
             "kind": action.kind,
@@ -2014,7 +2025,7 @@ def _plan_decision(request, pk, *, rejecting):
             proof=proof,
             shown_digest=data["shown_digest"],
             request_ref=request_ref,
-            **({"reason": data["note"]} if rejecting else {}),
+            reason=data["note"] if rejecting else data["reason"],
         )
 
     def success(state):
@@ -2081,6 +2092,11 @@ def capa_settings(request):
             "recurrence_watch_days": lists.recurrence_watch_days,
         },
     )
+    saved = not lists._state.adding
+    if saved:
+        form.fields["reason"].required = True
+    else:
+        del form.fields["reason"]
     if request.method == "POST" and not form.is_valid():
         # A field refused here never reaches the service's revision check: say too that the lists
         # changed since the form was drawn, so the next save is not refused for that afterwards.
@@ -2109,6 +2125,7 @@ def capa_settings(request):
             "kept": contents,
             "lists": lists,
             "can_keep": keeper,
+            "has_settings": saved,
             "submit_label": "Save lists",
             "cancel_url": list_url,
             "crumbs": [(LIST_TITLE, list_url), ("CAPA lists", None)],

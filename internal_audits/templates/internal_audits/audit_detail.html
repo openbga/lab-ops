@@ -31,6 +31,7 @@ Controls a reader can never use are not rendered; the server checks every change
   {% if lead %}<li>Lead {{ lead.user|person }}</li>{% endif %}
 {% endpage_meta %}{% endblock %}
 {% block page_actions %}
+{% include "includes/record_history_link.html" with history_family="audit" history_pk=audit.pk only %}
 {% if plan_open %}<a class="btn btn-outline-secondary" href="{% url 'internal_audits:plan' audit.pk %}">Edit plan</a>{% endif %}
 {% if can_change_manager %}<a class="btn btn-outline-secondary" href="{% url 'internal_audits:manager' audit.pk %}">Name another manager</a>{% endif %}
 {% if next_step == "start" %}<a class="btn btn-primary" href="{% url 'internal_audits:start' audit.pk %}">Start audit</a>

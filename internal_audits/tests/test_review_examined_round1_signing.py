@@ -14,7 +14,7 @@ from internal_audits import services
 from internal_audits.models import ExaminedRecord
 from internal_audits.tests.conftest import PASSWORD, fresh, go, prepare_and_sign
 from internal_audits.tests.test_examined import add, record_args
-from internal_audits.tests.test_pages import hidden_fields, main, url
+from internal_audits.tests.test_pages import form_inputs, main, url
 from internal_audits.tests.test_review_audits_round1_forms import browser, open_form, submit
 from links import services as link_services
 from nonconformance import capa_services
@@ -40,7 +40,13 @@ def signature(audit, stage):
     strict=True, reason="Documented limit: removal is decided on the record's identity"
 )
 def test_remove_rechecks_the_examined_link_label_shown_to_the_auditor(running, aud, sup, lis):
-    examined = go(services.link_examined_record, aud, running, **record_args(lis))
+    examined = go(
+        services.link_examined_record,
+        aud,
+        running,
+        **record_args(lis),
+        reason="Cite the external evidence.",
+    )
     auditor, editor = browser(aud), browser(sup)
     remove = url("examined-remove", running.pk, examined.pk)
     page = auditor.get(remove)
@@ -49,7 +55,7 @@ def test_remove_rechecks_the_examined_link_label_shown_to_the_auditor(running, a
     submit(editor, edit, display_label="Handover worksheet B", reason="Corrected the label.")
 
     reason = "The first worksheet was entered by mistake."
-    response = auditor.post(remove, {**hidden_fields(page), "reason": reason})
+    response = auditor.post(remove, {**form_inputs(page), "reason": reason})
     assert fresh(examined).removed_at is None, "The old Remove form removed the relabelled record"
     assert response.status_code == 200
     assert reason in main(response)
@@ -62,11 +68,23 @@ def test_remove_rechecks_the_examined_link_label_shown_to_the_auditor(running, a
 def test_signing_and_renaming_an_examined_record_in_separate_transactions(
     running, aud, sup, sup2, manager, admin, lis, stage, field, first
 ):
-    examined = go(services.link_examined_record, aud, running, **record_args(lis))
+    examined = go(
+        services.link_examined_record,
+        aud,
+        running,
+        **record_args(lis),
+        reason="Cite the external evidence.",
+    )
     if stage == "acknowledge":
         prepare_and_sign(sup, running, summary=SUMMARY)
     else:
-        go(services.prepare_report, sup, running, summary=SUMMARY)
+        go(
+            services.prepare_report,
+            sup,
+            running,
+            summary=SUMMARY,
+            reason="The team has completed its review.",
+        )
     signer = sup2 if stage == "report" else manager
     client = browser(signer)
     address = url(stage, running.pk)
@@ -101,8 +119,8 @@ def test_signing_and_renaming_an_examined_record_in_separate_transactions(
             "password_hash": signer.password,
         }
         if stage == "report":
-            return services.sign_report(**values)
-        return services.acknowledge(**values)
+            return services.sign_report(**values, reason="The findings support the report.")
+        return services.acknowledge(**values, reason="I have reviewed the approved report.")
 
     if first == "signature":
         with transaction.atomic():
@@ -122,7 +140,7 @@ def test_signing_and_renaming_an_examined_record_in_separate_transactions(
         page = client.get(address)
         assert new_name in main(page)
         data = {
-            **hidden_fields(page),
+            **form_inputs(page),
             "confirm_username": signer.username,
             "confirm_password": PASSWORD,
         }
@@ -144,6 +162,7 @@ def test_two_auditors_listing_different_records_from_the_same_revision(running, 
             audit=running,
             expected_revision=revision,
             **record_args(lis, identifier=number, display_label=number),
+            reason="Cite the external evidence.",
         )
 
     with transaction.atomic():
@@ -169,7 +188,13 @@ def test_both_signatures_keep_examined_numbers_without_current_titles(
     add(aud, running, "document", document.number)
     LabModule.objects.filter(key__in=["documents", "nonconformance"]).update(is_enabled=False)
 
-    go(services.prepare_report, sup, running, summary=SUMMARY)
+    go(
+        services.prepare_report,
+        sup,
+        running,
+        summary=SUMMARY,
+        reason="The team has completed its review.",
+    )
     for stage, signer in (("report", sup2), ("acknowledge", manager)):
         client = browser(signer)
         address = url(stage, running.pk)
@@ -180,7 +205,7 @@ def test_both_signatures_keep_examined_numbers_without_current_titles(
         for title in (capa.title, document.title):
             assert title not in body
         fields = {
-            **hidden_fields(page),
+            **form_inputs(page),
             "confirm_username": signer.username,
             "confirm_password": PASSWORD,
         }
@@ -204,6 +229,7 @@ def test_file_withdrawn_after_the_manager_opened_the_page_keeps_each_signature(
         running,
         files=[inspect_bytes(name, data)],
         description=description,
+        reason="Keep the supporting evidence.",
     )
     lead, reader = browser(sup), browser(manager)
     prepare_and_sign(sup, running, summary=SUMMARY)
@@ -221,7 +247,7 @@ def test_file_withdrawn_after_the_manager_opened_the_page_keeps_each_signature(
         reader.post(
             address,
             {
-                **hidden_fields(refusal),
+                **form_inputs(refusal),
                 "confirm_username": manager.username,
                 "confirm_password": PASSWORD,
             },
@@ -250,14 +276,25 @@ def test_signer_joining_the_ticket_team_must_review_the_newly_visible_number(
 
     audit = make_audit(lead=aud, auditors=[sup])
     for actor in (aud, sup):
-        go(services.state_independence, actor, audit)
-    go(services.start, aud, audit)
+        go(
+            services.state_independence,
+            actor,
+            audit,
+            reason="The work selected is outside my responsibilities.",
+        )
+    go(services.start, aud, audit, reason="The audit team is ready to begin.")
     ticket = make_ticket(restricted=True)
     add(sup, audit, "ticket", ticket.number)
     if stage == "acknowledge":
         prepare_and_sign(aud, audit, summary=SUMMARY)
     else:
-        go(services.prepare_report, aud, audit, summary=SUMMARY)
+        go(
+            services.prepare_report,
+            aud,
+            audit,
+            summary=SUMMARY,
+            reason="The team has completed its review.",
+        )
     signer = aud if stage == "report" else manager
     client = browser(signer)
     address = url(stage, audit.pk)
@@ -266,7 +303,7 @@ def test_signer_joining_the_ticket_team_must_review_the_newly_visible_number(
     before = SignOff.objects.count()
 
     add_member(actor=sup, team=quality_team, user=signer)
-    fields = hidden_fields(page)
+    fields = form_inputs(page)
     refusal = client.post(
         address, {**fields, "confirm_username": signer.username, "confirm_password": PASSWORD}
     )
@@ -275,7 +312,7 @@ def test_signer_joining_the_ticket_team_must_review_the_newly_visible_number(
     assert ticket.number in main(refusal)
     assert SignOff.objects.count() == before
     revised = {
-        **hidden_fields(refusal),
+        **form_inputs(refusal),
         "confirm_username": signer.username,
         "confirm_password": PASSWORD,
     }

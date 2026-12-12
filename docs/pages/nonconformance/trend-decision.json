@@ -11,13 +11,13 @@
       "title": "Link a CAPA already open",
       "steps": [
         "On the trend select [[Link a CAPA or record no CAPA]].",
-        "Choose [[Link an open CAPA]], type the [[CAPA number]], such as CAPA-000012, and select [[Record decision]]."
+        "Give the [[Reason]] for the change. Choose [[Link an open CAPA]], type the [[CAPA number]], such as CAPA-000012, and select [[Record decision]]."
       ]
     },
     {
       "title": "Record that no CAPA is needed",
       "steps": [
-        "Choose [[No CAPA is needed]], explain [[Why no CAPA is needed]] and select [[Record decision]]."
+        "Choose [[No CAPA is needed]], give the [[Reason]] and select [[Record decision]]."
       ]
     },
     {
@@ -56,8 +56,8 @@
           "description": "Up to 40 characters. Required when linking (Enter the CAPA's number.). The CAPA's number, with or without the CAPA- prefix and leading zeros, in capitals or not: CAPA-000012, capa-12 and 12 name the same CAPA. Ignored when no CAPA is needed."
         },
         {
-          "label": "Why no CAPA is needed",
-          "description": "Up to 2,000 characters. Required when no CAPA is needed (Say why no CAPA is needed.), for example: the records share an area but not a cause, and each was corrected. Shown in the trend's CAPA decision panel and kept in the change history. Ignored when linking."
+          "label": "Reason",
+          "description": "Required, up to 2,000 characters. Explain why no CAPA is needed or why the linked CAPA addresses this trend. Choose a saved reason if available or type your own. The history keeps your wording."
         },
         {
           "label": "Record decision",
@@ -115,6 +115,8 @@
     "nonconformance/tests/test_trends.py",
     "accounts/kept.py",
     "templates/includes/kept_notice.html",
-    "nonconformance/tests/test_ticket_trends.py"
+    "nonconformance/tests/test_ticket_trends.py",
+    "core/change_reasons.py",
+    "nonconformance/record_history.py"
   ]
 }

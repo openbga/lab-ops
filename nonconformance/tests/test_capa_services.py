@@ -115,7 +115,11 @@ def investigate(c, **extra):
     }
     values.update(extra)
     return capa_services.record_investigation(
-        actor=c.agent, capa=cur(c), expected_revision=rev(c), **values
+        reason="Record the findings of the review.",
+        actor=c.agent,
+        capa=cur(c),
+        expected_revision=rev(c),
+        **values,
     )
 
 
@@ -129,7 +133,11 @@ def add(c, *, actor=None, **extra):
     }
     values.update(extra)
     return capa_services.add_action(
-        actor=actor or c.agent, capa=cur(c), expected_revision=rev(c), **values
+        reason="Address the cause found in the review.",
+        actor=actor or c.agent,
+        capa=cur(c),
+        expected_revision=rev(c),
+        **values,
     )
 
 
@@ -140,12 +148,21 @@ def plan_check(c):
 
 def submit(c, actor=None):
     plan_check(c)
-    return capa_services.submit_plan(actor=actor or c.agent, capa=cur(c), expected_revision=rev(c))
+    return capa_services.submit_plan(
+        note="The proposed plan is ready for review.",
+        actor=actor or c.agent,
+        capa=cur(c),
+        expected_revision=rev(c),
+    )
 
 
 def approve(c, actor=None, **extra):
     return capa_services.approve_plan(
-        actor=actor or c.lead, capa=cur(c), expected_revision=rev(c), **extra
+        reason="The proposed actions address the cause.",
+        actor=actor or c.lead,
+        capa=cur(c),
+        expected_revision=rev(c),
+        **extra,
     )
 
 
@@ -159,7 +176,7 @@ def finish(c, action=None, actor=None, note="Done and checked."):
     )
 
 
-def verify(c, action=None, actor=None, result="verified", note=""):
+def verify(c, action=None, actor=None, result="verified", note="Checked the completion evidence."):
     """Verify a done action: by default the CAPA's owner, who is neither its person nor whoever
     finished it (a supervisor when the owner is the person, as in tests that give `agent` both)."""
     if actor is None:
@@ -176,7 +193,11 @@ def verify(c, action=None, actor=None, result="verified", note=""):
 
 def status(c, target, actor=None):
     return capa_services.change_status(
-        actor=actor or c.agent, capa=cur(c), expected_revision=rev(c), status=target
+        reason="Move to the next stage of the investigation.",
+        actor=actor or c.agent,
+        capa=cur(c),
+        expected_revision=rev(c),
+        status=target,
     )
 
 
@@ -240,7 +261,11 @@ def make_nc(c, owner="agent"):
 def link_nc(c, nc=None):
     c.nc = nc or make_nc(c)
     c.link = capa_services.link_nonconformance(
-        actor=c.lead, capa=cur(c), expected_revision=rev(c), nc=c.nc
+        reason="The plan addresses this incident.",
+        actor=c.lead,
+        capa=cur(c),
+        expected_revision=rev(c),
+        nc=c.nc,
     )
     return c.link
 
@@ -250,9 +275,14 @@ def ready_nc(c, owner="agent", close_it=False):
     nc = make_nc(c, owner)
     owner_user = getattr(c, owner) if owner else c.lead
     nc = services.change_status(
-        actor=owner_user, nc=nc, expected_revision=nc.revision, status=Status.VERIFICATION
+        reason="Move to the next stage of the investigation.",
+        actor=owner_user,
+        nc=nc,
+        expected_revision=nc.revision,
+        status=Status.VERIFICATION,
     )
     nc = services.record_impact(
+        reason="Document the results review.",
         actor=owner_user,
         nc=nc,
         expected_revision=nc.revision,
@@ -346,6 +376,7 @@ def _w_set_owner(c, actor, revision=None):
 
 def _w_investigation(c, actor, revision=None):
     return capa_services.record_investigation(
+        reason="Record the findings of the review.",
         actor=actor,
         capa=c.capa,
         expected_revision=_r(c, revision),
@@ -359,6 +390,7 @@ def _w_investigation(c, actor, revision=None):
 
 def _w_status(c, actor, revision=None):
     return capa_services.change_status(
+        reason="Move to the next stage of the investigation.",
         actor=actor,
         capa=c.capa,
         expected_revision=_r(c, revision),
@@ -368,6 +400,7 @@ def _w_status(c, actor, revision=None):
 
 def _w_add_action(c, actor, revision=None):
     return capa_services.add_action(
+        reason="Address the cause found in the review.",
         actor=actor,
         capa=c.capa,
         expected_revision=_r(c, revision),
@@ -415,7 +448,12 @@ def _w_finish(c, actor, revision=None):
 
 
 def _w_submit(c, actor, revision=None):
-    return capa_services.submit_plan(actor=actor, capa=c.capa, expected_revision=_r(c, revision))
+    return capa_services.submit_plan(
+        note="The proposed plan is ready for review.",
+        actor=actor,
+        capa=c.capa,
+        expected_revision=_r(c, revision),
+    )
 
 
 def _w_return(c, actor, revision=None):
@@ -429,7 +467,11 @@ def _w_return(c, actor, revision=None):
 
 def _w_link(c, actor, revision=None):
     return capa_services.link_nonconformance(
-        actor=actor, capa=c.capa, expected_revision=_r(c, revision), nc=c.nc
+        reason="The plan addresses this incident.",
+        actor=actor,
+        capa=c.capa,
+        expected_revision=_r(c, revision),
+        nc=c.nc,
     )
 
 
@@ -454,7 +496,12 @@ def _w_effectiveness(c, actor, revision=None):
 
 
 def _w_approve(c, actor, revision=None):
-    return capa_services.approve_plan(actor=actor, capa=c.capa, expected_revision=_r(c, revision))
+    return capa_services.approve_plan(
+        reason="The proposed actions address the cause.",
+        actor=actor,
+        capa=c.capa,
+        expected_revision=_r(c, revision),
+    )
 
 
 def _w_close(c, actor, revision=None):
@@ -586,6 +633,7 @@ def test_the_owner_or_a_supervisor_opens_a_capa_from_a_nonconformance(ctx, actor
     nc = make_nc(ctx)
     actor = getattr(ctx, actor_name)
     capa = capa_services.open_from_nonconformance(
+        reason="Follow-up is needed to prevent recurrence.",
         actor=actor,
         nc=nc,
         expected_revision=nc.revision,
@@ -605,6 +653,7 @@ def test_others_cannot_open_a_capa_from_a_nonconformance(ctx, actor_name):
     before = (audit_count(), Capa.objects.count(), row(nc))
     with pytest.raises(PermissionDenied):
         capa_services.open_from_nonconformance(
+            reason="Follow-up is needed to prevent recurrence.",
             actor=getattr(ctx, actor_name),
             nc=nc,
             expected_revision=nc.revision,
@@ -620,7 +669,12 @@ def test_a_closed_nonconformance_cannot_open_a_capa(ctx):
     nc = close_nc(ctx, nc)
     with pytest.raises(ValidationError):
         capa_services.open_from_nonconformance(
-            actor=ctx.lead, nc=nc, expected_revision=nc.revision, title="T", problem="P"
+            reason="Follow-up is needed to prevent recurrence.",
+            actor=ctx.lead,
+            nc=nc,
+            expected_revision=nc.revision,
+            title="T",
+            problem="P",
         )
 
 
@@ -628,7 +682,12 @@ def test_opening_from_a_nonconformance_refuses_a_stale_revision(ctx):
     nc = make_nc(ctx)
     with pytest.raises(ValidationError):
         capa_services.open_from_nonconformance(
-            actor=ctx.lead, nc=nc, expected_revision=nc.revision - 1, title="T", problem="P"
+            reason="Follow-up is needed to prevent recurrence.",
+            actor=ctx.lead,
+            nc=nc,
+            expected_revision=nc.revision - 1,
+            title="T",
+            problem="P",
         )
 
 
@@ -636,6 +695,7 @@ def test_the_owner_of_a_nonconformance_does_not_choose_the_capa_owner(ctx):
     nc = make_nc(ctx)
     with pytest.raises(PermissionDenied):
         capa_services.open_from_nonconformance(
+            reason="Follow-up is needed to prevent recurrence.",
             actor=ctx.agent,
             nc=nc,
             expected_revision=nc.revision,
@@ -648,6 +708,7 @@ def test_the_owner_of_a_nonconformance_does_not_choose_the_capa_owner(ctx):
 def test_a_supervisor_chooses_the_capa_owner_when_opening_from_a_nonconformance(ctx):
     nc = make_nc(ctx)
     capa = capa_services.open_from_nonconformance(
+        reason="Follow-up is needed to prevent recurrence.",
         actor=ctx.lead,
         nc=nc,
         expected_revision=nc.revision,
@@ -670,7 +731,12 @@ def test_opening_from_a_nonconformance_replaces_a_no_capa_decision(ctx):
         )
     nc = fresh(nc)
     capa_services.open_from_nonconformance(
-        actor=ctx.lead, nc=nc, expected_revision=nc.revision, title="T", problem="P"
+        reason="Follow-up is needed to prevent recurrence.",
+        actor=ctx.lead,
+        nc=nc,
+        expected_revision=nc.revision,
+        title="T",
+        problem="P",
     )
     assert decision(nc) == "needed"
 
@@ -788,7 +854,12 @@ def test_the_module_switch_applies_to_opening_from_a_nonconformance(ctx):
     LabModule.objects.filter(key="nonconformance").update(is_enabled=False)
     with pytest.raises(ModuleOff):
         capa_services.open_from_nonconformance(
-            actor=ctx.lead, nc=nc, expected_revision=nc.revision, title="T", problem="P"
+            reason="Follow-up is needed to prevent recurrence.",
+            actor=ctx.lead,
+            nc=nc,
+            expected_revision=nc.revision,
+            title="T",
+            problem="P",
         )
 
 
@@ -840,11 +911,19 @@ def test_only_a_supervisor_sets_the_owner(ctx):
 def test_the_owner_is_changed_to_someone_else_and_to_staff(ctx):
     with pytest.raises(ValidationError):
         capa_services.set_owner(
-            actor=ctx.lead, capa=cur(ctx), expected_revision=rev(ctx), owner=ctx.agent
+            reason="Assign someone to investigate.",
+            actor=ctx.lead,
+            capa=cur(ctx),
+            expected_revision=rev(ctx),
+            owner=ctx.agent,
         )
     with pytest.raises(ValidationError):
         capa_services.set_owner(
-            actor=ctx.lead, capa=cur(ctx), expected_revision=rev(ctx), owner=ctx.portal
+            reason="Assign someone to investigate.",
+            actor=ctx.lead,
+            capa=cur(ctx),
+            expected_revision=rev(ctx),
+            owner=ctx.portal,
         )
 
 
@@ -1086,7 +1165,7 @@ def test_editing_an_open_action_needs_a_reason_and_waits_for_approval(ctx):
     assert cur(ctx).plan_changed is True
 
 
-def test_editing_a_planned_action_needs_no_reason(ctx):
+def test_editing_a_planned_action_records_the_reason(ctx):
     ctx.action = add(ctx)
     updated = capa_services.update_action(
         actor=ctx.agent,
@@ -1098,7 +1177,11 @@ def test_editing_a_planned_action_needs_no_reason(ctx):
         owner=ctx.tech,
         due_on=ctx.action.due_on,
         done_when=ctx.action.done_when,
-        reason="",
+        reason="Clarify which steps are covered.",
+    )
+    assert (
+        AuditEvent.objects.get(action="capa_action.updated").reason
+        == "Clarify which steps are covered."
     )
     assert updated.description == "Another wording."
 
@@ -1116,7 +1199,7 @@ def test_an_unchanged_action_is_not_saved(ctx):
             owner=ctx.action.owner,
             due_on=ctx.action.due_on,
             done_when=ctx.action.done_when,
-            reason="",
+            reason="Confirm wording.",
         )
 
 
@@ -1216,6 +1299,7 @@ def test_an_action_of_another_capa_is_not_found(ctx):
         actor=ctx.lead, title="Other", problem="P", origin="trend", owner=ctx.agent
     )
     foreign = capa_services.add_action(
+        reason="Address the cause found in the review.",
         actor=ctx.agent,
         capa=other,
         expected_revision=other.revision,
@@ -1552,7 +1636,11 @@ def test_an_open_nonconformance_is_linked_and_needs_a_capa(ctx):
     nc = make_nc(ctx)
     capa_revision, nc_revision = rev(ctx), nc.revision
     link = capa_services.link_nonconformance(
-        actor=ctx.agent, capa=cur(ctx), expected_revision=capa_revision, nc=nc
+        reason="The plan addresses this incident.",
+        actor=ctx.agent,
+        capa=cur(ctx),
+        expected_revision=capa_revision,
+        nc=nc,
     )
     assert link.capa_id == ctx.capa.pk and link.nonconformance_id == nc.pk
     assert link.added_by == ctx.agent and link.removed_at is None
@@ -1569,7 +1657,11 @@ def test_linking_replaces_a_no_capa_decision(ctx):
     assert decision(nc) == "not_needed"
     # Removing the decision's block: a CAPA linked from the CAPA's page replaces it.
     capa_services.link_nonconformance(
-        actor=ctx.agent, capa=cur(ctx), expected_revision=rev(ctx), nc=fresh(nc)
+        reason="The plan addresses this incident.",
+        actor=ctx.agent,
+        capa=cur(ctx),
+        expected_revision=rev(ctx),
+        nc=fresh(nc),
     )
     stored = NonconformanceCapaDecision.objects.get(pk=nc.pk)
     assert stored.decision == "needed" and stored.note == ""
@@ -1581,7 +1673,11 @@ def test_a_closed_nonconformance_is_linked_and_keeps_its_decision(ctx):
     nc = close_nc(ctx, nc)
     capa_revision, nc_revision = rev(ctx), nc.revision
     link = capa_services.link_nonconformance(
-        actor=ctx.agent, capa=cur(ctx), expected_revision=capa_revision, nc=nc
+        reason="The plan addresses this incident.",
+        actor=ctx.agent,
+        capa=cur(ctx),
+        expected_revision=capa_revision,
+        nc=nc,
     )
     assert link.pk
     assert decision(nc) == "not_needed"
@@ -1594,7 +1690,11 @@ def test_a_nonconformance_is_linked_once(ctx):
     before = (audit_count(), row(ctx.capa), row(ctx.nc))
     with pytest.raises(ValidationError) as caught:
         capa_services.link_nonconformance(
-            actor=ctx.agent, capa=cur(ctx), expected_revision=rev(ctx), nc=ctx.nc
+            reason="The plan addresses this incident.",
+            actor=ctx.agent,
+            capa=cur(ctx),
+            expected_revision=rev(ctx),
+            nc=ctx.nc,
         )
     assert "number" in caught.value.message_dict
     assert (audit_count(), row(ctx.capa), row(ctx.nc)) == before
@@ -1604,7 +1704,11 @@ def test_a_removed_link_can_be_made_again(ctx):
     link_nc(ctx)
     _w_unlink(ctx, ctx.agent)
     again = capa_services.link_nonconformance(
-        actor=ctx.agent, capa=cur(ctx), expected_revision=rev(ctx), nc=ctx.nc
+        reason="The plan addresses this incident.",
+        actor=ctx.agent,
+        capa=cur(ctx),
+        expected_revision=rev(ctx),
+        nc=ctx.nc,
     )
     assert again.pk != ctx.link.pk
     assert CapaLink.objects.filter(nonconformance=ctx.nc).count() == 2
@@ -1615,7 +1719,11 @@ def test_linking_from_a_nonconformance(ctx):
     nc = make_nc(ctx)
     capa_revision = rev(ctx)
     link = capa_services.link_from_nonconformance(
-        actor=ctx.agent, nc=nc, expected_revision=nc.revision, capa=ctx.capa
+        reason="The plan addresses this incident.",
+        actor=ctx.agent,
+        nc=nc,
+        expected_revision=nc.revision,
+        capa=ctx.capa,
     )
     assert link.capa_id == ctx.capa.pk
     assert decision(nc) == "needed"
@@ -1625,7 +1733,11 @@ def test_linking_from_a_nonconformance(ctx):
 def test_a_supervisor_links_from_a_nonconformance_they_do_not_own(ctx):
     nc = make_nc(ctx)
     assert capa_services.link_from_nonconformance(
-        actor=ctx.lead, nc=nc, expected_revision=nc.revision, capa=ctx.capa
+        reason="The plan addresses this incident.",
+        actor=ctx.lead,
+        nc=nc,
+        expected_revision=nc.revision,
+        capa=ctx.capa,
     )
 
 
@@ -1634,7 +1746,11 @@ def test_others_cannot_link_from_a_nonconformance(ctx, actor_name):
     nc = make_nc(ctx)
     with pytest.raises(PermissionDenied):
         capa_services.link_from_nonconformance(
-            actor=getattr(ctx, actor_name), nc=nc, expected_revision=nc.revision, capa=ctx.capa
+            reason="The plan addresses this incident.",
+            actor=getattr(ctx, actor_name),
+            nc=nc,
+            expected_revision=nc.revision,
+            capa=ctx.capa,
         )
     assert CapaLink.objects.count() == 0
 
@@ -1645,7 +1761,11 @@ def test_linking_from_a_closed_nonconformance_is_refused(ctx):
     nc = close_nc(ctx, nc)
     with pytest.raises(ValidationError):
         capa_services.link_from_nonconformance(
-            actor=ctx.lead, nc=nc, expected_revision=nc.revision, capa=ctx.capa
+            reason="The plan addresses this incident.",
+            actor=ctx.lead,
+            nc=nc,
+            expected_revision=nc.revision,
+            capa=ctx.capa,
         )
 
 
@@ -1653,7 +1773,11 @@ def test_linking_from_a_nonconformance_refuses_a_stale_revision(ctx):
     nc = make_nc(ctx)
     with pytest.raises(ValidationError):
         capa_services.link_from_nonconformance(
-            actor=ctx.lead, nc=nc, expected_revision=nc.revision - 1, capa=ctx.capa
+            reason="The plan addresses this incident.",
+            actor=ctx.lead,
+            nc=nc,
+            expected_revision=nc.revision - 1,
+            capa=ctx.capa,
         )
 
 
@@ -1662,7 +1786,11 @@ def test_linking_to_a_closed_capa_is_refused(ctx):
     nc = make_nc(ctx)
     with pytest.raises(ValidationError) as caught:
         capa_services.link_from_nonconformance(
-            actor=ctx.lead, nc=nc, expected_revision=nc.revision, capa=ctx.capa
+            reason="The plan addresses this incident.",
+            actor=ctx.lead,
+            nc=nc,
+            expected_revision=nc.revision,
+            capa=ctx.capa,
         )
     assert "number" in caught.value.message_dict
     assert decision(nc) == ""
@@ -1672,7 +1800,11 @@ def test_linking_to_an_unknown_capa_is_refused(ctx):
     nc = make_nc(ctx)
     with pytest.raises(ValidationError) as caught:
         capa_services.link_from_nonconformance(
-            actor=ctx.lead, nc=nc, expected_revision=nc.revision, capa=999999
+            reason="The plan addresses this incident.",
+            actor=ctx.lead,
+            nc=nc,
+            expected_revision=nc.revision,
+            capa=999999,
         )
     assert "number" in caught.value.message_dict
 
@@ -1707,7 +1839,11 @@ def test_unlinking_keeps_the_decision_while_another_capa_is_linked(ctx):
         actor=ctx.lead, title="Second", problem="P", origin="trend", owner=ctx.agent
     )
     capa_services.link_nonconformance(
-        actor=ctx.agent, capa=other, expected_revision=other.revision, nc=ctx.nc
+        reason="The plan addresses this incident.",
+        actor=ctx.agent,
+        capa=other,
+        expected_revision=other.revision,
+        nc=ctx.nc,
     )
     _w_unlink(ctx, ctx.agent)
     assert decision(ctx.nc) == "needed"
@@ -1720,7 +1856,11 @@ def test_unlinking_a_closed_nonconformance_keeps_its_decision(ctx):
     nc = close_nc(ctx, nc)
     ctx.nc = nc
     link = capa_services.link_nonconformance(
-        actor=ctx.agent, capa=cur(ctx), expected_revision=rev(ctx), nc=nc
+        reason="The plan addresses this incident.",
+        actor=ctx.agent,
+        capa=cur(ctx),
+        expected_revision=rev(ctx),
+        nc=nc,
     )
     ctx.link = link
     _w_unlink(ctx, ctx.agent)
@@ -1884,6 +2024,7 @@ def test_a_plan_approval_is_never_deleted(ctx):
 def save_lists(c, levels="", methods="", actor=None, revision=None):
     current = capa_services.current_settings()  # revision 1 until the first save
     return capa_services.save_settings(
+        reason="Align the lists with the revised procedure.",
         actor=actor or c.lead,
         expected_revision=current.revision if revision is None else revision,
         risk_levels=levels,
@@ -1930,7 +2071,11 @@ def test_a_stale_lists_revision_is_refused(ctx):
         save_lists(ctx, "Low\nHigh", revision=1)
     with pytest.raises(ValidationError, match="changed after you opened"):
         capa_services.save_settings(
-            actor=ctx.lead, expected_revision=None, risk_levels="A", root_cause_methods=""
+            reason="Align the lists with the revised procedure.",
+            actor=ctx.lead,
+            expected_revision=None,
+            risk_levels="A",
+            root_cause_methods="",
         )
     assert capa_services.current_settings().risk_levels == ["Low"]
 
@@ -2000,7 +2145,11 @@ def investigation(c, actor=None, **values):
     }
     base.update(values)
     return capa_services.record_investigation(
-        actor=actor or c.agent, capa=cur(c), expected_revision=rev(c), **base
+        reason="Record the findings of the review.",
+        actor=actor or c.agent,
+        capa=cur(c),
+        expected_revision=rev(c),
+        **base,
     )
 
 

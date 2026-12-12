@@ -43,7 +43,7 @@
         },
         {
           "label": "What was done",
-          "description": "Required, up to 2,000 characters. Shown under Finished in the record's Actions table."
+          "description": "Required, up to 2,000 characters. Shown under Finished in the record's Actions table. This entry also gives the reason in history. You can insert a saved reason and edit it."
         },
         {
           "label": "Mark done",
@@ -81,6 +81,8 @@
     "nonconformance/templates/nonconformance/action_form.html",
     "nonconformance/templates/nonconformance/nonconformance_detail.html",
     "accounts/kept.py",
-    "templates/includes/kept_notice.html"
+    "templates/includes/kept_notice.html",
+    "core/change_reasons.py",
+    "nonconformance/record_history.py"
   ]
 }

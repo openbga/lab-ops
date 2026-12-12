@@ -6,6 +6,8 @@ Parameters:
   title     what happened (e.g. event.action, "Disposition: hold → proceed")
   at        datetime of the event; shown as YYYY-MM-DD HH:MM and the time zone, in a <time>
   actor     the user who did it (full name, else username); omit for system events
+  actor_name   frozen display name when the entry already captured it
+  time_format  optional Django date format (default Y-m-d H:i T)
   by        optional words before the actor, e.g. "Recorded by", "Released by"
   reason    the reason or note entered with the change (line breaks kept)
   changes   optional iterable of (label, before, after) for field changes; blank values read "blank";
@@ -21,15 +23,15 @@ Usage:
   </ol>
 {% endcomment %}
 <li class="vr-history-item">
-  <div class="vr-timeline-head"><span class="vr-timeline-title">{{ title }}</span>{% if at %}
-    <time class="vr-timeline-meta" datetime="{% reader_time at "c" %}">{% reader_time at "Y-m-d H:i T" %}</time>{% endif %}</div>
+  <div class="vr-timeline-head"><span class="vr-timeline-title vr-break-anywhere">{{ title }}</span>{% if at %}
+    <time class="vr-timeline-meta" datetime="{% reader_time at "c" %}">{% reader_time at time_format|default:"Y-m-d H:i T" %}</time>{% endif %}</div>
   {% if changes %}
   <ul class="vr-timeline-body vr-history-changes">
     {% for label, before, after in changes %}<li><strong>{{ label }}:</strong> <del class="vr-prior">{{ before|default:"blank" }}</del> <span aria-hidden="true">→</span><span class="visually-hidden">changed to</span> {{ after|default:"blank" }}</li>{% endfor %}
   </ul>
   {% endif %}
-  {% if reason %}<p class="vr-timeline-body">{{ reason|linebreaksbr }}</p>{% endif %}
-  {% if actor %}<p class="vr-timeline-meta">{% if by %}{{ by }} {% endif %}{{ actor.get_full_name|default:actor.get_username }}</p>{% endif %}
+  {% if reason %}<p class="vr-timeline-body vr-break-anywhere">{{ reason|linebreaksbr }}</p>{% endif %}
+  {% if actor_name or actor %}<p class="vr-timeline-meta vr-break-anywhere">{% if by %}{{ by }} {% endif %}{% firstof actor_name actor.get_full_name actor.get_username %}</p>{% endif %}
   {% if detail %}<p class="vr-timeline-meta">{{ detail }}</p>{% endif %}
   {% if extra %}<div class="vr-timeline-meta">{{ extra }}</div>{% endif %}
 </li>

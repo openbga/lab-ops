@@ -325,7 +325,7 @@ COMPONENTS = {
     "history_panel": Component(
         I + "history_panel.html",
         ("events", "newest_first", "title", "heading_id", "count", "class", "empty_title",
-         "empty_body"),
+         "empty_body", "embedded"),
         body="block",
         reads=("form_dialog",),
         derive=history_panel_values,
@@ -404,7 +404,8 @@ COMPONENTS = {
     ),
     "history_item": Component(
         I + "history_item.html",
-        ("title", "at", "actor", "by", "reason", "changes", "detail", "extra"),
+        ("title", "at", "actor", "actor_name", "by", "reason", "changes", "detail", "extra",
+         "time_format"),
         caller_templates=("extra",),
     ),
     "context_nav": Component(I + "context_nav.html", ("anchors", "items", "label")),

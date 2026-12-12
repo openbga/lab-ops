@@ -165,6 +165,7 @@ def test_file_addresses_respect_method_role_record_and_module(
             SUPERVISORS | {"owner"},
             data=(
                 {
+                    "reason": "Preserve the supporting evidence.",
                     "expected_revision": candidate.fresh(owned).revision,
                     "description": "Second reading",
                     "files": sample_upload(),
@@ -209,9 +210,14 @@ def test_file_form_drawn_in_a_first_client_respects_changes_from_a_second(
     if change in {"closed", "reopened"}:
         nc = candidate.fresh(owned)
         nc = services.change_status(
-            actor=agent, nc=nc, expected_revision=nc.revision, status=Status.VERIFICATION
+            reason="Move to the next stage of the investigation.",
+            actor=agent,
+            nc=nc,
+            expected_revision=nc.revision,
+            status=Status.VERIFICATION,
         )
         nc = services.record_impact(
+            reason="Document the results review.",
             actor=agent,
             nc=nc,
             expected_revision=nc.revision,
@@ -237,6 +243,7 @@ def test_file_form_drawn_in_a_first_client_respects_changes_from_a_second(
                 "close",
                 [owned.pk],
                 note="Review complete.",
+                confirm_username=lead2.username,
                 confirm_password=nc_fixtures.PASSWORD,
             )
     url = address(form_name, owned.pk, *([stored.pk] if form_name == "file-withdraw" else []))
@@ -248,6 +255,7 @@ def test_file_form_drawn_in_a_first_client_respects_changes_from_a_second(
                 "close",
                 [owned.pk],
                 note="Review complete.",
+                confirm_username=lead2.username,
                 confirm_password=nc_fixtures.PASSWORD,
             )
         if change == "reopened":
@@ -256,7 +264,12 @@ def test_file_form_drawn_in_a_first_client_respects_changes_from_a_second(
         post_current(second, "owner", [owned.pk], owner=tech.pk, reason="Rotating coverage")
     elif change == "added":
         post_current(
-            second, "files-add", [owned.pk], description="Other check", files=sample_upload()
+            second,
+            "files-add",
+            [owned.pk],
+            description="Other check",
+            files=sample_upload(),
+            reason="Preserve the supporting evidence.",
         )
     else:
         post_current(second, "file-withdraw", [owned.pk, stored.pk], reason="Wrong day")
@@ -268,7 +281,11 @@ def test_file_form_drawn_in_a_first_client_respects_changes_from_a_second(
     posted = (
         {"reason": note}
         if form_name == "file-withdraw"
-        else {"description": note, "files": sample_upload("earlier.txt")}
+        else {
+            "reason": "Preserve the supporting evidence.",
+            "description": note,
+            "files": sample_upload("earlier.txt"),
+        }
     )
     refused = first.post(url, {**drawn, **posted})
     assert refused.status_code == 200
@@ -299,7 +316,11 @@ def test_ended_staff_access_cannot_save_a_previously_drawn_file_form(
     posted = (
         {"reason": "Wrong day"}
         if form_name == "file-withdraw"
-        else {"description": "New reading", "files": sample_upload()}
+        else {
+            "reason": "Preserve the supporting evidence.",
+            "description": "New reading",
+            "files": sample_upload(),
+        }
     )
     result = session.post(url, {**drawn, **posted})
     if change == "deactivated":
@@ -325,8 +346,11 @@ def test_session_limit_restores_file_form_text_and_the_revision_it_was_typed_aga
     revision = PostedControls(initial).values["expected_revision"]
     token, names, restored = marker(initial)
     field = "description" if adding else "reason"
-    assert names == [field] and restored is None
+    assert names == (["description", "reason"] if adding else ["reason"]) and restored is None
     note = "Synthetic overnight reading."
+    typed = {field: note}
+    if adding:
+        typed["reason"] = "Preserve the supporting evidence."
     end_open(user)
     if adding:
         # An ordinary multipart submit after expiration carries both text and a file.
@@ -334,7 +358,7 @@ def test_session_limit_restores_file_form_text_and_the_revision_it_was_typed_aga
             url,
             {
                 **PostedControls(initial).values,
-                field: note,
+                **typed,
                 "files": sample_upload("night-log.txt"),
             },
         )
@@ -342,14 +366,14 @@ def test_session_limit_restores_file_form_text_and_the_revision_it_was_typed_aga
     else:
         assert receipt(session, token, {field: note}) == {"kept": 1, "held": [True]}
     draft = KeptDraft.objects.get(user=user)
-    assert draft.values == {field: note}
+    assert draft.values == typed
     if changed:
         second = browser_for(lead2)
         post_current(second, "file-withdraw", [owned.pk, stored.pk], reason="Other shift.")
     session.force_login(user)
     returned = session.get(url)
     controls = PostedControls(returned).values
-    assert controls[field] == note
+    assert {key: controls[key] for key in typed} == typed
     assert controls["expected_revision"] == revision
     assert ("This record changed after you typed it" in candidate.main(returned)) == changed
     if adding:
@@ -422,6 +446,7 @@ def _intake_post(client, owned, files, description="Instrument check"):
     return client.post(
         reverse("nonconformance:files-add", args=[owned.pk]),
         {
+            "reason": "Preserve the supporting evidence.",
             "expected_revision": owned.revision,
             "description": description,
             "files": [
@@ -700,7 +725,10 @@ def test_competing_file_changes_commit_one_revision_and_one_event(
                 )
             elif action == "add":
                 services.add_files(
-                    **data, description="Second check", files=[candidate.log_file("second.txt")]
+                    reason="Support the investigation with evidence.",
+                    **data,
+                    description="Second check",
+                    files=[candidate.log_file("second.txt")],
                 )
             else:
                 services.close(**data, note="Example check completed.")
@@ -860,6 +888,7 @@ def test_review_file_events_history_and_request_metadata(client, owned, agent, l
     response = client.post(
         reverse("nonconformance:files-add", args=[owned.pk]),
         {
+            "reason": "Preserve the supporting evidence.",
             "expected_revision": owned.revision,
             "description": description,
             "files": [
@@ -909,13 +938,14 @@ def test_review_file_events_history_and_request_metadata(client, owned, agent, l
             assert event.after == dict(expected, withdrawn=True)
             assert event.reason == reason
         else:
-            assert event.before == {} and event.after == expected and event.reason == ""
+            assert event.before == {} and event.after == expected
+            assert event.reason == "Preserve the supporting evidence."
     detail = client.get(reverse("nonconformance:detail", args=[owned.pk]))
     assert detail.status_code == 200
     history = [row for row in detail.context["history"] if row["title"].startswith("File ")]
     assert [(row["title"], row["detail"], row["reason"]) for row in history] == [
-        ("File added", names[0], ""),
-        ("File added", names[1], ""),
+        ("File added", names[0], "Preserve the supporting evidence."),
+        ("File added", names[1], "Preserve the supporting evidence."),
         ("File withdrawn", names[0], reason),
     ]
     evidence += [repr(list(AuditEvent.objects.values())), caplog.text]

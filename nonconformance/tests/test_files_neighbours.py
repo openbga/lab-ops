@@ -48,6 +48,7 @@ def test_an_action_added_while_the_page_is_drawn_agrees_with_history(owned, agen
     def change():
         nc = fresh(owned)
         services.add_action(
+            reason="Address the cause found in the review.",
             actor=agent,
             nc=nc,
             expected_revision=nc.revision,
@@ -67,7 +68,11 @@ def test_a_status_change_while_the_page_is_drawn_agrees_with_the_record(owned, a
     def change():
         nc = fresh(owned)
         services.change_status(
-            actor=agent, nc=nc, expected_revision=nc.revision, status=Status.INVESTIGATING
+            reason="Move to the next stage of the investigation.",
+            actor=agent,
+            nc=nc,
+            expected_revision=nc.revision,
+            status=Status.INVESTIGATING,
         )
 
     page = during_page(views, "_history", change, lambda: reader.get(detail(owned)))

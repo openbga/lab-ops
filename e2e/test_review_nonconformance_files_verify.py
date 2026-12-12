@@ -21,6 +21,7 @@ def test_long_withdrawal_details_fit_the_form_record_and_history(page, demo, vie
     description = "ThermometerReference" * 10
     reason = "InstrumentCorrection" * 100
     [stored] = services.add_files(
+        reason="Support the investigation with evidence.",
         actor=record.owner,
         nc=record,
         expected_revision=record.revision,

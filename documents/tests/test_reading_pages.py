@@ -144,7 +144,11 @@ def test_show_acknowledged_and_lapsed(
     signed_in(client, reader)
     done = client.post(
         acknowledge_url(document, v1),
-        signed_submission(client.get(acknowledge_url(document, v1)), PASSWORD),
+        signed_submission(
+            client.get(acknowledge_url(document, v1)),
+            PASSWORD,
+            reason="Reviewed the document and its current version.",
+        ),
         follow=True,
     )
     assert messages_of(done) == [f"Acknowledged: version 1 of {document.number}."]
@@ -257,7 +261,7 @@ def test_a_right_password_acknowledges_and_returns_to_the_list(client, document,
     drawn = client.get(acknowledge_url(document, v1))
     answer = client.post(
         acknowledge_url(document, v1),
-        signed_submission(drawn, PASSWORD),
+        signed_submission(drawn, PASSWORD, reason="Reviewed the document and its current version."),
     )
     assert answer.status_code == 302 and answer["Location"] == url("to-read")
     stored = ReadingRequest.objects.get(pk=asked.pk)
@@ -271,7 +275,11 @@ def test_a_wrong_password_keeps_the_form_and_saves_nothing(client, document, v1,
     signed_in(client, reader)
     answer = client.post(
         acknowledge_url(document, v1),
-        signed_submission(client.get(acknowledge_url(document, v1)), "not-it"),
+        signed_submission(
+            client.get(acknowledge_url(document, v1)),
+            "not-it",
+            reason="Reviewed the document and its current version.",
+        ),
     )
     assert answer.status_code == 200
     assert b"Incorrect password" in answer.content
@@ -281,7 +289,11 @@ def test_a_wrong_password_keeps_the_form_and_saves_nothing(client, document, v1,
     # And an empty password asks for it.
     empty = client.post(
         acknowledge_url(document, v1),
-        signed_submission(client.get(acknowledge_url(document, v1)), ""),
+        signed_submission(
+            client.get(acknowledge_url(document, v1)),
+            "",
+            reason="Reviewed the document and its current version.",
+        ),
     )
     assert empty.status_code == 200 and ReadingRequest.objects.get(pk=asked.pk).sign_off_id is None
 
@@ -293,7 +305,11 @@ def test_a_form_acknowledged_already_or_lapsed_returns_to_the_document_with_the_
     signed_in(client, reader)
     client.post(
         acknowledge_url(document, v1),
-        signed_submission(client.get(acknowledge_url(document, v1)), PASSWORD),
+        signed_submission(
+            client.get(acknowledge_url(document, v1)),
+            PASSWORD,
+            reason="Reviewed the document and its current version.",
+        ),
     )
     again = client.get(acknowledge_url(document, v1), follow=True)
     assert again.redirect_chain == [(url("detail", document.pk), 302)]
@@ -317,7 +333,7 @@ def test_a_form_drawn_then_the_version_replaced_is_refused_without_a_submit(
     release(lead, director, document, pdf, "2", today)
     answer = client.post(
         acknowledge_url(document, v1),
-        signed_submission(drawn, PASSWORD),
+        signed_submission(drawn, PASSWORD, reason="Reviewed the document and its current version."),
     )
     assert answer.status_code == 200
     html = answer.content.decode()
@@ -336,7 +352,7 @@ def test_a_form_whose_facts_changed_after_it_was_drawn_is_refused(
     User.objects.filter(pk=reader.pk).update(first_name="Renamed")
     answer = client.post(
         acknowledge_url(document, v1),
-        signed_submission(drawn, PASSWORD),
+        signed_submission(drawn, PASSWORD, reason="Reviewed the document and its current version."),
     )
     assert answer.status_code == 200
     assert services.SHOWN_CHANGED in answer.content.decode()
@@ -344,7 +360,9 @@ def test_a_form_whose_facts_changed_after_it_was_drawn_is_refused(
     # Drawn again as it now stands, the form can be signed.
     redrawn = client.post(
         acknowledge_url(document, v1),
-        signed_submission(answer, PASSWORD),
+        signed_submission(
+            answer, PASSWORD, reason="Reviewed the document and its current version."
+        ),
     )
     assert redrawn.status_code == 302
     assert ReadingRequest.objects.get(pk=asked.pk).sign_off_id is not None
@@ -429,7 +447,11 @@ def test_the_reading_page_lists_each_status_for_each_person(
     signed_in(client, reader)
     client.post(
         acknowledge_url(document, v1),
-        signed_submission(client.get(acknowledge_url(document, v1)), PASSWORD),
+        signed_submission(
+            client.get(acknowledge_url(document, v1)),
+            PASSWORD,
+            reason="Reviewed the document and its current version.",
+        ),
     )
     signed_in(client, lead)
     answer = client.get(url("version-reading", document.pk, v1.pk))
@@ -451,7 +473,11 @@ def test_the_csv_has_the_header_a_bom_and_one_row_per_request(
     signed_in(client, reader)
     client.post(
         acknowledge_url(document, v1),
-        signed_submission(client.get(acknowledge_url(document, v1)), PASSWORD),
+        signed_submission(
+            client.get(acknowledge_url(document, v1)),
+            PASSWORD,
+            reason="Reviewed the document and its current version.",
+        ),
     )
     signed_in(client, lead)
     answer = client.get(url("version-reading-export", document.pk, v1.pk))
@@ -514,7 +540,11 @@ def test_the_csv_guards_cells_that_start_like_a_formula(
 def assign_post(client, document, **data):
     return client.post(
         url("reading-assign", document.pk),
-        {"expected_revision": fresh(document).revision, **data},
+        {
+            "expected_revision": fresh(document).revision,
+            "reason": "The assignee needs the current procedure.",
+            **data,
+        },
         follow=True,
     )
 
@@ -701,7 +731,11 @@ def test_the_reader_sees_the_notice_while_waiting_and_the_acknowledgement_after(
     assert ACKNOWLEDGED_FACT not in html
     client.post(
         acknowledge_url(document, v1),
-        signed_submission(client.get(acknowledge_url(document, v1)), PASSWORD),
+        signed_submission(
+            client.get(acknowledge_url(document, v1)),
+            PASSWORD,
+            reason="Reviewed the document and its current version.",
+        ),
     )
     after = client.get(url("detail", document.pk))
     html = after.content.decode()

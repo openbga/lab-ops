@@ -7,6 +7,7 @@ from django.contrib.auth.models import Group
 from django.urls import reverse
 from helpers import field, make_user, native_select, pick, sign_in
 from playwright.sync_api import expect
+from signing_helpers import fill_signature
 
 from accounts.models import User
 from documents import reading, services
@@ -44,6 +45,7 @@ def test_manage_role_when_team_has_the_same_name(page, demo, view):
     ]
     pick(role, label="Client services")
     check_width_and_theme(page, view)
+    field(page, "Reason").fill("This role works with the documented procedure.")
     page.get_by_role("button", name="Assign", exact=True).click()
     role_row = table.get_by_role("row").filter(has_text="Client services (role)")
     expect(role_row).to_be_visible()
@@ -80,6 +82,7 @@ def test_assign_a_role_using_the_native_form_without_script(page, demo):
     page.goto(reverse("documents:detail", args=[document.pk]))
     page.get_by_role("link", name="Assign for reading", exact=True).click()
     page.get_by_label("Role", exact=True).select_option(label="Technical staff")
+    field(page, "Reason").fill("This role works with the documented procedure.")
     page.get_by_role("button", name="Assign", exact=True).click()
     table = page.get_by_role("table", name="Assigned for reading")
     expect(table.get_by_role("row").filter(has_text="Technical staff (role)")).to_be_visible()
@@ -115,6 +118,7 @@ def late_reader(demo):
         document=document,
         role="technical",
         expected_revision=document.revision,
+        reason="The assignee uses this document in their work.",
     )
     reader.groups.add(Group.objects.get(name="technical"))
     assert version.effective_from < services.laboratory_today()
@@ -132,7 +136,8 @@ def test_role_holder_can_read_and_supervisor_can_follow_up(page, demo, view, lat
     dialog = page.locator("#vr-form-dialog")
     expect(field(dialog, "Your password")).to_be_visible()
     check_width_and_theme(page, view)
-    field(dialog, "Your password").fill(demo.password)
+    field(dialog, "Reason").fill("Read the current instructions before using them.")
+    fill_signature(dialog, reader.username, demo.password)
     dialog.get_by_role("button", name="Sign acknowledgement").click()
     expect(dialog).to_be_hidden()
     expect(number).to_have_count(0)

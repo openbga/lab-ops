@@ -24,6 +24,7 @@ def test_picker_batch_error_matches_the_add_files_help(page, demo):
     uploads.append({"name": "empty-reading.txt", "mimeType": "text/plain", "buffer": b""})
     field(page, "Description").fill("Shift readings")
     picker.set_input_files(uploads)
+    page.locator("[name=reason]").fill("Record the supporting evidence.")
     page.get_by_role("button", name="Add files", exact=True).click()
     error = page.locator("[data-vr-files-problem]")
     expect(error).to_contain_text(f"Attach at most {count} files")

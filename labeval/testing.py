@@ -7,6 +7,8 @@ from django.db import transaction
 from django.db.models import Prefetch, Q
 from django.shortcuts import get_object_or_404
 
+from core import history
+
 from . import exceptions
 from .common import event, lock_actor, lock_system, lock_version, require_worker, text
 from .models import Requirement, SoftwareVersion, TestRun, ValidationTest
@@ -24,6 +26,7 @@ def _lock_plan(actor, pk, revision, version_pk, plan_pk):
     plan = require_approved_plan(version)
     if plan.pk != plan_pk:
         raise ValidationError("Use the latest approved plan for this version.")
+    history.track("eval", system)
     return actor, system, plan
 
 
@@ -92,6 +95,7 @@ def matching_requirements(plan, source):
 
 
 @transaction.atomic
+@history.change
 def add_test(
     *,
     actor,
@@ -102,6 +106,7 @@ def add_test(
     title,
     kind,
     requirements,
+    reason="",
     steps="",
     expected="",
     scope="",
@@ -144,12 +149,14 @@ def add_test(
         actor,
         system,
         "labeval.test_added",
+        reason=text(reason, "reason"),
         after={"version": version_pk, "plan": plan.pk, "test": _test_facts(test)},
     )
     return test
 
 
 @transaction.atomic
+@history.change
 def record_run(
     *,
     actor,
@@ -169,14 +176,12 @@ def record_run(
     if not isinstance(passed, bool):
         raise ValidationError({"passed": "Choose whether the test passed or failed."})
     actual = text(actual, "actual")
-    reason = text(reason, "reason", required=corrects is not None)
+    reason = text(reason, "reason")
     if corrects is not None:
         corrects = get_object_or_404(test.runs, pk=getattr(corrects, "pk", corrects))
         if hasattr(corrects, "correction"):
             raise ValidationError("This result has already been corrected. Review its history.")
         exceptions.check_correction(corrects)
-    elif reason:
-        raise ValidationError("Only a correction can have a correction reason.")
     evidence = save_files(actor, files)
     run = TestRun.objects.create(
         test=test,
@@ -184,7 +189,7 @@ def record_run(
         passed=passed,
         ran_by=actor,
         corrects=corrects,
-        reason=reason,
+        reason=reason if corrects is not None else "",
         evidence_count=len(evidence),
     )
     run.evidence.add(*evidence)

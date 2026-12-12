@@ -140,13 +140,24 @@ def test_waiting_notice_rechecks_before_delivery(changed, lead, lead2, records, 
         trends.record_no_capa(actor=lead, trend=trend, expected_revision=1, note="Reviewed.")
     elif changed == "decision_opened":
         trends.open_capa(
-            actor=lead, trend=trend, expected_revision=1, title=TITLE, problem=DESCRIPTION
+            reason="Follow up on the repeated incidents.",
+            actor=lead,
+            trend=trend,
+            expected_revision=1,
+            title=TITLE,
+            problem=DESCRIPTION,
         )
     elif changed == "decision_linked":
         capa = capa_services.raise_capa(
             actor=lead, title=TITLE, problem=DESCRIPTION, origin="other"
         )
-        trends.link_capa(actor=lead, trend=trend, capa=capa, expected_revision=1)
+        trends.link_capa(
+            reason="The existing plan addresses the trend.",
+            actor=lead,
+            trend=trend,
+            capa=capa,
+            expected_revision=1,
+        )
     elif changed == "module":
         LabModule.objects.filter(key=trends.MODULE).update(is_enabled=False)
     elif changed == "inactive":

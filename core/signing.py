@@ -47,6 +47,7 @@ class _Proof:
     policy_revision: int
     password_hash: str
     app_id: int | None
+    history_boundary: str = ""
 
 
 @transaction.atomic
@@ -101,7 +102,7 @@ def _app(user, *, hold=False):
 
 @sensitive_variables()
 @transaction.atomic
-def check_factors(request, *, kind, revision, username, password, code):
+def check_factors(request, *, kind, revision, username, password, code, history_boundary=""):
     """Return a proof or a form error. Only incorrect factors count against the limit."""
 
     def reject(message, name=None):
@@ -155,6 +156,7 @@ def check_factors(request, *, kind, revision, username, password, code):
             revision,
             factors.password_hash,
             app.pk if app else None,
+            history_boundary,
         )
         request._signing_proof = proof
         return proof, None

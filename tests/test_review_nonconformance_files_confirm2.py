@@ -29,7 +29,12 @@ def test_closed_record_help_describes_what_an_already_open_add_form_says(owned, 
     closed = files.close_record(owned, agent, lead)
     refused = reader.post(
         url,
-        {**drawn, "description": "Shift log", "files": SimpleUploadedFile("shift.txt", b"4 C")},
+        {
+            **drawn,
+            "reason": "Preserve the supporting evidence.",
+            "description": "Shift log",
+            "files": SimpleUploadedFile("shift.txt", b"4 C"),
+        },
     )
     assert (
         refused.status_code == 200 and PostedControls(refused).values["description"] == "Shift log"
@@ -78,6 +83,7 @@ def test_intake_reference_accounts_for_text_starting_with_an_instrument_element(
         url,
         {
             **PostedControls(drawn).values,
+            "reason": "Preserve the supporting evidence.",
             "description": "Temperature export",
             "files": SimpleUploadedFile("shift.txt", tostring(sample)),
         },

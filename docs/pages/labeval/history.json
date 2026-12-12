@@ -34,6 +34,13 @@
         "Under [[Signed reviews]], select the signing time.",
         "Check the conclusion and the facts available to that reviewer."
       ]
+    },
+    {
+      "title": "Compare changes to the system",
+      "steps": [
+        "Choose [[Record history]].",
+        "Choose two numbered revisions and select [[Compare]], or export the history."
+      ]
     }
   ],
   "good_to_know": [
@@ -107,6 +114,10 @@
         {
           "label": "Retire system",
           "description": "Only supervisors and administrators retire a system. They give a reason and where the records remain readable. Retirement stops new work and scheduled reviews."
+        },
+        {
+          "label": "Record history",
+          "description": "Opens the full system history. Compare numbered revisions or export their field changes and signatures. Evidence packages below preserve the signed release and files for an individual version."
         }
       ]
     }
@@ -122,6 +133,8 @@
     "labeval/templates/labeval/history.html",
     "labeval/packages.py",
     "labeval/release.py",
-    "labeval/templates/labeval/package.html"
+    "labeval/templates/labeval/package.html",
+    "labeval/record_history.py",
+    "templates/includes/record_history_link.html"
   ]
 }

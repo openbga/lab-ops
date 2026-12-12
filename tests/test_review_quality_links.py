@@ -109,6 +109,7 @@ def sign_in_as(client, request, audience):
 
 def record_input(system, identifier, **fields):
     return {
+        "reason": "Link the supporting records.",
         "system": system.pk,
         "record_type": "order",
         "identifier": identifier,
@@ -544,7 +545,13 @@ def test_mistyped_partner_on_an_old_form_tells_the_operator_to_reload(
     other = "NC-999999" if target == "unknown" else owned.number
     before = audit_state()
     refused = owner_client.post(
-        address, {"other": other, "relation": "related", "expected_revision": revision}
+        address,
+        {
+            "reason": "These incidents concern the same process.",
+            "other": other,
+            "relation": "related",
+            "expected_revision": revision,
+        },
     )
     assert refused.status_code == 200
     assert drawn_revision(refused) == revision < fresh(owned).revision
@@ -678,7 +685,12 @@ def while_uncommitted(first, second):
 
 def relation_from(actor, record, other):
     return services.add_relation(
-        actor=actor, nc=record, expected_revision=record.revision, other=other, relation="related"
+        reason="Both incidents concern the same process.",
+        actor=actor,
+        nc=record,
+        expected_revision=record.revision,
+        other=other,
+        relation="related",
     )
 
 
@@ -716,9 +728,14 @@ def test_relation_removal_and_closing_either_record_serialize(
     row = relation_from(agent, origin, other)
     target = fresh(origin if which == "origin" else other)
     target = services.change_status(
-        actor=lead, nc=target, expected_revision=target.revision, status=Status.VERIFICATION
+        reason="Move to the next stage of the investigation.",
+        actor=lead,
+        nc=target,
+        expected_revision=target.revision,
+        status=Status.VERIFICATION,
     )
     target = services.record_impact(
+        reason="Document the results review.",
         actor=lead,
         nc=target,
         expected_revision=target.revision,
@@ -803,6 +820,7 @@ def test_simultaneous_ticket_and_quality_links_share_the_first_label(
 
     def quality_link():
         return services.link_record(
+            reason="Include the record reviewed.",
             actor=agent,
             nc=nc,
             expected_revision=nc.revision,
@@ -833,9 +851,14 @@ def test_pair_waits_for_other_record_changing_its_links(
     def change_other():
         if kind == "ticket":
             return services.link_ticket(
-                actor=tech, nc=other, expected_revision=other.revision, request=plain_ticket
+                reason="The ticket reports the same incident.",
+                actor=tech,
+                nc=other,
+                expected_revision=other.revision,
+                request=plain_ticket,
             )
         return services.link_record(
+            reason="Include the record reviewed.",
             actor=tech,
             nc=other,
             expected_revision=other.revision,
@@ -872,6 +895,7 @@ def test_long_existing_ticket_identifier_reuses_its_short_label_without_retyping
     response = client.post(
         url,
         {
+            "reason": "Link the supporting records.",
             "expected_revision": form["expected_revision"].value(),
             "system": race_system.pk,
             "record_type": "order",
@@ -892,6 +916,7 @@ def test_shared_label_correction_reaches_both_records_and_preserves_case_exact_s
     identifier = "ORD-%_77"
     for nc in race_pair:
         services.link_record(
+            reason="Include the record reviewed.",
             actor=lead,
             nc=nc,
             expected_revision=nc.revision,
@@ -1236,7 +1261,13 @@ def test_recurrence_refusal_agrees_with_the_raised_dates_in_the_demo(client, mon
     add = nc_url("relation-add", origin.pk)
     revision = drawn_revision(client.get(add))
     response = client.post(
-        add, {"expected_revision": revision, "relation": "recurrence_of", "other": other.number}
+        add,
+        {
+            "reason": "These incidents concern the same process.",
+            "expected_revision": revision,
+            "relation": "recurrence_of",
+            "other": other.number,
+        },
     )
     # Number order decides the refusal. Any additional claim about calendar order must be true.
     assert response.status_code == 200
@@ -1305,7 +1336,12 @@ def test_missing_and_retired_form_targets_by_account(
         ),
         (
             nc_url("relation-add", missing_record),
-            {"relation": "related", "other": second.number, "expected_revision": 1},
+            {
+                "reason": "These incidents concern the same process.",
+                "relation": "related",
+                "other": second.number,
+                "expected_revision": 1,
+            },
         ),
     ):
         assert client.get(address).status_code == expected

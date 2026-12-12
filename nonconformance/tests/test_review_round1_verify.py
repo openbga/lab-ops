@@ -187,7 +187,13 @@ def test_a_genuinely_stale_ineligible_post_has_no_effect(
         )
         drawn.update(title="Sample draft", description="Example narrative", severity="minor")
     else:
-        services.set_owner(actor=lead, nc=target, expected_revision=target.revision, owner=tech)
+        services.set_owner(
+            reason="Assign someone to investigate.",
+            actor=lead,
+            nc=target,
+            expected_revision=target.revision,
+            owner=tech,
+        )
         drawn["containment"] = "Example narrative"
     before = (Nonconformance.objects.count(), AuditEvent.objects.count())
     page = client.post(url, drawn)
@@ -208,7 +214,11 @@ def test_global_permission_refusal_does_not_redraw_a_staff_form(client, owned, a
     monkeypatch.setattr(views, "_render_form", renderer)
     response = client.post(
         nc_url("investigation", owned.pk),
-        {"expected_revision": owned.revision, "containment": "Example draft"},
+        {
+            "reason": "Update the immediate response.",
+            "expected_revision": owned.revision,
+            "containment": "Example draft",
+        },
     )
     assert not renderer.called and response.status_code in {403, 404}
 
@@ -451,11 +461,21 @@ def test_summary_uses_the_same_calendar_window_for_area_and_source(owned, lead):
 @pytest.mark.parametrize("operation", ["add", "edit"])
 def test_cleared_check_audits_the_revision_that_contains_the_change(owned, agent, tech, operation):
     nc = services.change_status(
-        actor=agent, nc=owned, expected_revision=owned.revision, status="verification"
+        reason="Move to the next stage of the investigation.",
+        actor=agent,
+        nc=owned,
+        expected_revision=owned.revision,
+        status="verification",
     )
     values = {"assignee": tech, "due_on": timezone.localdate(), "description": "Check labels"}
     if operation == "edit":
-        item = services.add_action(actor=agent, nc=nc, expected_revision=nc.revision, **values)
+        item = services.add_action(
+            reason="Address the cause found in the review.",
+            actor=agent,
+            nc=nc,
+            expected_revision=nc.revision,
+            **values,
+        )
         nc.refresh_from_db()
     checked = services.record_effectiveness(
         actor=agent,
@@ -465,7 +485,13 @@ def test_cleared_check_audits_the_revision_that_contains_the_change(owned, agent
         note="Checked once",
     )
     if operation == "add":
-        services.add_action(actor=agent, nc=checked, expected_revision=checked.revision, **values)
+        services.add_action(
+            reason="Address the cause found in the review.",
+            actor=agent,
+            nc=checked,
+            expected_revision=checked.revision,
+            **values,
+        )
     else:
         services.update_action(
             actor=agent,
@@ -487,7 +513,11 @@ def test_history_visibility_follows_membership_after_unlink(
     client, owned, lead, tech, restricted_ticket
 ):
     link = services.link_ticket(
-        actor=lead, nc=owned, expected_revision=owned.revision, request=restricted_ticket
+        reason="The ticket reports the same incident.",
+        actor=lead,
+        nc=owned,
+        expected_revision=owned.revision,
+        request=restricted_ticket,
     )
     owned.refresh_from_db()
     services.unlink_ticket(
@@ -524,7 +554,13 @@ def test_edit_help_does_not_identify_an_out_of_scope_ticket_as_the_origin(
         reason="Synthetic classification",
     )
     nc = opened(complaint, lead)
-    services.set_owner(actor=lead, nc=nc, expected_revision=nc.revision, owner=tech)
+    services.set_owner(
+        reason="Assign someone to investigate.",
+        actor=lead,
+        nc=nc,
+        expected_revision=nc.revision,
+        owner=tech,
+    )
     client.force_login(tech)
     page = client.get(nc_url("edit", nc.pk))
     assert page.status_code == 200
@@ -677,7 +713,11 @@ def test_related_ticket_entries_and_audit_events_match_the_exact_ticket_revision
     before = {ticket.pk: ticket.revision for ticket in (complaint, plain_ticket)}
     nc = opened(complaint, lead)
     link = services.link_ticket(
-        actor=lead, nc=nc, expected_revision=nc.revision, request=plain_ticket
+        reason="The ticket reports the same incident.",
+        actor=lead,
+        nc=nc,
+        expected_revision=nc.revision,
+        request=plain_ticket,
     )
     nc.refresh_from_db()
     services.unlink_ticket(

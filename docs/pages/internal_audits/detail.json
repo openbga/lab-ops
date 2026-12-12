@@ -36,6 +36,13 @@
       "steps": [
         "Select [[Acknowledge report]], read the report and sign with your username, password and an app code if required."
       ]
+    },
+    {
+      "title": "Review changes",
+      "steps": [
+        "Select [[Record history]].",
+        "Check the values before and after a change, who made it and why. To compare two numbered revisions, choose both and select [[Compare]]."
+      ]
     }
   ],
   "good_to_know": [
@@ -77,7 +84,7 @@
         },
         {
           "label": "Prepare report",
-          "description": "The lead auditor saves the report after everyone has made a statement and every question has an answer. A change to the audit before signing requires a new preparation. Available to the lead auditor while In progress. Before the audit is ready, the Report panel explains what remains. Preparing again requires a reason."
+          "description": "The lead auditor saves the report after everyone has made a statement and every question has an answer. A change to the audit before signing requires a new preparation. Available to the lead auditor while In progress. Before the audit is ready, the Report panel explains what remains. Give a reason each time you prepare it."
         },
         {
           "label": "Sign report",
@@ -146,6 +153,10 @@
         {
           "label": "History",
           "description": "Every change, oldest first, with who made it, when, the reason where one was given, and the codes, numbers and people it concerns: a record examined by its kind and number (a record in another system by its type only), a file by its name. It does not repeat the text of the plan, answers, notes or findings. A change about a ticket examined is left out for a reader who may not open that ticket."
+        },
+        {
+          "label": "Record history",
+          "description": "All staff can review the audit field by field, including the person, time and reason for each change. Includes checklist, findings and links. Examined tickets and their reasons appear only while you can open those tickets. Examined notes, external identifiers, file names, descriptions and file contents are omitted. Older entries may be incomplete. Compare two numbered revisions side by side or select Printable history or Download CSV. Each export is recorded. Signatures appear with the history. Exports are unavailable if a signature cannot be verified."
         }
       ]
     },
@@ -206,6 +217,9 @@
     "internal_audits/migrations/0003_programme.py",
     "templates/layouts/document.html",
     "templates/includes/context_nav.html",
-    "static/js/sidebar.js"
+    "static/js/sidebar.js",
+    "internal_audits/record_history.py",
+    "templates/includes/record_history_link.html",
+    "templates/core/record_history.html"
   ]
 }

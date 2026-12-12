@@ -38,6 +38,7 @@ def add_late_finding():
             requirement="Every receipt needs initials.",
             evidence="Synthetic receipt 4.",
             respond_by=services.laboratory_today(),
+            reason="Document the inspection evidence.",
         )
 
 

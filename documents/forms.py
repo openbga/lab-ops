@@ -1,8 +1,13 @@
 """Forms of the controlled documents module (documents.views)."""
 
 from django import forms
+from django.core.exceptions import PermissionDenied
+from django.http import Http404
 
 from attachments.forms import AttachmentsField
+from core import history
+from core.change_reasons import reason_field
+from core.concurrency import one_reading
 from core.forms import SearchFilter, StaffChoiceField, StyledForm
 from core.lookups import RemoteSelect, role_holders
 from core.signing_forms import SigningForm as BaseSigningForm
@@ -108,6 +113,7 @@ class DocumentForm(StyledForm, forms.Form):
         help_text="The team responsible for the document's content.",
     )
     expected_revision = forms.IntegerField(widget=forms.HiddenInput, min_value=1, required=False)
+    reason = reason_field()
 
     def __init__(self, *args, editing=False, **kwargs):
         super().__init__(*args, **kwargs)
@@ -116,6 +122,8 @@ class DocumentForm(StyledForm, forms.Form):
             del self.fields["number"]
             del self.fields["doc_type"]
             self.fields["expected_revision"].required = True
+        else:
+            del self.fields["reason"]
 
 
 class VersionForm(StyledForm, forms.Form):
@@ -135,7 +143,8 @@ class VersionForm(StyledForm, forms.Form):
         label="Change summary",
         max_length=services.TEXT_LIMIT,
         widget=forms.Textarea(attrs={"rows": 3}),
-        help_text="What changed from the version before, or First issue.",
+        help_text="What changed from the version before and why, or First issue. "
+        "Kept in the history.",
     )
     needs_reading = forms.ChoiceField(
         label="Do people need to read this version?",
@@ -162,8 +171,9 @@ class VersionForm(StyledForm, forms.Form):
 
 
 class RevisionForm(StyledForm, forms.Form):
-    """A change with nothing to enter (services.submit_version)."""
+    """Send a draft for approval (services.submit_version)."""
 
+    reason = reason_field()
     expected_revision = forms.IntegerField(widget=forms.HiddenInput, min_value=1)
 
 
@@ -182,6 +192,7 @@ class ScheduleForm(StyledForm, forms.Form):
         help_text=f"Today or a later day, at most {services.MOST_DAYS_AHEAD} days ahead. The "
         "version in effect now is retired that day.",
     )
+    reason = reason_field()
     expected_revision = forms.IntegerField(widget=forms.HiddenInput, min_value=1)
 
 
@@ -221,10 +232,27 @@ class SigningForm(BaseSigningForm):
     expected_revision = forms.IntegerField(widget=forms.HiddenInput, min_value=1)
     shown_digest = forms.CharField(widget=forms.HiddenInput, min_length=64, max_length=64)
 
+    def bind_history(self, family, pk, *, kinds=None):
+        try:
+            with one_reading():
+                return super().bind_history(family, pk, kinds=kinds)
+        except Http404, PermissionDenied:
+            if self.is_bound:
+                self.refused()
+            raise
+
+    def redraw_history(self, family, pk):
+        """Keep other answers while displaying a new signing preview after refusal."""
+        self.signing_history = history.read_history(
+            self.request.user, family, pk, kinds=(self.signing_kind,)
+        )
+        self.data[self.add_prefix("history_boundary")] = self.signing_history.boundary
+
 
 class ApproveForm(SigningForm):
     """Approve a version and sign it (services.approve_version)."""
 
+    reason = reason_field()
     signing_kind = "document_approval"
     no_password = NO_PASSWORD_TO_SIGN
     password_help = (
@@ -262,7 +290,8 @@ class ReviewForm(SigningForm):
         help_text="What you reviewed and found. Required when a revision is needed: say what "
         "needs to change.",
     )
-    field_order = ["outcome", "note"]
+    reason = reason_field()
+    field_order = ["outcome", "note", "reason"]
 
     def clean(self):
         cleaned = super().clean()
@@ -325,6 +354,7 @@ class AssignForm(StyledForm, forms.Form):
         help_text="One member of staff, by name. Choose a team, a role or a person.",
         error_messages={"invalid_choice": "Choose an active staff account."},
     )
+    reason = reason_field()
     expected_revision = forms.IntegerField(widget=forms.HiddenInput, min_value=1)
 
     def __init__(self, *args, **kwargs):
@@ -339,7 +369,8 @@ class AssignForm(StyledForm, forms.Form):
         chosen = [cleaned.get("team"), cleaned.get("role") or None, cleaned.get("person")]
         if sum(1 for target in chosen if target is not None) > 1:
             raise forms.ValidationError(reading.ASSIGN_ONE)
-        if all(target is None for target in chosen) and not self.errors:
+        target_errors = {"person", "team", "role"}.intersection(self.errors)
+        if all(target is None for target in chosen) and not target_errors:
             raise forms.ValidationError(reading.ASSIGN_NONE)
         return cleaned
 
@@ -355,6 +386,7 @@ class RemoveAssignmentForm(StyledForm, forms.Form):
 class AcknowledgeForm(SigningForm):
     """Sign the version in effect against the current document revision."""
 
+    reason = reason_field()
     signing_kind = "document_reading"
     password_help = "An acknowledgement cannot be changed or taken back."
     password_required = "Enter your password to sign this acknowledgement."

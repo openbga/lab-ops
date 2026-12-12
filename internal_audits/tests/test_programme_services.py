@@ -57,6 +57,7 @@ def add(programme, actor, **changes):
 
 
 def edit(programme, actor, item, **changes):
+    changes.setdefault("change_reason", "Adjust the planned coverage.")
     return ps.update_item(
         actor=actor,
         programme=programme,
@@ -77,7 +78,11 @@ def remove(programme, actor, item, reason="No longer in scope."):
 
 
 def approve(programme, signer, **changes):
-    values = {"password_hash": fresh(signer).password, **changes}
+    values = {
+        "password_hash": fresh(signer).password,
+        "reason": "Reviewed the programme coverage.",
+        **changes,
+    }
     return ps.approve(
         actor=signer,
         programme=programme,
@@ -88,6 +93,7 @@ def approve(programme, signer, **changes):
 
 def update(programme, actor, **changes):
     values = {
+        "reason": "Adjust the programme scope.",
         "title": "Programme 2027",
         "period_from": START,
         "period_to": END,
@@ -297,28 +303,33 @@ def test_unchanged_saves_are_refused(programme, aud):
 
 def test_a_reason_is_needed_for_details_once_approved(approved, aud):
     with pytest.raises(ValidationError) as caught:
-        update(approved, aud, title="Programme 2027 (revised)")
+        update(approved, aud, title="Programme 2027 (revised)", reason="")
     assert "reason" in caught.value.error_dict
     assert fresh(approved).status == ProgrammeStatus.APPROVED
     update(approved, aud, title="Programme 2027 (revised)", reason="Scope widened.")
     assert fresh(approved).status == ProgrammeStatus.CHANGED
 
 
-def test_no_reason_is_needed_for_details_before_approval(programme, aud):
-    update(programme, aud, title="Programme 2027 (draft)")
+def test_reason_is_needed_for_details_before_approval(programme, aud):
+    with pytest.raises(ValidationError) as caught:
+        update(programme, aud, title="Programme 2027 (draft)", reason="")
+    assert "reason" in caught.value.error_dict
     assert fresh(programme).status == ProgrammeStatus.DRAFT
 
 
-def test_a_reason_is_needed_to_edit_an_approved_item_only(programme, aud, sup):
+def test_a_reason_is_needed_to_edit_draft_and_approved_items(programme, aud, sup):
     first = add(programme, aud)
-    edit(programme, aud, first, area="Receiving bench")  # not approved yet: none needed
+    with pytest.raises(ValidationError) as caught:
+        edit(programme, aud, first, area="Receiving bench", change_reason="")
+    assert "change_reason" in caught.value.error_dict
+    edit(programme, aud, first, area="Receiving bench", change_reason="Clarify location.")
     approve(programme, sup)
     with pytest.raises(ValidationError) as caught:
-        edit(programme, aud, first, area="Receiving bench 2")
+        edit(programme, aud, first, area="Receiving bench 2", change_reason="")
     assert "change_reason" in caught.value.error_dict
     edit(programme, aud, first, area="Receiving bench 2", change_reason="Renamed on the site plan.")
     added_later = add(programme, aud, area="New area")
-    edit(programme, aud, added_later, area="New area 2")  # never approved: none needed
+    edit(programme, aud, added_later, area="New area 2", change_reason="Clarify location.")
     assert fresh(added_later).area == "New area 2"
 
 
@@ -499,7 +510,8 @@ def test_events_are_written_with_coded_payloads(programme, aud, sup):
     added = events(programme, "audit_programme.item_added").get()
     assert added.after["item_id"] == item.pk and added.after["number"] == 1
     assert added.before == {"status": "draft"} and added.after["status"] == "draft"
-    update(programme, aud, title="Programme 2027 (draft)")
+    assert added.reason == item.reason
+    update(programme, aud, title="Programme 2027 (draft)", reason="Clarify title.")
     changed = events(programme, "audit_programme.updated").get()
     assert changed.before["title"] == "Programme 2027"
     assert changed.after["title"] == "Programme 2027 (draft)"

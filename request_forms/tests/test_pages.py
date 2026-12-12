@@ -257,7 +257,7 @@ def test_correction_page_records_a_change(client, agent, portal_user, pickup):
         data[f"seen_{key}"] = ""
     response = client.post(url, data)
     assert response.status_code == 200
-    assert "A reason is required to change or clear a value." in response.content.decode()
+    assert "Give a reason for this change." in response.content.decode()
     data["reason"] = "Client called back"
     response = client.post(url, data)
     assert response.status_code == 302
@@ -286,7 +286,7 @@ def test_details_tag_by_audience(agent, capable, portal_user, outsider, pickup):
         request=request,
         expected_definition=definition_of(request),
         values={"courier": "Route 4", "tracking": "TRK-TEST"},
-        reason="",
+        reason="Dispatch confirmed the route.",
         expected={"courier": None, "tracking": None},
     )
     tag = "{% request_form_details service_request %}"

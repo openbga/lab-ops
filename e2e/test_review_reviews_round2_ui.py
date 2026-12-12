@@ -4,6 +4,7 @@ import pytest
 from django.urls import reverse
 from helpers import field
 from playwright.sync_api import expect
+from signing_helpers import fill_signature
 
 from accounts.models import User
 from documents import services
@@ -47,6 +48,7 @@ def test_signed_review_explains_and_clears_a_dateless_revision(
         outcome=ReviewOutcome.REVISION_NEEDED,
         note=f"{token}\nCheck this synthetic record before use.",
         expected_revision=Document.objects.get(pk=document.pk).revision,
+        reason="Complete the periodic document review.",
     )
     sign_in_as("technical")
     detail = reverse("documents:detail", args=[document.pk])
@@ -77,7 +79,8 @@ def test_signed_review_explains_and_clears_a_dateless_revision(
     help_panel.get_by_role("button", name="Close documentation").click()
 
     dialog.get_by_label("No change needed", exact=True).check()
-    field(dialog, "Your password").fill(demo.password)
+    fill_signature(dialog, "demo_technical", demo.password)
+    field(dialog, "Reason").fill("Record the periodic review of this version.")
     dialog.get_by_role("button", name="Sign review").click()
     expect(dialog).to_be_hidden()
     expect(notice).to_have_count(0)
@@ -104,6 +107,7 @@ def test_review_table_fits_when_the_signature_uses_the_signers_account_name(page
         outcome=ReviewOutcome.NO_CHANGE,
         note="Checked.",
         expected_revision=document.revision,
+        reason="Complete the periodic document review.",
     )
     sign_in_as("supervisor")
     page.set_viewport_size({"width": 1280, "height": 860})

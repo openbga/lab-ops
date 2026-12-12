@@ -54,7 +54,7 @@
         },
         {
           "label": "Change summary",
-          "description": "Required, up to 2,000 characters. What changed from the version before, or First issue. Approvers sign it with the file."
+          "description": "Required, up to 2,000 characters. What changed from the version before, or First issue. Approvers sign it with the file. Explain why the version changed. The change summary also supplies the reason in Record history."
         },
         {
           "label": "Do people need to read this version?",
@@ -112,6 +112,7 @@
     "attachments/forms.py",
     "attachments/inspection.py",
     "attachments/limits.py",
-    "documents/reading.py"
+    "documents/reading.py",
+    "documents/record_history.py"
   ]
 }

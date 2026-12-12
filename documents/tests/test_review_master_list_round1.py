@@ -250,6 +250,7 @@ def test_export_keeps_one_snapshot_when_a_title_is_edited_in_another_transaction
         response = editor.post(
             edit_url,
             {
+                "reason": "Correct the details of the synthetic document.",
                 "title": "New filing title",
                 "owner_team": team.pk,
                 "expected_revision": edit_form["expected_revision"].value(),

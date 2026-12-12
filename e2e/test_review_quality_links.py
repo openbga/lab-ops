@@ -168,6 +168,7 @@ def test_all_four_forms_submit_with_javascript_disabled(page, demo, size):
     page.locator("select[name=record_type]").select_option("order")
     field(page, "Identifier").fill("ORD-REVIEW-82")
     page.get_by_label("Involved", exact=True).check()
+    page.locator("[name=reason]").fill("This record supports the investigation.")
     page.get_by_role("button", name="Link record", exact=True).click()
     row = records_rows(page).filter(has_text="ORD-REVIEW-82")
     expect(row).to_be_visible()
@@ -178,6 +179,7 @@ def test_all_four_forms_submit_with_javascript_disabled(page, demo, size):
     page.get_by_role("link", name="Link a nonconformance", exact=True).click()
     field(page, "Nonconformance number").fill(other.number)
     page.get_by_label("Related", exact=True).check()
+    page.locator("[name=reason]").fill("The investigation found a common cause.")
     page.get_by_role("button", name="Link nonconformance", exact=True).click()
     related = related_rows(page).filter(has_text=other.number)
     expect(related).to_be_visible()
@@ -198,6 +200,7 @@ def test_linked_record_tables_fit_their_card(page, demo, surface):
     if surface == "linked-identifier":
         identifier = "REVIEW" + "0123456789" * 19
         services.link_record(
+            reason="Include the record reviewed.",
             actor=nc.owner,
             nc=nc,
             expected_revision=nc.revision,
@@ -257,6 +260,7 @@ def test_timed_out_link_dialog_returns_the_selected_system_type_and_role(page, d
     expect(field(page, "Identifier scheme")).to_have_value("placer order")
     expect(field(page, "Label")).to_have_value("Replacement order")
     expect(page.get_by_label("Corrected or replacement", exact=True)).to_be_checked()
+    page.locator("[name=reason]").fill("This record supports the investigation.")
     page.get_by_role("button", name="Link record", exact=True).click()
     row = records_rows(page).filter(has_text="ORD-REVIEW-73")
     expect(row).to_contain_text("Replacement order")

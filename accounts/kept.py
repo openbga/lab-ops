@@ -85,6 +85,7 @@ from django.http.multipartparser import MultiPartParserError
 from django.utils.crypto import salted_hmac
 from django.utils.module_loading import import_string
 
+from core.change_reasons import ReasonInput
 from core.ids import whole_number
 from core.lookups import RemoteSelect
 
@@ -124,6 +125,7 @@ KEPT_LOCK = 19560
 TYPED_WIDGETS = (
     forms.TextInput,
     forms.Textarea,
+    ReasonInput,
     forms.EmailInput,
     forms.URLInput,
     forms.NumberInput,
@@ -162,6 +164,7 @@ CHOOSERS = frozenset({"request_form"})
 FAMILIES = {
     forms.TextInput: "text",
     forms.Textarea: "text",
+    ReasonInput: "text",
     forms.EmailInput: "text",
     forms.URLInput: "text",
     forms.NumberInput: "number",

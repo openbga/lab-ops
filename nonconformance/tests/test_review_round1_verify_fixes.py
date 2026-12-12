@@ -44,7 +44,11 @@ def test_linking_rechecks_the_actor_after_the_ticket_lock(owned, agent, plain_ti
     with at_read(lock_of("desk_servicerequest"), deactivate(agent), before=True) as concurrent:
         with pytest.raises(PermissionDenied):
             services.link_ticket(
-                actor=agent, nc=owned, expected_revision=owned.revision, request=plain_ticket
+                reason="The ticket reports the same incident.",
+                actor=agent,
+                nc=owned,
+                expected_revision=owned.revision,
+                request=plain_ticket,
             )
     assert concurrent == [True]
     assert fresh(owned).revision == owned.revision
@@ -57,7 +61,13 @@ def test_choosing_an_owner_rechecks_the_supervisor_after_the_person_lock(owned, 
 
     with at_read(owner_lock, deactivate(lead), before=True) as concurrent:
         with pytest.raises(PermissionDenied):
-            services.set_owner(actor=lead, nc=owned, expected_revision=owned.revision, owner=tech)
+            services.set_owner(
+                reason="Assign someone to investigate.",
+                actor=lead,
+                nc=owned,
+                expected_revision=owned.revision,
+                owner=tech,
+            )
     assert concurrent == [True]
     assert fresh(owned).owner_id != tech.pk
 
@@ -137,6 +147,7 @@ def test_a_reader_no_longer_staff_gets_no_form_back(
     response = client.post(
         url,
         {
+            "reason": "Record the results review.",
             "expected_revision": revision,
             "status": "investigating",
             "impact": "none",
@@ -169,7 +180,13 @@ def test_supervisor_forms_refuse_a_non_supervisor_whatever_revision_is_posted(
 def test_a_supervisor_form_from_an_earlier_reading_keeps_the_draft(client, owned, tech, lead):
     client.force_login(tech)
     stale = owned.revision
-    services.set_owner(actor=lead, nc=owned, expected_revision=owned.revision, owner=tech)
+    services.set_owner(
+        reason="Assign someone to investigate.",
+        actor=lead,
+        nc=owned,
+        expected_revision=owned.revision,
+        owner=tech,
+    )
     response = client.post(
         reverse("nonconformance:reopen", args=[owned.pk]),
         {"expected_revision": stale, "reason": "Example draft"},
@@ -195,7 +212,12 @@ def test_the_module_switched_off_during_a_save_is_not_found(
     monkeypatch.setattr(services, service, off)
     response = client.post(
         reverse(f"nonconformance:{name}", args=[owned.pk]),
-        {"expected_revision": owned.revision, "containment": "C", "status": "investigating"},
+        {
+            "reason": "Update the immediate response.",
+            "expected_revision": owned.revision,
+            "containment": "C",
+            "status": "investigating",
+        },
     )
     assert response.status_code == 404
     assert "no-store" in response["Cache-Control"]

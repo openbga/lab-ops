@@ -111,7 +111,7 @@ def without_later_apps():
 
 
 def test_reversal_with_an_in_flight_previous_release_reopening(ctx):
-    prepare(ctx, (AREA, "internal"))
+    prepare(ctx, (AREA, "internal"), legacy=True)
     close(ctx)
     assert not RecurrenceWatch.objects.exists()
     leaves = MigrationExecutor(connection).loader.graph.leaf_nodes()
@@ -147,7 +147,7 @@ def test_a_closing_with_no_period_and_its_eligible_schema_reversal_can_both_comm
 ):
     from nonconformance import capa_services
 
-    prepare(ctx, (AREA, "internal"))
+    prepare(ctx, (AREA, "internal"), legacy=True)
     leaves = MigrationExecutor(connection).loader.graph.leaf_nodes()
     errors = {}
     jobs = []
@@ -185,7 +185,7 @@ def test_a_closing_with_no_period_and_its_eligible_schema_reversal_can_both_comm
 
 
 def test_forward_migration_waits_for_a_reopening_on_the_0009_schema(ctx):
-    prepare(ctx, (AREA, "internal"))
+    prepare(ctx, (AREA, "internal"), legacy=True)
     close(ctx)  # no period, so a downgrade is eligible
     leaves = MigrationExecutor(connection).loader.graph.leaf_nodes()
     try:

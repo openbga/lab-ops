@@ -162,7 +162,9 @@ def test_default_applies_to_old_inserts_after_upgrade_and_blocks_downgrade(
         second = old_versions.create(document_id=after.pk, **fields)
         with pytest.raises(DatabaseError, match="0003 cannot be reversed"):
             MigrationExecutor(connection).migrate(PREVIOUS)
-        assert Version.objects.get(pk=first.pk).needs_reading is None
-        assert Version.objects.get(pk=second.pk).needs_reading is True
+        # The reversal stops at 0003, after later fields have already been removed.
+        answers = Version.objects.values_list("needs_reading", flat=True)
+        assert answers.get(pk=first.pk) is None
+        assert answers.get(pk=second.pk) is True
     finally:
         MigrationExecutor(connection).migrate(latest)

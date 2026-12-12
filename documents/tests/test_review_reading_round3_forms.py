@@ -43,7 +43,7 @@ def test_open_form_shows_only_messages_and_roster_facts_allowed_to_its_final_rea
         remove(admin, doc, assignment)
         entered = {"reason": "Rotation ended on Friday."}
     else:
-        entered = {"person": tech.pk}
+        entered = {"person": tech.pk, "reason": "The assignee uses this procedure."}
     before = fresh(doc).revision
     read = views.reading_account
 

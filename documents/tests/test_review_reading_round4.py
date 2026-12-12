@@ -41,7 +41,11 @@ def test_target_count_refusal_documented_as_preceding_all_locks(
     def invalid_assignment():
         with pytest.raises(ValidationError) as refusal:
             reading.assign(
-                actor=lead, document=document, expected_revision=document.revision, **targets
+                actor=lead,
+                document=document,
+                expected_revision=document.revision,
+                reason="The audience uses this procedure.",
+                **targets,
             )
         assert refusal.value.messages == [expected]
 
@@ -66,12 +70,20 @@ def test_manager_and_module_refusals_still_precede_invalid_choices(
     targets = {"team": team, "person": tech} if choice == "both" else {}
     with pytest.raises(PermissionDenied, match=services.MANAGE_REFUSAL):
         reading.assign(
-            actor=tech, document=document, expected_revision=document.revision, **targets
+            actor=tech,
+            document=document,
+            expected_revision=document.revision,
+            reason="The audience uses this procedure.",
+            **targets,
         )
     LabModule.objects.filter(pk=module_on.pk).update(is_enabled=False)
     with pytest.raises(ModuleOff):
         reading.assign(
-            actor=lead, document=document, expected_revision=document.revision, **targets
+            actor=lead,
+            document=document,
+            expected_revision=document.revision,
+            reason="The audience uses this procedure.",
+            **targets,
         )
 
 
@@ -100,15 +112,27 @@ def test_open_web_form_keeps_its_document_and_choice_refusals(
             title="Revised procedure",
             owner_team=team,
             expected_revision=revision,
+            reason="Correct the details of the synthetic document.",
         )
         document_reason = services.STALE
     targets = {"team": team, "person": tech} if choice == "both" else {}
     choice_reason = reading.ASSIGN_ONE if targets else reading.ASSIGN_NONE
     with pytest.raises(ValidationError) as direct:
-        reading.assign(actor=lead, document=document, expected_revision=revision, **targets)
+        reading.assign(
+            actor=lead,
+            document=document,
+            expected_revision=revision,
+            reason="The audience uses this procedure.",
+            **targets,
+        )
     assert direct.value.messages == [choice_reason]
     response = client.post(
-        address, {"expected_revision": revision, **{k: v.pk for k, v in targets.items()}}
+        address,
+        {
+            "expected_revision": revision,
+            "reason": "The audience uses this procedure.",
+            **{k: v.pk for k, v in targets.items()},
+        },
     )
     assert response.status_code == 200
     assert set(response.context["form"].non_field_errors()) == {choice_reason, document_reason}

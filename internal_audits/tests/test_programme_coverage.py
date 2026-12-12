@@ -126,8 +126,13 @@ def begin(audit, at, auditors, sup, *, report=None, findings=()):
     """Start (and perhaps report) the audit with the clock at `at`."""
     with happened_at(at):
         for who in (sup, *auditors):
-            go(services.state_independence, who, audit)
-        audit = go(services.start, sup, audit)
+            go(
+                services.state_independence,
+                who,
+                audit,
+                reason="The work selected is outside my responsibilities.",
+            )
+        audit = go(services.start, sup, audit, reason="The audit team is ready to begin.")
         for values in findings:
             go(
                 services.record_finding,
@@ -138,6 +143,7 @@ def begin(audit, at, auditors, sup, *, report=None, findings=()):
                 requirement="SOP-TEST-001 4.2",
                 evidence="Tubes T-1.",
                 respond_by=values.get("respond_by"),
+                reason="Document the inspection evidence.",
             )
         if report:
             go(
@@ -147,6 +153,7 @@ def begin(audit, at, auditors, sup, *, report=None, findings=()):
                 kind="ticket",
                 number=report().number,
                 note="Looked at it.",
+                reason="Support the audit conclusions.",
             )
             go(
                 services.add_files,
@@ -154,6 +161,7 @@ def begin(audit, at, auditors, sup, *, report=None, findings=()):
                 audit,
                 description="Balance log",
                 files=[inspect_bytes("balance-log.txt", b"08:00 ok\n")],
+                reason="Keep the supporting evidence.",
             )
             audit = prepare_and_sign(sup, audit, summary="In order.")
     return audit

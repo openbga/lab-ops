@@ -17,7 +17,7 @@ from internal_audits import services
 from internal_audits.models import AuditFile, AuditFileBlob, AuditFileDownload
 from internal_audits.tests.conftest import fresh, go
 from internal_audits.tests.test_examined import refused
-from internal_audits.tests.test_pages import hidden_fields, main, text, url
+from internal_audits.tests.test_pages import form_inputs, main, text, url
 
 pytestmark = pytest.mark.django_db
 
@@ -37,6 +37,7 @@ def add(actor, audit, description=DESCRIPTION, files=None):
         audit,
         description=description,
         files=files if files is not None else [log_file()],
+        reason="Keep the supporting evidence.",
     )
 
 
@@ -144,7 +145,7 @@ class TestAdding:
         response = client.post(
             url("files-add", running.pk),
             {
-                **hidden_fields(page),
+                **form_inputs(page),
                 "description": DESCRIPTION,
                 "files": [SimpleUploadedFile("a.txt", LOG), SimpleUploadedFile("b.txt", LOG)],
             },
@@ -154,7 +155,7 @@ class TestAdding:
 
     def test_the_form_refuses_a_file_that_is_not_accepted(self, client, running, aud):
         client.force_login(aud)
-        drawn = hidden_fields(client.get(url("files-add", running.pk)))
+        drawn = form_inputs(client.get(url("files-add", running.pk)))
         response = client.post(
             url("files-add", running.pk),
             {**drawn, "description": "x", "files": [SimpleUploadedFile("run.exe", b"MZ\x00\x00")]},
@@ -323,7 +324,7 @@ class TestWithdrawing:
         assert client.post(address, {"reason": "x"}).status_code == 403
         assert fresh(stored).withdrawn_at is None
         client.force_login(sup)
-        drawn = hidden_fields(client.get(address))
+        drawn = form_inputs(client.get(address))
         response = client.post(address, {**drawn, "reason": "Names a patient."})
         assert response.status_code == 302
         assert fresh(stored).withdrawal_reason == "Names a patient."
@@ -334,7 +335,7 @@ class TestWithdrawing:
         client.force_login(sup)
         page = client.get(address)
         assert page.status_code == 200
-        response = client.post(address, {**hidden_fields(page), "reason": "Names a patient."})
+        response = client.post(address, {**form_inputs(page), "reason": "Names a patient."})
         assert response.status_code == 302 and fresh(audit_file).is_withdrawn
 
     def test_a_withdrawn_file_is_not_offered_for_withdrawal_again(

@@ -360,18 +360,20 @@ def test_record_and_closing_serialize_between_releases(
 
 
 def test_every_textarea_normalizes_before_applying_its_own_length_and_required_rules():
-    # Adopted after round 2: only the planned check's form normalizes line breaks. The module's
-    # other text areas keep what the browser sends, since text stored before with CR LF would
-    # read as changed when saved again unchanged (the round 2 findings on unchanged actions).
+    from core.change_reasons import ReasonField
+
+    # The planned check and shared reason fields normalize line breaks. Existing editable
+    # details keep what was submitted so older text still compares as unchanged.
     observed = set()
     for module in (nc_forms, capa_forms):
         for name, form_type in inspect.getmembers(module, inspect.isclass):
             if form_type.__module__ != module.__name__ or not issubclass(form_type, forms.Form):
                 continue
             for field_name, field in form_type.base_fields.items():
-                if not isinstance(field, nc_forms.TextAreaField):
+                if not isinstance(field, (nc_forms.TextAreaField, ReasonField)):
                     continue
-                observed.add((module.__name__, name, field_name))
+                if isinstance(field, nc_forms.TextAreaField) or name == "PlanCheckForm":
+                    observed.add((module.__name__, name, field_name))
                 prefix = "x" * (field.max_length - len("\na\nb\nc"))
                 mixed = prefix + "\r\na\rb\nc"
                 assert field.clean(mixed) == prefix + "\na\nb\nc", (name, field_name)
@@ -440,6 +442,7 @@ def test_unchanged_legacy_action_keeps_approval_and_pending_extension(client, ct
 def test_unchanged_legacy_nc_action_keeps_recorded_effectiveness(client, ctx):
     nc = flow.make_nc(ctx)
     action = services.add_action(
+        reason="Address the cause found in the review.",
         actor=ctx.agent,
         nc=nc,
         expected_revision=nc.revision,
@@ -449,7 +452,11 @@ def test_unchanged_legacy_nc_action_keeps_recorded_effectiveness(client, ctx):
     )
     nc.refresh_from_db()
     nc = services.change_status(
-        actor=ctx.agent, nc=nc, expected_revision=nc.revision, status=Status.VERIFICATION
+        reason="Move to the next stage of the investigation.",
+        actor=ctx.agent,
+        nc=nc,
+        expected_revision=nc.revision,
+        status=Status.VERIFICATION,
     )
     nc = services.record_effectiveness(
         actor=ctx.agent,
@@ -482,7 +489,13 @@ def test_restored_multiline_plan_is_the_plan_approved_checked_and_signed(ctx):
     assert restored.context["form"]["check_plan"].value() == what
     assert drawn_revision(restored) == draft["v"]
     response = resumed.post(
-        url, {**data, "check_plan": what.replace("\n", "\r\n"), **pages.hidden_fields(restored)}
+        url,
+        {
+            "reason": "Confirm the planned actions will work.",
+            **data,
+            "check_plan": what.replace("\n", "\r\n"),
+            **pages.hidden_fields(restored),
+        },
     )
     assert response.status_code == 302
     flow.to_effectiveness(ctx)
@@ -500,11 +513,10 @@ def test_restored_multiline_plan_is_the_plan_approved_checked_and_signed(ctx):
     [closing] = capa_selectors.closings(ctx.capa)
     assert closing.intact
     assert closing.signed["planned_check"]["what"] == what
-    # Adopted after round 2: only the planned check normalizes line breaks; the notes keep what
-    # was sent, and what is signed is what was stored.
-    assert closing.signed["earlier_checks"][0]["note"] == "Two\r\ntrays."
-    assert closing.signed["effectiveness"]["note"] == "Three\rtrays."
-    assert closing.signed["closing"]["note"] == "Review\r\ncomplete."
+    # These notes also give the reason for each change. What was signed is the saved text.
+    assert closing.signed["earlier_checks"][0]["note"] == "Two\ntrays."
+    assert closing.signed["effectiveness"]["note"] == "Three\ntrays."
+    assert closing.signed["closing"]["note"] == "Review\ncomplete."
 
 
 def test_current_and_previous_failure_gates_remain_distinct(client, ctx):

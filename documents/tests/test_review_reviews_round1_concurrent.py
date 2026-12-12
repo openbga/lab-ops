@@ -83,6 +83,7 @@ def sign(actor, document, version):
         note=f"Clarify the sample form, per {actor.username}.",
         password_hash=actor.password,
         expected_revision=document.revision,
+        reason="Complete the periodic document review.",
     )
 
 

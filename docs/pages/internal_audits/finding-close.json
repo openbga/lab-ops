@@ -12,7 +12,7 @@
       "steps": [
         "Under the finding select [[Close finding]].",
         "Check the records listed under [[Records answering it]].",
-        "Write [[What was carried out and how it was checked]] and select [[Close finding]]."
+        "Write [[What was carried out and how it was checked]], give a [[Reason]] and select [[Close finding]]."
       ]
     },
     {
@@ -45,6 +45,14 @@
         {
           "label": "What was carried out and how it was checked",
           "description": "Required, up to 4,000 characters. The correction and corrective action carried out, and how you checked that they were done and work. Shown under Closed on the finding."
+        },
+        {
+          "label": "Insert a saved reason",
+          "description": "When saved reasons are available, select one to insert its wording. Check the text and edit it as needed, or type your own."
+        },
+        {
+          "label": "Reason",
+          "description": "Required. Explain why the finding can close in up to 2,000 characters. The history keeps the text you save. Leave out patient details."
         },
         {
           "label": "Close finding",
@@ -101,6 +109,7 @@
     "nonconformance/views.py",
     "accounts/kept.py",
     "core/form_surfaces.py",
-    "internal_audits/migrations/0001_initial.py"
+    "internal_audits/migrations/0001_initial.py",
+    "core/change_reasons.py"
   ]
 }

@@ -10,6 +10,7 @@
     {
       "title": "Close the CAPA",
       "steps": [
+        "Review [[Changes since the last signature]] before you sign.",
         "On the CAPA select [[Close CAPA]].",
         "Read [[What you sign]]: the CAPA, every action with its verification and evidence, the effectiveness check and the linked nonconformances.",
         "Explain why it can close in [[Closing note]], enter your username, password and any required app code, then select [[Sign and close]]."
@@ -85,7 +86,7 @@
       "items": [
         {
           "label": "Closing note",
-          "description": "Required, up to 4,000 characters. Why the CAPA can close. It is part of what you sign, and is shown in the CAPA's Closing section."
+          "description": "Required, up to 4,000 characters. Why the CAPA can close. It is part of what you sign, and is shown in the CAPA's Closing section. This entry also gives the reason in history. You can insert a saved reason and edit it."
         },
         {
           "label": "Your username",
@@ -185,6 +186,15 @@
         "A closing signed before checks were planned holds neither the planned check nor the earlier checks. It still shows as signed, without them.",
         "A closing signed before recurrence watches existed holds no Recurrence watch part and started no watch. It still shows as signed."
       ]
+    },
+    {
+      "title": "Change history",
+      "items": [
+        {
+          "label": "Changes since the last signature",
+          "description": "Review the changes since the last verified signature for this action. If no earlier signed revision can be verified, review all available history. Older entries may lack details. If history changes, review it again before signing."
+        }
+      ]
     }
   ],
   "sources": [
@@ -211,6 +221,9 @@
     "nonconformance/migrations/0008_capa_planned_check.py",
     "nonconformance/recurrence.py",
     "core/signing.py",
-    "core/signing_forms.py"
+    "core/signing_forms.py",
+    "core/change_reasons.py",
+    "templates/includes/signing_history.html",
+    "nonconformance/record_history.py"
   ]
 }

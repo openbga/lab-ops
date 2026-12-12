@@ -2,6 +2,7 @@
 
 from django import forms
 
+from core.change_reasons import reason_field
 from core.forms import StyledForm
 
 from . import exceptions, release
@@ -29,6 +30,7 @@ class ExceptionForm(EntryForm):
     )
     happened = NoteField(label="What happened")
     effect = NoteField(label="Effect on use")
+    reason = reason_field(help_text="Explain why this needs a separate exception record.")
 
     def __init__(self, *args, version, **kwargs):
         super().__init__(*args, **kwargs)
@@ -50,7 +52,7 @@ class ResolutionForm(EntryForm):
         help_text="For a correction, select a later passing run of this test or its revision.",
     )
     retest_note = NoteField(label="Retest notes", required=False)
-    reason = NoteField(label="Reason for acceptance", required=False)
+    reason = reason_field(label="Reason for acceptance", required=False)
     limits = NoteField(
         label="Limits on use",
         required=False,
@@ -74,16 +76,19 @@ class ItemForm(EntryForm):
         max_length=300,
         help_text="What does your laboratory need to check before using this version?",
     )
+    reason = reason_field(help_text="Explain why this check belongs on the readiness list.")
 
 
 class AnswerForm(EntryForm):
     note = NoteField(label="Answer", help_text="Record what you checked and what you found.")
+    reason = reason_field(help_text="Explain why you are recording this answer.")
 
     def __init__(self, *args, prior, **kwargs):
         super().__init__(*args, **kwargs)
         if prior:
             self.initial["note"] = prior.note
-            self.fields["reason"] = NoteField(label="Reason for correction")
+            self.fields["reason"].label = "Reason for correction"
+            self.fields["reason"].help_text = "Explain why the answer needs a correction."
 
 
 class DecisionForm(SoftwareSigningForm):
@@ -96,7 +101,7 @@ class DecisionForm(SoftwareSigningForm):
         choices=ReleaseDecision.Outcome.choices,
         widget=forms.RadioSelect,
     )
-    reason = NoteField(label="Reason for the decision")
+    reason = reason_field(label="Reason for the decision")
     limits = NoteField(
         label="Limits on use",
         required=False,

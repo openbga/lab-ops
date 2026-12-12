@@ -4,15 +4,15 @@
     "internal_audits:programme-edit"
   ],
   "title": "Edit programme",
-  "purpose": "Change an audit programme's title, period or methods, responsibilities and reporting, with a reason once it has been approved.",
-  "summary": "Change the programme's title, period or approach. Once it has been approved, give the reason; the programme is then Changed since approval until a supervisor approves it again.",
+  "purpose": "Change an audit programme's title, period or methods, responsibilities and reporting, with a reason.",
+  "summary": "Change the programme's title, period or approach with a reason. After approval, edits mark it Changed since approval until a supervisor approves it again.",
   "tasks": [
     {
       "title": "Change the programme's details",
       "steps": [
         "On the programme select [[Edit programme]].",
         "Change the [[Title]], the period or [[Methods, responsibilities and reporting]].",
-        "Once the programme has been approved, write the [[Reason]]. Then select [[Save programme]]."
+        "Give the [[Reason]] and select [[Save programme]]."
       ]
     },
     {
@@ -54,8 +54,12 @@
           "description": "Required, up to 4,000 characters. How audits are carried out, who plans and conducts them, and how and to whom results are reported."
         },
         {
+          "label": "Insert a saved reason",
+          "description": "When saved reasons are available, select one to insert its wording. Check the text and edit it as needed, or type your own."
+        },
+        {
           "label": "Reason",
-          "description": "Required once the programme has been approved at least once, labelled Reason (optional) before that. Up to 4,000 characters, kept with the change in the programme's history."
+          "description": "Required for every edit, including changes to a draft. Up to 4,000 characters. The history keeps the text you save. Leave out patient details."
         },
         {
           "label": "Save programme",
@@ -104,6 +108,7 @@
     "nonconformance/views.py",
     "nonconformance/services.py",
     "accounts/kept.py",
-    "core/form_surfaces.py"
+    "core/form_surfaces.py",
+    "core/change_reasons.py"
   ]
 }

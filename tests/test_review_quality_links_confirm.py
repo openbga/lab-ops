@@ -86,7 +86,12 @@ def test_retry_of_a_field_refusal_after_a_competing_save_explains_the_stale_revi
     address = nc_url(action, owned.pk)
     revision = drawn_revision(operator.get(address))
     if action == "relation-add":
-        fields = {"other": "NC-999999", "relation": "related", "expected_revision": revision}
+        fields = {
+            "reason": "These incidents concern the same process.",
+            "other": "NC-999999",
+            "relation": "related",
+            "expected_revision": revision,
+        }
         first_error = views.NO_RECORD
         correction = {"other": second.number}
     else:
@@ -420,6 +425,7 @@ def test_person_level_ticket_labels_keep_their_own_default_and_short_key_alias_r
     address = reverse("link_records:request-link-add", args=[plain_ticket.pk])
     identifier = "SYN" + "X" * (length - 7) + "7824"
     entered = {
+        "reason": "Link the supporting records.",
         "system": lis.pk,
         "identifier": identifier,
         "record_type": record_type,

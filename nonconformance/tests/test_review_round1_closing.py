@@ -168,19 +168,20 @@ def test_bulk_refusal_on_second_row_rolls_back_first_and_displays_message(
     rows = sorted([plain_ticket, complaint], key=lambda row: row.pk)
     previous = [(row.team_id, row.assignee_id, row.revision) for row in rows]
     audit_count = AuditEvent.objects.count()
-    settle = desk.settle
+    # All permissions are now checked before the first write. Interrupt the second write
+    # to verify the entire transaction is rolled back.
+    assign = desk._save_assignment
     saw_first_change = []
 
-    def refuse_second(actor, ticket):
-        current = settle(actor, ticket)
+    def refuse_second(ticket, *args, **kwargs):
         if ticket.pk == rows[1].pk:
             saw_first_change.append(
                 ServiceRequest.objects.filter(pk=rows[0].pk, team=quality_team).exists()
             )
             raise ServiceRequest.DoesNotExist
-        return current
+        return assign(ticket, *args, **kwargs)
 
-    monkeypatch.setattr(desk, "settle", refuse_second)
+    monkeypatch.setattr(desk, "_save_assignment", refuse_second)
     response = client.post(
         reverse(route),
         {
@@ -241,6 +242,7 @@ def test_stale_correction_explains_the_revision_refusal_and_preserves_draft(
     url = reverse("nonconformance:edit", args=[owned.pk])
     draft = first.form_values(client.get(url))
     services.record_investigation(
+        reason="Record the findings of the review.",
         actor=lead,
         nc=owned,
         expected_revision=owned.revision,

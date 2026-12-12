@@ -12,13 +12,20 @@
       "steps": [
         "Type one class per line in [[Classes that need corrective action]], such as Major nonconformity.",
         "Type the others in [[Classes that need none]], such as Observation.",
-        "Select [[Save classes]]."
+        "If you are changing saved lists, give a [[Reason]]. Select [[Save classes]]."
       ]
     },
     {
       "title": "Change the order or a name",
       "steps": [
         "Edit the lines in the order findings should offer them and select [[Save classes]]. Findings already recorded keep the class they have."
+      ]
+    },
+    {
+      "title": "Review changes",
+      "steps": [
+        "After the first save, select [[Record history]].",
+        "Check the values before and after a change, who made it and why. To compare two numbered revisions, choose both and select [[Compare]]."
       ]
     }
   ],
@@ -50,12 +57,24 @@
           "description": "One class per line, such as Observation or Opportunity for improvement. A finding of one of these may have no response date and closes without a linked record."
         },
         {
+          "label": "Insert a saved reason",
+          "description": "When saved reasons are available, select one to insert its wording. Check the text and edit it as needed, or type your own."
+        },
+        {
+          "label": "Reason",
+          "description": "Required when changing saved lists. The first save has no Reason field. Explain why the list is changing in up to 2,000 characters. The history keeps the text you save. Leave out patient details."
+        },
+        {
           "label": "Save classes",
           "description": "Saves both lists, confirms Finding classes saved. and stays on this page. Empty lines are ignored and spaces inside a line are reduced to one."
         },
         {
           "label": "Cancel",
           "description": "Returns to the Internal audits list without saving."
+        },
+        {
+          "label": "Record history",
+          "description": "All staff can review the class list field by field, including the person, time and reason for each change. Available after the first save. Both lists are shown. Older entries may be incomplete. Compare two numbered revisions side by side or select Printable history or Download CSV. Each export is recorded."
         }
       ]
     },
@@ -101,6 +120,10 @@
     "internal_audits/models.py",
     "internal_audits/templates/internal_audits/classes.html",
     "internal_audits/templates/internal_audits/finding_list.html",
-    "internal_audits/seed.py"
+    "internal_audits/seed.py",
+    "core/change_reasons.py",
+    "internal_audits/record_history.py",
+    "templates/includes/record_history_link.html",
+    "templates/core/record_history.html"
   ]
 }

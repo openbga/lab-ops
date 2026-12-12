@@ -10,8 +10,9 @@
     {
       "title": "Approve the plan",
       "steps": [
+        "Review [[Changes since the last signature]] before you sign.",
         "Read [[What you sign]]: the problem, the investigation, every action, with any removed since the last approval, and the effectiveness check.",
-        "Enter your username, password and any required app code, then select [[Sign approval]]."
+        "Give the [[Reason]], enter your signing details and select [[Sign approval]]."
       ]
     },
     {
@@ -142,6 +143,19 @@
           "description": "Shown later beside an approved revision on the CAPA's page unless its stored sign-off still matches its checksum, means Approved, names this CAPA (also in what it signed) and carries this revision's number."
         }
       ]
+    },
+    {
+      "title": "Change history",
+      "items": [
+        {
+          "label": "Reason",
+          "description": "Required, up to 4,000 characters. Explain why you approve this proposal. Choose a saved reason if available or type your own. The history keeps your wording."
+        },
+        {
+          "label": "Changes since the last signature",
+          "description": "Review the changes since the last verified signature for this action. If no earlier signed revision can be verified, review all available history. Older entries may lack details. If history changes, review it again before signing."
+        }
+      ]
     }
   ],
   "sources": [
@@ -162,6 +176,9 @@
     "accounts/confirmation.py",
     "nonconformance/migrations/0008_capa_planned_check.py",
     "core/signing.py",
-    "core/signing_forms.py"
+    "core/signing_forms.py",
+    "core/change_reasons.py",
+    "templates/includes/signing_history.html",
+    "nonconformance/record_history.py"
   ]
 }

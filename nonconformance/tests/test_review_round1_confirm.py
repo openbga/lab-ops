@@ -39,6 +39,7 @@ def test_removed_link_admits_only_a_revision_when_the_link_existed(
     owned.refresh_from_db()
     after_removal = first.form_revision(client.get(nc_url("investigation", owned.pk)))
     services.record_investigation(
+        reason="Record the findings of the review.",
         actor=agent,
         nc=owned,
         expected_revision=after_removal,

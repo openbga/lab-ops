@@ -93,7 +93,9 @@ def test_genuine_pre_upgrade_report_keeps_its_checksum_when_acknowledged(
     finally:
         MigrationExecutor(connection).migrate(latest)
 
-    closed = go(services.acknowledge, manager, reported)
+    closed = go(
+        services.acknowledge, manager, reported, reason="I have reviewed the approved report."
+    )
     acknowledgement = SignOff.objects.get(pk=closed.acknowledgement_sign_off_id)
     facts = signoffs.signed(acknowledgement)["record"]
     assert closed.status == "closed" and signoffs.intact(acknowledgement)
