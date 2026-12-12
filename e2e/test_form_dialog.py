@@ -1364,6 +1364,7 @@ def form_examples(settings, monkeypatch) -> dict[str, dict[str, str]]:
     )
     certificate = LabCertificate.objects.first()
     laboratory_id = certificate.laboratory_id
+    replacement_order = ServiceRequest.objects.get(subject="Wrong form in the requisition pads")
     desk_request, complaint, review_target, reply, saved_view, team = _desk_records(client)
     from work_time import services as work_time
 
@@ -1443,6 +1444,7 @@ def form_examples(settings, monkeypatch) -> dict[str, dict[str, str]]:
         "desk:request-assign": reverse("desk:request-assign", args=[desk_request.pk]),
         "desk:request-status": reverse("desk:request-status", args=[desk_request.pk]),
         "desk:request-duplicate": reverse("desk:request-duplicate", args=[desk_request.pk]),
+        "desk:request-fulfilment": reverse("desk:request-fulfilment", args=[replacement_order.pk]),
         "work_time:add": reverse("work_time:add", args=[desk_request.pk]),
         "work_time:correct": reverse("work_time:correct", args=[desk_request.pk, time_row.pk]),
         "work_time:settings": reverse("work_time:settings"),

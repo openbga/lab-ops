@@ -75,7 +75,7 @@
         },
         {
           "label": "Copied",
-          "description": "Shown when you started from an earlier ticket with Request again. Answers to the form's fields and the site are copied from it for you to check. Dates, times, confirmations, patient details and order or sample numbers are not copied; your reference, subject, description and the urgent box start empty."
+          "description": "Shown when you started from an earlier ticket with Request again. Eligible answers and the site are copied for you to check. Dates, times, confirmations, patient details and items the laboratory no longer offers are omitted. Your reference, subject, description and the urgent box start empty."
         }
       ]
     },
@@ -172,7 +172,7 @@
     {
       "title": "Who can open it",
       "paragraphs": [
-        "Only client portal accounts can open a form, and only for their own organization. The form and category must allow portal intake. The form must be available to everyone, to the organization’s current type or to the organization by name. An unavailable form answers as not found. If an open form becomes unavailable before you send it, the page returns you to choose another form without redisplaying the withdrawn form or its answers. Submitted answers stay with the ticket.",
+        "Only client portal accounts can open a form, and only for their own organization. The form and category must allow portal intake. The form must be available to everyone, to the organization’s current type or to the organization by name. Your organization must also qualify for every active catalog on the form. An unavailable form answers as not found. If an open form becomes unavailable before you send it, the page returns you to choose another form without redisplaying the withdrawn form or its answers. Submitted answers stay with the ticket.",
         "Opened with Request again from one of your tickets, the form can be filled with some of that ticket's answers and its site. When anything is copied, the laboratory keeps a record that your form was filled from that ticket (with your account and the time, never the answers), which its supervisors can read. Typing put back after you were signed out takes the place of what was copied."
       ]
     }

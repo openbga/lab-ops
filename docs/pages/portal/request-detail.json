@@ -115,6 +115,10 @@
           "description": "What the ticket is about, in the laboratory's client wording."
         },
         {
+          "label": "Fulfilment",
+          "description": "The current order status when the ticket has items with quantities that can be shown to you and do not contain patient information. It can show Requested, In progress, Partly filled, Filled or Cancelled. If the ordered items change, the order starts at Requested again. The laboratory records updates."
+        },
+        {
           "label": "Site",
           "description": "The site the ticket is about, or Not about one site."
         },
@@ -148,7 +152,7 @@
       "items": [
         {
           "label": "Request again",
-          "description": "Opens the same form with your answers copied, so you can check them and send a new ticket. Only answers shown to you on this ticket are copied. Dates, times, confirmations, patient details and order or sample numbers are left blank. Shown while the laboratory still offers the form to your organization. A change to your organization’s recorded type can affect whether the option appears."
+          "description": "Opens the same form with your answers copied, so you can check them and send a new ticket. Only answers shown to you on this ticket are copied. Dates, times, confirmations, patient details and order or sample numbers are left blank. Shown while the laboratory still offers the form to your organization. A change to your organization’s recorded type can affect whether the option appears. The organization must also qualify for the form’s catalogs. Only items still offered are copied."
         }
       ]
     },
@@ -276,6 +280,7 @@
     "approvals/tests/test_ticket_filters.py",
     "desk/visibility.py",
     "assistants/desk_actions.py",
-    "assistants/mutations.py"
+    "assistants/mutations.py",
+    "desk/fulfilment.py"
   ]
 }

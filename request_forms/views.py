@@ -4,7 +4,7 @@ Admin role only; the services check again."""
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import ValidationError
-from django.db.models import Count, Q
+from django.db.models import Case, Count, Exists, OuterRef, Q, When
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.views.decorators.http import require_POST
@@ -392,7 +392,7 @@ def catalog_list(request):
 @login_required
 def catalog_create(request):
     require_setup(request.user)
-    form = CatalogForm(request.POST or None)
+    form = CatalogForm(request.POST or None, user=request.user)
     if request.method == "POST" and form.is_valid():
         try:
             catalog = create_catalog(actor=request.user, **form.cleaned_data)
@@ -411,10 +411,35 @@ def catalog_create(request):
     )
 
 
+def _catalog_history(catalog, clients):
+    events = [
+        (event, set(event.before.get("clients", ())) | set(event.after.get("clients", ())))
+        for event in _history(catalog)
+    ]
+    ids = {pk for _, assigned in events for pk in assigned}
+    visible = set(clients.filter(pk__in=ids).values_list("pk", flat=True))
+    return [
+        {
+            "action": event.action,
+            "occurred_at": event.occurred_at,
+            "actor": event.actor,
+            "reason": event.reason if assigned <= visible else "",
+        }
+        for event, assigned in events
+    ]
+
+
 @login_required
 def catalog_detail(request, pk):
     require_setup(request.user)
     catalog = get_object_or_404(Catalog, pk=pk)
+    clients = staff_clients(request.user)
+    # Use one reading for visible names and the presence of any hidden assignments.
+    names = list(
+        catalog.clients.annotate(
+            display_name=Case(When(Exists(clients.filter(pk=OuterRef("pk"))), then="name"))
+        ).values_list("display_name", flat=True)
+    )
     show = _show(request)
     items = catalog.items.all()
     inactive = items.filter(is_active=False).count()
@@ -434,7 +459,9 @@ def catalog_detail(request, pk):
                 .select_related("template")
                 .order_by("template__position", "template__name")
             ),
-            "history": _history(catalog),
+            "named_organizations": [name for name in names if name is not None],
+            "hidden_named_organizations": None in names,
+            "history": _catalog_history(catalog, clients),
         },
     )
 
@@ -446,7 +473,10 @@ def catalog_edit(request, pk):
     name = catalog.name
     detail_url = reverse("request_forms:catalog-detail", args=[catalog.pk])
     form = CatalogEditForm(
-        request.POST or None, instance=catalog, initial={"expected_revision": catalog.revision}
+        request.POST or None,
+        instance=catalog,
+        user=request.user,
+        initial={"expected_revision": catalog.revision},
     )
     if request.method == "POST" and form.is_valid():
         try:
@@ -464,7 +494,7 @@ def catalog_edit(request, pk):
         crumbs=[(CATALOGS_TITLE, _catalogs_url()), (name, detail_url), ("Edit", None)],
         cancel_url=detail_url,
         obj=catalog,
-        notice="This catalog is inactive: new item-list fields cannot use it.",
+        notice="This catalog is inactive. New tickets cannot use it.",
     )
 
 

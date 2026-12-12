@@ -178,7 +178,7 @@ STORY = (
         "channel": "portal",
         "by": CLINIC_PORTAL,
         "form": "supply-order",
-        "values": lambda template: {"items": _catalog_items(template, (2, 1))},
+        "values": lambda template: _requisition_pads(template),
         "subject": "Requisition forms",
         "body": "We need two pads of requisition forms for the main office.",
         "age": 3000,  # closed
@@ -191,6 +191,7 @@ STORY = (
                 {"shipped-on": "today", "tracking": "TRK-TEST-0042"},
                 "The carrier confirmed dispatch.",
             ),
+            ("fill", 140, "demo_admin", "Two pads supplied to the office."),
             ("resolve", 1500, AGENT, "Forms delivered with the courier."),
             ("close", 1600, AGENT),
         ),
@@ -203,8 +204,10 @@ STORY = (
         "channel": "portal",
         "by": CLINIC_PORTAL,
         "follow_up_of": "supplies",
+        "form": "supply-order",
+        "values": lambda template: _requisition_pads(template),
         "subject": "Wrong form in the requisition pads",
-        "body": "The pads we received are the toxicology form, not the general one.",
+        "body": "Please replace both pads with the general office forms we ordered.",
         "age": 150,  # unassigned in Logistics, not answered yet: on track
         "steps": (),
     },
@@ -921,6 +924,12 @@ def _later(*, days=0, hours=0, at_hour=None):
     return moment
 
 
+def _requisition_pads(template):
+    catalog = template.fields.get(key="items").catalog
+    pads = catalog.items.get(name="Requisition forms", is_active=True)
+    return {"items": {pads.pk: 2}}
+
+
 def _catalog_items(template, quantities):
     """Item values for a form's items field: the catalog's first active items, these
     quantities."""
@@ -1176,6 +1185,19 @@ def _step(request, step, users, *, automatic):
     elif action == "review":
         services.review_complaint(
             actor=actor, request=request, expected_revision=revision, note=args[0]
+        )
+    elif action == "fill":
+        from desk.fulfilment import change_fulfilment, staff_fulfilment
+        from desk.models import FulfilmentStatus
+
+        order = staff_fulfilment(actor=actor, request=request)
+        change_fulfilment(
+            actor=actor,
+            request=request,
+            expected_revision=revision,
+            order_token=order.token,
+            status=FulfilmentStatus.FILLED,
+            reason=args[0],
         )
     elif action == "correct":
         from request_forms import definition

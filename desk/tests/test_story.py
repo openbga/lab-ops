@@ -247,6 +247,8 @@ def test_two_resets_in_a_row_tell_the_same_story(monkeypatch):
 
 @pytest.mark.django_db
 def test_requests_raised_with_forms(monkeypatch):
+    from desk.fulfilment import portal_fulfilment
+    from desk.models import FulfilmentStatus
     from request_forms.models import FieldValue, FilledForm
     from request_forms.selectors import staff_values
 
@@ -270,6 +272,16 @@ def test_requests_raised_with_forms(monkeypatch):
     assert FieldValue.objects.filter(kind="items", superseded_at__isnull=True).count() >= 2
     assert FieldValue.objects.filter(key="tracking", superseded_at__isnull=True).count() >= 2
     assert FieldValue.objects.filter(superseded_at__isnull=False).exists()
+    # The follow-up has its own order. It does not inherit the first order's fulfilment.
+    original = forms.get(request__subject="Requisition forms")
+    replacement = forms.get(request__follow_up_of=original.request)
+    for order, status in (
+        (original, FulfilmentStatus.FILLED),
+        (replacement, FulfilmentStatus.REQUESTED),
+    ):
+        [pads] = order.values.get(key="items", superseded_at=None).value
+        assert (pads["name"], pads["quantity"]) == ("Requisition forms", 2)
+        assert portal_fulfilment(actor=order.created_by, request=order.request) == status
     # The phone call logged with details not known shows what is still needed.
     call = forms.get(template_key="result-status").request
     supervisor = User.objects.get(username="demo_supervisor")

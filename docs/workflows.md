@@ -136,10 +136,13 @@ Work still follows the permissions of its original module.
 
 In **Tickets**, choose **New ticket**. To start with an organization filled in, use **New ticket
 for this organization** from its record. Choose a category to see its guidance, proposed team and
-priority. Choose a ticket form if one fits the call. If you choose the organization first,
-the picker lists the forms available to it. A ticket without an organization can use a form
-offered to everyone. With locations configured, the team and performing laboratory are assigned
-when you save.
+priority. Choose a ticket form if one fits the call. Choosing **Organization**, or choosing
+a **Site** or **Contact** when the organization is blank, refreshes **Ticket form**. Forms
+that use a catalog offered to named organizations appear once you choose an organization
+that qualifies for both the form and its catalogs. An eligible form that stays selected keeps
+your answers. If the form becomes unavailable, choose another. A ticket without an organization
+can use a form and catalogs offered to everyone. With locations configured, the team and
+performing laboratory are assigned when you save.
 
 Enter a subject and what the caller asked. Choose the caller's organization, site or contact if
 known. The selected site's country comes first, then the organization's. If neither supplies
@@ -464,13 +467,42 @@ Open **Ticket forms** under **Setup** and create a form or select **Edit form** 
 one. Under **Offered to**, select **Organization types** to include clients of any chosen type.
 Use **Named organizations** to include specific clients. For example, select **Physician practice
 or clinic** and name one referring laboratory to offer the form to all clinic clients and that
-laboratory. Leave both lists empty to offer it to everyone, including staff tickets without an
-organization.
+laboratory. Leave both lists empty to offer it to everyone. A staff ticket can use it without
+an organization when its active catalogs are also offered to everyone.
 
 To offer the form in the portal, tick **Clients may raise tickets with it in the portal**. The
 category must allow clients to raise tickets. To feature it for eligible organizations on the
 portal home, tick **Show it on the portal home's service menu**. When editing, enter a **Reason
 for change** and select **Save changes**.
+
+#### Offer different catalogs in one category
+
+In **Ticket forms**, open **Catalogs** and choose **New catalog** or **Edit catalog**. Use
+**Named organizations** to choose which organizations can order from the catalog. Leave the
+list empty to offer it to everyone. To change a restricted list, you need access to every
+organization already named. Add items with **Add item** on the catalog's page.
+
+For example, make an Envelopes catalog for Cedar Office and a Labels catalog for Elm Office.
+Create two forms in the same Office supplies category. On each form, choose **Add field**,
+use **Items with quantities from a catalog** and select its catalog. The form's own
+**Offered to** settings and all its active catalogs must allow the same organization.
+Enable the forms in the portal if clients will raise orders there.
+
+#### Record fulfilment of an order
+
+On the ticket, check **Form details** and **Approval steps**. Under **Intake**, select
+**Update fulfilment**, choose the **Fulfilment status**, enter a **Reason** and select
+**Update fulfilment** again.
+Use **Requested** to correct a prior status when the order is back at its starting point.
+The current label appears on the ticket and in the printable record. Staff can read
+earlier changes in the ticket history.
+
+**Partly filled** and **Filled** are available when there are no approval steps or every
+step is skipped or approved for the current item answers. If a step has an earlier approval
+that no longer covers those answers, an eligible approver or supervisor can use **Ask again**
+when the step allows it. When item corrections leave a prior fulfilment decision on earlier
+answers, the current order shows **Requested**. A **Review fulfilment** notice prompts you to check
+the corrected lines before recording the current status.
 
 #### Use and maintain ticket tags
 
@@ -1289,7 +1321,8 @@ assistant request.
 ### 22. Follow a ticket and reply
 
 Open a ticket to see its status, the conversation and any form details, files or references
-shared with you. A file marked **Awaiting scan** or **Quarantined** is held and has no download
+shared with you. For an order with items listed on the ticket, check **Fulfilment** under
+**Details** for the current order status. A file marked **Awaiting scan** or **Quarantined** is held and has no download
 link. Send a reply to answer the laboratory. Replying to a resolved ticket or one
 waiting for you returns it to the laboratory. To continue a closed ticket, select **New
 follow-up ticket**. The new record links back to the closed one.

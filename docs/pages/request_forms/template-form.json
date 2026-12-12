@@ -81,7 +81,7 @@
     {
       "title": "Offered to",
       "paragraphs": [
-        "These choices apply to staff and portal intake. An organization qualifies by its current type or because it is named. A ticket without an organization can use the form only when both lists are empty."
+        "These choices apply to staff and portal intake. An organization qualifies by its current type or because it is named. It must also qualify for all active catalogs on active item-list fields. A ticket without an organization can use the form when both lists are empty and every active catalog it uses is offered to everyone."
       ],
       "items": [
         {

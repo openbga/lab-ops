@@ -153,6 +153,18 @@ Changes to OpenBGA Lab Ops, grouped by month and impact.
 
   </details>
 
+- **Added:** Offer catalogs by organization and track order fulfilment (2026-12-12, Supply orders)
+
+  Administrators can select the organizations that may order from each catalog. Existing catalogs stay open to all organizations until an administrator limits them. A form and each of its active catalogs must allow the same organization.
+
+  Staff can update fulfilment on a ticket with client-visible items. Applicable approvals must cover the current items before staff can mark the order partly or fully filled. Clients see the current status. Staff changes and their reasons stay in the ticket history.
+
+  <details><summary>Technical notes</summary>
+
+  Apply the desk and ticket form migrations before serving requests. The migrations prevent reversal while named catalog assignments or fulfilment decisions exist. See `docs/operations.md` for upgrade details.
+
+  </details>
+
 - **Added:** Offer ticket forms to whole organization types (2026-12-12, Ticket forms)
 
   Administrators can choose organization types alongside named organizations. For example, a form can be available to every clinic and one named employer. A match on either list qualifies. Leave both empty for every organization and for staff tickets without an organization. Staff and portal intake check the current offer again on save. Existing tickets keep their answers.

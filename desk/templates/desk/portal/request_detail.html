@@ -49,6 +49,7 @@ when the request was raised with a request form, and "Request again" while the f
     <dl class="vr-facts">
       {% fact label="Ticket" value=service_request.number class="vr-id" %}
       {% fact label="Topic" value=service_request.category.portal_label %}
+      {% if fulfilment %}{% fact label="Fulfilment" value=fulfilment.label %}{% endif %}
       {% if locations %}{% fact label="Performing laboratory" value=service_request.laboratory.name %}{% endif %}
       {% fact label="Site" value=service_request.site.name empty="Not about one site" %}
       {% fact label="Your reference" value=service_request.client_reference class="vr-id" empty="None given" %}

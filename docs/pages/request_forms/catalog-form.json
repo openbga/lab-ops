@@ -5,14 +5,21 @@
     "request_forms:catalog-edit"
   ],
   "title": "Catalog settings",
-  "purpose": "Create a catalog of orderable items or change its name, description and whether it is active. Editing needs a reason.",
-  "summary": "Name a catalog of items clients may order and say what it holds. Editing needs a reason and can switch the catalog off. Only the admin role can use this page.",
+  "purpose": "Create a catalog of orderable items or change its name, description, organizations and active status. Editing needs a reason.",
+  "summary": "Name a catalog and choose which organizations may order from it. Editing needs a reason. Only the admin role can use this page.",
   "tasks": [
     {
       "title": "Create a catalog",
       "steps": [
         "Enter the [[Catalog name]] and, if useful, a [[Description]].",
         "Select [[Create catalog]]. The catalog's page opens, ready for its items."
+      ]
+    },
+    {
+      "title": "Offer the catalog to specific organizations",
+      "steps": [
+        "Search [[Named organizations]] and select each organization that may order from the catalog.",
+        "On an existing catalog, give a [[Reason for change]] and select [[Save changes]]."
       ]
     },
     {
@@ -34,8 +41,8 @@
     "The key is a code that never changes. Leave it empty on a new catalog and it is made from the name.",
     "Every change needs a reason and at least one change. If someone else saved first, yours is refused and your input stays: reload and review.",
     "An inactive catalog cannot be chosen by an item-list field that is active.",
-    "Tickets that ordered its items keep them. A staff correction shows those lines as no longer offered and keeps them until someone changes that field.",
-    "The description is for staff. Clients never see it."
+    "Tickets keep items they already ordered when you change the offer. Staff can keep, reduce or remove those quantities.",
+    "Leave [[Named organizations]] empty to offer the catalog to everyone."
   ],
   "sections": [
     {
@@ -56,6 +63,15 @@
       ]
     },
     {
+      "title": "Offered to",
+      "items": [
+        {
+          "label": "Named organizations",
+          "description": "Optional. Search for active organizations you can open. You can keep or remove an inactive organization already on the list if you can open it. If the list already names an organization outside your access, the whole list is read-only and only the names you can open are shown. You can still save other changes. A form that uses this active catalog is available only when the organization qualifies for the form and all active catalogs on its active item-list fields."
+        }
+      ]
+    },
+    {
       "title": "Status and change record",
       "items": [
         {
@@ -68,7 +84,7 @@
         },
         {
           "label": "Save changes",
-          "description": "Records the change, its reason, who made it and when, together. It is refused when nothing changed, when the reason is missing, or when the catalog was changed by someone else after you opened it (your input stays). Cancel returns to the catalog, or to the list when creating."
+          "description": "Records the change, its reason, who made it and when, together. It is refused when nothing changed, when the reason is missing, or when the catalog was changed by someone else after you opened it (your input stays). Cancel returns to the catalog, or to the list when creating. The catalog offer takes effect on new tickets. Existing tickets keep their ordered lines and earlier answers."
         }
       ]
     }

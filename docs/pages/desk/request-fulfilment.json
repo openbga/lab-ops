@@ -1,0 +1,82 @@
+{
+  "id": "desk-request-fulfilment",
+  "routes": [
+    "desk:request-fulfilment"
+  ],
+  "title": "Update fulfilment",
+  "purpose": "Record or correct the fulfilment status of the current order on a ticket.",
+  "summary": "Record how far the order has been filled or correct an earlier status. Give a reason for each change. The client sees the current status.",
+  "tasks": [
+    {
+      "title": "Record progress on the order",
+      "steps": [
+        "Check the ordered items in the ticket’s [[Form details]].",
+        "Choose [[In progress]], [[Partly filled]] or [[Filled]] in [[Fulfilment status]].",
+        "Enter a [[Reason]] and select [[Update fulfilment]]."
+      ]
+    },
+    {
+      "title": "Cancel the order or correct its status",
+      "steps": [
+        "Choose the correct [[Fulfilment status]], such as [[Cancelled]] or [[Requested]].",
+        "Enter a [[Reason]] and select [[Update fulfilment]]."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "When approval steps apply, [[Partly filled]] and [[Filled]] require approval covering the current items.",
+    "If an order with a recorded status changes, check the items again. The current order starts at [[Requested]].",
+    "The ticket keeps the earlier status changes. The reason stays with staff.",
+    "Use the ticket’s [[Status]] action to resolve or close the ticket."
+  ],
+  "sections": [
+    {
+      "title": "Fields and actions",
+      "paragraphs": [
+        "Opens as a dialog or full page from an eligible ticket. The form records one status for the whole order. Staff need ordinary ticket access. The action is available on a resolved ticket and ends when it closes."
+      ],
+      "items": [
+        {
+          "label": "Fulfilment status",
+          "description": "Required. Choose Requested for an order at its starting point, In progress while work is under way, Partly filled when some of the order has been filled, Filled when the order has been filled or Cancelled when the order has been cancelled. The current status is left out of the choices."
+        },
+        {
+          "label": "Reason",
+          "description": "Required. Describe why the order status changed. The reason is recorded for staff with the change. Keep personal information out of it."
+        },
+        {
+          "label": "Update fulfilment",
+          "description": "Saves the status, reason, staff member and time. The timeline records the change. The previous status remains in history and the current label appears in the staff and client ticket details."
+        },
+        {
+          "label": "Cancel",
+          "description": "Returns to the ticket without saving."
+        }
+      ]
+    },
+    {
+      "title": "When more work is needed",
+      "items": [
+        {
+          "label": "Approval required",
+          "description": "Partly filled and Filled become available when there are no approval steps, when all steps were skipped or when every step that applies has an Approved or Approved with changes decision covering all current order answers. A decision covering earlier answers is insufficient. Check Approval steps on the ticket."
+        },
+        {
+          "label": "Review fulfilment",
+          "description": "The current set of order answers differs from the set on the last fulfilment change. Review the order on the ticket. The current order is Requested until you record a new status."
+        },
+        {
+          "label": "Order changed",
+          "description": "The order no longer matches the one the action was opened from. Return to the ticket and review the current items before saving a status. If the ticket changed while you worked, reload it before continuing."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "desk/urls.py",
+    "desk/fulfilment.py",
+    "desk/fulfilment_views.py",
+    "desk/templates/desk/request_fulfilment.html",
+    "desk/templates/desk/request_action.html"
+  ]
+}

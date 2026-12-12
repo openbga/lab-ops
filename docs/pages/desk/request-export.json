@@ -73,6 +73,10 @@
           "description": "The record names the ticket, the staff member who exported it and when. It gives the ticket status, assignment, intake and client details, and any resolution summary."
         },
         {
+          "label": "Fulfilment",
+          "description": "For a ticket with an order, the record gives the current fulfilment status at the time of export and indicates when it needs review after a correction."
+        },
+        {
           "label": "Conversation and timeline",
           "description": "Staff-visible replies, notes, logged contacts and timeline events appear in chronological order. This includes withdrawn replies as staff can see them. Opening notes and opening client messages, later notes or portal replies, and assignments made through an assistant show Via assistant with the approved name. Each linked ticket keeps its own record."
         },
@@ -127,6 +131,7 @@
     "desk/templates/desk/record/_answers.html",
     "desk/templates/desk/record/_files.html",
     "desk/templates/desk/request_detail.html",
-    "core/reveal_confirmation_views.py"
+    "core/reveal_confirmation_views.py",
+    "desk/fulfilment.py"
   ]
 }

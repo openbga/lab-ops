@@ -25,7 +25,12 @@ from locations.timezones import display_time, reader_zone
 from . import kinds
 from .forms import CorrectionForm
 from .models import FieldValue, FilledForm
-from .selectors import may_see_patient_information, sees_patient_information, staff_values
+from .selectors import (
+    catalog_access_changed,
+    may_see_patient_information,
+    sees_patient_information,
+    staff_values,
+)
 from .services import CLOSED_MESSAGE, FORM_CHANGED, correct_values, is_form_changed
 from .services import reveal_value as services_reveal_value
 
@@ -125,7 +130,10 @@ def edit_values(request, number):
                 messages.info(request, f"{number} is now outside what you can see.")
                 return redirect("desk:request-list")
             return redirect(back)
-    if changed:
+    if changed or (
+        request.method == "POST"
+        and catalog_access_changed(form.definition, service_request.client_id)
+    ):
         # The form changed since the page was drawn, whichever layer noticed: a fresh page from
         # the current definition and the current values, with nothing that was typed.
         messages.error(request, FORM_CHANGED)

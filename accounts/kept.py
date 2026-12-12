@@ -554,7 +554,10 @@ def _without_patient_fields(data, values=None):
     if chooser and (not isinstance(values, dict) or values.get(chooser) != str(data["r"][1])):
         eligible = None  # another form chosen since its fields were drawn
     else:
-        eligible = import_string(function)(data["r"][1], data["u"])
+        # The desk's organization, site or contact may have changed since the section loaded.
+        eligible = import_string(function)(
+            data["r"][1], data["u"], choices=values if chooser else None
+        )
         if eligible is None and not chooser:
             return None
     eligible = set(eligible or ())

@@ -161,6 +161,23 @@ class CategoryField(forms.TypedChoiceField):
         return True  # the coercion checks it against the database
 
 
+def guidance_attrs(*, category=False):
+    """Refresh the section from its selectors alone. Answers must stay out of the URL."""
+    attrs = {
+        "data-vr-ticket-choice": "",
+        "hx-get": reverse_lazy("desk:category-guidance"),
+        "hx-trigger": "change",
+        "hx-target": "#category-section",
+        "hx-swap": "innerHTML",
+        "hx-sync": "#category-section:replace",
+        "hx-include": "[data-vr-ticket-choice]",
+    }
+    if category:
+        # A new category starts with a fresh choice, including its sole form if it has one.
+        attrs["hx-params"] = "not request_form"
+    return attrs
+
+
 class RequestCreateForm(GroupedForm, StyledForm, forms.Form):
     groups = (
         ("What it is about", (("category", "col-md-8"), ("priority", "col-md-4"))),
@@ -202,7 +219,8 @@ class RequestCreateForm(GroupedForm, StyledForm, forms.Form):
         widget=RemoteSelect("active-clients"),
         label="Organization",
         empty_label="No organization",
-        help_text="Leave empty for an anonymous caller or a problem found inside the laboratory.",
+        help_text="Choose an organization to see its ticket forms. Leave empty for an anonymous "
+        "caller or an internal issue.",
     )
     site = forms.ModelChoiceField(
         required=False,
@@ -265,25 +283,14 @@ class RequestCreateForm(GroupedForm, StyledForm, forms.Form):
         self.fields["client"].queryset = clients.filter(is_active=True)
         for name in ("site", "contact"):
             field = self.fields[name]
-            field.queryset = field.queryset.filter(client__in=clients)
+            field.queryset = field.queryset.filter(client__in=self.fields["client"].queryset)
         if locations_enabled():
             del self.fields["assign_to"]
         else:
             del self.fields["country"]
             self.fields["assign_to"].choices = assign_choices("The category's team")
-        # Choosing a category re-renders the section that follows it (desk/_category_section.html):
-        # its guidance and the request type's own fields. On the select itself, so a search box
-        # inside the enhanced control cannot trigger it.
-        self.fields["category"].widget.attrs.update(
-            {
-                "hx-get": reverse_lazy("desk:category-guidance"),
-                "hx-trigger": "change",
-                "hx-target": "#category-section",
-                "hx-swap": "innerHTML",
-                # The organization, when chosen first: the request forms offered to it.
-                "hx-include": "[name='client']",
-            }
-        )
+        for name in ("category", *self.kept_fetched):
+            self.fields[name].widget.attrs.update(guidance_attrs(category=name == "category"))
 
     def clean_category(self):
         category = self.cleaned_data["category"]

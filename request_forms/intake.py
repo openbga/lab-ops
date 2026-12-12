@@ -15,29 +15,31 @@ category's only form is preselected when the page is drawn, never assumed when i
 Everything the slot says about the form, its instructions included, comes from the reading it
 signs (`drawable` checks that reading before anything of it is drawn).
 
-A form offered to selected organizations is used only for a request of one of them.
-The picker lists the forms offered to the organization chosen when the category section is drawn
-(the category and picker requests include it); any organization chosen or changed afterwards is
-checked when the request is saved, against the organization the request will have (a site's or
-contact's when none is chosen): a form not offered to it is refused on the picker, with the input
-kept, and request_forms.services checks it again. A request with no organization takes only forms
-offered to every organization. A request's organization does not change after creation, so the
-form stays with the organization it was offered to.
+The organization can come from the ticket, site or contact. Until staff choose one, the
+category can offer forms with open catalogs only. A change refreshes the available forms,
+preserving answers only for the same eligible form, definition and field access. The service
+checks the offer again against the organization the ticket actually takes.
 """
 
 from django import forms
 from django.core.exceptions import ObjectDoesNotExist
-from django.urls import reverse_lazy
 
+from clients.models import ClientContact, ClientSite
 from core.forms import StyledForm
 from core.ids import whole_number
+from desk.forms import guidance_attrs
 from region_access.clients import staff_clients
 from taxonomy.models import RequestCategory
 
 from . import definition
 from .forms import DEFINITION, FIELD_PREFIX, NOT_KNOWN, ValuesForm
 from .models import RequestTemplate
-from .selectors import ANY_ORGANIZATION, staff_templates
+from .selectors import (
+    ANY_ORGANIZATION,
+    catalog_access_changed,
+    staff_templates,
+    unavailable_item_lists,
+)
 from .services import FORM_CHANGED, NOT_OFFERED, attach_values, lock_for_intake, offered_in
 
 PICKER = "request_form"  # also accounts.kept.CHOOSERS
@@ -67,19 +69,20 @@ class RequestFormPicker(StyledForm, forms.Form):
     )
 
     def __init__(self, category, *args, client=None, user=None, **kwargs):
-        """`client`: list only the forms offered to it (a page being drawn); a submission is
-        read against every form of the category and its offer checked on save (Intake)."""
+        """Use the same scoped queryset for display and for reading the choice."""
         super().__init__(*args, **kwargs)
         self.fields["request_form"].queryset = staff_templates(category, client, user=user)
-        self.fields["request_form"].widget.attrs.update(
-            {
-                "hx-get": reverse_lazy("desk:category-guidance"),
-                "hx-trigger": "change",
-                "hx-target": "#category-section",
-                "hx-swap": "innerHTML",
-                "hx-include": "[name='category'],[name='client']",
-            }
-        )
+        self.fields["request_form"].widget.attrs.update(guidance_attrs())
+
+
+def _active(defn, category):
+    return (
+        defn.template.is_active
+        and defn.template.category_id == category.pk
+        and defn.category.is_active
+        and defn.category.parent_id
+        and defn.category.parent.is_active
+    )
 
 
 def drawable(defn, category, client=ANY_ORGANIZATION):
@@ -88,15 +91,7 @@ def drawable(defn, category, client=ANY_ORGANIZATION):
     request with no organization; ANY_ORGANIZATION when none is chosen yet)
     (selectors.staff_templates for one form, from the reading the page signs). The picker
     lists forms from an earlier query; one retired, moved or withdrawn since is not drawn."""
-    template, own = defn.template, defn.category
-    return bool(
-        template.is_active
-        and template.category_id == category.pk
-        and own.is_active
-        and own.parent_id
-        and own.parent.is_active
-        and (client is ANY_ORGANIZATION or offered_in(defn, client))
-    )
+    return bool(_active(defn, category) and offered_in(defn, client))
 
 
 def chosen_template(category, raw, client=None, templates=None):
@@ -145,8 +140,7 @@ def _describes(templates, defn):
     return (
         entry is not None
         and entry.name == defn.template.name
-        and bool(getattr(entry, "offered_to_some", False))
-        == bool(defn.client_ids or defn.organization_types)
+        and entry.offered_to_some == defn.offered_to_some
     )
 
 
@@ -159,18 +153,28 @@ def _draw_list(picker, templates):
 
 
 def _bound_slot(category, intake):
-    """slot() after a refused submit: the Intake's picker, form and list as read when the
-    submission was (one moment, Intake), not read again; a form not offered to the request's
-    organization (the desk's form read it after) is not drawn, the picker saying why (No form).
-    (picker, values_form, templates), or (None, None) when the slot draws nothing."""
+    """Keep the submission's reading of the picker and fields, subject to current catalog
+    access. Return (picker, values_form, templates) or (None, None) when there is no picker."""
+    # A failed submission can outlive a catalog offer or directory access. Keep the
+    # original reading of the list, minus anything the account can no longer order.
+    client = _picker_client(intake.user, intake.picker.data)
+    blocked = set(
+        unavailable_item_lists(client)
+        .filter(template_id__in=[t.pk for t in intake.templates])
+        .values_list("template_id", flat=True)
+    )
+    intake.templates = [t for t in intake.templates if t.pk not in blocked]
     if intake.values_form is not None:
-        drawn = intake.values_form.template.pk
+        defn = intake.values_form.definition
+        drawn = defn.template.pk
         if not RequestTemplate.objects.filter(pk=drawn).exists():
-            # Removed since (not retired: a removed form cannot be drawn or chosen again).
             intake.templates = [t for t in intake.templates if t.pk != drawn]
             intake.withdraw(NO_LONGER)
-        elif intake.client is not ANY_ORGANIZATION and not offered_in(
-            intake.values_form.definition, intake.client
+        elif (
+            drawn in blocked
+            or not offered_in(defn, intake.client)
+            or not defn.catalogs_offered_to(client)
+            or catalog_access_changed(defn, client)
         ):
             intake.withdraw(NOT_OFFERED)
     picker = intake.picker
@@ -180,11 +184,24 @@ def _bound_slot(category, intake):
 
 
 def _picker_client(user, data):
-    """Use the organization selected in the desk, as the category section does."""
-    client = whole_number(data.get("client"))
-    if client and not staff_clients(user).filter(pk=client).exists():
-        return 0  # Only forms offered to everyone.
-    return client
+    """Mirror RequestCreateForm's organization, site, contact precedence and scope."""
+    clients = staff_clients(user).filter(is_active=True)
+    if data.get("client"):
+        client = whole_number(data["client"])
+        if client and not clients.filter(pk=client).exists():
+            return 0  # An unavailable organization qualifies only for universal offers.
+        return client
+    for name, model in (("site", ClientSite), ("contact", ClientContact)):
+        if data.get(name):
+            return (
+                model.objects.filter(
+                    pk=whole_number(data[name]), is_active=True, client__in=clients
+                )
+                .values_list("client_id", flat=True)
+                .first()
+                or 0
+            )
+    return None  # Staff have not chosen an organization yet.
 
 
 def slot(category, user, *, intake=None, query=None):
@@ -237,6 +254,9 @@ def slot(category, user, *, intake=None, query=None):
                 break
         else:
             chosen = None  # still changing: drawn without a form
+        if client and client != _picker_client(user, query):
+            # The selected organization or its directory scope changed during the read.
+            return None, None
         values_form = None
         if (
             chosen is not None
@@ -258,15 +278,17 @@ class Intake:
     """A submitted staff intake: the picker as posted and, when it names a current form of the
     category, that form's values (a ValuesForm, which checks the rendered revision)."""
 
-    def __init__(self, category, data, user):
+    def __init__(self, category, data, user, *, client=None):
         self.locked = None  # the reading taken for writing (lock)
-        # The organization the request will have, once the desk's form has read it (check_offer).
-        self.client = ANY_ORGANIZATION
+        # An invalid organization can be corrected. Keep ordinary category-first answers,
+        # but never offer a named catalog without a current authorized organization.
+        self.picker_client = client or None
+        self.client = self.picker_client or ANY_ORGANIZATION
         self.category, self.user = category, user
         self.picker, self.template = None, None
 
         def choose(category):
-            self.picker = RequestFormPicker(category, data, user=user)
+            self.picker = RequestFormPicker(category, data, client=self.picker_client, user=user)
             self.template = None
             if self.picker.is_valid():
                 if PICKER not in data:
@@ -288,7 +310,14 @@ class Intake:
         elif data.get(PICKER) and self.picker.errors.get(PICKER):
             # A posted choice refused (no longer offered): No form, with the reason, never the
             # choice shown without its fields.
-            self.withdraw(self.picker.errors[PICKER][0])
+            available = RequestTemplate.objects.filter(
+                pk=whole_number(data.get(PICKER)),
+                category=category,
+                is_active=True,
+                category__is_active=True,
+                category__parent__is_active=True,
+            ).exists()
+            self.withdraw(NOT_OFFERED if available else self.picker.errors[PICKER][0])
 
     def _bracketed(self, category, choose):
         """Read the category, the list of forms (`templates`, kept: a page drawn again after a
@@ -326,8 +355,7 @@ class Intake:
         return category, None, False
 
     def _list(self, category):
-        """The forms of `category` (a submission is read against every form of the category)."""
-        return list(staff_templates(category, user=self.user))
+        return list(staff_templates(category, self.picker_client, user=self.user))
 
     def check_offer(self, client):
         """Refuse, on the picker, a form not offered to `client`, the organization the request
@@ -362,7 +390,7 @@ class Intake:
             return
         if not stable:
             reason = FORM_CHANGED
-        elif fresh is not None and drawable(fresh, self.category):
+        elif fresh is not None and _active(fresh, self.category):
             reason = NOT_OFFERED
         else:
             reason = NO_LONGER
@@ -376,7 +404,9 @@ class Intake:
         self.template, self.values_form = None, None
         data = self.picker.data.copy()
         data[PICKER] = ""
-        self.picker = RequestFormPicker(self.category, data, user=self.user)
+        self.picker = RequestFormPicker(
+            self.category, data, client=self.picker_client, user=self.user
+        )
         self.picker.is_valid()
         self.picker.add_error(PICKER, reason)
 
@@ -410,12 +440,13 @@ def bound_intake(category, data, user):
     """
     if category is None:
         return None
+    client = _picker_client(user, data)
     if PICKER not in data and not any(
         name in (DEFINITION, NOT_KNOWN) or name.startswith(FIELD_PREFIX) for name in data
     ):
-        if not staff_templates(category, _picker_client(user, data), user=user).exists():
+        if not staff_templates(category, client, user=user).exists():
             return None
-    return Intake(category, data, user)
+    return Intake(category, data, user, client=client)
 
 
 def saver(intake, actor):

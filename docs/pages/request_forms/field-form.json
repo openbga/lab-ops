@@ -87,7 +87,7 @@
         },
         {
           "label": "Catalog",
-          "description": "For an item list: the catalog clients pick items from. Required for an item list, and the catalog must be active. Only active catalogs are offered, plus the field's current one when editing. Clients give a quantity for each active item."
+          "description": "For an item list: the catalog clients pick items from. Required for an item list, and the catalog must be active. Only active catalogs are offered, plus the field's current one when editing. Clients give a quantity for each active item. An active catalog that names organizations limits the entire form to those organizations, even if this field is optional or staff only. The organization must also match the form’s own offer."
         },
         {
           "label": "Whole numbers only",

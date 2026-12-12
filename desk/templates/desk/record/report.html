@@ -30,6 +30,7 @@
   <h2 id="details">Ticket details</h2>
   <dl class="facts">
     {% fact label="Status" %}{{ ticket.get_status_display }}{% if ticket.duplicate_of_id %} (duplicate){% endif %}{% endfact %}
+    {% if fulfilment %}{% fact label="Fulfilment" %}{{ fulfilment.status.label }}{% if fulfilment.needs_review %} (items changed since the last update){% endif %}{% endfact %}{% endif %}
     {% fact label="Priority" %}{{ ticket.get_priority_display }}{% endfact %}
     {% fact label="Organization" %}{{ ticket.client.name|default:"No organization" }}{% endfact %}
     {% if ticket.site %}{% fact label="Site" %}{{ ticket.site.name }}{% endfact %}{% endif %}

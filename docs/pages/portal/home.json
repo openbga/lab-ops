@@ -50,7 +50,7 @@
     "Opening a ticket clears its new-reply indicator for your account. If the laboratory replies again, it comes back.",
     "The laboratory maintains your organization's details and contacts. The page shows active contacts for the whole organization and your sites.",
     "Contact the laboratory if the Portal access ends notice shows a last day and you still need that access.",
-    "The service menu shows forms the laboratory features for your organization. Your organization’s type can affect which forms you see."
+    "The service menu shows forms the laboratory features for your organization. Your organization’s type and the items it can order can affect which forms you see."
   ],
   "sections": [
     {

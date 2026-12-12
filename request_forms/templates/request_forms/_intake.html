@@ -13,12 +13,15 @@ Changing the picker re-renders the category section (desk:category-guidance).
 <div class="vr-intake">
   {% if picker.non_field_errors %}{% load ui %}{% notice tone="danger" %}{% for error in picker.non_field_errors %}<p class="mb-1">{{ error }}</p>{% endfor %}{% endnotice %}{% endif %}
   {{ picker.request_form.as_field_group }}
-  {% if template %}
+</div>
+{% if template %}
+  {# Keep typing on an organization refresh only with the same definition and field access. #}
+  <div class="vr-intake" id="ticket-fields-{{ form.definition.token }}{% if form.patient_information_fields %}-protected{% endif %}"{% if not picker.is_bound %} hx-preserve="true"{% endif %}>
   {% if template.instructions %}<p class="form-text">{{ template.instructions|linebreaksbr }}</p>{% endif %}
   {% if form.errors %}{% load ui %}{% notice tone="danger" %}{% for error in form.non_field_errors %}<p class="mb-1">{{ error }}</p>{% endfor %}Check the highlighted form details below.{% endnotice %}{% endif %}
   {% include "request_forms/_layout.html" with form=form level=3 only %}
   {% if not_known %}{{ not_known.as_field_group }}{% endif %}
   {% for field in form.hidden_fields %}{{ field }}{% endfor %}
-  {% endif %}
-</div>
+  </div>
+{% endif %}
 {% endif %}

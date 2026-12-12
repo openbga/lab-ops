@@ -5,7 +5,7 @@
   ],
   "title": "Ticket",
   "purpose": "Read a ticket and its conversation, answer the client, record time, and manage its assignment, status or complaint.",
-  "summary": "Read the ticket and conversation. Use Add entry to reply, write a note or log a call. Record time under Time worked. Check approvals, tasks and any time requirement before resolving.",
+  "summary": "Read the ticket and conversation. Use Add entry to reply, write a note or log a call. Update fulfilment on an order. Check approvals, tasks and time worked before resolving.",
   "tasks": [
     {
       "title": "Answer the client",
@@ -133,6 +133,23 @@
         {
           "label": "Correct country",
           "description": "Under More once a region or a second laboratory has been added. Staff who can work the ticket can correct or clear its country with a reason until it closes. This recalculates the region and leaves the team and laboratory unchanged."
+        }
+      ]
+    },
+    {
+      "title": "Order fulfilment",
+      "items": [
+        {
+          "label": "Fulfilment",
+          "description": "Status for the current order. Shown when the ticket has a current item list with quantities that clients could see at capture and can still see, and that is clear of patient-information marks at capture and now. Starts as Requested."
+        },
+        {
+          "label": "Update fulfilment",
+          "description": "Opens the status form on an eligible order that is still open to edits. Ordinary ticket access is required. Choose a status and give a reason. The ticket timeline and audit history keep earlier changes. The ticket status has its own action."
+        },
+        {
+          "label": "Review fulfilment",
+          "description": "Current item answers differ from the answers on the previous fulfilment decision. Check the corrected amounts. Fulfilment starts at Requested for these answers. Partly filled and Filled require approvals on the current item answers whenever approval steps apply."
         }
       ]
     },
@@ -821,6 +838,8 @@
     "desk/tagging/services.py",
     "desk/visibility.py",
     "assistants/desk_actions.py",
-    "assistants/mutations.py"
+    "assistants/mutations.py",
+    "desk/fulfilment.py",
+    "desk/fulfilment_views.py"
   ]
 }

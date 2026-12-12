@@ -129,6 +129,19 @@ class ValuesMixin:
         if self.definition_changed:
             self.add_error(None, FORM_CHANGED)
             return cleaned
+        # A MultiWidget reads only the quantity boxes it drew. Reject extra boxes so a
+        # submission cannot silently lose an unavailable line and still save other edits.
+        for name, field in self.fields.items():
+            if not isinstance(field, kinds.ItemsField):
+                continue
+            prefix = self.add_prefix(name) + "_"
+            sent = {
+                key.removeprefix(prefix)
+                for key in self.data
+                if key.startswith(prefix) and key not in self.fields
+            }
+            if {pk for pk in sent if pk.isdecimal()} - set(map(str, field.items)):
+                self.add_error(name, "One of the items is no longer offered.")
         if self.hidden_required and not self._not_known_ticked():
             self.add_error(NOT_KNOWN if NOT_KNOWN in self.fields else None, HIDDEN_REQUIRED)
         return cleaned
@@ -233,6 +246,7 @@ class CorrectionForm(ValuesForm):
     new_request = False
 
     def __init__(self, filled_form, *args, user, **kwargs):
+        self.client_id = filled_form.request.client_id
         self.current = current_values(filled_form)
         data = args[0] if args else kwargs.get("data")
         item_rows = [row for row in self.current.values() if row.kind == FieldKind.ITEMS]
@@ -324,9 +338,7 @@ class CorrectionForm(ValuesForm):
         if template_field.kind != FieldKind.ITEMS:
             return None
         row = self.shown_items.get(template_field.pk)
-        return self.definition.orderable_items(
-            template_field, kinds.item_ids(row.value if row else None)
-        )
+        return self.definition.correction_items(template_field, self.client_id, row)
 
     def expected(self):
         out = {}
@@ -764,29 +776,66 @@ class CatalogForm(_KeyMixin, GroupedForm, StyledForm, forms.ModelForm):
     key = forms.SlugField(max_length=60, required=False, help_text=KEY_HELP)
     groups = (
         ("Catalog", (("name", "col-md-8"), ("key", "col-md-4"), ("description", "col-12"))),
+        ("Offered to", (("clients", "col-12"),)),
         ("Status", (("is_active", "col-12"),)),
         ("Change record", (("reason", "col-12"),)),
     )
 
     class Meta:
         model = Catalog
-        fields = ["name", "description"]
-        labels = {"name": "Catalog name"}
-        help_texts = {"description": "For staff: what the catalog holds and who keeps it."}
+        fields = ["name", "description", "clients"]
+        labels = {"name": "Catalog name", "clients": "Named organizations"}
+        help_texts = {
+            "description": "For staff. Describe what the catalog holds and who keeps it.",
+            "clients": "Leave empty to offer this catalog to every client organization. "
+            "A ticket form must also be offered to the organization.",
+        }
+        widgets = {"clients": RemoteSelectMultiple("active-clients")}
+
+    def __init__(self, *args, user, **kwargs):
+        super().__init__(*args, **kwargs)
+        scope = staff_clients(user)
+        field = self.fields["clients"]
+        field.queryset = scope.filter(is_active=True)
+        if self.instance.pk:
+            assigned = self.instance.clients.all()
+            self.initial["clients"] = assigned.filter(pk__in=scope)
+            field.queryset |= scope.filter(pk__in=assigned)
+            if assigned.exclude(pk__in=scope).exists():
+                field.disabled = True
+                field.help_text = (
+                    "Some organizations are outside your access. Someone who can open "
+                    "all of them can change this list."
+                )
+
+    def clean_clients(self):
+        if self.fields["clients"].disabled:
+            if self.add_prefix("clients") in self.data:
+                raise forms.ValidationError("The organization list is outside your access.")
+            return None
+        return self.cleaned_data["clients"]
 
 
 class CatalogEditForm(_EditMixin, CatalogForm):
     is_active = forms.BooleanField(
         label="Active",
         required=False,
-        help_text="Clear to retire this catalog. Item-list fields that use it are "
-        "left off new tickets until they use an active catalog. Existing tickets "
+        help_text="Clear to retire this catalog. New tickets cannot use it. Existing tickets "
         "keep the items already ordered.",
     )
+    keep_clients = forms.BooleanField(required=False, widget=forms.HiddenInput)
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields["is_active"].initial = self.instance.is_active
+        self.fields["keep_clients"].initial = self.fields["clients"].disabled
+
+    def clean(self):
+        data = super().clean()
+        # A list drawn disabled is omitted from the POST even if access has widened since.
+        if data.pop("keep_clients", False) and self.add_prefix("clients") not in self.data:
+            data["clients"] = None
+        return data
 
 
 class ItemForm(GroupedForm, StyledForm, forms.ModelForm):
