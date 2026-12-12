@@ -30,6 +30,7 @@ from .models import (
     PersonRemovalReason,
     RecordType,
 )
+from .protection import person_lookup
 
 CAPABILITY = "view_patient_information"
 SETUP_ROLE = "admin"
@@ -266,18 +267,21 @@ def _find_or_create_link(actor, *, system, record_type, scheme, identifier, labe
         "system": system,
         "record_type": record_type,
         "identifier_scheme": scheme,
-        "identifier": identifier,
     }
-    link = ExternalRecordLink.objects.select_for_update().filter(**natural).first()
+    person = is_person_type(record_type)
+    lookup = person_lookup(identifier) if person else {"identifier": identifier}
+    matches = ExternalRecordLink.objects.select_for_update().filter(**natural, **lookup)
+    link = matches.first()
     if link is not None:
         return link, False
     if not label:
         raise ValidationError({"display_label": LONG_IDENTIFIER})
     link = ExternalRecordLink(
         **natural,
+        identifier=identifier,
         display_label=label,
         url=url,
-        is_person=is_person_type(record_type),
+        is_person=person,
         created_by=actor,
     )
     try:
@@ -286,7 +290,7 @@ def _find_or_create_link(actor, *, system, record_type, scheme, identifier, labe
     except IntegrityError as error:
         # Created by someone else a moment ago: reuse theirs. Refused for another reason (a value
         # a database check refuses): say so instead of failing.
-        existing = ExternalRecordLink.objects.select_for_update().filter(**natural).first()
+        existing = matches.first()
         if existing is None:
             raise ValidationError("This link could not be saved. Check its details.") from error
         return existing, False
@@ -723,7 +727,7 @@ def update_link(
     errors = {}
     label = (display_label or "").strip()
     try:
-        label = check_label(label, link.identifier) if link.is_person else label
+        label = check_label(label, link.person_key()) if link.is_person else label
     except ValidationError as error:
         errors["display_label"] = error.messages
     if not label and "display_label" not in errors:
@@ -789,6 +793,8 @@ def reveal_person_key(*, actor, attachment_id):
     grant = patient_grant(actor, attachment.request_id)
     if grant is None:
         require_capability(actor, CAPABILITY)  # refused: neither it nor emergency access here
+    link = attachment.link
+    link.identifier = link.person_key()
     record_event(
         actor=actor,
         action="external_link.person_revealed",
@@ -799,7 +805,6 @@ def reveal_person_key(*, actor, attachment_id):
             **emergency_marker(grant),
         },
     )
-    link = attachment.link
     link.emergency_opening = opening_of(opened)
     return link
 
@@ -835,7 +840,7 @@ def search_person_key(*, actor, key):
     require_capability(actor, CAPABILITY)
     key = clean_identifier(key)
     links = list(
-        ExternalRecordLink.objects.filter(is_person=True, identifier=key).values_list(
+        ExternalRecordLink.objects.filter(is_person=True, **person_lookup(key)).values_list(
             "pk", flat=True
         )
     )

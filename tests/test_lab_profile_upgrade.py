@@ -12,7 +12,7 @@ from tests.test_lab_profile import image_file
 
 pytestmark = pytest.mark.django_db(transaction=True)
 
-PREVIOUS = [("core", "0019_change_reasons"), ("locations", "0001_initial")]
+PREVIOUS = [("core", "0021_audit_seals"), ("locations", "0001_initial")]
 
 
 @pytest.mark.parametrize("location_city", ["", "Current Town"])

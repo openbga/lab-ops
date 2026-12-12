@@ -17,7 +17,7 @@ def require_initial_laboratory(apps, schema_editor):
 
 class Migration(migrations.Migration):
     dependencies = [
-        ("core", "0019_change_reasons"),
+        ("core", "0021_audit_seals"),
         ("locations", "0001_initial"),
     ]
 

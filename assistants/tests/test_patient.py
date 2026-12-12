@@ -151,7 +151,9 @@ def test_each_mark_protects_a_single_named_answer(case, marked, captured):
     assert not AuditEvent.objects.filter(action=LINK_EVENT).exists()
 
 
-def test_system_key_selects_only_an_active_person_link(case):
+@pytest.mark.parametrize("keys", [{}, {"synthetic": b"A" * 32}])
+def test_system_key_selects_only_an_active_person_link(case, settings, keys):
+    settings.DATA_ENCRYPTION_KEYS = keys
     attachment = case.attach()
     result = read(case.context, "person_key", "registry")
     assert_disclosed(

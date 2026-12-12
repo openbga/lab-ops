@@ -75,10 +75,11 @@ def test_the_page_fits_a_phone(page: Page, sign_in_as, theme):
     assert page.console_errors == []
 
 
-def test_timed_rule_counts_and_help(page: Page, sign_in_as, view):
+def test_job_counts_and_help(page: Page, sign_in_as, view):
     from django.utils import timezone
 
     from jobs.models import JobOutcome, JobState
+    from jobs.registry import AUDIT_SEAL_JOB_NAME
 
     JobState.objects.create(
         name="ticket_rule_timers",
@@ -86,10 +87,18 @@ def test_timed_rule_counts_and_help(page: Page, sign_in_as, view):
         last_outcome=JobOutcome.SUCCEEDED,
         last_counts={"ticket_rules": 2, "busy": 1},
     )
+    JobState.objects.create(
+        name=AUDIT_SEAL_JOB_NAME,
+        last_started_at=timezone.now(),
+        last_outcome=JobOutcome.SUCCEEDED,
+        last_counts={"audit_seals_checked": 2, "audit_records_checked": 7},
+    )
     sign_in_as("admin")
     page.goto("/lab/scheduled-jobs/")
     row = page.locator("tbody tr").filter(has_text="Timed ticket rules")
     expect(row).to_contain_text("2 ticket rules checked, 1 left for the next run")
+    seals = page.locator("tbody tr").filter(has_text="Seal audit records")
+    expect(seals).to_contain_text("2 audit seals in the chain, 7 records covered by a seal")
     expect(page.locator("html")).to_have_attribute("data-bs-theme", view.theme)
     page.get_by_role("button", name="Help", exact=True).click()
     drawer = page.get_by_role("dialog", name="Page documentation")
@@ -99,5 +108,6 @@ def test_timed_rule_counts_and_help(page: Page, sign_in_as, view):
     expect(
         section.get_by_text("A target without a calendar counts all hours.", exact=False)
     ).to_be_visible()
+    expect(section.get_by_text("Seal audit records", exact=True)).to_be_visible()
     assert page.evaluate("document.documentElement.scrollWidth - window.innerWidth") <= 0
     assert page.console_errors == []

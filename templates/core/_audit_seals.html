@@ -1,0 +1,47 @@
+{% load ui %}
+{% comment %}
+Audit seals panel on Security settings. Context: audit_seal_status, the saved result of the
+sealing job. Only an administrator with access to every region can see the result.
+{% endcomment %}
+{% panel title="Audit seals" heading_id="audit-seals-heading" class="mb-3" %}
+  {% if audit_seal_status.restricted %}
+    <p>Results cover the whole laboratory and require access to every region.</p>
+  {% else %}
+    {% with check=audit_seal_status %}
+    {% if check.outcome == "failed" %}
+      {% notice tone="danger" label="Latest check failed" %}
+        {% if check.at %}The attempt ended at <time datetime="{% reader_time check.at 'c' %}">{% reader_time check.at %}</time>.{% endif %}
+        Ask the deployment operator to verify the audit seals.
+      {% endnotice %}
+    {% elif check.outcome == "running" %}
+      {% if check.stale %}
+        {% notice tone="warning" label="Check overdue" %}
+          The latest attempt started at <time datetime="{% reader_time check.at 'c' %}">{% reader_time check.at %}</time> and has yet to report a result.
+        {% endnotice %}
+      {% else %}
+        {% notice tone="progress" label="Check in progress" %}
+          Started at <time datetime="{% reader_time check.at 'c' %}">{% reader_time check.at %}</time>.
+        {% endnotice %}
+      {% endif %}
+    {% elif check.outcome == "succeeded" %}
+      <dl class="vr-facts">
+        {% fact label="Last completed check" wide=True %}
+          <time datetime="{% reader_time check.at 'c' %}">{% reader_time check.at %}</time>
+          {% if check.stale %}
+            {% status tone="warning" label="Outdated result" %}
+          {% else %}
+            {% status tone="success" label="Completed" %}
+          {% endif %}
+        {% endfact %}
+        {% fact label="Seals in the chain" value=check.counts.audit_seals_checked %}
+        {% fact label="Records covered by a seal" value=check.counts.audit_records_checked %}
+        {% fact label="Records newly sealed" value=check.counts.audit_records_sealed %}
+        {% fact label="Records awaiting a seal" value=check.counts.audit_records_pending %}
+      </dl>
+    {% else %}
+      <p>No audit seal check has run yet.</p>
+    {% endif %}
+    {% endwith %}
+    <p>A deployment operator can verify the seals with <code class="text-reset">python manage.py check_audit_seals <span class="vr-nowrap">--checkpoint PATH</span></code>. Detecting loss of the newest seals requires a checkpoint retained outside the database that covers those seals.</p>
+  {% endif %}
+{% endpanel %}

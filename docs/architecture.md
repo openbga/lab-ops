@@ -287,6 +287,18 @@ the current token, policy and applicable module authorization through the domain
 Successful writes commit with an append-only receipt and activity. Activity review checks the
 reviewer's current access to every target. [Inbound API reference](inbound-api.md)
 
+## Audit seals
+
+The scheduled job checks the chain before appending to it. It serializes writers on the seal
+tables. Each batch hashes up to 500 change events, access records, sign-in events or sign-offs,
+including the stored attribution, in a versioned order. Membership identifies the exact records
+covered. A later run still finds transactions committed out of sequence. Sealing does not rewrite
+records, and ordinary activity can continue while a batch is being sealed.
+
+Anyone able to change the database could replace a complete chain or remove its tail.
+Operators can [verify a signed checkpoint](operations.md#verify-audit-seals) kept independently
+to detect a change at or before that checkpoint. Pending records have no seal yet.
+
 ## Audit review workspace
 
 `audit_review` reads `AuditEvent`, `AccessRecord` and `SignInEvent`. Its lists write only its own
@@ -1926,6 +1938,29 @@ a scoped ticket and a current value. It writes an audit event without the answer
 response marked `no-store`. [Form services](../request_forms/services.py) and
 [value visibility](../request_forms/selectors.py)
 
+## Field encryption at rest
+
+An optional deployment key encrypts stored authenticator and recovery-code data, pending
+authenticator setup secrets in database sessions, person-level link keys, and all filled ticket
+form answers and their correction notes. Protecting all answers covers append-only history if
+a field is later marked as patient information. The application reads the values for authorized
+workflows. Staff and portal permissions still govern what is shown.
+
+`core.protection` uses versioned AES-GCM ciphertext with a key ID and a random nonce. It derives
+separate keys for each purpose and for search. Person-level links keep an indexed keyed digest
+for exact lookup and natural-key uniqueness, and separate ciphertext for authorized reveals.
+The digest exposes equality within a key generation. Attachments, ordinary ticket text,
+labels and record metadata rely on host storage protections. The application and its runtime
+secrets remain within the deployment's trust boundary.
+
+Migration `core.0020_data_encryption` and `rotate_data_key` use the same conversion procedure.
+It locks the affected tables and commits the protected rows, person-key digests and database
+key check together. Maintenance temporarily suspends the form-history trigger inside that
+transaction to rewrite storage while preserving the recorded history. The trigger is restored
+before commit. Web and scheduled-job startup check the active key against the database before
+serving requests or starting jobs. Use the
+[offline procedure](operations.md#activate-field-encryption-at-rest) to activate or rotate.
+
 ## Stored records and files
 
 Operational entries present the conversation and state changes. Audit events record who acted,
@@ -2245,7 +2280,8 @@ is 64 lowercase hexadecimal digits. The order of its times is not checked: each 
 the clock of the server process that recorded it, clocks can disagree by a moment, and a genuine
 closing must never be hidden. Content this reader cannot read shows as not matching; the page
 still draws. The checksum is not keyed, so whoever can rewrite a sign-off can write a well-formed
-false one; sealing records against that is the roadmap's tamper-evident audit records. The `capa.closed` and `nonconformance.closed` events add to their `after` the
+false one. The audit seal check can detect a rewrite of a sealed record against an independently
+retained checkpoint. The `capa.closed` and `nonconformance.closed` events add to their `after` the
 closing's number (`closing`), the sign-off's id (`sign_off`), its `meaning`, `signer_roles`,
 `signed_at` and `checksum`; the history shows them as Signed closing N. Reopening clears the
 record's closing columns and keeps its closing rows. The triggers
@@ -2520,8 +2556,10 @@ migrations. For the signing upgrade, drain old writers before reopening the serv
 new policy. Schema compatibility lets an old worker write using its old signing rules. It does
 not enforce the new rules. Follow the [signing upgrade procedure](operations.md#upgrade-for-electronic-signatures)
 before serving production traffic. The [record history upgrade](operations.md#upgrade-for-record-history)
-also needs old writers drained so each covered change commits a revision. A code rollback does
-not reverse a migration.
+also needs old writers drained so each covered change commits a revision.
+[Field encryption activation and rotation](operations.md#activate-field-encryption-at-rest)
+require a maintenance window and replacement of any older writers before reopening service.
+A code rollback does not reverse a migration.
 
 `/health/` checks the process and `/ready/` checks database readiness. The normal deployment and
 the resettable demonstration have separate Blueprints. Only the demonstration enables the reset

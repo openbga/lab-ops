@@ -5,7 +5,7 @@
   ],
   "title": "Security settings",
   "purpose": "See the laboratory's security contacts, the rules administrators set and what protects sign-in, sessions, patient information and electronic signatures.",
-  "summary": "Administrators can review sign-in and patient information settings, manage saved reasons, check electronic signatures and see whether the database protections for record history are enabled.",
+  "summary": "Administrators can review sign-in and patient information settings, manage saved reasons, check electronic signatures and audit seals and see whether the database protections for record history are enabled.",
   "tasks": [
     {
       "title": "Record or change a contact",
@@ -45,10 +45,10 @@
   ],
   "good_to_know": [
     "Saving session limits, the second-factor rule, the reveal confirmation or the signing policy asks you to confirm it is you unless you recently confirmed in this browser.",
-    "A shorter limit applies from each session's next request: a session already idle longer is signed out then.",
-    "A second-factor rule applies at each account's next sign-in; sessions it did not cover at sign-in are not interrupted.",
-    "The page reads the current settings when it opens. Signature integrity shows when the last full checksum check finished.",
-    "Staff can read these contacts on the original performing laboratory's profile."
+    "New session limits apply at the next request. A second-factor rule applies at the next sign-in.",
+    "Under [[Audit seals]], check when the sealing job last finished and how many records were still waiting for a seal.",
+    "Under Patient information, [[Field encryption at rest]] shows whether the deployment has an encryption key. Contact your deployment operator to enable it.",
+    "Staff can read these contacts on the original performing laboratory's profile. Client portal accounts do not see them."
   ],
   "sections": [
     {
@@ -59,7 +59,7 @@
       "items": [
         {
           "label": "On this page",
-          "description": "Jump to the contacts, a rule, a group of settings, About this page or History. On smaller screens, select On this page to see the links."
+          "description": "Jump to the contacts, a rule, Signature integrity, Audit seals, a group of settings, About this page or History. On smaller screens, select On this page to see the links."
         }
       ]
     },
@@ -205,6 +205,47 @@
       ]
     },
     {
+      "title": "Audit seals",
+      "paragraphs": [
+        "See the last scheduled result for change events, sensitive access records, sign-in events and sign-offs. The job checks the existing chain of seals before sealing new records. Results cover the entire deployment and require Every region when regional access is enabled.",
+        "Opening the page reads the saved status. A deployment operator can run the read-only check with python manage.py check_audit_seals --checkpoint PATH. Detecting loss of the newest seals requires a checkpoint retained outside the database that covers those seals. The command reports its result in the terminal."
+      ],
+      "items": [
+        {
+          "label": "Last completed check",
+          "description": "The finish time and counts of the latest scheduled attempt when it succeeds. Outdated result means that check finished more than 30 minutes ago."
+        },
+        {
+          "label": "Seals in the chain",
+          "description": "The number of seals after the job finished, including seals added during that run."
+        },
+        {
+          "label": "Records covered by a seal",
+          "description": "The total number of audit records covered, including records sealed during that run."
+        },
+        {
+          "label": "Records newly sealed",
+          "description": "The number of audit records put under a seal during that run."
+        },
+        {
+          "label": "Records awaiting a seal",
+          "description": "The number of records still pending when the job counted them. Records that arrive after the count wait for a later run."
+        },
+        {
+          "label": "No audit seal check has run yet",
+          "description": "The scheduler has no recorded attempt for the sealing job."
+        },
+        {
+          "label": "Check in progress, Check overdue",
+          "description": "The latest attempt has a recorded start time and no result yet. After 30 minutes it is marked overdue. Counts appear when the latest attempt completes successfully."
+        },
+        {
+          "label": "Latest check failed",
+          "description": "The latest attempt ended in failure. Ask the deployment operator to verify the chain with the newest checkpoint expected to be present. Counts appear when a scheduled attempt succeeds."
+        }
+      ]
+    },
+    {
       "title": "History protection",
       "paragraphs": [
         "The page checks the database triggers that protect history each time it opens. It includes modules that are switched off. This check cannot tell whether older records have changed."
@@ -243,11 +284,15 @@
         },
         {
           "label": "Set by",
-          "description": "Where the value is changed. Session limits, above, Second sign-in factor, above, and Revealing patient information, above: you change it on this page. This release: behaviour written into the application, changed only by a new release. Application configuration: a value in the application's configuration: config/settings.py and config/logging.py in this release, or another settings module a deployment loads instead. Deployment setting: whoever runs the deployment changes it; the environment variable is named under it. Each person: every person decides for their own account. Accounts & roles: a superuser grants it in the administration. Ticket forms: the admin role marks fields on the ticket form setup pages. Not available yet: the application has no such setting."
+          "description": "Where the value is changed. Session limits, above, Second sign-in factor, above, and Revealing patient information, above: you change it on this page. This release: behaviour written into the application, changed only by a new release. Application configuration: a value in the application's configuration: config/settings.py and config/logging.py in this release, or another settings module a deployment loads instead. Deployment setting: whoever runs the deployment changes it. Each person: every person decides for their own account. Accounts & roles: a superuser grants it in the administration. Ticket forms: the admin role marks fields on the ticket form setup pages. Not available yet: the application has no such setting."
         },
         {
           "label": "Details",
           "description": "What the value means in practice, or a dash. Debug mode notes appear when the deployment runs in debug mode, which in this release's configuration turns off the HTTPS redirect and HTTPS-only session cookies. Changed in the application configuration means that what the value depends on differs from this release's, or could not be read: a setting, config/settings.py, config/logging.py or the settings module; the details name it, and the page describes the value no further."
+        },
+        {
+          "label": "Field encryption at rest",
+          "description": "A read-only deployment status under Patient information. Key configured means the running application has an encryption key. The protection covers stored person-level link keys, authenticator secrets, pending authenticator setup secrets, recovery-code data, and all filled ticket form answers and their correction notes, regardless of how the form field is marked. No key configured means this application-level encryption is off. The deployment operator manages the key outside this page."
         }
       ]
     },
@@ -266,6 +311,10 @@
     "config/urls.py",
     "core/security_settings_views.py",
     "core/security_settings.py",
+    "core/protection.py",
+    "accounts/protection.py",
+    "links/protection.py",
+    "request_forms/protection.py",
     "accounts/session_list.py",
     "core/lab_profile.py",
     "core/lab_profile_views.py",
@@ -297,6 +346,11 @@
     "templates/core/_signing_policy_panel.html",
     "templates/core/_signature_integrity.html",
     "tests/test_signing_policy_settings.py",
+    "templates/core/_audit_seals.html",
+    "jobs/audit_seals.py",
+    "jobs/registry.py",
+    "jobs/runner.py",
+    "core/management/commands/check_audit_seals.py",
     "core/change_reason_views.py",
     "core/history_integrity.py",
     "templates/core/_history_integrity.html",

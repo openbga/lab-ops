@@ -15,8 +15,14 @@ from django.conf import settings
 from django.db import models
 from django.db.models import Q
 from django.db.models.functions import Upper
+from django.db.models.signals import pre_save
+from django.dispatch import receiver
 
+from core import protection
+
+from .identifiers import clean_identifier
 from .masking import PERSON_RECORD_TYPES
+from .protection import PURPOSE
 
 
 class SystemKind(models.TextChoices):
@@ -80,7 +86,31 @@ NON_PERSON_TYPES = [(v, label) for v, label in RecordType.choices if v not in PE
 PERSON_TYPES = [(v, label) for v, label in RecordType.choices if v in PERSON_RECORD_TYPES]
 
 
+def _check_key_fields(fields):
+    # A link keeps its natural key. Partial or bulk edits have no opportunity to
+    # update both the digest and the ciphertext for the affected person links.
+    guarded = {"identifier", "encrypted_person_key", "is_person"}
+    if protection.enabled() and guarded.intersection(fields):
+        raise ValueError("A link keeps its original identifier and person status.")
+
+
+class LinkQuerySet(models.QuerySet):
+    def bulk_create(self, objs, *args, **kwargs):
+        if protection.enabled() and (kwargs.get("update_conflicts") or len(args) > 2 and args[2]):
+            raise ValueError("Bulk inserts cannot replace protected links.")
+        objs = list(objs)
+        for link in objs:
+            link._protect_person_key()
+        return super().bulk_create(objs, *args, **kwargs)
+
+    def update(self, **kwargs):
+        _check_key_fields(kwargs)
+        return super().update(**kwargs)
+
+
 class ExternalRecordLink(models.Model):
+    objects = LinkQuerySet.as_manager()
+
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     system = models.ForeignKey(ExternalSystem, on_delete=models.PROTECT, related_name="links")
     record_type = models.CharField(max_length=20, choices=RecordType.choices)
@@ -91,9 +121,12 @@ class ExternalRecordLink(models.Model):
         help_text="Optional, when the system has more than one kind of number "
         "(for example accession or placer order).",
     )
+    # For protected person links this is the exact-match digest. The source
+    # system's key is read only by an authorized reveal or label validation.
     identifier = models.CharField(
         max_length=200, help_text="As the source system writes it. Never parsed."
     )
+    encrypted_person_key = models.TextField(blank=True, db_default="", default="", editable=False)
     display_label = models.CharField("label", max_length=120)
     url = models.CharField(
         "address", max_length=500, blank=True, help_text="https, on the system's host."
@@ -140,9 +173,37 @@ class ExternalRecordLink(models.Model):
             ),
         ]
 
+    def person_key(self):
+        if bool(self.encrypted_person_key) != protection.enabled():
+            raise protection.ProtectionError()
+        if self.encrypted_person_key:
+            return protection.reveal(self.encrypted_person_key, purpose=PURPOSE)
+        return self.identifier
+
+    def _protect_person_key(self):
+        if self.encrypted_person_key:
+            # A full save after a reveal must never write the clear identifier.
+            if not self.is_person:
+                raise protection.ProtectionError()
+            key = self.person_key()
+        elif self.is_person and protection.enabled():
+            key = clean_identifier(self.identifier)
+            self.encrypted_person_key = protection.protect(key, purpose=PURPOSE)
+        else:
+            return
+        self.identifier = protection.digest(key, purpose=PURPOSE)
+
     def __str__(self):
         # Never the identifier: a person-level key must not reach logs or admin titles.
         return f"{self.get_record_type_display()} link"
+
+
+@receiver(pre_save, sender=ExternalRecordLink)
+def _prepare_link(instance, update_fields, **kwargs):
+    if update_fields is None:
+        instance._protect_person_key()
+    else:
+        _check_key_fields(update_fields)
 
 
 class PersonRemovalReason(models.TextChoices):

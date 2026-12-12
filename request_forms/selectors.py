@@ -226,16 +226,16 @@ def staff_values(service_request, user, *, defn=None, current=None, opened=False
     values = current if current is not None else current_values(filled)
     rows = []
     for row in sorted(values.values(), key=lambda row: (row.position, row.pk)):
-        lines = kinds.display(row.kind, row.value)
-        if not lines:
+        if not row.has_answer:
             continue
         patient = _patient(row)
+        lines = [] if patient else kinds.display(row.kind, row.value)
         rows.append(
             ValueRow(
                 # Patient information is never on the page: holders of the capability reveal it
                 # (POST, audited, no-store), as person-level link keys are revealed.
                 label=row.label,
-                lines=[] if patient else lines,
+                lines=lines,
                 hidden=patient and not sees_patient,
                 reveal_id=row.pk if patient and sees_patient else None,
                 staff_only=not _client_visible(row),
@@ -262,9 +262,7 @@ def staff_values(service_request, user, *, defn=None, current=None, opened=False
     missing = [
         template_field.label
         for template_field in required
-        if not kinds.display(
-            template_field.kind, getattr(values.get(template_field.pk), "value", None)
-        )
+        if template_field.pk not in values or not values[template_field.pk].has_answer
     ]
     ordinary_access = not opened and not work_only
     return FormDetails(
@@ -373,7 +371,7 @@ def repeat_from(template, user, number, defn=None):
     values = {}
     for row in current_values(earlier.filled_form).values():
         field = fields.get(row.field_id)
-        if field is None or row.value is None or _patient(row) or not _client_visible(row):
+        if field is None or _patient(row) or not _client_visible(row) or not row.has_answer:
             continue
         value = row.value
         items = None
@@ -426,14 +424,14 @@ def revealable(user, value_id):
         .first()
     )
     # Only an answer the ticket shows (staff_values): a cleared one has nothing to reveal.
-    if row is None or not _patient(row) or not kinds.display(row.kind, row.value):
+    if row is None or not _patient(row) or not row.has_answer:
         return None, None
     # A reveal only reads: also on a restricted ticket opened by emergency access.
     opened = open_grant(user, row.filled_form.request_id)
     if opened is None:
         return None, None
     grant = patient_grant(user, row.filled_form.request_id)
-    if grant is None:
+    if grant is None or not kinds.display(row.kind, row.value):
         return None, None
     row.emergency_opening = opening_of(opened)
     return row, grant

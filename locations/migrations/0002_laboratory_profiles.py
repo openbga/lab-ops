@@ -39,7 +39,7 @@ def require_preserved_details(apps, schema_editor):
 
 class Migration(migrations.Migration):
     dependencies = [
-        ("core", "0020_laboratory_profiles"),
+        ("core", "0022_laboratory_profiles"),
         ("locations", "0001_initial"),
     ]
 

@@ -43,6 +43,8 @@ jobs:
         run: uv run python manage.py changelog --check
       - run: uv run python manage.py migrate --noinput
       - run: uv run python manage.py collectstatic --noinput
+      - name: Check that Docker includes every installed app
+        run: uv run pytest -q tests/test_dockerignore.py
 
   container-smoke:
     # The demo deploys after the checks on main pass.
