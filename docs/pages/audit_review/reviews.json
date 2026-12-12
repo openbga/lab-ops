@@ -43,7 +43,7 @@
   "good_to_know": [
     "A signed review cannot be changed or removed, by you or anyone else. Add a note on its page to correct it.",
     "No interval ships with the application. Until a reviewer sets one, [[Next review due]] reads No interval set.",
-    "Nothing is sent when a review is due: no reminder or email. Check this tab.",
+    "After the first signed review, an interval adds the next date to [[Due]]. Email reminders depend on the laboratory’s reminder settings.",
     "Each page you open here, each review you open and each export is recorded, and other reviewers see it under [[Workspace use]]."
   ],
   "sections": [
@@ -134,6 +134,8 @@
   ],
   "sources": [
     "audit_review/reviews.py",
+    "due/people.py",
+    "due/reminders.py",
     "audit_review/review_views.py",
     "audit_review/models.py",
     "audit_review/urls.py",

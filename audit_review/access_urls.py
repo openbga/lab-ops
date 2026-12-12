@@ -16,6 +16,9 @@ urlpatterns = [
     path("reviews/", access_review_views.reviews_page, name="reviews"),
     path("reviews/export/", access_review_views.reviews_export, name="reviews-export"),
     path("reviews/new/", access_review_views.review_create, name="review-create"),
+    path(
+        "reviews/schedule/<str:scope>/", access_review_views.review_schedule, name="review-schedule"
+    ),
     path("reviews/<int:pk>/", access_review_views.review_page, name="review"),
     path("reviews/<int:pk>/export/", access_review_views.review_export, name="review-export"),
     path("emergency/", emergency_views.uses_page, name="emergency"),

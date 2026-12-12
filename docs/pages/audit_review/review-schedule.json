@@ -1,0 +1,78 @@
+{
+  "id": "access-review-schedule",
+  "routes": ["access_review:review-schedule"],
+  "title": "Access review schedule",
+  "purpose": "Set or stop recurring reviews of staff accounts or portal accounts across every organization.",
+  "summary": "Choose how often the laboratory reviews the accounts named on the form. You need permission to review access and audit records and access to every region.",
+  "tasks": [
+    {
+      "title": "Set the next review",
+      "steps": [
+        "Check the account group and any last signing date at the top of the form.",
+        "If [[First review due]] appears, enter the date for the first review.",
+        "Enter the number of days between reviews in [[Review every]].",
+        "Explain the change in [[Reason]] and select [[Save schedule]]."
+      ]
+    },
+    {
+      "title": "Stop scheduling reviews for this group",
+      "steps": [
+        "Clear [[Review every]] and, if shown, [[First review due]].",
+        "Explain why in [[Reason]] and select [[Save schedule]]."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Staff and portal accounts have separate schedules. Both start off.",
+    "An existing signed review counts even if you set the schedule later. A short interval can make the next review overdue immediately.",
+    "A review of one organization leaves the portal date unchanged. Only a review covering every organization counts.",
+    "Changing the schedule leaves signed reviews and account access intact."
+  ],
+  "sections": [
+    {
+      "title": "Who can set a schedule",
+      "paragraphs": [
+        "Open Staff review schedule or Portal review schedule from Reviews in Access review. You need a staff role and Can review access and audit records. When region access is on, you also need Every region, even to change the staff schedule.",
+        "The heading identifies the group. The form shows the saved interval and first date, or the most recent signing day for that group. Not scheduled means the group has no due date."
+      ]
+    },
+    {
+      "title": "Fields and actions",
+      "items": [
+        {
+          "label": "First review due",
+          "description": "Appears only until the first signed review of the full group. Enter a date to start the schedule, even if that date has passed. Clear this date and the interval to stop."
+        },
+        {
+          "label": "Review every",
+          "description": "Enter 1 to 366 whole days to repeat the review. The next date is the latest full review's signing day in the laboratory time zone plus this interval. Once a full review exists, clear just the interval to stop."
+        },
+        {
+          "label": "Reason",
+          "description": "Required for every change, up to 4,000 characters. Leave out patient details."
+        },
+        {
+          "label": "Save schedule",
+          "description": "Saves the changed schedule and records who changed it, when, the previous and new settings and the reason. If someone saved a change first, compare your entries with the current schedule shown above the fields before saving again."
+        },
+        {
+          "label": "Cancel",
+          "description": "Return to Reviews without saving."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "audit_review/access_urls.py",
+    "audit_review/access_review_views.py",
+    "audit_review/access_review_forms.py",
+    "audit_review/access_review_schedule.py",
+    "audit_review/access_reviews.py",
+    "audit_review/permissions.py",
+    "audit_review/reviews.py",
+    "audit_review/models.py",
+    "audit_review/templates/audit_review/access_review_schedule.html",
+    "audit_review/tests/test_access_review_schedule.py",
+    "due/tests/test_access.py"
+  ]
+}

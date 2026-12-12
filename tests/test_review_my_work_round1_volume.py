@@ -187,16 +187,17 @@ def test_page_budget_with_two_pages_in_populated_lists(client, staff, record_pro
     record_property("populated_queries", len(full))
     assert len(empty) == len(full) <= PAGE_QUERY_BOUND
     rows = response.context["queues"]
-    software_reviews = [row for row in rows if row.area == "labeval"]
-    assert len(software_reviews) == 2
-    assert all(row.count == 0 for row in software_reviews)
-    rows = [row for row in rows if row.area != "labeval"]
-    assert len(rows) == 12
+    assert len(rows) == 9
+    due = next(row for row in rows if row.row.key == "due")
+    # Approvals, tasks and finding responses are late. Both action types and
+    # reading requests have dates but are not overdue.
+    assert due.parts[0]["count"] == 3 * RECORDS
+    assert client.get(due.parts[0]["url"]).context["total"] == 3 * RECORDS
     oversight = client.get(reverse("dashboard")).context["queues"]
     review = next(item for item in oversight if item.row.key == "complaints-review")
     rows = [*rows, review]
     for row in rows:
-        assert row.count == RECORDS, row.label
+        assert row.count == (6 if row is due else 1) * RECORDS, row.label
         listed = client.get(row.url)
         assert listed.status_code == 200, row.url
         first = listed.context["page_obj"]

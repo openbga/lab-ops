@@ -24,12 +24,13 @@ served locally. [Browser dependency versions and licenses](../static/vendor/READ
 | `attachments` | Upload inspection, file metadata, bytes, withdrawal and authorized downloads, and the download answer every file download in the application uses |
 | `dataimport` | CSV previews and transactional updates for the client directory |
 | `jobs` | The notification outbox, the scheduled jobs command, its settings and the account the jobs act as |
+| `due` | Staff views of dated work, the laboratory reminder intervals and reminder history |
 | `nonconformance` | The optional nonconformance and corrective action module: records, actions, linked tickets, linked records in other systems, links between records, files and monthly counts; CAPAs with their linked nonconformances, plans, action verifications, action evidence, requests for more time and approved plan revisions, the laboratory's CAPA lists, and each nonconformance's CAPA decision; trend rules, the trends they reach with the records each counted, and each trend's CAPA decision; the recurrence watch each CAPA closing starts, the nonconformances it marks as possible recurrences and the decision on each |
 | `documents` | The optional controlled documents module: documents, their versions and files, approval with a sign-off, effective and retirement dates, the download of a version's file, and reading: assignments to teams, laboratory roles and people, reading requests and their signed acknowledgements |
 | `training` | Optional staff training records, immutable session revisions with attendance and independent reviews, and personal history with acknowledgements from Controlled documents when it is enabled |
 | `labeval` | Optional software register, evaluation plans, evidence, releases and signed reviews. |
 | `internal_audits` | The optional internal audits module: audits with their auditors and statements, checklists, what was examined and its files, findings and the nonconformances or CAPAs linked to each finding, the report signed by the lead auditor and its acknowledgement by the manager, the laboratory's finding classes, the audit programme with its items, approved revisions and coverage, and the audit summary for management review |
-| `audit_review` | The audit review workspace over the change history, access records and sign-in history, its counts by person, its exports and the record of its own use, and the signed review records with their notes and the review interval; the Access review section (`access_review` URLs at `/access-review/`): the access report, the unused accounts with their period, the signed access reviews, and the uses of emergency access with their reviews |
+| `audit_review` | The audit review workspace over the change history, access records and sign-in history, its counts by person, its exports and the record of its own use, and the signed review records with their notes and the review interval; the Access review section (`access_review` URLs at `/access-review/`): the access report, the unused accounts with their period, the signed access reviews and their schedules, and the uses of emergency access with their reviews |
 
 Views and forms handle HTTP input, display and validation. Domain services use the Django ORM,
 database constraints and explicit transactions. An action that affects multiple records checks
@@ -1843,6 +1844,26 @@ only the combined approval result.
 The reminder job records a unique occurrence for the request and elapsed interval.
 A delayed run sends only the latest missed reminder. The overdue notice has its own
 occurrence. Delivery checks the current step and recipient again.
+
+## Dated work
+
+[Due](../due/sources.py) combines authorized sources in one database reading. Each module
+defines the rows, date, overdue rule and destination for its work. The view projects those
+queries into a common row shape and sorts and pages them in PostgreSQL. The My work dashboard
+uses the same projection for its Due count, overdue part and earliest date. Changes to
+the source records therefore flow through both views without a separate copy of the work.
+
+The [access review schedules](../audit_review/access_review_schedule.py) are separate from
+signed reviews. The first date applies until a full review is signed. After that, the full
+scope's latest signing day and the configured interval determine the date. An access review
+for one organization cannot move the all-portal date. Schedule writes recheck authorization,
+check the revision and commit the change and reason with the audit event.
+
+The [Due reminders job](../due/reminders.py) selects from those same sources. It uses an
+item's type, identity and date to record one supervisor escalation and to track personal
+notices by recipient and interval. A reminder record, outbox notice and change event commit
+together. Delivery checks the current policy, work, access and notice preferences again.
+Ticket approvals keep their separate reminder job.
 
 ## Scheduled jobs
 

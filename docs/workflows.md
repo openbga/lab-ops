@@ -54,6 +54,12 @@ the tickets behind it. Use **Client accounts** to check the organizations you ow
 work** groups decisions and deadlines. **Laboratory setup** and **Records review** show setup
 and review work. Your role, assignments and grants determine the tabs you see.
 
+In **My work**, select **Due** under **Dated work**, or open **Due** from the staff menu. Select
+the overdue count to open just the overdue items. In **Due**, narrow the list with **Work type**
+or select **Overdue only** under **Timing**, then open a record identifier to do the work.
+Use **Views** to choose a team you lead or, if you supervise, **Oversight** or an active team.
+Work still follows the permissions of its original module.
+
 ### 1. Log a ticket from a phone call
 
 In **Tickets**, choose **New ticket**. To start with an organization filled in, use **New ticket
@@ -295,9 +301,17 @@ away and it came back by a path that records nothing, so find out how the accoun
 On **Unused accounts**, the first time, select **Set the period** and enter the laboratory's
 number of days with a reason. Deactivate an account that is no longer needed with **Deactivate**
 on its page in the account administration, giving a reason: the page lists what the account holds
-first, and the account's page then keeps what it held when it was deactivated. Access review
-changes no account, role or grant, only its own period. Export either list with **Export CSV** to
-keep it with the review.
+first, and the account's page then keeps what it held when it was deactivated. Use account
+administration to change accounts, roles and grants. Export either list with **Export CSV**
+to keep it with the review.
+
+To schedule recurring access reviews, open **Reviews** in **Access review** and select
+**Staff review schedule** or **Portal review schedule**. You need access to every region.
+Enter **First review due** if shown and set **Review every** to the laboratory's interval.
+Give a **Reason** and select **Save schedule**. After a signed review of the full group, the
+next date is counted from that signing day. Reviewing one organization leaves the portal date
+as it stands. To stop scheduling the group, clear **Review every** and **First review due**
+if shown, give a reason and save.
 
 To record an access review, open **Reviews** in Access review and select **Record an access
 review**. Choose **Staff accounts**, or **Client portal accounts** and an **Organization**, and
@@ -373,8 +387,9 @@ Nothing is deleted, and the document's history keeps each step with who took it 
 To have a document reviewed periodically, a supervisor selects **Set review period** in the
 document's **Periodic review** panel, enters **Review period, in months**, from 1 to 60, gives a
 **Reason** and selects **Save review period**. The next review then falls due that many months after
-the version took effect, or after its last review that found no change needed. The application
-sends no reminder. An approver of the type sets **Show** to **Review due** on Controlled documents
+the version took effect, or after its last review that found no change needed. Eligible approvers
+see due and overdue reviews in **Due**. An approver of the type can also set **Show** to **Review
+due** on Controlled documents
 and selects **Apply** to list the documents whose review is overdue, falls due within 30 days or
 found a revision needed. They open one and select **Review version** with the version's label,
 download and read the file, choose **No change needed** or **Revision needed** under **What the
@@ -396,10 +411,9 @@ is asked to read the version in effect from that day, and each later version fro
 effect; someone who joins the team, or is given the role on their account, later is asked too.
 Only the role itself counts: an administrator is asked for a document assigned to **Supervisor**
 only if also given Supervisor. A version uploaded with **No new reading
-needed** asks only those who did not acknowledge the version before it. The application sends no
-notice, so tell the people assigned. Each of them opens **Controlled documents**, selects the **To
-read** tab and selects the document's number (the document's page also shows a **To read** notice
-with a link). They download and read the file, check **What you sign**, enter **Your password** and
+needed** asks only those who did not acknowledge the version before it. Tell the people assigned.
+They can open their requests from **Due** or from **To read** in **Controlled documents**. The
+document's page also shows a **To read** notice with a link. They download and read the file, check **What you sign**, enter **Your password** and
 select **Sign acknowledgement**. The acknowledgement cannot be changed or taken back. A version not
 acknowledged lapses when the next version takes effect or the document is retired, and stays listed
 under **Lapsed**. Reading is never a condition for other work.
@@ -455,8 +469,8 @@ in **Show** on **CAPA actions** lists the actions waiting.
 When an action needs longer, its person, the owner or a supervisor selects **Ask for more time**,
 gives the **New due date** and the **Reason**. A supervisor who did not ask and is not the action's
 person selects **Decide** under More time and grants it, which moves the due date without a new
-approval, or refuses it with a reason. **More time asked** in **Show** lists the requests waiting.
-The application sends no notice, so tell a supervisor.
+approval, or refuses it with a reason. Tell a supervisor about the request. Eligible supervisors
+can find it in **Due** or choose **More time asked** in **Show** on **CAPA actions**.
 
 When every action is verified or removed, the owner moves the CAPA to Effectiveness check with
 **Change status** and, from the day the check can be done, selects **Record effectiveness** and

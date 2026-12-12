@@ -292,6 +292,7 @@ def test_every_staff_destination_has_an_explicit_menu_rule_and_one_section():
 # Every staff role reads these.
 COMMON_MENU = {
     "dashboard",
+    "due",
     "requests",
     "to-decide",
     "my-tasks",

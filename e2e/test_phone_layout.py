@@ -128,6 +128,12 @@ def test_frame_pages_fit_a_phone_with_44px_targets(page: Page, demo: Lab, phone)
     check(page, "form dialog", problems)
 
     page.context.clear_cookies()
+    sign_in(page, "demo_supervisor", demo.password)
+    for url in ("/access-review/reviews/", "/access-review/reviews/schedule/staff/"):
+        page.goto(url)
+        check(page, url, problems)
+
+    page.context.clear_cookies()
     sign_in(page, "demo_client", demo.password)
     page.goto("/portal/")
     check(page, "/portal/", problems)
@@ -163,17 +169,19 @@ LISTS = [
     "/training/people/{attendee}/",
     "/approvals/to-decide/",
     "/task-work/",
+    "/due/",
 ]
 # Lists opened by another account than demo_admin: the audit review needs its capability, which
 # the demonstration gives demo_supervisor. They have no search box, and only People sorts.
 LIST_ACCOUNTS = {url: "demo_supervisor" for url in LISTS if url.startswith("/audit-review/")}
 UNSORTED = (set(LIST_ACCOUNTS) - {"/audit-review/people/"}) | {"/teams/", "/setup/categories/"}
-NO_SEARCH = set(LIST_ACCOUNTS) | {"/setup/categories/"}
+NO_SEARCH = set(LIST_ACCOUNTS) | {"/setup/categories/", "/due/"}
 # To read lists the signed-in person's own requests: client services is asked to read the privacy
 # policy. It has a search box and sorts like the others.
 LIST_ACCOUNTS["/documents/to-read/"] = "demo_client_services"
 LIST_ACCOUNTS.update({url: "demo_supervisor" for url in LISTS if url.startswith("/privacy/")})
 # The demonstration assigns the approval and task to this account.
+LIST_ACCOUNTS["/due/"] = "demo_technical"
 LIST_ACCOUNTS["/approvals/to-decide/"] = LIST_ACCOUNTS["/task-work/"] = "demo_technical"
 THUMBBAR = 64  # the phone bottom bar, --vr-thumbbar-height
 SHEET = "Filter and sort"

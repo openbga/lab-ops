@@ -50,6 +50,7 @@ class TabSet:
 
 STAFF_NAV = (
     NavItem("dashboard", "Dashboard", "dashboard", "house", ("dashboard-settings",)),
+    NavItem("due", "Due", "due:work", "calendar3", ("due:reminders",)),
     # Desk
     NavItem(
         "requests",
@@ -382,6 +383,7 @@ STAFF_NAV = (
             "access_review:reviews",
             "access_review:review",
             "access_review:review-create",
+            "access_review:review-schedule",
             "access_review:emergency",
             "access_review:emergency-use",
         ),
@@ -652,7 +654,7 @@ PORTAL_NAV = (
 # links to readable pages outside their menu. Admin's operational roles are expanded by
 # effective_roles. A section key is also its accent line (--vr-line-<key> in static/css/app.css).
 STAFF_SECTIONS = (
-    ("home", "", ("dashboard",)),
+    ("home", "", ("dashboard", "due")),
     ("desk", "Service desk", ("requests", "to-decide", "my-tasks", "teams")),
     ("clients", "Clients", ("clients", "import")),
     (
@@ -688,6 +690,7 @@ STAFF_SECTIONS = (
 )
 STAFF_MENU_ROLES = {
     "dashboard": ROLES,
+    "due": ROLES,
     # Desk items: every staff role works tickets and reads teams
     "requests": ROLES,
     "to-decide": ROLES,

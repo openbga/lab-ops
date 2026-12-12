@@ -70,8 +70,8 @@ last part ships, then move it to Built in that same change.
 | Safeguards: sign-in, passwords and sessions | Sign-in uses an authenticator app with recovery codes. An administrator can require it of every staff account, of chosen roles, of holders of the patient-information capability, of admin console accounts or of portal accounts. An account the rule covers sets one up at its next sign-in, before anything else. Passwords have at least 15 characters, or 8 where a second factor is required. Common or expected passwords are refused: a common password, a name of the laboratory, the application or the account with only digits, symbols, spaces or letter case changed, a repeat or a run. There are no composition rules and no periodic change, and each password form states the rule for its account. A superuser can mark a password someone else may know as compromised, with a reason. That ends the account's sessions and stops the password signing in on its own. A sign-in that also gave a second factor or an emailed code is held to choosing a new password. Any new password lifts the mark, and the marked one is refused. Failed sign-ins are limited, counted in the database so that every server process counts the same attempts. An administrator sets sign-out after a period without activity and after a longest session, for staff and for portal accounts, with a warning and Stay signed in. Deactivation and a new password end sessions at once, and a superuser can end a person's sessions from the account administration, with a reason. Each person sees on one page where they are signed in, with the browser and address each session reported, and can sign out the others. Each account's sign-ins, sign-outs and failed or refused sign-in attempts are kept in the database, append-only, and each person reads their own on a Sign-in history page. The password, and the second factor where the account has one, is asked for again before a change to an account, a role, the session limits, the second-factor rule or the confirmation before revealing, unless given in the last 5 minutes. Where an administrator turns it on, it is also asked before the first reveal of patient information in each session. The changes a person makes on their own two-factor pages produce audit events |
 | Safeguards: typed text and stale saves | When a limit signs a person out, what they were typing is kept for 24 hours and given back in the same form when they sign in again in the same browser. This covers a ticket's reply, note or logged contact, a new ticket logged by staff (with its category, organization and ticket form), a portal reply, a new portal ticket, and a nonconformance form, including a form typed in the form dialog on its own page. A nonconformance form keeps the revision it was typed against, so its save is refused, with the typing kept, when the record changed since. An account page refuses a save when the account changed after the page was opened, and password changes save only the password |
 | Platform | Page help on every page, announcements, laboratory certificates and a retention statement, What's new, and a synthetic demonstration. Each person's list layouts, page sizes, sidebar state and What's new visits are saved for their account and read for each page, so a change in one tab or on one workstation shows on the next page in the others. The limit of 300 saved preferences holds when two are added at the same moment |
-| Dashboards: framework | The Dashboard is a set of dashboards at one address, one for each kind of work. A person who has more than one sees them as tabs. Each is declared once in the code with who sees it, the modules it needs and its rows in order, work first and then what is at risk. Each row names the list it opens and the filters it opens it with. A row is counted with one query over what that list shows, read through the same scope helpers, so the count on the dashboard and on the list agree at the moment of reading. One test checks this for every declared row, and another fixes the most database queries the dashboard may run. A row at zero is still shown, with no warning tone. A row that fails says it could not be counted while the rest of the page shows. The page is counted on each visit in one reading, never cached, and drawn on the server in one response. It shows the time of the count in the reader's display time zone, and every figure is counted as at that moment. A module that is off has no row, and a person who may not open a list has no row for it. Rows count tickets and quality records and never show form answers, person-level keys or patient-marked values. Not built: dated work from the due lists, approval decisions and tasks, which join My work with those items; a dashboard builder, tiles each person arranges, figures pushed to the page as they change, export to business-intelligence tools, comparison between laboratories, forecasts, and first-contact resolution, which the desk does not record |
-| Dashboards: My work | My work is the first dashboard, for every staff account. Its work rows are: my open tickets, with the overdue and due soon parts, the oldest measured from the latest assignment; waiting for our answer, where the client spoke last in a portal reply or a logged contact and the laboratory has neither replied nor reached the client since; unassigned in my teams; and my complaints with no decision recorded. Client services and account managers also see active organizations without an active contact. For each quality module that is on, a person sees their nonconformance actions and CAPA actions with the overdue part, documents to read, and findings of audits they are named on whose response is overdue. Each is its own row, so a person with every module on sees more than seven rows. At risk, tickets waiting on the client for more than the laboratory's number of days are listed (7 until an administrator changes it, from 1 to 90, with a reason, each change audited). The ticket list gained the filters Waiting for our answer, Waiting on client since before a date and complaints with no decision recorded. The findings list gained Mine, response overdue. Recently added organizations left the dashboard, and the client list keeps them. On the demonstration, each row that client services, technical and account manager accounts see has something to count for at least one of those accounts |
+| Dashboards: framework | The Dashboard is a set of dashboards at one address, one for each kind of work. A person who has more than one sees them as tabs. Each is declared once in the code with who sees it, the modules it needs and its rows in order, work first and then what is at risk. Each row names the list it opens and the filters it opens it with. A row is counted with one query over what that list shows, read through the same scope helpers, so the count on the dashboard and on the list agree at the moment of reading. One test checks this for every declared row, and another fixes the most database queries the dashboard may run. A row at zero is still shown, with no warning tone. A row that fails says it could not be counted while the rest of the page shows. The page is counted on each visit in one reading, never cached, and drawn on the server in one response. It shows the time of the count in the reader's display time zone, and every figure is counted as at that moment. A module that is off contributes no work, and a person who may not open a list has no row for it. Rows never show form answers, person-level keys or patient-marked values. A dashboard builder, personal tile layouts, live updates, business-intelligence exports, cross-laboratory comparisons, forecasts and first-contact resolution remain outside the dashboard scope |
+| Dashboards: My work | My work is the first dashboard, for every staff account. Its work rows are: my open tickets, with the overdue and due soon parts, the oldest measured from the latest assignment; waiting for our answer, where the client spoke last in a portal reply or a logged contact and the laboratory has neither replied nor reached the client since; unassigned in my teams; and my complaints with no decision recorded. Client services and account managers also see active organizations without an active contact. To decide opens waiting ticket approvals, and My tasks opens assigned ticket tasks. The Due row opens the person's dated work across the modules in use, with an overdue part and the earliest date. At risk, tickets waiting on the client for more than the laboratory's number of days are listed (7 until an administrator changes it, from 1 to 90, with a reason, each change audited). The ticket list gained the filters Waiting for our answer, Waiting on client since before a date and complaints with no decision recorded. The findings list gained Mine, response overdue. Recently added organizations left the dashboard, and the client list keeps them. On the demonstration, each row that client services, technical and account manager accounts see has something to count for at least one of those accounts |
 | Desk oversight | Supervisors land here and see counts within their ticket scope. Leads can check their own teams. Complaint decisions and reviews, open work by age and assignee and eight full weeks of service measures link to the tickets behind them. Restricted tickets are excluded from complaint and service measures |
 | Client accounts and portal home | Owners see waits, missing contacts, expiring grants and 90 days of service. Each portal account sees its own new replies, waiting and resolved tickets, services, contact details and any upcoming end to access |
 | Quality work | Supervisors, approvers and auditors see applicable decisions and deadlines across the quality modules in use |
@@ -90,6 +90,7 @@ last part ships, then move it to Built in that same change.
 | [Inbound API](inbound-api.md) | Administrators with access to every region connect a system and issue scoped, expiring tokens. A system can open nonconformances, read statuses and add references. When the module is off its API is hidden. A system can also attach typed references and temporary values to eligible tickets and read permitted order and pickup fields. Grants are explicit. Restricted tickets and patient-marked answers are excluded. Person references need separate permission and are never returned. Audit review shows recorded calls. The laboratory can rotate tokens and revoke them with a reason |
 | [Assistant access](assistant-access.md) | A laboratory can allow selected assistants to read a limited set of records with the signed-in person’s permission. The connection can be ended by the person or an administrator. Patient information has separate controls. Reviewers can trace each call. |
 | [Ticket approvals and tasks](product.md#ticket-approvals-and-tasks) | A form can ask for up to three decisions in order, using conditions, named people, teams or an approver table. Staff see their decisions and tasks, deadlines and reminders. The client sees only the overall result. Administrators can start from twelve tracking presets. |
+| [Reminders and due lists](product.md#dated-work-and-reminders) | Staff see dated work from the modules in use, subject to the access rules of each source. Team leads see their teams, and supervisors can choose an active team or Oversight. Due includes dated ticket approvals and tasks, corrective actions and CAPA work, audits and findings, document reviews and reading, training renewals, software reviews, scheduled activity and access reviews, privacy requests, and laboratory certificates. Staff and all-portal access review schedules start off. The laboratory can turn on email reminders and one notice to an eligible supervisor per overdue item and deadline. Ticket approval reminders are scheduled separately. |
 | Scheduled jobs | One management command, run by a scheduler every few minutes, sends email notices from a durable outbox with retries. It sends service target notices to the people currently responsible, evaluates timed ticket rules and closes resolved tickets after any configured period. An administrators' page shows the jobs' last runs and the notices that need attention. Ordinary jobs and timed ticket rules use separate non-sign-in accounts. The public demonstration has no scheduler and keeps email off |
 | Release checks | Weekly checks cover application code and workflows, locked and vendored dependencies, committed secrets and the container image. Every push gets a secret scan. Each image scan produces a software bill of materials, which is attached to published releases. The security policy lists which changes trigger each check. Penetration testing, a bug bounty and scanning of deployments are outside the project |
 
@@ -115,8 +116,8 @@ ship independently. Training is built and supplies the records needed for planne
 Privacy records is built and can be used independently of the quality modules. Incident
 records can link to existing corrective work when its module is on. Application encryption
 and tamper-evident audit records remain planned. Audit sealing uses the scheduled job and covers
-the fuller history and sign-offs from item 4. Email uses the outbox, and reminders and due lists
-draw on dates set by each module.
+the fuller history and sign-offs from item 4. Due draws on dates set by each module. Its
+reminders use the outbox and the laboratory's intervals.
 
 The safeguards under Built came first for laboratories handling patient-linked tickets. Sign-in,
 sessions, re-authentication, sensitive-read records, the audit review workspace, access reports and
@@ -150,8 +151,8 @@ items fit after document control and before Lab eVal ([open decision](#open-deci
 They need nothing unbuilt outside the dashboard work. Later items add work to them.
 
 The staff dashboards and portal home link to the lists behind their counts.
-Monthly reports, service reports and management review stay in Later. Approval
-steps, tasks and due lists name the dashboard rows they add.
+My work now links to To decide, My tasks and Due. Monthly reports, service reports and
+management review stay in Later.
 
 The 2026-12-10 queue study compared five layouts with demo data. Staff can now use their
 queue beside the ticket or open each ticket on a full page. The count and list share the
@@ -284,20 +285,6 @@ A small set of desk actions remains in Later.
   who are not a recorded contact. Also a mail route on the public demonstration, which waits for the
   maintainers to connect a provider and a domain: build and test against synthetic payloads in the
   provider's documented format.
-
-### Reminders and due lists
-
-- **Delivers:** a Due page for each person and team that gathers dated work from every module
-  switched on: approval decisions and tasks on tickets, nonconformance and CAPA actions, extensions
-  waiting for a decision, effectiveness checks, planned audits and responses to findings, document
-  reviews, acknowledgements, training that expires, access reviews, privacy requests and laboratory
-  certificates nearing their end date. Reminders go through the outbox at intervals the laboratory
-  sets, and one notice goes to a supervisor when something passes its date. Each later item with a
-  due date joins the same page.
-- **My work:** the My work dashboard's group of dated quality work becomes one row that opens the
-  person's Due page, with its overdue part and the oldest.
-- **Depends on:** scheduled jobs and the notification outbox.
-- **Leaves out:** escalation chains, calendar feeds and text messages.
 
 ## Later
 
@@ -484,8 +471,8 @@ A small set of desk actions remains in Later.
 ### External assessments, licences and certificates
 
 - **Delivers:** the certificates already kept in the laboratory profile extended to licences and
-  accreditations, each with its issuing body, number, scope, dates, an owner and a file. An end date
-  appears in the due lists.
+  accreditations, each with its issuing body, number, scope, dates, an owner and a file. Licence
+  and accreditation end dates will join Due.
 - **Assessments:** an assessment record for an inspection or accreditation visit holds its date, the
   body and its findings, recorded like the findings of an internal audit. Each finding has its
   reference, due date, owner and plan of correction, and can open a nonconformance or a CAPA for the
@@ -531,8 +518,8 @@ A small set of desk actions remains in Later.
 - **Delivers:** the part of a personnel record a laboratory holds itself, on one page per staff
   member. It has credentials (licence, certification, degree or other) with the issuer, number,
   dates and a file; a position description linked to a controlled document; and the training,
-  competency and authorization records already kept. End dates join the due lists. The page is
-  visible to the person, their supervisor and administrators.
+  competency and authorization records already kept. Credential end dates will join Due. The page
+  is visible to the person, their supervisor and administrators.
 - **Basis:** 42 CFR Part 493 Subpart M (personnel qualifications); ISO 15189:2022 §6.2.5; 21 CFR
   §58.29(b).
 - **Depends on:** training records; competency and task authorization.
@@ -564,8 +551,8 @@ A small set of desk actions remains in Later.
 - **Delivers:** checklist templates with items, an interval and an assignee or team, for daily,
   weekly and monthly maintenance, storage checks, safety rounds and opening or closing duties. The
   scheduled job creates dated runs. Each item is marked done, failed or not applicable with a
-  comment, and the run is signed. Overdue runs appear in the due lists, and a failed item can open a
-  ticket or a nonconformance.
+  comment, and the run is signed. Overdue runs will join Due. A failed item can open a ticket or a
+  nonconformance.
 - **Basis:** 42 CFR §493.1254(a) (maintenance and function checks performed and documented) and
   §493.1252(b) (storage conditions monitored and documented).
 - **Depends on:** scheduled jobs and the notification outbox; controlled documents.
@@ -582,7 +569,7 @@ A small set of desk actions remains in Later.
 ### Equipment register
 
 - **Delivers:** an asset register with calibration and maintenance events and a next-due date the
-  laboratory enters. Dates appear in the due lists, and a nonconformance can link to an item.
+  laboratory enters. Those dates will join Due. A nonconformance can link to an item.
 - **Basis:** 42 CFR §493.1254 and §493.1255; ISO/IEC 17025:2017 §6.4.13; ISO 15189:2022 §6.4.7.
 - **Depends on:** nonconformance and corrective action.
 - **Leaves out:** intervals proposed by the product.
@@ -600,7 +587,7 @@ A small set of desk actions remains in Later.
 ### Client agreements and their review
 
 - **Delivers:** on a client organization, its agreements with a title, term, review date, reviewer,
-  outcome and a file, and a history of reviews. Review dates appear in the due lists.
+  outcome and a file, and a history of reviews. Agreement review dates will join Due.
 - **Basis:** ISO 15189:2022 §6.7.1; ISO/IEC 17025:2017 §7.1.
 - **Depends on:** controlled documents.
 - **Leaves out:** quotes, prices and contract templates.

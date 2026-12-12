@@ -1,4 +1,4 @@
-"""All four dated quality rows use the moment printed on the same dashboard."""
+"""All four kinds of dated quality work use the moment printed on the same dashboard."""
 
 from datetime import UTC, date, datetime, timedelta
 
@@ -18,7 +18,7 @@ from nonconformance.models import CapaAction, CorrectiveAction
 
 
 @pytest.mark.django_db
-def test_midnight_after_counted_at_does_not_advance_any_quality_row(
+def test_midnight_after_counted_at_does_not_advance_any_quality_dates(
     client, start_audit, sup, aud, team, docs_on, settings, monkeypatch
 ):
     settings.TIME_ZONE = "America/New_York"
@@ -74,14 +74,19 @@ def test_midnight_after_counted_at_does_not_advance_any_quality_row(
     monkeypatch.setattr(dashboards, "read", read_at_start)
     with timezone.override("Asia/Tokyo"):
         client.force_login(sup)
-        for counted_at, expected in [(before, 0), (after, 1)]:
+        for counted_at, total, late in [(before, 3, 0), (after, 4, 3)]:
             response = client.get(reverse("dashboard"), {"dashboard": "my-work"})
             assert response.status_code == 200
             assert response.context["counted_at"] == counted_at
-            rows = {item.row.key: item for item in response.context["queues"]}
-            for key in ("corrective-actions", "capa-actions"):
-                assert (rows[key].count, rows[key].oldest_at) == (1, day)
-                assert [part["count"] for part in rows[key].parts] == [expected]
-            assert (rows["findings-overdue"].count, rows["to-read"].count) == (expected, expected)
-            assert rows["findings-overdue"].oldest_at == (day if expected else None)
-            assert rows["to-read"].oldest_at == (day + timedelta(days=1) if expected else None)
+            due = next(item for item in response.context["queues"] if item.row.key == "due")
+            # Both actions and the finding are due today. At midnight they become
+            # overdue and the newly effective document is ready to read.
+            assert (due.count, due.oldest_at, due.parts[0]["count"]) == (total, day, late)
+
+        listed = client.get(due.url).context["items"]
+        assert {item["kind"]: item["deadline"] for item in listed} == {
+            "corrective-action": day,
+            "capa-action": day,
+            "finding-response": day,
+            "document-reading": day + timedelta(days=1),
+        }

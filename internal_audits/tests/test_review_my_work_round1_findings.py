@@ -26,7 +26,7 @@ def test_overdue_finding_owners_dates_and_states_at_laboratory_midnight(
     earlier = record(audit, sup, statement="Earlier observation", respond_by=day)
     Finding.objects.filter(pk=earlier.pk).update(respond_by=yesterday)
     on_due_date = record(audit, sup, statement="Due observation", respond_by=day)
-    record(audit, sup, statement="Later observation", respond_by=day + timedelta(days=1))
+    later = record(audit, sup, statement="Later observation", respond_by=day + timedelta(days=1))
     record(audit, sup, statement="No date")
     withdrawn = record(audit, sup, statement="Duplicate", respond_by=day)
     go(services.withdraw_finding, sup, audit, finding=withdrawn, reason="Duplicate.")
@@ -41,13 +41,21 @@ def test_overdue_finding_owners_dates_and_states_at_laboratory_midnight(
             for person in (aud, manager, tech):
                 client.force_login(person)
                 board = client.get(reverse("dashboard"))
-                row = next(
-                    item for item in board.context["queues"] if item.row.key == "findings-overdue"
-                )
+                row = next(item for item in board.context["queues"] if item.row.key == "due")
                 wanted = expected if person != tech else []
-                listed = client.get(row.url)
-                assert list(listed.context["page_obj"]) == wanted
-                assert (row.count, row.oldest_at) == (len(wanted), yesterday if wanted else None)
+                active = [earlier, on_due_date, later] if person != tech else []
+                assert (row.count, row.oldest_at) == (len(active), yesterday if active else None)
+                [part] = row.parts
+                assert part["count"] == len(wanted)
+                for url, findings in ((row.url, active), (part["url"], wanted)):
+                    listed = client.get(url).context["items"]
+                    assert [(item["kind"], item["identity"]) for item in listed] == [
+                        ("finding-response", str(finding.pk)) for finding in findings
+                    ]
+                native = client.get(
+                    reverse("internal_audits:finding-list"), {"show": "mine-overdue"}
+                )
+                assert list(native.context["page_obj"]) == wanted
 
     client.force_login(aud)
     list_url = reverse("internal_audits:finding-list")

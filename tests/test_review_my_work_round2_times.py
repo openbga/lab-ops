@@ -1,4 +1,4 @@
-"""Check the timestamps in the HTML, including the date-only quality rows and the ISO week."""
+"""Check the timestamps in the HTML, including the date on Due and the ISO week."""
 
 import re
 from datetime import UTC, datetime
@@ -82,12 +82,7 @@ def test_rows_and_definitions_show_laboratory_dates_times_and_offsets(
         "complaints-undecided",
         "complaints-review",
         "complaints-over-age",
-        "corrective-actions",
-        "capa-actions",
-        "to-read",
-        "findings-overdue",
-        "my-overdue-software-reviews",
-        "my-upcoming-software-reviews",
+        "due",
     }
 
 

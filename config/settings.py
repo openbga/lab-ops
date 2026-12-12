@@ -68,6 +68,7 @@ INSTALLED_APPS = [
     "assistants",
     "inbound",
     "privacy",
+    "due",
 ]
 MIDDLEWARE = [
     # Outermost: marks every answer to a signed-in session not to be stored, whichever layer drew
