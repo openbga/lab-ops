@@ -1,0 +1,112 @@
+{
+  "id": "continuity-detail",
+  "routes": [
+    "continuity:detail"
+  ],
+  "title": "Disruption details",
+  "purpose": "Read a service disruption, update its details and review its history.",
+  "summary": "Read when service was affected, what was done and whether service has been restored. Open an attached client notice or check who changed the record.",
+  "tasks": [
+    {
+      "title": "Record when service was restored",
+      "steps": [
+        "Select [[Edit disruption]].",
+        "Enter [[Ended at]] and [[Reason for change]], then select [[Save changes]]."
+      ]
+    },
+    {
+      "title": "Read the linked client notice",
+      "steps": [
+        "In [[Client notice]], select the notice number if one is linked."
+      ]
+    },
+    {
+      "title": "Review earlier values",
+      "steps": [
+        "Select [[Record history]]."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "You can still correct a [[Restored]] record. Changes keep the earlier values and your reason.",
+    "The notice status is separate from the disruption’s status.",
+    "The details and history on this page are internal to the laboratory."
+  ],
+  "sections": [
+    {
+      "title": "Disruption details",
+      "paragraphs": [
+        "Active staff supervisors and administrators with access to every region can use this page while Service disruptions is on."
+      ],
+      "items": [
+        {
+          "label": "Disruption number and Title",
+          "description": "The permanent identifier in the heading and the current title."
+        },
+        {
+          "label": "Service",
+          "description": "The kind staff entered, Outage or Limited service."
+        },
+        {
+          "label": "Status",
+          "description": "Ongoing when Ended at is blank. Restored when an end time has been saved."
+        },
+        {
+          "label": "Started and Ended",
+          "description": "When the disruption began and ended in the laboratory’s time zone. Ended appears when an end time is recorded."
+        },
+        {
+          "label": "What was affected",
+          "description": "The staff description of the services affected."
+        },
+        {
+          "label": "Actions taken",
+          "description": "The staff description of what was done."
+        },
+        {
+          "label": "Client notice",
+          "description": "When linked, displays the posted notice reference and its current status. Select the number to read the staff notice. A notice can stay linked when it expires or is withdrawn. No linked notice means the disruption has no notice reference."
+        },
+        {
+          "label": "Edit disruption",
+          "description": "Opens the form for updating or correcting the record, including adding an end time. Both ongoing and restored disruptions can be edited with a reason."
+        },
+        {
+          "label": "Service disruptions",
+          "description": "Returns to the register."
+        },
+        {
+          "label": "On this page",
+          "description": "Jump to Disruption details or History. On smaller screens, open On this page first."
+        }
+      ]
+    },
+    {
+      "title": "History",
+      "items": [
+        {
+          "label": "Record history",
+          "description": "Open the attributed history to see earlier values, who saved each revision, when it was saved and any reason. You can compare revisions and export the history."
+        },
+        {
+          "label": "History",
+          "description": "Shows the original entry and subsequent changes, including who saved each entry, when and any reason. Open Record history to see the values behind each change."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "continuity/urls.py",
+    "continuity/views.py",
+    "continuity/models.py",
+    "continuity/selectors.py",
+    "continuity/templates/continuity/detail.html",
+    "continuity/history.py",
+    "templates/includes/record_history_link.html",
+    "templates/includes/context_nav.html",
+    "continuity/tests/test_pages.py",
+    "continuity/templates/continuity/history.html",
+    "continuity/templates/continuity/status.html",
+    "continuity/templates/continuity/time.html"
+  ]
+}

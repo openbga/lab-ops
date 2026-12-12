@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% load ui navigation %}
+{% block page_actions %}
+<a class="btn btn-primary" href="{% url 'continuity:create' %}">{% icon name="plus-lg" %}Log disruption</a>
+{% endblock %}
+{% block content %}
+{% section_tabs "continuity" %}
+{% url 'continuity:create' as create_url %}
+{% panel title=page_title table=True hidden_title=True %}
+  {% grid_toolbar label="Filter service disruptions" grid="continuity.disruptions" invalid=filter_form.errors chips=active_filters sort=sort %}
+  {% list_results items=page_obj noun="disruptions" filtered=active_filters|default:q invalid=filter_form.errors clear_url=request.path empty_title="No service disruptions yet" empty_body="Log an outage or a period of limited service." action_url=create_url action_label="Log disruption" %}
+    <div class="vr-table-wrap">
+      <table class="table table-hover vr-table" data-vr-grid="continuity.disruptions" data-vr-grid-version="1" aria-label="Service disruptions">
+        <thead>
+          <tr>
+            {% sort_header label="Disruption" asc="number" desc="-number" col="number" locked=True first="desc" %}
+            {% sort_header label="Status" asc="state" desc="-state" col="state" %}
+            {% sort_header label="Service" asc="kind" desc="-kind" col="kind" %}
+            {% sort_header label="Started at" asc="started_at" desc="-started_at" col="started_at" first="desc" %}
+            {% sort_header label="Ended at" asc="ended_at" desc="-ended_at" col="ended_at" first="desc" priority="low" %}
+            {% sort_header label="Client notice" asc="notice" desc="-notice" col="notice" priority="low" %}
+          </tr>
+        </thead>
+        <tbody>
+          {% for disruption in page_obj %}
+          <tr>
+            <th scope="row" class="vr-wrap">
+              <a class="vr-row-link" href="{% url 'continuity:detail' disruption.pk %}"{% if disruption.title|length > 64 %} title="{{ disruption.title }}"{% endif %}>
+                <span><span class="vr-id">{{ disruption.number }}</span>
+                <span class="d-block vr-muted small vr-break-anywhere">
+                  {% if disruption.title|length > 64 %}<span aria-hidden="true">{{ disruption.title|truncatechars:64 }}</span>
+                  <span class="visually-hidden">{{ disruption.title }}</span>{% else %}{{ disruption.title }}{% endif %}
+                </span></span>
+              </a>
+            </th>
+            <td>{% include "continuity/status.html" with disruption=disruption plain=True only %}</td>
+            <td>{{ disruption.get_kind_display }}</td>
+            <td class="vr-nowrap">{% include "continuity/time.html" with moment=disruption.started_at only %}</td>
+            <td class="vr-nowrap">{% if disruption.ended_at %}{% include "continuity/time.html" with moment=disruption.ended_at only %}{% else %}—{% endif %}</td>
+            <td>{% if disruption.notice_id %}<a class="vr-id" href="{% url 'client_notices:detail' disruption.notice_id %}">{{ disruption.notice.number }}</a>{% else %}—{% endif %}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% endlist_results %}
+{% endpanel %}
+{% endblock %}

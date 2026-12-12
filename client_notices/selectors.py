@@ -20,7 +20,7 @@ def today(now=None):
     return timezone.localdate(now, timezone.get_default_timezone())
 
 
-def _managers(actor):
+def managers(actor):
     if not getattr(actor, "is_authenticated", False):
         return User.objects.none()
     return human_accounts(
@@ -35,7 +35,7 @@ def _managers(actor):
 
 
 def can_manage(actor):
-    return _managers(actor).exists()
+    return managers(actor).exists()
 
 
 def require_manager(actor):
@@ -56,7 +56,7 @@ def site_target_label(site):
 
 
 def staff_notices(actor):
-    return Notice.objects.filter(Exists(_managers(actor))).select_related("withdrawal", "posted_by")
+    return Notice.objects.filter(Exists(managers(actor))).select_related("withdrawal", "posted_by")
 
 
 def with_status(queryset, *, now=None):

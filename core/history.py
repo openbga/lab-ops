@@ -26,6 +26,7 @@ from .models import RecordRevision
 _MODULES = {
     "agreements.history": ("agreement",),
     "agreements.supplier_history": ("supplier",),
+    "continuity.history": ("disruption", "continuity-exercise"),
     "equipment.history": ("equipment",),
     "checklists.history": ("checklist_template", "checklist_run"),
     "checklists.onboarding.history": ("client_onboarding",),
@@ -107,6 +108,7 @@ def owner_module(family):
         "nonconformance",
         "internal_audits",
         "labeval",
+        "continuity",
         "documents",
         "equipment",
         "management_reviews",

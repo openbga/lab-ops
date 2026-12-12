@@ -328,6 +328,7 @@ ROLE_MENUS = {
         "indicators",
         "change-control",
         "suppliers",
+        "service-disruptions",
     },
     "client_services": COMMON_MENU | {"import"},  # spreadsheet import (M2-A)
     "account_manager": COMMON_MENU | {"import"},

@@ -1,0 +1,156 @@
+{
+  "id": "continuity-list",
+  "routes": [
+    "continuity:list"
+  ],
+  "title": "Service disruptions",
+  "purpose": "Find recorded outages and periods of limited service, or log a disruption.",
+  "summary": "Find and log outages or periods of limited service. Active staff supervisors and administrators with access to every region can use this register.",
+  "tasks": [
+    {
+      "title": "Find a disruption",
+      "steps": [
+        "Enter a number or title in [[Search]] and select [[Apply]].",
+        "Open the disruption from the results."
+      ]
+    },
+    {
+      "title": "Find an ongoing outage",
+      "steps": [
+        "Choose [[Ongoing]] in [[Status]] and [[Outage]] in [[Service]].",
+        "Select [[Apply]]."
+      ]
+    },
+    {
+      "title": "Add a disruption",
+      "steps": [
+        "Select [[Log disruption]]."
+      ]
+    },
+    {
+      "title": "Find a recorded exercise",
+      "steps": [
+        "Select [[Continuity exercises]]."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "A disruption is [[Restored]] as soon as an end time is saved.",
+    "You can link a posted client notice even after it expires or is withdrawn.",
+    "The register is staff-only. Portal users see the posted notice through the portal as usual."
+  ],
+  "sections": [
+    {
+      "title": "Search and actions",
+      "items": [
+        {
+          "label": "Search",
+          "description": "Find a disruption by all or part of its number or title, regardless of capitalization. Enter up to 200 characters."
+        },
+        {
+          "label": "Status",
+          "description": "Choose Ongoing to see records without an end time, or Restored to see those with an end time. All statuses is the default."
+        },
+        {
+          "label": "Service",
+          "description": "Choose Outage or Limited service. All services is the default."
+        },
+        {
+          "label": "Client notice",
+          "description": "Find disruptions that reference one posted notice by number or title. All notices is the default. All disruptions on a staff notice opens the list filtered to that notice."
+        },
+        {
+          "label": "Apply, Clear all and filter chips",
+          "description": "Apply combines the filters and search and returns to the first page. Clear all restores the unfiltered list. Remove a chip to clear its filter."
+        },
+        {
+          "label": "Log disruption",
+          "description": "Opens a form to add an outage or period of limited service."
+        },
+        {
+          "label": "Continuity exercises",
+          "description": "Opens the register of completed exercises and lessons learned."
+        },
+        {
+          "label": "Filter and sort",
+          "description": "On a phone, opens the search, filter, sort and column controls."
+        }
+      ]
+    },
+    {
+      "title": "Columns",
+      "paragraphs": [
+        "The default order shows the latest start time first."
+      ],
+      "items": [
+        {
+          "label": "Disruption",
+          "description": "The permanent number, such as DIS-000001, and the recorded title. Select the record to open it."
+        },
+        {
+          "label": "Status",
+          "description": "Ongoing when an end time is blank and Restored when an end time is recorded."
+        },
+        {
+          "label": "Service",
+          "description": "Outage or Limited service, as entered on the record."
+        },
+        {
+          "label": "Started at and Ended at",
+          "description": "The times in the laboratory’s time zone. A dash for Ended at means the disruption is ongoing."
+        },
+        {
+          "label": "Client notice",
+          "description": "The posted notice attached to the record. Select its number to open the staff notice. A dash means there is no linked notice."
+        }
+      ]
+    },
+    {
+      "title": "Table controls",
+      "items": [
+        {
+          "label": "Sort",
+          "description": "Select a sortable column heading to sort the whole result. On a phone, use the sort choices in Filter and sort."
+        },
+        {
+          "label": "Columns",
+          "description": "Choose which optional columns to show and their order. The record column stays visible."
+        },
+        {
+          "label": "Rows per page",
+          "description": "Choose 25, 50 or 100, then select Show. The default is 25. Use the paging links to move through the results."
+        },
+        {
+          "label": "No matches",
+          "description": "Adjust or clear the filters. Correct highlighted filter errors before applying again."
+        },
+        {
+          "label": "No service disruptions yet",
+          "description": "The register has no records. Select Log disruption to add one."
+        }
+      ]
+    },
+    {
+      "title": "Access",
+      "paragraphs": [
+        "Active staff supervisors and administrators with access to every region can use this page while Service disruptions is on."
+      ]
+    }
+  ],
+  "sources": [
+    "continuity/urls.py",
+    "continuity/views.py",
+    "continuity/models.py",
+    "continuity/selectors.py",
+    "continuity/templates/continuity/list.html",
+    "core/grids.py",
+    "core/lists.py",
+    "templates/includes/grid_toolbar.html",
+    "templates/includes/list_results.html",
+    "templates/includes/pagination.html",
+    "continuity/tests/test_pages.py",
+    "continuity/templates/continuity/status.html",
+    "continuity/templates/continuity/time.html",
+    "continuity/forms.py"
+  ]
+}

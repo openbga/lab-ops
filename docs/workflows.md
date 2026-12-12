@@ -1096,6 +1096,29 @@ internal work for the desk. The ticket follows normal desk access rules.
 To take a notice out of the portal, select **Withdraw notice** and give a reason. The staff
 record keeps the original notice, recipients and acknowledgements.
 
+### Service disruptions and continuity exercises
+
+With the Service disruptions module on, an active staff supervisor or administrator with
+access to every region can use both registers.
+
+1. Open **Service disruptions** under **Quality** and select **Log disruption**. Enter a title
+   such as “Dispatch phone outage”, choose **Outage** or **Limited service** in **Service**,
+   and enter **Started at** in the laboratory’s time zone.
+2. Fill in **What was affected** and **Actions taken**. If service has already been restored,
+   enter **Ended at**. It must be later than the start. Both times must be in the past or now.
+3. If a client notice has been posted, select it in **Client notice (optional)**. You can also
+   start with **Log disruption** on the staff notice to fill in that choice. Select **Log
+   disruption** to save the record. Clients see the posted notice through the portal as usual.
+4. When service is restored, open the record and select **Edit disruption**. Enter **Ended at**,
+   update **Actions taken** as needed, and give a **Reason for change**. Select **Save changes**.
+   To correct a restored record, use the same action. **Record history** keeps earlier entries.
+
+For an exercise, open **Continuity exercises** from the disruption register and select
+**Record exercise**. Fill in **Exercise date**, **Scenario** and **Lessons learned**. For
+example, the scenario could be “Desk rota exercise”. Select **Record exercise** to save.
+To revise an entry, open it, choose **Correct exercise**, give a **Reason for change** and
+select **Save changes**.
+
 ## Client journeys
 
 ### 20. Sign in and see open tickets

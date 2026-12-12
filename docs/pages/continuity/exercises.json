@@ -1,0 +1,120 @@
+{
+  "id": "continuity-exercises",
+  "routes": [
+    "continuity:exercises"
+  ],
+  "title": "Continuity exercises",
+  "purpose": "Find exercises of the laboratory’s continuity plan and record lessons learned.",
+  "summary": "Find exercises of the laboratory’s continuity plan and review the lessons learned. Active staff supervisors and administrators with access to every region can use this register.",
+  "tasks": [
+    {
+      "title": "Find a past exercise",
+      "steps": [
+        "Enter an exercise number or part of its scenario in [[Search]] and select [[Apply]].",
+        "Open the exercise to read the lessons learned."
+      ]
+    },
+    {
+      "title": "Add an exercise",
+      "steps": [
+        "Select [[Record exercise]]."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Enter an exercise once it has taken place.",
+    "You can correct an exercise after you save it. The record keeps earlier values.",
+    "Exercise records are internal to the laboratory."
+  ],
+  "sections": [
+    {
+      "title": "Search and actions",
+      "items": [
+        {
+          "label": "Search",
+          "description": "Find an exercise by all or part of its number or scenario, regardless of capitalization. Enter up to 200 characters."
+        },
+        {
+          "label": "Apply, Clear all and filter chips",
+          "description": "Apply searches and returns to the first page. Clear all or remove the search chip to clear the search."
+        },
+        {
+          "label": "Record exercise",
+          "description": "Opens a form to record an exercise that took place."
+        },
+        {
+          "label": "Service disruptions",
+          "description": "Returns to the service disruption register."
+        },
+        {
+          "label": "Filter and sort",
+          "description": "On a phone, opens the search, sort and column controls."
+        }
+      ]
+    },
+    {
+      "title": "Columns",
+      "paragraphs": [
+        "The default order shows the latest exercise dates first."
+      ],
+      "items": [
+        {
+          "label": "Exercise",
+          "description": "The permanent number, such as EXR-000001. Select it to open the exercise."
+        },
+        {
+          "label": "Exercise date",
+          "description": "The date the exercise took place."
+        },
+        {
+          "label": "Scenario",
+          "description": "The recorded description of what was exercised. Long descriptions are shortened in the table. Open the record for the full description and lessons learned."
+        }
+      ]
+    },
+    {
+      "title": "Table controls",
+      "items": [
+        {
+          "label": "Sort",
+          "description": "Select a sortable column heading to sort the whole result. On a phone, use the sort choices in Filter and sort."
+        },
+        {
+          "label": "Columns",
+          "description": "Choose which optional columns to show and their order. The record column stays visible."
+        },
+        {
+          "label": "Rows per page",
+          "description": "Choose 25, 50 or 100, then select Show. The default is 25. Use the paging links to move through the results."
+        },
+        {
+          "label": "No matches",
+          "description": "Adjust or clear the filters. Correct highlighted filter errors before applying again."
+        },
+        {
+          "label": "No continuity exercises yet",
+          "description": "The register has no records. Select Record exercise to add one."
+        }
+      ]
+    },
+    {
+      "title": "Access",
+      "paragraphs": [
+        "Active staff supervisors and administrators with access to every region can use this page while Service disruptions is on."
+      ]
+    }
+  ],
+  "sources": [
+    "continuity/urls.py",
+    "continuity/views.py",
+    "continuity/models.py",
+    "continuity/selectors.py",
+    "continuity/templates/continuity/exercises.html",
+    "core/grids.py",
+    "core/lists.py",
+    "templates/includes/grid_toolbar.html",
+    "templates/includes/list_results.html",
+    "templates/includes/pagination.html",
+    "continuity/tests/test_pages.py"
+  ]
+}

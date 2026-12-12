@@ -61,6 +61,11 @@ MODULES = {
         "external inspections and accreditation visits separately, with findings, owners "
         "and plans of correction.",
     ),
+    "continuity": (
+        "Service disruptions",
+        "Log outages and limited service, link the client notices that announced them "
+        "and record continuity exercises and lessons learned.",
+    ),
     "agreements": (
         "Suppliers and agreements",
         "Register suppliers, service providers and referral laboratories. Record evaluations "
@@ -114,6 +119,7 @@ MODULE_URLCONFS = {
     "management_reviews": "management_reviews.urls",
     "checklists": "checklists.urls",
     "agreements": "agreements.urls",
+    "continuity": "continuity.urls",
     "equipment": "equipment.urls",
     "labeval": "labeval.urls",
     "privacy": "privacy.urls",

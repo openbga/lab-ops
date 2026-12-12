@@ -1,0 +1,6 @@
+{% load ui %}
+{% history_panel events=history %}
+  {% for event in history %}
+    {% history_item title=event.action at=event.at actor_name=event.actor reason=event.reason %}
+  {% endfor %}
+{% endhistory_panel %}

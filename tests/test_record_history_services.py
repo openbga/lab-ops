@@ -22,6 +22,7 @@ SERVICES = (
     "checklists.schedule",
     "checklists.services",
     "checklists.signing",
+    "continuity.services",
     "core.change_reasons",
     "core.signing_policy",
     "documents.changes.services",
@@ -120,6 +121,7 @@ def test_new_quality_mutations_are_reviewed_for_history():
     unregistered = set()
     for app in (
         "agreements",
+        "continuity",
         "checklists",
         "checklists.onboarding",
         "equipment",

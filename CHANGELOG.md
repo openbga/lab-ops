@@ -87,6 +87,16 @@ Changes to OpenBGA Lab Ops, grouped by month and impact.
 
   </details>
 
+- **Added:** Log service disruptions and continuity exercises (2026-12-12, Service disruptions)
+
+  Supervisors and administrators with access to every region can record an outage or limited service and update it when service returns. Link a client notice to see the announcement and the internal record together on the staff pages. Record the date, scenario and lessons of each continuity exercise separately. Corrections keep a reason and the earlier values.
+
+  <details><summary>Technical notes</summary>
+
+  Apply the continuity migration and check history before restarting workers. The module starts off. Both registers use the laboratory time zone. Changes to either register leave posted notices and their audiences intact.
+
+  </details>
+
 - **Changed:** Open profiles for individual laboratories (2026-12-12, Regions and laboratories)
 
   Select a laboratory in Regions and laboratories to see its contact details, logo, director,

@@ -11,6 +11,8 @@ from django.urls import reverse
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods, require_safe
 
+from continuity import selectors as continuity
+from core import modules
 from core.concurrency import one_reading, reading_account
 from core.grids import GridRequest, active_filters, shown
 from core.lookups import search
@@ -166,6 +168,16 @@ def _staff_history(notice):
     return events
 
 
+def _disruptions(actor, notice):
+    if not modules.is_enabled("continuity") or not continuity.can_manage(actor):
+        return None
+    records = continuity.disruptions(actor).filter(notice=notice)
+    return {
+        "count": records.count(),
+        "recent": records.order_by("-started_at", "-pk")[:5],
+    }
+
+
 @login_required
 @never_cache
 @require_safe
@@ -207,6 +219,7 @@ def notice_detail(request, pk):
                 else [],
                 "acknowledged_count": acknowledged_count,
                 "history": _staff_history(notice),
+                "disruptions": _disruptions(actor, notice),
             },
         )
 

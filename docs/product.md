@@ -502,7 +502,8 @@ record still show the number of a nonconformance, without a link. The desk works
 module off. A new installation starts with every module off. The optional modules are
 nonconformance and corrective action (including CAPA, quality indicators and proficiency testing),
 controlled documents, training records, internal audits, management reviews, Privacy records,
-Lab eVal for software validation, Equipment, Checklists, and Suppliers and agreements.
+Lab eVal for software validation, Equipment, Checklists, Suppliers and agreements, and Service
+disruptions.
 
 ### Privacy records
 
@@ -1674,6 +1675,25 @@ under **My work**. Team views include reviews assigned to team members on agreem
 reader can open. Supervisors who can manage clients can see those reviews in **Oversight**
 within their organization access. Only the current eligible reviewer receives reminders.
 [Workflow](workflows.md#client-agreements-and-their-review)
+
+### Service disruptions and continuity exercises
+
+With Service disruptions on, active staff supervisors and administrators with access to every
+region can open **Service disruptions** under **Quality**. Log an outage or period of limited service
+with its start time, what was affected and actions taken. The record shows **Ongoing** until
+you enter an end time, when it shows **Restored**. The start and end use the laboratory’s
+time zone.
+
+You can link a posted [client notice](#client-notices), including an expired or withdrawn
+notice. The disruption shows the notice’s current status and links to the staff notice.
+The staff notice also links back to the disruptions that reference it. Posting and withdrawing
+notices follow the client notice workflow. Both registers are internal to the laboratory.
+
+Open the **Continuity exercises** tab to record an exercise’s date, scenario and lessons learned.
+Each disruption and exercise has a permanent number. Updates and corrections require a reason
+and keep earlier values and authors in **Record history**. The registers record work entered
+by staff. The laboratory manages its continuity plan separately.
+[Workflow](workflows.md#service-disruptions-and-continuity-exercises)
 
 ## Dashboards
 

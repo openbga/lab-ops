@@ -104,6 +104,10 @@
           "description": "While it is on, staff can open Checklists under Quality and work their own or their active teams' assigned runs. Supervisors and administrators with access to every region manage templates and can work any run. Client managers can open Onboarding on client organizations they can read. Staff with assignments and current client access can work their assigned steps. Turning Checklists off hides recurring and onboarding work in Due and pauses recurring run generation. The scheduler catches up active schedules after it is turned back on."
         },
         {
+          "label": "Service disruptions",
+          "description": "While it is on, active staff supervisors and administrators with access to every region can use Service disruptions under Quality and open Continuity exercises from the register. Turning it off hides both registers, their histories and the related links on staff notices."
+        },
+        {
           "label": "Suppliers and agreements",
           "description": "Supervisors and administrators with access to every region can use Suppliers under Quality. Client managers and reviewers with current organization access can open the relevant agreements on client records. Turning the module off also hides its histories, file downloads and review dates in Due."
         },

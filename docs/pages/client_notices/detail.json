@@ -27,12 +27,20 @@
         "Select [[Withdraw notice]].",
         "Give a reason and confirm the withdrawal."
       ]
+    },
+    {
+      "title": "Connect this notice to a disruption",
+      "steps": [
+        "When Service disruptions is on, select [[Log disruption]].",
+        "Complete the disruption details. This notice is already selected in [[Client notice (optional)]]."
+      ]
     }
   ],
   "good_to_know": [
     "The original wording and recipients stay on the staff record. To take it out of the portal, withdraw it with a reason.",
     "The recipient list shows the accounts selected at posting. Some may lose access later.",
-    "An acknowledgement is a response recorded for an individual portal account. Email delivery has its own status."
+    "An acknowledgement is a response recorded for an individual portal account. Email delivery has its own status.",
+    "Disruption details stay in the staff workspace, even when the disruption links to this notice."
   ],
   "sections": [
     {
@@ -72,6 +80,34 @@
         {
           "label": "Withdraw notice",
           "description": "Opens the withdrawal form for an active or scheduled notice. Withdrawal requires a reason."
+        }
+      ]
+    },
+    {
+      "title": "Service disruptions",
+      "paragraphs": [
+        "When Service disruptions is on, the staff page can show disruptions that reference this notice, including after it expires or is withdrawn. The section shows the total and up to five records, latest start time first. It appears when at least one disruption references the notice."
+      ],
+      "items": [
+        {
+          "label": "Log disruption",
+          "description": "Opens the new disruption form with this notice selected. You can keep, replace or clear the selection. The notice and its recipients keep their existing delivery and acknowledgement workflow."
+        },
+        {
+          "label": "Disruption and Title",
+          "description": "The disruption's permanent number and its current title. Select the number to open the staff record."
+        },
+        {
+          "label": "Status",
+          "description": "Ongoing or Restored, based on whether the disruption has an end time. The notice has its own status."
+        },
+        {
+          "label": "Started at",
+          "description": "The recorded start date and time of the disruption in the laboratory's time zone."
+        },
+        {
+          "label": "All disruptions",
+          "description": "When more than five disruptions reference this notice, opens the register filtered to this notice."
         }
       ]
     },
@@ -136,6 +172,8 @@
     "client_notices/selectors.py",
     "client_notices/follow_up.py",
     "client_notices/templates/client_notices/detail.html",
+    "continuity/selectors.py",
+    "continuity/models.py",
     "core/grids.py",
     "core/lookups.py",
     "templates/includes/grid_toolbar.html",

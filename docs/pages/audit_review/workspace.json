@@ -68,7 +68,15 @@
         "Changes includes supplier evaluations, agreement changes and file downloads, and client onboarding changes for records you can currently open while their modules are on. Action choices, People totals and CSV exports follow the same access. Read the actual agreement or checklist on its own page.",
         "The Client organization filter on Changes includes agreements and onboarding checklists for that organization within your current access.",
         "In Workspace use, saved filters for supplier actions require supplier management access. Saved filters for agreement actions require both supplier and client management access. Saved filters for onboarding actions require client management access across all regions.",
-        "If Training records, Checklists or Suppliers and agreements has been configured, historical totals for Changes, People and Workspace use are hidden for every reader."
+        "If Training records, Checklists, Suppliers and agreements or Service disruptions has been configured, historical totals for Changes, People and Workspace use are hidden for every reader."
+      ]
+    },
+    {
+      "title": "Service disruptions and continuity exercises",
+      "paragraphs": [
+        "Changes, action choices, People totals and CSV exports include disruption and exercise events only while Service disruptions is on and you are an active staff supervisor or administrator with access to every region.",
+        "The event shows the record reference and revision change. Open the original record to read the details and any correction reason.",
+        "In Workspace use, saved filters for disruption and exercise actions follow the same current access."
       ]
     },
     {
@@ -248,6 +256,8 @@
     "nonconformance/tests/test_ticket_trends.py",
     "audit_review/views.py",
     "audit_review/sources.py",
+    "continuity/selectors.py",
+    "continuity/services.py",
     "audit_review/forms.py",
     "audit_review/models.py",
     "audit_review/permissions.py",

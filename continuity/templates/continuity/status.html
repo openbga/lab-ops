@@ -1,0 +1,1 @@
+{% load ui %}{% if disruption.ended_at %}{% status label=disruption.status tone="success" plain=plain %}{% else %}{% status label=disruption.status tone="warning" plain=plain %}{% endif %}

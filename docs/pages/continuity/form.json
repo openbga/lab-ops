@@ -1,0 +1,126 @@
+{
+  "id": "continuity-form",
+  "routes": [
+    "continuity:create",
+    "continuity:edit"
+  ],
+  "title": "Log or edit a disruption",
+  "purpose": "Log an outage or period of limited service and update its details when needed.",
+  "summary": "Record when an outage or period of limited service took place, what was affected and what was done. Changes to an existing record need a reason.",
+  "tasks": [
+    {
+      "title": "Log what happened",
+      "steps": [
+        "Enter a [[Title]], choose the [[Service]] and enter [[Started at]].",
+        "Fill in [[What was affected]] and [[Actions taken]].",
+        "Select [[Log disruption]] to save a new record."
+      ]
+    },
+    {
+      "title": "Record when service was restored",
+      "steps": [
+        "Enter [[Ended at]] in the laboratory’s time zone.",
+        "On [[Edit disruption]], fill in [[Reason for change]] and select [[Save changes]]."
+      ]
+    },
+    {
+      "title": "Reference a notice",
+      "steps": [
+        "Find and select a posted notice in [[Client notice (optional)]]."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Leaving [[Ended at]] blank makes the disruption [[Ongoing]] on the saved record.",
+    "The client notice choice references an existing post. Notices are posted and withdrawn in the client notices workspace.",
+    "When you change an existing record, the history keeps earlier values and your reason."
+  ],
+  "sections": [
+    {
+      "title": "Disruption details",
+      "paragraphs": [
+        "Use a local time that occurs exactly once. A skipped or repeated time when clocks change is refused."
+      ],
+      "items": [
+        {
+          "label": "Title",
+          "description": "Required, up to 160 characters. Use a recognizable title, such as Dispatch phone outage or Reduced service desk hours."
+        },
+        {
+          "label": "Service",
+          "description": "Required. Choose Outage or Limited service."
+        },
+        {
+          "label": "Started at",
+          "description": "Required. Enter the date and time the disruption began, in the laboratory’s time zone. The start cannot be in the future."
+        },
+        {
+          "label": "Ended at",
+          "description": "Optional. Enter the date and time service was restored, in the laboratory’s time zone. It must be later than the start and cannot be in the future. Leave it blank while service is affected."
+        }
+      ]
+    },
+    {
+      "title": "Impact and response",
+      "items": [
+        {
+          "label": "What was affected",
+          "description": "Required, up to 2,000 characters. Describe the services affected."
+        },
+        {
+          "label": "Actions taken",
+          "description": "Required, up to 2,000 characters. Describe what was done."
+        },
+        {
+          "label": "Client notice (optional)",
+          "description": "Optional. Find a posted notice by its number or title, including expired or withdrawn notices. When you start from Log disruption on a staff notice, that notice is selected and you may change or clear the choice."
+        }
+      ]
+    },
+    {
+      "title": "Actions",
+      "paragraphs": [
+        "Active staff supervisors and administrators with access to every region can use this page while Service disruptions is on.",
+        "Correct highlighted fields and submit again if the form is refused. If someone else saved a change while the form was open, return to the record and review the latest values before trying again."
+      ],
+      "items": [
+        {
+          "label": "Log disruption",
+          "description": "Creates a new record and opens its details. The record gets a permanent number and an initial revision."
+        },
+        {
+          "label": "Reason for change",
+          "description": "Required when editing, up to 2,000 characters. Explain why the details changed. Where available, Insert a saved reason adds editable wording. The history keeps the final reason with the revision."
+        },
+        {
+          "label": "Save changes",
+          "description": "Saves the revised record and returns to its details. Change at least one detail to save. Earlier values stay in Record history."
+        },
+        {
+          "label": "Cancel",
+          "description": "Closes the dialog or returns to the related record or register from the full-page form. It discards the current changes."
+        },
+        {
+          "label": "Signed out by a time limit",
+          "description": "Sign in again in the same browser within 24 hours to get your typing back, while you still have access. A dialog reopens on its own page. A stale edit preserves your input so you can copy it before reopening the form."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "continuity/urls.py",
+    "continuity/views.py",
+    "continuity/models.py",
+    "continuity/selectors.py",
+    "continuity/templates/continuity/form.html",
+    "continuity/forms.py",
+    "continuity/services.py",
+    "core/form_surfaces.py",
+    "accounts/kept.py",
+    "templates/includes/kept_notice.html",
+    "continuity/tests/test_pages.py",
+    "core/change_reasons.py",
+    "templates/django/forms/widgets/change_reason.html",
+    "templates/includes/grouped_fields.html"
+  ]
+}

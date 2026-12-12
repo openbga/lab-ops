@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
+{% block page_meta %}{% page_meta %}
+  <li>Exercise date <time datetime="{{ exercise.occurred_on|date:'Y-m-d' }}">{{ exercise.occurred_on|date:"Y-m-d" }}</time></li>
+{% endpage_meta %}{% endblock %}
+{% block page_actions %}
+{% include "includes/record_history_link.html" with history_family="continuity-exercise" history_pk=exercise.pk only %}
+<a class="btn btn-outline-secondary" href="{% url 'continuity:exercise-edit' exercise.pk %}">Correct exercise</a>
+{% endblock %}
+{% block content %}
+{% record_layout %}
+  {% fill lead %}
+  {% panel title="Exercise details" %}
+    <dl class="vr-facts">
+      {% fact label="Scenario" wide=True class="vr-break-anywhere" value=exercise.scenario|linebreaksbr %}
+      {% fact label="Lessons learned" wide=True class="vr-break-anywhere" value=exercise.lessons|linebreaksbr %}
+    </dl>
+  {% endpanel %}
+  {% endfill %}
+  {% include "continuity/history.html" with history=history only %}
+{% endrecord_layout %}
+{% endblock %}
+{% block record_foot %}{% record_foot identifier=exercise.number %}{% endblock %}
