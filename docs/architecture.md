@@ -1719,6 +1719,26 @@ clock saves the calendar's effective time zone. On transfer, `service_levels.clo
 carries forward the elapsed duration and any previous breach, applies the destination target
 when available and includes the clock change in the transfer audit event.
 
+## Approval and task history
+
+Ticket intake records the applicable form definitions after routing. Approval slots and
+task plans belong to that ticket. An approval attempt records its inputs and the selected
+recipients. Its ending records the outcome, reason and answers at the decision. A separate
+current state points to the active attempt. One ticket can have at most one waiting step.
+Corrections re-evaluate only affected, undecided steps. A changed selection or a newly
+required earlier step can replace the current wait without rewriting the original record.
+
+Decision, correction, withdrawal and resolution take the ticket lock and recheck the
+applicable revision. A transition of the whole plan to approved starts outstanding form
+tasks once, even when a corrected answer removed the last remaining wait. Task completion
+and resolution use the same lock. A temporary assignment is checked on each read and
+action and does not become general edit access. Portal lists, details and notices use
+only the combined approval result.
+
+The reminder job records a unique occurrence for the request and elapsed interval.
+A delayed run sends only the latest missed reminder. The overdue notice has its own
+occurrence. Delivery checks the current step and recipient again.
+
 ## Scheduled jobs
 
 `manage.py run_scheduled_jobs` runs every job in [the registry](../jobs/registry.py) once, in

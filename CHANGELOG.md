@@ -28,6 +28,26 @@ Changes to OpenBGA Lab Ops, grouped by month and impact.
 
   </details>
 
+- **Added:** Ask for decisions in order on ticket forms (2026-12-11, Ticket approvals)
+
+  Administrators can set up and try up to three steps, choose approvers by rule or decision table and start with twelve tracking presets. Staff see requests in To decide and can record a decision or ask again. Clients see the overall result. A waiting decision prevents resolution.
+
+  <details><summary>Technical notes</summary>
+
+  Apply the approval, decision table, routing and service level migrations. Run the scheduler to send reminders and overdue notices. Existing tickets keep their previous workflow. New preset steps need approvers before they run.
+
+  </details>
+
+- **Added:** Assign and finish tasks on tickets (2026-12-11, Ticket tasks)
+
+  Add a task for a team or a person. A form can start work when a ticket opens or after final approval. My tasks and the team lists show what is due. Finish or cancel each task with a result before resolving the ticket.
+
+  <details><summary>Technical notes</summary>
+
+  Apply the ticket_tasks migrations. An open assignment can give temporary access to work on an unrestricted ticket. Normal category restrictions still apply.
+
+  </details>
+
 - **Added:** Check setup and records review from Dashboard (2026-12-11, Dashboard)
 
   Administrators can check routing, certificates and scheduled jobs. Reviewers can see when audit reviews are due and follow up on emergency access and unused accounts.

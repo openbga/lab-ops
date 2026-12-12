@@ -81,6 +81,7 @@ last part ships, then move it to Built in that same change.
 | Quality records: trends, recurrence and the quality summary | Trend rules on nonconformances are written by a supervisor. A rule names the sources counted, all together or by area, source or both, over a period of laboratory days that includes today, at or above a threshold. A scheduled job counts them, and a rule is counted again whenever it is saved. Each record is counted once per rule, and one trend per rule and group waits at a time. What a rule counts is fixed once written. Its name, period and threshold can change, and the rule is retired with a reason, never deleted. Each trend reached (`TRD-000123`) keeps the rule as it stood and the records it counted. Staff need enough eligible tickets in scope to see a ticket or complaint trend. Eligible supervisors receive notices with the trend number. A supervisor records its CAPA decision once: a CAPA opened for the trend, a CAPA that is not closed linked, or no CAPA with the reason. A recurrence watch follows each signed CAPA closing, for a period of 1 to 730 days that a supervisor sets (none by default), over the areas and sources of the nonconformances linked to the CAPA. It is signed with the closing and ended by a reopening. A nonconformance raised during the watch with one of those areas and sources, or corrected to one, is marked on both records as a possible recurrence and listed under Recurrences. Its CAPA's owner is told by an email notice with no content. The CAPA's owner or a supervisor records once, with a note, whether it is a recurrence. Watches and marks are never deleted. A quality summary of the last twelve months for management review is read by every staff role. It shows nonconformances raised by month and source and by area; CAPAs opened and signed closings by month, with the median and longest days from opening to each closing and the effectiveness checks recorded, effective or not, and by what they were opened for and by the area of their linked nonconformances; the actions of approved plans by the month they fall due, done on time, done late, overdue or not yet due, and how many were given more time; and requests for more time by the month asked, granted, refused, lapsed or waiting. Counts only, with no target. Supervisors can also count complaints or tickets in chosen categories, by client organization or category. Restricted tickets never count. Trends below threshold leave the decision queue. A recount withdraws a pending trend with too few eligible tickets |
 | Lab eVal | Staff can follow the software register, intended use, risk-rated requirements, signed plans, test results and corrections, evidence, exceptions and release decisions. The owner and quality signer sign the same release record. Each approved version has a printable record and an archive. Changes, periodic reviews with linked nonconformances, and retirement remain in the system history. The module starts off. |
 | [Assistant access](assistant-access.md) | A laboratory can allow selected assistants to read a limited set of records with the signed-in person’s permission. The connection can be ended by the person or an administrator. Patient information has separate controls. Reviewers can trace each call. |
+| [Ticket approvals and tasks](product.md#ticket-approvals-and-tasks) | A form can ask for up to three decisions in order, using conditions, named people, teams or an approver table. Staff see their decisions and tasks, deadlines and reminders. The client sees only the overall result. Administrators can start from twelve tracking presets. |
 | Scheduled jobs | One management command, run by a scheduler every few minutes, sends email notices from a durable outbox with retries. It sends service target notices to the people currently responsible, evaluates timed ticket rules and closes resolved tickets after any configured period. An administrators' page shows the jobs' last runs and the notices that need attention. Ordinary jobs and timed ticket rules use separate non-sign-in accounts. The public demonstration has no scheduler and keeps email off |
 | Release checks | On every pull request and weekly: static analysis of the application code and its workflows, an audit of the locked and vendored dependencies for known vulnerabilities, a scan of the history for committed secrets and a scan of the container image. A software bill of materials of the image is made for each run and each published release. The security policy says what is checked and what is not. Penetration testing, a bug bounty and scanning of anyone's deployment are left out |
 
@@ -228,180 +229,6 @@ A small set of desk actions remains in Later.
 - Counts and indicators stay on the pages that define them.
 
 ## Next
-
-### Approval steps on ticket forms
-
-- **Delivers:** an approval step on a ticket form, set by an administrator. A step has a name, what
-  the approver is asked to check, and its approvers: named staff, the members of a team or both, any
-  one of whom decides. A ticket raised with the form, on the desk or in the portal, waits for the
-  decision from that moment. A step added or changed applies to tickets raised afterwards. For a
-  restricted category the approvers are chosen among the people who can open its tickets.
-- **The wait:** it is shown beside the ticket's status and is not a status of its own, so a ticket
-  can wait for a decision and wait on the client while the approver asks a question. A ticket is not
-  resolved while a step waits. The ticket list filters by approval state.
-- **Approvers:** each approver has a To decide list, which is a row of their My work dashboard, and
-  gets an email notice with no ticket content. The person who raised a ticket that has no client
-  organization never decides it. A step none of whose approvers is active is marked on the ticket and
-  on the form's page, for supervisors and administrators to act on.
-- **The decision:** approved, approved with changes or declined, with a reason for the last two and
-  an optional reply to the client. It is kept with the form answers as they stood, never changed
-  afterwards. A correction of a form answer after the decision marks the decision as made before the
-  change.
-- **Withdrawing and deciding again:** the assignee or a supervisor records that the request was
-  withdrawn, with a reason, which ends the step. One of the step's approvers or a supervisor asks for
-  a decided step to be decided again, with a reason, for an appeal or a change in what was asked.
-  Every decision is kept.
-- **In the portal:** the client sees waiting for a decision, approved or declined, and is told by the
-  notice sent today.
-- **Basis:** 42 CFR §493.1242(a) and (c) (written policies for specimen referral; referral only to a
-  CLIA-certified laboratory or an equivalent); ISO 15189:2022 §6.8.2 (referral laboratories and
-  consultants) and §7.2.3 (requests, oral requests confirmed within a given time); ISO/IEC
-  17025:2017 §7.1.1, §7.1.4 and §7.1.8 (requests reviewed for defined requirements, capability and
-  suitable methods; differences resolved before work begins; records of reviews kept), with its note
-  that the review can be simpler for internal or routine customers; TNI 2016 Volume 1 Module 2 §4.4;
-  WHO Technical Report Series 1052, Annex 4 (a test request reviewed before testing, and the review
-  recorded). No rule read asks for an approval step, names who approves or sets a time. Published
-  accounts of referred test review, add-on tests and requests for analysis are the evidence for the
-  outcomes and for what the laboratory sets ([Sources](#sources)).
-- **Depends on:** nothing unbuilt.
-- **Leaves out:** more than one step on a form and steps that apply only to some tickets, which are
-  the next item; time targets and reminders, which follow it; a decision that needs several people
-  or a share of them, and steps that run side by side; a deputy for an absent approver, since a step
-  names as many approvers as the laboratory wants; decisions by email or by a link that needs no
-  sign-in; approvers outside the laboratory, which is approval by the client organization; the
-  password entered again at a decision, which is signed approval decisions; approval steps on
-  records other than tickets, which have their own; and placing or changing the order in the
-  laboratory's LIS or LIMS, where the test itself is ordered, cancelled and reported.
-
-### Approval steps by condition and in order
-
-- **Delivers:** up to three approval steps on a ticket form, decided in the order the administrator
-  gives. Each is asked only once the step before it is approved, and a decline ends the steps after
-  it.
-- **Conditions:** a condition on a step makes it apply only to some tickets. A condition can be a
-  choice answered with one of the listed values, a number at or above a value the laboratory enters,
-  a confirmation ticked, a catalog item ordered, or the ticket's priority, country, region or
-  performing laboratory. Up to three such tests can be set, and all must hold. A step whose condition does not hold is recorded as not needed,
-  with the answers that made it so. While a step waits or has not started, a correction of an answer
-  its condition reads works the condition out again. After the step's decision, the correction marks
-  it as made before the change, as it does under approval steps on ticket forms.
-- **The form's page:** it shows each step with its condition in words, and the form can be tried
-  against sample answers.
-- **Basis:** the same as approval steps on ticket forms. In the accounts read, review applied to
-  some requests only: tests on a restricted list, every unlisted order, a cost at or above an amount, a result not
-  expected before discharge, rush work, hazardous samples, or work to be subcontracted. Where there
-  was more than one level they followed one another, such as the laboratory, then the person who
-  pays, then the department. ISO/IEC 17025:2017 §7.1.1 c) (the customer told of work an external
-  provider will do, and approving it).
-- **Depends on:** approval steps on ticket forms.
-- **Leaves out:** conditions written as formulas or scripts; conditions over the client
-  organization, its type or its site, which come with approvers by rule and table; steps that run
-  side by side, a step that sends a ticket back
-  to an earlier one, amounts or lists shipped as defaults ([open decision](#open-decisions) 4), and
-  looking up a test's price or its place on a formulary in another system.
-
-### Approvers by rule and table
-
-- **Delivers:** an approval step can take its condition and its approvers from the rules. Its
-  condition reuses the event-driven rule engine's groups, typed tests and decision tables.
-  Use inputs such as the client organization, its type and site, and the ticket's country and
-  region. Add the performing laboratory as an input for approval. Extend the existing decision
-  table so the matching row can name
-  staff, a team or both in place of the list on the step.
-- **Skipping a step:** which steps a ticket needs is worked out before the first is asked. A step
-  that no condition or table row asks for is recorded as not needed, with the rule or the row that
-  made it so. While a step waits or has not started, a correction of an answer works it out again,
-  as approval steps by condition and in order has it. A step already decided is never skipped.
-- **Events:** a decision recorded on a step becomes an event for rules on ticket changes, so a rule
-  can move an approved ticket to another team in its laboratory or tell people.
-- **Checks:** a row whose approvers are all inactive marks the step as one with no active approver,
-  as today. For a restricted category a row may name only people who can open its tickets, checked
-  at import and again when the step is asked. Apply regional access when choosing approvers
-  and at the time of the decision.
-- **Basis:** the same as approval steps by condition and in order. In the accounts read, who
-  approved depended on the test, its cost and who asked. No action that skips an approval was found in the products
-  read: a request that needs none does not reach the step.
-- **Depends on:** approval steps by condition and in order. Ticket rules and decision tables are built.
-- **Leaves out:** a rule that approves or declines ([open decision](#open-decisions) 16); skipping
-  a step that waits; more than three steps; steps that run side by side; and approvers taken from a
-  personnel directory.
-
-### Approval targets and reminders
-
-- **Delivers:** an optional time for each approval step, in hours on one of the laboratory's
-  business calendars or around the clock, counted from the moment the step is asked. A step past its
-  time stays waiting: nothing is approved, declined or closed by time.
-- **Showing and counting:** the To decide list and the ticket show when each decision is due and
-  which are past it. The Desk oversight dashboard counts the decisions past their time by team.
-- **Reminders:** reminders go to a step's approvers at an interval the laboratory sets, and one
-  notice goes to supervisors when a step passes its time. Both go through the outbox with no ticket
-  content.
-- **Service targets:** a setting on each service target says whether the resolution clock pauses
-  while a decision waits, as it has for waiting on a third party. It is off by default.
-- **Basis:** the laboratories' own times differed: one business day for review in one policy, two
-  hours for a signature in another, a monthly committee in a third. Long reviews can outlast a
-  specimen's stability, so a waiting decision is shown and chased. ISO 15189:2022 §7.2.7.2 (time limits for requesting additional examinations).
-- **Depends on:** approval steps on ticket forms; scheduled jobs and the notification outbox.
-- **Leaves out:** a default time ([open decision](#open-decisions) 4); a decision made by time
-  passing ([open decision](#open-decisions) 16); passing a step to another approver on a schedule;
-  time limits by specimen stability, which the laboratory's LIS knows; and a time for the client's
-  own approver.
-
-### Tasks on a ticket
-
-- **Delivers:** tasks on a ticket, for work that several people or teams do before it can be
-  resolved. A ticket is resolved only when each task is done or cancelled. Tasks are for staff and
-  are never shown to clients. On a ticket in a restricted category a task goes only to people who
-  can open it.
-- **A task:** it has a title, a team, an optional person on that team, an optional due date and a
-  note. The assignee, a member of the ticket's team or a supervisor adds it. Its person, a member of
-  its team or a supervisor marks it done with what was done, or cancels it with a reason. A task is
-  never deleted. Each change to a task is a change to the ticket, recorded in its timeline.
-- **Lists and notices:** a ticket form can have a task list, created with each ticket raised with
-  it. My tasks and team task lists show overdue first. My tasks is a row of My work, and overdue
-  tasks by team appear on Desk oversight. A person given a task gets an email notice with no
-  content.
-- **Basis:** a request approved is often work for several teams: in the accounts read, a new test
-  for the menu needed a contract, set-up in the laboratory's systems, billing codes and notice to
-  users over weeks or months, and a published model practice for changing a test menu lists the
-  people who each sign their part. ISO/IEC 17025:2017 §7.1.6 (a contract amended after work has
-  begun is reviewed again and the change communicated to all affected personnel).
-- **Depends on:** nothing unbuilt.
-- **Leaves out:** tasks that wait for other tasks, tickets inside tickets, tasks for clients, time
-  worked on a task, repeating tasks, which are recurring checklists, and tasks created when a step
-  is approved, which come with the request presets.
-
-### Request presets with approval steps
-
-- **Delivers:** ticket forms that an administrator loads with the presets, in the categories the
-  presets already have or add. Each form has its fields, its steps by name with their conditions
-  left for the laboratory to fill, and its task list. A step with no approver asks nothing, so
-  loading a preset changes no ticket until the laboratory names its approvers. A form's task list can
-  be created when its last step is approved, not when the ticket is raised. Forms refer to orders,
-  samples and reports by number, as links. A laboratory's own departments or project teams are
-  client organizations, so their people ask through the portal.
-- **For every laboratory:** an add-on to work already received, a rush or priority request, a retest
-  or re-analysis, an amended or reissued report, and keeping, returning or releasing samples.
-- **For clinical laboratories:** a referred (send-out) test that needs review, a new test for the
-  menu, and acceptance of a specimen that cannot be collected again.
-- **For environmental, food and manufacturing laboratories:** a request for analysis, with the
-  samples and their count, the tests or the problem to solve, the date needed, hazards, and what to
-  do with the samples afterwards; and work to be subcontracted.
-- **For internal requesters of any laboratory:** a change to a test, a client or a report in the
-  laboratory's systems, and technical support.
-- **Basis:** the fields come from request forms and procedures that laboratories publish, and the
-  rule each concerns is named in its help: 42 CFR §493.1241(b) (an oral request followed by a
-  written or electronic authorization asked for within 30 days) for add-ons; §493.1242(c) and
-  §493.1291(i) for referred tests; §493.1291(k) (the user told promptly of an error in a report, a
-  corrected report issued, and the original kept) for amended reports; ISO/IEC 17025:2017 §7.8.8
-  and ISO 15189:2022 §7.4.1.8 (the change identified, with the reason); ISO 15189:2022 §7.2.6.2 for
-  a specimen accepted as an exception; FDA, Investigating Out-of-Specification Test Results (2022),
-  on retesting under a procedure the quality unit approves, where drug CGMP applies.
-- **Depends on:** approval steps by condition and in order; tasks on a ticket.
-- **Leaves out:** approvers, amounts, test lists and times, which the laboratory enters
-  ([open decision](#open-decisions) 4); issuing the corrected report, ordering or cancelling the
-  test and recording the result, which stay in the laboratory's systems; quotes, prices and
-  chargeback; and forms for instrument repair, which wait for the equipment register.
 
 ### Signatures at the level of OpenBGA QM LIMS
 
@@ -1205,13 +1032,13 @@ Each changes the order or a design. Until the maintainers decide, the default ap
 | 14 | Who may see counts of tickets in restricted categories, in trend rules and summaries | Decided 2026-12-11. Exclude restricted tickets from all trend counts for every role |
 | 15 | Whether the person working a ticket may decide an approval step on it | Yes, when the step names them: the staff who work a specimen decide most add-on tests. Only the person who raised a ticket with no client organization is refused. A laboratory that wants the two apart names approvers who do not work the tickets |
 | 16 | Whether an approval step may ever be decided by time passing | No. A step past its time stays waiting, its approvers are reminded and a supervisor is told |
-| 17 | Where requests that wait for a decision sit in the order | In Next after document control and before signatures, with approval by the client organization, signed decisions and the counts in Later. The maintainers can move them |
+| 17 | Where requests that wait for a decision sit in the order | Ticket approvals, tasks and tracking presets followed assistant look-ups. Client organization approvals, signed ticket decisions and reporting remain in Later. |
 | 18 | Where software validation records sit in the order, and what the module is called | Decided 2026-12-08. The module is Lab eVal. The five parts were built after document control and before ticket approvals. |
 | 19 | Where the role dashboards sit in the order | Built after document control and before Lab eVal. |
 | 23 | Where the staff shell, the tickets workspace and the nonconformance record's progress strip sit in the order | Built after the role dashboards and before Lab eVal |
 | 24 | Whether a ticket shown beside the list is recorded as opened | Yes. The pane is the ticket's page, read by the same view, and writes the same access record. Moving the highlight through the list records nothing, as decision 8 has it for the rows of a list |
 | 25 | What the tickets workspace changes for a person who has chosen nothing | Nothing. Tickets open on their own page, the single-key shortcuts are off, the list keeps the person's saved sort and the conversation stays latest first. The ticket beside the list and the shortcuts are settings each person saves. The maintainers can make the split what a new account starts with, or show the conversation oldest first with the entry form under it, once laboratories have used the workspace |
-| 26 | Where the rules and multi-laboratory work sit in the order | Decided 2026-12-11. Ticket rules, decision tables, placement and the related address, access and calendar changes were built after the tickets workspace and ahead of Lab eVal. Approvers by rule and table follows approval steps by condition and in order. Quality records by laboratory remain in Later. |
+| 26 | Where the rules and multi-laboratory work sit in the order | Decided 2026-12-11. Ticket rules, decision tables, placement and the related address, access and calendar changes were built after the tickets workspace and ahead of Lab eVal. Approvers by rule and table followed approval steps by condition and in order. Quality records by laboratory remain in Later. |
 | 27 | What happens when several routing rules hold for one ticket | Decided 2026-12-11. The shared engine tries placement at intake first and stops at the first applicable placement with an active destination. Country precedes region or any, then category precedes group or any, then a choice-answer condition precedes no answer condition. Ordinary rules apply in order and a later rule can replace a value until an applied rule ends the pass. A decision table admits at most one match. |
 | 28 | What routing to a region or to another laboratory means | A deployment serves one organization with one or more performing laboratories. The ticket records its country and region. Its team determines the laboratory at intake. A supervisor or current team lead can transfer work to another laboratory in the deployment with a reason. Transfer between deployments remains outside the scope. |
 | 29 | Who receives a rule's notice and what it contains | A notice provides the ticket number and a sign-in link to eligible accounts with current access. The email-channel work defines any future category-specific mail content. |
