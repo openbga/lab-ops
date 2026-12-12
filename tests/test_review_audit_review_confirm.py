@@ -161,13 +161,20 @@ def test_each_option_directory_handles_the_first_last_and_missing_page(client):
     from clients.models import ClientContact, ClientSite
     from core.lookups import LOOKUPS
     from core.models import LabModule
+    from desk.models import Channel, EntryKind
+    from desk.services import create_request
+    from documents.models import Document, DocumentType
     from documents.services import laboratory_today
     from documents.tests.conftest import PDF, grant
     from documents.tests.test_reviews import in_effect, new_document
     from request_forms.models import FieldKind, RequestTemplate, TemplateField
     from taxonomy.models import RequestCategory
     from teams.models import Team, TeamMembership
+    from training.models import TrainingType
+    from training.services import create_record
 
+    prefix = "Confirmation"
+    labels = [f"{prefix} {n:02}" for n in range(21)]
     lab = Organization.objects.create(name="Laboratory directory")
     reader = User.objects.create_user("directory-reviewer", email="reader@example.invalid")
     role, _ = Group.objects.get_or_create(name="technical")
@@ -182,21 +189,39 @@ def test_each_option_directory_handles_the_first_last_and_missing_page(client):
     portal = User.objects.create_user(
         "directory-portal", email="portal@example.invalid", client=lab
     )
-    admin = User.objects.create_user("directory-rule-admin")
+    admin = User.objects.create_user("directory-rule-admin", first_name=f"{prefix} 21")
     admin.groups.add(Group.objects.get_or_create(name="admin")[0])
+    teams = Team.objects.bulk_create(
+        [Team(slug=f"directory-team-{n:02}", name=label) for n, label in enumerate(labels)]
+    )
+    Team.objects.create(slug="directory-inactive-team", name=f"{prefix} retired", is_active=False)
+    team = teams[0]
     approval_group = RequestCategory.objects.create(key="directory-approvals", name="Approvals")
     approval_category = RequestCategory.objects.create(
-        parent=approval_group, key="directory-check", name="Review"
+        parent=approval_group,
+        key="directory-check",
+        name="Review",
+        default_team=team,
     )
     approval_form = RequestTemplate.objects.create(
         category=approval_category, key="directory-approval", name="Directory approval"
     )
-    prefix = "Confirmation"
-    labels = [f"{prefix} {n:02}" for n in range(21)]
+    ticket = create_request(
+        actor=admin,
+        category=approval_category,
+        subject="Directory lookup ticket",
+        first_entry_kind=EntryKind.NOTE,
+        first_entry_body="Check the directory options.",
+        channel=Channel.PHONE,
+        client=lab,
+    )
     organizations = Organization.objects.bulk_create([Organization(name=label) for label in labels])
     sites = ClientSite.objects.bulk_create([ClientSite(client=lab, name=label) for label in labels])
     contacts = ClientContact.objects.bulk_create(
         [ClientContact(client=lab, name=label, phone="555-0199") for label in labels]
+    )
+    other_contact = ClientContact.objects.create(
+        client=organizations[0], name=labels[0], phone="555-0100"
     )
     people = User.objects.bulk_create(
         [
@@ -204,8 +229,11 @@ def test_each_option_directory_handles_the_first_last_and_missing_page(client):
             for n, label in enumerate(labels)
         ]
     )
-    role.user_set.add(*people)
-    team = Team.objects.create(slug="directory-team", name="Directory team")
+    role.user_set.add(people[0])
+    supervisor, _ = Group.objects.get_or_create(name="supervisor")
+    supervisor.user_set.add(*people[1:])
+    matching_staff = [*people, admin]
+    matching_managers = [*people[1:], admin]
     TeamMembership.objects.bulk_create(
         [TeamMembership(team=team, user=person) for person in people]
     )
@@ -227,42 +255,93 @@ def test_each_option_directory_handles_the_first_last_and_missing_page(client):
             for n, label in enumerate(labels)
         ]
     )
-    LabModule.objects.create(key="training", is_enabled=True)
-    LabModule.objects.create(key="documents", is_enabled=True)
+    for key in (
+        "checklists",
+        "documents",
+        "internal_audits",
+        "management_reviews",
+        "nonconformance",
+        "training",
+    ):
+        LabModule.objects.create(key=key, is_enabled=True)
     approver = grant(reader, "approve_procedures")
     pdf = inspect_bytes("directory.pdf", PDF)
     today = laboratory_today()
-    versions = [
-        in_effect(
-            admin,
-            approver,
-            new_document(admin, team, number=f"{prefix}-{n:02}"),
-            pdf,
-            day=today,
+    document_prefix = f"{prefix}-DOC"
+    documents = [
+        new_document(admin, team, number=f"{document_prefix}-{n:02}") for n in range(len(labels))
+    ]
+    versions = [in_effect(admin, approver, document, pdf, day=today) for document in documents]
+    instructions = Document.objects.bulk_create(
+        [
+            Document(
+                number=f"{prefix}-INSTRUCTION-{n:02}",
+                title="Example client instruction",
+                doc_type=DocumentType.CLIENT_INSTRUCTION,
+                owner_team=team,
+                created_by=admin,
+            )
+            for n in range(len(labels))
+        ]
+    )
+    sessions = [
+        create_record(
+            actor=admin,
+            kind=TrainingType.GENERAL,
+            topic=label,
+            trainer="Morgan Example",
+            method="Workshop",
+            completed_on=today,
+            attendees=[reader],
         )
-        for n in range(len(labels))
+        for label in labels
     ]
     directories = {
         "clients": (reader, organizations),
         "active-clients": (reader, organizations),
-        "desk-contacts": (reader, contacts),
+        "desk-contacts": (reader, [other_contact, *contacts]),
         "portal-contacts": (portal, contacts),
         "desk-sites": (reader, sites),
-        "role-holders": (reader, people),
-        "staff": (reader, people),
-        "review-accounts": (reader, people),
+        "role-holders": (reader, matching_staff),
+        "staff": (reader, matching_staff),
+        "review-accounts": (reader, matching_staff),
         "rule-sites": (admin, sites),
         "rule-assignees": (admin, people),
-        "approval-staff": (admin, people),
+        "approval-staff": (admin, matching_staff),
         "inbound-clients": (admin, organizations),
         "inbound-sites": (admin, sites),
         "inbound-categories": (admin, categories),
         "inbound-order-fields": (admin, fields),
-        "training-attendees": (admin, people),
+        "training-attendees": (admin, matching_staff),
         "training-versions": (admin, versions),
+        "declaration-people": (admin, matching_staff),
+        "personnel-supervisors": (admin, matching_managers),
+        "personnel-positions": (admin, versions),
+        "notice-clients": (admin, organizations),
+        "notice-sites": (admin, sites),
+        "ticket-mention-colleagues": (admin, people),
+        "ticket-form-instructions": (admin, instructions),
+        "external-assessment-owners": (admin, matching_staff),
+        "management-action-owners": (admin, matching_staff),
+        "indicator-owners": (admin, matching_managers),
+        "proficiency-analysts": (admin, matching_staff),
+        "proficiency-directors": (admin, matching_managers),
+        "change-approvers": (admin, matching_managers),
+        "change-documents": (admin, documents),
+        "change-sessions": (admin, sessions[::-1]),
+        "checklist-people": (admin, matching_staff),
+        "checklist-teams": (admin, teams),
+        "checklist-documents": (admin, documents),
     }
 
-    lookup_params = {"approval-staff": {"template": approval_form.pk}}
+    lookup_params = {
+        "approval-staff": {"template": approval_form.pk},
+        "change-documents": {"q": document_prefix},
+        "checklist-documents": {"q": document_prefix},
+        "personnel-supervisors": {"person": reader.pk},
+        "personnel-positions": {"person": reader.pk},
+        "ticket-mention-colleagues": {"viewer": admin.pk, "ticket": ticket.pk},
+    }
 
     def options(name, page_number):
         address = reverse("lookup", args=[name])
