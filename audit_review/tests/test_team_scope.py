@@ -8,7 +8,9 @@ from audit_review import access_reviews
 from audit_review.models import Source
 from audit_review.sources import ReviewScope, records_for
 from core.models import AuditEvent
+from desk import services
 from region_access.models import RegionGrant, RegionPolicy
+from taxonomy.models import RequestCategory
 from teams.models import TeamMembership, TeamPolicy
 
 from .conftest import review_permission
@@ -95,6 +97,49 @@ def test_review_across_teams_respects_category_and_location(
     assert b"team-read" not in client.get(url("access-export")).content
     TeamMembership.objects.create(user=agent, team=ticket.team)
     assert b"team-read" in client.get(url("access-export")).content
+
+
+@pytest.mark.parametrize("hide_source", [True, False])
+def test_duplicate_audit_requires_both_tickets_even_with_team_limits_off(
+    client, agent, category, clinic, make_ticket, hide_source
+):
+    agent.user_permissions.add(review_permission())
+    source = make_ticket(clinic)
+    target = make_ticket(clinic)
+    hidden = source if hide_source else target
+    separate = RequestCategory.objects.create(
+        key="delivery", parent=category.parent, name="Delivery"
+    )
+    hidden.category = separate
+    hidden.save(update_fields=["category"])
+    services.mark_duplicate(
+        actor=agent,
+        request=source,
+        expected_revision=source.revision,
+        continuing=target,
+        continuing_revision=target.revision,
+        reason="Same question by phone and email.",
+    )
+    client.force_login(agent)
+    page = client.get(url("changes"))
+    action = "request.duplicate_linked"
+    assert action in dict(page.context["filter_form"].fields["action"].choices)
+    assert b"Ticket duplicate linked" in client.get(page.context["export_url"]).content
+    relevant = AuditEvent.objects.filter(action__in=[action, "request.status_changed"])
+    assert relevant.count() == 2
+
+    # Reviewers ordinarily retain historical access to single-ticket events
+    # with both policies off. A link would reveal a second, hidden ticket.
+    separate.is_restricted = True
+    separate.save(update_fields=["is_restricted"])
+    changes = records_for(Source.CHANGES, ReviewScope(agent))
+    assert not changes.filter(pk__in=relevant).exists()
+    page_now = client.get(url("changes"))
+    assert action not in dict(page_now.context["filter_form"].fields["action"].choices)
+    assert b"Ticket duplicate linked" not in client.get(page.context["export_url"]).content
+
+    TeamMembership.objects.create(user=agent, team=hidden.team)
+    assert records_for(Source.CHANGES, ReviewScope(agent)).filter(pk__in=relevant).count() == 2
 
 
 def test_audit_examined_events_follow_the_ticket_on_add_and_removal(

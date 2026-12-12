@@ -2111,6 +2111,23 @@ clock saves the calendar's effective time zone. On transfer, `service_levels.clo
 carries forward the elapsed duration and any previous breach, applies the destination target
 when available and includes the clock change in the transfer audit event.
 
+### Duplicate tickets
+
+A duplicate is a closed ticket with a protected reference to the ticket that continues.
+The confirmation binds both ticket revisions to the reviewed pair. The service locks
+both ticket rows in primary-key order, rechecks ordinary change access and both revisions,
+and applies the closure and recorded link together. A ticket with inbound duplicate
+links cannot become a duplicate itself. This keeps the links one level deep. Closure
+checks, attributed history, clock and rule effects, and the queued notice commit with
+the change.
+
+Ticket detail reads project the relationship within the reader's current ordinary ticket
+scope. The staff and portal pages link to the related ticket, where its own read and file
+permissions apply. The notice goes through the ticket outbox and names the closed ticket
+only. Its delivery checks the original creator's access and notice eligibility again.
+[Ticket service](../desk/services.py), [confirmation](../desk/duplicates.py) and
+[ticket notices](../desk/notifications.py)
+
 ## Approval and task history
 
 Ticket intake records the applicable form definitions after routing. Approval slots and

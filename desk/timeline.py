@@ -132,8 +132,12 @@ def _phrase(action, data, teams, users, laboratories):
             moved = f"Moved to {team}" if team else "Moved to another team"
             return f"{moved}, assigned to {_name(person)}" if person else moved
         return f"Assigned to {_name(person)}" if person else "Assignee cleared"
+    if action == "duplicate_linked":
+        return "A duplicate ticket was linked"
     if action == "status_changed":
         phrase = f"Status: {STATUS.get(data.get('old'))} → {STATUS.get(data.get('new'))}"
+        if data.get("duplicate"):
+            phrase += " (duplicate)"
         if data.get("automatic"):  # desk.services.close_resolved_automatically
             days = data.get("after_days")
             unit = "day" if days == 1 else "days"

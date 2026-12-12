@@ -1534,6 +1534,17 @@ html:hover::-webkit-scrollbar-thumb,
   border-radius: var(--vr-radius-lg);
 }
 
+/* Bootstrap positions the close icon in a content box. Keep its padding
+   inside the touch target so it fits even in a one-line phone notice. */
+.alert-dismissible > .btn-close {
+  box-sizing: border-box;
+  width: var(--vr-touch-target);
+  height: var(--vr-touch-target);
+  padding: 0;
+  top: calc((2 * var(--bs-alert-padding-y) + var(--vr-line-height-base) * var(--vr-font-size-3) - var(--vr-touch-target)) / 2);
+  right: var(--vr-space-1);
+}
+
 /* Laboratory announcements (includes/announcements.html): notices on the sign-in page, the staff
    dashboard and the client portal home page. The label and title share the first line and the
    message takes the notice's full width below, so a long message still reads in the narrow

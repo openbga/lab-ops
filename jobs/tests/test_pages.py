@@ -347,13 +347,20 @@ def test_follow_and_mention_events_are_named_on_scheduled_jobs(signed_in, ticket
         agent,
         status=NoticeStatus.FAILED,
         attempts=8,
-        events=["follow_reply", "follow_status", "follow_assignment", "mentioned"],
+        events=[
+            "follow_reply",
+            "follow_status",
+            "follow_assignment",
+            "mentioned",
+            "duplicate_closed",
+        ],
     )
     text = page_text(signed_in.get(reverse(OVERVIEW)))
     assert "Reply on a followed ticket" in text
     assert "Status changed on a followed ticket" in text
     assert "Assignment changed on a followed ticket" in text
     assert "Mention in an internal note" in text
+    assert "Ticket closed as a duplicate" in text
 
 
 def test_a_notice_about_a_ticket_the_reader_may_not_open_is_not_named(

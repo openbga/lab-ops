@@ -95,6 +95,7 @@ TRIGGERS = {
     ("desk_replytemplate", "desk_reply_template_history"): BEFORE_CHANGE,
     ("desk_requestentry", "desk_entry_capacity"): BEFORE | INSERT,
     ("desk_requestentry", "desk_entry_immutable"): BEFORE_CHANGE,
+    ("desk_servicerequest", "desk_duplicate"): BEFORE_WRITE,
     ("desk_servicerequest", "desk_ticket_reason"): BEFORE | INSERT | UPDATE,
     ("desk_ticketfollow", "desk_ticket_follow_history"): BEFORE_CHANGE,
     ("desk_tickettag", "desk_ticket_tag_history"): BEFORE_CHANGE,

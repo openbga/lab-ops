@@ -54,6 +54,7 @@ last part ships, then move it to Built in that same change.
 | Client-services desk | Tickets are logged from a call, email, fax or visit, or raised in the portal. Teams, assignment, statuses and priorities, restricted categories, saved views and Find. Staff send client-visible replies, keep internal notes and log contacts, with files, and can assign several tickets at once. Complaints have a recorded decision and an independent supervisor's review. When an assignment, or a client's reply, happens at the same moment as the assignee's deactivation or removal from the team, the two wait for each other instead of failing. Each change holds the acting account until it commits, so ending a person's access (deactivation, a role, a capability, a team or a portal site) waits for what they are saving and refuses what they start afterwards. A ticket's page is read at one moment, so every form on it matches what it shows |
 | Reply templates | Administrators with unrestricted region access manage templates for client replies or internal notes, for all staff or one team. Staff can insert ticket-specific text into a draft and edit it before sending or saving. Edits and retirement keep attributed history |
 | Ticket tags, followers and mentions | Staff use laboratory-managed tags on tickets, in filters and in saved views. A retired tag stays on tickets that carry it until removed. Staff can follow a ticket for notices of replies, status changes and assignments. An internal note can notify colleagues the author selects from staff who already have ordinary access to the ticket. |
+| [Duplicate tickets](product.md#duplicate-tickets) | Staff review two tickets for the same organization and close one as a duplicate with a reason. Conversations and files stay on their original tickets. Staff and portal readers see reciprocal links when they can open both. The account that raised the duplicate can receive a sign-in notice. |
 | Desk queue | A ticket opened from the queue keeps the order the queue showed for Previous, Next and a view saved from it. The way back to the queue, and the return after a change to several tickets, send only what the person chose, so the queue opens with their saved sort and page size as they stand. A saved view opens in its own order without changing the person's saved sort |
 | Sample and requisition problem reasons | Administrators maintain a reason list for each of the two ticket categories. Staff can record one reason per ticket. Desk reports and the client record show monthly counts by organization, site, category and reason, excluding restricted tickets for all roles. |
 | [Request and approval counts](product.md#request-and-approval-counts) | Desk reports shows ticket volume by form, approval outcomes and elapsed times, missed deadlines, client decisions and team tasks by month. A form can name one number field for totals by outcome. Each table has an audited CSV. Restricted tickets are excluded for all roles. |
@@ -266,15 +267,6 @@ A small set of desk actions remains in Later.
 - Counts and indicators stay on the pages that define them.
 
 ## Next
-
-### Merging duplicate tickets
-
-- **Delivers:** a staff member marks a ticket as a duplicate of another in the same client
-  organization. The duplicate closes with a link, its entries and files stay where they are and can
-  be read from the ticket that continues, and whoever raised it is told which ticket continues.
-  Nothing is moved or deleted.
-- **Depends on:** nothing unbuilt.
-- **Leaves out:** merging across organizations.
 
 ### Ticket record export
 

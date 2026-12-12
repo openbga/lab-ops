@@ -5,7 +5,7 @@
   ],
   "title": "Ticket",
   "purpose": "Follow one ticket, reply to the laboratory, review a client approval if offered, or raise a follow-up once the ticket is closed.",
-  "summary": "One of your tickets: where it stands, the conversation with the laboratory, and a box to reply. A closed ticket takes a follow-up ticket instead.",
+  "summary": "Read your ticket and reply to the laboratory. If your ticket is closed, check for a ticket that continues the work or open a follow-up.",
   "tasks": [
     {
       "title": "Reply to the laboratory",
@@ -33,7 +33,8 @@
     {
       "title": "Continue a closed ticket",
       "steps": [
-        "Select [[New follow-up ticket]], fill in the form and send it."
+        "If you see [[Closed as a duplicate]], select the ticket number in Work continues on when shown.",
+        "If you need to raise a follow-up, select [[New follow-up ticket]], fill in the form and send it."
       ]
     },
     {
@@ -74,6 +75,10 @@
         {
           "label": "Closed",
           "description": "A notice that the ticket takes no more replies, with a link to open a follow-up ticket that records this ticket's number."
+        },
+        {
+          "label": "Closed as a duplicate",
+          "description": "The laboratory closed this ticket because the work is being handled on another ticket. Work continues on links to that ticket when your account can read it. The notice stays visible on this ticket even when the link is unavailable."
         },
         {
           "label": "New follow-up ticket",
@@ -120,6 +125,10 @@
         {
           "label": "Raised, Last update",
           "description": "When the ticket was raised and when it last changed."
+        },
+        {
+          "label": "Duplicates",
+          "description": "Links by number to tickets the laboratory closed as duplicates of this one and that your account can currently read. Open each ticket to see the conversation and files shared there."
         },
         {
           "label": "Follow-up of, Followed up in",
@@ -234,6 +243,7 @@
     "attachments/templates/attachments/_portal_reply_files.html",
     "clients/portal.py",
     "clients/portal_urls.py",
+    "desk/duplicate_links.py",
     "desk/portal_forms.py",
     "desk/portal_scope.py",
     "approvals/work.py",

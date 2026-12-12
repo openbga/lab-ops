@@ -873,7 +873,7 @@ STORY = (
             ),
         ),
     },
-    # Last, so the requests above keep their numbers: a complaint received and acknowledged,
+    # A complaint received and acknowledged,
     # with no decision recorded yet on whether to investigate (My work counts it).
     {
         "key": "complaint-new",
@@ -896,6 +896,19 @@ STORY = (
                 "We will write to you again within two working days.",
             ),
         ),
+    },
+    {
+        "key": "supplies-duplicate",
+        "org": "EXCLIN",
+        "site": "MAIN",
+        "category": "supply-order",
+        "channel": "portal",
+        "by": CLINIC_PORTAL,
+        "subject": "Replacement requisition pads",
+        "body": "Our order also needs the general forms. Our colleague has already written in.",
+        "age": 80,
+        "steps": (),
+        "duplicate_of": "supplies-follow-up",
     },
 )
 
@@ -1301,4 +1314,16 @@ def tell(day=None):
         for step in spec["steps"]:
             with transaction.atomic(), happened_at(_when(start, step[1], step_calendar, now)):
                 _step(by_key[spec["key"]], step, users, automatic=automatic)
+        if "duplicate_of" in spec:
+            with transaction.atomic(), happened_at(_when(start, 15, step_calendar, now)):
+                ticket = _fresh(by_key[spec["key"]])
+                continuing = _fresh(by_key[spec["duplicate_of"]])
+                services.mark_duplicate(
+                    actor=users[LEAD],
+                    request=ticket,
+                    expected_revision=ticket.revision,
+                    continuing=continuing,
+                    continuing_revision=continuing.revision,
+                    reason="The same office requested replacement pads twice.",
+                )
     return by_key

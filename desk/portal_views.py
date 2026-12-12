@@ -32,6 +32,7 @@ from locations.models import locations_enabled
 from taxonomy import terms
 from taxonomy.choices import Priority
 
+from .duplicate_links import duplicate_links
 from .models import AuthorCapacity, EntryKind, ServiceRequest, Status
 from .portal_dashboard import ordered_for_queue, ticket_list_query
 from .portal_forms import (
@@ -173,11 +174,10 @@ def _request_page(request, number, reply_form):
     service_request = _portal_request(request.user, number)
     # Also drawn by a refused reply: the help is this page's (core.page_docs).
     request.documentation_page = ("portal:request-detail", {"number": number})
+    ordinary = portal_requests(request.user)
+    continuing, duplicates = duplicate_links(service_request, ordinary)
     follow_up_of = service_request.follow_up_of
-    if (
-        follow_up_of is not None
-        and not portal_requests(request.user).filter(pk=follow_up_of.pk).exists()
-    ):
+    if follow_up_of is not None and not ordinary.filter(pk=follow_up_of.pk).exists():
         follow_up_of = None  # never name a request the account cannot see
     list_params = return_list_params(request, PortalRequestFilter)
     can_reply = service_request.status in REPLYABLE
@@ -206,9 +206,11 @@ def _request_page(request, number, reply_form):
             "conversation": _conversation(service_request),
             "links": _shown_links(service_request),
             "follow_up_of": follow_up_of,
-            "follow_ups": portal_requests(request.user)
-            .filter(follow_up_of=service_request)
-            .order_by("pk")[:SIGNATURE_LIMIT],
+            "continuing": continuing,
+            "duplicates": duplicates.values(),
+            "follow_ups": ordinary.filter(follow_up_of=service_request).order_by("pk")[
+                :SIGNATURE_LIMIT
+            ],
             "signature": _signature(service_request),
             "can_reply": can_reply,
             "reply_form": reply_form,
