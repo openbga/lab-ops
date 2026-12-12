@@ -4,6 +4,7 @@ from allauth.mfa.adapter import DefaultMFAAdapter
 from allauth.mfa.models import Authenticator
 from allauth.mfa.totp.internal.auth import SECRET_SESSION_KEY
 from django.contrib.sessions.backends.db import SessionStore
+from django.views.decorators.debug import sensitive_variables
 
 from core import protection
 
@@ -12,13 +13,16 @@ PENDING_TOTP_PURPOSE = "pending-totp"
 
 
 class EncryptedMFAAdapter(DefaultMFAAdapter):
+    @sensitive_variables()
     def encrypt(self, text: str) -> str:
         return protection.protect(text, purpose=AUTHENTICATOR_PURPOSE)
 
+    @sensitive_variables()
     def decrypt(self, encrypted_text: str) -> str:
         return protection.reveal(encrypted_text, purpose=AUTHENTICATOR_PURPOSE)
 
 
+@sensitive_variables()
 def _rewrap(value: str, *, purpose: str) -> str:
     if not isinstance(value, str):
         raise protection.ProtectionError()
@@ -31,6 +35,7 @@ def _rewrap(value: str, *, purpose: str) -> str:
     return protection.protect(plaintext, purpose=purpose)
 
 
+@sensitive_variables()
 def _reencrypt_authenticators(apps, connection) -> int:
     factors = apps.get_model("mfa", "Authenticator").objects.using(connection.alias)
     supported = factors.filter(
@@ -56,6 +61,7 @@ def _reencrypt_authenticators(apps, connection) -> int:
     return changed
 
 
+@sensitive_variables()
 def _reencrypt_pending_totp(apps, connection) -> int:
     sessions = apps.get_model("sessions", "Session").objects.using(connection.alias)
     store = SessionStore()
@@ -71,6 +77,7 @@ def _reencrypt_pending_totp(apps, connection) -> int:
     return changed
 
 
+@sensitive_variables()
 def reencrypt(apps, connection) -> int:
     """Backfill and rotate stored MFA values under the caller's table locks."""
     if not protection.enabled():

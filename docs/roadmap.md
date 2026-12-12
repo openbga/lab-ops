@@ -62,6 +62,7 @@ last part ships, then move it to Built in that same change.
 | Client portal | Each portal account raises, follows and replies to tickets for its organization or its sites. A reply refused because the laboratory closed the ticket meanwhile is shown again to copy into a follow-up. A ticket's page is read at one moment, so its reply form always matches the conversation it shows |
 | Notifications | Email notices of replies, status changes and assignments carry no ticket content, and staff can turn off their own. The account holder always gets a notice when a superuser marks their password as compromised or removes their authenticator app or recovery codes, and when an authenticator app is added, new recovery codes are issued or the app is removed on their own two-factor pages. Each names what changed, when and the laboratory's security contact, and carries no code, address or ticket content |
 | Safeguards: access control and history | Roles and explicit capabilities for patient information, for access and audit review and for emergency access, checked on the server. Change history is attributed and append-only, and change events keep the request identifier. Person-level keys are masked, and each reveal is audited. Files are inspected and given checksums. The application uses HTTPS and a content security policy, and its logs carry no ticket content. Signed-in pages are marked not to be stored by the browser. A Security settings page lists what protects sign-in, sessions and patient information and who sets it. The laboratory's security and privacy contacts are on its profile. A [safeguards reference](safeguards.md) describes what the application does for each safeguard this page cites |
+| Encryption of sign-in secrets and patient information | A deployment key protects stored authenticator and recovery-code data, pending authenticator setup secrets, person-level link keys, and all stored ticket form answers and their correction notes. Exact person-key search uses a keyed digest. Security settings reports whether a key is configured. The [operations guide](operations.md#activate-field-encryption-at-rest) covers activation, rotation and recovery |
 | Safeguards: access records and audit review | The application writes an access record each time a staff or client portal account opens a ticket, its audit history, its form details or its complaint forms, downloads a file, is shown a patient-marked answer or a person-level key, or is shown its entries on a client organization's timeline. The record has who, when, in which capacity, which record and the request identifier, and never what was shown. Access records are append-only and kept apart from the change history. Supervisors read them on the ticket's Who opened it page. An Audit review workspace is for holders of the review capability. They filter the change history, the access records and every account's sign-in history by person, ticket, client organization, action, dates and activity outside a business calendar's hours, and export them without values, reasons or what was shown. They also count, by person over a period, each account's sign-ins, failed or refused sign-ins, tickets opened, files downloaded, patient information shown, changes and how many fell outside business hours. Each count opens the rows it counted. Each page shown and each export is recorded, append-only. A signed review record covers each period reviewed: what was examined, the findings and follow-up, the reviewer's signature and a checksum of what was signed. It is never changed and is corrected by notes. The next review falls due at the interval the laboratory sets. An access report lists every account with who gave each role and capability, and the accounts unused for a period the laboratory sets. A signed access review records each grant as kept or to be removed. A capability given directly, and portal access, can have an optional last day, after which the grant gives nothing at every check. When the application deactivates an account, it records what the account held, who deactivated it, when and, from the Deactivate page, the reason. The database refuses to change that record |
 | Privacy requests and identity verification | An optional Privacy records module provides six restricted staff intake categories and forms for any laboratory. Register the date received and calculate a due date from the laboratory's period. Record one extension, the decision and when the person was told. Staff record identity and authority checks against an authorized ticket or logged contact using the laboratory's methods. Corrections keep the original history |
 | Disclosure log | Record what was disclosed, the date, the recipient and the purpose or request reference. An entry can apply to its ticket or to a person link on it. Staff with patient-information access can export the current entries linked to one person on tickets they can open for a period they choose. The laboratory reviews and delivers the accounting |
@@ -113,8 +114,8 @@ The API needs nonconformance status and its CAPAs. The five areas have useful pa
 ship independently. Training is built and supplies the records needed for planned competency work.
 
 Privacy records is built and can be used independently of the quality modules. Incident
-records can link to existing corrective work when its module is on. Application encryption
-and tamper-evident audit records remain planned. Audit sealing uses the scheduled job and covers
+records can link to existing corrective work when its module is on. Field encryption is built.
+Tamper-evident audit records come next. Audit sealing uses the scheduled job and covers
 the fuller history and sign-offs from item 4. Email uses the outbox, and reminders and due lists
 draw on dates set by each module.
 
@@ -237,22 +238,6 @@ A small set of desk actions remains in Later.
 - Counts and indicators stay on the pages that define them.
 
 ## Next
-
-
-### Encryption of sign-in secrets and patient information
-
-- **Delivers:** authenticator secrets, recovery codes, person-level link keys and patient-marked
-  answers stored encrypted with a key the deployment supplies outside the database, so that a
-  database dump holds ciphertext. Exact-key search keeps working through a keyed digest. Each value
-  carries a key identifier, and a command rotates the key and re-encrypts. The security settings
-  page reports whether a key is set. A new migration converts existing values and respects the
-  triggers protecting history.
-- **Basis:** 45 CFR §164.312(a)(2)(iv) (encryption and decryption, addressable). Proposed and not in
-  force: encryption of all patient information at rest and in transit (90 FR 898, proposed
-  §164.312(b)(2)).
-- **Depends on:** security settings and safeguards reference.
-- **Leaves out:** encryption of file contents and free text, which rest on storage encryption by the
-  host, and integration with a key management service.
 
 ### Tamper-evident audit records
 
