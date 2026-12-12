@@ -2,6 +2,7 @@
 
 # ruff: noqa: F811 - shared fixtures
 from datetime import UTC, date, datetime, timedelta
+from decimal import Decimal
 
 import pytest
 from django.urls import reverse
@@ -32,7 +33,8 @@ from internal_audits.tests.test_pages import record
 from labeval import history
 from labeval.tests.history_setup import args, released
 from labeval.tests.test_history import retire, sign
-from nonconformance import services
+from nonconformance import indicators, services
+from nonconformance.indicator_models import Direction, Measure
 from nonconformance.models import CorrectiveAction
 from nonconformance.tests.conftest import lead, lead2, module_on  # noqa: F401
 from nonconformance.tests.test_capa_services import (
@@ -49,6 +51,7 @@ from nonconformance.tests.test_capa_verification import (  # noqa: F401
     helper,
     to_implementing_with,
 )
+from region_access.models import RegionPolicy
 from teams.models import TeamMembership
 
 pytestmark = pytest.mark.django_db
@@ -288,3 +291,104 @@ def test_proficiency_follows_each_signer_then_evaluation_and_the_module(
         evaluation="Accepted the supplied report.",
     )
     assert not rows(lead) and not rows(lead, supervising=True)
+
+
+def test_indicator_review_selects_the_first_gap_with_current_access(
+    modules_on, sup, admin, tech, team, settings
+):
+    settings.TIME_ZONE = "America/New_York"
+    indicator = indicators.create_indicator(
+        actor=admin,
+        owner=sup,
+        name="Response target",
+        definition="First responses that met the target.",
+        measure=Measure.RESPONSES,
+        starts_on=date(2023, 11, 1),
+        review_months=3,
+        direction=Direction.MINIMUM,
+        target=Decimal("95"),
+    )
+    TeamMembership.objects.create(team=team, user=sup)
+    january = datetime(2024, 2, 1, 3, tzinfo=UTC)
+    february = datetime(2024, 2, 1, 5, tzinfo=UTC)
+    august = datetime(2024, 8, 12, tzinfo=UTC)
+    assert not rows(sup, now=january)
+    [first] = rows(sup, now=february)
+    assert first["kind"] == "indicator-review"
+    assert first["number"] == indicator.number
+    assert first["deadline"] == date(2024, 2, 29)
+    assert not first["late"]
+    assert not rows(admin, now=august)
+    assert not rows(tech, now=august)
+    [overdue] = rows(admin, now=august, supervising=True, overdue=True)
+    assert rows(admin, team=team, now=august) == [overdue]
+    assert overdue["late"]
+    work = next(s for s in quality.sources(scope_for(sup, now=august)) if s.key == first["kind"])
+    assert work.url(first["identity"], first["destination"]) == (
+        reverse("nonconformance:indicator-detail", args=[indicator.pk]) + "?period=2023-11"
+    )
+
+    def review(month):
+        indicator.refresh_from_db()
+        indicators.record_review(
+            actor=sup,
+            indicator=indicator,
+            expected_revision=indicator.revision,
+            period_start=month,
+            action="Discuss the response queue at the next meeting.",
+        )
+
+    review(date(2024, 5, 1))
+    assert rows(sup, now=august) == [overdue]
+    review(indicator.starts_on)
+    [middle] = rows(sup, now=august)
+    assert middle["deadline"] == date(2024, 5, 31)
+    assert middle["destination"] == "2024-02-01"
+    review(date(2024, 2, 1))
+    assert not rows(sup, now=august)
+    november = datetime(2024, 11, 2, tzinfo=UTC)
+    [next_review] = rows(sup, now=november)
+    assert next_review["deadline"] == date(2024, 11, 30)
+    RegionPolicy.objects.update_or_create(pk=1, defaults={"is_enabled": True})
+    assert not rows(sup, now=november)
+    assert not rows(admin, now=november, supervising=True)
+
+
+def test_indicator_retirement_truncates_the_last_period_and_stops_future_reminders(
+    modules_on, sup, settings
+):
+    from desk.story import happened_at
+
+    settings.TIME_ZONE = "America/New_York"
+    with happened_at(datetime(2025, 2, 1, 3, tzinfo=UTC)), timezone.override("Asia/Tokyo"):
+        indicator = indicators.create_indicator(
+            actor=sup,
+            owner=sup,
+            name="Dispatch checks",
+            definition="Count from dispatch.",
+            measure=Measure.MANUAL,
+            unit="checks",
+            starts_on=date(2024, 12, 1),
+            review_months=6,
+            direction=Direction.MINIMUM,
+            target=Decimal("6"),
+        )
+        indicator = indicators.retire_indicator(
+            actor=sup,
+            indicator=indicator,
+            expected_revision=indicator.revision,
+            reason="Replaced by a new service agreement.",
+        )
+        assert not rows(sup)
+
+    now = datetime(2025, 2, 5, tzinfo=UTC)
+    [last] = rows(sup, now=now)
+    assert last["deadline"] == date(2025, 2, 28)
+    indicators.record_review(
+        actor=sup,
+        indicator=indicator,
+        expected_revision=indicator.revision,
+        period_start=indicator.starts_on,
+        action="No further action after retirement.",
+    )
+    assert not rows(sup, now=datetime(2026, 1, 1, tzinfo=UTC))

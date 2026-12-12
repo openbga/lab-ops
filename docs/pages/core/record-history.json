@@ -62,6 +62,10 @@
           "description": "The history keeps the event's details, evaluation and linked nonconformance number. When an event correction restarts sign-offs, the earlier signatures remain in the history."
         },
         {
+          "label": "Quality indicator",
+          "description": "The indicator definition, each manual value and each review have separate histories. Open Record history beside the relevant record on the indicator page. Calculated monthly figures come from the current source records. These histories cover saved details, notes and decisions."
+        },
+        {
           "label": "History is incomplete",
           "description": "Some earlier events have only the values or reason available in the original audit entry. Some details may also be unavailable within a numbered revision. Comparisons use available numbered revisions and cannot fill in older gaps."
         },
@@ -125,6 +129,7 @@
     "internal_audits/assessment_history.py",
     "internal_audits/record_history.py",
     "nonconformance/record_history.py",
-    "nonconformance/proficiency_history.py"
+    "nonconformance/proficiency_history.py",
+    "nonconformance/indicator_history.py"
   ]
 }

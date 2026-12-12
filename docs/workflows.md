@@ -701,6 +701,30 @@ is needed**. The decision is recorded once. Until it is, that rule and group rea
 the records already counted are never counted again by the same rule. Other staff read the rules
 and the trends but do not record decisions.
 
+### Review a quality indicator
+
+Supervisors and administrators with access to every region open **Quality indicators** under **Quality** while
+**Nonconformance and corrective action** is on. Select **New indicator**, name it, and use
+**Definition** to explain what the laboratory counts without including ticket details or
+identifiable data. Choose the **Owner**, **First month** and **Review interval**. Choose a
+**Measure**, then set the **Direction** and **Target**. For a problem-reason measure, select
+the reason. For a manual measure, enter its unit. Select **Create indicator**.
+
+Open an indicator from the list or follow an indicator review from **Due**. The indicator opens
+on the latest completed period when available. Use **Previous period** and **Next period** to
+move between periods. Read **Monthly values** to see each month's result. For a manual measure,
+select **Record value** on a completed month and give the value and a note explaining its basis.
+Use **Correct value** with a reason to amend a saved figure.
+
+After a period ends, select **Record review**. Read the monthly values and check for missing manual
+entries. Enter the **Action decided**, including a decision to take no action if that is what the
+laboratory decides, then save. If later entries affect the decision, read the current values and use
+**Correct review** with a reason. The earlier entry remains in history.
+
+Use **Edit indicator** with a reason to update the name, definition or owner while it is active.
+To stop tracking the measure, use **Retire indicator** and give the reason. The current month
+becomes its last month.
+
 ### 18. Watch for a recurrence after a CAPA closes
 
 Where the nonconformance module is on, a supervisor opens **CAPAs** under Quality, selects **CAPA

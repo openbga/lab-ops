@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
+{% block content %}
+{% form_page form=form cancel_url=cancel_url submit_label=submit_label destructive=destructive kept=kept %}
+  {% if indicator %}<p class="vr-form-note vr-break-anywhere"><span class="vr-id">{{ indicator.number }}</span> · {{ indicator.name }}{% if month %} · <time datetime="{{ month|date:'Y-m' }}">{{ month|date:"Y-m" }}</time>{% elif period %} · {% include "nonconformance/indicator_period.html" %}{% endif %}</p>{% endif %}
+  {% if period %}
+    <p class="vr-break-anywhere">{{ indicator.get_measure_display }}{% if indicator.problem_reason %} · {{ indicator.problem_reason.category.name }} · {{ indicator.problem_reason }}{% endif %} · {% include "nonconformance/indicator_target.html" %} each month</p>
+    <p class="vr-break-anywhere">{{ indicator.definition|linebreaksbr }}</p>
+    {% include "nonconformance/indicator_warnings.html" %}
+    {% if not manual %}<p class="vr-form-note">These figures can change after review. Only the decision is saved.{% if percentage %} The comparison uses the unrounded percentage.{% endif %}</p>{% endif %}
+    {% include "nonconformance/indicator_values.html" with preview=True %}
+  {% elif destructive %}
+    {% notice tone="warning" label="Final month" %}The review period will end this month. You can still {% if indicator.measure == "manual" %}enter values and {% endif %}review completed periods. Retirement is permanent.{% endnotice %}
+  {% elif form.measure %}
+    <p class="vr-form-note">After saving, you can change the name, definition and owner. To change the schedule, measure or target, create another indicator.</p>
+  {% endif %}
+  <p class="vr-form-note">Leave out ticket details, names and personal identifiers.</p>
+  {% if form.grouped %}
+    {% include "includes/grouped_fields.html" %}
+  {% else %}
+    <fieldset class="vr-form-section">
+      {% for field in form.visible_fields %}{{ field.as_field_group }}{% endfor %}
+      {% for field in form.hidden_fields %}{{ field }}{% endfor %}
+    </fieldset>
+  {% endif %}
+{% endform_page %}
+{% endblock %}

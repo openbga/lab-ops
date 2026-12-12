@@ -1,0 +1,3 @@
+{% load ui %}
+{% if missing %}{% notice tone="warning" label="Missing entries" %}Some monthly values are missing. Account for these gaps in the review.{% endnotice %}{% endif %}
+{% if changed %}{% notice tone="warning" label="Check the decision" %}A monthly value changed after this review. Check whether the decision still applies.{% endnotice %}{% endif %}

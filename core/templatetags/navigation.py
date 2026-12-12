@@ -165,6 +165,20 @@ STAFF_NAV = (
     ),
     # Quality (optional module "nonconformance", core.modules)
     NavItem(
+        "indicators",
+        "Quality indicators",
+        "nonconformance:indicator-list",
+        "layout-three-columns",
+        (
+            "nonconformance:indicator-create",
+            "nonconformance:indicator-edit",
+            "nonconformance:indicator-detail",
+            "nonconformance:indicator-retire",
+            "nonconformance:indicator-value",
+            "nonconformance:indicator-review",
+        ),
+    ),
+    NavItem(
         "proficiency",
         "Proficiency testing",
         "nonconformance:proficiency-list",
@@ -783,6 +797,7 @@ STAFF_SECTIONS = (
         (
             "nonconformances",
             "proficiency",
+            "indicators",
             "documents",
             "training",
             "internal-audits",
@@ -835,6 +850,7 @@ STAFF_MENU_ROLES = {
     # Quality: every staff role raises and reads nonconformances, while the module is on
     "nonconformances": ROLES,
     "proficiency": ROLES,
+    "indicators": ("supervisor",),
     # Every staff role reads controlled documents, while the module is on
     "documents": ROLES,
     "training": ROLES,
@@ -878,6 +894,7 @@ STAFF_MENU_ROLES = {
 MODULE_ITEMS = {
     "nonconformances": "nonconformance",
     "proficiency": "nonconformance",
+    "indicators": "nonconformance",
     "documents": "documents",
     "training": "training",
     "internal-audits": "internal_audits",
@@ -922,6 +939,7 @@ def visible_staff_items(user, roles=None, request=None, capabilities=None, *, re
         if key in visible and not enabled_for(request, module):
             visible.discard(key)
     unrestricted_items = {
+        "indicators",
         "client-notices",
         "ticket-email",
         "held-email",
@@ -1058,6 +1076,7 @@ SHARED_ROUTES = {
         "internal-audits",
         "external-assessments",
         "proficiency",
+        "indicators",
         "lab-eval",
         "requests",
         "request-forms",

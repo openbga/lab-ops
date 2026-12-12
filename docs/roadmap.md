@@ -46,6 +46,7 @@ last part ships, then move it to Built in that same change.
 | [Client notices](product.md#client-notices) | Supervisors and administrators with unrestricted region access can post a dated notice to selected organizations, sites or organization types. Portal accounts can acknowledge it. Staff can see pending responses, start a follow-up ticket and reference the notice on a nonconformance. Email can announce its availability without the notice text. |
 | Countries on addresses | Performing laboratories, client organizations and sites accept a country. Client records can be filtered by country and their CSV imports accept country names and two-letter codes. Older addresses keep their blank country until corrected |
 | Regions and performing laboratories | One organization can define regions and operate multiple laboratories. Each team belongs to one laboratory. A ticket keeps its country, region and performing laboratory. Moving work to another laboratory or correcting the country records a reason. Location filters and grouping appear after adding a region or a second laboratory |
+| [Quality indicators](product.md#quality-indicators) | Supervisors with access to every region set monthly measures, targets, owners and review intervals. Ticket measures exclude restricted categories for every role. Staff can record external figures with notes and review decisions with a correction history. Due follows the earliest completed period still awaiting a review. |
 | [Proficiency testing](product.md#proficiency-testing) | Supervisors register an external program’s event, due date, analyst and director. The analyst and director sign in order. Supervisors record the supplied score and evaluation. An unacceptable outcome opens a nonconformance. Due follows the next step. |
 | [External assessments](product.md#external-assessments) | Staff can review inspection and accreditation visits separately from internal audits. Findings name an owner, response date and plan of correction. Authorized staff can open a nonconformance or CAPA and trace the link from either record. Due follows open findings. |
 | Laboratory credentials | In Regions and laboratories, select a laboratory to record its certificates, licences and accreditations. Administrators can assign owners and attach evidence. Staff can review expiry dates and download current records. Due follows the owner and administrators can review all expiries. |
@@ -255,17 +256,6 @@ A small set of desk actions remains in Later.
 - Counts and indicators stay on the pages that define them.
 
 ## Next
-
-### Quality indicators
-
-- **Delivers:** indicators the laboratory defines, each with a name, what it counts, a target, an
-  owner and a review interval. Values are calculated monthly from tickets, service clocks,
-  complaints, sample problem reasons and nonconformances, or entered by hand with a note for figures
-  held elsewhere. A review record for each period holds the action decided.
-- **Basis:** 42 CFR §493.1239, §493.1249, §493.1289 and §493.1299 (quality assessment of each phase,
-  documented); ISO 15189:2022 §5.5 d) and §8.8.2.
-- **Depends on:** desk reports and list export; nonconformance and corrective action.
-- **Leaves out:** statistical process control and figures pulled from other systems.
 
 ### Management review
 
@@ -598,6 +588,8 @@ rules, accreditation and contracts that apply to it.
 | [OCR Cybersecurity Newsletter, January 2017](https://www.hhs.gov/sites/default/files/january-2017-cyber-newsletter.pdf), audit controls | 2026-11-18 | Guidance |
 | [NIST SP 800-66 Rev. 2](https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-66r2.pdf) (February 2024) and [NIST SP 800-63B-4](https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-63B-4.pdf) (July 2025) | 2026-11-18; SP 800-63B-4 §2.2.3, §5.1, §5.2 and its usability guidance on timeouts again on 2026-11-21; §3.1.1.2 (password verifiers), §3.2.2 (rate limiting), §4.3 (compromised authenticators), §4.5 and §4.6 (invalidation and notifications) on 2026-11-23; §2.2.3, §4.1.2.1 (binding an additional authenticator) and §5.2 (reauthentication) on 2026-11-24 | Recommendations, not HIPAA requirements |
 | [45 CFR §84.84](https://www.ecfr.gov/current/title-45/section-84.84), accessibility of web content under Section 504 | 2026-11-18 | Applies to recipients of HHS funding |
+| External assessments and proficiency events, United States federal regulations, 42 CFR [§493.1773](https://www.law.cornell.edu/cfr/text/42/493.1773), [§493.1816](https://www.law.cornell.edu/cfr/text/42/493.1816), [§493.801](https://www.law.cornell.edu/cfr/text/42/493.801), [§493.803](https://www.law.cornell.edu/cfr/text/42/493.803) and [§493.1236](https://www.law.cornell.edu/cfr/text/42/493.1236) | 2026-12-12 | Background on assessment records, corrective work, attestations and evaluations. Each external program supplies its own requirements and results. |
+| Quality indicators, United States federal regulations, 42 CFR [§493.1239](https://www.law.cornell.edu/cfr/text/42/493.1239), [§493.1249](https://www.law.cornell.edu/cfr/text/42/493.1249), [§493.1289](https://www.law.cornell.edu/cfr/text/42/493.1289) and [§493.1299](https://www.law.cornell.edu/cfr/text/42/493.1299), and [PJLA assessment material for ISO 15189:2022](https://www.pjlabs.mx/downloads/LF-56-15189-11.pdf) §§5.5 d) and 8.8.2 | 2026-12-12 | Background on documenting assessment and reviewing quality indicators. The laboratory chooses its own measures, targets and intervals. |
 | [42 CFR Part 493](https://www.ecfr.gov/current/title-42/part-493), CLIA | 2026-11-17 and 2026-11-18; §493.1105, §493.1239, §493.1251, §493.1282 and §493.1289 again on 2026-12-01; §493.1289 again on 2026-12-04; §493.1239 again on 2026-12-04, in Cornell LII's copy | Applies to laboratories that test human specimens |
 | [CMS State Operations Manual, Appendix C](https://www.cms.gov/regulations-and-guidance/guidance/manuals/downloads/som107ap_c_lab.pdf), Rev. 236 (2026-01-23) | 2026-11-17 | Guidance for surveyors |
 | [29 CFR §1910.1030](https://www.ecfr.gov/current/title-29/section-1910.1030), [49 CFR §172.704](https://www.ecfr.gov/current/title-49/section-172.704), [21 CFR Part 11](https://www.ecfr.gov/current/title-21/part-11), [Part 58](https://www.ecfr.gov/current/title-21/part-58), [Part 211](https://www.ecfr.gov/current/title-21/part-211), and [40 CFR Part 792](https://www.ecfr.gov/current/title-40/part-792) and [Part 160](https://www.ecfr.gov/current/title-40/part-160) | 2026-11-17 and 2026-11-18; Part 11, §58.29, §58.35, §58.81, §211.22, §211.25, §211.100, §211.180 and §211.192, and 40 CFR §792.35, §792.81 and §160.35 on 2026-12-01, in the eCFR and for some sections in Cornell LII's copy; §58.35 and 40 CFR §792.35 and §160.35 again on 2026-12-06, in Cornell LII's copy | Each applies only to the activities it names |

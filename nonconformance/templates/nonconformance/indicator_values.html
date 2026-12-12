@@ -1,0 +1,41 @@
+{% load ui desk %}
+<div class="vr-table-wrap">
+  <table class="table vr-table vr-table-compact" aria-label="Monthly values">
+    <thead>
+      <tr>
+        <th scope="col">Month</th>
+        <th scope="col" class="text-end vr-break-anywhere">Value{% if manual %} ({{ indicator.unit }}){% elif percentage %} (%){% endif %}</th>
+        {% if percentage %}<th scope="col" class="text-end">Met / assessed</th>{% endif %}
+        <th scope="col">Target</th>
+        {% if manual %}
+          <th scope="col">Note</th>
+          <th scope="col">Recorded</th>
+          {% if not preview %}<th scope="col">Entry</th>{% endif %}
+        {% endif %}
+      </tr>
+    </thead>
+    <tbody>
+      {% for row in rows %}
+      <tr>
+        <th scope="row"><time datetime="{{ row.month|date:'Y-m' }}">{{ row.month|date:"Y-m" }}</time>{% if row.month == current %}<div>{% status label="Provisional" tone="progress" plain=True %}</div>{% endif %}</th>
+        <td class="text-end vr-break-anywhere">{% if row.value is not None %}{% if percentage %}{{ row.value|floatformat:"2u" }}%{% else %}{{ row.value|floatformat:"-4u" }}{% endif %}{% elif percentage %}No activity{% elif row.month == current %}In progress{% else %}{% status label="Missing" tone="warning" plain=True %}{% endif %}</td>
+        {% if percentage %}<td class="text-end">{{ row.numerator }} / {{ row.denominator }}</td>{% endif %}
+        <td>{% if row.met is None %}No comparison{% elif row.met %}{% status label="Met" tone="success" plain=True %}{% else %}{% status label="Missed" tone="warning" plain=True %}{% endif %}</td>
+        {% if manual %}
+          <td class="vr-wrap vr-break-anywhere">{{ row.manual.note|linebreaksbr|default:"—" }}</td>
+          <td class="vr-wrap vr-break-anywhere">
+            {% if row.manual %}
+              <div>{{ row.manual.recorded_by|person }}<br><time datetime="{% reader_time row.manual.recorded_at "c" %}">{% reader_time row.manual.recorded_at %}</time>
+                {% if not preview %}<div>{% include "includes/record_history_link.html" with history_family="indicator_value" history_pk=row.manual.pk small=True only %}</div>{% endif %}
+              </div>
+            {% else %}—{% endif %}
+          </td>
+          {% if not preview %}
+            <td>{% if row.month < current %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'nonconformance:indicator-value' indicator.pk row.month|date:'Y-m' %}">{% if row.manual %}Correct value{% else %}Record value{% endif %}</a>{% else %}After month end{% endif %}</td>
+          {% endif %}
+        {% endif %}
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>

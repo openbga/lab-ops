@@ -30,6 +30,7 @@ SERVICES = (
     "labeval.release",
     "labeval.testing",
     "nonconformance.capa_services",
+    "nonconformance.indicators",
     "nonconformance.proficiency",
     "nonconformance.proficiency_signing",
     "nonconformance.recurrence",

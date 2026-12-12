@@ -1,0 +1,119 @@
+{
+  "id": "nonconformance-indicator-create",
+  "routes": [
+    "nonconformance:indicator-create"
+  ],
+  "title": "New indicator",
+  "purpose": "Define a quality indicator with its owner, monthly measure, target and review interval.",
+  "summary": "Set up a monthly figure to follow and decide when the laboratory will review it.",
+  "tasks": [
+    {
+      "title": "Set up a measure",
+      "steps": [
+        "Enter the [[Name]] and explain what counts in [[Definition]].",
+        "Choose the [[Owner]], [[First month]] and [[Review interval]].",
+        "Choose the [[Measure]], [[Direction]] and [[Target]], and fill in any fields for the chosen measure.",
+        "Select [[Create indicator]]."
+      ]
+    },
+    {
+      "title": "Track a figure kept elsewhere",
+      "steps": [
+        "Choose [[Entered by hand]] under [[Measure]].",
+        "Enter the unit the laboratory uses in [[Unit]]."
+      ]
+    },
+    {
+      "title": "Count tickets for one problem reason",
+      "steps": [
+        "Choose [[Tickets with a problem reason]] under [[Measure]].",
+        "Select the reason in [[Problem reason]]."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "The first month, interval, measure, problem reason, unit, target and direction are fixed when you save.",
+    "The first month can be the current month or an earlier month.",
+    "Use general wording. Keep ticket details and identifiable data out of the definition."
+  ],
+  "sections": [
+    {
+      "title": "Access",
+      "paragraphs": [
+        "Current staff with the supervisor or admin role and access to every region can use this form while Nonconformance and corrective action is on.",
+        "If the laboratory limits access by region, you need an active Every region grant."
+      ]
+    },
+    {
+      "title": "Fields and actions",
+      "items": [
+        {
+          "label": "Name",
+          "description": "Required, up to 160 characters. Use a name you can find later in the list."
+        },
+        {
+          "label": "Definition",
+          "description": "Required, up to 2,000 characters. Explain what the laboratory measures. Keep ticket details and identifiable data out."
+        },
+        {
+          "label": "Owner",
+          "description": "Required. Choose an active staff member with the supervisor or admin role and access to every region. The form starts with you as the owner. Search by first or last name, username or email."
+        },
+        {
+          "label": "First month",
+          "description": "Required. The form starts with the current month. Choose the first month covered by the indicator. Use YYYY-MM. You can choose the current month or an earlier one in the deployment time zone."
+        },
+        {
+          "label": "Review interval",
+          "description": "Required. Enter a whole number from 1 to 12 for the number of months in each review period. The first period begins in the first month you chose."
+        },
+        {
+          "label": "Measure",
+          "description": "Required. Choose what the indicator counts or choose to enter one figure by hand for each completed month."
+        },
+        {
+          "label": "Problem reason",
+          "description": "Required for Tickets with a problem reason. Choose an active reason in an active, unrestricted category. The measure keeps that reason even if it is retired later. Leave this field empty for other measures."
+        },
+        {
+          "label": "Unit",
+          "description": "Required for Entered by hand. Enter the unit in which the laboratory records the value, up to 40 characters. Leave this field empty for other measures."
+        },
+        {
+          "label": "Direction",
+          "description": "Required. At least accepts values at or above the target. At most accepts values at or below it."
+        },
+        {
+          "label": "Target",
+          "description": "Required. Counts use non-negative whole numbers. Rates use values from 0 to 100. Manual targets can use positive, zero or negative values. The number can have up to 14 whole digits and 4 decimal places."
+        },
+        {
+          "label": "Create indicator",
+          "description": "Saves the indicator and its settings and opens the detail page."
+        },
+        {
+          "label": "Cancel",
+          "description": "Closes the form without saving."
+        }
+      ]
+    },
+    {
+      "title": "Measurement rules",
+      "paragraphs": [
+        "Ticket openings and complaint openings use ticket opening dates. Complaint counts use the current complaint flag. Problem reasons count tickets in eligible categories with the selected reason by opening date.",
+        "First response rates use the deadline month. Resolution rates use the latest resolution date. Both rates divide met by the total met or missed and use tickets with the relevant saved target and deadline.",
+        "Nonconformances count by date raised. Restricted categories are excluded from every ticket measure. Calculations use ordinary ticket access and the deployment time zone."
+      ]
+    }
+  ],
+  "sources": [
+    "nonconformance/urls.py",
+    "nonconformance/indicator_views.py",
+    "nonconformance/indicator_forms.py",
+    "nonconformance/indicator_models.py",
+    "nonconformance/indicators.py",
+    "nonconformance/templates/nonconformance/indicator_form.html",
+    "nonconformance/indicator_readings.py",
+    "core/lookups.py"
+  ]
+}

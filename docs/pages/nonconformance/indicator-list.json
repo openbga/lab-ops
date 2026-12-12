@@ -1,0 +1,155 @@
+{
+  "id": "nonconformance-indicator-list",
+  "routes": [
+    "nonconformance:indicator-list"
+  ],
+  "title": "Quality indicators",
+  "purpose": "Find quality indicators, open their monthly values and reviews, or set up a new indicator.",
+  "summary": "Find the quality indicators the laboratory tracks and open their results. Supervisors and administrators with access to every region can use this list.",
+  "tasks": [
+    {
+      "title": "Find an indicator",
+      "steps": [
+        "On a phone, open [[Filter and sort]].",
+        "Enter its name or number in [[Search]] and select [[Apply]].",
+        "Select the indicator to open its monthly values and reviews."
+      ]
+    },
+    {
+      "title": "See the indicators you own",
+      "steps": [
+        "Choose [[Assigned to me]] under [[Assignment]] and select [[Apply]]."
+      ]
+    },
+    {
+      "title": "Open a retired indicator",
+      "steps": [
+        "Choose [[Retired]] under [[Status]] and select [[Apply]]."
+      ]
+    },
+    {
+      "title": "Set up a measure",
+      "steps": [
+        "Select [[New indicator]] to define the measure, its target and who owns it."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "The list opens with active indicators.",
+    "Retired indicators keep their measurements and reviews. Choose Retired to find them again.",
+    "To check which of your indicator reviews are due, open Due."
+  ],
+  "sections": [
+    {
+      "title": "Access",
+      "paragraphs": [
+        "Current staff with the supervisor or admin role and access to every region can open quality indicators while Nonconformance and corrective action is on.",
+        "If the laboratory limits access by region, you need an active Every region grant."
+      ]
+    },
+    {
+      "title": "Search and actions",
+      "items": [
+        {
+          "label": "Search",
+          "description": "Search by part of the name or by the exact indicator number, such as QI-000123. Enter up to 200 characters."
+        },
+        {
+          "label": "Status",
+          "description": "Active is the default. Retired shows indicators the laboratory stopped tracking. All includes both."
+        },
+        {
+          "label": "Assignment",
+          "description": "Anyone includes all owners. Assigned to me shows indicators you own."
+        },
+        {
+          "label": "Apply",
+          "description": "Runs the search with the selected filters."
+        },
+        {
+          "label": "New indicator",
+          "description": "Opens the form to set up a monthly measure, its owner, the target and when it is reviewed."
+        }
+      ]
+    },
+    {
+      "title": "Columns",
+      "items": [
+        {
+          "label": "Indicator",
+          "description": "Open the indicator's page to see its monthly values, review and available actions."
+        },
+        {
+          "label": "Name",
+          "description": "The name the laboratory gave the indicator. The list starts in name order."
+        },
+        {
+          "label": "Measure",
+          "description": "What the indicator counts or how the laboratory enters it."
+        },
+        {
+          "label": "Owner",
+          "description": "The staff member assigned to the indicator."
+        },
+        {
+          "label": "Status",
+          "description": "Active indicators continue into new periods. Retired indicators have a final period."
+        },
+        {
+          "label": "Review interval",
+          "description": "The number of months in each regular review period."
+        },
+        {
+          "label": "First month",
+          "description": "The first month covered by the indicator."
+        },
+        {
+          "label": "Target",
+          "description": "The threshold and direction for the monthly value. Manual measures show their unit."
+        }
+      ]
+    },
+    {
+      "title": "Table controls",
+      "items": [
+        {
+          "label": "Filter and sort",
+          "description": "On a phone, opens the search, filters and sort options."
+        },
+        {
+          "label": "Clear all",
+          "description": "Returns to the default filters. A filter chip also clears just its own filter."
+        },
+        {
+          "label": "Sort by",
+          "description": "Select Indicator, Name, Measure, Owner, Review interval or First month to sort by it. Select it again to reverse the order."
+        },
+        {
+          "label": "Columns",
+          "description": "Choose which optional columns to show and arrange their order."
+        },
+        {
+          "label": "Rows per page",
+          "description": "Choose 25, 50 or 100 rows and select Show. The page controls move through the matching rows."
+        }
+      ]
+    },
+    {
+      "title": "Empty list",
+      "paragraphs": [
+        "If no indicators match, check the search and filters. An invalid filter keeps the list empty until you correct or clear it. If the laboratory has no indicators, select New indicator to set one up."
+      ]
+    }
+  ],
+  "sources": [
+    "nonconformance/urls.py",
+    "nonconformance/indicator_views.py",
+    "nonconformance/templates/nonconformance/indicator_list.html",
+    "nonconformance/indicators.py",
+    "core/grids.py",
+    "templates/includes/grid_toolbar.html",
+    "templates/includes/pagination.html",
+    "core/templatetags/navigation.py",
+    "region_access/scope.py"
+  ]
+}

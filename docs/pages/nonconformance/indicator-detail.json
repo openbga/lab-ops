@@ -1,0 +1,253 @@
+{
+  "id": "nonconformance-indicator-detail",
+  "routes": [
+    "nonconformance:indicator-detail"
+  ],
+  "title": "Quality indicator",
+  "purpose": "See the definition, review period, monthly values and recorded decision for a quality indicator.",
+  "summary": "Read each month's result against the target, then see what the laboratory decided for the period. You can record missing values for a manual measure and review periods that have ended.",
+  "tasks": [
+    {
+      "title": "Read the results for a period",
+      "steps": [
+        "Read [[Indicator details]] for what is measured and the target.",
+        "Check [[Monthly values]] for each month.",
+        "Use [[Previous period]] or [[Next period]] to change periods."
+      ]
+    },
+    {
+      "title": "Enter a figure kept elsewhere",
+      "steps": [
+        "On a completed month for a manual indicator, select [[Record value]].",
+        "Enter the figure and a note about its basis. Use [[Correct value]] if a figure is already recorded."
+      ]
+    },
+    {
+      "title": "Record what the laboratory decided",
+      "steps": [
+        "For a completed period, read [[Monthly values]] and then select [[Record review]].",
+        "If the decision is already saved and needs a correction, select [[Correct review]]."
+      ]
+    },
+    {
+      "title": "See who made an earlier change",
+      "steps": [
+        "Select [[Record history]] at the top to see changes to the indicator.",
+        "For a saved monthly value or review, select [[Record history]] next to that entry."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "The page starts on the latest completed period when one exists. A link from Due opens the period named in that row.",
+    "Calculated figures can change when the records behind them change, even for a reviewed period.",
+    "A percentage is rounded for display. The comparison with the target uses the exact rate.",
+    "Review can go ahead with manual entries missing. A new or corrected manual entry after review is flagged.",
+    "Retiring ends the schedule after the current month. You can still enter values and reviews for completed months and periods."
+  ],
+  "sections": [
+    {
+      "title": "Access",
+      "paragraphs": [
+        "Current staff with the supervisor or admin role and access to every region can open quality indicators while Nonconformance and corrective action is on.",
+        "If the laboratory limits access by region, you need an active Every region grant."
+      ]
+    },
+    {
+      "title": "Header and actions",
+      "items": [
+        {
+          "label": "Quality indicators",
+          "description": "Returns to the list."
+        },
+        {
+          "label": "Edit indicator",
+          "description": "Opens the form to change the name, definition or owner of an active indicator with a reason."
+        },
+        {
+          "label": "Retire indicator",
+          "description": "Opens the form to give a reason and retire an active indicator. The retirement month is its final month."
+        },
+        {
+          "label": "Active and Retired",
+          "description": "Active continues the schedule. Retired shows that the schedule has a final month. The header also shows the owner and selected period."
+        },
+        {
+          "label": "Record history",
+          "description": "Opens the indicator's saved descriptions, assignment changes and retirement details."
+        }
+      ]
+    },
+    {
+      "title": "Indicator details",
+      "items": [
+        {
+          "label": "Definition",
+          "description": "The laboratory's explanation of what it measures."
+        },
+        {
+          "label": "Measure",
+          "description": "The source of the monthly result. For tickets with a problem reason, the saved reason determines which tickets count."
+        },
+        {
+          "label": "Owner",
+          "description": "The staff member assigned to follow up on the indicator."
+        },
+        {
+          "label": "Monthly target",
+          "description": "The threshold and direction used to compare each month's figure. A manual measure shows the laboratory's unit."
+        },
+        {
+          "label": "First month",
+          "description": "The first month covered by the indicator."
+        },
+        {
+          "label": "Review interval",
+          "description": "The number of months in each period, beginning with the first month. Retirement can shorten the last period."
+        },
+        {
+          "label": "Problem reason",
+          "description": "For a reason-based count, shows the category and saved reason used to select tickets."
+        },
+        {
+          "label": "Final month",
+          "description": "For a retired indicator, shows the last month covered by the schedule."
+        },
+        {
+          "label": "Choose another owner",
+          "description": "The active indicator's owner can no longer review it. Use Edit indicator to assign it to an eligible staff member."
+        }
+      ]
+    },
+    {
+      "title": "Monthly values",
+      "items": [
+        {
+          "label": "Previous period",
+          "description": "Shows the preceding review period when there is one."
+        },
+        {
+          "label": "Next period",
+          "description": "Shows the following period when it has started and is within the indicator's dates."
+        },
+        {
+          "label": "Month",
+          "description": "The months of the selected period in order, through the current month in the deployment time zone."
+        },
+        {
+          "label": "Value",
+          "description": "A count, a percentage rounded to two decimal places, or an entered number in the laboratory's unit. A count can be zero."
+        },
+        {
+          "label": "Target",
+          "description": "Met means the exact value satisfies the direction and threshold. Missed means it falls outside them. No comparison appears when there is no value to compare."
+        },
+        {
+          "label": "Provisional",
+          "description": "The current month is still in progress. It includes activity through today."
+        },
+        {
+          "label": "Missing",
+          "description": "The manual figure for a completed month has yet to be saved."
+        },
+        {
+          "label": "No activity",
+          "description": "There are zero tickets in the denominator of a service rate."
+        },
+        {
+          "label": "Note",
+          "description": "For manual values, shows the explanation supplied at entry or correction. A dash appears when the month has no entry."
+        },
+        {
+          "label": "Record value and Correct value",
+          "description": "Available for manual measures for completed months. A correction changes the value or note, requires a reason and preserves the previous entry in history."
+        },
+        {
+          "label": "Met / assessed",
+          "description": "For rates, the number of tickets that met the service target and the total number with a met or missed result."
+        },
+        {
+          "label": "Recorded",
+          "description": "For a saved manual value, shows who last saved it and when. Record history opens that value's previous changes."
+        },
+        {
+          "label": "Entry",
+          "description": "For manual values, opens the form for a completed month. After month end means the current month's form becomes available when the month ends."
+        },
+        {
+          "label": "In progress",
+          "description": "For a manual figure, the current month has yet to end. The entry becomes available after month end."
+        }
+      ]
+    },
+    {
+      "title": "How measurements are calculated",
+      "paragraphs": [
+        "Ticket measures use ordinary ticket access. Restricted categories are excluded for every reader, including from earlier months. Each eligible ticket counts at most once in a measure for the month.",
+        "Ticket openings, complaint openings and tickets with the selected problem reason use opening dates. Complaint and problem reason measures use the current markings on the ticket. Nonconformances count by date raised.",
+        "First response rates use the deadline month. A late reply or overdue unanswered ticket counts as a miss. Pending responses are omitted. Resolution rates use the latest resolution date, which reopening clears. Both rates use tickets with the relevant saved target and deadline."
+      ]
+    },
+    {
+      "title": "Review",
+      "items": [
+        {
+          "label": "In progress",
+          "description": "The period's last month has yet to end. Record review is disabled until the next month starts."
+        },
+        {
+          "label": "Awaiting review",
+          "description": "The period has ended and is waiting for a decision."
+        },
+        {
+          "label": "Reviewed",
+          "description": "A decision is recorded. The review shows the decision and who last saved it and when."
+        },
+        {
+          "label": "Review due",
+          "description": "The last calendar day of the month after the period ends, in the deployment time zone. Overdue appears after this date for an unreviewed period."
+        },
+        {
+          "label": "Record review and Correct review",
+          "description": "Record the action decided for the completed period, including a decision to take no action. A correction requires a reason and preserves the previous decision in history."
+        },
+        {
+          "label": "Check the decision",
+          "description": "A manual entry was added or corrected after the latest review. Read the changed figure and check whether the decision still applies."
+        },
+        {
+          "label": "Missing entries",
+          "description": "One or more completed months have no manual value. The review can still be recorded."
+        },
+        {
+          "label": "Action decided",
+          "description": "What the laboratory decided for the period, including a decision to take no action when entered."
+        },
+        {
+          "label": "Recorded",
+          "description": "When the action was last recorded and by whom. Record history opens the earlier entries and the reasons for corrections."
+        }
+      ]
+    },
+    {
+      "title": "History",
+      "paragraphs": [
+        "The History panel shows the indicator's recorded changes with who made each change, when and why. The indicator, each saved manual value and each saved review have separate full histories."
+      ]
+    }
+  ],
+  "sources": [
+    "nonconformance/urls.py",
+    "nonconformance/indicator_views.py",
+    "nonconformance/templates/nonconformance/indicator_detail.html",
+    "nonconformance/indicators.py",
+    "nonconformance/indicator_periods.py",
+    "nonconformance/indicator_readings.py",
+    "nonconformance/indicator_history.py",
+    "desk/reporting.py",
+    "nonconformance/templates/nonconformance/indicator_period.html",
+    "nonconformance/templates/nonconformance/indicator_target.html",
+    "nonconformance/templates/nonconformance/indicator_values.html",
+    "nonconformance/templates/nonconformance/indicator_warnings.html",
+    "templates/includes/record_history_link.html"
+  ]
+}

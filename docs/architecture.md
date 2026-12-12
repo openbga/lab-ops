@@ -2616,6 +2616,26 @@ The directory import validates CSV rows and presents their proposed changes. On 
 checks the preview against current records and applies the file atomically with audit history.
 The import does not provision accounts. [Importer](../dataimport/importing.py)
 
+### Quality indicators
+
+Indicator reads and writes require an active human staff account with the supervisor or admin
+role and access to every region, with the nonconformance module enabled. The same gate covers
+the owner lookup, Due, history and exports. Ticket-derived figures begin with ordinary staff
+ticket scope and explicitly exclude restricted categories on every read, including readings of
+past months. The application serves the resulting aggregates and keeps ticket identifiers and
+computed figures out of indicator history. [Indicator services](../nonconformance/indicators.py)
+[Monthly readings](../nonconformance/indicator_readings.py)
+
+The first month and interval anchor the schedule in the deployment time zone. Retirement includes
+the retirement month and shortens the final period when needed. Manual entries and reviews are
+unique per indicator and month or period. Later saves lock the indicator and checks its revision
+so another change to the indicator, a value or a review can invalidate an open form. A correction
+updates the current row and commits a new record revision and attributed audit event together.
+PostgreSQL protects each record's identity, the original measurement settings and the revision
+sequence. The Due query selects the earliest completed period awaiting review for each eligible
+indicator under the same schedule. [Review periods](../nonconformance/indicator_periods.py)
+[History adapters](../nonconformance/indicator_history.py) [Due source](../due/indicators.py)
+
 ### Proficiency testing register
 
 The register records external program events under the nonconformance module. It keeps the

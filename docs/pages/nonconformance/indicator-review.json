@@ -1,0 +1,106 @@
+{
+  "id": "nonconformance-indicator-review",
+  "routes": [
+    "nonconformance:indicator-review"
+  ],
+  "title": "Record review",
+  "purpose": "Record or correct the decision for a completed quality indicator period.",
+  "summary": "Read the monthly results for the period and record what the laboratory decided. Give a reason when correcting an earlier review.",
+  "tasks": [
+    {
+      "title": "Record what the laboratory decided",
+      "steps": [
+        "Read the monthly values and check for missing entries.",
+        "Enter [[Action decided]] and select [[Record review]]."
+      ]
+    },
+    {
+      "title": "Correct a saved decision",
+      "steps": [
+        "Review the current monthly values and update [[Action decided]].",
+        "Explain why in [[Reason]] and select [[Correct review]]."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "You can review a period after its final month ends.",
+    "You can record a decision with manual values missing.",
+    "An entry added or corrected after review is flagged so you can revisit the decision.",
+    "Use general wording. Keep ticket details and identifiable data out of the record."
+  ],
+  "sections": [
+    {
+      "title": "Access",
+      "paragraphs": [
+        "Current staff with the supervisor or admin role and access to every region can use this form while Nonconformance and corrective action is on.",
+        "If the laboratory limits access by region, you need an active Every region grant."
+      ]
+    },
+    {
+      "title": "Fields and actions",
+      "items": [
+        {
+          "label": "Indicator and period",
+          "description": "The heading names the indicator and the months under review. Read the measure, monthly target and definition above the displayed results."
+        },
+        {
+          "label": "Monthly values",
+          "description": "Check the months and figures that belong to this review. Calculated values reflect the source records when the form opens."
+        },
+        {
+          "label": "Action decided",
+          "description": "Required, up to 4,000 characters. Record the decision for the period. If the laboratory chose to take no action, say why. Keep ticket details and identifiable data out."
+        },
+        {
+          "label": "Reason",
+          "description": "Required when correcting a review, up to 2,000 characters. Say why the action decided changed."
+        },
+        {
+          "label": "Record review and Correct review",
+          "description": "Saves the decision and returns to the selected period. Change the decision text to save a correction. Earlier decisions stay in the review's record history."
+        },
+        {
+          "label": "Cancel",
+          "description": "Closes the form without saving."
+        }
+      ]
+    },
+    {
+      "title": "Rules",
+      "items": [
+        {
+          "label": "Stale form",
+          "description": "If someone saves a change to this indicator while the form is open, reload the indicator and check the latest information before trying again."
+        },
+        {
+          "label": "Available periods",
+          "description": "Each completed review period has one current review. Retirement can shorten the final period."
+        },
+        {
+          "label": "Missing entries",
+          "description": "A warning calls out months with missing values. You can record the review even when a value is missing."
+        },
+        {
+          "label": "Due date",
+          "description": "The last calendar day of the month following the end of the period, in the deployment time zone."
+        },
+        {
+          "label": "Check the decision",
+          "description": "A manual entry was added or corrected after the review. Check how it affects the decision."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "nonconformance/urls.py",
+    "nonconformance/indicator_views.py",
+    "nonconformance/indicator_forms.py",
+    "nonconformance/indicator_models.py",
+    "nonconformance/indicators.py",
+    "nonconformance/templates/nonconformance/indicator_form.html",
+    "nonconformance/indicator_periods.py",
+    "nonconformance/indicator_readings.py",
+    "nonconformance/templates/nonconformance/indicator_values.html",
+    "nonconformance/templates/nonconformance/indicator_warnings.html"
+  ]
+}

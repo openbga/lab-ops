@@ -22,6 +22,7 @@ generated temperature log."""
 import itertools
 from contextlib import contextmanager
 from datetime import timedelta
+from decimal import Decimal
 from unittest import mock
 
 from django.db import transaction
@@ -519,6 +520,7 @@ def seed_records(ctx):
         seed_decisions(users, now)
     if ctx.fresh_demo and stories:
         from . import proficiency
+        from .indicator_models import Indicator
         from .models import ProficiencyEvent
 
         if not ProficiencyEvent.objects.exists():
@@ -531,6 +533,40 @@ def seed_records(ctx):
                 analyst=users[TECH],
                 director=users[LEAD],
             )
+        if not Indicator.objects.exists():
+            _seed_indicators(users, now)
+
+
+def _seed_indicators(users, now):
+    from . import indicators
+    from .indicator_models import Direction, Measure
+    from .indicator_periods import shift, this_month
+
+    current = this_month(now)
+    admin = users["demo_admin"]
+    indicators.create_indicator(
+        actor=admin,
+        owner=users[LEAD],
+        name="Example response performance",
+        definition="First responses that met the target, out of all met and missed responses.",
+        measure=Measure.RESPONSES,
+        starts_on=shift(current, -3),
+        review_months=3,
+        direction=Direction.MINIMUM,
+        target=Decimal("90"),
+    )
+    indicators.create_indicator(
+        actor=admin,
+        owner=admin,
+        name="Example service checks",
+        definition="Monthly service checks recorded in the example dispatch register.",
+        measure=Measure.MANUAL,
+        starts_on=shift(current, -1),
+        review_months=1,
+        direction=Direction.MINIMUM,
+        target=Decimal("4"),
+        unit="checks",
+    )
 
 
 RISK_LEVELS = "Low\nMedium\nHigh"

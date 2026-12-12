@@ -1,0 +1,85 @@
+{
+  "id": "nonconformance-indicator-retire",
+  "routes": [
+    "nonconformance:indicator-retire"
+  ],
+  "title": "Retire indicator",
+  "purpose": "End a quality indicator's schedule and record why. Its saved entries remain available.",
+  "summary": "Stop tracking an indicator after the current month. Retiring is permanent.",
+  "tasks": [
+    {
+      "title": "End an indicator's schedule",
+      "steps": [
+        "Enter why you are retiring it in [[Reason]].",
+        "Select [[Retire indicator]]."
+      ]
+    },
+    {
+      "title": "Keep the indicator in use",
+      "steps": [
+        "Select [[Cancel]] to return to the indicator."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "The current month is the last month. This can shorten the final review period.",
+    "Completed months and periods remain available for manual values and reviews.",
+    "Find a retired indicator by choosing Retired on the Quality indicators list."
+  ],
+  "sections": [
+    {
+      "title": "Access",
+      "paragraphs": [
+        "Current staff with the supervisor or admin role and access to every region can use this form while Nonconformance and corrective action is on.",
+        "If the laboratory limits access by region, you need an active Every region grant."
+      ]
+    },
+    {
+      "title": "Fields and actions",
+      "items": [
+        {
+          "label": "Final month",
+          "description": "The notice names the effect of retirement on the review period. Check the indicator named above it before saving."
+        },
+        {
+          "label": "Reason",
+          "description": "Required, up to 2,000 characters. The reason is saved in record history with your change."
+        },
+        {
+          "label": "Retire indicator",
+          "description": "Permanently retires the indicator and returns to its detail. The retirement month is its final month. The record keeps who retired it, when and why."
+        },
+        {
+          "label": "Cancel",
+          "description": "Closes the form without retiring the indicator."
+        }
+      ]
+    },
+    {
+      "title": "Rules",
+      "items": [
+        {
+          "label": "Stale form",
+          "description": "If someone saves a change to this indicator while the form is open, reload the indicator and check the latest information before trying again."
+        },
+        {
+          "label": "Final review",
+          "description": "The final period ends with the retirement month. Its review is due on the last day of the following month."
+        },
+        {
+          "label": "Retired indicators",
+          "description": "Saved values, decisions and history stay available. A completed month or period within the indicator's dates stays open for entries and corrections."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "nonconformance/urls.py",
+    "nonconformance/indicator_views.py",
+    "nonconformance/indicator_forms.py",
+    "nonconformance/indicator_models.py",
+    "nonconformance/indicators.py",
+    "nonconformance/templates/nonconformance/indicator_form.html",
+    "nonconformance/indicator_periods.py"
+  ]
+}

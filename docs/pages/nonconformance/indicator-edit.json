@@ -1,0 +1,90 @@
+{
+  "id": "nonconformance-indicator-edit",
+  "routes": [
+    "nonconformance:indicator-edit"
+  ],
+  "title": "Edit indicator",
+  "purpose": "Change the name, definition or owner of an active quality indicator and record why.",
+  "summary": "Rename the indicator, clarify its definition or hand it to another eligible staff member. The reason is saved with the change.",
+  "tasks": [
+    {
+      "title": "Clarify what the indicator measures",
+      "steps": [
+        "Update [[Name]] or [[Definition]].",
+        "Explain why in [[Reason]] and select [[Save changes]]."
+      ]
+    },
+    {
+      "title": "Hand the indicator to someone else",
+      "steps": [
+        "Choose an eligible staff member in [[Owner]].",
+        "Explain the change in [[Reason]] and select [[Save changes]]."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "The first month, interval, measure, reason used for a ticket count, unit, direction and target were set at creation.",
+    "A retired indicator's name, definition and owner are locked.",
+    "Earlier definitions and owners remain in the indicator's history."
+  ],
+  "sections": [
+    {
+      "title": "Access",
+      "paragraphs": [
+        "Current staff with the supervisor or admin role and access to every region can use this form while Nonconformance and corrective action is on.",
+        "If the laboratory limits access by region, you need an active Every region grant."
+      ]
+    },
+    {
+      "title": "Fields and actions",
+      "items": [
+        {
+          "label": "Name",
+          "description": "Required, up to 160 characters. Appears on the indicator and in the list."
+        },
+        {
+          "label": "Definition",
+          "description": "Required, up to 2,000 characters. Explain what the laboratory measures. Keep ticket details and identifiable data out."
+        },
+        {
+          "label": "Owner",
+          "description": "Required. Choose an active staff member with the supervisor or admin role and access to every region. Search by first or last name, username or email."
+        },
+        {
+          "label": "Reason",
+          "description": "Required, up to 2,000 characters. The reason is saved in record history with your change."
+        },
+        {
+          "label": "Save changes",
+          "description": "Saves the updated details and opens the indicator. Change at least one of the editable fields."
+        },
+        {
+          "label": "Cancel",
+          "description": "Closes the form without saving."
+        }
+      ]
+    },
+    {
+      "title": "Rules",
+      "items": [
+        {
+          "label": "Stale form",
+          "description": "If someone saves a change to this indicator while the form is open, reload the indicator and check the latest information before trying again."
+        },
+        {
+          "label": "Retired indicators",
+          "description": "Editing is available only while the indicator is active."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "nonconformance/urls.py",
+    "nonconformance/indicator_views.py",
+    "nonconformance/indicator_forms.py",
+    "nonconformance/indicator_models.py",
+    "nonconformance/indicators.py",
+    "nonconformance/templates/nonconformance/indicator_form.html",
+    "core/lookups.py"
+  ]
+}

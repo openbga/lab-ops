@@ -152,6 +152,10 @@ Changes to OpenBGA Lab Ops, grouped by month and impact.
 
   Review monthly ticket volumes, targets, elapsed times, complaints and time worked, with a CSV download for each report.
 
+- **Added:** Review monthly quality indicators against laboratory targets (2026-12-12, Quality indicators)
+
+  Supervisors and administrators with access to every region can set measures, targets, owners and review intervals. They can enter external figures with notes and record the action decided for each review period. Due shows the earliest completed period awaiting a decision. Ticket measures always exclude restricted categories.
+
 - **Added:** Review request and approval counts (2026-12-12, Desk reports)
 
   Review monthly requests, approval outcomes, elapsed times and tasks, and download each table as CSV. Forms can total one number field by outcome.

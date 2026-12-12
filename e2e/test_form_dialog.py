@@ -10,6 +10,7 @@ from disclosure_dialogs import disclosure_surfaces
 from django.urls import reverse
 from helpers import field, sign_in
 from incident_dialogs import incident_surfaces
+from indicator_dialogs import indicator_surfaces
 from labeval_dialogs import labeval_surfaces
 from mail_dialogs import mail_surfaces
 from PIL import Image
@@ -1471,6 +1472,7 @@ def form_examples(settings, monkeypatch) -> dict[str, dict[str, str]]:
         mail_surfaces(settings, monkeypatch),
         approval_surfaces(),
         proficiency_surfaces(),
+        indicator_surfaces(),
         privacy_surfaces(),
         disclosure_surfaces(),
         incident_surfaces(),

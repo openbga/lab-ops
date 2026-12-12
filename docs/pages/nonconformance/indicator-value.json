@@ -1,0 +1,96 @@
+{
+  "id": "nonconformance-indicator-value",
+  "routes": [
+    "nonconformance:indicator-value"
+  ],
+  "title": "Record value",
+  "purpose": "Enter or correct a monthly value for a manual quality indicator.",
+  "summary": "Enter the figure and explain where it came from. You can correct the value or note later with a reason.",
+  "tasks": [
+    {
+      "title": "Enter a monthly figure",
+      "steps": [
+        "Check that the form shows the month you want.",
+        "Enter the figure in [[Value]] and explain its basis in [[Note]].",
+        "Select [[Record value]]."
+      ]
+    },
+    {
+      "title": "Correct a saved figure",
+      "steps": [
+        "Update [[Value]] or [[Note]].",
+        "Explain the change in [[Reason]] and select [[Correct value]]."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Enter a value after the month ends in the deployment time zone.",
+    "A zero is a recorded figure. A month without an entry stays missing.",
+    "An entry saved after the period's review is flagged on the indicator.",
+    "Use general wording. Keep ticket details and identifiable data out of the record."
+  ],
+  "sections": [
+    {
+      "title": "Access",
+      "paragraphs": [
+        "Current staff with the supervisor or admin role and access to every region can use this form while Nonconformance and corrective action is on.",
+        "If the laboratory limits access by region, you need an active Every region grant."
+      ]
+    },
+    {
+      "title": "Fields and actions",
+      "items": [
+        {
+          "label": "Month",
+          "description": "Check the indicator and month shown above the form. Each completed month has one current value."
+        },
+        {
+          "label": "Value",
+          "description": "Required. Enter the figure in the indicator's unit, with up to 14 whole digits and 4 decimal places. Zero and negative values are accepted."
+        },
+        {
+          "label": "Note",
+          "description": "Required, up to 2,000 characters. Explain the basis of the value in general terms. Keep ticket details and identifiable data out."
+        },
+        {
+          "label": "Reason",
+          "description": "Required when correcting an entry, up to 2,000 characters. Record why the value or note changed."
+        },
+        {
+          "label": "Record value and Correct value",
+          "description": "Saves the value and note and returns to the indicator. Change the value or note to save a correction. The history keeps the earlier entry with who saved it and when."
+        },
+        {
+          "label": "Cancel",
+          "description": "Closes the form without saving."
+        }
+      ]
+    },
+    {
+      "title": "Rules",
+      "items": [
+        {
+          "label": "Stale form",
+          "description": "If someone saves a change to this indicator while the form is open, reload the indicator and check the latest information before trying again."
+        },
+        {
+          "label": "Available months",
+          "description": "The month must have ended and fall within the manual indicator's dates, including the last month of a retired indicator."
+        },
+        {
+          "label": "Change after review",
+          "description": "A value entered or corrected after the latest review is marked on the indicator's period."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "nonconformance/urls.py",
+    "nonconformance/indicator_views.py",
+    "nonconformance/indicator_forms.py",
+    "nonconformance/indicator_models.py",
+    "nonconformance/indicators.py",
+    "nonconformance/templates/nonconformance/indicator_form.html",
+    "nonconformance/indicator_periods.py"
+  ]
+}

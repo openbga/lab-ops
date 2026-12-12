@@ -102,6 +102,14 @@
       ]
     },
     {
+      "title": "Quality indicators",
+      "paragraphs": [
+        "With Nonconformance and corrective action on, Indicator review opens the earliest completed period still awaiting review on each indicator. Due shows the last day of the month after that period ends. The review becomes overdue the following day in the deployment time zone.",
+        "Eligible supervisors and administrators need access to every region. My work shows the indicators you own, team views show reviews for owners who are current staff on the selected team, and Oversight shows all outstanding indicator reviews.",
+        "Retired indicators can appear through their final period until all their reviews are recorded. A late manual entry or correction is flagged on the indicator's period. The saved review stays off Due."
+      ]
+    },
+    {
       "title": "Competency reassessments",
       "paragraphs": [
         "With Training records on, Competency reassessment opens the latest assessment for a staff member and area. Next assessment is the date calculated from the assessment’s repeat interval. Voided assessments and former staff are omitted.",
@@ -161,6 +169,7 @@
     "due/common.py",
     "due/people.py",
     "due/quality.py",
+    "due/indicators.py",
     "due/tickets.py",
     "due/templates/due/work.html",
     "due/tests/test_pages.py",
