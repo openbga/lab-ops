@@ -4,6 +4,8 @@ import pytest
 from helpers import contrast_failures, contrast_ratio, sign_in, sign_out, theme_samples
 from playwright.sync_api import Page, expect
 
+from locations.models import INITIAL_LABORATORY_ID, PerformingLaboratory
+
 pytestmark = pytest.mark.django_db(transaction=True)
 
 # Records which theme the root element carried when <body> first existed, i.e. before first
@@ -95,7 +97,9 @@ def test_theme_choice_persists_follows_system_and_stays_legible(page: Page, demo
     failures += contrast_failures(theme_samples(page))
     page.get_by_role("link", name="Example County Water Authority").click()
     failures += contrast_failures(theme_samples(page))
-    page.get_by_role("link", name="Laboratory profile", exact=True).click()
+    page.get_by_role("link", name="Regions and laboratories", exact=True).click()
+    laboratory = PerformingLaboratory.objects.get(pk=INITIAL_LABORATORY_ID)
+    page.get_by_role("link", name=laboratory.name, exact=True).click()
     failures += contrast_failures(theme_samples(page))
     page.get_by_role("link", name="Client organizations", exact=True).first.click()
     choose_theme(page, "Light")

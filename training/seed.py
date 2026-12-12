@@ -32,7 +32,9 @@ def seed_records(ctx):
     if len(users) != len(names):
         return
     manager, admin, tech, agent = (users[name] for name in names)
-    today = ctx.day or laboratory_today()
+    # The day for grant ends can be ahead of the laboratory clock on a historical reset.
+    # A completed training session must have happened by the laboratory's own day.
+    today = laboratory_today()
     completed = today - timedelta(days=15)
     policy = None
     if modules.is_enabled("documents"):

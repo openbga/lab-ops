@@ -85,7 +85,7 @@
         },
         {
           "label": "Due and Overdue",
-          "description": "Due from 30 days before the next review until that day; Overdue from the day after. The 30 days are fixed. The application sends no reminder or email."
+          "description": "Due from 30 days before the next review until that day; Overdue from the day after. The 30 days are fixed. Eligible approvers can find these reviews in Due. Email reminders depend on the laboratory's reminder settings."
         },
         {
           "label": "A new version",
@@ -107,6 +107,8 @@
     }
   ],
   "sources": [
+    "due/people.py",
+    "due/reminders.py",
     "documents/urls.py",
     "documents/views.py",
     "documents/forms.py",

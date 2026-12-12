@@ -11,7 +11,7 @@
       "title": "See who has not read the version yet",
       "steps": [
         "Read the People asked table from the top: Not yet acknowledged comes first, the longest waiting first.",
-        "Tell them yourself: the application sends no reminder."
+        "Staff can find their current reading requests in [[Due]]. Email reminders depend on the laboratory’s reminder settings."
       ]
     },
     {
@@ -126,6 +126,8 @@
     }
   ],
   "sources": [
+    "due/people.py",
+    "due/reminders.py",
     "documents/urls.py",
     "documents/reading.py",
     "documents/reading_views.py",

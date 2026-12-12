@@ -40,6 +40,7 @@ if find_spec("audit_review"):
     from audit_review.tests.conftest import make_user as make_user
     from audit_review.tests.conftest import reviewer as reviewer
     from audit_review.tests.conftest import water as water
+    from audit_review.tests.test_inbound import connected_token as connected_token
 
 
 def _review_csv(response):
@@ -377,12 +378,18 @@ def test_oversight_and_whats_new_follow_grant_on_normal_and_snapshot_pages(
     client.force_login(user)
     grant = _review_grant()
     url = reverse("audit_review:changes")
+    if route == "lab-profile":
+        from locations.models import INITIAL_LABORATORY_ID
+
+        page_url = reverse(route, args=[INITIAL_LABORATORY_ID])
+    else:
+        page_url = reverse(route)
     for granted in (False, True, False):
         if granted:
             user.user_permissions.add(grant)
         else:
             user.user_permissions.remove(grant)
-        response = client.get(reverse(route))
+        response = client.get(page_url)
         assert response.status_code == 200
         body = response.content.decode()
         nav = body.split('<nav class="vr-sidenav', 1)[1].split("</nav>", 1)[0]
@@ -1335,23 +1342,47 @@ def test_workspace_lists_are_present_in_the_phone_sweep(settings):
 
 
 @pytest.mark.django_db
-def test_release_seed_can_export_its_complete_change_history(client, monkeypatch):
+def test_release_seed_exports_change_history_with_privacy_setup_limited_to_admins(
+    client, monkeypatch
+):
     from collections import Counter
 
     from django.core.management import call_command
 
+    from core.templatetags.ui import action_label
+
     monkeypatch.setenv("DEMO_PASSWORD", "Synthetic-review-demo-fixture")
     call_command("seed_demo", verbosity=0)
     reviewer = User.objects.get(username="demo_supervisor")
-    recorded = list(AuditEvent.objects.order_by("-occurred_at", "-pk"))
+    recorded = list(AuditEvent.objects.all())
     assert len({event.object_type for event in recorded}) > 10
-    # Compare a complete export to all the actual event types the demonstration produces.
-    from core.templatetags.ui import action_label
-
+    setup_models = {
+        "privacy.checkmethod": "Check method",
+        "privacy.requestperiod": "Request period",
+    }
+    setup_rows = {
+        (action_label(event.action), f"{setup_models[event.object_type]} {event.object_id}")
+        for event in recorded
+        if event.object_type in setup_models
+    }
+    assert {action for action, _ in setup_rows} == {"Privacy method added", "Privacy period set"}
     expected = Counter(action_label(event.action) for event in recorded)
+    setup_actions = Counter(action for action, _ in setup_rows)
+
     client.force_login(reviewer)
-    response = client.get(reverse("audit_review:changes-export"))
-    assert Counter(row["Action"] for row in _review_csv(response)) == expected
+    export_url = reverse("audit_review:changes-export")
+    supervisor_rows = _review_csv(client.get(export_url))
+    supervisor_actions = Counter(row["Action"] for row in supervisor_rows)
+    assert len(supervisor_rows) == len(recorded) - len(setup_rows)
+    assert supervisor_actions == expected - setup_actions
+    assert {"Privacy request register", "Privacy verified"} <= supervisor_actions.keys()
+    assert setup_rows.isdisjoint((row["Action"], row["Record"]) for row in supervisor_rows)
+
+    reviewer.groups.add(Group.objects.get(name="admin"))
+    admin_rows = _review_csv(client.get(export_url))
+    assert len(admin_rows) == len(recorded)
+    assert Counter(row["Action"] for row in admin_rows) == expected
+    assert setup_rows <= {(row["Action"], row["Record"]) for row in admin_rows}
 
 
 def test_batch_file_descriptions_use_the_access_records_own_ticket(agent, clinic, make_ticket):
@@ -1389,7 +1420,9 @@ def test_batch_file_descriptions_use_the_access_records_own_ticket(agent, clinic
     assert opened.page(second, 1).object_list[0].detail == file.download_name
 
 
-def test_changes_render_identifiers_for_each_release_model_with_a_retained_event(client, reviewer):
+def test_changes_render_identifiers_for_each_release_model_with_a_retained_event(
+    client, reviewer, connected_token
+):
     """Exercise the generic renderer as well as known models synthesized as retained events."""
     from pathlib import Path
     from uuid import UUID
@@ -1397,6 +1430,8 @@ def test_changes_render_identifiers_for_each_release_model_with_a_retained_event
     from django.apps import apps
     from django.conf import settings
     from django.db.models import UUIDField
+
+    from inbound.models import Activity, Scope
 
     action = "review.retained_event"
     markers = ("synthetic-before-review", "synthetic-after-review", "synthetic-reason-review")
@@ -1418,13 +1453,44 @@ def test_changes_render_identifiers_for_each_release_model_with_a_retained_event
                 request_ref=f"retained-{len(events)}",
             )
         )
-    assert len(events) > 50
+    event_refs = {event.object_type: event.request_ref for event in events}
+    private_types = {label for label in event_refs if label.startswith("privacy.")}
+    assert {
+        "privacy.checkmethod",
+        "privacy.privacyrequest",
+        "privacy.verification",
+    } <= private_types
+    # Inbound changes also need the original call. Keep the unmatched fixture to check
+    # that it stays hidden, and add a corresponding call and event that can be shown.
+    inbound_type = Activity._meta.label_lower
+    _, token, _ = connected_token
+    call = Activity.objects.create(
+        token=token,
+        scope=Scope.LINKS,
+        operation="links.write",
+        outcome=Activity.Outcome.CHANGED,
+        status=200,
+        request_ref="retained-inbound-call",
+    )
+    events.append(
+        AuditEvent(
+            object_type=inbound_type,
+            object_id=str(call.pk),
+            actor=token.connection.account,
+            action=action,
+            request_ref=call.request_ref,
+        )
+    )
+    visible_refs = {
+        ref for label, ref in event_refs.items() if label not in private_types | {inbound_type}
+    } | {call.request_ref}
+    assert len(visible_refs) > 50
     AuditEvent.objects.bulk_create(events)
     client.force_login(reviewer)
     address = reverse("audit_review:changes")
     query = {"action": action}
     first = client.get(address, query)
-    assert first.status_code == 200 and first.context["total"] == len(events)
+    assert first.status_code == 200 and first.context["total"] == len(visible_refs)
     pages = [first]
     for page in range(2, first.context["page_obj"].paginator.num_pages + 1):
         pages.append(
@@ -1434,10 +1500,12 @@ def test_changes_render_identifiers_for_each_release_model_with_a_retained_event
         )
     exported = client.get(first.context["export_url"])
     rows = _review_csv(exported)
-    assert {row["Request ID"] for row in rows} == {event.request_ref for event in events}
-    assert all(row["Record"] for row in rows)
-    assert {row.cells[-1].text for page in pages for row in page.context["page_obj"]} == {
-        event.request_ref for event in events
-    }
+    export_records = {row["Request ID"]: row["Record"] for row in rows}
+    assert len(rows) == len(visible_refs) and export_records.keys() == visible_refs
+    assert all(export_records.values())
+    assert export_records[event_refs["core.labcontact"]] == "Lab contact 999999"
+    assert export_records[call.request_ref] == "Inbound API call"
+    page_refs = [row.cells[-1].text for page in pages for row in page.context["page_obj"]]
+    assert len(page_refs) == len(visible_refs) and set(page_refs) == visible_refs
     for answer in [*pages, exported]:
         assert all(marker.encode() not in answer.content for marker in markers)

@@ -140,6 +140,9 @@ FORM_SURFACES = {
     "privacy:disclosure-correct": "lg",
     "privacy:incident-create": "lg",
     "privacy:incident-update": "lg",
+    "ticket_mail:edit": "lg",
+    "ticket_mail:release": "lg",
+    "ticket_mail:dismiss": "lg",
     "teams:policy-edit": "lg",
     "region_access:policy-edit": "lg",
     "region_access:grant-add": "lg",
@@ -258,6 +261,8 @@ FORM_SURFACES = {
     "audit_review:review-note": "lg",
     "audit_review:review-interval": "lg",
     "access_review:unused-period": "lg",
+    "access_review:review-schedule": "lg",
+    "due:reminders": "lg",
 }
 
 

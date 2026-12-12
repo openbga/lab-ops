@@ -221,8 +221,9 @@ def lab_day(moment=None):
     return timezone.localdate(moment, timezone=timezone.get_default_timezone())
 
 
-def _scheduled():
-    """Calendar months clamp to month end. A later release never restarts the clock."""
+def scheduled_reviews():
+    """Systems due for periodic review, for an already authorized reader of the register.
+    Calendar months clamp to month end. A later release never restarts the clock."""
     reviews = SystemReview.objects.filter(system_id=OuterRef("pk"))
     approvals = SoftwareVersion.objects.filter(
         system_id=OuterRef("pk"), approved_on__isnull=False
@@ -240,7 +241,7 @@ def _scheduled():
 
 def review_due_on(system):
     """For a system already read through the register's permissions."""
-    return _scheduled().filter(pk=system.pk).values_list("due_on", flat=True).first()
+    return scheduled_reviews().filter(pk=system.pk).values_list("due_on", flat=True).first()
 
 
 def filter_reviews(systems, user, today, *, due="", mine=False):
@@ -256,7 +257,7 @@ def filter_reviews(systems, user, today, *, due="", mine=False):
 def review_schedule(user, *, today=None, due="", mine=False):
     require_reader(user)
     return filter_reviews(
-        _scheduled().select_related("owner"), user, today or lab_day(), due=due, mine=mine
+        scheduled_reviews().select_related("owner"), user, today or lab_day(), due=due, mine=mine
     )
 
 

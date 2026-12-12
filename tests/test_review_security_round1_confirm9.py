@@ -11,6 +11,7 @@ from django.utils.html import escape
 
 from core import security_settings
 from core.models import Lab
+from locations.models import INITIAL_LABORATORY_ID, PerformingLaboratory
 from tests.test_review_security_round1_confirm2 import config_rows
 from tests.test_review_security_round1_signoff import CHANGED, ROOT, probe
 
@@ -84,11 +85,12 @@ def test_admin_sees_separate_reasons_when_settings_source_is_unreadable(
 def test_contact_pages_keep_their_headings_and_help_after_the_ticket_layout_change(client, staff):
     Lab.objects.create(name="Ninth Example Laboratory")
     client.force_login(staff("ninth-pages", "admin"))
+    laboratory = PerformingLaboratory.objects.get(pk=INITIAL_LABORATORY_ID)
     pages = [
         (reverse("security-settings"), "Security settings", "core-security-settings"),
-        (reverse("lab-profile"), "Laboratory profile", "core-lab-profile"),
+        (reverse("lab-profile", args=[laboratory.pk]), laboratory.name, "core-lab-profile"),
         (
-            reverse("lab-contact-edit", args=["privacy"]),
+            reverse("lab-contact-edit", args=[INITIAL_LABORATORY_ID, "privacy"]),
             "Edit privacy contact",
             "core-lab-contact-form",
         ),

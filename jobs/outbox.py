@@ -85,6 +85,18 @@ class Prepared:
     subject: str
     body: str
     event: str
+    message_id: str = ""
+    reply_to: str = ""
+
+    def message(self):
+        message = EmailMessage(self.subject, self.body, to=[self.to])
+        if self.message_id:
+            message.extra_headers = {
+                "Message-ID": self.message_id,
+                "Auto-Submitted": "auto-generated",
+            }
+            message.reply_to = [self.reply_to]
+        return message
 
 
 def mail_enabled():
@@ -193,7 +205,7 @@ def is_pending(dispatched):
     return any(callback is dispatched for _sp, callback, *_rest in connection_.run_on_commit)
 
 
-def send_after_commit(notice_ids):
+def send_after_commit(notice_ids, *, before=()):
     """Give these notices their first attempt once the current transaction commits, sharing one
     wait for the mail server with every other notice it recorded; at once when no transaction is
     open (they are committed already, for example when called from a commit callback). The
@@ -205,7 +217,15 @@ def send_after_commit(notice_ids):
     if not transaction.get_connection().in_atomic_block:
         send_now(ids)
         return
-    dispatch().ids.extend(ids)
+    pending = dispatch().ids
+    # A coalesced notice can be queued after the notices it covers, e.g. a ticket reply
+    # after its portal status change. Give it the first attempt in this savepoint.
+    if before:
+        for index, pk in enumerate(pending):
+            if pk in before:
+                pending[index:index] = ids
+                return
+    pending.extend(ids)
 
 
 def send_now(notice_ids, budget=None):
@@ -300,7 +320,7 @@ def attempt(pk, now=None):
             if prepared is None:
                 return _not_sent(notice, NotSentReason.NO_LONGER_APPLIES, now)
             try:
-                sent = EmailMessage(prepared.subject, prepared.body, to=[prepared.to]).send()
+                sent = prepared.message().send()
                 if not sent:
                     raise NotAccepted
             except Exception as exc:  # a delivery problem: counted and retried

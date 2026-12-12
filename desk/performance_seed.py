@@ -6,6 +6,7 @@ from datetime import timedelta
 from django.utils import timezone
 
 from accounts.models import User
+from locations.models import locations_enabled
 from taxonomy.models import RequestCategory
 from teams.models import Team
 
@@ -19,7 +20,7 @@ def seed_records(ctx):
     if not ctx.created.get("requests"):  # The story runs once, in an empty desk.
         return
     actor = User.objects.get(username=TECH)
-    team = Team.objects.get(slug="technical")
+    team = None if locations_enabled() else Team.objects.get(slug="technical")
     category = RequestCategory.objects.get(key="pickup")
     # The dashboard reads the application clock. ctx.day can be later for access grants.
     today = timezone.localdate(timezone=timezone.get_default_timezone())
@@ -31,7 +32,7 @@ def seed_records(ctx):
             ticket = create_request(
                 actor=actor,
                 team=team,
-                assignee=actor,
+                assignee=actor if team else None,
                 category=category,
                 subject=f"Collection window for route TEST-{index + 1:02}",
                 first_entry_kind=EntryKind.NOTE,

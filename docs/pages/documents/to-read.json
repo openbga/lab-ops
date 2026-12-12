@@ -32,7 +32,7 @@
     "A supervisor assigns documents to you, to a team you belong to or to a role on your account. Each version that needs reading is listed from the day it takes effect, or from the day you were assigned.",
     "Whether a version needing no new reading is listed is decided from what you had acknowledged when its date was set or you were assigned. Acknowledging an earlier version later does not take it off.",
     "When a newer version takes effect, or the document is retired, a version you had not acknowledged lapses. It stays under Lapsed.",
-    "Reading is never a condition for other work. The application sends no notice or reminder: check this list.",
+    "You can keep working while you have reading to do. Your current requests also appear in [[Due]].",
     "If the document is no longer assigned to you, your team or your role, its version leaves this list."
   ],
   "sections": [
@@ -113,7 +113,7 @@
         },
         {
           "label": "No condition for other work",
-          "description": "The application never stops other work because something is not acknowledged, and sends no notice or reminder about reading."
+          "description": "Other work can proceed independently of reading. The laboratory can send reading reminders through its Due reminder schedule."
         }
       ]
     },
@@ -136,6 +136,8 @@
     }
   ],
   "sources": [
+    "due/people.py",
+    "due/reminders.py",
     "documents/urls.py",
     "documents/reading.py",
     "documents/reading_views.py",

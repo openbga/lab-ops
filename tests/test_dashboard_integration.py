@@ -70,6 +70,16 @@ def test_my_work_counts_live_approvals_and_tasks_after_a_stale_decision(client, 
         assert page.status_code == 200
         return {item.row.key: item for item in page.context["queues"]}
 
+    due = rows()["due"]
+    assert due.url == reverse("due:work")
+    assert due.parts[0]["url"] == reverse("due:work", query={"overdue": "1"})
+    assert due.count == due.parts[0]["count"] == 2
+    for url in (due.url, due.parts[0]["url"]):
+        assert {item["kind"] for item in client.get(url).context["items"]} == {
+            "approval",
+            "ticket-task",
+        }
+
     for key, record in (("to-decide", attempt), ("my-tasks", task)):
         item = rows()[key]
         assert item.count == item.parts[0]["count"] == 1
@@ -93,6 +103,7 @@ def test_my_work_counts_live_approvals_and_tasks_after_a_stale_decision(client, 
     stale = client.post(decision_url, decision)
     assert stale.status_code == 200 and STALE in stale.text
     after = rows()
+    assert after["due"].count == after["due"].parts[0]["count"] == 1
     assert after["to-decide"].count == 1
     assert after["my-tasks"].count == 0 and after["my-tasks"].tone == "neutral"
 
@@ -102,6 +113,7 @@ def test_my_work_counts_live_approvals_and_tasks_after_a_stale_decision(client, 
         == 302
     )
     after = rows()
+    assert after["due"].count == 0 and after["due"].oldest_at is None
     assert after["to-decide"].count == 0 and after["to-decide"].tone == "neutral"
     assert client.get(after["to-decide"].url).context["page_obj"].paginator.count == 0
     assert client.get(after["my-tasks"].url).context["page_obj"].paginator.count == 0

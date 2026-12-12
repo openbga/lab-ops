@@ -24,7 +24,9 @@ from core import lab_profile, modules, security_settings
 from core.concurrency import one_reading
 from core.lab_profile_views import contact_label
 from core.management.commands.seed_demo import DEMO_LAB_NAME
+from core.management.commands.seed_demo import Command as SeedDemo
 from core.models import AuditEvent, Lab, LabCertificate, LabContact
+from locations.models import INITIAL_LABORATORY_ID, PerformingLaboratory
 from request_forms.forms import PATIENT_HELP
 from request_forms.models import RequestTemplate
 from taxonomy.models import RequestCategory
@@ -157,7 +159,7 @@ def test_one_reading_leaves_the_connection_usable_after_an_error():
 
 
 @pytest.mark.django_db(transaction=True)
-@pytest.mark.parametrize("change", ["certificate", "identity", "module", "contact"])
+@pytest.mark.parametrize("change", ["certificate", "identity", "contact"])
 def test_profile_panels_and_history_agree_when_a_second_connection_changes_it(
     client, staff, monkeypatch, change
 ):
@@ -165,7 +167,6 @@ def test_profile_panels_and_history_agree_when_a_second_connection_changes_it(
     admin = staff("fix-profile-admin", "admin")
     colleague = staff("fix-profile-colleague", "admin")
     client.force_login(admin)
-    key = next(iter(modules.MODULES))
     changes = {
         "certificate": lambda: lab_profile.save_certificate(
             actor=colleague,
@@ -174,34 +175,63 @@ def test_profile_panels_and_history_agree_when_a_second_connection_changes_it(
         "identity": lambda: lab_profile.save_identity(
             actor=colleague, values={"city": "Synthetic Snapshot City"}
         ),
-        "module": lambda: modules.set_enabled(
-            actor=colleague, key=key, enabled=True, expected_revision=0, reason=REASON
-        ),
         "contact": lambda: record(colleague),
     }
     original = lab_profile.certificates_with_state
     done = []
 
-    def change_after_first_read(on, queryset=None):
-        rows = original(on, queryset)
+    def change_after_first_read(on, queryset=None, **kwargs):
+        rows = original(on, queryset, **kwargs)
         done.append(concurrent_change(changes[change]))
         return rows
 
     monkeypatch.setattr(lab_profile, "certificates_with_state", change_after_first_read)
-    response = client.get(reverse("lab-profile"))
+    response = client.get(reverse("lab-profile", args=[INITIAL_LABORATORY_ID]))
     assert response.status_code == 200 and done == [True]
     context = response.context
-    assert context["lab"].city == ""
+    assert context["laboratory"].city == ""
     assert [c.number for c in context["certificates"]] == []
-    assert not any(state["is_enabled"] for state in context["modules"])
+    assert "modules" not in context
     assert [row.name for row in context["contacts"]] == ["", ""]
     assert list(context["history"]) == []
     body = response.content.decode()
     for text in ("FX-90210", "Synthetic Snapshot City", CONTACT["name"], REASON):
         assert text not in body
     monkeypatch.undo()
-    later = client.get(reverse("lab-profile"))
+    later = client.get(reverse("lab-profile", args=[INITIAL_LABORATORY_ID]))
     assert len(later.context["history"]) == 1
+
+
+@pytest.mark.django_db(transaction=True)
+def test_overview_module_state_and_history_share_a_snapshot(client, staff, monkeypatch):
+    Lab.objects.create(name="Synthetic Fix Laboratory")
+    client.force_login(staff("fix-module-admin", "admin"))
+    colleague = staff("fix-module-colleague", "admin")
+    key = next(iter(modules.MODULES))
+    original = modules.states
+
+    def switch_after_read():
+        rows = original()
+        second_connection(
+            lambda: modules.set_enabled(
+                actor=colleague, key=key, enabled=True, expected_revision=0, reason=REASON
+            )
+        )
+        return rows
+
+    url = reverse("locations:overview")
+    with monkeypatch.context() as patch:
+        patch.setattr(modules, "states", switch_after_read)
+        response = client.get(url)
+    assert response.status_code == 200
+    assert not any(row["is_enabled"] for row in response.context["modules"])
+    assert not response.context["history"]
+    assert REASON not in response.content.decode()
+    later = client.get(url)
+    assert [row["key"] for row in later.context["modules"] if row["is_enabled"]] == [key]
+    assert [event.reason for event in later.context["history"]] == [REASON]
+    assert REASON in later.content.decode()
+    assert not client.get(reverse("lab-profile", args=[INITIAL_LABORATORY_ID])).context["history"]
 
 
 @pytest.mark.django_db(transaction=True)
@@ -270,7 +300,7 @@ def never_stored(response):
 
 def contact_url(kind="privacy", **query):
     suffix = "?" + "&".join(f"{k}={v}" for k, v in query.items()) if query else ""
-    return reverse("lab-contact-edit", args=[kind]) + suffix
+    return reverse("lab-contact-edit", args=[INITIAL_LABORATORY_ID, kind]) + suffix
 
 
 def test_the_contact_form_answers_are_never_stored(client, lab, admin, staff):
@@ -298,7 +328,12 @@ def test_the_contact_form_answers_are_never_stored(client, lab, admin, staff):
     page = client.get(contact_url())
     assert page.status_code == 200
     never_stored(page)
-    form = {**CONTACT, "reason": REASON, "expected_revision": "0"}
+    form = {
+        **CONTACT,
+        "reason": REASON,
+        "expected_revision": "0",
+        "original_state": page.context["form"]["original_state"].value(),
+    }
     saved = client.post(contact_url(), form)
     assert saved.status_code == 302
     never_stored(saved)
@@ -308,7 +343,11 @@ def test_the_contact_form_answers_are_never_stored(client, lab, admin, staff):
     never_stored(stale)
     assert b"Synthetic Stale Office" in stale.content
     # A form with no changes: still a redirect, still never stored.
-    unchanged = client.post(contact_url(), {**form, "expected_revision": "1"})
+    current = client.get(contact_url()).context["form"]
+    unchanged = client.post(
+        contact_url(),
+        {**form, "expected_revision": "1", "original_state": current["original_state"].value()},
+    )
     assert unchanged.status_code == 302
     never_stored(unchanged)
 
@@ -327,10 +366,19 @@ def help_ids(response):
     ("url", "own_help"),
     [
         (lambda: reverse("lab-module", args=[next(iter(modules.MODULES))]), "core-lab-module"),
-        (lambda: reverse("lab-certificate-create"), "core-lab-certificate-form"),
-        (lambda: reverse("lab-contact-edit", args=["privacy"]), "core-lab-contact-form"),
-        (lambda: reverse("lab-profile-edit"), "core-lab-profile-form"),
-        (lambda: reverse("lab-logo-edit"), "core-lab-logo-form"),
+        (
+            lambda: reverse("lab-certificate-create", args=[INITIAL_LABORATORY_ID]),
+            "core-lab-certificate-form",
+        ),
+        (
+            lambda: reverse("lab-contact-edit", args=[INITIAL_LABORATORY_ID, "privacy"]),
+            "core-lab-contact-form",
+        ),
+        (
+            lambda: reverse("lab-profile-edit", args=[INITIAL_LABORATORY_ID]),
+            "core-lab-profile-form",
+        ),
+        (lambda: reverse("lab-logo-edit", args=[INITIAL_LABORATORY_ID]), "core-lab-logo-form"),
     ],
 )
 def test_a_refused_dialog_carries_the_error_help_and_an_allowed_one_its_own(
@@ -353,7 +401,7 @@ def test_a_missing_target_in_the_dialog_carries_the_error_help(client, lab, admi
     for url in (
         contact_url("unknown-kind"),
         reverse("lab-module", args=["no-such-module"]),
-        reverse("lab-certificate-edit", args=[987654]),
+        reverse("lab-certificate-edit", args=[INITIAL_LABORATORY_ID, 987654]),
     ):
         for method in (client.get, client.post):
             response = method(url, **DIALOG)
@@ -363,7 +411,7 @@ def test_a_missing_target_in_the_dialog_carries_the_error_help(client, lab, admi
 
 def test_the_page_form_refusal_still_shows_the_error_panel(client, lab, staff):
     client.force_login(staff("fix-page-technical", "technical"))
-    response = client.get(reverse("lab-contact-edit", args=["privacy"]))
+    response = client.get(reverse("lab-contact-edit", args=[INITIAL_LABORATORY_ID, "privacy"]))
     assert response.status_code == 403
     assert "core-lab-contact-form" not in help_ids(response)
     assert ERROR_HELP in response.content
@@ -380,7 +428,11 @@ def demo_environment(monkeypatch):
 
 def _is_seed_lock(sql):
     upper = sql.upper()
-    return '"CORE_LAB"' in upper and "FOR " in upper and "UPDATE" in upper.split("FOR ", 1)[-1]
+    return (
+        '"LOCATIONS_PERFORMINGLABORATORY"' in upper
+        and "FOR " in upper
+        and "UPDATE" in upper.split("FOR ", 1)[-1]
+    )
 
 
 def _wait_until_blocked(seconds=10):
@@ -418,7 +470,7 @@ def test_a_profile_edit_committed_before_the_seed_lock_means_no_contacts(demo_en
     with connection.execute_wrapper(wrapper):
         call_command("seed_demo", verbosity=0)
     assert state["committed"] is True, "The seed took no lock on the laboratory row"
-    assert Lab.objects.get().city == "Synthetic Local City"
+    assert PerformingLaboratory.objects.get(pk=INITIAL_LABORATORY_ID).city == "Synthetic Local City"
     assert not LabContact.objects.exists()
     assert not AuditEvent.objects.filter(action="lab.contact_changed").exists()
     assert not AuditEvent.objects.filter(
@@ -459,8 +511,8 @@ def test_a_profile_edit_starting_after_the_seed_lock_waits_and_applies_after_it(
     editor_thread.join(timeout=30)
     assert started, "The seed took no lock on the laboratory row"
     assert outcome.get("waited") is True and "error" not in outcome
-    assert LabContact.objects.count() == 2
-    lab = Lab.objects.get()
+    lab = PerformingLaboratory.objects.get(pk=INITIAL_LABORATORY_ID)
+    assert LabContact.objects.count() == lab.contacts.count() == 2
     assert lab.city == "Synthetic Late City"
     events = list(
         AuditEvent.objects.filter(action="lab.profile_changed").order_by("occurred_at", "pk")
@@ -478,7 +530,25 @@ def test_the_seed_records_contacts_on_an_existing_demo_laboratory_without_histor
     call_command("seed_demo", verbosity=0)
     assert LabContact.objects.count() == 2
     assert AuditEvent.objects.filter(action="lab.contact_changed").count() == 2
-    assert Lab.objects.get().city != ""
+    assert PerformingLaboratory.objects.get(pk=INITIAL_LABORATORY_ID).city != ""
+
+
+def test_profile_seed_ignores_an_appointment_at_another_laboratory(staff):
+    Lab.objects.create(name=DEMO_LAB_NAME)
+    editor = staff("demo_admin", "admin")
+    # An appointment at another laboratory must neither suppress nor receive the seed.
+    other = PerformingLaboratory.objects.create(name="West laboratory", code="WEST")
+    lab_profile.save_contact(
+        actor=editor,
+        laboratory_id=other.pk,
+        kind="privacy",
+        values=CONTACT,
+        expected_revision=0,
+        reason=REASON,
+    )
+    SeedDemo()._seed_profile()
+    assert LabContact.objects.filter(laboratory_id=INITIAL_LABORATORY_ID).count() == 2
+    assert other.contacts.get().name == CONTACT["name"]
 
 
 # 5. contact_label
@@ -537,8 +607,8 @@ def test_history_names_the_contact_end_to_end(client, lab, admin):
     record(admin, {"name": "Synthetic Replacement Desk"}, revision=1)
     record(admin, {}, revision=2)
     client.force_login(admin)
-    for route in ("lab-profile", "security-settings"):
-        body = client.get(reverse(route)).content.decode()
+    for url in (reverse("lab-profile", args=[INITIAL_LABORATORY_ID]), reverse("security-settings")):
+        body = client.get(url).content.decode()
         assert f"Privacy contact: {CONTACT['name']}" in body
         assert f"{CONTACT['name']}, now Synthetic Replacement Desk" in body
         assert "Synthetic Replacement Desk, cleared" in body

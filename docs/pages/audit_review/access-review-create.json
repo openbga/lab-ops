@@ -141,6 +141,10 @@
           "description": "Reads the accounts and their grants again as they stand and, when they are what the form showed, writes the access review in one step: a number such as AC-000001, every grant with your decision, the findings and follow-up, your name, username and roles as they are now, the meaning Reviewed, the time by the application's clock and a SHA-256 checksum of what you signed. It then opens the access review's page. There are no drafts. The access review cannot be changed or removed afterwards: the database refuses it."
         },
         {
+          "label": "Next access review",
+          "description": "If the laboratory schedules reviews of this group, the next date runs from the day you sign in the laboratory time zone. A review of one organization leaves the date for all portal accounts unchanged."
+        },
+        {
           "label": "Accounts or grants changed",
           "description": "When an account was added to or left the choice, or an account's name, username or grants changed after the form was drawn (including a last day set, moved or cleared, or a last day that passed before you signed), signing is refused and the form is drawn again as they stand. Your decisions are kept for the grants that did not change; the others are marked New or changed and need one. Enter fresh signing details and sign."
         },
@@ -164,6 +168,8 @@
     "jobs/actor.py",
     "routing/actor.py",
     "audit_review/access_reviews.py",
+    "audit_review/access_review_schedule.py",
+    "due/tests/test_access.py",
     "audit_review/access_review_forms.py",
     "audit_review/access_review_views.py",
     "audit_review/review_forms.py",

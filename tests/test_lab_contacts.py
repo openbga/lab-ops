@@ -10,8 +10,10 @@ from django.contrib.auth.models import Group
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import connection, transaction
 
+from accounts.acting import close_access
 from core import lab_profile
 from core.models import AuditEvent, Lab, LabContact
+from locations.models import INITIAL_LABORATORY_ID, PerformingLaboratory
 
 pytestmark = pytest.mark.django_db
 
@@ -91,8 +93,19 @@ def test_admin_records_a_contact_stripped_with_revisions_and_audit(lab, admin):
     assert first.object_id == str(contact.pk)
     assert first.actor == admin
     assert first.reason == "First entry"
-    assert first.before == {"kind": "security", "name": "", "title": "", "email": "", "phone": ""}
-    assert first.after == {"kind": "security", **lab_profile.contact_values(contact)}
+    assert first.before == {
+        "laboratory": INITIAL_LABORATORY_ID,
+        "kind": "security",
+        "name": "",
+        "title": "",
+        "email": "",
+        "phone": "",
+    }
+    assert first.after == {
+        "laboratory": INITIAL_LABORATORY_ID,
+        "kind": "security",
+        **lab_profile.contact_values(contact),
+    }
 
     contact, changed = save(
         admin, values=VALUES | {"phone": "555-0111"}, revision=1, reason="New number"
@@ -103,8 +116,18 @@ def test_admin_records_a_contact_stripped_with_revisions_and_audit(lab, admin):
     latest = events.last()
     assert latest.reason == "New number" and latest.actor == admin
     stored = {"name": VALUES["name"], "title": "Security lead", "email": VALUES["email"]}
-    assert latest.before == {"kind": "security", **stored, "phone": "555 0100"}
-    assert latest.after == {"kind": "security", **stored, "phone": "555-0111"}
+    assert latest.before == {
+        "laboratory": INITIAL_LABORATORY_ID,
+        "kind": "security",
+        **stored,
+        "phone": "555 0100",
+    }
+    assert latest.after == {
+        "laboratory": INITIAL_LABORATORY_ID,
+        "kind": "security",
+        **stored,
+        "phone": "555-0111",
+    }
     assert LabContact.objects.get(kind="security").revision == 2
 
 
@@ -227,8 +250,15 @@ def test_clearing_every_field_is_allowed_and_audited(lab, admin):
     assert changed and contact.revision == 2
     assert not contact.is_recorded
     event = AuditEvent.objects.filter(action=ACTION).order_by("-occurred_at", "-pk").first()
-    assert event.before == {"kind": "security", **VALUES}
-    assert event.after == {"kind": "security", "name": "", "title": "", "email": "", "phone": ""}
+    assert event.before == {"laboratory": INITIAL_LABORATORY_ID, "kind": "security", **VALUES}
+    assert event.after == {
+        "laboratory": INITIAL_LABORATORY_ID,
+        "kind": "security",
+        "name": "",
+        "title": "",
+        "email": "",
+        "phone": "",
+    }
     assert event.reason == "Person left; to be named again"
     stored = lab_profile.contacts()[0]
     assert stored.pk is not None and not stored.is_recorded and stored.revision == 2
@@ -243,7 +273,7 @@ def test_history_includes_contact_changes(lab, admin):
 
 
 # Decisions under concurrency: another session decides while save_contact waits for the
-# laboratory row lock. Each test needs real commits, so the database is flushed afterwards like
+# actor or laboratory. Each test needs real commits, so the database is flushed afterwards like
 # the other transactional tests.
 
 
@@ -292,12 +322,12 @@ def test_an_admin_who_loses_the_role_while_waiting_is_refused(staff):
         reason="Recorded for the file",
     )
     with transaction.atomic():
-        Lab.objects.select_for_update().get(pk=1)
+        close_access([admin.pk])
         worker.start()
         blocked = _wait_until_blocked()
         admin.groups.clear()
     worker.join(timeout=30)
-    assert blocked, "save_contact did not wait for the laboratory row lock"
+    assert blocked, "save_contact did not wait for the access change"
     status, error = outcomes["save"]
     assert status == "error" and isinstance(error, PermissionDenied)
     nothing_written()
@@ -322,7 +352,7 @@ def test_two_first_saves_of_one_contact_let_exactly_one_through(staff):
         for actor in (admin, other)
     ]
     with transaction.atomic():
-        Lab.objects.select_for_update().get(pk=1)
+        PerformingLaboratory.objects.select_for_update().get(pk=INITIAL_LABORATORY_ID)
         for worker in workers:
             worker.start()
         blocked = _wait_until_blocked(waiting=2)

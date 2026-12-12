@@ -20,6 +20,8 @@
 !core/demo_assets/*.png
 !dataimport/**/*.py
 !desk/**/*.py
+!due/**/*.py
+!ticket_mail/**/*.py
 !approvals/**/*.py
 !ticket_tasks/**/*.py
 !routing/**/*.py

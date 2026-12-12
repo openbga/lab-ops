@@ -74,25 +74,31 @@ def test_software_review_deadlines_and_ownership_match_the_linked_schedule(
     home = reverse("dashboard", query={"dashboard": "my-work"})
     client.force_login(owner)
     assert quality(client).status_code == 404
-    for days, overdue, upcoming in [(31, 0, 0), (30, 0, 1), (0, 0, 1), (-1, 1, 0)]:
+    # Due includes even the reviews beyond the native schedule's 30-day filter.
+    for days in (31, 30, 0, -1):
         # 01:00 UTC the next day is still the current laboratory date in New York.
         next_day = due + timedelta(days=1 - days)
         with happened_at(datetime(next_day.year, next_day.month, next_day.day, 1, tzinfo=UTC)):
             page = client.get(home)
-            missed = assert_row(page, "my-overdue-software-reviews", overdue)
-            assert_row(page, "my-upcoming-software-reviews", upcoming)
-            if overdue:
-                assert missed.days_past_due == 1
+            counted = row(page, "due")
+            assert (counted.count, counted.oldest_at) == (1, due)
+            [part] = counted.parts
+            assert part["count"] == int(days < 0)
+            [review] = client.get(counted.url).context["items"]
+            assert (review["kind"], review["identity"]) == ("software-review", str(system.pk))
+            assert client.get(part["url"]).context["items"] == ([review] if days < 0 else [])
 
     client.force_login(supervisor)
     with happened_at(datetime(2026, 2, 16, 12, tzinfo=UTC)):
-        assert_row(client.get(home), "my-overdue-software-reviews", 0)
+        assert row(client.get(home), "due").count == 0
         missed = assert_row(quality(client), "overdue-software-reviews", 1)
         assert missed.days_past_due == 1
         LabModule.objects.filter(key="labeval").update(is_enabled=False)
         assert quality(client).status_code == 404
-        assert "my-overdue-software-reviews" not in keys(client.get(home))
         assert client.get(missed.url).status_code == 404
+        client.force_login(owner)
+        assert row(client.get(home), "due").count == 0
+        assert client.get(counted.url).context["items"] == []
 
 
 @pytest.mark.parametrize("capability", [AUDIT_CAPABILITY, *APPROVER_CAPABILITIES.values()])

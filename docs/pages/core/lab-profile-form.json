@@ -3,69 +3,49 @@
   "routes": [
     "lab-profile-edit"
   ],
-  "title": "Edit laboratory profile",
-  "purpose": "Change the address and contact details of the laboratory, which staff see on the profile and client portal accounts see on their portal home.",
-  "summary": "Change the laboratory's address and contact details, shown to staff and on the client portal home.",
+  "title": "Edit contact details",
+  "purpose": "Change the selected performing laboratory's phone, email or website.",
+  "summary": "Change the selected laboratory's phone, email or website. Only administrators can make changes.",
   "tasks": [
-    {
-      "title": "Update the address",
-      "steps": [
-        "Choose [[Country]] if known, then enter the address, city, state or region and postal code.",
-        "Select [[Save changes]]."
-      ]
-    },
     {
       "title": "Update the contact details",
       "steps": [
         "Change [[Phone]], [[Email]] or [[Website]].",
         "Select [[Save changes]]."
       ]
+    },
+    {
+      "title": "Clear an old contact detail",
+      "steps": [
+        "Empty the field for the contact detail you want to remove.",
+        "Select [[Save changes]]."
+      ]
     }
   ],
   "good_to_know": [
-    "A blank detail is simply not shown.",
+    "Blank fields appear as Not recorded on the profile.",
     "The website must start with https:// or http://.",
-    "The laboratory name is set when the application is installed and is not changed here.",
-    "If the profile or logo changed after you opened the form, saving is refused. Reload and compare first."
+    "To change the name or address, use [[Edit laboratory]] on the profile.",
+    "Client portal accounts see the original performing laboratory's phone and email on their portal home."
   ],
   "sections": [
     {
       "title": "Fields",
       "paragraphs": [
-        "Only the admin laboratory role can open or submit this form. Every field is optional; surrounding spaces are removed."
+        "Only the admin laboratory role can open or submit this form. Every field is optional and surrounding spaces are removed."
       ],
       "items": [
-        {
-          "label": "Street address",
-          "description": "Up to 160 characters, the first address line."
-        },
-        {
-          "label": "Suite, building or PO box",
-          "description": "Up to 160 characters, the second address line."
-        },
-        {
-          "label": "Country",
-          "description": "Optional. Choose a country by name or leave it blank if unknown. Earlier addresses stay blank until someone records a country."
-        },
-        {
-          "label": "City, State, ZIP code",
-          "description": "City is optional and takes up to 80 characters. With United States or a blank country, choose a US state or territory and enter a ZIP code of up to 12 characters. Both are optional."
-        },
-        {
-          "label": "State, province or region, Postal code",
-          "description": "For other countries, type the state, province or region in up to 80 characters and the postal code in up to 32 characters. Both are optional. No postal format is required."
-        },
         {
           "label": "Phone",
           "description": "Up to 40 characters, shown as entered."
         },
         {
           "label": "Email",
-          "description": "Must be a valid email address."
+          "description": "A valid email address of up to 254 characters."
         },
         {
           "label": "Website",
-          "description": "Must be a full web address starting with https:// or http://."
+          "description": "A full web address of up to 200 characters starting with https:// or http://."
         }
       ]
     },
@@ -74,15 +54,15 @@
       "items": [
         {
           "label": "Save changes",
-          "description": "Saves and returns to the Laboratory profile. The change is audited with the administrator, the time and the values before and after. An unchanged submission returns with No changes to save and records nothing."
+          "description": "Saves and returns to the selected laboratory's profile. The change is audited with the administrator, the time and the values before and after. An unchanged submission returns with No changes to save and adds no entry."
         },
         {
           "label": "Cancel",
-          "description": "Returns to the Laboratory profile without saving."
+          "description": "Returns to the selected laboratory's profile without saving."
         },
         {
           "label": "Changed by someone else",
-          "description": "If the profile changed after you opened the form (including a logo change), saving is refused and your input stays on the form; reload and compare the current values before saving again."
+          "description": "If the selected laboratory changed after you opened the form, saving is refused and your input stays on the form. Reload and compare the current values before saving again."
         }
       ]
     }
@@ -92,13 +72,9 @@
     "core/lab_profile_views.py",
     "core/lab_profile_forms.py",
     "core/lab_profile.py",
-    "core/models.py",
+    "locations/models.py",
     "core/concurrency.py",
     "templates/core/lab_profile_form.html",
-    "core/addresses.py",
-    "core/countries.py",
-    "core/address_forms.py",
-    "templates/django/forms/widgets/address_region.html",
-    "static/js/controls.js"
+    "templates/core/lab_profile.html"
   ]
 }

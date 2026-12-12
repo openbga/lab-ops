@@ -17,16 +17,13 @@ pytestmark = pytest.mark.django_db
 
 ORDINARY_ROWS = {
     "my-open",
+    "to-decide",
+    "my-tasks",
     "waiting-for-answer",
     "unassigned",
     "complaints-undecided",
     "no-contact",
-    "corrective-actions",
-    "capa-actions",
-    "to-read",
-    "findings-overdue",
-    "my-overdue-software-reviews",
-    "my-upcoming-software-reviews",
+    "due",
     "waiting-on-client",
 }
 

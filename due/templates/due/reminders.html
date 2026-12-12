@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block breadcrumbs %}{% breadcrumbs section="Due" section_url=cancel_url %}{% endblock %}
+{% block content %}
+{% form_page form=form cancel_url=cancel_url submit_label="Save changes" %}
+  {% if current.enabled %}
+    <p class="vr-form-note">The saved schedule starts {{ current.ahead_days }} day{{ current.ahead_days|pluralize }} before the due date. Reminders repeat every {{ current.repeat_days }} day{{ current.repeat_days|pluralize }} when overdue.</p>
+  {% else %}
+    <p class="vr-form-note">Reminders are off.</p>
+  {% endif %}
+  <p class="vr-form-note">Fill in both intervals to turn reminders on. Leave both blank to turn them off. Ticket approvals use their own reminder schedule.</p>
+  <fieldset class="vr-form-section">
+    {% for field in form.visible_fields %}{{ field.as_field_group }}{% endfor %}
+    {{ form.expected_revision }}
+  </fieldset>
+{% endform_page %}
+{% endblock %}

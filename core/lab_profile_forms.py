@@ -4,11 +4,11 @@ from django import forms
 
 from accounts.confirmation import ConfirmIdentity
 from accounts.roles import ROLE_LABELS, ROLES
+from locations.models import PerformingLaboratory
 
-from .address_forms import AddressFormMixin
 from .forms import StyledForm
-from .lab_profile import IDENTITY_FIELDS, MAX_LOGO_SIDE, MIN_LOGO_SIDE
-from .models import MAX_LOGO_BYTES, Lab, LabCertificate
+from .lab_profile import MAX_LOGO_SIDE, MIN_LOGO_SIDE
+from .models import MAX_LOGO_BYTES, LabCertificate
 from .widgets import TelInput
 
 DATE = forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d")
@@ -21,28 +21,24 @@ class GroupedForm:
         return [(legend, [self[name] for name in names]) for legend, names in self.groups]
 
 
-class LabIdentityForm(AddressFormMixin, GroupedForm, forms.ModelForm):
-    """Address and contact details, shown to staff and on the client portal."""
-
-    groups = (
-        ("Address", ["address_line1", "address_line2", "country", "city", "state", "postal_code"]),
-        ("Contact details", ["phone", "email", "website"]),
-    )
+class LabIdentityForm(GroupedForm, forms.ModelForm):
+    """Contact details only. The location editor owns the name and address."""
 
     class Meta:
-        model = Lab
-        fields = list(IDENTITY_FIELDS)
+        model = PerformingLaboratory
+        fields = ("phone", "email", "website")
         help_texts = {
-            "address_line1": "Optional. The laboratory's street address as clients should see it.",
-            "phone": "Optional. As clients should see it, for example 555-0100.",
-            "email": "Optional. An address clients can write to.",
+            "phone": "Optional. For example 555-0100.",
+            "email": "Optional. An address for laboratory enquiries.",
             "website": "Optional. The full address, starting with https:// or http://.",
         }
         widgets = {"phone": TelInput(), "website": forms.URLInput()}
 
+    groups = (("Contact details", Meta.fields),)
+
 
 class LabLogoForm(GroupedForm, forms.Form):
-    """Upload the laboratory's logo, shown on the profile and the client portal."""
+    """Upload the selected laboratory's logo."""
 
     logo = forms.FileField(
         label="Logo image",
@@ -119,6 +115,7 @@ class LabContactForm(GroupedForm, forms.Form):
         widget=forms.Textarea(attrs={"rows": 2, "class": "form-control"}),
     )
     expected_revision = forms.IntegerField(widget=forms.HiddenInput, min_value=0)
+    original_state = forms.CharField(widget=forms.HiddenInput)
     groups = ((None, ["name", "title", "email", "phone", "reason"]),)
 
 
@@ -136,7 +133,7 @@ class ModuleSwitchForm(forms.Form):
     reason = forms.CharField(
         label="Reason",
         max_length=2000,
-        help_text="Kept with the change in the laboratory profile's history.",
+        help_text="Kept with the change on Regions and laboratories.",
         widget=forms.Textarea(attrs={"rows": 2, "class": "form-control"}),
     )
 

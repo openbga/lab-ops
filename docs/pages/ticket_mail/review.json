@@ -1,0 +1,29 @@
+{
+  "id": "ticket-mail-review",
+  "routes": ["ticket_mail:review"],
+  "title": "Review held email",
+  "purpose": "Read one held message and choose to release or dismiss it.",
+  "summary": "Read the held message and its reason for review. The application records who opens the message.",
+  "tasks": [
+    {"title": "Release eligible email", "steps": ["Verify the sender and message independently using a trusted contact method.", "Select [[Release held email]] and record how you verified the message."]},
+    {"title": "Dismiss email you cannot verify or use", "steps": ["Select [[Dismiss held email]].", "Give a reason and confirm the decision."]}
+  ],
+  "good_to_know": [
+    "The displayed sender is the address claimed by the email. Verify it independently before releasing.",
+    "The message is shown as plain text. Attachments are unavailable here.",
+    "If [[Release unavailable]] appears, you can only dismiss the message."
+  ],
+  "sections": [
+    {"title": "Message", "items": [
+      {"label": "Held, Email and Received", "description": "The message is awaiting a decision. Its identifier and receipt time identify it in the queue."},
+      {"label": "Reason held", "description": "The application's reason for holding this email at receipt."},
+      {"label": "Sender shown in the email, Subject and Body", "description": "The sender address claimed by the email and the retained subject and plain text. Some parts may be unavailable. Links and markup in the message render as text. Attachments are not shown or offered for download."}
+    ]},
+    {"title": "Decisions and access", "items": [
+      {"label": "Release held email", "description": "Opens the release form when the sender needed independent verification and the email had one eligible destination. The application rechecks that destination on submission."},
+      {"label": "Dismiss held email", "description": "Opens the dismissal form. Dismissal keeps a decision with a reason and removes the message from the queue."},
+      {"label": "Held email", "description": "Returns to the list. A different supervisor may finish a decision in the meantime. Once decided the message can no longer be opened from the queue."}
+    ]}
+  ],
+  "sources": ["ticket_mail/views.py", "ticket_mail/review.py", "ticket_mail/intake.py", "ticket_mail/templates/ticket_mail/review.html"]
+}

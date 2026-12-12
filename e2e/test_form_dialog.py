@@ -11,6 +11,7 @@ from django.urls import reverse
 from helpers import field, sign_in
 from incident_dialogs import incident_surfaces
 from labeval_dialogs import labeval_surfaces
+from mail_dialogs import mail_surfaces
 from PIL import Image
 from playwright.sync_api import Locator, Page, expect
 from privacy_dialogs import privacy_surfaces
@@ -237,12 +238,13 @@ def test_dialog_blocks_background_focus_and_traps_keyboard_in_both_directions(
 
 
 def test_logo_upload_in_dialog_refuses_a_bad_file_and_keeps_the_dialog_open(page: Page, sign_in_as):
-    from core.models import Lab
+    from locations.models import INITIAL_LABORATORY_ID, PerformingLaboratory
 
     sign_in_as("admin")
-    page.goto(reverse("lab-profile"))
+    page.goto(reverse("lab-profile", args=[INITIAL_LABORATORY_ID]))
+    laboratory = PerformingLaboratory.objects.get(pk=INITIAL_LABORATORY_ID)
     origin = page.url
-    seeded = Lab.objects.get().logo_id
+    seeded = laboratory.logo_id
     page.get_by_role("link", name="Replace logo", exact=True).click()
     dialog = page.locator("#vr-form-dialog")
     expect(dialog).to_be_visible()
@@ -251,7 +253,8 @@ def test_logo_upload_in_dialog_refuses_a_bad_file_and_keeps_the_dialog_open(page
     dialog.get_by_role("button", name="Replace logo", exact=True).click()
     expect(dialog).to_contain_text("This file could not be read.")
     expect(dialog).to_be_visible()
-    assert Lab.objects.get().logo_id == seeded
+    laboratory.refresh_from_db()
+    assert laboratory.logo_id == seeded
 
     buffer = io.BytesIO()
     Image.new("RGB", (300, 100), (20, 90, 140)).save(buffer, format="PNG")
@@ -262,7 +265,8 @@ def test_logo_upload_in_dialog_refuses_a_bad_file_and_keeps_the_dialog_open(page
     expect(dialog).to_be_hidden()
     expect(page.get_by_text("Logo saved.")).to_be_visible()
     expect(page).to_have_url(origin)
-    assert Lab.objects.get().logo_id != seeded
+    laboratory.refresh_from_db()
+    assert laboratory.logo_id != seeded
     assert page.console_errors == []
 
 
@@ -937,6 +941,8 @@ def audit_review_surfaces():
         "audit_review:review-note": reverse("audit_review:review-note", args=[review.pk]),
         "audit_review:review-interval": reverse("audit_review:review-interval"),
         "access_review:unused-period": reverse("access_review:unused-period"),
+        "due:reminders": reverse("due:reminders"),
+        "access_review:review-schedule": reverse("access_review:review-schedule", args=["staff"]),
     }
 
 
@@ -1203,7 +1209,9 @@ def assistant_surfaces():
     }
 
 
-def test_every_form_surface_opens_as_a_dialog_and_cancel_leaves_it(page: Page, sign_in_as, demo):
+def test_every_form_surface_opens_as_a_dialog_and_cancel_leaves_it(
+    page: Page, sign_in_as, demo, settings, monkeypatch
+):
     from accounts.models import User
     from clients.models import Client, ClientContact
     from core.announcements import save_announcement
@@ -1223,6 +1231,7 @@ def test_every_form_surface_opens_as_a_dialog_and_cancel_leaves_it(page: Page, s
         actor=User.objects.get(username="demo_admin"), text="Clarified the assigned responsibility."
     )
     certificate = LabCertificate.objects.first()
+    laboratory_id = certificate.laboratory_id
     desk_request, complaint, review_target, reply, saved_view, team = _desk_records()
     site = client.sites.first()
     portal_account = User.objects.get(username="demo_client")
@@ -1249,13 +1258,15 @@ def test_every_form_surface_opens_as_a_dialog_and_cancel_leaves_it(page: Page, s
         ),
         "announcement-create": reverse("announcement-create"),
         "announcement-edit": reverse("announcement-edit", args=[announcement.pk]),
-        "lab-profile-edit": reverse("lab-profile-edit"),
-        "lab-logo-edit": reverse("lab-logo-edit"),
-        "lab-certificate-create": reverse("lab-certificate-create"),
-        "lab-certificate-edit": reverse("lab-certificate-edit", args=[certificate.pk]),
+        "lab-profile-edit": reverse("lab-profile-edit", args=[laboratory_id]),
+        "lab-logo-edit": reverse("lab-logo-edit", args=[laboratory_id]),
+        "lab-certificate-create": reverse("lab-certificate-create", args=[laboratory_id]),
+        "lab-certificate-edit": reverse(
+            "lab-certificate-edit", args=[laboratory_id, certificate.pk]
+        ),
         "jobs:settings-edit": reverse("jobs:settings-edit"),
         "dashboard-settings": reverse("dashboard-settings"),
-        "lab-contact-edit": reverse("lab-contact-edit", args=["privacy"]),
+        "lab-contact-edit": reverse("lab-contact-edit", args=[laboratory_id, "privacy"]),
         "session-limits-edit": reverse("session-limits-edit", args=["portal"]),
         "second-factor-edit": reverse("second-factor-edit"),
         "signing-policy-edit": reverse("signing-policy-edit"),
@@ -1291,6 +1302,8 @@ def test_every_form_surface_opens_as_a_dialog_and_cancel_leaves_it(page: Page, s
         **internal_audit_surfaces(),
     }
     by_role = labeval_surfaces()
+    for username, routes in mail_surfaces(settings, monkeypatch).items():
+        by_role.setdefault(username, {}).update(routes)
     for surfaces in (approval_surfaces, privacy_surfaces, disclosure_surfaces, incident_surfaces):
         for username, routes in surfaces().items():
             by_role.setdefault(username, {}).update(routes)

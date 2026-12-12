@@ -15,6 +15,7 @@ from accounts.models import User
 from core.models import SignOff
 from documents import services
 from documents.models import Document, Version
+from locations.models import INITIAL_LABORATORY_ID
 
 pytestmark = pytest.mark.django_db(transaction=True)
 
@@ -131,7 +132,10 @@ def test_document_list_detail_forms_and_approval_download(page, view, demo, brow
     page.context.clear_cookies()
     sign_in(page, "demo_admin", demo.password)
     scope = open_form(
-        page, reverse("lab-contact-edit", args=["director"]), dialog_mode, "Save changes"
+        page,
+        reverse("lab-contact-edit", args=[INITIAL_LABORATORY_ID, "director"]),
+        dialog_mode,
+        "Save changes",
     )
     expect(scope.get_by_role("heading", level=1)).to_contain_text("Edit laboratory director")
     # Adapted (coordinator): the demonstration no longer names a director (the profile's seed

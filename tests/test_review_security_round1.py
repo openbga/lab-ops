@@ -33,6 +33,7 @@ from accounts.roles import ROLES, has_capability
 from core import demo, lab_profile, security_settings
 from core.management.commands.seed_demo import DEMO_LAB_NAME
 from core.models import AuditEvent, Lab, LabContact
+from locations.models import INITIAL_LABORATORY_ID, PerformingLaboratory
 from request_forms.selectors import may_see_patient_information
 
 pytestmark = pytest.mark.django_db
@@ -60,7 +61,11 @@ def admin(staff):
 
 
 def contact_url(kind="privacy"):
-    return reverse("lab-contact-edit", args=[kind])
+    return reverse("lab-contact-edit", args=[INITIAL_LABORATORY_ID, kind])
+
+
+def contact_state(form):
+    return {field: form[field].value() for field in ("expected_revision", "original_state")}
 
 
 def record(actor, values=CONTACT, revision=0, reason=REASON):
@@ -179,7 +184,7 @@ def test_direct_routes_and_error_help(client, staff, portal_user, client_org, la
                     )
                 assert CONTACT["name"].encode() not in response.content
                 assert REASON.encode() not in response.content
-    profile = client.get(reverse("lab-profile"))
+    profile = client.get(reverse("lab-profile", args=[INITIAL_LABORATORY_ID]))
     assert profile.status_code == (200 if audience in ROLES else refusal)
     assert (CONTACT["name"].encode() in profile.content) == (audience in ROLES)
     if audience in ROLES and audience != "admin":
@@ -247,7 +252,8 @@ def test_only_the_contacts_and_their_history_name_people(client, lab, admin, sta
 def test_contact_details_stay_out_of_link_destinations(client, lab, admin, route):
     record(admin)
     client.force_login(admin)
-    urls = Links(client.get(reverse(route))).urls
+    url = reverse(route, args=[INITIAL_LABORATORY_ID] if route == "lab-profile" else [])
+    urls = Links(client.get(url)).urls
     # C-02, decided: the contact's email opens the mail program (page help); nothing else carries
     # a contact detail or the reason in an address.
     leaking = [url for url in urls if any(value in url for value in [*CONTACT.values(), REASON])]
@@ -259,19 +265,22 @@ def test_contact_redirects_and_request_logs(client, lab, admin, caplog):
     caplog.set_level(logging.INFO, logger="lab_ops.request")
     url = contact_url() + "?from=unrecognised"
     form = client.get(url)
-    assert form.context["cancel_url"] == reverse("lab-profile")
-    response = client.post(url, CONTACT | {"reason": REASON, "expected_revision": 0})
-    assert response.status_code == 302 and response.url == reverse("lab-profile")
-    stale = client.post(url, CONTACT | {"reason": REASON, "expected_revision": 0})
+    assert form.context["cancel_url"] == reverse("lab-profile", args=[INITIAL_LABORATORY_ID])
+    submitted = CONTACT | {"reason": REASON} | contact_state(form.context["form"])
+    response = client.post(url, submitted)
+    assert response.status_code == 302 and response.url == reverse(
+        "lab-profile", args=[INITIAL_LABORATORY_ID]
+    )
+    stale = client.post(url, submitted)
     assert stale.status_code == 200 and "no-store" in stale["Cache-Control"]
     dialog = client.post(
         contact_url() + "?from=security",
-        CONTACT | {"reason": REASON, "expected_revision": 1},
+        CONTACT | {"reason": REASON} | contact_state(client.get(url).context["form"]),
         headers={"X-VR-Form": "1"},
     )
     assert dialog.status_code == 204 and dialog["HX-Redirect"] == reverse("security-settings")
     logs = "\n".join(r.getMessage() for r in caplog.records if r.name == "lab_ops.request")
-    assert "route=lab/contacts/<slug:kind>/" in logs
+    assert "route=setup/locations/laboratories/<int:laboratory_id>/contacts/<slug:kind>/" in logs
     assert not any(value in logs for value in [*CONTACT.values(), REASON, "unrecognised"])
 
 
@@ -294,15 +303,15 @@ def test_drawn_contact_survives_intervening_save(
     colleague = staff("review-colleague", "admin")
     record(admin)
     client.force_login(admin)
-    original = lab_profile.contacts
+    original = lab_profile.contact
 
-    def drawn_then_changed():
-        drawn = original()
+    def drawn_then_changed(kind, **kwargs):
+        drawn = original(kind, **kwargs)
         concurrent_change(lambda: record(colleague, next_values, 1, "Second decision."))
         return drawn
 
     with monkeypatch.context() as patch:
-        patch.setattr(lab_profile, "contacts", drawn_then_changed)
+        patch.setattr(lab_profile, "contact", drawn_then_changed)
         page = client.get(contact_url())
     assert page.context["page_title"] == "Edit privacy contact"
     form = page.context["form"]
@@ -311,9 +320,7 @@ def test_drawn_contact_survives_intervening_save(
     if LabContact.objects.get().revision == 1:
         second_connection(lambda: record(colleague, next_values, 1, "Second decision."))
     draft = CONTACT | {"name": "Typed Review Office", "reason": "Typed review reason."}
-    refused = client.post(
-        contact_url(), draft | {"expected_revision": form["expected_revision"].value()}
-    )
+    refused = client.post(contact_url(), draft | contact_state(form))
     assert refused.status_code == 200 and "no-store" in refused["Cache-Control"]
     assert all(refused.context["form"][key].value() == value for key, value in draft.items())
     assert refused.context["form"].non_field_errors()
@@ -332,7 +339,7 @@ def test_refused_full_page_post_is_uncacheable_after_access_changes(client, lab,
         admin.save(update_fields=["is_active"])
     response = client.post(
         contact_url(),
-        CONTACT | {"reason": REASON, "expected_revision": form["expected_revision"].value()},
+        CONTACT | {"reason": REASON} | contact_state(form),
     )
     assert response.status_code == (403 if change == "role removed" else 302)
     assert not LabContact.objects.exists() and not AuditEvent.objects.filter(action=ACTION).exists()
@@ -348,13 +355,14 @@ def test_contact_and_history_agree_at_first_appointment(
     client.force_login(admin)
     original = lab_profile.contacts
 
-    def appointment_after_read():
-        result = original()
-        concurrent_change(lambda: record(colleague))
+    def appointment_after_read(**kwargs):
+        result = original(**kwargs)
+        assert concurrent_change(lambda: record(colleague))
         return result
 
     monkeypatch.setattr(lab_profile, "contacts", appointment_after_read)
-    body = client.get(reverse(route)).content.decode()
+    url = reverse(route, args=[INITIAL_LABORATORY_ID] if route == "lab-profile" else [])
+    body = client.get(url).content.decode()
     assert (CONTACT["name"] in body) == (REASON in body)
 
 
@@ -611,8 +619,9 @@ def test_seed_respects_preexisting_edited_profile(admin, demo_environment):
     lab = Lab.objects.create(name=DEMO_LAB_NAME)
     lab_profile.save_identity(actor=admin, values={"city": "Synthetic Existing City"})
     call_command("seed_demo", verbosity=0)
-    lab.refresh_from_db()
-    assert lab.city == "Synthetic Existing City"
+    assert (
+        PerformingLaboratory.objects.get(pk=INITIAL_LABORATORY_ID).city == "Synthetic Existing City"
+    )
     assert not LabContact.objects.exists()
     assert not AuditEvent.objects.filter(action=ACTION).exists()
     assert not demo.is_sealed(lab)
@@ -678,13 +687,13 @@ def test_full_page_does_not_echo_the_draft_after_access_is_lost(client, lab, adm
     """C-03, decided: a form is shown again only to someone who may still open it
     (docs/architecture.md); a refused post writes nothing and echoes nothing."""
     client.force_login(admin)
-    revision = client.get(contact_url()).context["form"]["expected_revision"].value()
+    form = client.get(contact_url()).context["form"]
     if change == "role removed":
         admin.groups.clear()
     else:
         admin.is_active = False
         admin.save(update_fields=["is_active"])
-    submitted = CONTACT | {"reason": REASON, "expected_revision": revision}
+    submitted = CONTACT | {"reason": REASON} | contact_state(form)
     refused = client.post(contact_url(), submitted, follow=True)
     assert not LabContact.objects.exists() and not AuditEvent.objects.filter(action=ACTION).exists()
     body = refused.content.decode()
@@ -695,7 +704,7 @@ def test_profile_history_can_identify_the_previous_contact_after_clearing(client
     record(admin)
     record(admin, {}, 1, "Synthetic removal.")
     client.force_login(admin)
-    page = client.get(reverse("lab-profile"))
+    page = client.get(reverse("lab-profile", args=[INITIAL_LABORATORY_ID]))
     events = page.context["history"]
     assert events[0].before["name"] == CONTACT["name"] and not events[0].after["name"]
     assert CONTACT["name"] in page.content.decode()
@@ -849,7 +858,11 @@ def test_portal_routes_exclude_lab_contacts_and_settings_exclude_patient_answers
     marker = FieldValue.objects.get(
         holds_patient_information=True, superseded_at__isnull=True
     ).value
-    for url in [reverse("security-settings"), reverse("lab-profile"), contact_url()]:
+    for url in [
+        reverse("security-settings"),
+        reverse("lab-profile", args=[INITIAL_LABORATORY_ID]),
+        contact_url(),
+    ]:
         response = client.get(url)
         assert response.status_code == 200
         assert marker not in response.content.decode()
@@ -932,7 +945,7 @@ def test_seed_rechecks_profile_before_appointing_contacts(demo_environment, staf
     edit_committed = False
     attempted = False
 
-    def lock_after_profile_edit():
+    def lock_after_profile_edit(actor, laboratory_id):
         nonlocal edit_committed, attempted
         if not attempted:
             attempted = True
@@ -941,10 +954,11 @@ def test_seed_rechecks_profile_before_appointing_contacts(demo_environment, staf
                     actor=editor, values={"city": "Synthetic Local City"}
                 )
             )
-        return original_lock()
+        return original_lock(actor, laboratory_id)
 
     monkeypatch.setattr(lab_profile, "_lock_lab", lock_after_profile_edit)
     call_command("seed_demo", verbosity=0)
+    assert attempted
     if edit_committed:
         assert AuditEvent.objects.filter(action="lab.profile_changed", actor=editor).exists()
         assert not LabContact.objects.exists(), (
@@ -953,7 +967,7 @@ def test_seed_rechecks_profile_before_appointing_contacts(demo_environment, staf
     else:
         # A seed that serializes the whole decision may legitimately be first.
         lab_profile.save_identity(actor=editor, values={"city": "Synthetic Local City"})
-    assert Lab.objects.get().city == "Synthetic Local City"
+    assert PerformingLaboratory.objects.get(pk=INITIAL_LABORATORY_ID).city == "Synthetic Local City"
 
 
 def test_safeguards_describes_the_scope_of_supervisor_ticket_history(client, demo_environment):

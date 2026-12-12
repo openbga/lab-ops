@@ -4,7 +4,7 @@ and what it shows start from openable_requests(user), which adds current assignm
 restricted tickets opened with emergency access (desk.emergency)."""
 
 from django.core.exceptions import PermissionDenied
-from django.db.models import Exists, OuterRef, Q
+from django.db.models import Exists, F, OuterRef, Q
 
 from accounts.roles import ROLES, direct_grants, effective_roles
 from region_access.models import RegionPolicy
@@ -26,6 +26,25 @@ def ticket_limits_enabled():
 def ticket_limits_off():
     """A condition on any row for readers of laboratory-wide ticket totals and history."""
     return policy_off() & team_access.policy_off()
+
+
+def contact_ticket(*, ticket_id, contact_id, site_id):
+    """One mailbox thread, tied to its recorded contact and original site.
+
+    A service checks mailbox authorization before using this selector and checks
+    the current contact, category and site again under locks before writing or sending.
+    A contact is never an application user and has no staff or portal scope.
+    """
+    if not contact_id or not ticket_id:
+        return ServiceRequest.objects.none()
+    return ServiceRequest.objects.filter(
+        pk=ticket_id,
+        contact_id=contact_id,
+        contact__client_id=F("client_id"),
+        client__is_active=True,
+        contact__is_active=True,
+        site_id=site_id,
+    )
 
 
 def staff_requests(user, roles=None):

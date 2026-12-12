@@ -10,7 +10,7 @@ from core.forms import StyledForm
 from core.signing_forms import SigningForm
 from region_access.clients import staff_clients
 
-from . import access_reviews
+from . import access_reviews, reviews
 from .models import AccessScope, Decision
 
 
@@ -153,3 +153,33 @@ class AccessReviewForm(SigningForm):
             del redrawn._errors[name]
         redrawn.add_error(None, message)
         return redrawn
+
+
+class ScheduleForm(StyledForm, forms.Form):
+    first_due = forms.DateField(
+        label="First review due",
+        required=False,
+        widget=forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d"),
+        help_text="Set a date and interval to start. Clear both to stop scheduling reviews.",
+    )
+    interval_days = forms.IntegerField(
+        label="Review every",
+        min_value=1,
+        max_value=reviews.MOST_INTERVAL,
+        required=False,
+        widget=forms.NumberInput(attrs={"inputmode": "numeric", "unit": "days"}),
+        help_text=f"Enter 1 to {reviews.MOST_INTERVAL} days after the last signing.",
+    )
+    reason = forms.CharField(
+        label="Reason",
+        max_length=reviews.TEXT_LIMIT,
+        widget=forms.Textarea(attrs={"rows": 2}),
+        help_text="The audit history keeps your reason. Leave out patient details.",
+    )
+    expected_revision = forms.IntegerField(widget=forms.HiddenInput, min_value=0)
+
+    def __init__(self, *args, last_signed, **kwargs):
+        super().__init__(*args, **kwargs)
+        if last_signed:
+            del self.fields["first_due"]
+            self.fields["interval_days"].help_text += " Leave blank to stop scheduling reviews."
