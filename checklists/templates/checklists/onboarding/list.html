@@ -6,7 +6,7 @@
 {% block page_actions %}
   {% if can_manage %}
     {% if client.is_active %}
-      <a class="btn btn-primary" href="{% url 'checklists:onboarding-start' client.pk %}">{% icon name="plus" %}Start checklist</a>
+      <a class="btn btn-primary" href="{% url 'checklists:onboarding-start' client.pk %}">{% icon name="plus-lg" %}Start checklist</a>
     {% else %}
       <button class="btn btn-primary" type="button" disabled aria-describedby="inactive-client">Start checklist</button>
     {% endif %}
