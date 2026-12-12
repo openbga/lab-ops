@@ -1,0 +1,111 @@
+{
+  "id": "client-notices-list",
+  "routes": [
+    "client_notices:list"
+  ],
+  "title": "Client notices",
+  "purpose": "Find posted client notices, see their status and acknowledgement totals, or start a new notice.",
+  "summary": "Find posted notices and see their acknowledgement totals. Administrators and supervisors with unrestricted region access can open this list and post new notices.",
+  "tasks": [
+    {
+      "title": "Find a posted notice",
+      "steps": [
+        "Enter a notice number or part of its title in [[Search]].",
+        "Choose a [[Status]] to narrow the list and select [[Apply]].",
+        "Select a notice number to open its text and recipients."
+      ]
+    },
+    {
+      "title": "Start a notice",
+      "steps": [
+        "Select [[New client notice]].",
+        "Enter the wording, dates and audience, then select [[Review notice]] before posting."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "A notice can be posted now and become visible to clients on a later date.",
+    "Expired and withdrawn notices stay in this list for staff review.",
+    "The recipient total counts the original accounts selected at posting. It can include accounts that no longer have access."
+  ],
+  "sections": [
+    {
+      "title": "Search and actions",
+      "items": [
+        {
+          "label": "New client notice",
+          "description": "Opens the form to write a notice and review its intended recipients before posting."
+        },
+        {
+          "label": "Search",
+          "description": "Enter a notice number such as CN-000123 or part of a title. Search ignores letter case."
+        },
+        {
+          "label": "Status",
+          "description": "All statuses includes every posted notice. Active means in effect today. Scheduled means the start date is in the future. Expired means the last day has passed. Withdrawn means staff withdrew it. These dates use the deployment time zone."
+        },
+        {
+          "label": "Apply, Clear all",
+          "description": "Apply uses your filters together. Remove one filter using its chip or clear the selection to see all notices again."
+        },
+        {
+          "label": "Filter and sort",
+          "description": "On a phone, opens the search, filters and sort controls."
+        },
+        {
+          "label": "Columns",
+          "description": "Reorder or hide optional columns. The Notice column stays visible."
+        }
+      ]
+    },
+    {
+      "title": "Table",
+      "paragraphs": [
+        "The table starts with the highest notice number first. Select a sortable column heading to change its order. Select 25, 50 or 100 in Rows per page and choose Show. Use the paging links to move through results."
+      ],
+      "items": [
+        {
+          "label": "Notice",
+          "description": "The permanent notice number and title. Open the notice to read its text, audience and recipient list."
+        },
+        {
+          "label": "Status",
+          "description": "The notice's current state as calculated from the effective dates and any withdrawal."
+        },
+        {
+          "label": "Starts on, Ends on",
+          "description": "The first and last day the notice is available to clients. A notice with no end date has no scheduled last day."
+        },
+        {
+          "label": "Recipients",
+          "description": "The number of distinct accounts selected when this notice was posted."
+        },
+        {
+          "label": "Acknowledged",
+          "description": "How many of the original recipients have acknowledged. If the notice asked for none, the column says Not requested."
+        },
+        {
+          "label": "No client notices yet, No notices match these filters",
+          "description": "If the filters match nothing, clear them or change your search. If no notices have been posted, select New client notice to start one."
+        },
+        {
+          "label": "These filters cannot be applied",
+          "description": "Correct the highlighted filters. Results are shown when all filters are valid."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "client_notices/urls.py",
+    "client_notices/views.py",
+    "client_notices/forms.py",
+    "client_notices/models.py",
+    "client_notices/selectors.py",
+    "client_notices/templates/client_notices/list.html",
+    "core/grids.py",
+    "templates/includes/grid_toolbar.html",
+    "templates/includes/list_results.html",
+    "templates/includes/pagination.html",
+    "client_notices/tests/test_staff.py"
+  ]
+}

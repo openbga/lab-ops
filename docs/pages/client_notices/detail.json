@@ -1,0 +1,147 @@
+{
+  "id": "client-notices-detail",
+  "routes": [
+    "client_notices:detail"
+  ],
+  "title": "Client notice",
+  "purpose": "Read the posted notice, check its original audience and acknowledgements, and follow up or withdraw it if available.",
+  "summary": "Read the exact notice posted to clients and see which accounts it addressed. Check acknowledgements, open a follow-up ticket or withdraw the notice when available.",
+  "tasks": [
+    {
+      "title": "Find who still needs to acknowledge",
+      "steps": [
+        "In [[Acknowledgement]] choose [[Not acknowledged]].",
+        "Use [[Search]] to narrow by portal account or organization, then select [[Apply]]."
+      ]
+    },
+    {
+      "title": "Open a follow-up ticket",
+      "steps": [
+        "Find the recipient and select [[New follow-up ticket]] if offered.",
+        "Choose a category and, for a site notice, a site. Select [[Create ticket]]."
+      ]
+    },
+    {
+      "title": "Take the notice out of the portal",
+      "steps": [
+        "Select [[Withdraw notice]].",
+        "Give a reason and confirm the withdrawal."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "The original wording and recipients stay on the staff record. To take it out of the portal, withdraw it with a reason.",
+    "The recipient list shows the accounts selected at posting. Some may lose access later.",
+    "An acknowledgement is a response recorded for an individual portal account. Email delivery has its own status."
+  ],
+  "sections": [
+    {
+      "title": "Notice",
+      "paragraphs": [
+        "Staff access is limited to administrators and supervisors with unrestricted region access."
+      ],
+      "items": [
+        {
+          "label": "Client notices",
+          "description": "Returns to the staff list of notices."
+        },
+        {
+          "label": "Notice number and title",
+          "description": "The permanent notice identifier and the title the laboratory posted."
+        },
+        {
+          "label": "Status",
+          "description": "Active means in effect today, Scheduled means it has yet to start, Expired means the last day has passed, and Withdrawn means staff removed it from the portal. The effective dates use the deployment time zone."
+        },
+        {
+          "label": "Starts on, Ends on",
+          "description": "The first and last day clients can see the notice. No end date means the notice has no scheduled last day."
+        },
+        {
+          "label": "Notice text",
+          "description": "The exact message posted to the portal."
+        },
+        {
+          "label": "Acknowledgement",
+          "description": "Requested means each recipient can acknowledge the notice while eligible. Not requested means there is no acknowledgement action. The header shows the recipient total and, when requested, how many acknowledged."
+        },
+        {
+          "label": "Selected targets",
+          "description": "The organizations, sites or organization types selected when the notice was posted. The original recipient list stays fixed."
+        },
+        {
+          "label": "Withdraw notice",
+          "description": "Opens the withdrawal form for an active or scheduled notice. Withdrawal requires a reason."
+        }
+      ]
+    },
+    {
+      "title": "Recipients and acknowledgements",
+      "paragraphs": [
+        "The recipient list starts in username order. Select a sortable column heading to change its order. Select 25, 50 or 100 in Rows per page and choose Show. Use the paging links to move through results."
+      ],
+      "items": [
+        {
+          "label": "Search",
+          "description": "Find recipients by username, first name, last name or organization name. Each word must match one of those fields."
+        },
+        {
+          "label": "Acknowledgement",
+          "description": "For notices that ask for acknowledgement, filter to Acknowledged or Not acknowledged, or leave All recipients. Apply uses your current filters."
+        },
+        {
+          "label": "Portal account, Client organization",
+          "description": "The portal account selected at posting and the organization it qualified under."
+        },
+        {
+          "label": "Acknowledgement",
+          "description": "The table shows Acknowledged with the date and time, Not acknowledged, or Not requested. The first acknowledgement stays with the recipient after a withdrawal or loss of access."
+        },
+        {
+          "label": "New follow-up ticket",
+          "description": "Opens the form for a recipient with an outstanding acknowledgement, current access and no previous follow-up ticket for this notice. The notice must be in effect."
+        },
+        {
+          "label": "Follow-up",
+          "description": "An existing ticket number opens the ticket when it is within your ordinary desk access. The same recipient cannot get a second follow-up ticket for this notice."
+        },
+        {
+          "label": "Filter and sort, Clear all",
+          "description": "On a phone, Filter and sort opens search, filters and sort controls. Clear all resets the filters. If no recipients match, adjust the filters. Fix any highlighted filter error before trying again."
+        },
+        {
+          "label": "Columns",
+          "description": "Reorder or hide optional columns. Portal account and Follow-up stay visible."
+        }
+      ]
+    },
+    {
+      "title": "History",
+      "items": [
+        {
+          "label": "Notice posted",
+          "description": "Who posted the notice and when."
+        },
+        {
+          "label": "Notice withdrawn",
+          "description": "Who withdrew the notice, when and why. Shown after a withdrawal."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "client_notices/urls.py",
+    "client_notices/views.py",
+    "client_notices/forms.py",
+    "client_notices/selectors.py",
+    "client_notices/follow_up.py",
+    "client_notices/templates/client_notices/detail.html",
+    "core/grids.py",
+    "core/lookups.py",
+    "templates/includes/grid_toolbar.html",
+    "templates/includes/list_results.html",
+    "templates/includes/pagination.html",
+    "client_notices/tests/test_staff.py",
+    "client_notices/tests/test_follow_up.py"
+  ]
+}

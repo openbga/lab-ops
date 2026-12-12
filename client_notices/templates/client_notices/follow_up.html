@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
+{% block content %}
+{% form_page form=form cancel_url=cancel_url submit_label="Create ticket" no_submit=not_available %}
+  <dl class="vr-facts">
+    {% fact label="Client notice" value=recipient.notice.number %}
+    {% fact label="Portal account" value=recipient.user.username %}
+    {% fact label="Organization" wide=True value=recipient.client.name %}
+  </dl>
+  <p class="vr-form-note">The ticket starts with an internal note. Clients with access to the ticket can see its subject and any later replies. Creating a ticket leaves the acknowledgement outstanding.</p>
+  {% if form.has_categories %}
+    <fieldset class="vr-form-section">
+      {{ form.category_terms }}
+      {{ form.category.as_field_group }}
+      {% if form.site %}{{ form.site.as_field_group }}{% endif %}
+    </fieldset>
+  {% else %}
+    {% notice tone="warning" label="No categories available" blocking=True %}Ask an administrator to set up a ticket category.{% endnotice %}
+  {% endif %}
+{% endform_page %}
+{% endblock %}

@@ -65,6 +65,12 @@ JOBS = (
         "nonconformance.trends.count_trends",
     ),
     Job(
+        "queue_client_notices",
+        "Queue client notices",
+        "Records email notices for client notices that have come into effect.",
+        "client_notices.delivery.queue_client_notices",
+    ),
+    Job(
         "send_notices",
         "Send email notices",
         "Sends email notices that are waiting and retries those that could not be sent.",
@@ -104,6 +110,7 @@ NOTICE_TOPICS = {
     "desk.request": "desk.notifications.prepare_request_notice",
     "desk.breach": "desk.notifications.prepare_breach_notice",
     "routing.rule": "routing.notices.prepare",
+    "client_notices.available": "client_notices.delivery.prepare",
     "due.work": "due.reminders.prepare",
     "approvals.decision": "approvals.notices.prepare",
     "ticket_tasks.assignment": "ticket_tasks.hooks.prepare",

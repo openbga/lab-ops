@@ -149,6 +149,9 @@ class Nonconformance(models.Model):
     )
     impact_recorded_at = models.DateTimeField(null=True, blank=True)
     client_notice = models.CharField(max_length=20, choices=ClientNotice.choices, blank=True)
+    notice_evidence = models.ForeignKey(
+        "client_notices.Notice", null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )
     client_told_on = models.DateField(null=True, blank=True)
     client_told_how = models.CharField(max_length=160, blank=True)
     client_told_by = models.ForeignKey(
@@ -219,6 +222,10 @@ class Nonconformance(models.Model):
                 condition=~Q(client_notice=ClientNotice.TOLD)
                 | Q(client_told_on__isnull=False, client_told_by__isnull=False),
                 name="nonconformance_client_told_complete",
+            ),
+            models.CheckConstraint(
+                condition=Q(notice_evidence__isnull=True) | Q(client_notice=ClientNotice.TOLD),
+                name="nc_notice_requires_client_told",
             ),
         ]
         indexes = [

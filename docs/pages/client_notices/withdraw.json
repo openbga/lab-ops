@@ -1,0 +1,66 @@
+{
+  "id": "client-notices-withdraw",
+  "routes": [
+    "client_notices:withdraw"
+  ],
+  "title": "Withdraw notice",
+  "purpose": "End client access to a posted notice and record why.",
+  "summary": "Remove a posted notice from the portal. This keeps the original notice, recipients and acknowledgements on the staff record.",
+  "tasks": [
+    {
+      "title": "Remove a notice from the portal",
+      "steps": [
+        "Check the notice you are about to withdraw.",
+        "Fill in [[Reason]] and select [[Withdraw notice]]."
+      ]
+    },
+    {
+      "title": "Leave the notice as posted",
+      "steps": [
+        "Select [[Cancel]] to return to the notice."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Only an administrator or supervisor with unrestricted region access can withdraw a notice.",
+    "Withdrawal stops future portal access and acknowledgement. Earlier acknowledgements stay on the staff record.",
+    "After withdrawal, publish a new notice if clients need a replacement."
+  ],
+  "sections": [
+    {
+      "title": "Withdrawal",
+      "items": [
+        {
+          "label": "Withdrawal is permanent",
+          "description": "Check the notice number and title before giving a reason. Staff retain the posted notice and responses."
+        },
+        {
+          "label": "Reason",
+          "description": "Required, up to 1,000 characters. Explain why the notice is being withdrawn. Staff can see the reason with the withdrawal."
+        },
+        {
+          "label": "Withdraw notice",
+          "description": "Removes the notice from the portal, records who withdrew it and when, and returns to the staff notice. An email still waiting to send for the withdrawn notice will be skipped when next checked. An email already sent stays in the recipient's mailbox."
+        },
+        {
+          "label": "Cancel",
+          "description": "Returns to the notice without withdrawing it. The notice-number breadcrumb also returns to the notice. Client notices goes to the list."
+        },
+        {
+          "label": "Withdrawn, Expired",
+          "description": "Only an active or scheduled notice can be withdrawn. If it was withdrawn or expired before you saved, you return to the current state with a message."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "client_notices/urls.py",
+    "client_notices/views.py",
+    "client_notices/forms.py",
+    "client_notices/models.py",
+    "client_notices/services.py",
+    "client_notices/delivery.py",
+    "client_notices/tests/test_staff.py",
+    "client_notices/templates/client_notices/withdraw.html"
+  ]
+}

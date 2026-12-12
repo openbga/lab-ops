@@ -12,6 +12,7 @@
 !accounts/**/*.py
 !attachments/**/*.py
 !clients/**/*.py
+!client_notices/**/*.py
 !config/**/*.py
 !core/**/*.py
 !core/CLDR-LICENSE.txt

@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block breadcrumbs %}{% url 'client_notices:list' as list_url %}{% breadcrumbs section="Client notices" section_url=list_url current=notice.number %}{% endblock %}
+{% block page_intro %}<p class="vr-page-intro vr-break-anywhere">{{ notice.title }}</p>{% endblock %}
+{% block page_meta %}{% page_meta %}
+  <li>{% status label=notice.state tone=state_tone %}</li>
+  {% if notice.state == "Scheduled" %}<li>Starts <time datetime="{{ notice.starts_on|date:'Y-m-d' }}">{{ notice.starts_on|date:"Y-m-d" }}</time></li>{% endif %}
+  {% if notice.state == "Active" and notice.ends_on %}<li>Ends <time datetime="{{ notice.ends_on|date:'Y-m-d' }}">{{ notice.ends_on|date:"Y-m-d" }}</time></li>{% endif %}
+  <li>{{ notice.recipient_count }} recipient{{ notice.recipient_count|pluralize }}</li>
+  {% if notice.requires_acknowledgement %}<li>{{ acknowledged_count }} acknowledged</li>{% endif %}
+{% endpage_meta %}{% endblock %}
+{% block page_actions %}
+  {% if can_withdraw %}<a class="btn btn-outline-danger" href="{% url 'client_notices:withdraw' notice.pk %}">Withdraw notice</a>{% endif %}
+{% endblock %}
+{% block content %}
+{% record_layout %}
+  {% fill lead %}
+  {% panel title="Notice" %}
+    <dl class="vr-facts">
+      {% fact label="Notice text" wide=True value=notice.body|linebreaksbr class="vr-break-anywhere" %}
+      {% fact label="Starts on" %}<time datetime="{{ notice.starts_on|date:'Y-m-d' }}">{{ notice.starts_on|date:"Y-m-d" }}</time>{% endfact %}
+      {% fact label="Ends on" %}{% if notice.ends_on %}<time datetime="{{ notice.ends_on|date:'Y-m-d' }}">{{ notice.ends_on|date:"Y-m-d" }}</time>{% else %}No end date{% endif %}{% endfact %}
+      {% fact label="Acknowledgement" %}{{ notice.requires_acknowledgement|yesno:"Requested,Not requested" }}{% endfact %}
+      {% fact label="Selected targets" wide=True %}
+        <ul class="list-unstyled mb-0 vr-break-anywhere">{% for target in notice.target_labels %}<li>{{ target }}</li>{% endfor %}</ul>
+      {% endfact %}
+    </dl>
+  {% endpanel %}
+  {% endfill %}
+
+  {% panel title="Recipients" heading_id="recipients-heading" table=True %}
+    {% grid_toolbar label="Filter recipients" q=filter_form.q.value search_id="recipient-search" placeholder="Portal account or organization" inline=inline grid="client_notices.recipients" invalid=filter_form.errors chips=active_filters sort=sort %}
+    {% list_results items=page_obj noun="recipients" filtered=filtered invalid=filter_form.errors clear_url=request.path empty_title="No recipients" empty_body="This notice has no recorded recipients." %}
+    <div class="vr-table-wrap">
+      <table class="table table-hover vr-table" aria-labelledby="recipients-heading" data-vr-grid="client_notices.recipients" data-vr-grid-version="1">
+        <thead><tr>
+          {% sort_header label="Portal account" asc="account" desc="-account" col="account" locked=True %}
+          {% sort_header label="Client organization" asc="organization" desc="-organization" col="organization" %}
+          {% sort_header label="Acknowledgement" asc="acknowledgement" desc="-acknowledgement" col="acknowledgement" %}
+          <th scope="col" data-vr-col="follow-up" data-vr-col-label="Follow-up" data-vr-col-locked>Follow-up</th>
+        </tr></thead>
+        <tbody>
+          {% for recipient in page_obj %}
+          <tr>
+            <th scope="row" class="vr-wrap">{{ recipient.user.get_username }}</th>
+            <td class="vr-wrap">{{ recipient.client.name }}</td>
+            <td class="vr-wrap">
+              {% if recipient.acknowledgement %}
+                {% status label="Acknowledged" tone="success" plain=True %}
+                <time class="d-block vr-muted small" datetime="{% reader_time recipient.acknowledgement.acknowledged_at "c" %}">{% reader_time recipient.acknowledgement.acknowledged_at "Y-m-d H:i" %}</time>
+              {% elif notice.requires_acknowledgement %}
+                {% status label="Not acknowledged" tone="neutral" plain=True %}
+              {% else %}<span class="vr-muted">Not requested</span>{% endif %}
+            </td>
+            <td class="vr-wrap">
+              {% if recipient.visible_ticket %}
+                <a class="vr-id" href="{% url 'desk:request-detail' recipient.visible_ticket.pk %}">{{ recipient.visible_ticket.number }}</a>
+              {% elif recipient.can_follow_up %}
+                <a class="btn btn-sm btn-outline-secondary" href="{% url 'client_notices:follow-up' recipient.pk %}">New follow-up ticket<span class="visually-hidden"> for {{ recipient.user.get_username }}</span></a>
+              {% else %}<span class="vr-muted">—</span>{% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% endlist_results %}
+  {% endpanel %}
+
+  {% history_panel events=history %}
+    {% for event in history %}{% history_item title=event.title at=event.at actor=event.actor reason=event.reason %}{% endfor %}
+  {% endhistory_panel %}
+{% endrecord_layout %}
+{% endblock %}
+{% block record_foot %}{% record_foot identifier=notice.number %}{% endblock %}

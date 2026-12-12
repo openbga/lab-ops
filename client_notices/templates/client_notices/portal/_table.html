@@ -1,0 +1,20 @@
+<div class="vr-table-wrap">
+  <table class="table table-hover vr-table" aria-label="Current notices">
+    <thead><tr>
+      <th scope="col">Notice</th>
+      <th scope="col">Acknowledgement</th>
+      <th scope="col">Effective from</th>
+      <th scope="col">Effective through</th>
+    </tr></thead>
+    <tbody>
+      {% for recipient in recipients %}
+      <tr>
+        <th scope="row"><a class="vr-row-link vr-break-anywhere" href="{% url 'portal:notice' recipient.notice_id %}">{{ recipient.notice.title }}</a></th>
+        <td>{% include "client_notices/portal/_acknowledgement.html" with recipient=recipient only %}</td>
+        <td class="vr-nowrap"><time datetime="{{ recipient.notice.starts_on|date:'Y-m-d' }}">{{ recipient.notice.starts_on|date:"Y-m-d" }}</time></td>
+        <td class="vr-nowrap">{% if recipient.notice.ends_on %}<time datetime="{{ recipient.notice.ends_on|date:'Y-m-d' }}">{{ recipient.notice.ends_on|date:"Y-m-d" }}</time>{% else %}No end date{% endif %}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>

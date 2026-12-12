@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block breadcrumbs %}{% url 'client_notices:list' as list_url %}{% breadcrumbs section="Client notices" section_url=list_url current="Review notice" %}{% endblock %}
+{% block page_intro %}<p class="vr-page-intro">Check the wording and audience before posting.</p>{% endblock %}
+{% block content %}
+{% panel title="Notice" class="mb-3" %}
+  <dl class="vr-facts">
+    {% fact label="Title" value=notice.title wide=True class="vr-break-anywhere" %}
+    {% fact label="Notice text" value=notice.body|linebreaksbr wide=True class="vr-break-anywhere" %}
+    {% fact label="Starts on" %}<time datetime="{{ notice.starts_on|date:'Y-m-d' }}">{{ notice.starts_on|date:"Y-m-d" }}</time>{% endfact %}
+    {% fact label="Ends on" %}{% if notice.ends_on %}<time datetime="{{ notice.ends_on|date:'Y-m-d' }}">{{ notice.ends_on|date:"Y-m-d" }}</time>{% else %}No end date{% endif %}{% endfact %}
+    {% fact label="Acknowledgement" %}{{ notice.requires_acknowledgement|yesno:"Requested,Not requested" }}{% endfact %}
+  </dl>
+{% endpanel %}
+{% panel title="Audience" class="mb-3" %}
+  <dl class="vr-facts">
+    {% fact label="Selected targets" wide=True %}
+      <ul class="list-unstyled mb-0 vr-break-anywhere">{% for target in targets %}<li>{{ target }}</li>{% endfor %}</ul>
+    {% endfact %}
+    {% fact label="Portal accounts" value=recipient_count %}
+  </dl>
+  <p class="vr-form-note">Posting fixes the audience and wording, even for future notices. To take down a posted notice, withdraw it and record a reason.</p>
+{% endpanel %}
+{% panel title="Recipients" table=True heading_id="preview-recipients" class="mb-3" %}
+  <div class="vr-table-wrap">
+    <table class="table vr-table" aria-labelledby="preview-recipients">
+      <thead><tr><th scope="col">Portal account</th><th scope="col">Client organization</th></tr></thead>
+      <tbody>
+        {% for recipient in recipients %}
+        <tr><th scope="row" class="vr-wrap">{{ recipient.user.get_username }}</th><td class="vr-wrap">{{ recipient.client.name }}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% fill footer %}
+    {% if recipient_count > recipients|length %}<p class="vr-muted mb-0">Showing the first {{ recipients|length }} of {{ recipient_count }} portal accounts.</p>{% endif %}
+  {% endfill %}
+{% endpanel %}
+{% url 'client_notices:list' as cancel_url %}
+{% form_page form=confirmation cancel_url=cancel_url submit_label="Post notice" no_required_note=True %}
+  {{ confirmation.token }}
+  {% for field in form.visible_fields %}{{ field.as_hidden }}{% endfor %}
+  {% fill actions %}<button class="btn btn-outline-secondary" type="submit" name="step" value="edit">Edit notice</button>{% endfill %}
+{% endform_page %}
+{% endblock %}

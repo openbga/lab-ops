@@ -66,7 +66,7 @@
         },
         {
           "label": "Reported results",
-          "description": "The Decision on reported results with when and by whom it was recorded, What was reviewed and the conclusion, the Client notice and, when the client was told, Told with the date, how and by whom. Not recorded where nothing is."
+          "description": "The Decision on reported results with when and by whom it was recorded, What was reviewed and the conclusion, the Client notice and, when the client was told, Told with the date, how and by whom. Not recorded where nothing is. If a notice is linked, the signature also keeps the Client notice number."
         },
         {
           "label": "Actions",

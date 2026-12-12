@@ -4,14 +4,15 @@
     "portal:home"
   ],
   "title": "Client portal home",
-  "purpose": "Find tickets that need your attention, see new laboratory replies, follow open and resolved tickets, and start a ticket.",
-  "summary": "See tickets that need your reply or decision, new laboratory replies and when resolved tickets can close. Choose a service to start a ticket.",
+  "purpose": "Find tickets and notices that need your attention, see new laboratory replies, and start a ticket.",
+  "summary": "See tickets that need your reply or decision, new laboratory replies and current notices. Choose a service to start a ticket.",
   "tasks": [
     {
-      "title": "Answer a ticket that waits for you",
+      "title": "Reply to a ticket",
       "steps": [
-        "In the notice Waiting for you, select [[Show it]] or [[Show them]].",
-        "Open the ticket and send your reply."
+        "For tickets waiting for you, select [[Show it]] or [[Show them]] in Waiting for you.",
+        "For resolved tickets, open a number under Resolved tickets or select [[All resolved tickets]].",
+        "Send a reply from the ticket page. A reply reopens a resolved ticket."
       ]
     },
     {
@@ -22,18 +23,18 @@
       ]
     },
     {
+      "title": "Read or acknowledge a notice",
+      "steps": [
+        "In [[Notices]], open a title or select [[All notices]] to see the full list.",
+        "Read the notice and select [[Acknowledge notice]] if the laboratory asks."
+      ]
+    },
+    {
       "title": "Start a ticket",
       "steps": [
         "Under How can we help?, select the tile for what you need; it opens that form.",
         "Select [[All services]] for forms not on the menu, or [[Something else]] for any other question.",
         "Fill in the form and send it. [[New ticket]] at the top opens the same choice."
-      ]
-    },
-    {
-      "title": "Reply to a resolved ticket",
-      "steps": [
-        "Under Resolved tickets, select a ticket number or select [[All resolved tickets]] to find it.",
-        "Send a reply from the ticket page. This reopens the ticket."
       ]
     },
     {
@@ -117,6 +118,27 @@
       ]
     },
     {
+      "title": "Notices",
+      "items": [
+        {
+          "label": "Notices",
+          "description": "Shows up to five current notices you can read, newest posted first. Select a title to open it. No current notices means none are available to your account today."
+        },
+        {
+          "label": "All notices",
+          "description": "Opens the full list of current notices available to your account."
+        },
+        {
+          "label": "Acknowledgement",
+          "description": "Shows whether the laboratory asked you to acknowledge a notice and whether your account has done so. The count covers all current notices waiting for your acknowledgement."
+        },
+        {
+          "label": "Effective from, Effective through",
+          "description": "The first and last day each notice is available, in the deployment time zone. No end date means the notice has no scheduled last day."
+        }
+      ]
+    },
+    {
       "title": "Your organization",
       "items": [
         {
@@ -192,6 +214,11 @@
     "core/countries.py",
     "desk/local_days.py",
     "locations/timezones.py",
-    "documents/instruction_views.py"
+    "documents/instruction_views.py",
+    "client_notices/portal.py",
+    "client_notices/selectors.py",
+    "client_notices/templates/client_notices/portal/_table.html",
+    "client_notices/templates/client_notices/portal/_acknowledgement.html",
+    "client_notices/templates/client_notices/portal/_pending_count.html"
   ]
 }

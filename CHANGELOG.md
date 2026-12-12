@@ -73,6 +73,17 @@ Changes to OpenBGA Lab Ops, grouped by month and impact.
 
   </details>
 
+- **Added:** Post client notices and track acknowledgements (2026-12-12, Client notices)
+
+  Post updates to selected clients, request portal acknowledgements, and open follow-up tickets for accounts that have yet to acknowledge.
+
+  <details><summary>Technical notes</summary>
+
+  Apply the database migrations and keep the scheduler on the same release as the web service.
+  The existing scheduled jobs command now queues email for notices that come into effect.
+
+  </details>
+
 - **Added:** Record and review ticket problem reasons (2026-12-12, Desk reports)
 
   Staff can record a reason on sample problem and requisition information tickets and review monthly counts in Desk reports and client organization details.

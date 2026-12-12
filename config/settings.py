@@ -44,6 +44,7 @@ INSTALLED_APPS = [
     "accounts",
     "core",
     "clients",
+    "client_notices",
     "locations",
     "region_access",
     "teams",

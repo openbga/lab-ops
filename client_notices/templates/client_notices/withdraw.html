@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block breadcrumbs %}{% url 'client_notices:list' as list_url %}{% breadcrumbs section="Client notices" section_url=list_url record=notice.number record_url=notice_url %}{% endblock %}
+{% block page_intro %}<p class="vr-page-intro vr-break-anywhere">{{ notice.number }} · {{ notice.title }}</p>{% endblock %}
+{% block content %}
+  {% if can_withdraw %}
+    {% notice tone="warning" label="Withdrawal is permanent" %}The notice stops showing in the client portal. Staff retain the notice and responses in its record.{% endnotice %}
+    {% form_page form=form cancel_url=notice_url submit_label="Withdraw notice" destructive=True %}{% endform_page %}
+  {% else %}
+    {% notice tone="neutral" label=notice.state %}You can withdraw an active or scheduled notice.{% endnotice %}
+    {% form_page form=form cancel_url=notice_url no_submit=True no_required_note=True %}
+      {{ form.reason.as_hidden }}
+    {% endform_page %}
+  {% endif %}
+{% endblock %}
