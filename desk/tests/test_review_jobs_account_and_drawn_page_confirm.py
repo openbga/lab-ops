@@ -512,12 +512,9 @@ def test_desk_help_summary_of_an_earlier_ticket_page_on_the_add_form(client, age
     assert response.status_code == 200 and ticket.link_attachments.count() == 0
     assert CONFLICT in " ".join(FormMarkup(response).words)
     help_page = documentation_for_route("desk:request-detail")
-    tip = (  # adapted to the tip's wording with its exception (second confirmation, E7)
-        "If someone changed the ticket after you opened it, a change from this page or its link "
-        "pages is refused as stale. Reload and try again. Edit form details checks only its own "
-        "fields."
-    )
-    assert tip in help_page["good_to_know"]
+    tip = next(t for t in help_page["good_to_know"] if "link pages stale" in t)
+    assert "Reload and try again" in tip
+    assert "Edit form details checks only its own fields" in tip
 
 
 def test_another_person_link_is_a_conflict_even_for_a_different_identifier(

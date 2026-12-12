@@ -8,8 +8,7 @@ from django.urls import reverse
 from accounts import setup
 from attachments.models import Attachment
 from clients.models import PortalAccess
-from core.lab_profile import save_identity
-from core.models import AuditEvent
+from core.models import AuditEvent, Lab
 from desk import services as third_portal_services
 from desk.models import EntryKind, RequestEntry, Status
 
@@ -26,7 +25,6 @@ def test_setup_and_the_account_editor_credit_one_restoration_after_a_lab_wait(cl
     person = make_user("setup_rota", "admin", "technical")
     setup.setup_lab(lab_name="Example laboratory", username=person.username)
     editor = make_user("rota_editor", is_staff=True, is_superuser=True)
-    profile_editor = make_user("profile_editor", "admin")
     client.force_login(editor)
     admin = Group.objects.get(name="admin")
     technical = Group.objects.get(name="technical")
@@ -35,21 +33,21 @@ def test_setup_and_the_account_editor_credit_one_restoration_after_a_lab_wait(cl
     setup_request = Session(lambda: setup.setup_lab(username=person.username, roles=["technical"]))
     insertion = Gate()
     with gated(type(person.groups), "add", {setup_request.thread: insertion}):
-        profile = Held(lambda: save_identity(actor=profile_editor, values={"city": "Mapleton"}))
+        lab_lock = Held(lambda: Lab.objects.select_for_update().get(pk=1))
         setup_request.start()
         restore = None
         try:
             assert setup_request.waiting_or_ended() == "waiting"
-            assert _blocked_by(setup_request.pid, profile.session.pid)
+            assert _blocked_by(setup_request.pid, lab_lock.session.pid)
             assert client.post(url, remove).status_code == 302
             data = _admin_change_data(client, person, groups=[str(admin.pk), str(technical.pk)])
-            assert profile.release() == "done", profile.session.error
+            assert lab_lock.release() == "done", lab_lock.session.error
             assert insertion.arrived.wait(timeout=5), setup_request.error
             restore = Session(lambda: client.post(url, data)).start()
             assert restore.waiting_or_ended() in {"waiting", "ended"}
         finally:
             insertion.go.set()
-            profile.release()
+            lab_lock.release()
             setup_request.join()
             if restore is not None:
                 restore.join()
@@ -78,25 +76,24 @@ def test_setup_waits_for_the_note_when_a_held_role_is_removed_during_the_lab_wai
     person = make_user("setup_note_writer", "admin", "technical")
     setup.setup_lab(lab_name="Example laboratory", username=person.username)
     ticket = new_request(person, category)
-    profile_editor = make_user("city_editor", "admin")
     editor = make_user("role_editor", is_staff=True, is_superuser=True)
     client.force_login(editor)
     data = _admin_change_data(client, person, groups=[str(Group.objects.get(name="admin").pk)])
-    profile = Held(lambda: save_identity(actor=profile_editor, values={"city": "Mapleton"}))
+    lab_lock = Held(lambda: Lab.objects.select_for_update().get(pk=1))
     request = Session(
         lambda: setup.setup_lab(username=person.username, roles=["technical"])
     ).start()
     note = None
     try:
         assert request.waiting_or_ended() == "waiting"
-        assert _blocked_by(request.pid, profile.session.pid)
+        assert _blocked_by(request.pid, lab_lock.session.pid)
         assert client.post(account_url(person), data).status_code == 302
         note = Held(lambda: _note(person, ticket, "The reference was confirmed."))
-        assert profile.release() == "done", profile.session.error
+        assert lab_lock.release() == "done", lab_lock.session.error
         state = request.waiting_or_ended()
         blocked_by_note = state == "waiting" and _blocked_by(request.pid, note.session.pid)
     finally:
-        profile.release()
+        lab_lock.release()
         if note is not None:
             note.release()
         request.join()

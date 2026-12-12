@@ -600,17 +600,17 @@ def test_upgrade_keeps_preexisting_sessions_and_accepts_the_old_model():
     from django.db.migrations.executor import MigrationExecutor
     from django.utils import timezone
 
-    from accounts.models import AccountSession, SignInEvent, User
+    from accounts.models import AccountSession, SignInEvent
 
     previous = [("accounts", "0008_compromised_password")]
     executor = MigrationExecutor(connection)
     latest = executor.loader.graph.leaf_nodes()
-    old_session = executor.loader.project_state(previous).apps.get_model(
-        "accounts", "AccountSession"
-    )
+    historical = executor.loader.project_state(previous).apps
+    old_session = historical.get_model("accounts", "AccountSession")
+    old_user = historical.get_model("accounts", "User")
     executor.migrate(previous)
     try:
-        user = User.objects.create_user("review-history-upgrade")
+        user = old_user.objects.create_user("review-history-upgrade")
         old_fields = {"user_id": user.pk, "address": "192.0.2.18", "user_agent": "Synthetic Tablet"}
         opened = old_session.objects.create(**old_fields)
         ended = old_session.objects.create(

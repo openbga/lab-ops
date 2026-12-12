@@ -336,10 +336,11 @@ def test_the_add_form_works_by_keyboard(page: Page, demo: Lab):
     expect(field(dialog, "Note (optional)")).to_be_focused()
     page.keyboard.type(NOTE)
     page.keyboard.press("Tab")
+    expect(dialog.get_by_role("combobox", name="Insert a saved reason")).to_be_focused()
+    page.keyboard.press("Tab")
     expect(field(dialog, "Reason")).to_be_focused()
     page.keyboard.type("Support the audit conclusions.")
     page.keyboard.press("Tab")
-    field(dialog, "Reason").fill("Support the audit conclusions.")
     submit = dialog.get_by_role("button", name="Add", exact=True)
     while not submit.evaluate("el => el === document.activeElement"):
         page.keyboard.press("Tab")
