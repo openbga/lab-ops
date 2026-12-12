@@ -214,6 +214,59 @@ class CapabilityEnd(models.Model):
         return f"End of {self.permission_id} for {self.user_id}"
 
 
+def valid_subject(subject):
+    """The admin form and provider accept the same exact, printable ASCII identifier."""
+    return (
+        isinstance(subject, str)
+        and len(subject) <= 255
+        and subject.isascii()
+        and subject.isprintable()
+        and bool(subject.strip())
+    )
+
+
+class StaffIdentity(models.Model):
+    """A staff account's exact provider identity. Only its removal can be recorded later."""
+
+    user = models.ForeignKey(User, on_delete=models.PROTECT, related_name="staff_identities")
+    issuer = models.CharField(max_length=2048, db_collation="C")
+    subject = models.CharField(max_length=255, db_collation="C")
+    linked_at = models.DateTimeField(db_default=Now())
+    linked_by = models.ForeignKey(User, on_delete=models.PROTECT, related_name="+")
+    revoked_at = models.DateTimeField(null=True, blank=True)
+    revoked_by = models.ForeignKey(
+        User, on_delete=models.PROTECT, related_name="+", null=True, blank=True
+    )
+
+    class Meta:
+        default_permissions = ()
+        constraints = [
+            models.UniqueConstraint(
+                fields=["user"],
+                condition=models.Q(revoked_at__isnull=True),
+                name="staff_identity_active_user",
+            ),
+            models.UniqueConstraint(
+                fields=["issuer", "subject"],
+                condition=models.Q(revoked_at__isnull=True),
+                name="staff_identity_active_subject",
+            ),
+            models.CheckConstraint(
+                condition=~models.Q(issuer="") & models.Q(subject__regex="^[ -~]*[!-~][ -~]*$"),
+                name="staff_identity_has_identifiers",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(revoked_at__isnull=True, revoked_by__isnull=True)
+                | models.Q(
+                    revoked_at__gte=models.F("linked_at"),
+                    revoked_at__isnull=False,
+                    revoked_by__isnull=False,
+                ),
+                name="staff_identity_removal",
+            ),
+        ]
+
+
 class SignInFactor(models.TextChoices):
     """What a sign-in proved, or the step at which an attempt failed (accounts.signin_history).
     A failure at the second step names neither kind of code: the form takes either."""
@@ -224,7 +277,19 @@ class SignInFactor(models.TextChoices):
     CODE = "code", "Emailed code"
     CODE_AUTHENTICATOR = "code_totp", "Emailed code and authenticator app"
     CODE_RECOVERY_CODE = "code_recovery", "Emailed code and recovery code"
+    OIDC = "oidc", "Staff single sign-on"
+    OIDC_AUTHENTICATOR = "oidc_totp", "Staff single sign-on and authenticator app"
+    OIDC_RECOVERY_CODE = "oidc_recovery", "Staff single sign-on and recovery code"
+    OIDC_TRUSTED = "oidc_trusted", "Staff single sign-on with trusted second factor"
     SECOND_FACTOR = "second_factor", "Authenticator or recovery code"
+
+
+OIDC_FACTORS = (
+    SignInFactor.OIDC,
+    SignInFactor.OIDC_AUTHENTICATOR,
+    SignInFactor.OIDC_RECOVERY_CODE,
+    SignInFactor.OIDC_TRUSTED,
+)
 
 
 class AccountSession(models.Model):
@@ -244,6 +309,8 @@ class AccountSession(models.Model):
         CHANGE_REFUSED = "change_refused", "A change found it past a limit"
         SIGNED_OUT_ELSEWHERE = "signed_out_elsewhere", "Signed out from another session"
         ADMINISTRATOR = "administrator", "Ended by an administrator"
+        IDENTITY = "identity_removed", "Staff single sign-on link removed"
+        IDENTITY_REFUSED = "identity_refused", "Staff single sign-on no longer allowed"
         # The account's password was marked as compromised (accounts.compromised): every session
         # open then, and a later sign-in that proved nothing but the password.
         MARKED_COMPROMISED = "password_compromised", "Password marked as compromised"

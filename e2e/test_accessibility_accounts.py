@@ -2,7 +2,9 @@
 
 import pytest
 from accessibility import Audit, page_routes
+from django.urls import reverse
 from playwright.sync_api import expect
+from test_staff_sso import REFUSAL, SSO, configure_provider, install_local_provider, open_help
 
 from core.models import RevealConfirmationRule
 from locations.models import PerformingLaboratory
@@ -46,7 +48,7 @@ def open_account_menu(page, view, desktop_name):
     )
 
 
-def test_account_pages_accessibility(page, view, demo, settings):
+def test_account_pages_accessibility(page, view, demo, settings, monkeypatch, live_server):
     audit = Audit(page, view)
     conditional = set(CONDITIONAL)
 
@@ -102,5 +104,24 @@ def test_account_pages_accessibility(page, view, demo, settings):
     audit.check("account-sessions")
     menu.get_by_role("link", name="Sign-in history", exact=True).click()
     audit.check("account-sign-ins")
+
+    page.context.clear_cookies()
+    configure_provider(settings)
+    audit.visit("account_login")
+    install_local_provider(monkeypatch, live_server)
+
+    def hold_automatic_continuation(route):
+        response = route.fetch()
+        assert response.headers["refresh"].startswith("0; url=")
+        headers = {key: value for key, value in response.headers.items() if key != "refresh"}
+        route.fulfill(response=response, headers=headers)
+
+    # Model a browser which stops automatic redirects and needs the Continue link.
+    page.route("**" + reverse("staff_sso_begin"), hold_automatic_continuation)
+    page.get_by_role("button", name=SSO, exact=True).press("Enter")
+    audit.check("staff_sso_begin")
+    open_help(page, SSO, "Open the provider's sign-in")
+    page.get_by_role("link", name="Continue", exact=True).press("Enter")
+    expect(page.get_by_text(REFUSAL, exact=True)).to_be_visible()
 
     audit.finish(page_routes("accounts") - conditional)

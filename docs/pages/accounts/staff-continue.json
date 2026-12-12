@@ -1,0 +1,46 @@
+{
+  "id": "accounts-staff-continue",
+  "routes": ["staff_sso_begin"],
+  "title": "Staff single sign-on",
+  "purpose": "Continue from OpenBGA Lab Ops to the laboratory's sign-in provider.",
+  "summary": "Continue to your laboratory's provider to sign in. The page names the provider's website.",
+  "tasks": [
+    {
+      "title": "Open the provider's sign-in",
+      "steps": [
+        "Check that the website shown is your laboratory's sign-in provider.",
+        "If it does not open automatically, select [[Continue]]."
+      ]
+    },
+    {
+      "title": "Return to local sign-in",
+      "steps": [
+        "Go back in your browser to Sign in and use the local password form."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "This step takes you to the provider's website to verify your identity.",
+    "Finish the provider sign-in in the same browser. If more than five minutes have passed, start again from Sign in.",
+    "You may still be asked for a code from your local authenticator when you return."
+  ],
+  "sections": [
+    {
+      "title": "What happens next",
+      "paragraphs": [
+        "After you select Staff single sign-on, the browser opens the provider's sign-in. This page names its website and offers a link in case automatic navigation does not happen. Continue in the same browser to complete sign-in with the provider. The attempt expires after five minutes. Open Sign in to start again or use the local password form."
+      ],
+      "items": [
+        {"label": "Continue", "description": "Opens the provider's sign-in on the website shown. Follow the provider's instructions. After you return, OpenBGA Lab Ops checks for a linked staff account and may ask you for a local authenticator or recovery code or to set up an authenticator. If the sign-in cannot finish, the application returns you to Sign in."}
+      ]
+    }
+  ],
+  "sources": [
+    "accounts/staff_sso_views.py",
+    "accounts/tests/test_staff_sso_handoff.py",
+    "accounts/staff_login.py",
+    "templates/account/login.html",
+    "templates/account/staff_continue.html",
+    "templates/layouts/entrance.html"
+  ]
+}

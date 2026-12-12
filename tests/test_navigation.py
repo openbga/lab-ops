@@ -39,6 +39,7 @@ pytestmark = pytest.mark.django_db
 # allauth pages in the centred entrance layout: no shell, no navigation.
 ENTRANCE_ROUTES = {
     "account_login",
+    "staff_sso_begin",
     "account_request_login_code",
     "account_confirm_login_code",
     "account_signup",
@@ -56,6 +57,7 @@ ENTRANCE_ROUTES = {
 
 # Not pages: POST-only actions that redirect, and downloads, PDFs, archives and probes.
 NON_PAGE_ROUTES = {
+    "staff_sso_callback",
     "announcement-withdraw",
     "lab-logo-remove",
     "lab-logo-image",

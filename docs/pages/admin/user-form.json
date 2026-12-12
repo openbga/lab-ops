@@ -13,7 +13,8 @@
       "steps": [
         "Enter [[Username]] and [[Email address]], then set a password or turn off password-based authentication.",
         "For a client portal user, choose the [[Client]] (opening Add portal account on a client organization's page chooses it for you). For staff, leave it blank and choose [[Groups]].",
-        "Select [[Save]]. The form reopens with the remaining options."
+        "Select [[Save]]. The form reopens with the remaining options.",
+        "To enable provider sign-in for this staff account, select [[Staff single sign-on]] if shown."
       ]
     },
     {
@@ -89,6 +90,10 @@
           "description": "Change only; read only. Whether the account's password is marked as compromised now: when and by whom, while the person must choose a new one, or Not marked with the Mark as compromised link, which opens a page to mark it with a reason. Shows why instead on your own account (change your own password instead), for a shared demonstration account or for an account without a password; the Scheduled jobs and Automation rules accounts show a dash. Any new password lifts the mark."
         },
         {
+          "label": "Single sign-on",
+          "description": "Change only. Linked means an active link exists and No link means an eligible account has none. No provider configured. appears for an eligible account with no link when a provider is unavailable in the deployment settings. A dash appears for an ineligible account with no link. Superusers can select Staff single sign-on on another eligible account when a provider is configured, or on an account that has a link to review or remove. Linking is saved separately from changes to the account."
+        },
+        {
           "label": "First name / Last name",
           "description": "Change only; optional, each at most 150 characters, used for operator display and searching."
         }
@@ -115,7 +120,7 @@
         },
         {
           "label": "Staff status",
-          "description": "Allows the maintenance-site entry check; does not grant laboratory roles, superuser status or model permissions. Where the laboratory's second sign-in factor rule covers accounts that can open the admin console, an account with Staff status must also set up an authenticator app at its next sign-in."
+          "description": "Allows the maintenance-site entry check; does not grant laboratory roles, superuser status or model permissions. When the second sign-in factor rule covers accounts with console access, they must set up an authenticator at the next sign-in unless the session uses staff single sign-on with a trusted second factor."
         },
         {
           "label": "Superuser status",
@@ -230,6 +235,7 @@
     "accounts/tests/test_grant_ends.py",
     "accounts/acting.py",
     "accounts/admin.py",
+    "accounts/staff_admin.py",
     "accounts/models.py",
     "accounts/roles.py",
     "desk/signals.py",

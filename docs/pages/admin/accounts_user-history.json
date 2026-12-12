@@ -23,7 +23,7 @@
   ],
   "good_to_know": [
     "This shows only actions taken in Django administration.",
-    "User and password changes also have their own audit events, without password values.",
+    "User, password and staff single sign-on link changes also have their own audit events, without passwords or provider identifiers.",
     "No change history does not mean nothing happened to the record."
   ],
   "sections": [
@@ -31,7 +31,7 @@
       "title": "Access and scope",
       "paragraphs": [
         "The administration site requires an active account with Staff status. User and group pages additionally require Superuser status; a laboratory admin role alone or individual model permissions do not open them. These technical flags do not themselves confer operational roles or capabilities.",
-        "Project user changes and administrator password changes also create separate attributed account audit events without password values.",
+        "Account changes, administrator password changes and additions or removals of staff single sign-on links also create separate attributed account audit events. The administration history notes that a link was added or removed. The audit event records the reason. The subject is omitted from both histories.",
         "Shows only this object’s Django administration LogEntry records, oldest action first, 100 per page. It is read only and is not a full scientific provenance or authentication-usage history.",
         "When region access is on, you can open a portal account only while you can read its client organization. Staff accounts remain available across the laboratory."
       ]
@@ -73,6 +73,7 @@
   ],
   "sources": [
     "accounts/admin.py",
+    "accounts/staff_admin.py",
     "accounts/models.py",
     "accounts/roles.py",
     "core/admin.py",

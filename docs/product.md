@@ -2178,6 +2178,25 @@ and staff declaration reminders go only to the assigned person. The email gives 
 to **Due**. Delivery checks current access and whether the reminder still applies. Ticket
 approvals keep their own reminder schedule.
 
+## Staff single sign-on
+
+A laboratory can offer staff sign-in through one OpenID Connect provider. A superuser links an
+existing active staff account with a laboratory role to the provider's exact issuer and the
+person's exact subject for this deployment. Account creation, roles and other access stay in
+OpenBGA Lab Ops. Client portal, machine and shared demonstration accounts use their existing
+access paths. Local sign-in remains available to staff, including the first administrator.
+
+By default a provider sign-in still follows the account's local second-factor rules. A deployment
+can trust the provider to satisfy the sign-in second factor for that session. Sensitive actions
+and signatures use their own local checks. Where a local password was marked as compromised,
+the person must still replace it before going on to their work.
+
+Adding or removing a link requires a reason and an administrator's confirmation. Removing a link
+ends that account's sessions started through the provider and prevents future sign-in using the
+removed link. Local sessions can continue. The account's audit history records the link change,
+and sign-in history shows the sign-in method or why a session ended. Neither history shows the
+subject or provider credentials. [Set up staff single sign-on](operations.md#staff-single-sign-on)
+
 ## Security settings and contacts
 
 Each performing laboratory's profile records its security and privacy contacts, with a name or
@@ -2195,7 +2214,8 @@ details. Account permissions are set separately.
 The Security settings page, for administrators, lists what protects sign-in, sessions and patient
 information in the running deployment and who sets each item: this release's code, the
 application's configuration, a deployment setting, each person, the admin console or a setup page.
-It shows the password rule, the failed sign-in limit, sign-in with an emailed code, what changing
+It shows the password rule, the failed sign-in limit, sign-in with an emailed code, whether staff
+single sign-on is configured and whether it satisfies the second factor, what changing
 access and security settings asks for, the session limits and what ends a session, how many active staff accounts with a role can view patient information, use emergency access or review access and audit records,
 whether staff confirm it is them before the first reveal of patient information in a session,
 how many active staff and portal accounts have a second factor, how many form fields hold patient
@@ -2217,9 +2237,11 @@ every staff account, staff with chosen roles (administrators do every role's wor
 covers them), staff who can view patient information, accounts that can open the admin console,
 and client portal accounts. Nothing is required until the rule is first saved, with a reason, and
 each change is kept in the page's history. Whether the rule covers an account is decided when it
-signs in: an account it covers that has no authenticator app is taken to Set up a second sign-in
-factor and opens nothing else until it adds one (recovery codes alone do not count), then goes on
-to the page it was opening. Sessions the rule did not cover when they signed in are not interrupted
+signs in. An account it covers that has no authenticator app is taken to Set up a second sign-in
+factor and opens nothing else until it adds one. Recovery codes alone do not count as setup. The
+session then goes on to the page it was opening. A staff provider sign-in satisfies the rule for
+that session when the deployment trusts the provider's second factor. Sessions the rule did not
+cover when they signed in are not interrupted
 when it changes. A session it covered is sent to set up a factor whenever its account has none while
 the rule still covers it, for example after the app is removed. A
 shared demonstration account cannot add one. The panel counts the active accounts the rule covers
@@ -2274,11 +2296,11 @@ A superuser marks an account's password as compromised from its page in the admi
 reason, when someone else may know it: for example, the person typed it into a page posing as the
 laboratory's. Every session of the account ends at once, and the password no longer signs the
 account in on its own: a sign-in with it alone is signed out at once, with a notice saying what to
-do. A sign-in that also gives the account's authenticator code, or a code emailed to its address,
-opens only Choose a new password until a new password is saved there, after setting up a second
-sign-in factor first where the laboratory requires one of the account and it has none. An account without a second
-factor gets a new password through Forgot your password?, where the deployment sends email and the
-account has an email address, or from a superuser on its password page. A deactivated account
+do. Staff single sign-on, an emailed sign-in code, or a password with the account's authenticator
+code opens only Choose a new password after any required authenticator setup. The account must
+save a new password to go on. A person can also reset their password through Forgot your password?
+if the deployment sends email and the account has an email address. A superuser can set a new
+password from the account's password page. A deactivated account
 that is marked cannot sign in until it is made active again, and then must choose a new password
 (after setting up a second factor first where the laboratory requires one). Any new password lifts the mark, and the marked password is
 refused as a new one, then and later. Superusers cannot mark their own password, a shared

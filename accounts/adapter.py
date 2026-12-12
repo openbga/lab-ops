@@ -84,18 +84,34 @@ class ClosedSignupAdapter(DefaultAccountAdapter):
             )
         return accepted
 
+    def get_login_stages(self):
+        return [*super().get_login_stages(), "accounts.staff_login.StaffLoginStage"]
+
     def login(self, request, user):
         # What this sign-in proved, read from allauth's steps before Django signs the browser in
         # (which empties its session when another account was signed in there), for the session
         # row and the sign-in history (accounts.sessions.start_session).
         from .signin_history import sign_in_factor
 
-        request.vr_sign_in_factor = sign_in_factor(request, user)
+        staff = getattr(request, "vr_staff_login", None)
         try:
+            request.vr_sign_in_factor = sign_in_factor(request, user)
             super().login(request, user)
+            if staff and getattr(request, "vr_sign_in_refused", False):
+                # The session row records the refusal. Leave no Django login or pending
+                # challenge in the browser, and stop before allauth announces a sign-in.
+                from allauth.core.exceptions import ImmediateHttpResponse
+                from django.contrib.auth.models import AnonymousUser
+
+                from .staff_sso_views import refuse
+
+                request.session.flush()
+                request.user = AnonymousUser()
+                raise ImmediateHttpResponse(refuse(request))
         finally:
             # Taken by the sign-in's session start; gone too when the sign-in failed before it.
             request.__dict__.pop("vr_sign_in_factor", None)
+            request.__dict__.pop("vr_staff_login", None)
 
     def pre_login(self, request, user, **kwargs):
         # The scheduled jobs' account (jobs.actor) never signs in, even if someone activates it

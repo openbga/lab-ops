@@ -19,8 +19,8 @@ Signing in while marked: the password alone no longer opens a session. A sign-in
 the password (Django's and allauth's authentication succeed, as for any password) has its session
 recorded as already ended when it starts (refused_at_sign_in, from accounts.sessions.start_session
 under the account's session-ending lock), so its browser is signed out at its next request, with a
-notice saying what to do. A sign-in that also proved a second factor or a code emailed to the
-account's address (allauth's record of the sign-in's steps, PROOFS) opens a session that reaches
+notice saying what to do. Signing in with a second factor, an emailed code or a linked staff
+identity (BEYOND_PASSWORD) opens a session that reaches
 only Choose a new password (PasswordChangeMiddleware), and the sign-in out and the session's own
 status, until a new password is saved. That middleware checks the sign-in's steps again at each
 request, and ends a session of a marked account that proved only the password (one a server
@@ -60,7 +60,7 @@ from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_http_methods
 
 from .forms import PasswordGuidance
-from .models import AccountSession, CompromisedPassword, SignInFactor, User
+from .models import OIDC_FACTORS, AccountSession, CompromisedPassword, SignInFactor, User
 
 ACTION = "account.password_marked_compromised"
 CHANGED_ACTION = "account.password_changed"
@@ -214,7 +214,7 @@ def mark_compromised(*, actor, account_id, reason, drawn):
         return Marked(mark, ended, has_second_factor(account))
 
 
-# What a sign-in proved that is more than the password: an emailed code, or a second factor after
+# Proof independent of the password includes staff single sign-on, an emailed code or MFA after
 # the password (accounts.models.SignInFactor; not SECOND_FACTOR, which names a failed step).
 BEYOND_PASSWORD = frozenset(
     {
@@ -223,6 +223,7 @@ BEYOND_PASSWORD = frozenset(
         SignInFactor.CODE,
         SignInFactor.CODE_AUTHENTICATOR,
         SignInFactor.CODE_RECOVERY_CODE,
+        *OIDC_FACTORS,
     }
 )
 

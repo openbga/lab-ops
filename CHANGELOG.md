@@ -60,6 +60,16 @@ Changes to OpenBGA Lab Ops, grouped by month and impact.
 
   Service by client shows each organization’s ticket openings, first responses, resolution targets and complaints in one monthly table. Staff with access to Desk reports can download the full table as CSV.
 
+- **Added:** Connect existing staff accounts to single sign-on (2026-12-12, Accounts)
+
+  A superuser can link an existing staff account to the laboratory’s OpenID Connect provider and remove a link to end that person’s provider sessions. Security settings shows whether the laboratory trusts the provider for the second factor. Local sign-in remains available for staff and clients.
+
+  <details><summary>Technical notes</summary>
+
+  Single sign-on starts off. Apply the migrations and replace all web and worker processes before enabling the provider. A link is matched by issuer and subject. The migration preserves link history and cannot be reversed once the first link has been recorded. See `docs/operations.md` for provider setup and retirement.
+
+  </details>
+
 - **Added:** Exchange ticket replies by email (2026-12-12, Ticket email)
 
   When the laboratory enables Ticket email, recorded contacts can send a new ticket or reply

@@ -1,5 +1,5 @@
 {% extends "account/base_entrance.html" %}
-{% load ui %}
+{% load ui staff_sign_in %}
 {% load i18n allauth account announcements %}
 {% comment %}allauth sign-in without the self-signup prompt: accounts are invitation-only. Login and password, then Remember me and the password-reset link on one row (the link is the password field's help text, under the same id).{% endcomment %}
 {% block head_title %}{% trans "Sign In" %}{% endblock head_title %}
@@ -23,16 +23,24 @@
       {% element button type="submit" tags="prominent,login" %}{% trans "Sign in" %}{% endelement %}
     {% endslot %}
   {% endelement %}
-  {% if LOGIN_BY_CODE_ENABLED or PASSKEY_LOGIN_ENABLED %}
+  {% staff_sign_in_enabled as staff_sso %}
+  {% if LOGIN_BY_CODE_ENABLED or PASSKEY_LOGIN_ENABLED or staff_sso %}
     <p class="vr-entrance-or"><span>{% trans "or" %}</span></p>
     {% element button_group vertical=True %}
       {% if PASSKEY_LOGIN_ENABLED %}
         {% element button type="submit" form="mfa_login" id="passkey_login" tags="prominent,login,outline,primary" %}{% trans "Sign in with a passkey" %}{% endelement %}
       {% endif %}
+      {% if staff_sso %}
+        {% element button type="submit" form="staff-login" tags="prominent,login,outline,primary" %}{% trans "Staff single sign-on" %}{% endelement %}
+      {% endif %}
       {% if LOGIN_BY_CODE_ENABLED %}
         {% element button href=request_login_code_url tags="prominent,login,outline,primary" %}{% icon name="envelope" %} {% trans "Email me a sign-in code" %}{% endelement %}
       {% endif %}
     {% endelement %}
+    {% if staff_sso %}
+      {# form: button-target #}
+      <form id="staff-login" method="post" action="{% url 'staff_sso_begin' %}">{% csrf_token %}{{ redirect_field }}</form>
+    {% endif %}
   {% endif %}
 {% endblock content %}
 {% block entrance_aside %}{% announcements placement="aside" %}{% endblock %}

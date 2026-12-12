@@ -15,6 +15,32 @@ starting emergency access, asks the person for their password again, and a code 
 account has an authenticator app, unless they confirmed in that browser in the last 5 minutes.
 [Sign-in configuration](operations.md#sign-in-limits-behind-a-proxy)
 
+### Staff single sign-on
+
+When a provider is configured, a staff member with a linked account can select **Staff single
+sign-on** on **Sign in** and follow the provider's instructions. By default, OpenBGA Lab Ops
+still asks for the account's local authenticator or recovery code if one is enrolled, or asks
+the person to set up an authenticator if their account requires it. If the deployment trusts
+the provider's second factor, the provider sign-in satisfies that session's second-factor
+requirement. Local confirmations for changing access, revealing information and signing still
+follow their own rules. The same page offers local sign-in for staff and client portal users.
+
+To link a person, a superuser opens the person's existing account in **Accounts & roles**, then
+selects **Staff single sign-on**. Check the account name and issuer against the provider's record
+for that person and this deployment. Enter the provider's exact **Subject**, give a **Reason**
+without including the subject, and select **Link account**. Confirm it is you if asked. The
+target must be an active staff account with a laboratory role. The provider supplies the subject
+for the registered client, which may differ from the person's username and email address. Check
+both systems before saving. Use another superuser for changes to your own link.
+
+If a person leaves or the mapping needs to change, open the same page, give a reason and select
+**Remove link**. This ends the person's OpenBGA Lab Ops sessions started through the provider
+and blocks sign-in through the removed link. Their local sessions and account access continue
+under the usual rules. Remove a link even if the provider is off or the target no longer has a
+role. If the person needs a replacement link, review and add it separately. Review link changes
+in account audit history and session outcomes in **Sign-in history** or **Audit review**.
+[Deployment settings](operations.md#staff-single-sign-on)
+
 ## Roles and capabilities
 
 Staff can work tickets within their scope. **Team access** limits ordinary staff visibility to

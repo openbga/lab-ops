@@ -82,10 +82,10 @@ NOT_RECORDED = "Not recorded"
 
 def sign_in_factor(request, user):
     """What a sign-in of `user` proved, from the steps allauth recorded in the browser's session,
-    leaving out re-authentications: the last password or emailed code, and an authenticator or
-    recovery code entered after it. Blank when no step is recorded. Read when allauth completes
-    the sign-in (ClosedSignupAdapter.login, before Django may empty the session for another
-    account), and by accounts.compromised for what a session proved."""
+    leaving out re-authentications: the latest password, emailed code or staff sign-in and any
+    authenticator or recovery code entered after it. Blank when no step is recorded. Read when
+    allauth completes the sign-in (ClosedSignupAdapter.login, before Django may empty the session
+    for another account), and by accounts.compromised for what a session proved."""
     from allauth.account.internal.flows.login import get_authentication_records
 
     if request is None or getattr(request, "session", None) is None:
@@ -97,6 +97,11 @@ def sign_in_factor(request, user):
         method = item.get("method")
         if method in _FIRST:
             first, second = _FIRST[method], None
+        elif method == "oidc" and (proof := getattr(request, "vr_staff_login", None)):
+            # Only the finishing allauth login can supply this proof. An abandoned
+            # first step in the browser cannot vouch for a later local sign-in.
+            first = SignInFactor.OIDC_TRUSTED if proof.trusted else SignInFactor.OIDC
+            second = None
         elif method == "mfa" and not item.get("passwordless"):
             if first is not None:
                 second = _SECOND.get(item.get("type"))

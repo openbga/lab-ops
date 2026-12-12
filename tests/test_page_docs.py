@@ -72,6 +72,7 @@ NON_PAGE_ROUTES = {
     "account-session-sign-out": "POST-only Sign out of one session on Where you are signed in",
     "account-sessions-sign-out-others": "POST-only Sign out of all other sessions on Where you are "
     "signed in",
+    "staff_sso_callback": "OpenID Connect callback that redirects without rendering a page",
     "mfa_download_recovery_codes": "Private text download from recovery-code help",
     "admin:login": "Redirect to the application sign-in page",
     "admin:autocomplete": "JSON related-object lookup",

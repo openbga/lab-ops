@@ -86,7 +86,7 @@ def page_routes(area):
         if not route.startswith("documentation:")
     }
     for route in sorted(routes - FORM_SURFACES.keys() - {"assistants:authorize"}):
-        if route.startswith(("account_", "account-", "mfa_")):
+        if route.startswith(("account_", "account-", "mfa_", "staff_sso_")):
             groups["accounts"].add(route)
             continue
         prefix = route.partition(":")[0]

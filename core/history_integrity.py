@@ -27,6 +27,7 @@ TRIGGERS = {
     ("accounts_accountsession", "accounts_session_started"): AFTER | INSERT,
     ("accounts_deactivation", "accounts_deactivation_immutable"): BEFORE_CHANGE,
     ("accounts_signinevent", "accounts_sign_in_event_immutable"): BEFORE_CHANGE,
+    ("accounts_staffidentity", "accounts_staff_identity_history"): BEFORE_WRITE,
     ("agreements_agreement", "agreements_agreement_history"): BEFORE_WRITE,
     ("agreements_agreement", "agreements_agreement_revision"): AFTER | INSERT | UPDATE,
     ("agreements_agreementfile", "agreements_file_history"): BEFORE_WRITE,
