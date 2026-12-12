@@ -74,7 +74,7 @@
         },
         {
           "label": "Conversation and timeline",
-          "description": "Staff-visible replies, notes, logged contacts and timeline events appear in chronological order. This includes withdrawn replies as staff can see them. Each linked ticket keeps its own record."
+          "description": "Staff-visible replies, notes, logged contacts and timeline events appear in chronological order. This includes withdrawn replies as staff can see them. Notes, portal replies and assignments made through an assistant show Via assistant with the approved name. Each linked ticket keeps its own record."
         },
         {
           "label": "Form answers, Form history and Approval signatures",
@@ -117,6 +117,7 @@
     "desk/record/views.py",
     "desk/record/service.py",
     "desk/record/conversation.py",
+    "desk/visibility.py",
     "desk/record/answers.py",
     "desk/record/files.py",
     "desk/templates/desk/record/export.html",

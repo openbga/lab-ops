@@ -8,13 +8,14 @@ from django.urls import reverse
 from django.utils import timezone
 
 from accounts.models import User
-from assistants.models import Activity, Client, Connection, Policy
+from assistants.models import Activity, Client, Connection, DeskAction, Policy
 from clients.models import Client as Organization
 from clients.models import PortalAccess
 from tests.conftest import PASSWORD
 
 pytestmark = pytest.mark.django_db
 ISSUER = "https://lab.example"
+ALL_SCOPES = "mcp:read mcp:add_internal_note mcp:take_ticket mcp:portal_reply"
 DESTINATION = "https://reader.example/connect?theme=light"
 LOCAL = "http://127.0.0.1:52801/connect"
 REQUEST = {
@@ -117,6 +118,10 @@ def test_decline_needs_no_confirmation(client, person):
     ("change", "error"),
     [
         ({"scope": "more"}, "invalid_scope"),
+        ({"scope": "mcp:take_ticket"}, "invalid_scope"),
+        ({"scope": "mcp:read mcp:unknown"}, "invalid_scope"),
+        ({"scope": "mcp:read mcp:take_ticket mcp:take_ticket"}, "invalid_scope"),
+        ({"scope": "mcp:read\tmcp:take_ticket"}, "invalid_scope"),
         ({"code_challenge_method": "plain"}, "invalid_request"),
         ({"code_challenge": ""}, "invalid_request"),
         ({"resource": ISSUER + "/other"}, "invalid_target"),
@@ -225,3 +230,77 @@ def test_identity_only_approval_does_not_offer_unrelated_classes(client, person)
     assert "code" in answer(decide(client, page))
     row = Connection.objects.get()
     assert row.tools == ["whoami"] and row.classes == ["facts"]
+
+
+@pytest.mark.confirmation
+def test_staff_approve_actions_individually_after_confirmation(client, person):
+    Policy.objects.update(actions=DeskAction.values)
+    page = start(client, scope=ALL_SCOPES)
+    assert "It cannot make changes" not in page.text
+    assert "Changes in your name" in page.text and "Ticket actions (optional)" in page.text
+    form = page.context["form"]
+    for action in (DeskAction.NOTE, DeskAction.TAKE):
+        assert action.label in page.text
+        assert not form[action].value()
+    assert DeskAction.REPLY not in form.fields
+    missing = decide(client, page, add_internal_note="on")
+    assert missing.context["form"][DeskAction.NOTE].value()
+    assert not Connection.objects.exists()
+    decision = decide(client, missing, confirm_password=PASSWORD, add_internal_note="on")
+    assert "code" in answer(decision)
+    row = Connection.objects.get()
+    assert set(row.tools).intersection(DeskAction) == {DeskAction.NOTE}
+    assert row.classes == ["facts"] and not row.patient
+    summary = client.get(reverse("assistants:connections"))
+    assert f"<td>{DeskAction.NOTE.label}</td>" in summary.text
+
+
+def test_only_explicitly_requested_and_enabled_actions_are_offered(client, person):
+    page = start(client, scope=ALL_SCOPES)
+    assert "It cannot make changes" in page.text
+    assert answer(decide(client, page, take_ticket="on")) == {"error": ["invalid_request"]}
+    Policy.objects.update(actions=DeskAction.values)
+    no_scope = REQUEST.copy()
+    del no_scope["scope"]
+    page = client.get(reverse("assistants:authorize"), no_scope, secure=True)
+    assert "It cannot make changes" in page.text
+    assert "code" in answer(decide(client, page))
+    assert "code" in answer(decide(client, start(client, scope=ALL_SCOPES)))
+    assert not Connection.objects.filter(tools__overlap=DeskAction.values).exists()
+    for submission in (
+        {"add_internal_note": "on"},
+        {"portal_reply": "on"},
+        {"take_ticket": "yes"},
+    ):
+        page = start(client, scope="mcp:read mcp:take_ticket")
+        assert set(page.context["form"].fields).intersection(DeskAction) == {DeskAction.TAKE}
+        assert answer(decide(client, page, **submission)) == {"error": ["invalid_request"]}
+    page = start(client, scope="mcp:read mcp:take_ticket")
+    assert decide(client, page, take_ticket=["on", "on"]).status_code == 400
+    assert Connection.objects.count() == 2
+
+
+def test_signed_review_binds_the_action_offer(client, person):
+    Policy.objects.update(actions=[DeskAction.TAKE])
+    page = start(client, scope=ALL_SCOPES)
+    Policy.objects.update(actions=[DeskAction.NOTE, DeskAction.TAKE])
+    assert answer(decide(client, page, take_ticket="on")) == {"error": ["access_denied"]}
+    page = start(client, scope=ALL_SCOPES)
+    Policy.objects.update(actions=[])
+    assert answer(decide(client, page, take_ticket="on")) == {"error": ["access_denied"]}
+    assert not Connection.objects.exists()
+
+
+def test_portal_can_only_approve_replies(client, person):
+    organization = Organization.objects.create(name="Example clinic")
+    portal = User.objects.create_user("portal", "portal@example.invalid", client=organization)
+    PortalAccess.objects.create(user=portal, client=organization, whole_organization=True)
+    Policy.objects.update(allow_portal=True, actions=DeskAction.values)
+    client.force_login(portal)
+    page = start(client, scope=ALL_SCOPES)
+    form = page.context["form"]
+    assert set(form.fields).intersection(DeskAction) == {DeskAction.REPLY}
+    assert not form[DeskAction.REPLY].value() and "reopen the ticket" in page.text
+    assert "code" in answer(decide(client, page, portal_reply="on"))
+    row = Connection.objects.get()
+    assert row.user == portal and set(row.tools).intersection(DeskAction) == {DeskAction.REPLY}

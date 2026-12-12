@@ -122,14 +122,14 @@ follows the conversation. In the pane it opens just above the conversation.
       {% if entry.kind == "event" %}
       <li class="vr-entry vr-entry-event">
         <time datetime="{% reader_time entry.created_at "c" %}">{% reader_time entry.created_at "H:i" %}</time>
-        <span>{{ entry.phrase }} · {{ entry.author|person }}</span>
+        <span>{{ entry.phrase }} · {{ entry.author|person }}{% if entry.assistant_name %} · Via assistant {{ entry.assistant_name }}{% endif %}</span>
       </li>
       {% else %}
       <li{% if entry.kind == "contact" %} id="contact-{{ entry.pk }}"{% endif %} class="vr-entry vr-entry-{{ entry.kind }}{% if entry.withdrawn_at %} vr-entry-withdrawn{% endif %}">
         <time datetime="{% reader_time entry.created_at "c" %}">{% reader_time entry.created_at "H:i" %}</time>
         <div class="vr-entry-head">
           <span class="vr-entry-kind">{% if entry.kind == "reply" %}{% if entry.withdrawn_at %}{% icon name="eye-slash" %}Reply, withdrawn from client view{% elif audience %}{% icon name="eye" %}Reply, visible to the client{% else %}{% icon name="eye-slash" %}Reply, no current portal audience{% endif %}{% elif entry.kind == "note" %}{% icon name="lock" %}Internal note{% else %}{% icon name="telephone" %}Logged contact, internal{% endif %}</span>
-          <span class="vr-muted">{{ entry.author|person }}{% if entry.author_capacity == "client" %} (client){% endif %}</span>
+          <span class="vr-muted">{{ entry.author|person }}{% if entry.author_capacity == "client" %} (client){% endif %}{% if entry.assistant_name %} · Via assistant {{ entry.assistant_name }}{% endif %}</span>
         </div>
         {% if entry.kind == "contact" %}<p class="vr-entry-contact">{{ entry.get_contact_direction_display }} by {{ entry.get_contact_channel_display|lower }}{% if entry.contact_with %}, {{ entry.contact_with }}{% endif %}: <strong>{{ entry.get_contact_outcome_display }}</strong></p>{% endif %}
         <div class="vr-entry-body">{{ entry.body|linebreaks }}</div>

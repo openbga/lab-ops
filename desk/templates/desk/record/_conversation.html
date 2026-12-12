@@ -4,7 +4,7 @@
   {% for entry in conversation.entries %}
     <article>
       <h3>{% if entry.kind == "event" %}{{ entry.phrase }}{% elif entry.kind == "reply" %}Reply{% if entry.withdrawn_at %}, withdrawn from client view{% endif %}{% elif entry.kind == "note" %}Internal note{% else %}Logged contact, internal{% endif %}</h3>
-      <p class="meta"><time datetime="{% reader_time entry.created_at "c" %}">{% reader_time entry.created_at "Y-m-d H:i:s T" %}</time> · {{ entry.author|person }}{% if entry.author_capacity == "client" %} (client){% endif %}</p>
+      <p class="meta"><time datetime="{% reader_time entry.created_at "c" %}">{% reader_time entry.created_at "Y-m-d H:i:s T" %}</time> · {{ entry.author|person }}{% if entry.author_capacity == "client" %} (client){% endif %}{% if entry.assistant_name %} · Via assistant {{ entry.assistant_name }}{% endif %}</p>
       {% if entry.kind == "contact" %}
         <p>{{ entry.get_contact_direction_display }} by {{ entry.get_contact_channel_display|lower }}{% if entry.contact_with %}, {{ entry.contact_with }}{% endif %} · {{ entry.get_contact_outcome_display }}</p>
       {% endif %}

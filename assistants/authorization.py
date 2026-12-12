@@ -1,4 +1,4 @@
-"""A signed-in person's grant to one assistant for this deployment's read-only resource."""
+"""A signed-in person's grant to one assistant for this deployment."""
 
 import base64
 import hashlib
@@ -14,13 +14,28 @@ from accounts.acting import hold_actor
 from accounts.models import User
 
 from . import base, clients
-from .models import Activity, Connection, Credential, Disclosure
+from .models import Activity, Connection, Credential, DeskAction, Disclosure
 
+READ_SCOPE = "mcp:read"
+ACTION_SCOPES = {f"mcp:{action}": action for action in DeskAction}
 _CODE_LIFE = timedelta(minutes=5)
 _ACCESS_LIFE = timedelta(minutes=15)
 _WINDOW = timedelta(minutes=1)
 _BASE64URL_256 = re.compile(r"[A-Za-z0-9_-]{43}")
 _VERIFIER = re.compile(r"[A-Za-z0-9._~-]{43,128}")
+
+
+def scope_actions(scope):
+    """Return action names in a stable order, or None for an invalid scope."""
+    parts = scope.split(" ")
+    scopes = set(parts)
+    if (
+        READ_SCOPE not in scopes
+        or len(parts) != len(scopes)
+        or scopes - {READ_SCOPE, *ACTION_SCOPES}
+    ):
+        return None
+    return tuple(action for key, action in ACTION_SCOPES.items() if key in scopes)
 
 
 def valid_challenge(value):
@@ -37,18 +52,19 @@ def _proves_challenge(verifier, challenge):
     return secrets.compare_digest(expected, challenge)
 
 
-def _selection(values, available):
+def _selection(values, available, *, required=True):
     return (
         isinstance(values, list | tuple)
-        and bool(values)
+        and (values or not required)
         and all(isinstance(value, str) and value in available for value in values)
         and len(set(values)) == len(values)
     )
 
 
-def _within_offer(offer, tools, classes, patient):
+def _within_offer(offer, tools, classes, patient, approved_actions):
     return (
         _selection(tools, offer.tools)
+        and _selection(approved_actions, offer.actions, required=False)
         and _selection(classes, offer.classes)
         and Disclosure.FACTS in classes
         and Disclosure.PATIENT not in classes
@@ -73,7 +89,19 @@ def _issue(connection, kind, now, expires_at, *, challenge=""):
 
 @sensitive_variables()
 @transaction.atomic
-def approve(*, user, client, redirect_uri, challenge, tools, classes, patient, expected_revision):
+def approve(
+    *,
+    user,
+    client,
+    redirect_uri,
+    challenge,
+    tools,
+    classes,
+    patient,
+    expected_revision,
+    requested_actions=(),
+    approved_actions=(),
+):
     """Recheck the confirmed choice under the account and policy gates.
 
     Return (connection, code) or (None, None). Commit a refusal with its audit event too.
@@ -95,7 +123,14 @@ def approve(*, user, client, redirect_uri, challenge, tools, classes, patient, e
         and valid_challenge(challenge)
         and base.eligible(account, policy)
         and (not patient or client.registration_id is not None)
-        and _within_offer(registry.offer(account, policy, client), tools, classes, patient)
+        and _selection(requested_actions, DeskAction.values, required=False)
+        and _within_offer(
+            registry.offer(account, policy, client, requested_actions=requested_actions),
+            tools,
+            classes,
+            patient,
+            approved_actions,
+        )
     ):
         base.record(
             Activity.Action.REFUSAL,
@@ -113,7 +148,7 @@ def approve(*, user, client, redirect_uri, challenge, tools, classes, patient, e
         registration_id=client.registration_id,
         redirect_uri=redirect_uri,
         resource=resource,
-        tools=list(tools),
+        tools=[*tools, *approved_actions],
         classes=list(classes),
         patient=patient,
         approved_at=now,
@@ -189,7 +224,7 @@ def _active_until(connection, credential, policy, now):
 
 @sensitive_variables()
 @transaction.atomic
-def _redeem(*, kind, raw, client_id, resource, redirect_uri=None, verifier=None):
+def _redeem(*, kind, raw, client_id, resource, scope, redirect_uri=None, verifier=None):
     action = Activity.Action.REFRESH if kind == Credential.Kind.REFRESH else Activity.Action.TOKEN
     connection, credential, policy = _held(raw, kind)
     now = timezone.now()
@@ -210,6 +245,12 @@ def _redeem(*, kind, raw, client_id, resource, redirect_uri=None, verifier=None)
         base.record(action, connection=connection, outcome=Activity.Outcome.DENIED)
         return None
 
+    # Rotation carries the original approval. An explicit scope must match it exactly.
+    granted = {key: name for key, name in ACTION_SCOPES.items() if name in connection.tools}
+    if scope is not None and scope_actions(scope) != tuple(granted.values()):
+        base.record(action, connection=connection, outcome=Activity.Outcome.DENIED)
+        return {"error": "invalid_scope"}
+
     credential.used_at = now
     credential.save(update_fields=["used_at"])
     access = _issue(connection, Credential.Kind.ACCESS, now, now + timedelta(seconds=seconds))
@@ -220,31 +261,33 @@ def _redeem(*, kind, raw, client_id, resource, redirect_uri=None, verifier=None)
         "token_type": "Bearer",
         "expires_in": seconds,
         "refresh_token": refresh,
-        "scope": "mcp:read",
+        "scope": " ".join([READ_SCOPE, *granted]),
     }
 
 
 @sensitive_variables()
-def exchange(*, client_id, code, verifier, redirect_uri, resource):
+def exchange(*, client_id, code, verifier, redirect_uri, resource, scope=None):
     """Exchange a one-use authorization code bound to this client and exact redirect."""
     return _redeem(
         kind=Credential.Kind.CODE,
         raw=code,
         client_id=client_id,
         resource=resource,
+        scope=scope,
         verifier=verifier,
         redirect_uri=redirect_uri,
     )
 
 
 @sensitive_variables()
-def renew(*, client_id, refresh_token, resource):
+def renew(*, client_id, refresh_token, resource, scope=None):
     """Rotate a refresh token. Renewal alone does not reset the inactivity clock."""
     return _redeem(
         kind=Credential.Kind.REFRESH,
         raw=refresh_token,
         client_id=client_id,
         resource=resource,
+        scope=scope,
     )
 
 
@@ -252,8 +295,10 @@ def renew(*, client_id, refresh_token, resource):
 def authorize_call(raw_token):
     """Require status 0 to proceed. A known connection on error is for attribution only.
 
-    The caller holds this transaction through the read and records every outcome.
+    The caller holds this transaction through the call and records every outcome.
     """
+    from .mutations import authorize_actions
+
     if not transaction.get_connection().in_atomic_block:
         raise RuntimeError("Authorize and record an assistant call in one transaction.")
     connection, credential, policy = _held(raw_token, Credential.Kind.ACCESS)
@@ -270,4 +315,5 @@ def authorize_call(raw_token):
     connection.calls += 1
     connection.last_used_at = now
     connection.save(update_fields=["window_start", "calls", "last_used_at"])
+    authorize_actions(connection, policy)
     return connection, policy, 0

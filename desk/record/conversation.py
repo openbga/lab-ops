@@ -14,6 +14,7 @@ from desk.models import RequestEntry
 from desk.permissions import is_supervisor
 from desk.selectors import staff_requests
 from desk.timeline import audit_changes, describe
+from desk.visibility import with_assistant_names
 
 
 @dataclass(frozen=True)
@@ -29,7 +30,9 @@ def read_conversation(actor, ticket, *, request):
         raise PermissionDenied
     continuing, duplicates = duplicate_links(ticket, ordinary)
     entries = visible_entries(
-        ticket.entries.select_related("author", "withdrawn_by").order_by("created_at", "pk"),
+        with_assistant_names(ticket.entries)
+        .select_related("author", "withdrawn_by")
+        .order_by("created_at", "pk"),
         duplicates,
     )
     describe_mentions(actor, ticket, entries)

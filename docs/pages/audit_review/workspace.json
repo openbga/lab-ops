@@ -96,7 +96,7 @@
         },
         {
           "label": "Assistants",
-          "description": "Connection approvals and refusals, authorization exchanges, renewals, ended connections and requests, including failures. The history remains available when assistant access is off. No arguments, searches, answers or credentials appear here."
+          "description": "Connection approvals and refusals, authorization exchanges, renewals, ended connections and requests, including failures. The history remains available when assistant access is off. It omits arguments, retry keys, searches, answers and credentials. Read notes and replies made through an assistant on the ticket."
         },
         {
           "label": "Inbound API",
@@ -165,7 +165,7 @@
         },
         {
           "label": "Event",
-          "description": "On Sign-ins: Signed in, Signed out, Sign-in refused, Sign-in failed, Too many failed attempts or Re-authentication failed, with what the sign-in proved, what failed or why the session ended below. On Assistants, the connection event or Assistant request. The operation below names the recognized request or look-up."
+          "description": "On Sign-ins: Signed in, Signed out, Sign-in refused, Sign-in failed, Too many failed attempts or Re-authentication failed, with what the sign-in proved, what failed or why the session ended below. On Assistants, the connection event or Assistant request. The operation below names the recognized request, look-up or ticket action."
         },
         {
           "label": "Browser and Address",
@@ -202,7 +202,7 @@
         },
         {
           "label": "Outcome and Information",
-          "description": "On Assistants, use More filters to select an outcome or a kind of information. Choices include record facts, text people wrote, links to external records, contact details and one patient value. To check what an assistant received, choose Assistant request under Event and Allowed under Outcome."
+          "description": "On Assistants, use More filters to select an outcome or a kind of information. Choices include record facts, text people wrote, links to external records, contact details and one patient value. To review successful calls, choose Assistant request under Event and Allowed under Outcome. The operation identifies a look-up or ticket action."
         },
         {
           "label": "Ticket number",
@@ -282,6 +282,7 @@
     "assistants/base.py",
     "assistants/authorization.py",
     "assistants/transport.py",
+    "assistants/registry.py",
     "audit_review/tests/test_assistants.py",
     "privacy/permissions.py",
     "privacy/incident_selectors.py",

@@ -38,6 +38,7 @@ TRIGGERS = {
     ("approvals_end", "approval_end_signature"): BEFORE | INSERT,
     ("approvals_reminder", "approval_reminder_immutable"): BEFORE_CHANGE,
     ("approvals_slot", "approval_slot_immutable"): BEFORE_CHANGE,
+    ("assistants_actionreceipt", "assistant_action_receipt_history"): BEFORE_CHANGE,
     ("assistants_activity", "assistant_activity_history"): BEFORE_CHANGE,
     ("assistants_connection", "assistant_approval_terms"): BEFORE | UPDATE,
     ("assistants_connection", "assistant_connection_history"): BEFORE | DELETE,

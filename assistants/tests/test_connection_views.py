@@ -8,7 +8,7 @@ from django.urls import reverse
 from django.utils import timezone
 
 from accounts.models import User
-from assistants.models import Activity, Connection
+from assistants.models import Activity, Connection, DeskAction
 from tests.conftest import PASSWORD
 
 pytestmark = pytest.mark.django_db
@@ -16,19 +16,22 @@ pytestmark = pytest.mark.django_db
 
 @pytest.fixture
 def rows(request):
-    def make(username, name):
+    def make(username, name, *actions):
         user = User.objects.create_user(username, f"{username}@example.invalid", PASSWORD)
         return Connection.objects.create(
             client_name=name,
             client_id=username,
             user=user,
+            tools=["whoami", *actions],
             redirect_uri="https://reader.example/finish",
             resource="https://lab.example/mcp",
             approved_at=timezone.now() - timedelta(days=getattr(request, "param", 0)),
             expires_at=timezone.now() + timedelta(days=30),
         )
 
-    return make("first", "Alpha reader"), make("second", "Beta reader")
+    return make("first", "Alpha reader"), make(
+        "second", "Beta reader", DeskAction.NOTE, DeskAction.TAKE
+    )
 
 
 def path(view, row):
@@ -40,6 +43,7 @@ def test_only_own_connections_and_ends_are_idempotent(client, rows):
     client.force_login(own.user)
     response = client.get(reverse("assistants:connections"))
     assert own.client_name in response.text and other.client_name not in response.text
+    assert "<td>Read only</td>" in response.text
     assert client.get(reverse("assistants:all-connections")).status_code == 403
     assert client.get(path("end", other)).status_code == 403
     assert client.post(path("end", other), {"reason": "Example"}).status_code == 403
@@ -61,7 +65,10 @@ def test_admin_needs_both_confirmation_and_reason(client, rows):
     page = client.get(reverse("assistants:all-connections"), {"q": "second"})
     assert other.client_name in page.text and admin.client_name not in page.text
     url = path("end", other)
-    assert other.user.username in client.get(url).text
+    confirmation = client.get(url)
+    assert other.user.username in confirmation.text
+    for action in (DeskAction.NOTE, DeskAction.TAKE):
+        assert action.label in page.text and action.label in confirmation.text
     assert "Enter your password" in client.post(url, {"reason": "Review"}).text
     assert "This field is required" in client.post(url, {"confirm_password": PASSWORD}).text
     assert not Activity.objects.exists()

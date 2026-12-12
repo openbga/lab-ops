@@ -65,7 +65,12 @@ def test_metadata_describes_only_the_supported_flow(browser, enabled):
         "response_modes_supported": ["query"],
         "grant_types_supported": ["authorization_code", "refresh_token"],
         "token_endpoint_auth_methods_supported": ["none"],
-        "scopes_supported": ["mcp:read"],
+        "scopes_supported": [
+            "mcp:read",
+            "mcp:add_internal_note",
+            "mcp:take_ticket",
+            "mcp:portal_reply",
+        ],
         "code_challenge_methods_supported": ["S256"],
         "authorization_response_iss_parameter_supported": True,
         "client_id_metadata_document_supported": True,
@@ -90,7 +95,11 @@ def test_only_a_single_utf8_form_is_accepted(browser, enabled, settings):
         assert "no-store" in answer["Cache-Control"]
 
 
-def test_code_exchange_and_refresh_are_bound_to_the_approved_request(browser, enabled):
+@pytest.mark.parametrize("actions", [[], ["add_internal_note", "take_ticket"]])
+def test_code_exchange_and_refresh_are_bound_to_the_approved_request(browser, enabled, actions):
+    Policy.objects.update(groups=["tickets"], actions=["add_internal_note", "take_ticket"])
+    granted = "mcp:read mcp:add_internal_note mcp:take_ticket" if actions else "mcp:read"
+    mismatch = "mcp:read mcp:take_ticket"
     callback = "https://reader.example/approve?screen=lab"
     client = Client.objects.create(
         client_id="registered", name="Reader", redirect_uris=[callback], changed_by=enabled
@@ -102,7 +111,7 @@ def test_code_exchange_and_refresh_are_bound_to_the_approved_request(browser, en
         registration=client,
         redirect_uri=callback,
         resource=RESOURCE,
-        tools=["whoami"],
+        tools=["whoami", *actions],
         classes=["facts"],
         expires_at=timezone.now() + timedelta(days=1),
     )
@@ -134,6 +143,7 @@ def test_code_exchange_and_refresh_are_bound_to_the_approved_request(browser, en
     for changes, error in [
         ({"grant_type": "password"}, "unsupported_grant_type"),
         ({"scope": "more"}, "invalid_scope"),
+        ({"scope": mismatch}, "invalid_scope"),
         ({"resource": "https://other.example/mcp"}, "invalid_target"),
         ({"client_secret": "unused"}, "invalid_request"),
         ({"redirect_uri": callback + "s"}, "invalid_grant"),
@@ -142,7 +152,7 @@ def test_code_exchange_and_refresh_are_bound_to_the_approved_request(browser, en
         assert send(approval | changes) == {"error": error}
 
     tokens = send(approval)
-    assert tokens["scope"] == "mcp:read"
+    assert tokens["scope"] == granted
     assert tokens["token_type"] == "Bearer"
     assert 0 < tokens["expires_in"] <= 900
     assert send(approval) == {"error": "invalid_grant"}
@@ -151,9 +161,11 @@ def test_code_exchange_and_refresh_are_bound_to_the_approved_request(browser, en
         "grant_type": "refresh_token",
         "refresh_token": tokens["refresh_token"],
         "resource": RESOURCE,
-        "scope": "mcp:read",
     }
-    renewed = send(refresh)
+    assert send(refresh | {"scope": mismatch}) == {"error": "invalid_scope"}
+    assert send(refresh | {"scope": granted + " mcp:portal_reply"}) == {"error": "invalid_scope"}
+    renewed = send(refresh | {"scope": " ".join(reversed(granted.split()))})
+    assert renewed["scope"] == granted
     assert tokens["access_token"] != renewed["access_token"]
     assert tokens["refresh_token"] != renewed["refresh_token"]
     assert send(refresh) == {"error": "invalid_grant"}

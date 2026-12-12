@@ -29,10 +29,10 @@
     {
       "title": "Fields and actions",
       "items": [
-        {"label": "Access stops immediately", "description": "Shows the assistant, account username and approval time so you can distinguish connections to the same assistant."},
+        {"label": "Access stops immediately", "description": "Shows the assistant, account username and approval time so you can distinguish connections to the same assistant. It lists the approved ticket actions or says the connection has read-only access."},
         {"label": "Reason", "description": "Required, up to 1,000 characters. Saved with the connection, who ended it and when."},
         {"label": "Confirm it is you", "description": "Enter your password and any requested authenticator or recovery code. A recent confirmation in this browser can count. Without a way to confirm, you cannot submit this form. If a field is refused, correct it and re-enter any requested password or code."},
-        {"label": "End connection", "description": "Checks your administrator role and the connection again, stops future reads through this connection and records the event. A connection that has expired or already ended stays as it was."},
+        {"label": "End connection", "description": "Checks your administrator role and the connection again, stops future reads and ticket actions through this connection and records the event. A connection that has expired or already ended stays as it was."},
         {"label": "Cancel", "description": "Return to All assistant connections without saving the change."}
       ]
     }

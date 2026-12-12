@@ -187,7 +187,7 @@ def test_each_advertised_schema_matches_a_real_read(desk, case, policy, connect)
                 assert call.object_id and call.object_type
                 assert data["url"].startswith("https://lab.example/")
             covered.add(name)
-    assert len(covered) == len(registry.TOOLS)
+    assert covered == {tool.name for tool in registry.TOOLS if not tool.action}
     assert covered == {row["name"] for row in registry.catalog(policy) if row["enabled"]}
 
 

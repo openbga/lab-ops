@@ -10,6 +10,7 @@
       <thead><tr>
         {% sort_header label="Assistant" asc="assistant" desc="-assistant" col="assistant" locked=True %}
         {% if admin %}{% sort_header label="Account" asc="account" desc="-account" col="account" %}{% endif %}
+        <th scope="col" data-vr-col="ticket-actions">Approved ticket actions</th>
         {% sort_header label="Approved" asc="approved" desc="-approved" first="desc" col="approved" %}
         {% sort_header label="Last used" asc="used" desc="-used" first="desc" col="used" %}
         <th scope="col" data-vr-col="end">End</th>
@@ -18,8 +19,9 @@
       <tbody>
         {% for row in page_obj %}
         <tr>
-          <th scope="row" class="text-break">{{ row.client_name }}{% if row.patient %} {% status label="Patient information approved" tone="warning" plain=True %}{% endif %}</th>
-          {% if admin %}<td class="text-break">{{ row.user.get_username }}</td>{% endif %}
+          <th scope="row"><span class="text-wrap vr-break-anywhere">{{ row.client_name }}</span>{% if row.patient %} {% status label="Patient information approved" tone="warning" plain=True %}{% endif %}</th>
+          {% if admin %}<td><span class="vr-break-anywhere">{{ row.user.get_username }}</span></td>{% endif %}
+          <td>{{ row.ticket_actions|join:", "|default:"Read only" }}</td>
           <td class="vr-nowrap"><time datetime="{% reader_time row.approved_at "c" %}">{% reader_time row.approved_at %}</time></td>
           <td class="vr-nowrap">{% if row.last_used_at %}<time datetime="{% reader_time row.last_used_at "c" %}">{% reader_time row.last_used_at %}</time>{% else %}<span class="vr-muted">Never</span>{% endif %}</td>
           <td><span>{% if row.ended_at %}Ended{% elif row.open %}Due{% else %}Expired{% endif %} <time class="vr-nowrap" datetime="{% reader_time row.until "c" %}">{% reader_time row.until %}</time></span></td>

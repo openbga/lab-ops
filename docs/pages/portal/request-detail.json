@@ -46,7 +46,7 @@
     }
   ],
   "good_to_know": [
-    "Replying to a ticket that is Waiting for you or Resolved sends it back to the laboratory, and it shows With the laboratory again.",
+    "Use [[Send reply]] here on a ticket that is Waiting for you or Resolved. The reply returns it to the laboratory and changes its status to With the laboratory.",
     "A closed ticket takes no more replies. If it closes while you write, your text comes back unsent; select [[New follow-up ticket]] to send it there.",
     "Laboratory replies are signed with the team's name and the laboratory's name, never a person's.",
     "You never see the laboratory's internal notes, who is assigned, priorities, service clocks, complaint records or patient links.",
@@ -183,6 +183,10 @@
           "description": "A reply from the laboratory, signed with the team's name and the laboratory's name."
         },
         {
+          "label": "Via assistant",
+          "description": "A visible reply posted through an assistant shows the name approved by the person who connected it."
+        },
+        {
           "label": "Files on a message",
           "description": "Files sent with a message are listed under it with their size and Not scanned. Select a name to download the file; it is never opened in the portal. Files the laboratory keeps internal, or has withdrawn, are not shown. Not scanned means no virus scanner has checked the file. Its type was checked from its content (an image must decode, every page or frame of it, a PDF must have a document structure, a Word or Excel file must be a valid package without macros), and it is always downloaded rather than opened here, but it can still carry harmful content. Open it only with up-to-date software, and ask the sender when something looks wrong."
         },
@@ -200,6 +204,7 @@
       "title": "Reply",
       "paragraphs": [
         "The Reply panel is shown while the ticket is With the laboratory, Waiting for you, With a third party or Resolved. It is not shown on a closed ticket.",
+        "If you approved an assistant to reply, it can post on a ticket you raised while you have current portal access and its status is With the laboratory or With a third party. To reply while it is Waiting for you or Resolved, use Send reply here so the ticket can return to the laboratory.",
         "Reply not sent takes its place when the laboratory closed the ticket after you opened the page, before your reply reached it (also while it was being saved): nothing is sent, files included, and the text you wrote is shown read only, under Your reply, not sent, with a New follow-up ticket button. A reply of files only gets the notice alone. Copy the text into the follow-up ticket and choose the files again there. If the reply already shows in the Conversation, it was sent earlier (a page sent again after a lost connection, for example): do not send it again."
       ],
       "items": [
@@ -268,6 +273,8 @@
     "approvals/selectors.py",
     "approvals/runtime_models.py",
     "approvals/templates/approvals/_state.html",
-    "approvals/tests/test_ticket_filters.py"
+    "approvals/tests/test_ticket_filters.py",
+    "desk/visibility.py",
+    "assistants/desk_actions.py"
   ]
 }

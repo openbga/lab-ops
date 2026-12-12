@@ -425,6 +425,18 @@ Credential files and earlier copies stay in PostgreSQL. Include them in capacity
 and limit access to backups. Check assignments before recording credentials or enabling
 Due emails. Once personnel records exist the migration refuses reversal.
 
+## Upgrade for assistant ticket actions
+
+Take a [database backup](#take-a-backup), drain the web workers and pause scheduled jobs.
+Run `python manage.py migrate` and `python manage.py check_history` before starting the new
+release. Migration `assistants.0003_desk_actions` leaves all existing connections read-only.
+An administrator can enable individual [assistant actions](assistant-access.md). A person
+must approve each action on a new connection.
+
+Keep the action receipts with the ticket history in backups. They store digests for retry
+checks. Avoid logging tool arguments or retry keys. The migration refuses reversal while
+a policy allows actions, an approval includes one or a receipt exists.
+
 ## Upgrade for duplicate tickets
 
 Back up the database and drain older workers before running migrations. The new

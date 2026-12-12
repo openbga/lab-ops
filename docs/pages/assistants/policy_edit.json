@@ -2,8 +2,8 @@
   "id": "assistants-policy-edit",
   "routes": ["assistants:edit"],
   "title": "Edit assistant access",
-  "purpose": "Choose who can connect, set limits and select the look-ups and extra fields an assistant may read.",
-  "summary": "Administrators set the laboratory's rules for read-only assistants. You can prepare the settings while access is off.",
+  "purpose": "Choose who can connect, set limits and select the look-ups, fields and ticket actions assistants may use.",
+  "summary": "Administrators set the laboratory's rules for assistant access. You can prepare the settings while access is off.",
   "tasks": [
     {"title":"Allow connections","steps":[
       "Choose [[Staff roles]] or check [[Allow portal accounts]].",
@@ -13,7 +13,11 @@
     {"title":"Choose which records assistants may read","steps":[
       "Select [[Look-up groups]]. Review any [[Additional fields]] you plan to allow.",
       "Check that these fields carry no patient information in your laboratory.",
-      "Give a [[Reason]] and select [[Save changes]]. Review [[Look-ups and fields]] on [[Assistant access]]."]},
+      "Give a [[Reason]] and select [[Save changes]]. Review [[Look-ups and actions]] on [[Assistant access]]."]},
+    {"title":"Allow a ticket action","steps":[
+      "Select Tickets under [[Look-up groups]].",
+      "Choose an action under [[Ticket actions]].",
+      "Enter a [[Reason]], confirm your identity if asked and select [[Save changes]]."]},
     {"title":"End every connection","steps":[
       "Clear [[Enable assistant access]].",
       "Enter a [[Reason]] and select [[Save changes]]."]}
@@ -22,6 +26,7 @@
     "Administrators also need a directly assigned role selected here to connect.",
     "A trusted host can name assistants and return addresses. Enter only a host you trust to do both.",
     "No field label can tell you that the value is safe to share. Dates, external links and text can identify a patient.",
+    "Each ticket action starts off and needs the account holder's separate approval when connecting.",
     "Turning access back on does not restore ended connections."
   ],
   "sections":[
@@ -37,8 +42,14 @@
       {"label":"Calls per minute","description":"Required, a positive whole number up to 2147483647. Starts at 60 per connection."}
     ]},
     {"title":"What assistants can read","items":[
-      {"label":"Look-up groups","description":"Optional. Choose Tickets, Client organizations, Nonconformances and CAPAs, Controlled documents or Internal audits. None starts selected. Each group includes record facts. Module availability and the person's access still apply."},
+      {"label":"Look-up groups","description":"Optional. Choose Tickets, Client organizations, Nonconformances and CAPAs, Controlled documents or Internal audits. None starts selected. Each group includes record facts. Module availability and the person's access still apply. Clearing Tickets also clears all ticket actions."},
       {"label":"Additional fields","description":"Optional. Text people wrote, Links to external records and Contact details each start off. New groups and additional fields require the person's approval. Patient information requires an individual assistant registration and separate permission."}
+    ]},
+    {"title":"What assistants can change","items":[
+      {"label":"Ticket actions","description":"Optional. All start off and require the Tickets look-up group. The assistant must request each action and the account holder must approve it in a new connection. Removing an action ends every connection approved for it. Restoring it needs a new approval."},
+      {"label":"Add an internal note","description":"Staff can approve adding a staff-only note on a ticket they have permission to work, including a closed ticket."},
+      {"label":"Take a ticket","description":"Staff can approve assigning a non-closed ticket to themselves. They must be a current member of the ticket's team."},
+      {"label":"Reply to a ticket you raised","description":"A portal account with current access can approve a reply on a ticket it raised. Replies that would reopen a ticket must be sent in the portal."}
     ]},
     {"title":"Saving","items":[
       {"label":"Reason","description":"Required, up to 2000 characters. Kept in History with the change. Leave out credentials and patient information."},
@@ -47,5 +58,5 @@
       {"label":"Cancel","description":"Return to Assistant access without saving. If prompted, choose whether to keep editing or discard your changes."}
     ]}
   ],
-  "sources":["assistants/urls.py","assistants/policy_views.py","assistants/policy_forms.py","assistants/policy.py","assistants/base.py","assistants/models.py","assistants/clients.py","accounts/roles.py","accounts/confirmation.py","assistants/templates/assistants/policy_form.html","assistants/tests/test_policy.py"]
+  "sources":["assistants/urls.py","assistants/policy_views.py","assistants/policy_forms.py","assistants/policy.py","assistants/base.py","assistants/models.py","assistants/clients.py","accounts/roles.py","accounts/confirmation.py","assistants/templates/assistants/policy_form.html","assistants/tests/test_policy.py","assistants/desk_actions.py"]
 }

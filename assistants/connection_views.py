@@ -20,7 +20,7 @@ from core.lists import narrow
 
 from . import base
 from .connection_forms import EndConnectionForm
-from .models import Connection
+from .models import Connection, DeskAction
 
 
 def _allowed(user, admin):
@@ -30,6 +30,10 @@ def _allowed(user, admin):
         require_role(user, "admin")
         return Connection.objects.all()
     return Connection.objects.filter(user=user)
+
+
+def _ticket_actions(connection):
+    return [action.label for action in DeskAction if action in connection.tools]
 
 
 def _list(request, *, admin):
@@ -54,6 +58,7 @@ def _list(request, *, admin):
         policy = base.current_policy()
         now = timezone.now()
         for row in page:
+            row.ticket_actions = _ticket_actions(row)
             row.until = row.ended_at or base.live_until(row, policy)
             row.open = row.ended_at is None and row.until > now
     return render(
@@ -127,6 +132,7 @@ def end_connection(request, pk):
         {
             "page_title": "End connection",
             "connection": row,
+            "ticket_actions": _ticket_actions(row),
             "form": form,
             "cancel_url": reverse("assistants:all-connections"),
         },

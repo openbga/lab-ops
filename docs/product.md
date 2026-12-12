@@ -1880,11 +1880,16 @@ the audit review capability. [Inbound API setup and reference](inbound-api.md)
 
 ## Assistant access
 
-A laboratory can enable [read-only assistant access](assistant-access.md) for selected
-staff roles and portal accounts. People choose which look-ups to share with an approved
-assistant. Every read needs both the connection grant and current access to the record.
-An administrator or the person who connected the assistant can end its access.
-The application calls no AI model.
+A laboratory can enable [assistant access](assistant-access.md) for selected staff roles and
+portal accounts. The laboratory chooses available look-ups and each optional ticket action.
+Every call needs the connection grant and current access to the record. An administrator or the
+person who connected the assistant can end its access. The application calls no AI model.
+
+Ticket actions start off. Staff can separately approve adding an internal note and taking a
+ticket themselves. A portal account can approve replying on a ticket it raised while it still
+has portal access. A reply that would reopen the ticket must be sent in the portal. Ticket entries
+credit the account and show the assistant's name. The portal shows that attribution on replies
+its readers can see.
 
 Patient information starts off and needs a separate agreement statement, registration,
 staff capability and personal approval. Each permitted read returns one value and leaves

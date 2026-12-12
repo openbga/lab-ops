@@ -31,6 +31,7 @@
     {% fact label="Calls per minute" %}{{ settings.calls_per_minute }} per connection{% endfact %}
     {% fact label="Look-up groups" value=group_names|join:", " empty="None" %}
     {% fact label="Additional fields" value=classes|join:", " empty="None" class="vr-break-anywhere" wide=True %}
+    {% fact label="Ticket actions" value=action_names|join:", " empty="None" wide=True %}
   </dl>
   {% notice tone="warning" label="Check for patient information" %}Text, dates and external record links can identify patients even without a patient mark. Enable ordinary look-ups and fields only where the laboratory knows they carry no patient information.{% endnotice %}
 {% endpanel %}
@@ -63,11 +64,11 @@
     {% empty_state kind="empty" title="No registered assistants" body="Add an assistant with its exact client ID and return addresses. A metadata host alone never permits patient information." %}
   {% endif %}
 {% endpanel %}
-{% panel title="Look-ups and fields" heading_id="lookups-heading" table=True flush=True count=catalog|length class="mb-3" %}
+{% panel title="Look-ups and actions" heading_id="lookups-heading" table=True flush=True count=catalog|length class="mb-3" %}
   <div class="vr-table-wrap">
     <table class="table vr-table" aria-labelledby="lookups-heading">
       <thead><tr>
-        <th scope="col">Look-up</th><th scope="col">Audience</th><th scope="col">Status</th><th scope="col">Fields</th>
+        <th scope="col">Look-up or action</th><th scope="col">Audience</th><th scope="col">Status</th><th scope="col">Fields returned</th>
       </tr></thead>
       <tbody>
       {% for lookup in catalog %}
@@ -75,13 +76,13 @@
           <th scope="row" class="vr-wrap">{{ lookup.title }}<br><code>{{ lookup.name }}</code></th>
           <td><span class="vr-verbatim">{{ lookup.audience }}</span></td>
           <td>{% if lookup.enabled %}{% status label="On" tone="success" plain=True %}{% else %}{% status label="Off" plain=True %}{% endif %}</td>
-          <td class="vr-wrap">{% if lookup.patient %}Separate approval required. {% endif %}{{ lookup.fields|join:", "|default:"None" }}</td>
+          <td class="vr-wrap">{% if lookup.patient or lookup.action %}Separate approval required. {% endif %}{{ lookup.fields|join:", "|default:"None" }}</td>
         </tr>
       {% endfor %}
       </tbody>
     </table>
   </div>
-  {% fill footer %}<p class="vr-muted small mb-0">The person's permissions and approval for this connection still apply. New look-ups and additional fields require a new approval. Restricted tickets stay private.</p>{% endfill %}
+  {% fill footer %}<p class="vr-muted small mb-0">The person's permissions and approval for this connection still apply. Adding look-ups, fields or actions requires a new approval. Restricted tickets stay private.</p>{% endfill %}
 {% endpanel %}
 {% history_panel events=history newest_first=True empty_title="No changes recorded" empty_body="Changes to assistant access and registrations appear here with their reasons." %}
   {% for event in history %}

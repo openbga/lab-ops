@@ -6,7 +6,7 @@ from accounts.confirmation import ConfirmIdentity
 from accounts.roles import ROLE_LABELS
 from core.forms import StyledForm
 
-from .models import OPTIONAL_CLASSES, Group
+from .models import OPTIONAL_CLASSES, DeskAction, Group
 
 
 class Lines(forms.CharField):
@@ -103,7 +103,7 @@ class PolicyForm(ChangeForm):
         "Look-up groups",
         Group.choices,
         "Each group includes record facts. The person's permissions and the laboratory's "
-        "module settings still apply.",
+        "module settings still apply. Clearing Tickets also clears all ticket actions.",
     )
     classes = _choices(
         "Additional fields",
@@ -111,10 +111,18 @@ class PolicyForm(ChangeForm):
         "Text, dates and external links can identify patients even without a patient mark. "
         "Only enable look-ups and fields you know carry no patient information.",
     )
+    actions = _choices(
+        "Ticket actions",
+        DeskAction.choices,
+        "Select Tickets under Look-up groups first. Staff can add notes or take tickets. "
+        "Portal accounts can reply to their own tickets. Each action needs separate approval "
+        "when connecting. Clearing an action ends every connection approved for it.",
+    )
     sections = (
         ("Who can connect", ["is_enabled", "roles", "allow_portal", "metadata_hosts"]),
         ("Connection limits", ["lifetime_days", "idle_days", "calls_per_minute"]),
         ("What assistants can read", ["groups", "classes"]),
+        ("What assistants can change", ["actions"]),
         ("Reason for the change", ["reason"]),
     )
 

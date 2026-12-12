@@ -650,6 +650,10 @@
           "description": "Staff only."
         },
         {
+          "label": "Via assistant",
+          "description": "Appears beside the author when an assistant added the note, sent a client portal reply or took the ticket under that person's account. The name is the one shown at connection approval."
+        },
+        {
           "label": "Logged contact, internal",
           "description": "A call or message outside the application: direction, channel, with whom and outcome, then the text. Staff only."
         },
@@ -814,6 +818,8 @@
     "desk/templates/desk/_following.html",
     "desk/tagging/views.py",
     "desk/templates/desk/tagging/_tags.html",
-    "desk/tagging/services.py"
+    "desk/tagging/services.py",
+    "desk/visibility.py",
+    "assistants/desk_actions.py"
   ]
 }

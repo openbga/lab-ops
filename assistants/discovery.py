@@ -10,15 +10,14 @@ from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.debug import sensitive_post_parameters, sensitive_variables
 
 from . import authorization
+from .authorization import ACTION_SCOPES, READ_SCOPE
 from .base import origin, record, resource
 from .models import Activity
-
-SCOPE = "mcp:read"
 
 
 def challenge(invalid):
     metadata = origin() + reverse("assistants:protected")
-    value = f'Bearer resource_metadata="{metadata}", scope="{SCOPE}"'
+    value = f'Bearer resource_metadata="{metadata}", scope="{READ_SCOPE}"'
     if invalid:
         value += ', error="invalid_token"'
     return HttpResponse(status=401, headers={"WWW-Authenticate": value})
@@ -35,7 +34,7 @@ def protected(request):
             "resource": resource(),
             "authorization_servers": [origin()],
             "bearer_methods_supported": ["header"],
-            "scopes_supported": [SCOPE],
+            "scopes_supported": [READ_SCOPE],
         }
     )
 
@@ -56,7 +55,7 @@ def authorization_server(request):
             "response_modes_supported": ["query"],
             "grant_types_supported": ["authorization_code", "refresh_token"],
             "token_endpoint_auth_methods_supported": ["none"],
-            "scopes_supported": [SCOPE],
+            "scopes_supported": [READ_SCOPE, *ACTION_SCOPES],
             "code_challenge_methods_supported": ["S256"],
             "authorization_response_iss_parameter_supported": True,
             "client_id_metadata_document_supported": True,
@@ -124,7 +123,8 @@ def token(request):
         return _refuse(action=action)
     if fields.get("resource") != resource():
         return _refuse("invalid_target", action=action)
-    if fields.get("scope", SCOPE) != SCOPE:
+    scope = fields.get("scope")
+    if scope is not None and authorization.scope_actions(scope) is None:
         return _refuse("invalid_scope", action=action)
 
     if grant == "authorization_code":
@@ -136,6 +136,7 @@ def token(request):
             verifier=fields["code_verifier"],
             redirect_uri=fields["redirect_uri"],
             resource=fields["resource"],
+            scope=scope,
         )
     elif grant == "refresh_token":
         if not fields.get("refresh_token"):
@@ -144,9 +145,12 @@ def token(request):
             client_id=fields["client_id"],
             refresh_token=fields["refresh_token"],
             resource=fields["resource"],
+            scope=scope,
         )
     else:
         return _refuse("unsupported_grant_type")
     if result is None:
         return JsonResponse({"error": "invalid_grant"}, status=400)
+    if "error" in result:
+        return JsonResponse(result, status=400)
     return JsonResponse(result, headers={"Pragma": "no-cache"})

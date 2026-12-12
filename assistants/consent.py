@@ -18,7 +18,7 @@ from django.views.decorators.http import require_http_methods
 from accounts import confirmation
 from core.concurrency import reading_account
 
-from . import base
+from . import authorization, base
 from .connection_forms import ConsentForm
 from .models import OPTIONAL_CLASSES, Activity
 
@@ -37,20 +37,18 @@ REVIEW_SECONDS = 600
 REVIEW = "assistant_consent"
 
 
-def _problem(params):
-    from .authorization import valid_challenge
-
+def _problem(params, requested_actions):
     if params.keys() - PARAMETERS or not params.get("response_type"):
         return "invalid_request"
     if params["response_type"] != "code":
         return "unsupported_response_type"
-    if params.get("scope", "mcp:read") != "mcp:read":
+    if requested_actions is None:
         return "invalid_scope"
     if not params.get("resource"):
         return "invalid_request"
     if params["resource"] != base.resource():
         return "invalid_target"
-    if params.get("code_challenge_method") != "S256" or not valid_challenge(
+    if params.get("code_challenge_method") != "S256" or not authorization.valid_challenge(
         params.get("code_challenge", "")
     ):
         return "invalid_request"
@@ -103,13 +101,14 @@ def _refuse(request, client=None, *, params=None, error="invalid_request", recor
 
 
 def _snapshot(client, offer, policy):
-    """Bind the decision to the exact registration and reads shown before confirmation."""
+    """Bind the decision to the exact registration and permissions shown before confirmation."""
     fields = [
         policy.revision,
         client.name,
         client.registration_id,
         list(client.redirect_uris),
         list(offer.tools),
+        list(offer.actions),
         list(offer.classes),
         offer.patient,
         list(offer.descriptions),
@@ -133,7 +132,7 @@ def authorize(request):
 
 @sensitive_variables()
 def _authorize(request):
-    from . import authorization, clients, registry
+    from . import clients, registry
 
     policy = base.current_policy()
     if not policy.is_enabled or not request.is_secure() or not base.origin():
@@ -169,11 +168,12 @@ def _authorize(request):
         return _refuse(request, client)
     if any(len(items) != 1 for _, items in request.GET.lists()):
         return _refuse(request, client, params=params)
-    if error := _problem(params):
+    requested_actions = authorization.scope_actions(params.get("scope", authorization.READ_SCOPE))
+    if error := _problem(params, requested_actions):
         return _refuse(request, client, params=params, error=error)
     if not base.eligible(request.user, policy):
         return _refuse(request, client, params=params, error="access_denied")
-    offer = registry.offer(request.user, policy, client)
+    offer = registry.offer(account, policy, client, requested_actions=requested_actions)
     snapshot = _snapshot(client, offer, policy)
     if submitted:
         if drawn != snapshot or request.POST.get("decision") == "deny":
@@ -190,7 +190,7 @@ def _authorize(request):
         }
         if request.POST.keys() - allowed or any(
             request.POST[name] != "on"
-            for name in (*OPTIONAL_CLASSES, "patient")
+            for name in (*OPTIONAL_CLASSES, "patient", *offer.actions)
             if name in request.POST
         ):
             return _refuse(request, client, params=params)
@@ -201,6 +201,8 @@ def _authorize(request):
                 redirect_uri=params["redirect_uri"],
                 challenge=params["code_challenge"],
                 tools=offer.tools,
+                requested_actions=requested_actions,
+                approved_actions=form.approved_actions(),
                 classes=form.approved_classes(),
                 patient=form.cleaned_data.get("patient", False),
                 expected_revision=policy.revision,

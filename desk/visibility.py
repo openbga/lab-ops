@@ -5,11 +5,20 @@ notification and every future channel (email replies) read entries through this 
 nothing else (docs/product.md "Entries and visibility").
 """
 
-from django.db.models import Q
+from django.db.models import F, Q
 
 from .models import EntryKind
 
 CLIENT_VISIBLE = Q(kind=EntryKind.REPLY, withdrawn_at__isnull=True)
+
+
+def with_assistant_names(entries):
+    """On visible entries show only the assistant name that the author approved.
+
+    A later rename or disconnection must not rewrite the conversation. Select the
+    frozen name in the entry query, without loading connection or receipt details.
+    """
+    return entries.annotate(assistant_name=F("assistant_action__connection__client_name"))
 
 
 def client_visible(entries):
