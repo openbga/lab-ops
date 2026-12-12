@@ -11,7 +11,7 @@ from django.urls import reverse
 from internal_audits import selectors as audits
 from internal_audits.models import Audit, AuditStatus, ExternalFinding, Finding
 from labeval.history import scheduled_reviews
-from nonconformance import capa_selectors
+from nonconformance import capa_selectors, proficiency
 from nonconformance.models import (
     ActionStatus,
     Capa,
@@ -19,6 +19,8 @@ from nonconformance.models import (
     CapaActionState,
     CapaStatus,
     CorrectiveAction,
+    ProficiencyEvent,
+    ProficiencyState,
 )
 
 from .common import Source
@@ -27,6 +29,7 @@ from .common import Source
 def sources(scope):
     if scope.modules.get("nonconformance"):
         yield from _actions(scope)
+        yield from _proficiency(scope)
     if scope.modules.get("internal_audits"):
         yield from _audits(scope)
         yield _external_findings(scope)
@@ -140,8 +143,6 @@ def _external_findings(scope):
     findings = ExternalFinding.objects.filter(completed_at__isnull=True, withdrawn_at__isnull=True)
     if not scope.supervising:
         findings = findings.filter(owner_id__in=scope.owners)
-    # Mirror ExternalFinding.number without truncating references longer than six digits.
-    visit = Cast("assessment_id", CharField())
     return Source(
         key="external-finding",
         label="External finding",
@@ -150,8 +151,7 @@ def _external_findings(scope):
         day="due_on",
         target="assessment_id",
         reference=Concat(
-            Value("EXT-"),
-            LPad(visit, Greatest(Length(visit), Value(6)), Value("0")),
+            _register_number("EXT-", "assessment_id"),
             Value("-F"),
             Cast("pk", CharField()),
         ),
@@ -159,3 +159,43 @@ def _external_findings(scope):
             reverse("internal_audits:assessment-detail", args=[target]) + f"#finding-{obj}"
         ),
     )
+
+
+def _register_number(prefix, field):
+    """Pad small row IDs and never truncate identifiers above six digits."""
+    key = Cast(field, CharField())
+    return Concat(Value(prefix), LPad(key, Greatest(Length(key), Value(6)), Value("0")))
+
+
+def _proficiency(scope):
+    records = ProficiencyEvent.objects.filter(acceptable__isnull=True)
+    waiting = records.filter(director_sign_off__isnull=True)
+    if not scope.supervising:
+        waiting = waiting.filter(
+            Q(analyst_sign_off__isnull=True, analyst_id__in=scope.owners)
+            | Q(
+                analyst_sign_off__isnull=False,
+                director_id__in=scope.owners,
+                director__in=proficiency.directors(),
+            )
+        )
+
+    def work(key, label, rows):
+        return Source(
+            key=key,
+            label=label,
+            rows=rows,
+            day="due_on",
+            date_label="Due date",
+            reference=_register_number("PT-", "pk"),
+            url=lambda obj, target: reverse("nonconformance:proficiency-detail", args=[target]),
+        )
+
+    yield work("proficiency-sign", "Proficiency attestation", waiting)
+    # Evaluation is unassigned work shared by supervisors, never a team assignment.
+    if not scope.team and "supervisor" in scope.roles:
+        yield work(
+            "proficiency-evaluate",
+            "Proficiency evaluation",
+            proficiency.filter_state(records, ProficiencyState.EVALUATION),
+        )

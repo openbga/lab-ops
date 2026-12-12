@@ -604,8 +604,8 @@ assignment**; what was asked and acknowledged stays on record.
 
 ### Find quality work by laboratory
 
-On **Nonconformances**, **CAPAs**, **Internal audits** or **Controlled documents**, choose
-**Performing laboratory** in the list filters and select **Apply**. Use **Whole organization**
+On **Nonconformances**, **CAPAs**, **Proficiency testing**, **Internal audits** or **Controlled
+documents**, choose **Performing laboratory** in the list filters and select **Apply**. Use **Whole organization**
 for work that applies across laboratories or choose a named laboratory, including an inactive
 one. Sort by **Performing laboratory** to bring those rows together. The filters on **Corrective
 actions**, **CAPA actions** and **Audit findings** follow the record they belong to. In **Quality summary**
@@ -812,6 +812,24 @@ When the response is done, authorized staff use **Complete finding**. Record the
 **Completion note** and give a **Reason**. Use **Withdraw finding** with a reason if the finding
 was recorded in error. Both actions keep the finding and its history. To correct a mistaken
 link, use **Remove link** on the assessment and give a reason.
+
+### Record a proficiency testing event
+
+1. As a supervisor or administrator, open **Proficiency testing** under **Quality** and select
+   **New proficiency event**. Enter the program, its external reference and due date. Assign two
+   different people as analyst and director and choose the performing laboratory or leave
+   **Whole organization**. Select **Create proficiency event**.
+2. The assigned analyst opens the event from the register or **Due** and selects **Sign as analyst**.
+   Check the event details and sign to confirm participation. The assigned director then selects
+   **Sign as director**, checks the event and analyst's attestation, and signs to record that review.
+3. After both signatures, a supervisor or administrator selects **Record evaluation**. Enter the
+   score as supplied by the program, the outcome and the evaluation. For the first unacceptable
+   outcome, choose a severity. Saving opens a linked nonconformance.
+
+Use **Correct event** with a reason before evaluation if the event details change. Both signers
+sign again and **Record history** keeps the earlier signatures. After evaluation, use
+**Correct evaluation** with a reason. An existing linked nonconformance remains available from the
+event and continues through its own workflow.
 
 ### Review a software change in Lab eVal
 

@@ -112,8 +112,10 @@
         field = field.querySelector("input, select, textarea");
       }
       var controls = ":is(input:not([type=hidden]), select, textarea):not(:disabled)";
-      field = field || content.querySelector(controls + "[autofocus]") ||
-        content.querySelector(controls);
+      // A review can precede all the fields. Start at the title unless a field needs correction.
+      if (!field && !content.querySelector("[data-vr-review-first]")) {
+        field = content.querySelector(controls + "[autofocus]") || content.querySelector(controls);
+      }
       if (field && field.tomselect) {
         field = field.tomselect.focus_node;
       }

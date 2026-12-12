@@ -95,6 +95,13 @@
       ]
     },
     {
+      "title": "Proficiency testing",
+      "paragraphs": [
+        "With Nonconformance and corrective action on, Proficiency attestation opens the event for its current signer. My work shows the assignment to the analyst first, then the director. Team views show the current signer's assignments for members of the selected team. Oversight shows outstanding attestations.",
+        "After both sign-offs, Proficiency evaluation appears in My work and Oversight for supervisors and administrators until an evaluation is recorded. Due date is the event's recorded deadline. Work becomes overdue the following day in the deployment time zone."
+      ]
+    },
+    {
       "title": "Competency reassessments",
       "paragraphs": [
         "With Training records on, Competency reassessment opens the latest assessment for a staff member and area. Next assessment is the date calculated from the assessment’s repeat interval. Voided assessments and former staff are omitted.",
@@ -156,6 +163,7 @@
     "due/quality.py",
     "due/tickets.py",
     "due/templates/due/work.html",
-    "due/tests/test_pages.py"
+    "due/tests/test_pages.py",
+    "due/tests/test_quality.py"
   ]
 }

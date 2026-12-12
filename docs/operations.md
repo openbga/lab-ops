@@ -384,6 +384,16 @@ database, including earlier copies after changes or removals. Include them when 
 backup capacity. Migration `core.0023` protects the new records during reversal. Once the
 new fields or files are in use, use a forward fix.
 
+## Upgrade for external assessments and proficiency testing
+
+Take a [database backup](#take-a-backup), drain web workers and pause scheduled work.
+Run `python manage.py migrate` and `python manage.py check_history` before starting the new
+workers together. External assessments use the Internal audits switch. Proficiency testing
+uses the Nonconformance and corrective action switch. Existing records need no conversion.
+
+Older workers cannot include the new records in history, links and Due. After an assessment
+or event is recorded, use a forward fix. The migrations guard against removing that history.
+
 ## Upgrade for staff team access
 
 Apply the migrations and replace web and scheduled-job workers before enabling **Team access**.

@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% load ui nonconformance desk %}
+{% block title %}{{ event.number }} · Proficiency testing · OpenBGA Lab Ops{% endblock %}
+{% block breadcrumbs %}{% url 'nonconformance:proficiency-list' as list_url %}{% breadcrumbs section="Proficiency testing" section_url=list_url current=event.number %}{% endblock %}
+{% block page_heading %}<span class="vr-id">{{ event.number }}</span> <span class="vr-break-anywhere">{{ event.program }}</span>{% endblock %}
+{% block page_meta %}{% page_meta %}
+  <li>{% status label=event.status tone=event|proficiency_tone %}</li>
+  <li>Due <time datetime="{{ event.due_on|date:'Y-m-d' }}">{{ event.due_on|date:"Y-m-d" }}</time> {% if event.acceptable is None %}{% due_pill due=event.due_on today=today %}{% endif %}</li>
+  <li><span class="vr-break-anywhere">{{ event.reference }}</span></li>
+{% endpage_meta %}{% endblock %}
+{% block page_actions %}
+{% include "includes/record_history_link.html" with history_family="proficiency" history_pk=event.pk only %}
+{% if manager and event.acceptable is None %}<a class="btn btn-outline-secondary" href="{% url 'nonconformance:proficiency-edit' event.pk %}">Correct event</a>{% endif %}
+{% if sign_analyst %}<a class="btn btn-primary" href="{% url 'nonconformance:proficiency-analyst' event.pk %}">Sign as analyst</a>
+{% elif sign_director %}<a class="btn btn-primary" href="{% url 'nonconformance:proficiency-director' event.pk %}">Sign as director</a>
+{% elif manager and both_ok %}<a class="btn btn-primary" href="{% url 'nonconformance:proficiency-evaluate' event.pk %}">{% if event.acceptable is None %}Record evaluation{% else %}Correct evaluation{% endif %}</a>{% endif %}
+{% endblock %}
+{% block content %}
+{% if event.analyst_sign_off_id and not analyst_ok or event.director_sign_off_id and not both_ok %}
+  {% notice tone="danger" label="Signature verification failed" blocking=True %}The current sign-offs could not be verified. Further signing and evaluation are unavailable.{% endnotice %}
+{% elif not event.director_sign_off_id and assignments_unavailable %}
+  {% notice tone="warning" label="Check assignments" blocking=True %}A supervisor must correct the assignments before signing can continue. Both people need active accounts with the required roles.{% endnotice %}
+{% endif %}
+{% record_layout %}
+  {% fill lead %}
+  {% panel title="Event details" heading_id="details-heading" %}
+    <dl class="vr-facts">
+      {% fact label="External reference" value=event.reference class="vr-verbatim vr-break-anywhere" %}
+      {% fact label="Performing laboratory" %}{{ event.laboratory.name|default:"Whole organization" }}{% if event.laboratory and not event.laboratory.is_active %} (inactive){% endif %}{% endfact %}
+      {% fact label="Analyst" %}{{ event.analyst|person }}{% if event.analyst.get_full_name %} ({{ event.analyst.username }}){% endif %}{% endfact %}
+      {% fact label="Director" %}{{ event.director|person }}{% if event.director.get_full_name %} ({{ event.director.username }}){% endif %}{% endfact %}
+      {% fact label="Created" wide=True %}<time datetime="{% reader_time event.created_at "c" %}">{% reader_time event.created_at %}</time> by {{ event.created_by|person }}{% endfact %}
+    </dl>
+  {% endpanel %}
+  {% endfill %}
+  {% panel title="Sign-offs" heading_id="signatures-heading" class="mb-3" %}
+    <dl class="vr-facts">
+      {% fact label="Analyst attestation" wide=True %}
+        {% if analyst_ok %}{% include "nonconformance/includes/proficiency_receipt.html" with receipt=event.analyst_sign_off only %}
+        {% elif event.analyst_sign_off_id %}Verification failed
+        {% else %}Awaiting {{ event.analyst|person }}’s confirmation of participation.{% endif %}
+      {% endfact %}
+      {% fact label="Director review" wide=True %}
+        {% if both_ok %}{% include "nonconformance/includes/proficiency_receipt.html" with receipt=event.director_sign_off only %}
+        {% elif event.director_sign_off_id %}Verification failed
+        {% elif analyst_ok %}Awaiting review by {{ event.director|person }}.
+        {% else %}The director signs after the analyst.{% endif %}
+      {% endfact %}
+    </dl>
+  {% endpanel %}
+  {% panel title="Evaluation" heading_id="evaluation-heading" class="mb-3" %}
+    {% if event.acceptable is not None %}
+      <dl class="vr-facts">
+        {% fact label="Score" value=event.score class="vr-verbatim vr-break-anywhere" %}
+        {% fact label="Outcome" value=event.status %}
+        {% fact label="Evaluation" wide=True value=event.evaluation|linebreaksbr %}
+        {% fact label="Evaluated" %}<time datetime="{% reader_time event.evaluated_at "c" %}">{% reader_time event.evaluated_at %}</time> by {{ event.evaluated_by|person }}{% endfact %}
+        {% if event.nonconformance_id %}{% fact label="Nonconformance" %}<a class="vr-id" href="{% url 'nonconformance:detail' event.nonconformance_id %}">{{ event.nonconformance.number }}</a> · {{ event.nonconformance.get_status_display }}{% endfact %}{% endif %}
+      </dl>
+      {% if event.nonconformance_id and event.acceptable %}<p class="vr-form-note">The nonconformance from an earlier evaluation stays linked and follows its own review.</p>{% endif %}
+    {% elif both_ok %}<p>A supervisor can now record the supplied score, outcome and evaluation.</p>
+    {% else %}<p>{% if manager %}<button type="button" class="btn btn-outline-secondary" disabled>Record evaluation</button> {% endif %}Both sign-offs are required before a supervisor can record the evaluation.</p>{% endif %}
+  {% endpanel %}
+  {% history_panel events=history.entries heading_id="history-heading" %}
+    {% for entry in history.entries %}
+      {% history_item title=entry.action at=entry.at actor_name=entry.actor reason=entry.reason %}
+    {% endfor %}
+  {% endhistory_panel %}
+{% endrecord_layout %}
+{% endblock %}

@@ -104,6 +104,18 @@ Changes to OpenBGA Lab Ops, grouped by month and impact.
 
   </details>
 
+- **Added:** Record proficiency testing events (2026-12-12, Proficiency testing)
+
+  Register external events, collect analyst and director sign-offs, and record evaluations that open linked nonconformances for unacceptable outcomes.
+
+  <details><summary>Technical notes</summary>
+
+  Apply the database migration with `python manage.py migrate`. The register uses the existing
+  Nonconformance and corrective action switch. PostgreSQL refuses to reverse the migration once the
+  register contains an event.
+
+  </details>
+
 - **Added:** Record time worked on tickets (2026-12-12, Tickets)
 
   Staff can record and correct time worked, filter tickets by recorded time, and require time before resolution for selected categories or all tickets.

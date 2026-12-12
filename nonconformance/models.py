@@ -1830,3 +1830,121 @@ class PossibleRecurrence(models.Model):
     @property
     def is_waiting(self):
         return not self.decision
+
+
+class ProficiencyState(models.TextChoices):
+    ANALYST = "analyst", "Awaiting analyst"
+    DIRECTOR = "director", "Awaiting director"
+    EVALUATION = "evaluation", "Awaiting evaluation"
+    ACCEPTABLE = "acceptable", "Acceptable"
+    UNACCEPTABLE = "unacceptable", "Unacceptable"
+
+
+class ProficiencyEvent(models.Model):
+    """An external program event, its current attestations and supplied result.
+
+    Corrections keep prior signatures in the event history. The first unacceptable
+    evaluation opens one nonconformance which keeps its own independent history.
+    """
+
+    program = models.CharField(max_length=160)
+    reference = models.CharField(max_length=100)
+    due_on = models.DateField()
+    laboratory = models.ForeignKey(
+        "locations.PerformingLaboratory",
+        verbose_name="Performing laboratory",
+        null=True,
+        blank=True,
+        on_delete=models.PROTECT,
+        related_name="+",
+    )
+    analyst = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+"
+    )
+    director = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+"
+    )
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+"
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+    revision = models.PositiveIntegerField(default=1)
+    analyst_sign_off = models.ForeignKey(
+        "core.SignOff", null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )
+    director_sign_off = models.ForeignKey(
+        "core.SignOff", null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )
+    # Keep the program's notation and precision. No score arithmetic is performed here.
+    score = models.CharField(max_length=80, blank=True)
+    acceptable = models.BooleanField(null=True, blank=True)
+    evaluation = models.TextField(max_length=4000, blank=True)
+    evaluated_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )
+    evaluated_at = models.DateTimeField(null=True, blank=True)
+    nonconformance = models.OneToOneField(
+        Nonconformance,
+        null=True,
+        blank=True,
+        on_delete=models.PROTECT,
+        related_name="proficiency_event",
+    )
+
+    class Meta:
+        ordering = ["due_on", "pk"]
+        default_permissions = ()
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(program__regex=NOT_BLANK, reference__regex=NOT_BLANK)
+                & ~Q(analyst=F("director")),
+                name="proficiency_event_details",
+            ),
+            models.CheckConstraint(
+                condition=Q(director_sign_off__isnull=True) | Q(analyst_sign_off__isnull=False),
+                name="proficiency_analyst_first",
+            ),
+            models.CheckConstraint(
+                condition=Q(
+                    acceptable__isnull=True,
+                    score="",
+                    evaluation="",
+                    evaluated_by__isnull=True,
+                    evaluated_at__isnull=True,
+                    nonconformance__isnull=True,
+                )
+                | (
+                    Q(
+                        acceptable__isnull=False,
+                        score__regex=NOT_BLANK,
+                        evaluation__regex=NOT_BLANK,
+                        evaluated_by__isnull=False,
+                        evaluated_at__isnull=False,
+                        director_sign_off__isnull=False,
+                    )
+                    & (Q(acceptable=True) | Q(nonconformance__isnull=False))
+                ),
+                name="proficiency_evaluation_complete",
+            ),
+        ]
+
+    @property
+    def number(self):
+        return f"PT-{self.pk:06d}"
+
+    @property
+    def status(self):
+        if not self.analyst_sign_off_id:
+            return ProficiencyState.ANALYST.label
+        if not self.director_sign_off_id:
+            return ProficiencyState.DIRECTOR.label
+        if self.acceptable is None:
+            return ProficiencyState.EVALUATION.label
+        return (
+            ProficiencyState.ACCEPTABLE.label
+            if self.acceptable
+            else ProficiencyState.UNACCEPTABLE.label
+        )
+
+    def __str__(self):
+        return self.number

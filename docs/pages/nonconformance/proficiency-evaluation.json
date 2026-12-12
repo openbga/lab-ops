@@ -1,0 +1,95 @@
+{
+  "id": "nonconformance-proficiency-evaluation",
+  "routes": ["nonconformance:proficiency-evaluate"],
+  "title": "Record evaluation / Correct evaluation",
+  "purpose": "Record the program's supplied score and the supervisor's evaluation, or correct a saved evaluation.",
+  "summary": "Record the supplied score and your evaluation after both staff members sign. Supervisors and administrators can correct an evaluation with a reason.",
+  "tasks": [
+    {
+      "title": "Record the evaluation",
+      "steps": [
+        "Enter the program's [[Score]].",
+        "Choose the [[Outcome]] and enter the [[Evaluation]].",
+        "For the first unacceptable outcome, choose [[Severity]] for the new nonconformance.",
+        "Select [[Record evaluation]]."
+      ]
+    },
+    {
+      "title": "Correct the evaluation",
+      "steps": [
+        "Update the [[Score]], [[Outcome]] or [[Evaluation]] and explain the correction in [[Reason]].",
+        "Select [[Correct evaluation]]."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "The external program supplies the score. Enter it as received, including any units or formatting. You choose the outcome.",
+    "The first unacceptable evaluation opens a nonconformance. A later correction keeps that link and the nonconformance's own status.",
+    "An evaluation locks the event details. Corrections to the evaluation stay in Record history.",
+    "Keep patient names and identifiers out of the evaluation. Every staff role can read it."
+  ],
+  "sections": [
+    {
+      "title": "Access",
+      "paragraphs": [
+        "Supervisors and administrators open this form from the event after both current signatures can be verified. Nonconformance and corrective action must be on. The same form opens as Correct evaluation after an evaluation has been recorded."
+      ]
+    },
+    {
+      "title": "Evaluation",
+      "items": [
+        {
+          "label": "Score",
+          "description": "Required, up to 80 characters. Enter the score as supplied by the external program. The entry keeps its formatting, including spaces, and any units. The recorded outcome comes from your choice below."
+        },
+        {
+          "label": "Outcome",
+          "description": "Required. Choose Acceptable or Unacceptable. The first unacceptable outcome opens a linked nonconformance when the evaluation is saved."
+        },
+        {
+          "label": "Evaluation",
+          "description": "Required, up to 4,000 characters. Record the supervisor's evaluation."
+        },
+        {
+          "label": "Severity",
+          "description": "Choose Minor, Major or Critical. Required for an unacceptable outcome when no nonconformance is linked. This grades the new nonconformance. The form omits Severity after a nonconformance is linked. If the event's named laboratory has become inactive, a new nonconformance uses Whole organization."
+        },
+        {
+          "label": "Reason",
+          "description": "Required when correcting a saved evaluation, up to 4,000 characters. Choose a saved reason and edit it as needed, or type your own. The reason stays in Record history."
+        }
+      ]
+    },
+    {
+      "title": "Saving",
+      "items": [
+        {
+          "label": "Record evaluation",
+          "description": "Saves the score, outcome and evaluation with your name and the time. The event details are locked once an evaluation is recorded."
+        },
+        {
+          "label": "Correct evaluation",
+          "description": "Saves a changed score, outcome or evaluation with the correction reason. A previously linked nonconformance keeps its status and remains linked even if the outcome changes to Acceptable."
+        },
+        {
+          "label": "Cancel",
+          "description": "Return to the event without saving."
+        },
+        {
+          "label": "Changed record",
+          "description": "If the record changed while the form was open, reload it and review the latest values before trying again."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "nonconformance/urls.py",
+    "nonconformance/proficiency_views.py",
+    "nonconformance/proficiency_forms.py",
+    "nonconformance/templates/nonconformance/proficiency_form.html",
+    "core/change_reasons.py",
+    "nonconformance/proficiency.py",
+    "nonconformance/proficiency_signing.py",
+    "nonconformance/models.py"
+  ]
+}

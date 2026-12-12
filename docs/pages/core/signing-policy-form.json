@@ -74,7 +74,7 @@
         },
         {
           "label": "Require an independent signer for",
-          "description": "Tick a step to require a signer who did not contribute to the work they sign. The application determines who contributed from the records used by that step. The rest of that step's eligibility rules also apply. The initial policy requires an independent signer for document approval or return, CAPA plan approval or return, CAPA closing, CAPA action verification or return, and the internal audit report."
+          "description": "Tick a step to require a signer who did not contribute to the work they sign. The application determines who contributed from the records used by that step. The rest of that step's eligibility rules also apply. Proficiency testing uses its own fixed assignments. The assigned analyst confirms participation and a different assigned director reviews it. The initial policy requires an independent signer for document approval or return, CAPA plan approval or return, CAPA closing, CAPA action verification or return, and the internal audit report."
         }
       ]
     },

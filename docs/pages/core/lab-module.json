@@ -77,7 +77,7 @@
         },
         {
           "label": "Nonconformance and corrective action",
-          "description": "Records of problems found in the laboratory's work. While it is on, every staff role sees Nonconformances under Quality in the sidebar, and complaint tickets offer Open nonconformance. While it is off, complaint tickets keep the free-text Corrective action reference instead."
+          "description": "Records of problems found in the laboratory's work. While it is on, every staff role sees Nonconformances and Proficiency testing under Quality in the sidebar, and complaint tickets offer Open nonconformance. While it is off, complaint tickets keep the free-text Corrective action reference instead."
         },
         {
           "label": "Controlled documents",
