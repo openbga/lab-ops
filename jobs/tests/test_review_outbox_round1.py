@@ -867,7 +867,11 @@ def test_empty_upgrade_and_demo_reset_with_real_commit_callbacks(monkeypatch, se
     assert not User.objects.filter(username=actor.username).exists()
     seeded_settings = JobSettings.objects.get()
     assert seeded_settings.close_resolved_after_days == DEMO_AUTO_CLOSE_DAYS
-    assert seeded_settings.system_account_id is None and seeded_settings.rule_account_id is None
+    # Generating the opening checklist creates a fresh scheduled account on every reset.
+    scheduled = seeded_settings.system_account
+    assert scheduled is not None and scheduled.username != actor.username
+    assert not scheduled.is_active and not scheduled.has_usable_password()
+    assert not scheduled.groups.exists() and seeded_settings.rule_account_id is None
     assert not JobState.objects.exists()
     settings.EMAIL_BACKEND = LOCMEM
     later = timezone.now() + timedelta(days=30)
