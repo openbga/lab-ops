@@ -128,7 +128,7 @@
         },
         {
           "label": "Poll ticket mailbox",
-          "description": "When Ticket email is on and the deployment uses POP3 mailbox polling, records up to ten unseen messages each run. Eligible messages wait in Held email for independent verification. After a successful run, administrators with access to every region see nonzero counts for messages recorded, held, ignored, over the size limit or to retry, and ambiguous mailbox identifiers. Oversized messages count as held. A failed poll shows the error name. Messages stay on the mail server."
+          "description": "When Ticket email is on and the deployment uses POP3 mailbox polling, records up to ten unseen messages each run. Eligible messages wait in Held email for independent verification. After a successful run, administrators with access to every region see nonzero counts for messages recorded, held, ignored, over the size limit or to retry, and ambiguous mailbox identifiers. Oversized messages count as held. A failed poll shows the error name. If a download breaks the connection, the next run tries later messages before retrying the interrupted one. A poll also fails when listing the mailbox takes too long to start any waiting message. Messages stay on the mail server."
         },
         {
           "label": "Send email notices",

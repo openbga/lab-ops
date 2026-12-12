@@ -10,8 +10,10 @@ from django.db.migrations.executor import MigrationExecutor
 
 from core.models import AuditEvent
 from desk.models import ServiceRequest
+from jobs import runner
+from jobs.models import JobOutcome, JobState
 from ticket_mail import mime, policy, polling, pop3
-from ticket_mail.models import HeldMessage, Mailbox, MailboxItem, Receipt
+from ticket_mail.models import HeldMessage, Mailbox, MailboxItem, PollingPosition, Receipt
 
 pytestmark = pytest.mark.django_db
 
@@ -211,7 +213,133 @@ def test_session_failure_keeps_committed_items_and_stops(inbox, monkeypatch):
         assert inbox.downloads == [1]
         assert MailboxItem.objects.count() == 1
     assert polling.run()["processed"] == 2
-    assert inbox.downloads == [1, 2, 3]
+    assert inbox.downloads == [1, 3, 2]
+
+
+def test_repeated_disconnect_resumes_after_uid_even_when_renumbered(inbox, monkeypatch):
+    inbox.add("old")
+    inbox.add("broken", RAW.replace(b"one@", b"two@"))
+    inbox.add("later", RAW.replace(b"one@", b"three@"))
+    retrieve = inbox.retrieve
+
+    def disconnected(item):
+        if item.uid == "broken":
+            raise pop3.PollError
+        return retrieve(item)
+
+    with monkeypatch.context() as patch:
+        patch.setattr(inbox, "retrieve", disconnected)
+        with pytest.raises(pop3.PollError):
+            polling.run()
+        assert inbox.downloads == [1]
+        # The server expires the oldest message and numbers the remaining mail anew.
+        inbox.listing.clear()
+        inbox.add("broken", RAW.replace(b"one@", b"two@"))
+        inbox.add("later", RAW.replace(b"one@", b"three@"))
+        inbox.add("new", RAW.replace(b"one@", b"four@"))
+        with pytest.raises(pop3.PollError):
+            polling.run()
+        assert inbox.downloads == [1, 2, 3]
+        assert MailboxItem.objects.count() == Receipt.objects.count() == 3
+    assert polling.run()["processed"] == 1
+    assert polling.run()["processed"] == 0
+    assert inbox.downloads == [1, 2, 3, 1]
+    assert MailboxItem.objects.count() == Receipt.objects.count() == 4
+    assert AuditEvent.objects.filter(action="ticket_mail.received").count() == 4
+
+
+def test_expired_position_and_mailbox_change_still_start_at_first_unseen(
+    inbox, monkeypatch, settings
+):
+    inbox.add("original-uid")
+
+    def interrupted(item):
+        raise pop3.PollError
+
+    with monkeypatch.context() as patch:
+        patch.setattr(inbox, "retrieve", interrupted)
+        with pytest.raises(pop3.PollError):
+            polling.run()
+    marker = PollingPosition.objects.get()
+    assert marker.mailbox_key == pop3.mailbox_key()
+    assert "original-uid" not in marker.after_key
+    assert not MailboxItem.objects.exists()
+
+    # A different mailbox can reuse the server's UIDLs. Its first run starts at the front.
+    settings.TICKET_MAIL_POP3_USERNAME = "new-inbox"
+    Mailbox.objects.update(polling_mailbox=pop3.mailbox_key(), revision=2)
+    inbox.add("second")
+    assert polling.run()["processed"] == 2
+    assert inbox.downloads == [1, 2]
+
+    # Returning to the first inbox after the server expired the marker loses no work.
+    settings.TICKET_MAIL_POP3_USERNAME = "synthetic-desk"
+    Mailbox.objects.update(polling_mailbox=pop3.mailbox_key(), revision=3)
+    inbox.listing.clear()
+    inbox.add("replacement")
+    assert polling.run()["processed"] == 1
+    assert inbox.downloads == [1, 2, 1]
+    assert MailboxItem.objects.count() == 3
+
+
+def test_slow_ambiguous_copies_leave_time_for_later_mail_on_next_run(inbox, monkeypatch):
+    inbox.add("conflict")
+    inbox.add("conflict", RAW.replace(b"front", b"other"))
+    inbox.add("later")
+    clock = 0
+    retrieve = inbox.retrieve
+
+    def slow_copy(item):
+        nonlocal clock
+        if item.number == 2:
+            clock += polling.BUDGET_SECONDS
+        return retrieve(item)
+
+    monkeypatch.setattr(polling, "monotonic", lambda: clock)
+    monkeypatch.setattr(inbox, "retrieve", slow_copy)
+    first = polling.run()
+    assert first["ambiguous"] == 1 and first["processed"] == 0
+    second = polling.run()
+    assert second["ambiguous"] == second["processed"] == 1
+    assert inbox.downloads == [1, 2, 3, 1, 2]
+    assert MailboxItem.objects.count() == Receipt.objects.count() == 1
+
+
+def test_slow_inventory_fails_only_for_unseen_mail(inbox, monkeypatch):
+    inbox.add("seen")
+    assert polling.run()["processed"] == 1
+    clock = 0
+
+    def slow_inventory():
+        nonlocal clock
+        clock += polling.BUDGET_SECONDS
+        return inbox.listing
+
+    monkeypatch.setattr(polling, "monotonic", lambda: clock)
+    monkeypatch.setattr(inbox, "inventory", slow_inventory)
+    assert polling.run()["processed"] == 0
+    inbox.add("unseen")
+    (result,) = runner.run(only=["poll_ticket_mail"])
+    assert result.outcome == JobOutcome.FAILED
+    assert result.error == "MailboxPollFailed"
+    state = JobState.objects.get(name=result.name)
+    assert state.last_outcome == JobOutcome.FAILED and not state.last_counts
+    assert inbox.downloads == [1]
+    assert MailboxItem.objects.count() == 1
+
+
+def test_position_migration_round_trip_preserves_consumed_items(inbox):
+    inbox.add("already-recorded")
+    assert polling.run()["processed"] == 1
+    item = MailboxItem.objects.get()
+    PollingPosition.objects.create(mailbox_key=pop3.mailbox_key(), after_key=item.key)
+
+    MigrationExecutor(connection).migrate([("ticket_mail", "0002_mailboxitem")])
+    MigrationExecutor(connection).migrate([("ticket_mail", "0003_pollingposition")])
+    assert not PollingPosition.objects.exists()
+    assert MailboxItem.objects.get().receipt_id == item.receipt_id
+    assert polling.run()["processed"] == 0
+    assert inbox.downloads == [1]
 
 
 def test_ledger_and_intake_commit_together_and_history_is_immutable(inbox, monkeypatch):

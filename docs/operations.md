@@ -965,9 +965,19 @@ its pending mail, then confirm the settings in **Edit ticket email** with a reas
 the POP3 password or CA certificate alone keeps the route approval. After changing mailbox settings, test both
 a new message and a reply.
 
+After a download breaks the connection, the next poll starts after that message and
+wraps around to retry it. A run that reaches its time or batch limit also resumes after
+the last attempt. If the server has removed that message, the poll starts at the beginning.
+Only a committed receipt marks mail as processed. Check **Held email** even if a later
+download in the same run failed. If listing the mailbox takes the entire 20-second budget
+with unseen mail still waiting, **Scheduled jobs** shows a failure. Check the server
+response time and mailbox size before retrying.
+
 Migration `ticket_mail.0002_mailboxitem` adds the poller's recorded mail history and
 mailbox approval. Once a poll or approval is recorded, use a forward fix for upgrades or
-recovery to preserve these records.
+recovery to preserve these records. Apply `ticket_mail.0003_pollingposition` before
+restarting the scheduler. It stores a position for each mailbox separately from the
+receipt history. Reversing that migration loses the position alone.
 
 #### Review and recovery
 
