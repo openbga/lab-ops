@@ -56,7 +56,7 @@
         },
         {
           "label": "Theme",
-          "description": "The Theme menu offers Light, Dark and System. System follows the device preference. The chosen appearance is saved in this browser. After choosing an appearance, focus returns to the Theme button."
+          "description": "The Theme button names the current choice. The menu offers Light, Dark and System. System follows the device preference. The chosen appearance is saved in this browser. After choosing an appearance, focus returns to the Theme button."
         },
         {
           "label": "Account menu",

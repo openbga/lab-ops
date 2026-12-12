@@ -139,11 +139,16 @@ def test_date_time_picker_typed_entry_keyboard_shortcut_and_validation_in_a_dial
     expect(starts_value).to_have_value("2026-11-13T09:30")
 
     # Keyboard: Alt+Down opens the calendar on a day; arrows move; Enter picks; the time follows.
+    expect(until).to_have_role("combobox")
+    expect(until).to_have_attribute("aria-haspopup", "dialog")
+    expect(until).to_have_attribute("aria-expanded", "false")
     until.click()
     until.fill("2026-11-20 08:00")
     until.press("Alt+ArrowDown")
     calendar = dialog.get_by_role("dialog", name="Choose a date and time")
     expect(calendar).to_be_visible()
+    expect(until).to_have_attribute("aria-expanded", "true")
+    expect(calendar).to_have_attribute("id", until.get_attribute("aria-controls"))
     expect(calendar.get_by_role("button", name="November 20, 2026")).to_be_focused()
     page.keyboard.press("ArrowRight")
     page.keyboard.press("Enter")
@@ -164,7 +169,8 @@ def test_date_time_picker_typed_entry_keyboard_shortcut_and_validation_in_a_dial
     expect(until).to_be_focused()
 
     # Shortcut: Now uses the laboratory's clock.
-    dialog.locator(".vr-date-input:has(input[name=starts_at]) .vr-date-icon").click()
+    expect(until).to_have_attribute("aria-expanded", "false")
+    dialog.get_by_role("button", name="Choose a date and time for Show from").click()
     calendar.get_by_role("button", name="Now", exact=True).click()
     lab_today = datetime.now(LAB_TZ).strftime("%Y-%m-%d")
     expect(starts_value).to_have_value(re.compile(rf"^{lab_today}T\d\d:\d\d$"))
