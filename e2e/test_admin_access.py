@@ -20,6 +20,7 @@ def test_admin_can_create_client_organization_from_workspace(page: Page, demo):
     assert not admin.is_superuser
     sign_in(page, admin.username, demo.password)
     expect(page.get_by_role("heading", name="Dashboard")).to_be_visible()
+    page.get_by_role("link", name="My work", exact=True).click()
     expect(page.get_by_role("link", name="New organization")).to_be_visible()
     # The admin role is not a deployment owner: no link into the account console.
     expect(page.get_by_role("link", name="Accounts & roles")).to_have_count(0)
