@@ -66,6 +66,13 @@ class Receipt(models.Model):
         ]
 
 
+class PollingPosition(models.Model):
+    """A scheduling hint per mailbox. Only MailboxItem determines whether mail was consumed."""
+
+    mailbox_key = models.CharField(max_length=64, primary_key=True)
+    after_key = models.CharField(max_length=64)
+
+
 class MailboxItem(models.Model):
     """One consumed POP3 item. Several copies of a message can share one receipt."""
 

@@ -931,6 +931,16 @@ Changes to OpenBGA Lab Ops, grouped by month and impact.
 
   Date fields announce their calendars and the Theme button names the current choice. File controls describe the upload limits separately. Form errors receive focus after the page loads, unless you have already moved elsewhere. Inline links and some text in dark mode are easier to distinguish.
 
+- **Fixed:** Keep receiving ticket email after an interrupted download (2026-12-12, Ticket email)
+
+  If a download breaks the mailbox connection, the next poll tries later messages before retrying the interrupted one. **Scheduled jobs** reports a failure if listing the mailbox takes too long to start any waiting message.
+
+  <details><summary>Technical notes</summary>
+
+  Apply `ticket_mail.0003_pollingposition` before restarting the scheduler. It saves the polling position separately from receipts. Reversing this migration loses only the position.
+
+  </details>
+
 - **Fixed:** Show each reader’s current document assignments (2026-12-12, Controlled documents)
 
   The reading list for a document could show “No longer assigned” for someone who still held

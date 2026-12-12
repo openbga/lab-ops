@@ -7,7 +7,7 @@ from time import monotonic
 from django.db import connection, transaction
 
 from . import intake, mime, policy, pop3
-from .models import MailboxItem, Receipt
+from .models import MailboxItem, PollingPosition, Receipt
 from .provider import ParsedMail
 
 BATCH_SIZE = 10
@@ -16,24 +16,39 @@ ITEM_GATE = 19580
 
 
 class MailboxPollFailed(Exception):
-    """No retryable item succeeded. Keep transport and message details out of job state."""
+    """The poll could not start on waiting mail or all retryable items failed."""
 
 
 class _PolicyChanged(Exception):
     """End this run without consuming any more items."""
 
 
-def _unseen(items):
+def _unseen(items, mailbox):
     # POP3 numbers are temporary. UIDLs are stable only within the same mailbox.
-    mailbox = pop3.mailbox_key()
     groups = {}
     for item in items:
         key = sha256(f"{mailbox}\0{item.uid}".encode()).hexdigest()
         groups.setdefault(key, []).append(item)
-    seen = MailboxItem.objects.filter(key__in=groups).values_list("key", flat=True)
-    for key in seen:
-        del groups[key]
-    return groups.items()
+    seen = set(MailboxItem.objects.filter(key__in=groups).values_list("key", flat=True))
+    if len(seen) == len(groups):
+        return []
+    # Resume after the last attempted UIDL, even if its download lost the connection.
+    # Wrap once so an interrupted message is still eligible. The server may renumber
+    # items between sessions or expire the marker, in which case start at the front.
+    position = PollingPosition.objects.filter(pk=mailbox).first()
+    order = list(groups)
+    if position and position.after_key in groups:
+        start = order.index(position.after_key) + 1
+        order = order[start:] + order[:start]
+    return [(key, groups[key]) for key in order if key not in seen]
+
+
+@transaction.atomic
+def _resume_after(mailbox, key):
+    # Do not change configuration, acknowledge a message or hold a transaction during I/O.
+    with connection.cursor() as cursor:
+        cursor.execute("SET LOCAL lock_timeout = '5s'")
+    PollingPosition.objects.update_or_create(pk=mailbox, defaults={"after_key": key})
 
 
 @transaction.atomic
@@ -72,9 +87,16 @@ def _read(inbox, key, copies):
 
 def _poll(inbox, revision, deadline):
     counts = dict(processed=0, held=0, ignored=0, oversized=0, failed=0, ambiguous=0)
-    for key, copies in _unseen(inbox.inventory()):
+    mailbox = pop3.mailbox_key()
+    last_attempt = None
+    for key, copies in _unseen(inbox.inventory(), mailbox):
         if counts["processed"] >= BATCH_SIZE or monotonic() >= deadline:
+            if last_attempt is None:
+                # Listing an inbox can use the entire budget before a single download.
+                raise MailboxPollFailed
+            _resume_after(mailbox, last_attempt)
             break
+        last_attempt = key
         try:
             parsed = _read(inbox, key, copies)
             if parsed is None:
@@ -87,6 +109,7 @@ def _poll(inbox, revision, deadline):
             counts["failed"] += 1
             continue
         except pop3.PollError:
+            _resume_after(mailbox, key)
             raise
         except Exception:
             # One failed parse or rolled-back write must not block later messages.
