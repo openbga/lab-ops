@@ -23,10 +23,11 @@ def client_managers(actor):
     )
 
 
-def _clients(actor):
+def _clients(actor, *, roles=None):
     if getattr(actor, "pk", None) is None:
         return Client.objects.none()
-    roles = effective_roles(actor)
+    if roles is None:
+        roles = effective_roles(actor)
     if not roles.intersection(ROLES):
         return Client.objects.none()
     readers = checklists.people().filter(pk=actor.pk)
@@ -47,17 +48,17 @@ def can_manage(actor, client):
     )
 
 
-def runs(actor):
+def runs(actor, *, roles=None):
     if getattr(actor, "pk", None) is None:
         return OnboardingRun.objects.none()
     assigned = OnboardingStep.objects.filter(run_id=OuterRef("pk"), assignee_id=actor.pk)
     return OnboardingRun.objects.filter(
-        Exists(client_managers(actor)) | Exists(assigned), client__in=_clients(actor)
+        Exists(client_managers(actor)) | Exists(assigned), client__in=_clients(actor, roles=roles)
     )
 
 
-def steps(actor):
-    return OnboardingStep.objects.filter(run__in=runs(actor))
+def steps(actor, *, roles=None):
+    return OnboardingStep.objects.filter(run__in=runs(actor, roles=roles))
 
 
 def people(actor, client):
