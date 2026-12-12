@@ -57,8 +57,8 @@ def runs(actor, *, roles=None):
     )
 
 
-def steps(actor):
-    return OnboardingStep.objects.filter(run__in=runs(actor))
+def steps(actor, *, roles=None):
+    return OnboardingStep.objects.filter(run__in=runs(actor, roles=roles))
 
 
 def people(actor, client):
