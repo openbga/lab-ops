@@ -98,7 +98,6 @@ NON_PAGE_ROUTES = {
     "assistants:protected",
     "assistants:authorization-server",
     "assistants:disconnect",
-
     # Controlled documents: a version's file, the master list and who has read a version (CSV)
     "documents:version-file",
     "documents:master-list",
