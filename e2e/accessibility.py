@@ -25,6 +25,7 @@ GROUPS = {
         "privacy",
     },
     "desk": {
+        "client_notices",
         "clients",
         "portal",
         "portal_forms",

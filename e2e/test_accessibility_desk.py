@@ -9,6 +9,7 @@ from playwright.sync_api import expect
 
 from accounts.models import User
 from approvals.models import Attempt, State
+from client_notices.models import Notice
 from clients.models import Client
 from desk.problem_reasons.models import ProblemReason
 from desk.reply_templates.models import ReplyTemplate
@@ -40,7 +41,9 @@ def test_desk_and_portal_pages(page, view, demo, settings, monkeypatch):
 
     audit = Audit(page, view)
     audit.sign_in(admin.username, demo.password)
+    notice = Notice.objects.get()
     admin_routes = {
+        "client_notices:detail": [notice.pk],
         "clients:client-detail": [clinic.pk],
         "clients:client-timeline": [clinic.pk],
         "link_records:link-detail": [link.link_id],
@@ -63,6 +66,7 @@ def test_desk_and_portal_pages(page, view, demo, settings, monkeypatch):
         audit.visit(route, reverse(route, args=args))
 
     for route in (
+        "client_notices:list",
         "clients:client-list",
         "links:system-list",
         "problem_reasons:list",
@@ -122,6 +126,7 @@ def test_desk_and_portal_pages(page, view, demo, settings, monkeypatch):
     audit.sign_in("demo_client", demo.password)
     for route in (
         "portal:home",
+        "portal:notices",
         "portal:instructions",
         "portal:request-list",
         "portal:request-create",
@@ -131,6 +136,8 @@ def test_desk_and_portal_pages(page, view, demo, settings, monkeypatch):
     audit.visit(
         "portal:request-detail", reverse("portal:request-detail", args=[client_ticket.number])
     )
+    audit.visit("portal:notice", reverse("portal:notice", args=[notice.pk]))
+    expect(page.get_by_role("button", name="Acknowledge notice")).to_be_visible()
     audit.visit("portal_forms:raise", reverse("portal_forms:raise", args=[pickup.key]))
     field(page, "Your reference").fill("ORD-TEST-000051")
     page.get_by_role("button", name="Send ticket", exact=True).click()
