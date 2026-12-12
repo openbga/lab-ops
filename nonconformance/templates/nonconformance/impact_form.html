@@ -15,6 +15,9 @@ form. Context: as nonconformance/action_form.html; form is nonconformance.forms.
   {{ form.client_told_on.as_field_group }}
   {{ form.client_told_how.as_field_group }}
   {{ form.client_told_by.as_field_group }}
+  {% if form.notice_evidence %}{{ form.notice_evidence.as_field_group }}{% elif nc.notice_evidence_id %}
+    <p class="vr-form-note">A client notice is linked. A notice manager can change or remove the link.</p>
+  {% endif %}
 </fieldset>
 {{ form.reason.as_field_group }}
 {% endblock %}

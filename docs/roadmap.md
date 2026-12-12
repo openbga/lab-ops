@@ -43,6 +43,7 @@ last part ships, then move it to Built in that same change.
 | Area | What is in place |
 | --- | --- |
 | Client organizations | Organizations with sites and contacts, their identifiers in other systems, and a timeline for each client. Directories import from CSV files with a preview. An import takes its turn with other saves instead of failing: new organizations, changes to an organization's name, code or group, and changes to a site's code. An organization's account owner is checked as the person stands when the save or import is made |
+| [Client notices](product.md#client-notices) | Supervisors and administrators with unrestricted region access can post a dated notice to selected organizations, sites or organization types. Portal accounts can acknowledge it. Staff can see pending responses, start a follow-up ticket and reference the notice on a nonconformance. Email can announce its availability without the notice text. |
 | Countries on addresses | Performing laboratories, client organizations and sites accept a country. Client records can be filtered by country and their CSV imports accept country names and two-letter codes. Older addresses keep their blank country until corrected |
 | Regions and performing laboratories | One organization can define regions and operate multiple laboratories. Each team belongs to one laboratory. A ticket keeps its country, region and performing laboratory. Moving work to another laboratory or correcting the country records a reason. Location filters and grouping appear after adding a region or a second laboratory |
 | Client-services desk | Tickets are logged from a call, email, fax or visit, or raised in the portal. Teams, assignment, statuses and priorities, restricted categories, saved views and Find. Staff send client-visible replies, keep internal notes and log contacts, with files, and can assign several tickets at once. Complaints have a recorded decision and an independent supervisor's review. When an assignment, or a client's reply, happens at the same moment as the assignee's deactivation or removal from the team, the two wait for each other instead of failing. Each change holds the acting account until it commits, so ending a person's access (deactivation, a role, a capability, a team or a portal site) waits for what they are saving and refuses what they start afterwards. A ticket's page is read at one moment, so every form on it matches what it shows |
@@ -215,7 +216,7 @@ and are being explored. The organization remains responsible for where it hosts 
 its data. The design references include multi-site accreditation policies, examples of service
 desk routing and the 2026-12-11 organization account ([Sources](#sources)).
 
-Client notices and quality records follow in dependency order. Outbound webhooks, single sign-on and fuller
+Quality records follow their dependencies. Outbound webhooks, single sign-on and fuller
 supplies and pickups come last because they matter to laboratories using the desk every day.
 
 Lab eVal came from a 2026-12-08 study of software validation in laboratories, covering LIMS
@@ -250,19 +251,6 @@ A small set of desk actions remains in Later.
 - Counts and indicators stay on the pages that define them.
 
 ## Next
-
-### Client notices with acknowledgement
-
-- **Delivers:** a notice to chosen client organizations, sites or organization types, with a title,
-  text, effective dates and whether an acknowledgement is asked for. The portal shows it, and the
-  outbox announces it with no content in the email. A list shows who has acknowledged and who has
-  not, and staff can open follow-up tickets from it. A nonconformance can link a notice as the
-  record that clients were told.
-- **Basis:** 42 CFR §493.1291(k) (prompt notice of reporting errors) and §493.1234 (communication
-  problems identified and documented); ISO 15189:2022 §6.7.1 (users told of changes that affect
-  them).
-- **Depends on:** scheduled jobs and the notification outbox.
-- **Leaves out:** results, corrected reports and patient information in a notice, and text messages.
 
 ### External assessments, licences and certificates
 

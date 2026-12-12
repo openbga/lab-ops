@@ -1,0 +1,76 @@
+{
+  "id": "portal-notices",
+  "routes": [
+    "portal:notices"
+  ],
+  "title": "Notices",
+  "purpose": "Find current notices the laboratory posted for your account and see which ones ask for acknowledgement.",
+  "summary": "Read notices the laboratory posted for your portal account. The list shows which ones ask you to acknowledge them.",
+  "tasks": [
+    {
+      "title": "Read a notice",
+      "steps": [
+        "Select its title under [[Notice]]."
+      ]
+    },
+    {
+      "title": "Find a notice to acknowledge",
+      "steps": [
+        "Check [[Acknowledgement]] for [[Acknowledgement requested]].",
+        "Open the notice and select [[Acknowledge notice]] after reading it."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Only notices available to your signed-in account appear here.",
+    "A notice appears from its first day through its last day in the deployment time zone. The laboratory can withdraw it before then.",
+    "Your acknowledgement applies to your own account."
+  ],
+  "sections": [
+    {
+      "title": "Current notices",
+      "paragraphs": [
+        "The list shows up to 25 notices per page, newest posted first. Use the paging links when there are more. No current notices means none are available to your account today. There is no search or filter."
+      ],
+      "items": [
+        {
+          "label": "Notice",
+          "description": "Select the title to read the full notice."
+        },
+        {
+          "label": "Acknowledgement",
+          "description": "Acknowledgement requested means the laboratory wants you to confirm reading it. Acknowledged means your account already confirmed. No acknowledgement requested means you have nothing to submit."
+        },
+        {
+          "label": "Effective from",
+          "description": "The first day the notice is available, in the deployment time zone."
+        },
+        {
+          "label": "Effective through",
+          "description": "The last day the notice is available, in the deployment time zone. No end date means the laboratory has left it in effect without a scheduled last day."
+        },
+        {
+          "label": "Notice to acknowledge count",
+          "description": "The headline count uses “notice to acknowledge” or “notices to acknowledge.” It covers all current notices waiting for your acknowledgement, including ones on other pages."
+        }
+      ]
+    },
+    {
+      "title": "Access",
+      "paragraphs": [
+        "A notice is available to your account only if it was addressed to you when the laboratory posted it, you are still with that active organization, and you have any site access it requires. Notices drop out after withdrawal, after their last day, or when your account loses access.",
+        "The list is for active portal accounts at active client organizations. Sign in with your portal account to open it."
+      ]
+    }
+  ],
+  "sources": [
+    "clients/portal_urls.py",
+    "client_notices/portal.py",
+    "client_notices/selectors.py",
+    "client_notices/tests/test_portal.py",
+    "client_notices/templates/client_notices/portal/list.html",
+    "client_notices/templates/client_notices/portal/_table.html",
+    "client_notices/templates/client_notices/portal/_acknowledgement.html",
+    "client_notices/templates/client_notices/portal/_pending_count.html"
+  ]
+}

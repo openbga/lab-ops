@@ -29,6 +29,13 @@
       ]
     },
     {
+      "title": "Reference a notice when recording that the client was told",
+      "steps": [
+        "Verify who was told and fill in the [[Client told]] details.",
+        "If you manage notices, add the [[Client notice number]] and select [[Save impact]]."
+      ]
+    },
+    {
       "title": "Record that no client needs telling",
       "steps": [
         "Under [[Client told]] choose [[No need to tell a client]] and select [[Save impact]]."
@@ -37,9 +44,10 @@
   ],
   "good_to_know": [
     "When reported results are affected, you must record whether the client was told. The record cannot close without it.",
-    "Choosing anything but Client told clears the date, how and who recorded before.",
+    "A notice number references the notice. Verify who was told before recording Client told.",
     "The date the client was told cannot be in the future.",
-    "Refer to an order, sample or ticket number. Do not enter patient names or identifiers."
+    "Refer to an order, sample or ticket number. Do not enter patient names or identifiers.",
+    "If a notice is already linked, a notice manager must remove it before you can change Client told to another choice."
   ],
   "sections": [
     {
@@ -79,6 +87,10 @@
         {
           "label": "Told by",
           "description": "Required with Client told. The staff member who told the client; it must be an active staff account."
+        },
+        {
+          "label": "Client notice number",
+          "description": "Optional with Client told. An administrator or supervisor with unrestricted region access can enter a notice number such as CN-000123 or its digits, or clear it to remove the link. The notice must have been posted and started by Told on. A withdrawn notice can stay on the record when already linked. To change Client told to another choice, first clear the number. The number is kept in history."
         },
         {
           "label": "Save impact",
@@ -132,6 +144,7 @@
     "accounts/kept.py",
     "templates/includes/kept_notice.html",
     "core/change_reasons.py",
-    "nonconformance/record_history.py"
+    "nonconformance/record_history.py",
+    "client_notices/selectors.py"
   ]
 }

@@ -30,8 +30,11 @@ from django.utils import timezone
 from accounts.acting import acting_change
 from accounts.roles import ROLES, has_role, require_staff
 from attachments.services import check_batch
+from client_notices import selectors as notices
+from client_notices.models import Notice, Withdrawal, notice_number
 from core import history, signoffs
 from core.audit import record_event, snapshot
+from core.ids import whole_number
 from core.models import SignOffMeaning
 from core.modules import lock_enabled
 from core.signing import signing_attempt
@@ -537,6 +540,41 @@ def record_investigation(
     return nc
 
 
+def _notice_evidence(actor, nc, number):
+    # An owner who cannot manage notices, and callers predating this field, omit it.
+    # Only an explicit blank from a manager removes an existing reference.
+    if number is None:
+        pk = nc.notice_evidence_id
+    else:
+        if not notices.can_manage(actor):
+            raise PermissionDenied("Only a client notice manager can change notice evidence.")
+        number = number.strip().upper()
+        pk = whole_number(number.removeprefix("CN-"))
+        if number and not pk:
+            raise ValidationError({"notice_evidence": "Enter a client notice number."})
+    if pk is None:
+        return None
+    if nc.client_notice != ClientNotice.TOLD:
+        raise ValidationError(
+            {"client_notice": "Select Client told or ask a notice manager to remove the link."}
+        )
+    # A withdrawal also locks the notice. Read it in a new statement after any lock wait.
+    # It does not invalidate an existing reference to what was issued at the time.
+    notice = Notice.objects.select_for_update().only("starts_on", "posted_at").filter(pk=pk).first()
+    if notice is None or (
+        pk != nc.notice_evidence_id and Withdrawal.objects.filter(notice_id=pk).exists()
+    ):
+        raise ValidationError(
+            {"notice_evidence": "Choose a posted notice that has not been withdrawn."}
+        )
+    issued_on = max(notice.starts_on, notices.today(notice.posted_at))
+    if issued_on > min(nc.client_told_on, notices.today()):
+        raise ValidationError(
+            {"client_told_on": "The notice must have been posted and in effect by this date."}
+        )
+    return pk
+
+
 @acting_change
 @history.change(propagate_reason=True)
 def record_impact(
@@ -550,6 +588,7 @@ def record_impact(
     client_told_on=None,
     client_told_how="",
     client_told_by=None,
+    notice_evidence=None,
     reason="",
 ):
     """The decision on results already reported, what was reviewed to reach it, and whether, when,
@@ -584,9 +623,10 @@ def record_impact(
             raise ValidationError(errors)
         nc.client_told_on, nc.client_told_how = client_told_on, how
         nc.client_told_by = _staff_account(client_told_by, "client_told_by", "who told the client")
-        actor = _recheck(actor, lambda current: can_work(current, nc), WORK)
     else:
         nc.client_told_on, nc.client_told_how, nc.client_told_by = None, "", None
+    nc.notice_evidence_id = _notice_evidence(actor, nc, notice_evidence)
+    actor = _recheck(actor, lambda current: can_work(current, nc), WORK)
     if snapshot(nc) == before:
         raise ValidationError("Change at least one detail before saving.")
     nc.impact_recorded_by, nc.impact_recorded_at = actor, timezone.now()
@@ -729,6 +769,11 @@ def closing_facts(nc):
             "client_told_on": day(nc.client_told_on),
             "client_told_how": nc.client_told_how,
             "client_told_by": person(nc.client_told_by),
+            **(
+                {"notice_evidence": notice_number(nc.notice_evidence_id)}
+                if nc.notice_evidence_id
+                else {}
+            ),
         },
         "actions": actions,
         "effectiveness": {

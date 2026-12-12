@@ -203,6 +203,7 @@ def test_never_run_notice_and_every_job_listed(signed_in):
         "Close resolved tickets",
         "Service target breaches",
         "Timed ticket rules",
+        "Queue client notices",
         "Send email notices",
     ):
         assert label in text
@@ -299,13 +300,14 @@ def notice(ticket, recipient, **extra):
 
 def test_event_labels_cover_every_notice_event():
     from accounts.security_notices import PRECEDENCE
+    from client_notices.delivery import EVENT as CLIENT_NOTICE_EVENT
     from nonconformance.recurrence import EVENT as RECURRENCE_EVENT
     from nonconformance.trends import EVENT as TREND_EVENT
 
     assert set(views.EVENT_LABELS) == (
         set(PHRASES)
         | set(PRECEDENCE)
-        | {TREND_EVENT, RECURRENCE_EVENT, "due_reminder", "due_overdue"}
+        | {CLIENT_NOTICE_EVENT, TREND_EVENT, RECURRENCE_EVENT, "due_reminder", "due_overdue"}
     )
 
 
@@ -337,6 +339,21 @@ def test_a_failed_notice_shows_its_ticket_to_an_admin_without_ticket_text(signed
     assert "Waiting to retry" in text
     assert "Not available to you" not in text
     assert SUBJECT not in content and BODY not in content
+
+
+def test_follow_and_mention_events_are_named_on_scheduled_jobs(signed_in, ticket, agent):
+    notice(
+        ticket,
+        agent,
+        status=NoticeStatus.FAILED,
+        attempts=8,
+        events=["follow_reply", "follow_status", "follow_assignment", "mentioned"],
+    )
+    text = page_text(signed_in.get(reverse(OVERVIEW)))
+    assert "Reply on a followed ticket" in text
+    assert "Status changed on a followed ticket" in text
+    assert "Assignment changed on a followed ticket" in text
+    assert "Mention in an internal note" in text
 
 
 def test_a_notice_about_a_ticket_the_reader_may_not_open_is_not_named(
@@ -443,3 +460,21 @@ def test_a_failed_trend_notice_names_the_trend_while_the_module_is_on(
     assert views.counts_text({"rules": 3, "trends": 1}) == (
         "3 trend rules counted, 1 trend reached"
     )
+
+
+def test_failed_client_notice_is_generic_and_requires_every_region(
+    signed_in, admin, agent, clinic_portal, locmem
+):
+    from client_notices import delivery
+    from client_notices.tests.factories import post_notice
+    from region_access.models import RegionPolicy
+
+    posted = post_notice(admin, client=clinic_portal.client)
+    Notice.objects.filter(topic=delivery.TOPIC).update(status=NoticeStatus.FAILED, attempts=8)
+    text = page_text(signed_in.get(reverse(OVERVIEW)))
+    assert "Client notice available" in text and "Failed 1" in text
+    assert posted.number not in text and clinic_portal.username not in text
+    assert views.selectors.notice_counts(agent)["failed"] == 0
+    RegionPolicy.objects.update_or_create(pk=1, defaults={"is_enabled": True})
+    text = page_text(signed_in.get(reverse(OVERVIEW)))
+    assert "Client notice available" not in text and "Failed 0" in text

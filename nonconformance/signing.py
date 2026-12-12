@@ -287,6 +287,7 @@ CLOSING_SHAPES = {
             "client_told_on": DAY_OR_BLANK,
             "client_told_how": TEXT,
             "client_told_by": SOMEONE,
+            "notice_evidence": Since(NONBLANK),
         },
         "actions": [
             {
@@ -373,6 +374,14 @@ def _complete(record, key):
             # Told: at least the day (who told them and how are shown when recorded). Otherwise
             # none of the details, which the page would show beside a notice that says otherwise.
             and (bool(details[0]) if told else details == ("", "", None))
+            and (
+                "notice_evidence" not in impact
+                or (
+                    told
+                    and all(details)
+                    and re.fullmatch(r"CN-[0-9]{6,19}", impact["notice_evidence"])
+                )
+            )
             and (
                 bool(decision["capas"])
                 if decision["decision"] == CapaDecision.NEEDED.label

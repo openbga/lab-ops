@@ -1,0 +1,91 @@
+{
+  "id": "portal-notice",
+  "routes": [
+    "portal:notice"
+  ],
+  "title": "Notice",
+  "purpose": "Read a laboratory notice and acknowledge it when asked.",
+  "summary": "Read a laboratory notice, check its effective dates and record that you read it if the laboratory asks.",
+  "tasks": [
+    {
+      "title": "Acknowledge a notice",
+      "steps": [
+        "Read the [[Notice text]].",
+        "If shown, select [[Acknowledge notice]].",
+        "Check the acknowledgement date and time."
+      ]
+    },
+    {
+      "title": "Find other current notices",
+      "steps": [
+        "Select [[Notices]] to return to the list."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Opening a notice does not acknowledge it.",
+    "You acknowledge the notice for your own account. Each account can record one acknowledgement.",
+    "The notice may stop being available while you have it open, for example if the laboratory withdraws it. In that case an acknowledgement cannot be saved."
+  ],
+  "sections": [
+    {
+      "title": "Notice",
+      "items": [
+        {
+          "label": "Title",
+          "description": "The heading of the notice posted by the laboratory. The breadcrumb shows its permanent notice number."
+        },
+        {
+          "label": "Notice text",
+          "description": "The message from the laboratory."
+        },
+        {
+          "label": "Effective from, Effective through",
+          "description": "The first and last day the notice is available, in the deployment time zone. No end date means there is no scheduled last day."
+        },
+        {
+          "label": "Notices",
+          "description": "Returns to your current notices."
+        }
+      ]
+    },
+    {
+      "title": "Acknowledgement",
+      "items": [
+        {
+          "label": "Acknowledge notice",
+          "description": "Records the time your signed-in account confirmed reading the notice. The action is available when the laboratory asks for it and your account has yet to acknowledge an effective notice it can read. Submitting again keeps the first acknowledgement."
+        },
+        {
+          "label": "Acknowledged",
+          "description": "Your account has confirmed reading the notice."
+        },
+        {
+          "label": "Recorded",
+          "description": "The date and time your account acknowledged the notice, shown in your display time zone."
+        },
+        {
+          "label": "No acknowledgement requested",
+          "description": "The laboratory sent this notice for you to read. There is nothing to submit."
+        },
+        {
+          "label": "Acknowledgement not recorded",
+          "description": "The application refuses an acknowledgement for a notice that asks for none."
+        },
+        {
+          "label": "Not found",
+          "description": "A notice outside its effective dates, withdrawn or outside your current account access cannot be opened or acknowledged. Return to Notices for the current list."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "clients/portal_urls.py",
+    "client_notices/portal.py",
+    "client_notices/selectors.py",
+    "client_notices/services.py",
+    "client_notices/tests/test_portal.py",
+    "client_notices/templates/client_notices/portal/detail.html",
+    "client_notices/templates/client_notices/portal/_acknowledgement.html"
+  ]
+}
