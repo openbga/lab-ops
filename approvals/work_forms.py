@@ -3,9 +3,11 @@
 from django import forms
 
 from core.forms import SearchFilter
+from core.signing_forms import SigningForm
 from desk.forms import RevisionForm
 from teams.models import Team
 
+from . import signing
 from .runtime_models import HUMAN, Outcome
 
 
@@ -46,3 +48,21 @@ class DecisionForm(RevisionForm):
         if data.get("outcome") in (Outcome.CHANGES, Outcome.DECLINED) and not data.get("reason"):
             self.add_error("reason", "Enter a reason for this decision.")
         return data
+
+
+class SignedDecisionForm(DecisionForm, SigningForm):
+    signing_kind = signing.KIND
+
+    def __init__(self, *args, preview, **kwargs):
+        super().__init__(*args, **kwargs)
+        # The assigned reviewer sees this attempt's safe answers. Assignment does
+        # not confer access to the ticket's full form history.
+        self.signing_history = preview
+        self.fields["history_boundary"] = forms.CharField(
+            label="Form answers",
+            widget=forms.HiddenInput,
+            initial=preview.boundary,
+            max_length=128,
+            error_messages={"required": "Review the answers before signing."},
+        )
+        self.fields["reply"].help_text += " The reply is separate from the signature."

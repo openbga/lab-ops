@@ -1148,6 +1148,8 @@ receives the authorized projection before a diff, comparison or export is made. 
 also hide events whose linked records are out of scope. Ticket form history uses its existing
 [immutable answer rows and audit events](../request_forms/record_history.py) as the source.
 It checks ordinary staff access and omits fields marked as patient information at capture or now.
+The adapter also reads staff approval signatures by their immutable decision links, verifies the
+expected decision and sign-off together, and blocks export on missing or invalid evidence.
 
 The domain service tracks the record under its existing write lock and commits the mutation, its
 attributed audit events, any sign-offs and the new `RecordRevision` together. The revision indexes
@@ -1209,6 +1211,19 @@ closing, CAPA action verification decisions and internal audit reports. Existing
 scope and workflow checks still apply, including the disqualification of a CAPA owner from closing,
 of an action's assignee and finisher from verification, and of a named audit manager from report
 approval. Audit and access reviews have no separate preparer.
+
+A ticket staff approval pins the template step’s optional signature flag on the ticket’s slot.
+[Approval decisions](../approvals/workflow.py) use the same locked transition for signed and
+unsigned steps. A signed transition rechecks access, the current attempt and ticket revision, the
+current signing policy and the [review boundary](../approvals/signing.py) of the form answers.
+When required by policy, independence excludes the ticket creator and all ticket form answer
+authors, including those whose answers were superseded, cleared or withheld.
+The sign-off binds the attempt, pinned step, decision and displayed revision to evidence of the
+disclosed answers without storing raw answer values or signing credentials in the payload.
+The optional link from the immutable approval ending is written with the decision and its audit
+event. The PostgreSQL trigger `approval_end_signature` requires a matching sign-off on a signed
+staff decision and rejects signature links on other endings. The shared checks include these
+sign-offs and the trigger. Existing unsigned decisions keep their original evidence.
 
 The `documents` app is the optional module `documents`. A `Document` holds the laboratory's number
 (unique ignoring case), title, type, owner team, its retirement (day, who and why, set once) and a

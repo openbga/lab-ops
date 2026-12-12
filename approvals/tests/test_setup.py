@@ -40,6 +40,8 @@ from teams.models import TeamMembership
 
 pytestmark = pytest.mark.django_db
 
+SIGNATURE_INDICATOR = b'<div class="vr-muted">Signature required</div>'
+
 
 def save(editor, template, **kwargs):
     return save_step(
@@ -101,6 +103,60 @@ def test_order_audit_and_definition(admin, pickup):
     ]
     save(admin, pickup, step_id=first.pk, position=3, reason="Restore.")
     assert revision_of(pickup) == pickup.revision + 6
+
+
+def test_signature_requirement_is_attributed_and_staff_only(admin, pickup):
+    step = save(admin, pickup)
+    assert not step.require_signature
+
+    with pytest.raises(ValidationError) as invalid:
+        save(admin, pickup, key="bad-type", require_signature="yes")
+    assert "require_signature" in invalid.value.message_dict
+    with pytest.raises(ValidationError) as conflict:
+        save(admin, pickup, key="client", people=[], client_approval=True, require_signature=True)
+    assert conflict.value.message_dict == {
+        "require_signature": ["Only staff approval steps can require a signature."]
+    }
+    assert pickup.approval_steps.count() == 1
+    assert revision_of(pickup) == pickup.revision + 1
+    assert not AuditEvent.objects.filter(action="approval_step.updated").exists()
+
+    signed = save(
+        admin, pickup, step_id=step.pk, require_signature=True, reason="Sign shipping review."
+    )
+    assert signed.require_signature and signed.revision == step.revision + 1
+    event = AuditEvent.objects.get(action="approval_step.updated", actor=admin)
+    assert event.before["step"]["require_signature"] is False
+    assert event.after["step"]["require_signature"] is True
+    assert event.reason == "Sign shipping review."
+
+    unsigned = save(admin, pickup, step_id=step.pk, reason="Restore the unsigned step.")
+    assert not unsigned.require_signature and unsigned.revision == signed.revision + 1
+    signed.refresh_from_db()
+    assert not signed.require_signature
+
+
+def test_signature_setting_survives_a_conflicting_client_submission(client, admin, pickup):
+    client.force_login(admin)
+    data = draft(pickup, admin, people=[], client_approval="on", require_signature="on", margin="0")
+    response = client.post(url("add", pickup), data)
+    form = response.context["form"]
+    assert "require_signature" in form.errors
+    assert form["client_approval"].value() and form["require_signature"].value()
+    assert form["name"].value() == "Office review" and form["margin"].value() == "0"
+    assert not pickup.approval_steps.exists()
+
+    data.update(client_approval="", people=[admin.pk], margin="")
+    assert client.post(url("add", pickup), data).status_code == 302
+    step = pickup.approval_steps.get()
+    assert step.require_signature
+    form = client.get(url("edit", step)).context["form"]
+    assert form["require_signature"].value() is True
+    detail = reverse("request_forms:template-detail", args=[pickup.pk])
+    assert SIGNATURE_INDICATOR in client.get(detail).content
+    trial = client.post(url("trial", pickup), {"expected_revision": revision_of(pickup)})
+    assert b"Ask first" in trial.content and SIGNATURE_INDICATOR in trial.content
+    assert not ServiceRequest.objects.exists()
 
 
 def test_setup_rejects_invalid_or_unreadable_approvers(
@@ -502,7 +558,18 @@ def test_dormant_preset_and_stale_editor(client, admin, pickup):
     client.force_login(admin)
     detail = reverse("request_forms:template-detail", args=[pickup.pk])
     assert b"Dormant</span>" in client.get(detail).content
-    data = draft(pickup, admin, active="on", reason="Assign the named reviewers.")
+    signed_preset = draft(
+        pickup, admin, active="on", people=[], require_signature="on", reason="Sign office review."
+    )
+    assert client.post(url("edit", step), signed_preset).status_code == 302
+    page = client.get(detail)
+    assert b"Dormant</span>" in page.content and SIGNATURE_INDICATOR in page.content
+    trial = client.post(url("trial", pickup), {"expected_revision": revision_of(pickup)})
+    assert b"Dormant" in trial.content and SIGNATURE_INDICATOR not in trial.content
+
+    data = draft(
+        pickup, admin, active="on", require_signature="on", reason="Assign the named reviewers."
+    )
     assert client.post(url("edit", step), data).status_code == 302
     assert b"Dormant</span>" not in client.get(detail).content
     stale = client.post(url("edit", step), {**data, "name": "Another title"})
@@ -510,6 +577,7 @@ def test_dormant_preset_and_stale_editor(client, admin, pickup):
     assert b"Reload and review" in client.post(url("trial", pickup), data).content
     step.refresh_from_db()
     assert step.name == "Office review" and step.people.get() == admin
+    assert step.require_signature
 
 
 def test_remote_choices_search_and_paging(client, admin, agent, pickup, monkeypatch):

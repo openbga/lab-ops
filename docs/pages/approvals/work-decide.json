@@ -3,39 +3,56 @@
   "routes": ["approvals:decide"],
   "title": "Record approval decision",
   "purpose": "Record an approval, approval with changes or decline for a waiting ticket step.",
-  "summary": "Record a decision for the current approval step. You can give staff a reason and send the client a separate reply.",
+  "summary": "Record a decision for the current approval step. If the step requires a signature, review the form answers and enter your signing details.",
   "tasks": [
     {"title": "Approve a request", "steps": [
       "Check the ticket number, step and instructions against the request.",
       "Under [[Decision]], choose [[Approved]].",
-      "Select [[Record approval decision]]."
+      "Select [[Record approval decision]], or follow the signing task if a signature is required."
     ]},
     {"title": "Require changes or decline", "steps": [
       "Select [[Approved with changes]] or [[Declined]].",
       "Explain your decision in [[Reason]].",
       "If you want the client to see a message, enter it in [[Reply to client]].",
-      "Select [[Record approval decision]]."
+      "Select [[Record approval decision]], or follow the signing task if a signature is required."
+    ]},
+    {"title": "Sign your decision", "steps": [
+      "Review the step instructions and [[Form answers]].",
+      "Choose your [[Decision]] and enter any required [[Reason]].",
+      "Under [[Your signature]], enter [[Your username]], [[Your password]] and [[Authenticator code]] if shown.",
+      "Select [[Sign approval decision]]."
     ]}
   ],
   "good_to_know": [
     "Approving with changes lets the next required step start. It does not edit the form answers.",
     "The client can see your reply. Only staff see your reason and the individual step history.",
     "Only one approver needs to decide. If someone else decides first, reload the ticket.",
-    "A later correction leaves your decision in place and marks it as made before the change."
+    "A later correction leaves your decision in place and marks it as made before the change.",
+    "If signing is refused, your decision, reason and any reply stay on the form when it can be shown again. Enter your signing details again."
   ],
   "sections": [
     {"title": "Who can decide", "paragraphs": [
       "The ticket must be open or waiting on the client or a third party. You must be an eligible approver for the waiting step, directly or through the assigned team. Supervising the ticket does not by itself qualify you. If the ticket has no client organization, the person who raised it cannot decide.",
-      "Temporary assignment can give you this action on an unrestricted ticket. When team access is on, the ticket must be within your location access. Restricted tickets still need ordinary access. If access ends when you decide, you return to To decide."
+      "Temporary assignment can give you this action on an unrestricted ticket. When team access is on, the ticket must be within your location access. Restricted tickets still need ordinary access. If saving the decision ends your access to this ticket, you return to To decide.",
+      "If the signing policy requires independence for Ticket approval decision, neither the person who raised the ticket nor anyone who entered or corrected a form answer can sign. Earlier, cleared and protected answers also count."
     ]},
     {"title": "Fields and actions", "items": [
-      {"label": "Ticket and step", "description": "The number, step name and instructions identify the request. Select Cancel to return to the ticket and check its current answers without saving."},
+      {"label": "Ticket and step", "description": "The number, step name and instructions identify the request. When signing, the step position and revision identify the setup saved for this ticket. The ticket revision identifies the version you reviewed. Select Cancel to return to the ticket without saving."},
       {"label": "Decision", "description": "Required. Approved and Approved with changes advance to the next needed step. Declined stops later steps that have yet to start. A decision alone does not resolve the ticket."},
       {"label": "Reason", "description": "Staff explanation. Required for Approved with changes and Declined. Optional for Approved."},
-      {"label": "Reply to client", "description": "Optional. Offered for tickets with a client organization. The reply becomes part of the conversation, visible to portal accounts with access to that ticket."},
-      {"label": "Record approval decision", "description": "Saves the decision, your name, time, reason and the answers as they stood. Staff can review earlier decisions under Step history. Protected answers are omitted. A new decision requires Ask again."},
-      {"label": "Review the ticket again", "description": "If the ticket changed, your submission cannot be saved. If you can still open the ticket, copy any text you need and reload the ticket before trying again."}
+      {"label": "Reply to client", "description": "Optional. Offered when you have permission to reply on a ticket with a client organization. The reply becomes part of the conversation, visible to portal accounts with access to that ticket."},
+      {"label": "Record approval decision", "description": "For a step without a signature requirement, saves the decision, your name, time, reason and the answers as they stood. Staff can review earlier decisions under Step history. Protected answers are omitted. A new decision requires Ask again."},
+      {"label": "Review the ticket again", "description": "If the ticket changed or someone else decided, nothing is saved. If you can still open the ticket, copy any text you need, return to the ticket and review the current step before trying again."}
+    ]},
+    {"title": "Signing a staff decision", "items": [
+      {"label": "Form answers", "description": "Review the available answers together with the ticket number, step name and instructions from when the ticket was raised. Values marked as patient information when recorded or now are withheld, even for staff who can reveal them on the ticket. No answers recorded means there are no current answers to review. Showing this section is recorded as Opened the form details."},
+      {"label": "Your decision", "description": "Choose the outcome and give the required reason. Where offered, you can enter a separate client reply. Your signature covers the outcome and reason. The client reply is a separate message."},
+      {"label": "Your signature", "description": "For steps that require signing. Approved and Approved with changes carry the signature meaning Approved. Declined carries the meaning Rejected. The decision and its reason are bound to the step and the answers you reviewed."},
+      {"label": "Your username and Your password", "description": "Enter your own username and current password each time you sign. If your account has no password, set one under Change password first."},
+      {"label": "Authenticator code", "description": "Appears when the current signing policy requires it. Use a new code from your authenticator app. If you have no app, set one up before trying again. A recovery code cannot sign."},
+      {"label": "Sign approval decision", "description": "Saves the decision and its signature together. A Decision signed. message confirms success. Open Approval steps, then Step history on the ticket to see the verified signature."},
+      {"label": "If signing is refused", "description": "Follow the message on the form. Correct a missing or incorrect signing detail, or wait until any signing pause ends. If the policy changed, review the current requirements before trying again. If someone is editing the ticket form, try again once that edit finishes. If you lose access before saving, the form can return Not found. Another eligible approver can decide the request if it still waits. Signing details are cleared when the form is shown again."}
     ]}
   ],
-  "sources": ["teams/access.py", "approvals/work_urls.py", "approvals/work_views.py", "approvals/work_forms.py", "approvals/templates/approvals/work_action.html", "approvals/templates/approvals/_work.html", "approvals/eligibility.py", "approvals/workflow.py", "approvals/hooks.py"]
+  "sources": ["teams/access.py", "approvals/work_urls.py", "approvals/work_views.py", "approvals/work_forms.py", "approvals/templates/approvals/work_action.html", "approvals/templates/approvals/_work.html", "approvals/eligibility.py", "approvals/workflow.py", "approvals/hooks.py", "approvals/signing.py", "core/signing_forms.py", "core/signing_policy.py"]
 }

@@ -348,6 +348,22 @@ class Signature:
     at: datetime
     checksum: str
     intact: bool
+    action: str = ""
+
+    @classmethod
+    def from_row(cls, row, *, intact, action=""):
+        return cls(
+            id=row.pk,
+            name=row.signer_name,
+            username=row.signer_username,
+            roles=row.signer_roles,
+            meaning=row.get_meaning_display(),
+            kind=row.kind,
+            at=row.signed_at,
+            checksum=row.checksum,
+            intact=intact,
+            action=action,
+        )
 
 
 @dataclass(frozen=True)
@@ -451,16 +467,9 @@ def _signatures(adapter, record):
     if not adapter.signatures:
         return {}
     return {
-        row.pk: Signature(
-            row.pk,
-            row.signer_name,
-            row.signer_username,
-            row.signer_roles,
-            row.get_meaning_display(),
-            row.kind,
-            row.signed_at,
-            row.checksum,
-            signoffs.intact(row)
+        row.pk: Signature.from_row(
+            row,
+            intact=signoffs.intact(row)
             and (adapter.signature_intact is None or adapter.signature_intact(record, row)),
         )
         for row in adapter.signatures(record).order_by("signed_at", "pk")

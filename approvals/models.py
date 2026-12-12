@@ -14,6 +14,7 @@ class Step(models.Model):
     name = models.CharField(max_length=120)
     instructions = models.TextField()
     client_approval = models.BooleanField(default=False)
+    require_signature = models.BooleanField(default=False, db_default=False)
     amount_field = models.ForeignKey(
         "request_forms.TemplateField", null=True, blank=True, on_delete=models.PROTECT
     )
@@ -37,6 +38,10 @@ class Step(models.Model):
         ordering = ("position", "pk")
         default_permissions = ()
         constraints = [
+            models.CheckConstraint(
+                condition=~Q(client_approval=True, require_signature=True),
+                name="approval_step_staff_signature",
+            ),
             models.CheckConstraint(
                 condition=Q(client_approval=True, team__isnull=True, table__isnull=True)
                 | Q(client_approval=False, amount_field__isnull=True),

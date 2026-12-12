@@ -42,6 +42,7 @@ class Slot(models.Model):
     name = models.CharField(max_length=120)
     instructions = models.TextField()
     client_approval = models.BooleanField(default=False)
+    require_signature = models.BooleanField(default=False, db_default=False)
     amount_field = models.ForeignKey(
         "request_forms.TemplateField", null=True, blank=True, on_delete=models.PROTECT
     )
@@ -62,6 +63,10 @@ class Slot(models.Model):
         ordering = ("position",)
         default_permissions = ()
         constraints = [
+            models.CheckConstraint(
+                condition=~Q(client_approval=True, require_signature=True),
+                name="approval_slot_staff_signature",
+            ),
             models.CheckConstraint(
                 condition=Q(
                     client_approval=True, team__isnull=True, version__isnull=True, people_ids=[]
@@ -133,6 +138,9 @@ class End(models.Model):
     outcome = models.CharField(max_length=12, choices=Outcome)
     reason = models.TextField(blank=True)
     answer_ids = ArrayField(models.PositiveBigIntegerField())
+    sign_off = models.OneToOneField(
+        "core.SignOff", null=True, blank=True, on_delete=models.PROTECT, related_name="approval_end"
+    )
     received_from = models.CharField(max_length=160, blank=True, default="")
     received_via = models.CharField(max_length=160, blank=True, default="")
 

@@ -99,6 +99,11 @@ class StepForm(forms.Form):
         help_text="Ask a portal approver from the ticket’s organization. "
         "Leave named staff, team and approval table blank.",
     )
+    require_signature = forms.BooleanField(
+        label="Require signature",
+        required=False,
+        help_text="Staff must sign their decision.",
+    )
     people = forms.ModelMultipleChoiceField(
         label="Named staff",
         queryset=None,

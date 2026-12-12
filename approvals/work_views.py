@@ -14,17 +14,20 @@ from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods
 
 from accounts.roles import require_staff
-from core.concurrency import one_reading, reading_account
+from core import access
+from core import signing as signature_checks
+from core.concurrency import after_reading, one_reading, reading_account
 from core.ids import whole_number
 from core.lists import list_response
+from core.models import AccessKind
 from desk.forms import ReasonForm, ticket_revision
 from desk.models import ServiceRequest
 from jobs.actor import is_system_account
 
-from . import eligibility, work, workflow
+from . import eligibility, signing, work, workflow
 from .runtime_models import Attempt
 from .selectors import work_tickets
-from .work_forms import DecisionForm, WorkFilter
+from .work_forms import DecisionForm, SignedDecisionForm, WorkFilter
 
 
 def staff_reader(request):
@@ -128,10 +131,35 @@ def approval_revision(request, ticket):
     return seen
 
 
+def _form(request, user, attempt, action, allowed):
+    ticket = attempt.ticket
+    seen = approval_revision(request, ticket)
+    # A stale submission can return the person's own typing to a remaining
+    # ticket reader, without offering a new signing preview or another save.
+    stale = request.method == "POST" and seen and seen != ticket.revision
+    if not stale and not allowed(user, attempt):
+        raise Http404
+    data = request.POST if request.method == "POST" else None
+    initial = {"expected_revision": seen}
+    if action != "decide":
+        return ReasonForm(data, initial=initial)
+    if attempt.slot.require_signature and seen == ticket.revision:
+        form = SignedDecisionForm(
+            data, initial=initial, request=request, preview=signing.preview(user, attempt)
+        )
+    else:
+        form = DecisionForm(data, initial=initial)
+    if not ticket.client_id or not eligibility.can_reply(user, attempt):
+        form.fields.pop("reply", None)
+    return form
+
+
 def _draw(request, attempt, title, form, action):
     ticket = attempt.ticket
     detail = _detail(ticket)
     stale = approval_revision(request, ticket) != ticket.revision
+    if isinstance(form, SignedDecisionForm):
+        access.note(request, AccessKind.FORM_DETAILS, ticket_id=ticket.pk)
     return render(
         request,
         "approvals/work_action.html",
@@ -157,42 +185,66 @@ def _draw(request, attempt, title, form, action):
 @never_cache
 @require_http_methods(["GET", "HEAD", "POST"])
 def action(request, pk, action):
+    try:
+        return _action(request, pk, action)
+    except PermissionDenied, Http404:
+        # The assignment or role may have gone away after the signing form
+        # opened. Record the refusal without looking up an inaccessible ticket.
+        if action == "decide" and request.method == "POST" and "history_boundary" in request.POST:
+            signature_checks.refused(request, signing.KIND)
+        raise
+
+
+def _action(request, pk, action):
     title, allowed, apply, message = ACTIONS[action]
     with one_reading():
         user = staff_reader(request)
         attempt = _attempt(user, pk)
         ticket = attempt.ticket
-        seen = approval_revision(request, ticket)
-        # Preserve a refused submission when a second person already decided and
-        # the first still has access to the ticket. It cannot be submitted again.
-        stale = request.method == "POST" and seen != ticket.revision
-        if not (stale and seen) and not allowed(user, attempt):
-            raise Http404
-        form_class = DecisionForm if action == "decide" else ReasonForm
-        form = form_class(
-            request.POST if request.method == "POST" else None, initial={"expected_revision": seen}
-        )
-        if not ticket.client_id or (
-            action == "decide" and not eligibility.can_reply(user, attempt)
-        ):
-            form.fields.pop("reply", None)
-        if not form.is_valid() or stale:
+        signed = action == "decide" and attempt.slot.require_signature
+        if signed:
+            title, apply, message = (
+                "Sign approval decision",
+                workflow.sign_decision,
+                "Decision signed.",
+            )
+        form = _form(request, user, attempt, action, allowed)
+        if not form.is_valid() or approval_revision(request, ticket) != ticket.revision:
+            if signed and form.is_bound:
+                after_reading(lambda: signature_checks.refused(request, signing.KIND))
             return _draw(request, attempt, title, form, action)
 
+    # Check the factors outside the page's snapshot, in their own transaction.
+    # Refusals and the account's failure counter survive a refused mutation.
+    if signed and not form.check_signing():
+        return _redraw(request, pk, title, action, form.errors.as_data())
+    data = form.cleaned_data.copy()
+    if signed:
+        data.pop("signing_policy_revision")
+        data.update(
+            shown_digest=data.pop("history_boundary"),
+            proof=form.proof,
+            request_ref=getattr(request, "request_id", ""),
+        )
     try:
-        apply(actor=user, ticket=ticket, attempt_id=pk, **form.cleaned_data)
+        apply(actor=user, ticket=ticket, attempt_id=pk, **data)
     except ServiceRequest.DoesNotExist as exc:
         raise Http404 from exc
     except ValidationError as exc:
-        if hasattr(exc, "message_dict"):
-            for name, errors in exc.message_dict.items():
-                form.add_error(name if name in form.fields else None, errors)
-        else:
-            form.add_error(None, exc)
-        with one_reading():
-            attempt = _attempt(staff_reader(request), pk)
-            return _draw(request, attempt, title, form, action)
+        errors = getattr(exc, "error_dict", None) or {None: exc}
+        return _redraw(request, pk, title, action, errors)
     messages.success(request, message)
     if not work_tickets(user).filter(pk=ticket.pk).exists():
         return redirect("approvals:todo")
     return redirect(_detail(ticket))
+
+
+def _redraw(request, pk, title, action, errors):
+    """Recheck the assignment, answer visibility and signing policy after a refusal."""
+    with one_reading():
+        user = staff_reader(request)
+        attempt = _attempt(user, pk)
+        form = _form(request, user, attempt, action, ACTIONS[action][1])
+        for name, error in errors.items():
+            form.add_error(name if name in form.fields else None, error)
+        return _draw(request, attempt, title, form, action)

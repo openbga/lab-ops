@@ -118,6 +118,20 @@ each recorded with the person and the time, never what they saw; so is a client 
 opening its own ticket. A supervisor reads these records, newest first, under **More**, **Who
 opened it**, and the changes under **Audit history**.
 
+#### Sign a staff approval decision
+
+Open the ticket from **To decide**. Under **Approval steps**, select **Sign approval decision**,
+read the step instructions, and review **Form answers**. Patient-marked answers are withheld.
+Choose the **Decision** and give a **Reason** if the decision is **Approved with changes** or
+**Declined**. Use **Reply to client** if offered and you want to send a separate message.
+
+Under **Your signature**, enter **Your username**, **Your password**, and **Authenticator code**
+when shown. Select **Sign approval decision**. If the ticket changed, return to the ticket and
+review the current request before trying again. If a pause is in effect, wait until it ends and
+enter fresh credentials. After **Decision signed.**, expand **Step history** for the verified
+signature. Staff with ordinary ticket access can also open **Record history** under **Form details**
+and use **Printable history** or **Download CSV**.
+
 #### Ask the client to approve a change
 
 On a ticket that is open or waiting and has a client organization, open **More** and choose
@@ -303,6 +317,17 @@ To limit staff access by location, use **Region access** to give each person a n
 of staff who still need access before switching on the policy with a reason. Review grants in
 **Access review**. Create local business calendars and choose the intended laboratory and
 region when setting service targets.
+
+#### Require signatures on a staff approval step
+
+On the ticket form, select **Add approval step** or open an existing step. Choose the staff
+approvers and set **Require signature**. Save the step and use **Try approvals** with invented
+answers to see when **Signature required** appears. The change applies to future tickets.
+
+To change what signing asks for, open **Setup > Security settings > Electronic signatures** and
+select **Edit**. Under **Require an independent signer for**, select **Ticket
+approval decision** if the signer should be someone who neither raised the ticket nor contributed
+answers. Give a reason and save. This policy applies to subsequent signing attempts.
 
 #### Set up a client approval step
 

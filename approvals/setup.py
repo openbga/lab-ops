@@ -155,6 +155,7 @@ def save_step(
     team=None,
     table=None,
     client_approval=False,
+    require_signature=False,
     amount_field=None,
     margin=None,
     conditions=None,
@@ -200,7 +201,16 @@ def save_step(
     step.active = active
     if type(client_approval) is not bool:
         raise ValidationError({"client_approval": "Choose whether the client decides."})
+    if type(require_signature) is not bool:
+        raise ValidationError(
+            {"require_signature": "Choose whether the decision needs a signature."}
+        )
+    if client_approval and require_signature:
+        raise ValidationError(
+            {"require_signature": "Only staff approval steps can require a signature."}
+        )
     step.client_approval = client_approval
+    step.require_signature = require_signature
     step.amount_field, step.margin = _client_source(
         step, people=people_ids, team=team, table=table, amount_field=amount_field, margin=margin
     )
