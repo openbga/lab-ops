@@ -2674,10 +2674,14 @@ a.vr-navlink[aria-current]:hover {
   box-shadow: none;
 }
 
-/* Keep the outcome and duration columns visible beside the staff navigation. */
+/* Keep the report columns visible beside the staff navigation. */
 @media (min-width: 576px) {
-  .vr-approval-steps-table {
+  .vr-report-wide {
     --vr-cell-px: var(--vr-space-1);
+  }
+
+  .vr-table.vr-report-wide > thead > tr > th {
+    letter-spacing: normal;
   }
 }
 

@@ -6,6 +6,7 @@ import pytest
 from django.core.exceptions import PermissionDenied
 from django.utils import timezone
 
+from clients.models import Client
 from desk.models import Channel, EntryKind, ServiceRequest, Status
 from desk.reporting import PAGE_SIZE, REPORT_SLUGS, DeskReports
 from desk.story import happened_at
@@ -70,6 +71,7 @@ def test_empty_month_and_configured_dates(supervisor):
         if report.total is not None:
             assert report.total == report.group_count == 0
             assert not report.rows
+    assert reports["client-service"].rows == ()
     assert reports["targets"].rows == (("First response", 0, 0, 0), ("Resolution", 0, 0, None))
     assert reports["elapsed"].rows == (
         ("First response", 0, None, None),
@@ -109,6 +111,7 @@ def test_targets_due_vs_completed_pending_and_reopening(create, supervisor):
     reopened = move(reopened, START + 2 * HOUR, Status.OPEN)
     reports = tables(supervisor, now)
     assert reports["targets"].rows == (("First response", 2, 2, 2), ("Resolution", 1, 1, None))
+    assert reports["client-service"].rows == (("No client organization", 5, 2, 2, 2, 1, 1, 0, 0),)
     assert [r[1] for r in reports["elapsed"].rows] == [3, 2]
 
     # Month rollover puts this one's response deadline in December. Its elapsed time
@@ -117,7 +120,31 @@ def test_targets_due_vs_completed_pending_and_reopening(create, supervisor):
     move(reopened, END)
     reports = tables(supervisor)
     assert reports["targets"].rows == (("First response", 2, 4, 0), ("Resolution", 2, 1, None))
+    assert reports["client-service"].rows == (("No client organization", 6, 2, 4, 0, 2, 1, 0, 0),)
     assert [r[1] for r in reports["elapsed"].rows] == [4, 3]
+
+
+def test_service_includes_older_activity_without_counting_an_opening(create, supervisor):
+    closed, due, resolved, quiet = [
+        Client.objects.create(name=name) for name in ("Closed", "Due", "Resolved", "Quiet")
+    ]
+    complaint = move(create(START - 2 * HOUR, client=closed), START - HOUR)
+    move(complaint, START, Status.CLOSED)
+    move(create(START - HOUR, client=quiet), START)  # no resolution target
+    ServiceTarget.objects.create(name="Service", first_response_minutes=60, resolution_minutes=120)
+    create(START - HOUR, client=due)
+    move(create(START - 2 * HOUR, client=resolved), START)
+    both = move(create(END - 2 * HOUR), END - HOUR)
+    move(both, END - TICK, Status.CLOSED)
+    ServiceRequest.objects.filter(pk__in=[complaint.pk, both.pk]).update(is_complaint=True)
+    with timezone.override("Asia/Tokyo"):
+        reports = tables(supervisor)
+    assert reports["client-service"].rows == (
+        ("No client organization", 1, 1, 0, 0, 1, 0, 1, 1),
+        ("Closed", 0, 0, 0, 0, 0, 0, 0, 1),
+        ("Due", 0, 0, 1, 0, 0, 0, 0, 0),
+        ("Resolved", 0, 0, 0, 0, 1, 0, 0, 0),
+    )
 
 
 def test_elapsed_without_targets_uses_first_qualifying_answer(create, supervisor):
@@ -255,6 +282,9 @@ def test_fixed_queries_paginated_breakdowns_and_complete_export(
     teams = Team.objects.bulk_create(
         [Team(slug=f"team-{i}", name=f"Team {i:03}") for i in range(PAGE_SIZE + 1)]
     )
+    clients = Client.objects.bulk_create(
+        [Client(name="Example", account_number=f"C{i:03}") for i in range(PAGE_SIZE + 1)]
+    )
     with happened_at(START):
         ServiceRequest.objects.bulk_create(
             ServiceRequest(
@@ -263,29 +293,40 @@ def test_fixed_queries_paginated_breakdowns_and_complete_export(
                 created_by=supervisor,
                 subject="Synthetic",
                 team=team,
+                client=organization,
                 laboratory_id=team.laboratory_id,
             )
-            for team in teams
+            for team, organization in zip(teams, clients, strict=True)
         )
     reader = DeskReports(supervisor, now=END)
     period = reader.month(MONTH)
     # One grouped query per breakdown, including the monthly problem reasons.
-    with django_assert_num_queries(13):
-        first = reader.tables(period)[0]
+    with django_assert_num_queries(14):
+        reports = {table.slug: table for table in reader.tables(period)}
+    first = reports["tickets-team"]
     assert first.group_count == first.total == PAGE_SIZE + 1
     assert first.has_next and not first.has_previous and len(first.rows) == PAGE_SIZE
-    last = reader.tables(period, pages={"tickets-team": 2})[0]
+    second = {
+        table.slug: table
+        for table in reader.tables(period, pages={"tickets-team": 2, "client-service": 2})
+    }
+    last = second["tickets-team"]
     assert not last.has_next and last.has_previous and last.rows == ((teams[-1].name, 1),)
     assert reader.tables(period, pages={"tickets-team": 3})[0] == first
     with django_assert_num_queries(1):
         assert tuple(reader.export(period, "tickets-team").rows) == first.rows + last.rows
+    service = reports["client-service"]
+    assert service.has_next and service.group_count == PAGE_SIZE + 1
+    expected = tuple((f"Example ({org.account_number})", 1, 0, 0, 0, 0, 0, 0, 0) for org in clients)
+    assert service.rows == expected[:PAGE_SIZE]
+    assert second["client-service"].rows == expected[PAGE_SIZE:]
+    with django_assert_num_queries(1):
+        assert tuple(reader.export(period, "client-service").rows) == expected
 
 
 def test_repeated_names_distinguish_only_visible_groups(
     create, clinic, supervisor, agent, privacy_category
 ):
-    from clients.models import Client
-
     for user in (agent, supervisor):
         user.first_name = "Taylor"
         user.last_name = "Example"
@@ -294,6 +335,7 @@ def test_repeated_names_distinguish_only_visible_groups(
     work(create(client=clinic), agent, 7)
     work(create(client=other, category=privacy_category), supervisor, 4)
     reports = tables(supervisor)
+    assert reports["client-service"].rows == ((clinic.name, 1, 0, 0, 0, 0, 0, 0, 0),)
     assert reports["work-client"].rows == ((clinic.name, 7),)
     assert reports["work-person"].rows == (("Taylor Example", 7),)
     work(create(client=other), supervisor, 3)

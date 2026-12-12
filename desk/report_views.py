@@ -26,6 +26,7 @@ DESK_SECTIONS = (
         "Tickets opened",
         ("tickets-team", "tickets-category", "tickets-client", "tickets-channel"),
     ),
+    ("client-service", "Service by client", ("client-service",)),
     ("problem-reasons", "Problem reasons", ("problem-reasons",)),
     ("service-performance", "Service performance", ("targets", "elapsed")),
     ("complaints", "Complaints", ("complaints",)),
@@ -53,6 +54,7 @@ GROUP_NOUNS = {
     "team": "teams",
     "category": "categories",
     "client": "client organizations",
+    "service": "client organizations",
     "channel": "channels",
     "person": "people",
 }
@@ -96,7 +98,7 @@ def _panel(table):
         "text_columns": len(table.headers) - 1
         if table.slug == "problem-reasons"
         else TEXT_COLUMNS.get(table.slug, 1),
-        "compact_columns": table.slug == "approval-steps",
+        "compact_columns": table.slug in {"approval-steps", "client-service"},
         "duration_columns": table.slug in {"approval-steps", "elapsed"},
     }
 

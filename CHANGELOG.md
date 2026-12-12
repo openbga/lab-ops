@@ -18,6 +18,10 @@ Changes to OpenBGA Lab Ops, grouped by month and impact.
 
   </details>
 
+- **Added:** Compare monthly service by client organization (2026-12-12, Desk reports)
+
+  Service by client shows each organization’s ticket openings, first responses, resolution targets and complaints in one monthly table. Staff with access to Desk reports can download the full table as CSV.
+
 - **Added:** Exchange ticket replies by email (2026-12-12, Ticket email)
 
   When the laboratory enables Ticket email, recorded contacts can send a new ticket or reply
