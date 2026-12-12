@@ -784,7 +784,10 @@ def visible_staff_items(user, roles=None, request=None, capabilities=None):
         from region_access.scope import unrestricted_regions
         from ticket_mail import policy
 
-        if not User.objects.filter(unrestricted_regions(user), pk=user.pk).exists():
+        all_regions = getattr(user, "menu_all_regions", None)
+        if all_regions is None:
+            all_regions = User.objects.filter(unrestricted_regions(user), pk=user.pk).exists()
+        if not all_regions:
             visible.difference_update(("ticket-email", "held-email"))
         elif "held-email" in visible and not policy.active():
             visible.discard("held-email")

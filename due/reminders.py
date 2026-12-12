@@ -141,8 +141,8 @@ def _hold_work(source, ids):
     work = model.objects.filter(pk__in=ids)
     if source.key in ("ticket-task", "privacy-request"):
         tickets = share_lock(ServiceRequest, work.values_list("ticket_id", flat=True), nowait=True)
-        categories = ServiceRequest.objects.filter(pk__in=tickets).values_list(
-            "category_id", flat=True
+        categories = work.filter(ticket_id__in=tickets).values_list(
+            "ticket__category_id", flat=True
         )
         share_lock(RequestCategory, categories, nowait=True)
         if source.key == "ticket-task":
