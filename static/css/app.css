@@ -2790,6 +2790,11 @@ a.vr-navlink[aria-current]:hover {
   min-width: 14rem;
 }
 
+/* Leave room for dates and controls when several text columns share a record panel. */
+.vr-table.vr-table-compact > tbody > tr > .vr-wrap {
+  min-width: 9rem;
+}
+
 /* A list in a cell (intended tests, containers) wraps its items, so a record table fits its card. */
 .vr-table > tbody > tr > td > ul {
   white-space: normal;

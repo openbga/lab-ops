@@ -12,18 +12,11 @@
   };
 
   window.vrUi = {
-    // Set the sprite reference on a real element, so it stays an attribute.
+    // Clone the same server-rendered icon as the surrounding page. Only the named
+    // templates in includes/script_icons.html are available to progressive controls.
     icon: function (name) {
-      var namespace = "http://www.w3.org/2000/svg";
-      var svg = document.createElementNS(namespace, "svg");
-      var use = document.createElementNS(namespace, "use");
-      var sprite = document.body.getAttribute("data-vr-icons") || "";
-      svg.setAttribute("class", "vr-icon");
-      svg.setAttribute("aria-hidden", "true");
-      svg.setAttribute("focusable", "false");
-      use.setAttribute("href", sprite + "#i-" + name);
-      svg.append(use);
-      return svg;
+      var template = document.getElementById("vr-script-icon-" + name);
+      return template && template.content ? template.content.firstElementChild.cloneNode(true) : "";
     },
     // <button type="button"> in a standard role; small for table cells, card headers and dialogs.
     button: function (label, role, small) {

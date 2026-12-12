@@ -54,9 +54,20 @@ def test_scripts_build_icons_only_through_vrui_icon():
         for match in re.finditer(r"<svg\b|createElementNS\([^)]*svg", source):
             line = source[: match.start()].count("\n") + 1
             found.append(f"{name}:{line}")
-    assert len(found) == 1 and found[0].startswith("static/js/app.js:"), (
-        f"Only window.vrUi.icon (static/js/app.js) builds SVG: {found}"
-    )
+    assert not found, f"Scripts must clone the template icon through window.vrUi.icon: {found}"
+    source = (ROOT / "templates/includes/script_icons.html").read_text()
+    for icon in (
+        "arrow-up",
+        "arrow-down",
+        "calendar3",
+        "check2",
+        "chevron-down",
+        "chevron-left",
+        "chevron-right",
+        "search",
+        "x",
+    ):
+        assert f'id="vr-script-icon-{icon}">{{% icon name="{icon}" %}}' in source
 
 
 def test_sprite_symbols_are_named_bootstrap_icons():
