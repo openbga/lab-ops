@@ -17,6 +17,7 @@ from core.addresses import US_FORMAT
 from desk.models import ServiceRequest
 from request_forms import definition, kinds
 from request_forms.models import FieldKind, FieldValue
+from request_forms.protection import read as read_answer
 
 from .fields import ANSWER_KINDS, CHANGE_FIELDS, MULTIPLE
 
@@ -87,7 +88,7 @@ def _stored_answers(ticket_id):
     # Exclude both current and captured patient marks, disallowed kinds, stale rows and
     # mismatched definitions in SQL, before fetching any answer. Keep a cleared row as
     # proof that a previously visible answer is now empty and still safe to test.
-    return FieldValue.objects.filter(
+    answers = FieldValue.objects.filter(
         filled_form__request_id=ticket_id,
         superseded_at__isnull=True,
         holds_patient_information=False,
@@ -96,6 +97,7 @@ def _stored_answers(ticket_id):
         field__kind=F("kind"),
         kind__in=ANSWER_KINDS,
     ).values_list("field_id", "kind", "value")
+    return ((pk, kind, read_answer(value)) for pk, kind, value in answers)
 
 
 def _intake_answers(template, values):

@@ -45,7 +45,11 @@ def _person_key(ticket, key):
     pk, link_id = links.values_list("pk", "link_id").get()
     share_lock(LinkAttachment, [pk])
     share_lock(ExternalRecordLink, [link_id])
-    return links.select_related("link").only("link__identifier").get(pk=pk)
+    return (
+        links.select_related("link")
+        .only("link__identifier", "link__encrypted_person_key")
+        .get(pk=pk)
+    )
 
 
 @sensitive_variables()
@@ -85,7 +89,7 @@ def read_value(context: Context, arguments: dict) -> Result:
         obj = target.filled_form
         after = {"request_id": ticket.pk, "field": target.key, "value_id": target.pk}
     else:
-        value = target.link.identifier
+        value = target.link.person_key()
         action = "external_link.person_revealed"
         obj = target.link
         after = {"request": ticket.pk, "attachment": target.pk}

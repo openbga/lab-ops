@@ -722,3 +722,82 @@ class ChangeReason(models.Model):
 
     def __str__(self):
         return self.text
+
+
+class DataEncryptionState(models.Model):
+    """A deployment check value. No key material is stored in the database."""
+
+    id = models.PositiveSmallIntegerField(primary_key=True, default=1, editable=False)
+    check_value = models.TextField(editable=False)
+    activated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        constraints = [
+            models.CheckConstraint(condition=models.Q(pk=1), name="data_encryption_singleton")
+        ]
+
+
+class AuditSeal(models.Model):
+    """One immutable batch of history, linked to its predecessor (core.audit_seals)."""
+
+    number = models.PositiveBigIntegerField(primary_key=True)
+    sealed_at = models.DateTimeField()
+    record_count = models.PositiveIntegerField()
+    records_hash = models.CharField(max_length=64)
+    previous_hash = models.CharField(max_length=64)
+    seal_hash = models.CharField(max_length=64)
+
+    class Meta:
+        default_permissions = ()
+        constraints = [
+            models.CheckConstraint(
+                condition=models.Q(number__gte=1, record_count__gte=1),
+                name="audit_seal_nonempty",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(
+                    records_hash__regex=r"^[0-9a-f]{64}$",
+                    previous_hash__regex=r"^[0-9a-f]{64}$",
+                    seal_hash__regex=r"^[0-9a-f]{64}$",
+                ),
+                name="audit_seal_hashes",
+            ),
+        ]
+
+
+class AuditSealMember(models.Model):
+    """Batch membership is explicit. Neither IDs nor timestamps follow commit order.
+
+    Exactly one history reference per member. No foreign-key locks on the source histories.
+    Verification checks that every referenced row is still there.
+    """
+
+    seal = models.ForeignKey(AuditSeal, on_delete=models.PROTECT, related_name="+")
+    change = models.OneToOneField(
+        AuditEvent, on_delete=models.DO_NOTHING, related_name="+", null=True, db_constraint=False
+    )
+    access = models.OneToOneField(
+        AccessRecord, on_delete=models.DO_NOTHING, related_name="+", null=True, db_constraint=False
+    )
+    sign_in = models.OneToOneField(
+        "accounts.SignInEvent",
+        on_delete=models.DO_NOTHING,
+        related_name="+",
+        null=True,
+        db_constraint=False,
+    )
+    sign_off = models.OneToOneField(
+        SignOff, on_delete=models.DO_NOTHING, related_name="+", null=True, db_constraint=False
+    )
+
+    class Meta:
+        default_permissions = ()
+        constraints = [
+            models.CheckConstraint(
+                condition=models.Q(change__isnull=False, access=None, sign_in=None, sign_off=None)
+                | models.Q(change=None, access__isnull=False, sign_in=None, sign_off=None)
+                | models.Q(change=None, access=None, sign_in__isnull=False, sign_off=None)
+                | models.Q(change=None, access=None, sign_in=None, sign_off__isnull=False),
+                name="audit_member_one_record",
+            )
+        ]

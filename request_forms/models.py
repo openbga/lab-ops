@@ -25,6 +25,8 @@ from django.db import models
 from django.db.models import F, Q
 from django.db.models.functions import Upper
 
+from .protection import AnswerField, CorrectionNoteField
+
 # Icons a template may show on the portal menu: a curated subset of static/img/icons.svg
 # (tests check that each exists there).
 ICONS = (
@@ -315,7 +317,7 @@ class FieldValue(models.Model):
     audience = models.CharField(max_length=10, choices=Audience.choices)
     holds_patient_information = models.BooleanField()
     position = models.PositiveIntegerField()
-    value = models.JSONField(null=True)
+    value = AnswerField(null=True)
     entered_by = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+"
     )
@@ -323,7 +325,7 @@ class FieldValue(models.Model):
     replaces = models.OneToOneField(
         "self", null=True, blank=True, on_delete=models.PROTECT, related_name="replaced_by"
     )
-    reason = models.TextField(
+    reason = CorrectionNoteField(
         blank=True,
         help_text="Why a correction changed the value. For patient information: a note seen "
         "only by staff who can view patient information.",
@@ -345,6 +347,13 @@ class FieldValue(models.Model):
                 name="field_value_one_current",
             ),
         ]
+
+    @property
+    def has_answer(self):
+        """Normalization stores an empty response as SQL NULL, including a cleared list."""
+        if "value" in self.get_deferred_fields():
+            return self.value is not None
+        return self.__dict__["value"] is not None
 
     def __str__(self):
         return f"{self.label} on {self.filled_form.request}"

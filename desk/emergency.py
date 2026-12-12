@@ -273,34 +273,22 @@ def has_hidden_patient_information(ticket):
     placeholder: a current person-level link, or a current patient-marked answer with a value
     (a cleared one shows nothing). The links and the answers are read in one statement, so a
     change saved meanwhile (a link added, then an answer cleared) is seen whole or not at all."""
-    from django.contrib.postgres.expressions import ArraySubquery
-    from django.db.models import Exists, F, OuterRef
-    from django.db.models.functions import JSONObject
+    from django.db.models import Exists, OuterRef
 
     from links.models import LinkAttachment
-    from request_forms import kinds
     from request_forms.models import FieldValue
 
     links = LinkAttachment.objects.filter(
         request=OuterRef("pk"), is_person=True, removed_at__isnull=True
     )
-    answers = (
-        FieldValue.objects.filter(filled_form__request=OuterRef("pk"), superseded_at__isnull=True)
-        .filter(Q(holds_patient_information=True) | Q(field__holds_patient_information=True))
-        .values(answer=JSONObject(kind=F("kind"), value=F("value")))
+    # A cleared value is SQL NULL. Leave protected answers in the database.
+    answers = FieldValue.objects.filter(
+        Q(holds_patient_information=True) | Q(field__holds_patient_information=True),
+        filled_form__request=OuterRef("pk"),
+        superseded_at__isnull=True,
+        value__isnull=False,
     )
-    reading = (
-        ServiceRequest.objects.filter(pk=ticket.pk)
-        .annotate(person_link=Exists(links), answers=ArraySubquery(answers))
-        .values("person_link", "answers")
-        .first()
-    )
-    if reading is None:
-        return False
-    if reading["person_link"]:
-        return True
-    # Only an answer the ticket shows (request_forms.selectors.staff_values): a cleared one is none.
-    return any(kinds.display(answer["kind"], answer["value"]) for answer in reading["answers"])
+    return ServiceRequest.objects.filter(Exists(links) | Exists(answers), pk=ticket.pk).exists()
 
 
 def ticket_state(user, ticket):

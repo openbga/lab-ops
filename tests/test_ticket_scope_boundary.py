@@ -14,11 +14,16 @@ ALLOWED = {
     # Audience decisions and a lock which tests the same scope before and after waiting.
     "desk/selectors.py": {
         "_staff_scope",
+        "contact_ticket",
         "emergency_requests",
         "reads_client_ticket",
         "locked_in_scope",
     },
     "desk/portal_scope.py": {"portal_requests"},
+    # Each inbound connection is scoped to current organizations, sites and categories.
+    # The lock takes only IDs from that scope and rechecks it after every wait.
+    "inbound/services.py": {"tickets"},
+    "inbound/tickets.py": {"locked_tickets"},
     # Transaction ownership, creation, locks inside a scoped bulk change, and returning a
     # former assignee's work to the queue across all regions.
     "desk/services.py": {

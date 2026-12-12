@@ -16,6 +16,7 @@ from ticket_mail import outbound, policy
 
 from . import services
 from .models import AuthorCapacity, Channel, EntryKind, ServiceRequest
+from .selectors import contact_ticket
 
 
 def _category(pk, *, intake):
@@ -86,13 +87,11 @@ def deliver(*, actor, contact, site, category, ticket_id, subject, body, files=(
         category = _category(mailbox.category_id, intake=True)
     else:
         ticket = (
-            ServiceRequest.objects.select_for_update()
-            .filter(
-                pk=ticket_id,
-                client_id=contact.client_id,
-                contact_id=contact.pk,
-                site_id=site.pk if site else None,
+            contact_ticket(
+                ticket_id=ticket_id, contact_id=contact.pk, site_id=site.pk if site else None
             )
+            .filter(client_id=contact.client_id)
+            .select_for_update(of=("self",))
             .first()
         )
         if ticket is None:

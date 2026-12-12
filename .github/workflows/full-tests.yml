@@ -1,0 +1,89 @@
+name: full tests
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: full-tests-${{ github.ref }}
+  cancel-in-progress: true
+
+# Each job has its own PostgreSQL database. Split the suites by file to keep
+# individual jobs within their time limits.
+jobs:
+  unit:
+    name: unit (${{ matrix.shard }} of 5)
+    timeout-minutes: 105
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4, 5]
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: lab_ops
+          POSTGRES_PASSWORD: lab_ops
+          POSTGRES_DB: lab_ops
+        ports: ["5432:5432"]
+        options: --health-cmd "pg_isready -U lab_ops" --health-interval 5s --health-retries 10
+    env:
+      DEBUG: "true"
+      DATABASE_URL: postgresql://lab_ops:lab_ops@127.0.0.1:5432/lab_ops
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.13.7"
+      - run: uv sync --frozen
+      - run: uv run python manage.py collectstatic --noinput
+      - name: Unit tests in this job's share of the test files
+        # The list is written by its own command so that a failure stops the step, and an empty
+        # share is refused: pytest given no files would run the whole suite.
+        run: |
+          uv run python tools/ci/unit_test_files.py > "$RUNNER_TEMP/unit-test-files"
+          mapfile -t files < <(awk -v s=${{ matrix.shard }} 'NR % 5 == s % 5' "$RUNNER_TEMP/unit-test-files")
+          test ${#files[@]} -gt 0
+          uv run pytest "${files[@]}"
+
+  browser:
+    name: browser (${{ matrix.shard }} of 6)
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4, 5, 6]
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: lab_ops
+          POSTGRES_PASSWORD: lab_ops
+          POSTGRES_DB: lab_ops_browser
+        ports: ["5432:5432"]
+        options: --health-cmd "pg_isready -U lab_ops" --health-interval 5s --health-retries 10
+    env:
+      DEBUG: "true"
+      DATABASE_URL: postgresql://lab_ops:lab_ops@127.0.0.1:5432/lab_ops_browser
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.13.7"
+      - name: Retry package downloads on transient mirror errors
+        run: printf '%s\n' 'Acquire::Retries "3";' | sudo tee /etc/apt/apt.conf.d/80-retries
+      - run: uv sync --frozen --group e2e
+      - name: Install Chromium (full browser and headless shell) and system dependencies
+        run: uv run --group e2e playwright install --with-deps chromium
+      - name: Collect assets with strict production manifest storage
+        run: uv run --group e2e python manage.py collectstatic --noinput
+      - name: Isolated browser journeys (one worker, disposable test database)
+        run: |
+          mapfile -t files < <(printf '%s\n' e2e/test_*.py | awk -v s=${{ matrix.shard }} 'NR % 6 == s % 6')
+          test ${#files[@]} -gt 0
+          uv run --group e2e pytest -c e2e/pytest.ini "${files[@]}"

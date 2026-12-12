@@ -31,14 +31,18 @@ from allauth.mfa.models import Authenticator
 from allauth.mfa.recovery_codes import views as recovery_code_views
 from allauth.mfa.recovery_codes.internal.flows import can_generate_recovery_codes
 from allauth.mfa.totp import views as totp_views
+from allauth.mfa.totp.internal.auth import SECRET_SESSION_KEY
 from django.db import transaction
 from django.http import HttpResponseRedirect
 from django.urls import reverse
+from django.views.decorators.debug import sensitive_variables
 
+from core import protection
 from core.audit import record_event
 
 from . import security_notices
 from .models import User
+from .protection import PENDING_TOTP_PURPOSE
 
 TOTP = Authenticator.Type.TOTP
 RECOVERY_CODES = Authenticator.Type.RECOVERY_CODES
@@ -68,6 +72,30 @@ def _factors(account, types):
 
 
 class ActivateTOTPView(totp_views.ActivateTOTPView):
+    @sensitive_variables()
+    def get_form(self, form_class=None):
+        # allauth uses the session to keep the setup secret between form display and POST.
+        # Its form needs plaintext during construction. Restore protected storage before
+        # session middleware can save, including when construction fails.
+        session = self.request.session
+        stored_secret = session.get(SECRET_SESSION_KEY)
+        submitted_secret = None
+        if self.request.method in {"POST", "PUT"} and stored_secret is not None:
+            submitted_secret = protection.reveal(stored_secret, purpose=PENDING_TOTP_PURPOSE)
+            if submitted_secret != stored_secret:
+                session[SECRET_SESSION_KEY] = submitted_secret
+        try:
+            return super().get_form(form_class)
+        finally:
+            if protection.enabled():
+                secret = session.pop(SECRET_SESSION_KEY, None)
+                if secret is not None:
+                    session[SECRET_SESSION_KEY] = (
+                        stored_secret
+                        if secret == submitted_secret
+                        else protection.protect(secret, purpose=PENDING_TOTP_PURPOSE)
+                    )
+
     def form_valid(self, form):
         with transaction.atomic():
             account = _lock_account(self.request)

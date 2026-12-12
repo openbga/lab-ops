@@ -31,6 +31,7 @@ from django.db.models import Count, Exists, OuterRef, Q
 
 from accounts.roles import CAPABILITIES, ROLES
 
+from . import protection
 from .security_headers import DEFAULT_CONTENT_SECURITY_POLICY
 
 SECURITY_ROLES = ("admin",)
@@ -60,7 +61,7 @@ SETTINGS_MODULE = "config.settings"
 # says so and names the file. Whoever changes either file in this repository checks each fact
 # against it and updates the value (tests/test_security_settings.py prints it).
 RELEASE_FILES = ("config/settings.py", "config/logging.py")
-RELEASE_SETTINGS_SHA256 = "98598d63cd8542b7166b24a607a8a264e80aeaffec6d116acc09665b29e5db29"
+RELEASE_SETTINGS_SHA256 = "569ef7664e907cb12293086fd60c916d7232cbfbac41c6c48ae65f7947fd41cb"
 RELEASE_LOGGING_SHA256 = "ca4aaff0aa4cc877d50260cad2bbd5918b5cfbf88d26cbaa5b50e4e888e99fe0"
 MODULE = "settings module"
 FILES = (MODULE, *RELEASE_FILES)
@@ -145,6 +146,7 @@ RELEASE = {
         False,
     ),
     "MFA_RECOVERY_CODE_COUNT": (lambda: mfa_settings.RECOVERY_CODE_COUNT, 10),
+    "MFA_ADAPTER": (lambda: mfa_settings.ADAPTER, "accounts.protection.EncryptedMFAAdapter"),
     "AUTHENTICATION_BACKENDS": (
         lambda: list(settings.AUTHENTICATION_BACKENDS),
         [
@@ -1053,10 +1055,28 @@ def _reauthentication_window():
     return window()
 
 
+def _field_encryption():
+    configured = protection.enabled()
+    return Fact(
+        "field-encryption",
+        "Field encryption at rest",
+        "Key configured" if configured else "No key configured",
+        "deployment",
+        (
+            "Covers stored ticket form answers and their correction notes, person-level link "
+            "keys, authenticator secrets, pending authenticator setup secrets and recovery-code "
+            "data."
+            if configured
+            else "Contact your deployment operator to enable field encryption."
+        ),
+    )
+
+
 def _patient(facts):
     holders = patient_capability_holders()
     marked = _patient_fields()
     facts += [
+        _fact("field-encryption", "Field encryption at rest", ["MFA_ADAPTER"], _field_encryption),
         Fact(
             "patient-capability",
             CAPABILITIES[PATIENT_CAPABILITY],

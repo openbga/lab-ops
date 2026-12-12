@@ -12,7 +12,7 @@ from django.db.models import Q
 
 from clients.models import Client, ClientContact, ClientSite
 from clients.services import DIRECTORY_LOCK
-from desk import notifications, visibility
+from desk import notifications, selectors, visibility
 from desk.models import AuthorCapacity, RequestEntry, ServiceRequest
 from jobs import outbox
 from jobs.locks import share_lock
@@ -148,8 +148,10 @@ def prepare(notice):
     delivery = Delivery.objects.get(notice=notice)
     if not share_lock(ServiceRequest, [notice.object_id]):
         return None
-    ticket = ServiceRequest.objects.get(pk=notice.object_id)
-    if ticket.contact_id != delivery.contact_id or ticket.site_id != notice.data["site"]:
+    ticket = selectors.contact_ticket(
+        ticket_id=notice.object_id, contact_id=delivery.contact_id, site_id=notice.data["site"]
+    ).first()
+    if ticket is None:
         return None
     # Writers take the directory lock before adding or renaming contacts. Do not wait
     # while holding a ticket, and allow independent senders to read concurrently.

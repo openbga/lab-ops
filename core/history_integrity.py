@@ -43,6 +43,8 @@ TRIGGERS = {
     ("audit_review_workspaceuse", "workspace_use_immutable"): BEFORE_CHANGE,
     ("core_accessrecord", "access_record_immutable"): BEFORE_CHANGE,
     ("core_auditevent", "audit_immutable"): BEFORE_CHANGE,
+    ("core_auditseal", "audit_seal_immutable"): BEFORE_CHANGE,
+    ("core_auditsealmember", "audit_member_immutable"): BEFORE_CHANGE,
     ("core_changereason", "change_reason_no_delete"): BEFORE | DELETE,
     ("core_lablogo", "lab_logo_immutable"): BEFORE_CHANGE,
     ("core_recordrevision", "record_revision_immutable"): BEFORE_CHANGE,

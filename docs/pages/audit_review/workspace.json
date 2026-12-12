@@ -59,7 +59,7 @@
       "items": [
         {
           "label": "Changes",
-          "description": "Recorded changes such as tickets logged, assigned or closed, entries or files changed, settings saved and accounts changed. Authorized reviewers also see metadata for privacy record changes, incident openings and accounting exports. One row per event, newest first."
+          "description": "Recorded changes such as tickets logged, assigned or closed, entries or files changed, settings saved and accounts changed. Authorized reviewers also see metadata for privacy record changes, incident openings and accounting exports. Administrators with access to every region can review ticket email settings changes. Receipt and held email events need an active mailbox, a supervisor role, access to all regions and the patient information grant. Message content stays out of this list and export. One row per event, newest first."
         },
         {
           "label": "Access records",
@@ -76,10 +76,6 @@
         {
           "label": "Inbound API",
           "description": "Calls made by connected systems, with the system, public token ID, operation, outcome, record numbers and request ID. Changes made by connected systems follow the same target access in Changes. Policy and token management changes show a summary in Changes."
-        },
-        {
-          "label": "Ticket email changes",
-          "description": "Administrators with access to every region can review settings changes. Receipt and held email events need an active mailbox, a supervisor role, access to all regions and the patient information grant. The change list and export omit message content."
         },
         {
           "label": "People",
