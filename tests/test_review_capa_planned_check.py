@@ -2,11 +2,10 @@
 
 import json
 import logging
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import Future, ThreadPoolExecutor
 from copy import copy
 from datetime import UTC, date, datetime, timedelta
 from io import StringIO
-from queue import Queue
 from threading import Barrier
 from time import monotonic, sleep
 
@@ -1162,14 +1161,24 @@ def test_reverse_preserves_check_one_with_snapshot_only_on_the_row(
 def test_reverse_waits_for_a_check_plan_being_saved(records_supervisor):
     record = Capa.objects.create(**records_capa_fields(records_supervisor))
     leaves = MigrationExecutor(connection).loader.graph.leaf_nodes()
-    worker_pid = Queue()
+    worker_pid = Future()
 
     def reverse_migration():
         try:
             with connection.cursor() as cursor:
                 cursor.execute("SELECT pg_backend_pid()")
-                worker_pid.put(cursor.fetchone()[0])
-            MigrationExecutor(connection).migrate(RECORDS_PREVIOUS)
+                pid = cursor.fetchone()[0]
+
+            def rendered(event, *args):
+                # Measure lock contention independently of the historical registry build.
+                if event == "render_success":
+                    worker_pid.set_result(pid)
+
+            MigrationExecutor(connection, progress_callback=rendered).migrate(RECORDS_PREVIOUS)
+        except Exception as exc:
+            if not worker_pid.done():
+                worker_pid.set_exception(exc)
+            raise
         finally:
             connection.close()
 
@@ -1184,7 +1193,7 @@ def test_reverse_waits_for_a_check_plan_being_saved(records_supervisor):
                     check_from=timezone.localdate(),
                 )
                 reversing = executor.submit(reverse_migration)
-                pid = worker_pid.get(timeout=10)
+                pid = worker_pid.result(timeout=120)
                 with connection.cursor() as cursor:
                     deadline = monotonic() + 15
                     while True:
