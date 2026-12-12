@@ -238,6 +238,12 @@ FORM_SURFACES = {
     "attachments:withdraw": "lg",
     # Optional modules
     "lab-module": "lg",
+    "management_reviews:create": "lg",
+    "management_reviews:edit": "lg",
+    "management_reviews:action-add": "lg",
+    "management_reviews:action-edit": "lg",
+    "management_reviews:action-complete": "lg",
+    "management_reviews:action-withdraw": "lg",
     "nonconformance:indicator-create": "lg",
     "nonconformance:indicator-edit": "lg",
     "nonconformance:indicator-retire": "lg",

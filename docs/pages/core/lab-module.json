@@ -88,6 +88,10 @@
           "description": "While it is on, every staff role sees Training under Quality. Supervisors and the admin role manage training records. Other staff open their own history, including their document acknowledgements while Controlled documents is on."
         },
         {
+          "label": "Management reviews",
+          "description": "While it is on, staff can open Management reviews under Quality to see their assigned follow-up actions. Supervisors and administrators with access to every region can record meetings, assign actions, read live counts and open review and action histories."
+        },
+        {
           "label": "Privacy records",
           "description": "When on, administrators set response periods and check methods in Privacy settings. Staff need Can view patient information and ordinary ticket access for privacy work. Incidents also require supervisor access. Turning off stops new privacy intake and hides private records and links. Existing privacy tickets stay restricted in Tickets."
         }

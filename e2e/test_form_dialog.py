@@ -13,6 +13,7 @@ from incident_dialogs import incident_surfaces
 from indicator_dialogs import indicator_surfaces
 from labeval_dialogs import labeval_surfaces
 from mail_dialogs import mail_surfaces
+from management_dialogs import management_surfaces
 from PIL import Image
 from playwright.sync_api import Locator, Page, expect
 from privacy_dialogs import privacy_surfaces
@@ -1473,6 +1474,7 @@ def form_examples(settings, monkeypatch) -> dict[str, dict[str, str]]:
         approval_surfaces(),
         proficiency_surfaces(),
         indicator_surfaces(),
+        management_surfaces(),
         privacy_surfaces(),
         disclosure_surfaces(),
         incident_surfaces(),

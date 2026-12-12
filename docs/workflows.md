@@ -837,6 +837,25 @@ When the response is done, authorized staff use **Complete finding**. Record the
 was recorded in error. Both actions keep the finding and its history. To correct a mistaken
 link, use **Remove link** on the assessment and give a reason.
 
+### Record a management review
+
+1. With **Management reviews** on, open it under **Quality**. A supervisor or administrator with
+   access to every region selects **New management review**.
+2. Enter the meeting date in **Held on** and the first and last days covered in **Period start**
+   and **Period end**. Enter the participants, minutes and decisions. Select **Create review**.
+3. Read **Live counts** for the period covered. The figures are calculated each time you open the
+   review and can change as source records change.
+4. To assign a follow-up, open **Add action**. Enter the action, choose an active staff owner
+   and set a due date on or after the meeting date. Select **Add action** to save.
+
+An assignee opens the item under **My actions** or in **My work** in **Due** and selects
+**Complete action** to record the outcome. The action shows its originating review number.
+Reading the meeting details and history requires management access.
+
+An eligible supervisor or administrator can correct the meeting and action details, correct a
+completion outcome or withdraw an open action. Enter the reason for the change. Use
+**Record history** on the review or action to read its attributed changes.
+
 ### Record a proficiency testing event
 
 1. As a supervisor or administrator, open **Proficiency testing** under **Quality** and select

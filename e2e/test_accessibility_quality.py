@@ -9,6 +9,7 @@ from documents.models import Version
 from internal_audits.models import AuditFile, ExternalAssessment, ProgrammeApproval
 from labeval import history
 from labeval.models import SoftwareSystem, ValidationTest
+from management_reviews.models import Action as ManagementAction
 from nonconformance.indicator_models import Indicator, Measure
 from nonconformance.models import CapaEvidenceFile, ProficiencyEvent, RecordFile, Trend
 from privacy.models import Disclosure, Incident, PrivacyRequest, RequestKind
@@ -53,6 +54,7 @@ def _software_pages():
 def _record_pages():
     # Pick records with files so their detail pages offer the corresponding download histories.
     audit = AuditFile.objects.earliest("pk").audit_id
+    action = ManagementAction.objects.get()
     record = RecordFile.objects.earliest("pk").nonconformance_id
     capa = CapaEvidenceFile.objects.select_related("action").earliest("pk").action.capa_id
     approval = ProgrammeApproval.objects.earliest("number")
@@ -62,6 +64,8 @@ def _record_pages():
     assessment = AssessmentRecord.objects.get(area="Dispatch desk")
     return {
         **_software_pages(),
+        "management_reviews:detail": (action.review_id,),
+        "management_reviews:action-detail": (action.pk,),
         "internal_audits:assessment-detail": (ExternalAssessment.objects.get().pk,),
         "internal_audits:detail": (audit,),
         "internal_audits:file-downloads": (audit,),

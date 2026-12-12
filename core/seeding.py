@@ -33,6 +33,7 @@ SEED_APPS = (
     "training",
     # After nonconformance, whose records two of its findings link.
     "internal_audits",
+    "management_reviews",
     "labeval",
     # The setup dashboard examples need existing teams, grants and tickets.
     "core",

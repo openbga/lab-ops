@@ -1,0 +1,91 @@
+{
+  "id": "management-reviews-list",
+  "routes": ["management_reviews:list", "management_reviews:my-actions"],
+  "title": "Management reviews",
+  "purpose": "Find your follow-up actions or open the management review register if you manage reviews.",
+  "summary": "Find your follow-up actions and check their due dates. Supervisors and administrators with access to every region can also open and record meetings.",
+  "tasks": [
+    {
+      "title": "Find one of your actions",
+      "steps": [
+        "Open [[My actions]] if you also see the [[Reviews]] tab.",
+        "On a phone, open [[Filter and sort]]. Search by action number or description, or filter by [[Status]]. Select [[Apply]].",
+        "Select the action number."
+      ]
+    },
+    {
+      "title": "Open a recorded review",
+      "steps": [
+        "If you manage reviews, open [[Reviews]].",
+        "On a phone, open [[Filter and sort]]. Search by review number or title and select [[Apply]].",
+        "Select the review number."
+      ]
+    },
+    {
+      "title": "Record a meeting",
+      "steps": [
+        "If you manage reviews, select [[New management review]] from [[Reviews]]."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "My actions follows current assignments. It includes completed and withdrawn actions while you remain their owner.",
+    "An assignment gives you access to that action and its originating review number. Meeting details require management access.",
+    "Open actions also appear in My work in Due. They become overdue the day after the due date in the deployment time zone."
+  ],
+  "sections": [
+    {
+      "title": "Reviews",
+      "paragraphs": [
+        "Available to active human supervisors and administrators. They need a current Every region grant when Region access is on. Reviews shows meetings most recently held first. Search covers all reviews in the register."
+      ],
+      "items": [
+        {"label": "Number", "description": "Select the MR number to open the saved meeting, its actions and current counts."},
+        {"label": "Title", "description": "The saved meeting title."},
+        {"label": "Held on", "description": "The date the meeting took place."},
+        {"label": "Period start and Period end", "description": "The first and last dates of the period covered. Both dates count."},
+        {"label": "Open actions", "description": "How many of the review's follow-ups are still open, with the overdue count when any are overdue."},
+        {"label": "New management review", "description": "Opens the form to record a meeting."}
+      ]
+    },
+    {
+      "title": "My actions",
+      "paragraphs": [
+        "Shows follow-ups currently assigned to your active staff account, with the earliest due date first. Search and status filtering apply to your current assignments."
+      ],
+      "items": [
+        {"label": "Number", "description": "Select the MRA number to read the action or record an outcome."},
+        {"label": "Description", "description": "The beginning of the description, up to 160 characters. Open the action for the full description."},
+        {"label": "Due date", "description": "The action's deadline. Open work shows a timing label when it is overdue, due today or due within 30 days. Dates follow the deployment time zone."},
+        {"label": "Status", "description": "Open, Completed or Withdrawn. Use All statuses to show all three."},
+        {"label": "Review", "description": "The number of the originating meeting. Supervisors and administrators with access to every region can select the number to open the meeting."}
+      ]
+    },
+    {
+      "title": "List controls and empty states",
+      "items": [
+        {"label": "Search", "description": "Enter up to 200 characters. Matches part of a number or the relevant text, ignoring case."},
+        {"label": "Filter and sort", "description": "On a phone, opens search, filters and sort controls."},
+        {"label": "Apply and Clear all", "description": "Apply shows the first page matching your choices. Clear all removes search and filters. You can also remove a filter using its chip."},
+        {"label": "Sort and Columns", "description": "Select a column heading to sort. Use Columns to choose which columns to show and their order. The list saves your table preferences."},
+        {"label": "Rows per page", "description": "Choose 25, 50 or 100 and select Show. Use the page controls to move through the results. The list saves the page size you choose."}
+      ],
+      "paragraphs": [
+        "No management reviews yet means the register is empty. No actions assigned to you means you have no current assignments. A filtered list can have no matching rows. Correct or clear an invalid filter to see results."
+      ]
+    }
+  ],
+  "sources": [
+    "management_reviews/urls.py",
+    "management_reviews/views.py",
+    "management_reviews/selectors.py",
+    "management_reviews/templates/management_reviews/list.html",
+    "management_reviews/templates/management_reviews/my_actions.html",
+    "management_reviews/templates/management_reviews/action_cells.html",
+    "management_reviews/forms.py",
+    "core/lists.py",
+    "core/due.py",
+    "templates/includes/grid_toolbar.html",
+    "templates/includes/pagination.html"
+  ]
+}

@@ -29,6 +29,7 @@ SERVICES = (
     "labeval.register",
     "labeval.release",
     "labeval.testing",
+    "management_reviews.services",
     "nonconformance.capa_services",
     "nonconformance.indicators",
     "nonconformance.proficiency",
@@ -101,7 +102,7 @@ def test_new_quality_mutations_are_reviewed_for_history():
     root = Path(__file__).resolve().parents[1]
     exports_and_seeds = {"labeval.packages", "labeval.seed"}
     unregistered = set()
-    for app in ("documents", "internal_audits", "nonconformance", "labeval"):
+    for app in ("documents", "internal_audits", "nonconformance", "labeval", "management_reviews"):
         for path in (root / app).glob("*.py"):
             name = f"{app}.{path.stem}"
             if name in SERVICES or name in exports_and_seeds:

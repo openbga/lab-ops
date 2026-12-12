@@ -1,0 +1,86 @@
+{
+  "id": "management-reviews-detail",
+  "routes": ["management_reviews:detail"],
+  "title": "Management review",
+  "purpose": "Read the meeting record, manage agreed follow-up and see current figures for the period covered.",
+  "summary": "Read the saved meeting and its follow-up actions alongside current counts for the period. Supervisors and administrators with access to every region can open this page.",
+  "tasks": [
+    {
+      "title": "Read the meeting record",
+      "steps": [
+        "Under [[Meeting]], read the period covered, participants, minutes and decisions.",
+        "Read [[Live counts]] for current figures in the saved period."
+      ]
+    },
+    {
+      "title": "Assign or follow up work",
+      "steps": [
+        "Select [[Add action]] to record another follow-up.",
+        "Under [[Follow-up actions]], select an action number to read, correct or complete it."
+      ]
+    },
+    {
+      "title": "Correct the meeting record",
+      "steps": [
+        "Select [[Correct review]], update the fields and enter a reason.",
+        "Open [[Record history]] to check the saved correction."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Live counts use the current source records and can change after the meeting.",
+    "Counts cover the saved start and end dates, inclusive, in the deployment time zone.",
+    "Staff assigned an action can open that action. Meeting details and revision history require management access.",
+    "The Service by client link opens a report for the month containing the period end."
+  ],
+  "sections": [
+    {
+      "title": "Meeting",
+      "items": [
+        {"label": "Reviews", "description": "Returns to the register."},
+        {"label": "MR number and title", "description": "The meeting's permanent identifier and saved title."},
+        {"label": "Held on", "description": "The recorded meeting date. The header also shows the number of open actions past their due date when any are overdue."},
+        {"label": "Period covered", "description": "The first and last days included in the review."},
+        {"label": "Participants, Minutes and Decisions", "description": "The record of who attended, what was discussed and what was decided."},
+        {"label": "Correct review", "description": "Opens the correction form. A reason is required. A corrected meeting date must still fall on or before all recorded action due dates."},
+        {"label": "History", "description": "Shows who changed the meeting, when and why, when a reason was recorded."},
+        {"label": "Record history", "description": "Read or export saved revisions to this meeting. Individual actions have their own histories."}
+      ]
+    },
+    {
+      "title": "Follow-up actions",
+      "items": [
+        {"label": "Add action", "description": "Assign an action to an active staff member and give it a due date."},
+        {"label": "Action number", "description": "Select the permanent MRA number to open the follow-up. A row shows the description, owner, deadline and current status. If no actions have been added yet, select Add action from the page actions."}
+      ]
+    },
+    {
+      "title": "Live counts",
+      "paragraphs": [
+        "Calculated shows when the figures were read. Counts use authorized current records across the deployment. Each enabled source shows zero where no eligible records match the period. The saved meeting and Record history keep the entered text and dates."
+      ],
+      "items": [
+        {"label": "Tickets and service targets", "description": "Ticket openings use the opening date. Tickets currently marked as complaints count separately by opening and closing date. Tickets in currently restricted categories are excluded from all these figures."},
+        {"label": "First response targets", "description": "Count by first response deadline. A recorded response by its deadline meets the target. Late responses and overdue unanswered tickets miss it. Unanswered tickets still within time are pending. A target and deadline are required."},
+        {"label": "Resolution targets", "description": "Count by the latest resolution date. A resolution by its deadline meets the target. A late resolution misses it. Reopening clears the resolution date. A target and deadline are required."},
+        {"label": "Service by client for the named month", "description": "Opens the existing monthly desk report for the month containing the review period end."},
+        {"label": "Nonconformance and corrective action", "description": "Nonconformances by date raised and CAPAs by date opened. Each CAPA closing counts by its signing date. A CAPA closed before signatures were required counts by its closing date while it remains closed."},
+        {"label": "Proficiency testing", "description": "Acceptable and unacceptable outcomes counted by the date of the latest evaluation."},
+        {"label": "Quality indicators", "description": "Reviews for periods whose last day is in the meeting's period."},
+        {"label": "Internal audits and external assessments", "description": "Audit reports by date signed, findings still recorded on those reports and assessment visits by visit date."},
+        {"label": "Training", "description": "Completed training by the completion date of the latest revision."},
+        {"label": "Controlled documents", "description": "Periodic reviews by their recorded review date."}
+      ]
+    }
+  ],
+  "sources": [
+    "management_reviews/urls.py",
+    "management_reviews/views.py",
+    "management_reviews/summary.py",
+    "management_reviews/models.py",
+    "management_reviews/templates/management_reviews/detail.html",
+    "desk/reporting.py",
+    "desk/performance.py",
+    "templates/includes/history_panel.html"
+  ]
+}

@@ -59,6 +59,12 @@ MODULES = {
         "external inspections and accreditation visits separately, with findings, owners "
         "and plans of correction.",
     ),
+    "management_reviews": (
+        "Management reviews",
+        "Supervisors with access to every region can record meeting minutes and decisions, "
+        "see counts from enabled modules and assign follow-up actions. Other staff can see "
+        "and complete the actions assigned to them.",
+    ),
     "privacy": (
         "Privacy records",
         "Restricted privacy requests, identity and authority checks, disclosures and security "
@@ -85,6 +91,7 @@ MODULE_URLCONFS = {
     "documents": "documents.urls",
     "training": "training.urls",
     "internal_audits": "internal_audits.urls",
+    "management_reviews": "management_reviews.urls",
     "labeval": "labeval.urls",
     "privacy": "privacy.urls",
 }

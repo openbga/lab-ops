@@ -31,6 +31,7 @@ served locally. [Browser dependency versions and licenses](../static/vendor/READ
 | `training` | Optional staff training records with immutable session revisions and independent reviews, personal history with document acknowledgements when enabled, and append-only competency assessments and task authorizations |
 | `labeval` | Optional software register, evaluation plans, evidence, releases and signed reviews. |
 | `internal_audits` | The optional internal audits module: audits with their auditors and statements, checklists, what was examined and its files, findings and the nonconformances or CAPAs linked to each finding, the report signed by the lead auditor and its acknowledgement by the manager, the laboratory's finding classes, the audit programme with its items, approved revisions and coverage, and the audit summary for management review |
+| `management_reviews` | Optional meeting minutes, decisions, assigned follow-up and live counts across enabled modules |
 | `audit_review` | The audit review workspace over the change history, access records and sign-in history, its counts by person, its exports and the record of its own use, and the signed review records with their notes and the review interval; the Access review section (`access_review` URLs at `/access-review/`): the access report, the unused accounts with their period, the signed access reviews and their schedules, and the uses of emergency access with their reviews |
 
 Views and forms handle HTTP input, display and validation. Domain services use the Django ORM,
@@ -1085,6 +1086,17 @@ People counts. Private record events need the current module and access to the u
 record, including checks and disclosures on ordinary tickets. Existing private desk tickets
 remain subject to their grant and ordinary scope. See [privacy permissions](../privacy/permissions.py)
 and [audit review sources](../audit_review/sources.py).
+
+### Management reviews
+
+The register, mutation services and record history share a gate for active human supervisors
+and administrators with access to every region. The current assignee can read and complete an
+action within its own boundary. Keep review fields and revision details out of assignee responses,
+including forms and history exports. Aggregate reads use the current authorization and a consistent
+database snapshot. Live counts and source identifiers stay outside the saved record and its history.
+[Access selectors](../management_reviews/selectors.py)
+[Review services](../management_reviews/services.py)
+[Live counts](../management_reviews/summary.py)
 
 ### Software validation
 
