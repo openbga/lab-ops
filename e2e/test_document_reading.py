@@ -3,6 +3,7 @@ a person asked to read a version finds it on To read and signs the acknowledgeme
 reads who has read each version and exports it; assigns a document for reading and removes the
 assignment; the pages do not scroll sideways on a phone. Synthetic data only."""
 
+import csv
 import re
 
 import pytest
@@ -10,6 +11,8 @@ from conftest import DESKTOP, NARROW, View
 from helpers import field, pick, sign_in
 from playwright.sync_api import Page, expect
 from signing_helpers import fill_signature
+
+from locations.models import INITIAL_LABORATORY_ID
 
 pytestmark = pytest.mark.django_db(transaction=True)
 
@@ -60,6 +63,7 @@ def test_a_person_asked_to_read_signs_the_acknowledgement(page: Page, demo, view
     expect(dialog).to_contain_text("What you sign")
     if view.phone:
         no_sideways_scroll(page, "acknowledge form")
+    field(dialog, "Reason").fill("I read this version for my current duties.")
     fill_signature(dialog, "demo_client_services", demo.password)
     dialog.get_by_role("button", name="Sign acknowledgement").click()
 
@@ -86,6 +90,12 @@ def test_a_person_asked_to_read_signs_the_acknowledgement(page: Page, demo, view
     expect(acknowledged).to_have_count(2)
     for index in range(2):
         expect(acknowledged.nth(index)).to_contain_text("Acknowledged")
+        if view.phone:
+            history = acknowledged.nth(index).get_by_role("link", name="Reading history")
+            assert history.evaluate(
+                "link => link.getBoundingClientRect().right <= "
+                "link.closest('td').getBoundingClientRect().right + 1"
+            )
     assert page.console_errors == []
 
 
@@ -114,14 +124,23 @@ def test_a_supervisor_reads_who_has_read_a_version_and_exports_it(page: Page, de
         expect(match, person).to_have_count(1)
         expect(match, person).to_contain_text(status)
 
+    laboratory = field(page, "Reader’s current laboratory")
+    pick(laboratory, value=str(INITIAL_LABORATORY_ID))
+    page.get_by_role("button", name="Apply", exact=True).click()
+    expect(page).to_have_url(re.compile(rf"laboratory={INITIAL_LABORATORY_ID}$"))
     export = page.get_by_role("link", name="Export CSV", exact=True)
+    expect(export).to_have_attribute("href", re.compile(rf"laboratory={INITIAL_LABORATORY_ID}$"))
     with page.expect_download() as download:
         export.click()
     assert download.value.suggested_filename.endswith(".csv")
     path = tmp_path / "reading.csv"
     download.value.save_as(path)
-    text = path.read_text(encoding="utf-8-sig")
-    assert "demo_supervisor" in text or "Supervisor" in text
+    with path.open(encoding="utf-8-sig", newline="") as stream:
+        records = list(csv.DictReader(stream))
+    assert "demo_supervisor" in {record["Username"] for record in records}
+    assert all(record["Reader laboratory filter"] != "All readers" for record in records)
+    assert all(record["Performing laboratory"] for record in records)
+    expect(asked.locator("tbody tr")).to_have_count(len(records))
     assert page.console_errors == []
 
 
@@ -142,6 +161,7 @@ def test_a_supervisor_assigns_a_document_for_reading(page: Page, demo, size):
     dialog.get_by_role("button", name="Assign", exact=True).click()
     expect(dialog).to_be_visible()
     pick(field(dialog, "Team"), label="Technical")
+    field(dialog, "Reason").fill("The Technical team now uses this form.")
     dialog.get_by_role("button", name="Assign", exact=True).click()
     expect(dialog).to_be_hidden()
     expect(page.get_by_text(re.compile(r"^Assigned for reading\."))).to_be_visible()

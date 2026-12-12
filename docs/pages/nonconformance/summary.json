@@ -12,7 +12,8 @@
       "steps": [
         "Use [[On this page]] to go to a table. Each monthly table lists the last twelve months, the current month first.",
         "Read [[CAPAs by month]] for CAPAs opened and closed, the days they took to close and the effectiveness checks recorded.",
-        "Read [[CAPA actions by month due]] and [[Requests for more time by month asked]] to see whether actions kept to their dates."
+        "Read [[CAPA actions by month due]] and [[Requests for more time by month asked]] to see whether actions kept to their dates.",
+        "Read [[By performing laboratory]] to see where nonconformances were raised and CAPAs opened or closed."
       ]
     },
     {
@@ -53,6 +54,31 @@
         {
           "label": "On this page",
           "description": "Jump to a table of counts. Selecting a table leaves the other tables on the page. On smaller screens, select On this page to see the links."
+        }
+      ]
+    },
+    {
+      "title": "By performing laboratory",
+      "items": [
+        {
+          "label": "Performing laboratory",
+          "description": "Each record counts under its current performing laboratory or Whole organization. Every laboratory has a row, even when its counts are zero."
+        },
+        {
+          "label": "NCs raised",
+          "description": "Nonconformances raised in the twelve calendar months covered by this page."
+        },
+        {
+          "label": "CAPAs opened",
+          "description": "CAPAs opened in the same twelve months."
+        },
+        {
+          "label": "CAPAs closed",
+          "description": "Each signed closing in the same twelve months counts, including a second closing after reopening. A CAPA closed before signatures were introduced counts once on its closing date while it stays closed."
+        },
+        {
+          "label": "Total",
+          "description": "Adds together the Whole organization row and every named laboratory."
         }
       ]
     },
@@ -138,6 +164,7 @@
     "nonconformance/tests/test_capa_summary.py",
     "templates/layouts/document.html",
     "templates/includes/context_nav.html",
-    "static/js/sidebar.js"
+    "static/js/sidebar.js",
+    "locations/quality.py"
   ]
 }

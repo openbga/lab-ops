@@ -19,6 +19,7 @@ None), submit_label, cancel_url, crumbs.
     <dl class="vr-facts">
       {% fact label="Document" %}<span class="vr-break-anywhere">{{ document.number }}</span> {{ document.title }}{% endfact %}
       {% fact label="Type" value=document.get_doc_type_display %}
+      {% fact label="Performing laboratory" value=document.laboratory_label %}
       {% fact label="Version" value=version.label %}
       {% if unavailable %}{% fact label="Status" value=version.get_state_display %}{% endif %}
       {% fact label="File" %}<span class="vr-break-anywhere">{{ version.original_name }}</span>{% endfact %}
@@ -27,7 +28,7 @@ None), submit_label, cancel_url, crumbs.
       {% fact label="File checksum (SHA-256)" wide=True %}<span class="vr-break-anywhere">{{ version.sha256 }}</span>{% endfact %}
       {% fact label="Change summary" wide=True value=version.change_summary|linebreaksbr %}
       {% fact label="Reading" wide=True value=version.reading_label %}
-      {% if director %}{% fact label="Laboratory director" %}{{ director.name }}{% if director.title %}, {{ director.title }}{% endif %}{% endfact %}{% endif %}
+      {% if director %}{% fact label="Laboratory director" %}{% if not document.laboratory_id %}{{ director.laboratory.name }} · {% endif %}{{ director.name }}{% if director.title %}, {{ director.title }}{% endif %}{% endfact %}{% endif %}
     </dl>
   </fieldset>
   {{ form.reason.as_field_group }}

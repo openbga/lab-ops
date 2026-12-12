@@ -49,6 +49,10 @@
           "description": "The record's number and title."
         },
         {
+          "label": "Performing laboratory",
+          "description": "The recorded laboratory, or Whole organization for work that applies across the organization. The signature keeps the recorded laboratory as part of the facts shown."
+        },
+        {
           "label": "Signed closing",
           "description": "The number this closing gets: 1 for the first time the record closes, then one more each time it closes again after a reopening."
         },
@@ -239,6 +243,7 @@
     "core/signing_forms.py",
     "core/change_reasons.py",
     "templates/includes/signing_history.html",
-    "nonconformance/record_history.py"
+    "nonconformance/record_history.py",
+    "locations/quality.py"
   ]
 }

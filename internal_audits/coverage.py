@@ -143,7 +143,7 @@ def programme_coverage(programme, today, audits):
 
     items = list(
         ProgrammeItem.objects.filter(programme=programme)
-        .select_related("removed_by")
+        .select_related("removed_by", "laboratory")
         .order_by("number")
     )
     rows = list(

@@ -15,8 +15,9 @@ import io
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied, ValidationError
+from django.db.models import Exists, OuterRef
 from django.forms.utils import ErrorDict
-from django.http import Http404, HttpResponse
+from django.http import Http404, HttpResponse, HttpResponseBadRequest
 from django.shortcuts import redirect
 from django.urls import reverse
 from django.utils import timezone
@@ -26,9 +27,11 @@ from django.views.decorators.http import require_GET
 from accounts import confirmation
 from core import signing
 from core.concurrency import one_reading, reading_account
+from core.grids import active_filters
 from core.ids import whole_number
-from core.lists import list_response
+from core.lists import list_response, toolbar_context
 from core.modules import ModuleOff
+from locations import quality
 
 from . import reading, selectors, services
 from .forms import (
@@ -36,6 +39,7 @@ from .forms import (
     SHOW_LAPSED,
     AcknowledgeForm,
     AssignForm,
+    ReaderFilter,
     RemoveAssignmentForm,
     ToReadFilter,
 )
@@ -67,6 +71,7 @@ TO_READ_TITLE = "To read"
 TO_READ_COLUMNS = {
     "number": "version__document__number",
     "title": "version__document__title",
+    "laboratory": "version__document__laboratory__name",
     "version": "version__label",
     "asked": "asked_on",
     "acknowledged": "acknowledged_at",
@@ -76,6 +81,9 @@ TO_READ_COLUMNS = {
 
 def _show(today):
     def refine(queryset, cleaned):
+        queryset = quality.filter_laboratory(
+            queryset, cleaned.get("laboratory"), field="version__document__laboratory"
+        )
         show = cleaned.get("show") or ""
         if show == SHOW_ACKNOWLEDGED:
             return queryset.filter(sign_off__isnull=False)
@@ -94,7 +102,7 @@ def to_read_query(user, today):
     return {
         "queryset": reading.with_standing(
             ReadingRequest.objects.filter(person=user)
-        ).select_related("version", "version__document", "sign_off"),
+        ).select_related("version__document__laboratory", "sign_off"),
         "form_class": ToReadFilter,
         "search_fields": ("version__document__number", "version__document__title"),
         "filter_fields": {},
@@ -118,7 +126,7 @@ def to_read(request):
             default_sort="asked",
             template="documents/to_read.html",
             title=TO_READ_TITLE,
-            inline=("show",),
+            inline=("show", "laboratory"),
             placeholder="Number or title",
             extra={"today": today},
         )
@@ -292,7 +300,18 @@ def version_reading(request, pk, version_pk):
         user = reading_account(request)
         document, version = _readable_version(user, pk, version_pk)
         today = services.laboratory_today()
-        requests = reading.version_requests(version, today)
+        form = ReaderFilter(request.GET)
+        requests = []
+        export_url = None
+        if form.is_valid():
+            laboratory = form.cleaned_data["laboratory"]
+            requests = reading.version_requests(version, today, laboratory=laboratory)
+            export_url = reverse(
+                "documents:version-reading-export",
+                args=[pk, version_pk],
+                query={"laboratory": laboratory.pk} if laboratory else None,
+            )
+        chips = active_filters(request, form)
         title = f"Reading of version {version.label}"
         response = _render(
             request,
@@ -305,7 +324,10 @@ def version_reading(request, pk, version_pk):
                 "counts": reading.counts(requests),
                 "today": today,
                 "crumbs": _crumbs(document, title),
-                "export_url": reverse("documents:version-reading-export", args=[pk, version_pk]),
+                "export_url": export_url,
+                "filter_form": form,
+                "active_filters": chips,
+                **toolbar_context(form, chips, inline=("laboratory",)),
             },
         )
     return response
@@ -325,6 +347,8 @@ EXPORT_HEADER = (
     "Signed as",
     "Lapsed on",
     "Meaning",
+    "Performing laboratory",
+    "Reader laboratory filter",
 )
 
 
@@ -339,11 +363,15 @@ def version_reading_export(request, pk, version_pk):
         user = reading_account(request)
         document, version = _readable_version(user, pk, version_pk)
         today = services.laboratory_today()
+        form = ReaderFilter(request.GET)
+        if not form.is_valid():
+            return HttpResponseBadRequest("Choose a reader laboratory from the list.")
+        laboratory = form.cleaned_data["laboratory"]
         out = io.StringIO()
         out.write("\ufeff")  # spreadsheets then read the file as UTF-8
         writer = csv.writer(out)
         writer.writerow(EXPORT_HEADER)
-        for row in reading.version_requests(version, today):
+        for row in reading.version_requests(version, today, laboratory=laboratory):
             person = row.person
             writer.writerow(
                 [
@@ -360,6 +388,8 @@ def version_reading_export(request, pk, version_pk):
                     _cell(row.sign_off.signer_name) if row.sign_off_id else "",
                     version.retired_on.isoformat() if row.status == reading.LAPSED_STATUS else "",
                     row.sign_off.get_meaning_display() if row.sign_off_id else "",
+                    _cell(document.laboratory_label),
+                    _cell(laboratory.name) if laboratory else "All readers",
                 ]
             )
     response = HttpResponse(out.getvalue(), content_type="text/csv; charset=utf-8")
@@ -387,12 +417,17 @@ KIND_ORDER = ("team", "role", "person")
 def assigned(document):
     """The document's assignments in effect, teams first, then roles, then people, each with its
     name and kind."""
-    found = [
-        _named(assignment)
-        for assignment in reading.active_assignments(document).select_related(
-            "team", "person", "added_by"
+    rows = reading.active_assignments(document).select_related("team", "person", "added_by")
+    if document.laboratory_id is not None:
+        members = reading.laboratory_members(document.laboratory_id)
+        rows = rows.annotate(person_here=Exists(members.filter(user_id=OuterRef("person_id"))))
+    found = []
+    for assignment in rows:
+        assignment.outside_laboratory = document.laboratory_id is not None and (
+            (assignment.team_id and assignment.team.laboratory_id != document.laboratory_id)
+            or (assignment.person_id and not assignment.person_here)
         )
-    ]
+        found.append(_named(assignment))
     found.sort(key=lambda assignment: (KIND_ORDER.index(assignment.kind), assignment.pk))
     return found
 
@@ -412,6 +447,7 @@ def reading_assign(request, pk):
         request,
         pk,
         form_class=AssignForm,
+        form_kwargs=lambda d: {"document": d},
         title="Assign for reading",
         submit_label="Assign",
         initial=lambda d: {},
@@ -444,6 +480,8 @@ def _unseen_assignments(request):
     already); the form then says only why it is no longer offered."""
 
     def carry(form, document):
+        if isinstance(form, AssignForm):
+            form.configure_targets(document)
         if not _sees_reading(request, document):
             form._errors = ErrorDict()
 

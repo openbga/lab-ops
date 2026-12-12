@@ -11,6 +11,7 @@
       "title": "Add a document",
       "steps": [
         "Enter the [[Number]] and the [[Title]], then choose the [[Type]] and the [[Owner team]].",
+        "Choose the [[Performing laboratory]], or leave Whole organization.",
         "Select [[Create document]]. The document's page opens: select [[Upload a version]] there to upload its first version."
       ]
     },
@@ -54,6 +55,10 @@
           "description": "Required. One of the active teams: the team responsible for the document's content. A supervisor can change it later."
         },
         {
+          "label": "Performing laboratory",
+          "description": "Choose an active performing laboratory, or leave Whole organization for work that applies across the organization."
+        },
+        {
           "label": "Create document",
           "description": "Adds the document, confirms Document added. Upload its first version next. and opens its page. The document's history records Document added with you and the time."
         },
@@ -89,6 +94,7 @@
     "documents/models.py",
     "documents/templates/documents/document_form.html",
     "documents/tests/test_flow.py",
-    "core/form_surfaces.py"
+    "core/form_surfaces.py",
+    "locations/quality.py"
   ]
 }

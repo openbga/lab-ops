@@ -59,8 +59,10 @@ def test_pre_upgrade_approved_version_file_and_signature_survive_both_directions
         # Adapted (master list): what an approver signed before documents 0003, when the facts
         # did not yet say whether people need to read the version.
         facts = services.signed_facts(
-            document, SimpleNamespace(**vars(version), pk=version.pk, needs_reading=None)
+            SimpleNamespace(**vars(document), pk=document.pk, laboratory_id=None),
+            SimpleNamespace(**vars(version), pk=version.pk, needs_reading=None),
         )
+        del facts["document"]["laboratory_id"]
         del facts["version"]["needs_reading"]
         with transaction.atomic():
             approval = signoffs.sign(
@@ -85,10 +87,16 @@ def test_pre_upgrade_approved_version_file_and_signature_survive_both_directions
         MigrationExecutor(connection).migrate(latest)
         assert Document.objects.values().get(pk=document.pk) == {
             **old_document,
+            "laboratory_id": None,
             "review_months": None,
         }
         # Adapted (master list): documents 0003 records no reading answer for an earlier version.
-        assert Version.objects.values().get(pk=version.pk) == {**old_version, "needs_reading": None}
+        assert Version.objects.values().get(pk=version.pk) == {
+            **old_version,
+            "needs_reading": None,
+            "rejection_id": None,
+        }
+        assert services.decision_intact(Version.objects.get(pk=version.pk), fresh(approval))
         assert bytes(Version.objects.get(pk=version.pk).file.data) == pdf.data
         assert SignOff.objects.values().get(pk=approval.pk) == old_signature
         assert signoffs.intact(fresh(approval))
@@ -131,6 +139,8 @@ def test_refused_downgrade_leaves_migration_and_subsequent_review_usable(
             MigrationExecutor(connection).migrate(PREVIOUS)
         applied = MigrationExecutor(connection).recorder.applied_migrations()
         assert ADDED in applied and READING in applied
+        # Reverse steps before 0003 have committed. Restore the current schema for the service.
+        MigrationExecutor(connection).migrate(latest)
         stored = review(director, document, version, note="Subsequent example.")
         assert signoffs.intact(stored.sign_off)
         assert fresh(document).review_months == (60 if retained == "period" else None)
@@ -155,7 +165,7 @@ def test_period_alone_still_refuses_reversing_0002(module_on, lead, team):
     try:
         with pytest.raises(DatabaseError, match="0002 cannot be reversed"):
             MigrationExecutor(connection).migrate(PREVIOUS)
-        assert fresh(document).review_months == 12
+        assert Document.objects.values_list("review_months", flat=True).get(pk=document.pk) == 12
     finally:
         MigrationExecutor(connection).migrate(latest)
     applied = MigrationExecutor(connection).recorder.applied_migrations()

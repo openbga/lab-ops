@@ -102,6 +102,10 @@
           "description": "The item's number and area, with its processes and requirements and documents below when given."
         },
         {
+          "label": "Performing laboratory",
+          "description": "Each current or removed item shows its recorded performing laboratory or Whole organization."
+        },
+        {
           "label": "Frequency",
           "description": "How many audits fall due in the period, what the frequency takes into account, and the reason for the frequency."
         },
@@ -190,6 +194,7 @@
     "static/js/sidebar.js",
     "internal_audits/record_history.py",
     "templates/includes/record_history_link.html",
-    "templates/core/record_history.html"
+    "templates/core/record_history.html",
+    "locations/quality.py"
   ]
 }

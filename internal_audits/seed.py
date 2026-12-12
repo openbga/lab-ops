@@ -286,7 +286,7 @@ def _programme_step(clock, function, *, minutes=0, days=0, **kwargs):
         return function(**kwargs)
 
 
-def _programme(users, now):
+def _programme(users, now, laboratory=None):
     """The example programme (see the module's docstring), only when none exists: its items by
     key, for the audits planned from them. {} when a programme exists already."""
     if Programme.objects.exists():
@@ -315,6 +315,7 @@ def _programme(users, now):
             minutes=10,
             actor=lead,
             programme=programme,
+            laboratory=laboratory if key == "documents" else None,
             **values,
         )
     _programme_step(
@@ -364,7 +365,7 @@ def seed_records(ctx):
     # laboratory entered under the same number before the audits were seeded.
     documents = ctx.created.get("documents", {})
     tickets = ctx.created.get("requests", {})
-    items = _programme(users, now)
+    items = _programme(users, now, ctx.created.get("laboratory"))
     if (team := _team("accessioning")) and (manager := users.get(AGENT)):
         _closed_audit(users, now, team, manager, documents, items.get("reception"))
     if (team := _team("client-services")) and (manager := users.get(MANAGER)):

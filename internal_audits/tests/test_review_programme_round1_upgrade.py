@@ -12,6 +12,7 @@ from core.models import AuditEvent, Lab, LabModule, SignOff
 from internal_audits import coverage, services
 from internal_audits.models import Audit, AuditCoverage, Programme, ProgrammeApproval, ProgrammeItem
 from internal_audits.tests.conftest import fresh, go, prepare_and_sign
+from internal_audits.tests.previous_release import pre_laboratory_worker
 from internal_audits.tests.test_pages import url
 from internal_audits.tests.test_programme_services import add, approve, write
 from internal_audits.tests.test_review_examined_round1_seed import seed as seed
@@ -129,7 +130,7 @@ def pre_upgrade_plan(old, sup, plan_args):
             "auditor_ids": [sup.pk],
         }
         record_event(actor=sup, action="internal_audit.created", obj=saved, after=payload)
-    return Audit.objects.get(pk=saved.pk)
+    return Audit.objects.defer("laboratory").get(pk=saved.pk)
 
 
 def sign_report(audit, sup):
@@ -154,15 +155,17 @@ def test_a_pre_programme_audit_survives_upgrade_and_acknowledgement(
         assert NEW_TABLES.isdisjoint(connection.introspection.table_names())
         audit = pre_upgrade_plan(old, sup, plan_args)
         if signed_before:
-            audit = sign_report(audit, sup)
+            with pre_laboratory_worker():
+                audit = sign_report(audit, sup)
             old_signature = services.report_sign_off(audit)
             content, checksum = old_signature.content, old_signature.checksum
-        original = Audit.objects.values().get(pk=audit.pk)
+        original = old.apps.get_model("internal_audits", "Audit").objects.values().get(pk=audit.pk)
         events = list(AuditEvent.objects.filter(object_id=str(audit.pk)).order_by("id").values())
     finally:
         MigrationExecutor(connection).migrate(latest)
     assert NEW_TABLES <= set(connection.introspection.table_names())
-    assert Audit.objects.values().get(pk=audit.pk) == original
+    assert Audit.objects.values().get(pk=audit.pk) == {**original, "laboratory_id": None}
+    audit = fresh(audit)
     assert (
         list(AuditEvent.objects.filter(object_id=str(audit.pk)).order_by("id").values()) == events
     )
@@ -217,6 +220,6 @@ def test_reversal_refusal_preserves_migration_and_all_programme_history(make_aud
             MigrationExecutor(connection).migrate(BEFORE)
         assert CURRENT in MigrationExecutor(connection).recorder.applied_migrations()
         assert NEW_TABLES <= set(connection.introspection.table_names())
-        assert programme_snapshot() == before
     finally:
         MigrationExecutor(connection).migrate(latest)
+    assert programme_snapshot() == before

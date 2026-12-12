@@ -256,6 +256,7 @@ def assert_contents(response, programmes):
     assert 'aria-controls="vr-context"' in page
     expected = [
         *programmes,
+        ("laboratories-heading", "Audits by performing laboratory"),
         ("months-heading", "Audits by month"),
         ("classes-heading", "Findings by class"),
         ("areas-heading", "Findings by area"),

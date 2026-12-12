@@ -123,6 +123,10 @@
           "description": "Nonconformance, Complaint, Audit finding, Trend, Preventive: a problem that has not happened, or Other: why the CAPA was opened. It links nothing; the nonconformances it answers are listed under Nonconformances. A CAPA opened from a trend's page is opened for Trend and lists that trend under Trends; one started from an audit finding is opened for Audit finding and lists that finding under Audit findings."
         },
         {
+          "label": "Performing laboratory",
+          "description": "The recorded laboratory, or Whole organization for work that applies across the organization."
+        },
+        {
           "label": "Opened",
           "description": "When the CAPA was opened and by whom."
         },
@@ -414,7 +418,7 @@
         },
         {
           "label": "What was signed",
-          "description": "Opens to list every fact the revision signed, whatever changed later: CAPA (number and title), Opened for, Problem statement, Extent, Risk, Reasoning for the risk, Root cause and Method, each or Not recorded; then the actions signed, each with its kind, person, due date and its status when signed (for example waiting for approval when signed), with Done when: below; for a revision approved since checks were planned, Effectiveness check: what will be checked and Check can be done from; and the actions the previous revision held that were removed before this approval, struck through in the wording that revision approved."
+          "description": "Opens to list every fact the revision signed, whatever changed later: CAPA (number and title), Opened for, Problem statement, Extent, Risk, Reasoning for the risk, Root cause and Method, each or Not recorded; then the actions signed, each with its kind, person, due date and its status when signed (for example waiting for approval when signed), with Done when: below; for a revision approved since checks were planned, Effectiveness check: what will be checked and Check can be done from; and the actions the previous revision held that were removed before this approval, struck through in the wording that revision approved. A plan signed with the performing laboratory shows that laboratory as it was signed."
         },
         {
           "label": "Does not match",
@@ -486,7 +490,7 @@
         },
         {
           "label": "What was signed",
-          "description": "Opens to list every fact the closing signed, whatever changed later, as the Close CAPA page showed it (see its Help), with the closing note. A closing signed before actions carried evidence holds none and shows no evidence line; it still shows as signed. A closing signed before recurrence watches existed holds no Recurrence watch part."
+          "description": "Opens to list every fact the closing signed, whatever changed later, as the Close CAPA page showed it (see its Help), with the closing note. A closing signed before actions carried evidence holds none and shows no evidence line; it still shows as signed. A closing signed before recurrence watches existed holds no Recurrence watch part. A closing signed with the performing laboratory shows that laboratory as it was signed."
         },
         {
           "label": "Does not match",
@@ -651,6 +655,7 @@
     "templates/includes/record_history_link.html",
     "nonconformance/record_history.py",
     "inbound/quality.py",
-    "nonconformance/inbound.py"
+    "nonconformance/inbound.py",
+    "locations/quality.py"
   ]
 }

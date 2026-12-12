@@ -56,6 +56,10 @@
           "description": "Procedure, Policy, Form or External document."
         },
         {
+          "label": "Performing laboratory",
+          "description": "The recorded laboratory, or Whole organization for work that applies across the organization. The signature keeps the recorded laboratory as part of the facts shown."
+        },
+        {
           "label": "Version and Effective from",
           "description": "The label of the version in effect and the first day it was in effect."
         },
@@ -81,7 +85,7 @@
         },
         {
           "label": "Laboratory director",
-          "description": "Shown when the original performing laboratory's profile records one: the director's name and title, for reference. Nothing is checked against it."
+          "description": "The director on the recorded laboratory’s profile, when a director is recorded. For Whole organization, the original performing laboratory is named next to its director. This is a contact for reference."
         },
         {
           "label": "Reason",
@@ -193,6 +197,7 @@
     "templates/includes/signing_fields.html",
     "core/change_reasons.py",
     "documents/record_history.py",
-    "templates/includes/signing_history.html"
+    "templates/includes/signing_history.html",
+    "locations/quality.py"
   ]
 }

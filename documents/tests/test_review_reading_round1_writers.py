@@ -53,13 +53,20 @@ def test_member_assignment_and_effective_date_saved_together(
     v2 = approved(lead, director, document, pdf, "2")
     add_member(actor=lead, team=team, user=agent)
     document = fresh(document)
-    choose = partial(reading.assign, actor=lead, document=document, team=team)
+    choose = partial(
+        reading.assign,
+        actor=lead,
+        document=document,
+        team=team,
+        reason="The team uses this document.",
+    )
     schedule = partial(
         services.schedule_version,
         actor=lead,
         document=document,
         version_id=v2.pk,
         effective_from=later,
+        reason="Set the date of the new version.",
     )
     first, second = (choose, schedule) if first_save == "assign" else (schedule, choose)
 

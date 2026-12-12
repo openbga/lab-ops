@@ -12,6 +12,7 @@
       "steps": [
         "Type a number such as AUD-000012, words from the title or an area in [[Search]] and select [[Apply]].",
         "To include closed audits, set [[Show]] to [[All]] or [[Closed]] first.",
+        "Choose [[Performing laboratory]], then select [[Apply]].",
         "Select an audit's number to open it."
       ]
     },
@@ -89,6 +90,10 @@
           "description": "Any status, or one of Planned, In progress, Reported or Closed. It narrows the Show choice, so Show Not closed with Status Closed lists nothing."
         },
         {
+          "label": "Performing laboratory",
+          "description": "Choose All laboratories, Whole organization or a named laboratory, including inactive ones. The choice combines with the other filters."
+        },
+        {
           "label": "Apply, Clear all and filter chips",
           "description": "Apply combines the search and filters and returns to page 1. Clear all removes them and returns to Not closed. Removing a chip clears one criterion."
         },
@@ -107,6 +112,10 @@
         {
           "label": "Team responsible",
           "description": "The team responsible for what is audited."
+        },
+        {
+          "label": "Performing laboratory column",
+          "description": "The recorded laboratory, or Whole organization for work that applies across the organization. Sort by this column to bring records for the same laboratory together."
         },
         {
           "label": "Planned",
@@ -156,6 +165,7 @@
     "core/templatetags/navigation.py",
     "templates/includes/grid_toolbar.html",
     "internal_audits/programme_views.py",
-    "internal_audits/summary_views.py"
+    "internal_audits/summary_views.py",
+    "locations/quality.py"
   ]
 }

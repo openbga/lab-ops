@@ -66,6 +66,7 @@ from core.modules import lock_enabled
 from core.signing import signing_attempt
 from desk.permissions import is_supervisor
 from links.services import quality_reference
+from locations.quality import UNCHANGED, active_laboratory, resolve_laboratory
 
 from . import capa_selectors, recurrence
 from . import services as nc_services
@@ -104,6 +105,7 @@ from .signing import (
     held_signer,
     hold_links,
     hold_people,
+    laboratory_fact,
     moment,
     person,
 )
@@ -503,8 +505,10 @@ def _details(title, problem, origin):
     }
 
 
-def _create(actor, *, owner, **details):
-    capa = Capa.objects.create(**details, owner=owner, raised_by=actor)
+def _create(actor, *, owner, laboratory=None, **details):
+    capa = Capa.objects.create(
+        **details, owner=owner, raised_by=actor, laboratory=resolve_laboratory(laboratory)
+    )
     capa.number = f"{CAPA_PREFIX}{capa.pk:06d}"
     history.track("capa", capa, created=True)
     capa.save(update_fields=["number"])
@@ -524,7 +528,7 @@ def _owner(actor, owner):
 
 @acting_change
 @history.change
-def raise_capa(*, actor, title, problem, origin, owner=None):
+def raise_capa(*, actor, title, problem, origin, owner=None, laboratory=None):
     """Open a CAPA on its own (a supervisor): for a trend, a complaint, a problem that has not
     happened yet, or nonconformances linked afterwards."""
     require_staff(actor)
@@ -535,7 +539,7 @@ def raise_capa(*, actor, title, problem, origin, owner=None):
     details = _details(title, problem, origin)
     if owner is not None:
         owner, actor = _owner(actor, owner)
-    return _create(actor, owner=owner, **details)
+    return _create(actor, owner=owner, laboratory=laboratory, **details)
 
 
 def _decision_row(nc, lock=True):
@@ -596,7 +600,7 @@ def _link(actor, capa, nc):
 @acting_change
 @history.change(propagate_reason=True)
 def open_from_nonconformance(
-    *, actor, nc, expected_revision, title, problem, owner=None, reason=""
+    *, actor, nc, expected_revision, title, problem, owner=None, reason="", laboratory=UNCHANGED
 ):
     """Open a CAPA from an open nonconformance (its owner or a supervisor), linked to it; the
     nonconformance records that a CAPA is needed. Only a supervisor chooses the owner here."""
@@ -609,17 +613,22 @@ def open_from_nonconformance(
     if owner is not None:
         owner, actor = _owner(actor, owner)
     actor = _recheck(actor, lambda current: can_open_from(current, nc), FROM_NC)
-    capa = _create(actor, owner=owner, **details)
+    if laboratory is UNCHANGED:
+        laboratory = active_laboratory(nc)
+    capa = _create(actor, owner=owner, laboratory=laboratory, **details)
     _link(actor, capa, nc)
     return capa
 
 
 @acting_change
 @history.change(propagate_reason=True)
-def update_details(*, actor, capa, expected_revision, title, problem, origin, reason):
+def update_details(
+    *, actor, capa, expected_revision, title, problem, origin, reason, laboratory=UNCHANGED
+):
     capa, actor = _work(actor, capa, expected_revision)
     details = _details(title, problem, origin)
     reason = _reason(reason)
+    details["laboratory"] = resolve_laboratory(laboratory, current_id=capa.laboratory_id)
     before = snapshot(capa)
     for name, value in details.items():
         setattr(capa, name, value)
@@ -799,7 +808,9 @@ def closing_facts(capa):
     (close) or in the closing page's reading. The CAPA and the people it names are read again
     here, never from a relation an earlier reading cached, so a name read after
     signing.hold_people is the name as held."""
-    capa = Capa.objects.select_related("owner", "effectiveness_checked_by").get(pk=capa.pk)
+    capa = Capa.objects.select_related("laboratory", "owner", "effectiveness_checked_by").get(
+        pk=capa.pk
+    )
     granted = {}
     for extension in CapaActionExtension.objects.filter(
         action__capa=capa, state=ExtensionState.GRANTED
@@ -885,6 +896,7 @@ def closing_facts(capa):
     return {
         "capa": {
             "id": capa.pk,
+            "laboratory": laboratory_fact(capa),
             "number": capa.number,
             "title": capa.title,
             "problem": capa.problem,
@@ -975,6 +987,7 @@ def close(
     nc_services.lock_linked_nonconformances(capa)
     # The people it names and the signer are held too, and both read again under that hold, so a
     # name signed is the person's name until this commits.
+    resolve_laboratory(UNCHANGED, current_id=capa.laboratory_id)
     hold_people(closing_facts(capa), signer)
     signer = held_signer(signer)
     if password_hash is not None and signer.password != password_hash:
@@ -1314,7 +1327,12 @@ def evidence_digest_of(files, records):
 def verification_facts(capa, action, files, records):
     evidence = evidence_facts(files, records)
     return {
-        "capa": {"id": capa.pk, "number": capa.number, "title": capa.title},
+        "capa": {
+            "id": capa.pk,
+            "number": capa.number,
+            "title": capa.title,
+            "laboratory": laboratory_fact(capa),
+        },
         "action": {
             "id": action.pk,
             "description": action.description,
@@ -1382,6 +1400,7 @@ def verify_action(
         )
     )
     action = CapaAction.objects.select_related("owner", "finished_by").get(pk=action.pk)
+    capa.laboratory = resolve_laboratory(UNCHANGED, current_id=capa.laboratory_id)
     facts = verification_facts(
         capa,
         action,
@@ -1871,6 +1890,7 @@ def signed_facts(capa, actions, revision):
     return {
         "capa": {
             "id": capa.pk,
+            "laboratory": laboratory_fact(capa),
             "number": capa.number,
             "title": capa.title,
             "problem": capa.problem,
@@ -1920,6 +1940,7 @@ def plan_actions(capa):
 def _sign_plan(capa, signer, shown_digest, proof, request_ref, *, reason=""):
     revision = capa.approved_revision + 1
     # Changes to the work hold the CAPA. A change of name on an account does not.
+    capa.laboratory = resolve_laboratory(UNCHANGED, current_id=capa.laboratory_id)
     hold_people(signed_facts(capa, plan_actions(capa), revision), signer)
     signer = held_signer(signer)
     actions = plan_actions(capa)

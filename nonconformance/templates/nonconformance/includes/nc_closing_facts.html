@@ -10,6 +10,7 @@ inside a signed closing's section of the record's Closing panel).
 {% with nc=facts.nonconformance impact=facts.impact effectiveness=facts.effectiveness decision=facts.capa_decision %}
 <dl class="vr-facts">
   {% fact label="Nonconformance" %}<span class="vr-id">{{ nc.number }}</span> {{ nc.title }}{% endfact %}
+  {% if nc.laboratory %}{% fact label="Performing laboratory" value=nc.laboratory.label %}{% endif %}
   {% fact label="Signed closing" value=facts.closing.number %}
   {% fact label="Owner" value=nc.owner.name empty="Nobody" %}
   {% fact label="Source" value=nc.source %}

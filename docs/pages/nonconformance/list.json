@@ -12,6 +12,7 @@
       "steps": [
         "Type a number such as NC-000123, a title, an area or the whole identifier of a record linked to it, such as an order number, in [[Search]] and select [[Apply]].",
         "To include closed records, set [[Show]] to [[All]] or [[Closed]] first.",
+        "Open [[More filters]] and choose [[Performing laboratory]], then select [[Apply]].",
         "Check the workflow step under [[Status]] and select a record's number to open it."
       ]
     },
@@ -85,6 +86,10 @@
           "description": "More filters: Any source, or Complaint, Found internally, Audit finding, Proficiency testing, Equipment, External assessment, Preventive action or improvement, or Other."
         },
         {
+          "label": "Performing laboratory",
+          "description": "Under More filters. Choose All laboratories, Whole organization or a named laboratory, including inactive ones. The choice combines with the other filters."
+        },
+        {
           "label": "Apply, Clear all and filter chips",
           "description": "Apply combines the search and filters across every record and returns to page 1. Clear all restores the unfiltered list and default sort. Removing a chip clears one criterion."
         },
@@ -119,6 +124,10 @@
         {
           "label": "Source",
           "description": "Where the record came from, for example Complaint or Audit finding."
+        },
+        {
+          "label": "Performing laboratory",
+          "description": "The recorded laboratory, or Whole organization for work that applies across the organization. Sort by this column to bring records for the same laboratory together."
         },
         {
           "label": "Owner",
@@ -165,6 +174,7 @@
     "core/lists.py",
     "core/grids.py",
     "core/templatetags/navigation.py",
-    "templates/includes/grid_toolbar.html"
+    "templates/includes/grid_toolbar.html",
+    "locations/quality.py"
   ]
 }

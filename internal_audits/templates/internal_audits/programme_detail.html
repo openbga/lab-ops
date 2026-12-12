@@ -53,6 +53,7 @@ checks every change again.
       <table class="table vr-table" aria-labelledby="coverage-heading">
         <thead><tr>
           <th scope="col">Item</th>
+          <th scope="col">Performing laboratory</th>
           <th scope="col">Frequency</th>
           <th scope="col">Audits due and planned</th>
           <th scope="col">Open findings</th>
@@ -62,6 +63,7 @@ checks every change again.
           {% for row in live_rows %}
           <tr id="item-{{ row.item.number }}">
             <th scope="row" class="vr-wrap"><div>{{ row.item.number }}. <span class="vr-break-anywhere">{{ row.item.area }}</span>{% if row.item.processes %}<br><span class="vr-muted small vr-break-anywhere">{{ row.item.processes|linebreaksbr }}</span>{% endif %}{% if row.item.requirements %}<br><span class="vr-muted small vr-break-anywhere">{{ row.item.requirements|linebreaksbr }}</span>{% endif %}</div></th>
+            <td class="vr-wrap"><span class="vr-break-anywhere">{{ row.item.laboratory.name|default:"Whole organization" }}</span></td>
             <td class="vr-wrap"><div>{{ row.item.audits_due }} in the period{% if row.factor_names %}<br><span class="small">{{ row.factor_names|join:", " }}</span>{% endif %}<br><span class="vr-muted small vr-break-anywhere">{{ row.item.reason|linebreaksbr }}</span></div></td>
             <td class="vr-wrap"><div>{% if row.falls_due %}<ul class="list-unstyled mb-0">{% for window in row.windows %}<li><span class="small"><time datetime="{{ window.first|date:'Y-m-d' }}">{{ window.first|date:"Y-m-d" }}</time> to <time datetime="{{ window.last|date:'Y-m-d' }}">{{ window.last|date:"Y-m-d" }}</time></span> {% status label=window.label tone=window.state|coverage_tone plain=True %}{% for audit in window.audits %} <a class="vr-id" href="{% url 'internal_audits:detail' audit.pk %}">{{ audit.number }}</a>{% endfor %}</li>{% endfor %}</ul>{% else %}{% status label="Waiting for approval" tone="neutral" plain=True %}<br><span class="vr-muted small">Audits are planned from it once a supervisor approves the programme with it.</span>{% endif %}{% if row.outside %}<p class="vr-muted small mb-0">Outside the period:{% for audit in row.outside %} <a class="vr-id" href="{% url 'internal_audits:detail' audit.pk %}">{{ audit.number }}</a>{% endfor %}</p>{% endif %}</div></td>
             <td><div>{% if row.open_findings %}{{ row.open_findings }}{% if row.overdue_findings %}<br>{% status label="Response overdue" tone="danger" plain=True %}{% endif %}{% else %}<span class="vr-muted">None</span>{% endif %}</div></td>
@@ -80,6 +82,7 @@ checks every change again.
       <table class="table vr-table" aria-labelledby="removed-heading">
         <thead><tr>
           <th scope="col">Item</th>
+          <th scope="col">Performing laboratory</th>
           <th scope="col">Removed</th>
           <th scope="col">Audits planned from it</th>
         </tr></thead>
@@ -87,6 +90,7 @@ checks every change again.
           {% for row in removed_rows %}
           <tr id="item-{{ row.item.number }}" class="vr-muted">
             <th scope="row" class="vr-wrap">{{ row.item.number }}. <span class="vr-break-anywhere">{{ row.item.area }}</span></th>
+            <td class="vr-wrap"><span class="vr-break-anywhere">{{ row.item.laboratory.name|default:"Whole organization" }}</span></td>
             <td class="vr-wrap"><div><time datetime="{{ row.item.removed_at|date:'c' }}">{{ row.item.removed_at|date:"Y-m-d" }}</time> by {{ row.item.removed_by|person }}: <span class="vr-break-anywhere">{{ row.item.removal_reason }}</span></div></td>
             <td class="vr-wrap"><div>{% for audit in row.audits %}<a class="vr-id" href="{% url 'internal_audits:detail' audit.pk %}">{{ audit.number }}</a>{% if not forloop.last %} {% endif %}{% empty %}None{% endfor %}</div></td>
           </tr>

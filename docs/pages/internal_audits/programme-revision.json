@@ -52,6 +52,10 @@
         {
           "label": "What was approved",
           "description": "The programme's number, title, revision, period and methods, responsibilities and reporting as signed; each item with its area, audits in the period, processes, requirements and documents, what the frequency takes into account and the reason, (new in this revision) on those first approved in it; and under Removed, the items removed by then with their reasons and when."
+        },
+        {
+          "label": "Performing laboratory",
+          "description": "The laboratory recorded for each item when this revision was signed, when included in that signature."
         }
       ]
     },
@@ -78,6 +82,7 @@
     "internal_audits/templates/internal_audits/includes/programme_facts.html",
     "internal_audits/templates/internal_audits/programme_detail.html",
     "internal_audits/migrations/0003_programme.py",
-    "core/signoffs.py"
+    "core/signoffs.py",
+    "locations/quality.py"
   ]
 }

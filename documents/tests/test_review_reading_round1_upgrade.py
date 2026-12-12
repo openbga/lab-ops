@@ -143,7 +143,7 @@ def previous_rows():
                 *(
                     field.attname
                     for field in model._meta.concrete_fields
-                    if field.name != "rejection"
+                    if field.name not in ("rejection", "laboratory")
                 )
             )
         )
@@ -157,13 +157,19 @@ def test_base_signed_records_survive_forward_reverse_and_reapplication(
 ):
     today = services.laboratory_today()
     try:
-        MigrationExecutor(connection).migrate([BEFORE])
+        before = MigrationExecutor(connection).migrate([BEFORE]).apps
         assert READING_TABLES.isdisjoint(connection.introspection.table_names())
-        document = new_document(lead, team)
+        document = before.get_model("documents", "Document").objects.create(
+            number="SOP-EX-001",
+            title="Example document",
+            doc_type="procedure",
+            owner_team_id=team.pk,
+            created_by_id=lead.pk,
+        )
         old_post(
             lead, "documents:version-add", [document.pk], label="1", change_summary="First issue."
         )
-        version = Version.objects.only("pk").get(document=document)
+        version = Version.objects.only("pk").get(document_id=document.pk)
         args = [document.pk, version.pk]
         old_post(lead, "documents:version-submit", args)
         old_post(director, "documents:version-approve", args, confirm_password=PASSWORD)
@@ -192,7 +198,7 @@ def test_base_signed_records_survive_forward_reverse_and_reapplication(
                 assert READING_TABLES.isdisjoint(tables)
     finally:
         restore_latest()
-    assign(lead, document, person=tech)
+    assign(lead, Document.objects.get(pk=document.pk), person=tech)
     assert ReadingRequest.objects.get(person=tech, version=version).asked_on == today
 
 

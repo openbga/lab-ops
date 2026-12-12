@@ -37,6 +37,7 @@ HEADER = [
     "Reviewed by",
     "Review meaning",
     "Reviewed at",
+    "Performing laboratory",
 ]
 NUMBER = "POL-PRIV-001"
 
@@ -71,6 +72,7 @@ def test_a_staff_member_exports_the_filtered_master_list_and_shows_the_hidden_co
     expect(page.locator("table.vr-table tbody tr").first).to_be_visible()
     visible = [h for h in column_headers(page) if h]
     assert "Next review" in visible
+    assert "Performing laboratory" in visible
 
     doc_type = Document.objects.get(number=NUMBER).doc_type
     type_label = dict(DocumentType.choices)[doc_type]
@@ -107,6 +109,7 @@ def test_a_staff_member_exports_the_filtered_master_list_and_shows_the_hidden_co
     assert numbers == sorted(listed), "the export lists what the list lists, by number"
     assert {row["Type"] for row in rows} == {type_label}
     mine = next(row for row in rows if row["Number"] == NUMBER)
+    assert mine["Performing laboratory"] == Document.objects.get(number=NUMBER).laboratory_label
     from documents.models import Version
 
     version = (

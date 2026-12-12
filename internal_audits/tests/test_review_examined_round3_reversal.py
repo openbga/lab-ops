@@ -71,7 +71,7 @@ def test_a_write_holding_the_audit_can_finish_before_reversal(
                 write()
             error = reversal.exception(timeout=20)
         assert isinstance(error, DatabaseError) and "cannot be reversed" in str(error)
-        assert fresh(running).revision > before.revision
+        assert type(running).objects.only("revision").get(pk=running.pk).revision > before.revision
         if action == "withdraw":
             assert fresh(item).withdrawal_reason == "Retired."
     finally:

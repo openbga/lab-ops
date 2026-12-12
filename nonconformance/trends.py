@@ -734,7 +734,16 @@ def _capa_event(actor, capa, trend, reason):
 @acting_change
 @history.change
 def open_capa(
-    *, actor, trend, expected_revision, title, problem, owner=None, reading=None, reason=""
+    *,
+    actor,
+    trend,
+    expected_revision,
+    title,
+    problem,
+    owner=None,
+    reading=None,
+    reason="",
+    laboratory=None,
 ):
     """Open a CAPA for a trend waiting for its decision (a supervisor), its origin Trend; the
     trend records it. Returns the CAPA."""
@@ -746,7 +755,7 @@ def open_capa(
     if owner is not None:
         owner, actor = capa_services._owner(actor, owner)
         actor = _decider(actor)
-    capa = capa_services._create(actor, owner=owner, **details)
+    capa = capa_services._create(actor, owner=owner, laboratory=laboratory, **details)
     _decide(actor, trend, TrendDecision.CAPA_OPENED, capa=capa, reason=reason)
     _capa_event(actor, capa, trend, reason)
     return capa

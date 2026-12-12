@@ -6,6 +6,7 @@ from django import forms
 
 from core.change_reasons import reason_field
 from core.forms import SearchFilter, StyledForm
+from locations import quality
 from nonconformance.forms import RevisionForm
 
 from .forms import _text
@@ -23,6 +24,7 @@ class ProgrammeFilter(SearchFilter):
     status = forms.ChoiceField(
         required=False, choices=[("", "Any status"), *ProgrammeStatus.choices]
     )
+    laboratory = quality.laboratory_filter()
 
 
 class ProgrammeFields(StyledForm, forms.Form):
@@ -72,6 +74,7 @@ assert len(AUDITS_DUE_CHOICES) == AUDITS_DUE_LIMIT + 1
 
 
 class ItemForm(RevisionForm):
+    laboratory = quality.laboratory_field()
     area = forms.CharField(
         max_length=80,
         help_text="The section, site or activity, in the laboratory's own terms.",
@@ -115,7 +118,9 @@ class ItemForm(RevisionForm):
 
     def __init__(self, *args, editing=False, **kwargs):
         super().__init__(*args, **kwargs)
-        if not editing:
+        if editing:
+            quality.include_current(self.fields["laboratory"], self.initial.get("laboratory"))
+        else:
             # On addition, the frequency justification is also the history reason.
             del self.fields["change_reason"]
             frequency = self.fields["reason"]

@@ -54,6 +54,10 @@
           "description": "Above the fields the form names the CAPA it changes: CAPA, its number and its title."
         },
         {
+          "label": "Performing laboratory",
+          "description": "The recorded laboratory, or Whole organization for work that applies across the organization. The signature keeps the recorded laboratory as part of the facts shown."
+        },
+        {
           "label": "Form note",
           "description": "The form says: Check what was done, and its evidence, against what will show it is done. Not verified returns the action to Open for its person, with your reason and what was done shown on it until it is marked done again or removed. On a CAPA in Effectiveness check it adds: Not verified also moves the CAPA back to Implementing and clears the result of its effectiveness check; the check stays listed on the CAPA."
         },
@@ -175,6 +179,7 @@
     "core/signing_forms.py",
     "core/change_reasons.py",
     "templates/includes/signing_history.html",
-    "nonconformance/record_history.py"
+    "nonconformance/record_history.py",
+    "locations/quality.py"
   ]
 }

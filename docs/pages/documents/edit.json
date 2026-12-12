@@ -4,8 +4,8 @@
     "documents:edit"
   ],
   "title": "Edit details",
-  "purpose": "Change a controlled document's title or its owner team.",
-  "summary": "Change the document's title or the team responsible for it. The number and the type stay as they are. Only supervisors and the admin role edit documents.",
+  "purpose": "Change a controlled document's title, owner team or performing laboratory.",
+  "summary": "Change the document's title, owner team or performing laboratory. Only supervisors and the admin role edit documents.",
   "tasks": [
     {
       "title": "Change the title",
@@ -18,13 +18,19 @@
       "steps": [
         "Choose the new [[Owner team]], give a [[Reason]], and select [[Save details]]."
       ]
+    },
+    {
+      "title": "Change where a document applies",
+      "steps": [
+        "Choose [[Performing laboratory]], give a [[Reason]] and select [[Save details]]."
+      ]
     }
   ],
   "good_to_know": [
     "The number and the type cannot be changed. If either is wrong, add a new document and retire this one.",
     "An approval keeps the title it was signed with. A new title does not change what an approver signed.",
     "Saving a change here makes any form already open on this document out of date, an approval in progress included: it is refused and has to be sent again.",
-    "The change is kept in the document's history with the title and team before and after."
+    "Change this before a signed approval or return and before setting retirement. Remove every current reading assignment before changing it."
   ],
   "sections": [
     {
@@ -38,7 +44,7 @@
       "items": [
         {
           "label": "Document and Type",
-          "description": "The document's number and title as the form opened, and its type, for reference."
+          "description": "The document's number, title and type, and its current performing laboratory and owner team, as the form opened. The fields below are the values to save."
         },
         {
           "label": "Title",
@@ -49,8 +55,12 @@
           "description": "Required. One of the active teams. A document whose owner team has since been deactivated needs an active team chosen before it can be saved."
         },
         {
+          "label": "Performing laboratory",
+          "description": "Choose an active performing laboratory or Whole organization. You can keep an inactive laboratory already recorded here. The field shows why it is unavailable if retirement is set, any approval or return has been signed, or a reading assignment is active. A saved change records the previous and new values."
+        },
+        {
           "label": "Save details",
-          "description": "Saves the title and owner team, confirms Details saved. and returns to the document. The history records Details edited with the values before and after. When nothing differs from the document as it stands, nothing is recorded and the page says No changes to save."
+          "description": "Saves the title, owner team and performing laboratory, confirms Details saved. and returns to the document. The history records Details edited with the values before and after. When nothing differs from the document as it stands, nothing is recorded and the page says No changes to save."
         },
         {
           "label": "Cancel",
@@ -58,7 +68,7 @@
         },
         {
           "label": "Reason",
-          "description": "Required. Choose a laboratory reason or type why the title or owner team is changing. The reason stays with the previous and new values in Record history."
+          "description": "Required. Choose a laboratory reason or type why the title, owner team or performing laboratory is changing. The reason stays with the previous and new values in Record history."
         }
       ]
     },
@@ -85,6 +95,7 @@
     "documents/templates/documents/document_form.html",
     "core/signoffs.py",
     "core/change_reasons.py",
-    "documents/record_history.py"
+    "documents/record_history.py",
+    "locations/quality.py"
   ]
 }

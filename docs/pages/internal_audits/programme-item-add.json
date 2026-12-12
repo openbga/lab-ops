@@ -47,6 +47,10 @@
           "description": "Required, up to 80 characters. The section, site or activity, in the laboratory's own terms. It is the item's name on the programme, on an audit's plan and on the audit's page."
         },
         {
+          "label": "Performing laboratory",
+          "description": "Choose an active performing laboratory, or leave Whole organization for work that applies across the organization."
+        },
+        {
           "label": "Processes",
           "description": "Optional, up to 1,000 characters, such as specimen reception, reporting, or complaint handling."
         },
@@ -114,6 +118,7 @@
     "nonconformance/views.py",
     "accounts/kept.py",
     "core/change_reasons.py",
-    "core/form_surfaces.py"
+    "core/form_surfaces.py",
+    "locations/quality.py"
   ]
 }

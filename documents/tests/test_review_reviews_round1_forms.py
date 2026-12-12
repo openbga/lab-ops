@@ -265,6 +265,7 @@ def test_the_form_and_signed_record_agree_and_the_note_stays_out_of_history(
     assert payload["record"] == {
         "document": {
             "id": document.pk,
+            "laboratory_id": None,
             "type": document.doc_type,
             "number": document.number,
             "title": document.title,

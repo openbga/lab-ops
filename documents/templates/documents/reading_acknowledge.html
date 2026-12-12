@@ -20,6 +20,7 @@ submit_label, cancel_url, crumbs.
     <legend>What you sign</legend>
     <dl class="vr-facts">
       {% fact label="Document" %}<span class="vr-break-anywhere">{{ document.number }}</span> {{ document.title }}{% endfact %}
+      {% fact label="Performing laboratory" value=document.laboratory_label %}
       {% fact label="Type" value=document.get_doc_type_display %}
       {% fact label="Version" value=version.label %}
       {% if show_facts %}{% fact label="Effective from" %}{% if version.effective_from %}<time datetime="{{ version.effective_from|date:'Y-m-d' }}">{{ version.effective_from|date:"Y-m-d" }}</time>{% endif %}{% endfact %}

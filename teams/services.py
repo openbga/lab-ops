@@ -133,6 +133,10 @@ def update_team(*, actor, team_id, expected_revision, reason, **data):
         after=snapshot(team),
         reason=reason,
     )
+    if moving:
+        from documents.reading import ask_moved_team
+
+        ask_moved_team(actor, team)
     return team
 
 

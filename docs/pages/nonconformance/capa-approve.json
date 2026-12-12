@@ -46,6 +46,10 @@
           "description": "The CAPA's number and title as they stand when the form is drawn."
         },
         {
+          "label": "Performing laboratory",
+          "description": "The recorded laboratory, or Whole organization for work that applies across the organization. The signature keeps the recorded laboratory as part of the facts shown."
+        },
+        {
           "label": "Plan revision",
           "description": "The number this approval gives the plan: 1 for the first approval, then one more than the last approved revision."
         },
@@ -179,6 +183,7 @@
     "core/signing_forms.py",
     "core/change_reasons.py",
     "templates/includes/signing_history.html",
-    "nonconformance/record_history.py"
+    "nonconformance/record_history.py",
+    "locations/quality.py"
   ]
 }

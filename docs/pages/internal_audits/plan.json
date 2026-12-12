@@ -74,7 +74,11 @@
         },
         {
           "label": "Programme items",
-          "description": "Optional, under Audit programme. The items of the audit programme this audit is planned from, ticked as the plan stands. Offered: items an approval has included and that are not removed, of programmes whose period ends today or later, and every item the plan names already, whatever has happened to it since; a removed one is marked (removed from the programme). Unticking an item takes it off the plan; the history keeps it. When none is offered the form says No audit programme has approved items for a period that has not ended. An audit can be planned without one."
+          "description": "Optional, under Audit programme. The items of the audit programme this audit is planned from, ticked as the plan stands. Offered: items an approval has included and that are not removed, of programmes whose period ends today or later, and every item the plan names already, whatever has happened to it since; a removed one is marked (removed from the programme). Unticking an item takes it off the plan; the history keeps it. When none is offered the form says No audit programme has approved items for a period that has not ended. An audit can be planned without one. The choices show each item’s performing laboratory."
+        },
+        {
+          "label": "Performing laboratory",
+          "description": "Choose an active performing laboratory or Whole organization. If the recorded laboratory is inactive, you can keep it. Saving a change records the previous and new values in the history. The audit’s laboratory is fixed after the report is signed."
         },
         {
           "label": "Team responsible",
@@ -179,6 +183,7 @@
     "internal_audits/templates/internal_audits/audit_form.html",
     "internal_audits/migrations/0001_initial.py",
     "internal_audits/migrations/0003_programme.py",
-    "core/change_reasons.py"
+    "core/change_reasons.py",
+    "locations/quality.py"
   ]
 }

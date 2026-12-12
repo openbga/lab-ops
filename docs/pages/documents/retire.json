@@ -43,6 +43,10 @@
           "description": "The document, its type and, when there is one, the version in effect with the day it took effect: the version this retirement ends."
         },
         {
+          "label": "Performing laboratory",
+          "description": "The recorded laboratory, or Whole organization for work that applies across the organization. Setting retirement locks this choice."
+        },
+        {
           "label": "Retire from",
           "description": "Required; today by default. Today or a later day, at most 366 days ahead, by the laboratory's time zone. From that day the document has no version in effect."
         },
@@ -100,6 +104,7 @@
     "documents/templates/documents/document_form.html",
     "documents/templates/documents/document_detail.html",
     "documents/tests/test_flow.py",
-    "documents/reading.py"
+    "documents/reading.py",
+    "locations/quality.py"
   ]
 }

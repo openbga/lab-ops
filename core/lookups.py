@@ -163,6 +163,16 @@ def _role_holders(request):
     from region_access.clients import client_readers
 
     accounts = role_holders()
+    if "reading_for" in request.GET:
+        from documents import reading, selectors, services
+
+        documents = selectors.staff_documents(request.user)
+        if not services.may_manage(request.user):
+            raise PermissionDenied(services.MANAGE_REFUSAL)
+        document = documents.filter(pk=whole_number(request.GET["reading_for"])).first()
+        if not document or "owner_for" in request.GET:
+            raise Http404
+        return reading.reader_choices(accounts, document)
     target = request.GET.get("owner_for")
     if target is None:
         return accounts

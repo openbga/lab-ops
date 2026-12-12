@@ -51,6 +51,10 @@
           "description": "For a ticket trend the form suggests reviewing recurring tickets or complaints. It omits trend and ticket numbers, counts and group details. For a nonconformance trend the form lists the first 50 numbers and how many more there are. Describe the problem in up to 4,000 characters. This field is required."
         },
         {
+          "label": "Performing laboratory",
+          "description": "Choose an active performing laboratory, or leave Whole organization for work that applies across the organization."
+        },
+        {
           "label": "Owner",
           "description": "Optional. The person who works the CAPA with the supervisors; No owner yet leaves it to be chosen later on the CAPA. It must be an active staff account with a staff role."
         },
@@ -113,6 +117,7 @@
     "templates/includes/kept_notice.html",
     "nonconformance/tests/test_ticket_trends.py",
     "core/change_reasons.py",
-    "nonconformance/record_history.py"
+    "nonconformance/record_history.py",
+    "locations/quality.py"
   ]
 }

@@ -384,9 +384,10 @@ the laboratory's to decide.
 
 Where the laboratory uses the controlled documents module, a supervisor opens **Controlled
 documents** under Quality and selects **New document**. Enter the laboratory's own **Number**, such
-as SOP-CHEM-012, the **Title**, the **Type** and the **Owner team**, and select **Create document**;
-the number and type cannot be changed later. On the document's page, select **Upload a version**,
-choose the file, check the **Version** label, describe what changed in **Change summary**, answer
+as SOP-CHEM-012, the **Title**, the **Type** and the **Owner team**. Set **Performing laboratory**
+to the laboratory where it applies or leave **Whole organization**, and select **Create document**.
+Check the number and type before saving because both are permanent. On the document's page, select
+**Upload a version**, choose the file, check the **Version** label, describe what changed in **Change summary**, answer
 **Do people need to read this version?** and select **Upload version**. Keep **Yes, people need to
 read it** unless the change does not change the work, such as a corrected spelling or layout; then
 choose **No new reading needed** and say so in the change summary. The answer cannot be changed
@@ -423,17 +424,21 @@ version finds no change needed; a supervisor uploads the revised version as a dr
 through approval as above.
 
 For the master list, anyone with a staff role opens **Controlled documents**, searches or filters
-the list to the documents needed (or leaves it on Current) and selects **Export master list**. A CSV
-file downloads with every document of that view, sorted by number, with its version in effect,
-effective date, approver and approval day, review period, last and next review and retirement day.
+the list to the documents needed and selects **Export master list**. For one laboratory, open
+**More filters**, select it under **Performing laboratory** and select **Apply** before exporting.
+The CSV lists every document in that view by number, with its version in effect,
+effective date, approver and approval day, review period, last and next review, retirement day
+and performing laboratory.
 An export holds at most 10,000 documents; narrow the filters if the view lists more.
 
 To have people read a document, a supervisor selects **Assign for reading** in the **Reading** panel
 of the document's page, chooses a **Team**, a **Role** or a **Person** and selects **Assign**. Whoever that adds
 is asked to read the version in effect from that day, and each later version from the day it takes
 effect; someone who joins the team, or is given the role on their account, later is asked too.
-Only the role itself counts: an administrator is asked for a document assigned to **Supervisor**
-only if also given Supervisor. A version uploaded with **No new reading
+For a document with a named laboratory, choose a team at that laboratory or a person who belongs
+to a team there. A role assignment reaches only role holders who belong to a team there.
+A **Whole organization** document can be assigned across laboratories.
+An administrator is asked for a document assigned to **Supervisor** only if also given Supervisor. A version uploaded with **No new reading
 needed** asks only those who did not acknowledge the version before it. Tell the people assigned.
 They can open their requests from **Due** or from **To read** in **Controlled documents**. The
 document's page also shows a **To read** notice with a link. They download and read the file, check **What you sign**, enter **Your password** and
@@ -443,9 +448,19 @@ under **Lapsed**. Reading is never a condition for other work.
 
 To follow up, a supervisor or an approver of the type selects a version in the **Reading** panel.
 **Reading of version** lists everyone asked, those not yet acknowledged first with the day they were
-asked from, and **Export CSV** downloads the same rows. To stop asking a team, a role or a person, a
-supervisor selects **Remove** in the assignment's row, gives a **Reason** and selects **Remove
+asked from. Choose **Reader’s current laboratory** and select **Apply** for readers who belong to
+a team there. **Export CSV** downloads the rows in view. To stop asking a team, a role or a person,
+a supervisor selects **Remove** in the assignment's row, gives a **Reason** and selects **Remove
 assignment**; what was asked and acknowledged stays on record.
+
+### Find quality work by laboratory
+
+On **Nonconformances**, **CAPAs**, **Internal audits** or **Controlled documents**, choose
+**Performing laboratory** in the list filters and select **Apply**. Use **Whole organization**
+for work that applies across laboratories or choose a named laboratory, including an inactive
+one. Sort by **Performing laboratory** to bring those rows together. The filters on **Corrective
+actions**, **CAPA actions** and **Audit findings** follow the record they belong to. In **Quality summary**
+and **Audit summary**, use the laboratory counts to compare activity across the organization.
 
 ### 16. Work a CAPA
 
@@ -568,8 +583,9 @@ To plan the period's audits, a supervisor or a holder of **Can conduct internal 
 **Audit programmes**, then **Write a programme**, enters the **Title**, **Period from**, **Period
 to** and **Methods, responsibilities and reporting**, and selects **Write programme**. On the
 programme, **Add an item** adds each area or process: the **Area**, any **Processes** and
-**Requirements and documents**, **Audits in the period** (4 in a year of whole months gives one due
-each quarter), what applies under **What the frequency takes into account** and the **Reason for
+**Requirements and documents**, **Performing laboratory** and **Audits in the period** (4 in a
+year of whole months gives one due each quarter). Set **What the frequency takes into account**
+and the **Reason for
 the frequency**, then **Add item**. A supervisor then selects **Approve programme**, reads **What you
 sign**, enters **Your password** and selects **Approve programme**. Audits are planned only from
 items an approval has included; a change made afterwards, such as an item added or removed with a
@@ -580,8 +596,9 @@ reason, marks the programme **Changed since approval** until a supervisor approv
 A supervisor or a holder of **Can conduct internal audits** selects **Plan an audit**, either on the
 Internal audits list or beside an item in the programme's **Coverage** panel, which ticks the item
 under **Programme items** and fills in its area, processes and requirements. Enter the
-**Title**, **Areas audited** and **Audit criteria**, the processes and documents audited, **Planned
-from** and **Planned to**, and choose the **Team responsible**, the **Manager**, the **Lead
+**Title**, **Areas audited** and **Audit criteria**, the processes and documents audited, and the
+**Performing laboratory**. A plan started from a programme item offers its active laboratory.
+Set **Planned from** and **Planned to**, and choose the **Team responsible**, the **Manager**, the **Lead
 auditor** and any **Other auditors**; the manager cannot be one of the auditors. Select **Plan
 audit**. On the audit's page, **Add questions** writes the checklist, one question per line, with
 the clause they come from. Each auditor selects **Make statement**; one who belongs to the team
@@ -696,7 +713,8 @@ for administrators. The deployment retention statement is in **Record retention*
 The client portal home uses the original performing laboratory's name, address, phone, email and
 logo. Administrators can edit that laboratory's security and privacy contacts from either its
 profile or **Setup > Security settings**. Account security notices use its security contact.
-Controlled documents display its director for reference beside approvals.
+For organization-wide controlled documents, the original laboratory's name and director are
+shown for reference beside approvals. Documents for a named laboratory use its own director.
 
 **Security settings** lists how the deployment protects sign-in, sessions and patient information,
 and who sets each item. Administrators set idle and maximum session limits for staff and client

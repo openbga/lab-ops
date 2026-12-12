@@ -45,6 +45,10 @@
           "description": "The document, and the version in effect with the day it took effect, or None yet."
         },
         {
+          "label": "Performing laboratory",
+          "description": "The recorded laboratory, or Whole organization for work that applies across the organization."
+        },
+        {
           "label": "File",
           "description": "Required: exactly one file (Choose one file.). PDF, PNG, JPEG, GIF, WebP, TIFF, text, CSV, Word (.docx) or Excel (.xlsx), up to 10 MB unless the deployment sets another limit. The file is checked by its content, and refused when it is empty, too large or not what its name says. Files are not scanned for viruses. Readers see the file's own name; it downloads under a name made from the document's number."
         },
@@ -113,6 +117,7 @@
     "attachments/inspection.py",
     "attachments/limits.py",
     "documents/reading.py",
-    "documents/record_history.py"
+    "documents/record_history.py",
+    "locations/quality.py"
   ]
 }

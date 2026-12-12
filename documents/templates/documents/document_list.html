@@ -6,7 +6,7 @@ with the To read tab beside it.
 Every staff role reads every document and the version in effect on it; supervisors add documents.
 Context (core.lists.list_response): page_obj (Document, annotated by documents.selectors.
 with_current with current_id, current_label, current_from and has_review, and status_rank),
-filter_form (documents.forms.DocumentFilter: show, doc_type, owner_team), q, sort, per_page,
+filter_form (documents.forms.DocumentFilter: show, doc_type, owner_team, laboratory), q, sort, per_page,
 active_filters, the toolbar context, today, can_manage, review_types (the types whose versions in
 review the reader sees: every type for a supervisor, those they approve for an approver),
 empty_title and empty_body (what the default view says when it lists none: none match while
@@ -34,6 +34,7 @@ version is 2 since they were added: a layout saved before would otherwise show t
           {% sort_header label="Number" asc="number" desc="-number" col="number" locked=True %}
           {% sort_header label="Title" asc="title" desc="-title" col="title" %}
           {% sort_header label="Type" asc="doc_type" desc="-doc_type" col="doc_type" %}
+          {% sort_header label="Performing laboratory" asc="laboratory" desc="-laboratory" col="laboratory" %}
           {% sort_header label="Owner team" asc="owner_team" desc="-owner_team" col="owner_team" priority="low" %}
           {% sort_header label="Version" asc="version" desc="-version" col="version" %}
           {% sort_header label="Effective from" asc="effective" desc="-effective" col="effective" first="desc" %}
@@ -49,6 +50,7 @@ version is 2 since they were added: a layout saved before would otherwise show t
           <th scope="row"><a class="vr-row-link vr-id vr-id-wrap" href="{% url 'documents:detail' document.pk %}">{{ document.number }}</a></th>
           <td class="vr-wrap">{{ document.title }}</td>
           <td>{{ document.get_doc_type_display }}</td>
+          <td class="vr-wrap">{{ document.laboratory_label }}</td>
           <td>{{ document.owner_team.name }}</td>
           <td>{% if document.current_label %}{{ document.current_label }}{% else %}<span class="vr-muted">—</span>{% endif %}</td>
           <td class="vr-nowrap">{% if document.current_from %}<time datetime="{{ document.current_from|date:'Y-m-d' }}">{{ document.current_from|date:"Y-m-d" }}</time>{% else %}<span class="vr-muted">—</span>{% endif %}</td>

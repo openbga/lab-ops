@@ -60,6 +60,9 @@ def _audit_fields(audit):
         "Acknowledged": audit.acknowledged_at,
         "Closed": audit.closed_at,
     }
+    # Preserve the original field fingerprint for existing organization-wide records.
+    if audit.laboratory_id is not None:
+        fields["Performing laboratory ID"] = audit.laboratory_id
     for row in audit.auditors.all():
         _group(
             fields,
@@ -210,6 +213,8 @@ def _programme_fields(programme):
         "Approved revision": programme.approved_revision,
     }
     for row in programme.items.all():
+        if row.laboratory_id is not None:
+            fields[f"Item {row.number} · Performing laboratory ID"] = row.laboratory_id
         _group(
             fields,
             f"Item {row.number}",
@@ -268,6 +273,7 @@ _LEGACY = {
     "planned_from": "Planned from",
     "planned_to": "Planned to",
     "team_id": "Team responsible ID",
+    "laboratory_id": "Performing laboratory ID",
     "manager_id": "Manager ID",
     "lead_id": "Lead auditor ID",
     "status": "Status",

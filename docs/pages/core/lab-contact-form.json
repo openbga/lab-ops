@@ -26,7 +26,7 @@
     "Your reason is kept with the change in the selected laboratory's profile history.",
     "If someone saved this contact after you opened the form, your change is refused and what you typed stays. Reload and compare before saving again.",
     "Client portal accounts do not see these contacts or the laboratory director.",
-    "Controlled documents show the original performing laboratory's director for reference. Approval requires a separate permission."
+    "Controlled documents use the director of their recorded laboratory. For Whole organization they show the original laboratory and its director. Approval requires a separate permission."
   ],
   "sections": [
     {
@@ -92,6 +92,8 @@
     "templates/core/_contacts_panel.html",
     "tests/test_security_settings_pages.py",
     "templates/core/lab_profile.html",
-    "core/security_settings_views.py"
+    "core/security_settings_views.py",
+    "locations/quality.py",
+    "documents/views.py"
   ]
 }

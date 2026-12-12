@@ -14,6 +14,7 @@ None), submit_label, cancel_url, crumbs.
 {% form_page form=form cancel_url=cancel_url submit_label=submit_label multipart=True %}
   <dl class="vr-facts">
     {% fact label="Document" %}<span class="vr-break-anywhere">{{ document.number }}</span> {{ document.title }}{% endfact %}
+    {% fact label="Performing laboratory" value=document.laboratory_label %}
     {% fact label="Version in effect" empty="None yet" %}{% if current %}{{ current.label }}, from <time datetime="{{ current.effective_from|date:'Y-m-d' }}">{{ current.effective_from|date:"Y-m-d" }}</time>{% endif %}{% endfact %}
   </dl>
   <p class="vr-form-note">The version is kept as a draft until you send it for approval. Its file and summary cannot be changed after upload: withdraw it and upload another instead.</p>

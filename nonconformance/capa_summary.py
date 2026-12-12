@@ -18,6 +18,7 @@ approval, or removed from the plan, is not counted. Areas compare as summary.cou
 (letter case and surrounding spaces ignored). Counts only: no score, rate or target. The caller
 passes the CAPAs it has authorized (capa_selectors.staff_capas)."""
 
+from collections import Counter
 from decimal import Decimal
 
 from django.db.models import Exists, OuterRef, Subquery
@@ -70,18 +71,18 @@ def _days(opened_at, closed_at):
 
 
 def _closings(capas, since, until):
-    """(capa id, origin, opened at, closed at) of each closing in [since, until)."""
+    """(capa id, origin, opened at, closed at, laboratory id) of each closing in [since, until)."""
     signed_at = SignOff.objects.filter(pk=OuterRef("sign_off_id")).values("signed_at")[:1]
     signed = (
         CapaClosing.objects.filter(capa__in=capas)
         .annotate(at=Subquery(signed_at))
         .filter(at__gte=since, at__lt=until)
-        .values_list("capa_id", "capa__origin", "capa__raised_at", "at")
+        .values_list("capa_id", "capa__origin", "capa__raised_at", "at", "capa__laboratory_id")
     )
     unsigned = (
         capas.filter(status=CapaStatus.CLOSED, closed_at__gte=since, closed_at__lt=until)
         .exclude(Exists(CapaClosing.objects.filter(capa=OuterRef("pk"))))
-        .values_list("pk", "origin", "raised_at", "closed_at")
+        .values_list("pk", "origin", "raised_at", "closed_at", "laboratory_id")
     )
     return [*signed, *unsigned]
 
@@ -162,7 +163,7 @@ def counts(capas, today=None, months=MONTHS):
 
     opened = list(
         capas.filter(raised_at__gte=since, raised_at__lt=until).values_list(
-            "pk", "origin", "raised_at"
+            "pk", "origin", "raised_at", "laboratory_id"
         )
     )
     closings = _closings(capas, since, until)
@@ -173,9 +174,12 @@ def counts(capas, today=None, months=MONTHS):
     by_month = {
         start: {"opened": 0, "days": [], "effective": 0, "not_effective": 0} for start in starts
     }
-    for _pk, _origin, raised_at in opened:
+    opened_by_laboratory, closed_by_laboratory = Counter(), Counter()
+    for _pk, _origin, raised_at, laboratory_id in opened:
+        opened_by_laboratory[laboratory_id] += 1
         by_month[month_of(raised_at)]["opened"] += 1
-    for _pk, _origin, raised_at, closed_at in closings:
+    for _pk, _origin, raised_at, closed_at, laboratory_id in closings:
+        closed_by_laboratory[laboratory_id] += 1
         by_month[month_of(closed_at)]["days"].append(_days(raised_at, closed_at))
     for checked_at, result in checks:
         key = "effective" if result == CapaEffectiveness.EFFECTIVE else "not_effective"
@@ -204,9 +208,9 @@ def counts(capas, today=None, months=MONTHS):
     )
 
     sources = {value: {"opened": 0, "closed": 0} for value in CapaOrigin.values}
-    for _pk, origin, _raised_at in opened:
+    for _pk, origin, _raised_at, _laboratory_id in opened:
         sources[origin]["opened"] += 1
-    for _pk, origin, _raised_at, _closed_at in closings:
+    for _pk, origin, _raised_at, _closed_at, _laboratory_id in closings:
         sources[origin]["closed"] += 1
 
     areas_of = _areas({row[0] for row in opened} | {row[0] for row in closings})
@@ -227,6 +231,8 @@ def counts(capas, today=None, months=MONTHS):
     extension_months = [{"month": start, **extensions[start]} for start in reversed(starts)]
     return {
         "first": first,
+        "opened_by_laboratory": opened_by_laboratory,
+        "closed_by_laboratory": closed_by_laboratory,
         # Whether the month table has anything to show, and the source and area tables (which
         # count CAPAs opened and closings only).
         "counted": bool(opened or closings or totals["effective"] or totals["not_effective"]),

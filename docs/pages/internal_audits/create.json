@@ -76,7 +76,11 @@
         },
         {
           "label": "Programme items",
-          "description": "Optional, under Audit programme. Tick the items of the audit programme this audit is planned from, shown as the programme's number, the item's number and its area, such as PRG-000001 item 3: Technical area. Offered: items an approval has included and that are not removed, of programmes whose period ends today or later. When there are none the form says No audit programme has approved items for a period that has not ended. An audit can be planned without one. The audit then counts toward those items in the programme's Coverage."
+          "description": "Optional, under Audit programme. Tick the items of the audit programme this audit is planned from, shown as the programme's number, the item's number and its area, such as PRG-000001 item 3: Technical area. Offered: items an approval has included and that are not removed, of programmes whose period ends today or later. When there are none the form says No audit programme has approved items for a period that has not ended. An audit can be planned without one. The audit then counts toward those items in the programme's Coverage. The choices show each item’s performing laboratory."
+        },
+        {
+          "label": "Performing laboratory",
+          "description": "Choose an active performing laboratory or Whole organization. When you open the form from a programme item, its active laboratory is filled in if it has one. You can change the selection before saving."
         },
         {
           "label": "Team responsible",
@@ -149,6 +153,7 @@
     "accounts/roles.py",
     "core/form_surfaces.py",
     "internal_audits/programme_views.py",
-    "internal_audits/templates/internal_audits/programme_detail.html"
+    "internal_audits/templates/internal_audits/programme_detail.html",
+    "locations/quality.py"
   ]
 }

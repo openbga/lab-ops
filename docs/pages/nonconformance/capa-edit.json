@@ -57,6 +57,10 @@
           "description": "Required: Nonconformance, Complaint, Audit finding, Trend, Preventive: a problem that has not happened, or Other. It links nothing."
         },
         {
+          "label": "Performing laboratory",
+          "description": "Choose an active performing laboratory or Whole organization. If the recorded laboratory is inactive, you can keep it. Saving a change records the previous and new values in the history."
+        },
+        {
           "label": "Reason",
           "description": "Required, up to 4,000 characters. Why the details are corrected. Kept with the change in the history."
         },
@@ -100,6 +104,7 @@
     "nonconformance/tests/test_capa_services.py",
     "core/form_surfaces.py",
     "accounts/kept.py",
-    "templates/includes/kept_notice.html"
+    "templates/includes/kept_notice.html",
+    "locations/quality.py"
   ]
 }

@@ -253,10 +253,15 @@ def _acknowledge(username, document, version, day):
         )
 
 
-def _document(manager, team, number, title, doc_type, day):
+def _document(manager, team, number, title, doc_type, day, *, laboratory=None):
     with _on(day, hour=9):
         return services.create_document(
-            actor=manager, number=number, title=title, doc_type=doc_type, owner_team=team
+            actor=manager,
+            number=number,
+            title=title,
+            doc_type=doc_type,
+            owner_team=team,
+            laboratory=laboratory,
         )
 
 
@@ -409,6 +414,7 @@ def seed_records(ctx):
         "Chemistry analyser operator's manual (manufacturer's)",
         "external",
         day(1),
+        laboratory=ctx.created.get("laboratory"),
     )
     _version(
         manager,

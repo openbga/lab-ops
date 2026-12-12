@@ -24,12 +24,14 @@ spaces collapsed, case folded), each shown with the least of its spellings, spac
 Counts only: no score, rate or target. The caller passes what it has authorized
 (selectors.staff_audits, staff_findings, staff_programmes)."""
 
-from collections import Counter
+from collections import Counter, defaultdict
 from datetime import datetime, time
 
 from django.db.models import Exists, OuterRef
 from django.utils import timezone
 
+from locations.models import PerformingLaboratory
+from locations.quality import WHOLE
 from nonconformance.models import compared
 from nonconformance.summary import MONTHS, _month_start, period
 
@@ -130,20 +132,22 @@ def _programmes(programmes, audits, today, first):
     return result
 
 
-def _months(audits, starts, since, until):
+def _months(audits, starts, since, until, laboratories):
     """[{"month", *MONTH_FIELDS}] newest first."""
     table = {start: dict.fromkeys(MONTH_FIELDS, 0) for start in starts}
-    for started_at in audits.filter(started_at__gte=since, started_at__lt=until).values_list(
-        "started_at", flat=True
-    ):
+    for started_at, laboratory_id in audits.filter(
+        started_at__gte=since, started_at__lt=until
+    ).values_list("started_at", "laboratory_id"):
         table[month_of(started_at)]["started"] += 1
+        laboratories[laboratory_id]["started"] += 1
     planned = AuditCoverage.objects.filter(audit=OuterRef("pk"), removed_at__isnull=True)
     reported = (
         audits.filter(reported_at__gte=since, reported_at__lt=until)
         .annotate(from_programme=Exists(planned))
-        .values_list("reported_at", "from_programme")
+        .values_list("reported_at", "from_programme", "laboratory_id")
     )
-    for reported_at, from_programme in reported:
+    for reported_at, from_programme, laboratory_id in reported:
+        laboratories[laboratory_id]["reported"] += 1
         row = table[month_of(reported_at)]
         row["reported"] += 1
         row["from_programme" if from_programme else "not_from_programme"] += 1
@@ -168,7 +172,7 @@ def _table(entries):
     return sorted(entries.values(), key=lambda row: (-row["findings"], row["key"]))
 
 
-def _findings(findings, audits, since, until):
+def _findings(findings, audits, since, until, laboratories):
     """(by class, by area, of audits planned from no item, totals) of the findings of the reports
     signed in [since, until)."""
     rows = list(
@@ -177,7 +181,7 @@ def _findings(findings, audits, since, until):
             audit__reported_at__gte=since,
             audit__reported_at__lt=until,
             withdrawn_at__isnull=True,
-        ).values_list("audit_id", "finding_class", "closed_at")
+        ).values_list("audit_id", "finding_class", "closed_at", "audit__laboratory_id")
     )
     areas_of = _areas({row[0] for row in rows})
     classes, areas = {}, {}
@@ -188,7 +192,8 @@ def _findings(findings, audits, since, until):
         entry["findings"] += 1
         entry["closed" if closed_at is not None else "open"] += 1
 
-    for audit_id, finding_class, closed_at in rows:
+    for audit_id, finding_class, closed_at, laboratory_id in rows:
+        laboratories[laboratory_id]["findings"] += 1
         key, label = compared(finding_class), _label(finding_class)
         entry = classes.setdefault(key, {"key": key, "label": label, **zero})
         entry["label"] = min(entry["label"], label)
@@ -211,19 +216,20 @@ def band_of(days):
     raise ValueError(days)
 
 
-def _past(findings, audits, today):
+def _past(findings, audits, today, laboratories):
     """(rows by class [{"key", "label", "total", *band keys, "by_band": the bands' counts in
     PAST_BANDS order}] most first, totals: the same over every class) of open findings whose
     response date is before today."""
     from .selectors import overdue_findings
 
     rows = overdue_findings(findings.filter(audit__in=audits), today).values_list(
-        "finding_class", "respond_by"
+        "finding_class", "respond_by", "audit__laboratory_id"
     )
     bands = [key for key, *_rest in PAST_BANDS]
     empty = {"total": 0, **dict.fromkeys(bands, 0)}
     classes, totals = {}, dict(empty)
-    for finding_class, respond_by in rows:
+    for finding_class, respond_by, laboratory_id in rows:
+        laboratories[laboratory_id]["past"] += 1
         key, label = compared(finding_class), _label(finding_class)
         band = band_of((today - respond_by).days)
         entry = classes.setdefault(key, {"key": key, "label": label, **empty})
@@ -237,6 +243,28 @@ def _past(findings, audits, today):
     return ordered, totals
 
 
+def _laboratories(laboratories, programmes):
+    """Count each part against its item and each start, report or finding against its audit."""
+    for programme in programmes:
+        for row in programme["items"]:
+            laboratories[row["item"].laboratory_id]["due"] += row["due"]
+    names = [
+        (None, WHOLE),
+        *PerformingLaboratory.objects.values_list("pk", "name"),
+    ]
+    return [
+        {
+            "laboratory_id": pk,
+            "label": name,
+            **{
+                field: laboratories[pk][field]
+                for field in ("due", "started", "reported", "findings", "past")
+            },
+        }
+        for pk, name in names
+    ]
+
+
 def counts(*, audits, findings, programmes, today, months=MONTHS):
     """The tables of the audit summary page:
     {"first": first day, "today",
@@ -248,14 +276,19 @@ def counts(*, audits, findings, programmes, today, months=MONTHS):
      {*FINDING_FIELDS},
      "past": [{"key", "label", "total", *band keys, "by_band"}] by class, "past_totals"}."""
     first, starts, since, until = window(today, months)
-    month_rows = _months(audits, starts, since, until)
-    classes, areas, unplanned, finding_totals = _findings(findings, audits, since, until)
-    past, past_totals = _past(findings, audits, today)
+    laboratories = defaultdict(Counter)
+    month_rows = _months(audits, starts, since, until, laboratories)
+    classes, areas, unplanned, finding_totals = _findings(
+        findings, audits, since, until, laboratories
+    )
+    past, past_totals = _past(findings, audits, today, laboratories)
+    programme_rows = _programmes(programmes, audits, today, first)
     month_totals = {name: sum(row[name] for row in month_rows) for name in MONTH_FIELDS}
     return {
         "first": first,
         "today": today,
-        "programmes": _programmes(programmes, audits, today, first),
+        "programmes": programme_rows,
+        "laboratories": _laboratories(laboratories, programme_rows),
         "months": month_rows,
         "month_totals": month_totals,
         "months_counted": bool(month_totals["started"] or month_totals["reported"]),

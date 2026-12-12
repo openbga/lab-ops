@@ -179,12 +179,16 @@
           "description": "The team responsible for the document's content. A supervisor changes it with Edit details."
         },
         {
+          "label": "Performing laboratory",
+          "description": "The recorded laboratory, or Whole organization for work that applies across the organization. Change this before a signed approval or return and before setting retirement. Remove every current reading assignment before changing it."
+        },
+        {
           "label": "Approved by",
           "description": "Who may approve its versions: Holders of the permission for its type, for example Holders of Can approve procedures."
         },
         {
           "label": "Laboratory director",
-          "description": "The director recorded on the original performing laboratory's profile, with their title, shown when one is recorded. It is for reference: the application checks nothing against it and it gives no account any right."
+          "description": "The director on the recorded laboratory’s profile, when a director is recorded. For Whole organization, the original performing laboratory is named next to its director. This is a contact for reference."
         },
         {
           "label": "Retired from",
@@ -244,7 +248,7 @@
         },
         {
           "label": "Assigned to",
-          "description": "The teams, marked (team), then the laboratory roles, marked (role), such as Technical staff (role), then the people the document is assigned to now. A team counts its members, and a role the people given it on their account, as they stand at each moment, so someone who joins the team or is given the role later is asked too. Only the role itself counts: the Administrator role does not count as holding the other roles here."
+          "description": "The teams, marked (team), then the laboratory roles, marked (role), such as Technical staff (role), then the people the document is assigned to now. A team counts its members, and a role the people given it on their account, as they stand at each moment, so someone who joins the team or is given the role later is asked too. Only the role itself counts: the Administrator role does not count as holding the other roles here. For a document with a named laboratory, a team or named person outside that laboratory is marked (outside this laboratory). A role reaches only its holders who belong to a team at that laboratory."
         },
         {
           "label": "Since",
@@ -280,7 +284,7 @@
         },
         {
           "label": "Who is asked",
-          "description": "When a version is given its effective date, everyone assigned then is asked from that day. When the document is assigned, someone joins an assigned team or someone is given an assigned role on their account, they are asked to read the version in effect from that day and a version due to take effect from its day. A version marked as needing no new reading asks only those who have not acknowledged the version it replaces, back to the last version that needed reading. Nothing is asked for a retired or retiring document."
+          "description": "When a version is given its effective date, everyone assigned then is asked from that day. When the document is assigned, someone joins an assigned team or someone is given an assigned role on their account, they are asked to read the version in effect from that day and a version due to take effect from its day. A version marked as needing no new reading asks only those who have not acknowledged the version it replaces, back to the last version that needed reading. Nothing is asked for a retired or retiring document. Joining a team at the named laboratory, or moving a team into it, can also make a person eligible. The same person is asked once per version."
         },
         {
           "label": "Limit: an acknowledgement after a later date was set",
@@ -471,6 +475,7 @@
     "templates/includes/more_actions.html",
     "templates/includes/history_panel.html",
     "documents/record_history.py",
-    "core/record_history_views.py"
+    "core/record_history_views.py",
+    "locations/quality.py"
   ]
 }

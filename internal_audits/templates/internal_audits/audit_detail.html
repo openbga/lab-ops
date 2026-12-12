@@ -50,11 +50,12 @@ Controls a reader can never use are not rendered; the server checks every change
   {% fill lead %}
   {% panel title="Details" heading_id="details-heading" %}
     <dl class="vr-facts">
+      {% fact label="Performing laboratory" value=audit.laboratory.name|default:"Whole organization" %}
       {% fact label="Areas audited" wide=True %}<span class="vr-break-anywhere">{{ audit.areas|linebreaksbr }}</span>{% endfact %}
       {% fact label="Processes audited" wide=True empty="Not given" %}{% if audit.processes %}<span class="vr-break-anywhere">{{ audit.processes|linebreaksbr }}</span>{% endif %}{% endfact %}
       {% fact label="Requirements and documents audited" wide=True empty="Not given" %}{% if audit.requirements %}<span class="vr-break-anywhere">{{ audit.requirements|linebreaksbr }}</span>{% endif %}{% endfact %}
       {% fact label="Audit criteria" wide=True %}<span class="vr-break-anywhere">{{ audit.criteria|linebreaksbr }}</span>{% endfact %}
-      {% fact label="Planned from the programme" wide=True empty="No programme item" %}{% if programme_items %}<ul class="list-unstyled mb-0">{% for item in programme_items %}<li><a href="{% url 'internal_audits:programme-detail' item.programme_id %}#item-{{ item.number }}"><span class="vr-id">{{ item.programme.number }}</span> item {{ item.number }}</a>: <span class="vr-break-anywhere">{{ item.area }}</span>{% if item.removed_at %} <span class="vr-muted small">(removed from the programme)</span>{% endif %}</li>{% endfor %}</ul>{% endif %}{% endfact %}
+      {% fact label="Planned from the programme" wide=True empty="No programme item" %}{% if programme_items %}<ul class="list-unstyled mb-0">{% for item in programme_items %}<li><a href="{% url 'internal_audits:programme-detail' item.programme_id %}#item-{{ item.number }}"><span class="vr-id">{{ item.programme.number }}</span> item {{ item.number }}</a>: <span class="vr-break-anywhere">{{ item.area }}</span> · <span class="vr-break-anywhere">{{ item.laboratory.name|default:"Whole organization" }}</span>{% if item.removed_at %} <span class="vr-muted small">(removed from the programme)</span>{% endif %}</li>{% endfor %}</ul>{% endif %}{% endfact %}
       {% fact label="Team responsible" value=audit.team.name %}
       {% fact label="Manager" value=audit.manager|person %}
       {% fact label="Planned" %}<time datetime="{% reader_time audit.created_at "c" %}">{% reader_time audit.created_at %}</time> by {{ audit.created_by|person }}{% endfact %}

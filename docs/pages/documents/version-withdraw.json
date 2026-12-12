@@ -42,6 +42,10 @@
           "description": "The version you withdraw, as it stands."
         },
         {
+          "label": "Performing laboratory",
+          "description": "The recorded laboratory, or Whole organization for work that applies across the organization."
+        },
+        {
           "label": "Reason",
           "description": "Required, up to 2,000 characters. Why this version will not be used. Shown under Withdrawn in All versions and kept in the document's history."
         },
@@ -86,6 +90,7 @@
     "documents/migrations/0001_initial.py",
     "documents/templates/documents/version_action.html",
     "documents/templates/documents/document_detail.html",
-    "documents/tests/test_flow.py"
+    "documents/tests/test_flow.py",
+    "locations/quality.py"
   ]
 }

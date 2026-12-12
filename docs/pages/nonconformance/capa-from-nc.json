@@ -49,6 +49,10 @@
           "description": "Required, up to 4,000 characters. What the problem is: what, where, since when and how it was found."
         },
         {
+          "label": "Performing laboratory",
+          "description": "The nonconformance’s active laboratory is filled in when it has one. Otherwise the form starts on Whole organization. You can change the selection before saving."
+        },
+        {
           "label": "Owner",
           "description": "Supervisors only (the admin role included), optional. The person who works the CAPA; No owner yet leaves it to be chosen later on the CAPA. It must be an active staff account with a staff role, otherwise: Choose an active staff member as the owner. Other staff do not see it, and the CAPA starts with No owner yet."
         },
@@ -105,6 +109,7 @@
     "accounts/kept.py",
     "templates/includes/kept_notice.html",
     "core/change_reasons.py",
-    "nonconformance/record_history.py"
+    "nonconformance/record_history.py",
+    "locations/quality.py"
   ]
 }

@@ -32,6 +32,7 @@ the server checks every change again.
 {% block page_meta %}{% page_meta %}
   <li>{% if retired %}{% status label="Retired" tone="neutral" %}{% elif current %}{% status label="Effective" tone="success" %}{% else %}{% status label="No version in effect" tone="warning" %}{% endif %}</li>
   <li>{{ document.get_doc_type_display }}</li>
+  <li>{{ document.laboratory_label }}</li>
   <li>Owner team {{ document.owner_team.name }}</li>
   {% if current %}<li>Version {{ current.label }}</li>{% endif %}
 {% endpage_meta %}{% endblock %}
@@ -79,9 +80,10 @@ the server checks every change again.
     <dl class="vr-facts">
       {% fact label="Number" %}<span class="vr-break-anywhere">{{ document.number }}</span>{% endfact %}
       {% fact label="Type" value=document.get_doc_type_display %}
+      {% fact label="Performing laboratory" value=document.laboratory_label %}
       {% fact label="Owner team" value=document.owner_team.name %}
       {% fact label="Approved by" value="Holders of "|add:approver_capability %}
-      {% if director %}{% fact label="Laboratory director" %}{{ director.name }}{% if director.title %}, {{ director.title }}{% endif %}{% endfact %}{% endif %}
+      {% if director %}{% fact label="Laboratory director" %}{% if not document.laboratory_id %}{{ director.laboratory.name }} · {% endif %}{{ director.name }}{% if director.title %}, {{ director.title }}{% endif %}{% endfact %}{% endif %}
       {% if document.retired_on %}{% fact label="Retired from" %}<time datetime="{{ document.retired_on|date:'Y-m-d' }}">{{ document.retired_on|date:"Y-m-d" }}</time>, by {{ document.retired_by|person }}{% endfact %}
       {% fact label="Why retired" wide=True value=document.retirement_reason|linebreaksbr %}{% endif %}
     </dl>
@@ -134,7 +136,7 @@ the server checks every change again.
         <tbody>
           {% for assignment in assigned %}
           <tr>
-            <th scope="row" class="vr-wrap"><span><span class="vr-break-anywhere">{{ assignment.name }}</span>{% if assignment.kind != "person" %} <span class="vr-muted small">({{ assignment.kind }})</span>{% endif %}</span></th>
+            <th scope="row" class="vr-wrap"><span><span class="vr-break-anywhere">{{ assignment.name }}</span>{% if assignment.kind != "person" %} <span class="vr-muted small">({{ assignment.kind }})</span>{% endif %}{% if assignment.outside_laboratory %} (outside this laboratory){% endif %}</span></th>
             <td class="vr-nowrap"><time datetime="{{ assignment.added_at|date:'c' }}">{{ assignment.added_at|date:"Y-m-d" }}</time></td>
             {% if can_manage %}<td class="text-end vr-nowrap"><a href="{% url 'documents:reading-remove' document.pk assignment.pk %}">Remove<span class="visually-hidden"> {{ assignment.name }}</span></a></td>{% endif %}
           </tr>

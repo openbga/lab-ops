@@ -70,6 +70,14 @@ class Audit(models.Model):
         help_text="AUD- and six digits from the record's sequence; means nothing else.",
     )
     title = models.CharField(max_length=160)
+    laboratory = models.ForeignKey(
+        "locations.PerformingLaboratory",
+        null=True,
+        blank=True,
+        on_delete=models.PROTECT,
+        related_name="+",
+        verbose_name="Performing laboratory",
+    )
     areas = models.TextField("areas audited", max_length=1000)
     processes = models.TextField("processes audited", blank=True, max_length=1000)
     requirements = models.TextField(
@@ -801,6 +809,14 @@ class ProgrammeItem(models.Model):
 
     programme = models.ForeignKey(Programme, on_delete=models.PROTECT, related_name="items")
     number = models.PositiveIntegerField()
+    laboratory = models.ForeignKey(
+        "locations.PerformingLaboratory",
+        null=True,
+        blank=True,
+        on_delete=models.PROTECT,
+        related_name="+",
+        verbose_name="Performing laboratory",
+    )
     area = models.CharField("area", max_length=80)
     processes = models.TextField("processes", blank=True, max_length=1000)
     requirements = models.TextField("requirements and documents", blank=True, max_length=2000)

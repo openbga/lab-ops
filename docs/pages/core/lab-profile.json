@@ -152,7 +152,7 @@
       "title": "Laboratory director",
       "paragraphs": [
         "The director named by the selected performing laboratory. Every staff role sees the director here.",
-        "Controlled documents use the original performing laboratory's director for reference. Approval requires the permission for the document type."
+        "Controlled documents use the director of their recorded laboratory. For Whole organization they name the original laboratory with its director. Approval requires the permission for the document type."
       ],
       "items": [
         {
@@ -239,6 +239,8 @@
     "locations/models.py",
     "locations/templates/locations/overview.html",
     "core/lab_profile_forms.py",
-    "tests/test_lab_profile_pages.py"
+    "tests/test_lab_profile_pages.py",
+    "locations/quality.py",
+    "documents/views.py"
   ]
 }
