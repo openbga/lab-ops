@@ -82,6 +82,7 @@ def test_the_owner_adds_a_file_and_downloads_it(page: Page, demo: Lab, view: Vie
     expect(row).to_contain_text(re.compile(r"Added \d{4}-\d{2}-\d{2} by|\d{4}-\d{2}-\d{2} by"))
     if view.phone:
         page.get_by_role("button", name="On this page").click()
+        expect(page.get_by_role("dialog", name="On this page")).to_be_focused()
     expect(page.get_by_role("link", name=re.compile(r"^Files \(\d+\)"))).to_have_count(1)
     if view.phone:
         page.keyboard.press("Escape")

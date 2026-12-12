@@ -274,6 +274,7 @@ def test_the_clean_seed_reads_exactly_what_it_announces(demo_env):
         "policy",
         "form",
         "external",
+        "client_instruction",
     }
     assert seed_demo.seeded_reach("demo_client_services")["emergency access"] is True
     assert seed_demo.seeded_reach("demo_technical")["emergency access"] is False

@@ -223,6 +223,23 @@ def programme_routes(keeper, approver):
     return {name: url(name, *args) for name, args in names.items()}
 
 
+def assessment_routes(assessment_pk, finding_pk, link_pk):
+    names = {
+        "assessment-list": (),
+        "assessment-create": (),
+        "assessment-detail": (assessment_pk,),
+        "assessment-edit": (assessment_pk,),
+        "external-finding-add": (assessment_pk,),
+        "external-finding-edit": (assessment_pk, finding_pk),
+        "external-finding-complete": (assessment_pk, finding_pk),
+        "external-finding-withdraw": (assessment_pk, finding_pk),
+        "external-finding-nc": (assessment_pk, finding_pk),
+        "external-finding-capa": (assessment_pk, finding_pk),
+        "external-link-remove": (assessment_pk, finding_pk, link_pk),
+    }
+    return {name: url(name, *args) for name, args in names.items()}
+
+
 @pytest.fixture
 def routes(with_finding, sup, manager):
     nc = nc_services.raise_nonconformance(
@@ -262,6 +279,8 @@ def routes(with_finding, sup, manager):
     return {
         **all_routes(with_finding, question, finding, link, examined, audit_file),
         **programme_routes(sup, sup),
+        # The switch-off checks use these addresses before resolving any record.
+        **assessment_routes(1, 1, 1),
     }
 
 

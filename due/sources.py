@@ -54,6 +54,16 @@ def sources(scope):
     )
 
 
+def filter_choices(scope):
+    """Do not offer a register the reader cannot open, even when it has no work."""
+    from nonconformance import indicators
+
+    choices = {source.key: source for source in sources(scope)}
+    if "indicator-review" in choices and not indicators.can_manage(scope.user):
+        del choices["indicator-review"]
+    return choices
+
+
 def items(scope, *, overdue=False):
     return combine(scope, sources(scope), overdue=overdue)
 

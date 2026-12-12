@@ -245,6 +245,19 @@ def test_type_changes_never_reinterpret_an_old_answer_condition(example):
     assert not matches(rule, sample_facts({key: ["North"]}, catalog))
 
 
+def test_rule_catalog_excludes_scheduled_and_rule_accounts_even_if_added_to_the_team(
+    example, staff
+):
+    from jobs.models import JobSettings
+
+    automated = [staff("scheduler", "technical"), staff("rules", "technical")]
+    JobSettings.objects.create(system_account=automated[0], rule_account=automated[1])
+    for account in automated:
+        TeamMembership.objects.create(team=example.ticket.team, user=account)
+    catalog = load_catalog(changes=True)
+    assert catalog["assignee"].choices == ((str(example.member.pk), example.member.username),)
+
+
 def test_change_pairs_only_for_actual_changes_including_clears(example, django_assert_num_queries):
     t, k = example.ticket, example.key
     filled = _store(example)
@@ -267,7 +280,8 @@ def test_change_pairs_only_for_actual_changes_including_clears(example, django_a
     )
     t.status, t.priority, t.assignee = "waiting_client", "low", example.member
     t.save()
-    with django_assert_num_queries(10):
+    # Two extra statements for changes (teams and eligible assignees).
+    with django_assert_num_queries(9):
         catalog = load_catalog(changes=True)
     after = ticket_facts(t, previous=before)
     sample = sample_facts(

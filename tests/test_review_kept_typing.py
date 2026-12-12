@@ -1063,6 +1063,8 @@ def test_logged_contact_restores_direction_channel_recipient_and_outcome(review_
     fields = {
         "kind": "contact",
         "body": "Dispatcher will confirm the collection.",
+        "minutes": "12",
+        "work_note": "Called the dispatch desk.",
         "contact_direction": "to_client",
         "contact_channel": "phone",
         "contact_with": "Example dispatch desk",

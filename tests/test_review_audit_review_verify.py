@@ -1030,6 +1030,9 @@ def test_each_registered_lookup_returns_its_scoped_option(client):
     from clients.models import ClientContact, ClientSite
     from core.lookups import LOOKUPS
     from core.models import LabModule
+    from desk.models import Channel, EntryKind
+    from desk.services import create_request
+    from documents.models import DocumentType
     from documents.services import laboratory_today
     from documents.tests.conftest import PDF, grant
     from documents.tests.test_reviews import in_effect, new_document, upload
@@ -1094,8 +1097,17 @@ def test_each_registered_lookup_returns_its_scoped_option(client):
         kind=FieldKind.SHORT_TEXT,
         audience=Audience.STAFF,
     )
-    LabModule.objects.create(key="training", is_enabled=True)
-    LabModule.objects.create(key="documents", is_enabled=True)
+    ticket = create_request(
+        actor=admin,
+        category=approval_category,
+        subject="Verification ticket",
+        first_entry_kind=EntryKind.NOTE,
+        first_entry_body="Check the verification team.",
+        channel=Channel.PHONE,
+        client=org,
+    )
+    for key in ("training", "documents", "internal_audits", "nonconformance", "management_reviews"):
+        LabModule.objects.create(key=key, is_enabled=True)
     inactive_attendee = User.objects.create_user(
         "verification-inactive-attendee",
         email="inactive-attendee@example.invalid",
@@ -1109,7 +1121,35 @@ def test_each_registered_lookup_returns_its_scoped_option(client):
     version = in_effect(admin, approver, document, pdf, day=laboratory_today())
     upload(admin, new_document(admin, team, number="VERIFY-DOC-02"), pdf)
 
+    instruction = new_document(
+        admin, team, number="VERIFY-DOC-03", doc_type=DocumentType.CLIENT_INSTRUCTION
+    )
+
     cases = {
+        "ticket-form-instructions": (
+            admin,
+            instruction,
+            "VERIFY-DOC",
+            f"{instruction.number} · {instruction.title}",
+        ),
+        "ticket-mention-colleagues": (
+            admin,
+            assignee,
+            assignee.first_name,
+            f"{assignee.first_name} ({assignee.username})",
+        ),
+        "notice-clients": (admin, org, org.account_number, f"{org.name} ({org.account_number})"),
+        "notice-sites": (
+            admin,
+            site,
+            site.name,
+            f"{site.name} · {org.name} ({org.account_number})",
+        ),
+        "external-assessment-owners": (admin, staff, staff.username, staff.username),
+        "management-action-owners": (admin, staff, staff.username, staff.username),
+        "indicator-owners": (admin, admin, admin.username, admin.username),
+        "proficiency-analysts": (admin, staff, staff.username, staff.username),
+        "proficiency-directors": (admin, admin, admin.username, admin.username),
         "clients": (staff, org, org.name, org.name),
         "active-clients": (staff, org, org.name, org.name),
         "desk-contacts": (staff, contact, contact.name, f"{contact.name} · {org.name}"),
@@ -1159,7 +1199,10 @@ def test_each_registered_lookup_returns_its_scoped_option(client):
             portal.username,
             f"{portal.username} · {org.name}",
         )
-    lookup_params = {"approval-staff": {"template": approval_form.pk}}
+    lookup_params = {
+        "approval-staff": {"template": approval_form.pk},
+        "ticket-mention-colleagues": {"viewer": admin.pk, "ticket": ticket.pk},
+    }
     for route, (actor, obj, query, label) in cases.items():
         client.force_login(actor)
         response = client.get(

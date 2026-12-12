@@ -9,12 +9,11 @@ from django.contrib.auth.decorators import login_required
 from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.db.models import Count, Exists, OuterRef
-from django.http import Http404
+from django.http import Http404, HttpResponseNotAllowed
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils.text import Truncator
 from django.views.decorators.cache import never_cache
-from django.views.decorators.http import require_safe
 
 from accounts.grant_ends import has_ended, last_day_of
 from accounts.models import User
@@ -337,7 +336,6 @@ def _requests_overview(request, client):
 
 @never_cache
 @_directory_page
-@require_safe
 def client_detail(request, pk):
     scope = staff_clients(request.user)
     client = get_object_or_404(
@@ -346,6 +344,8 @@ def client_detail(request, pk):
         ),
         pk=pk,
     )
+    if request.method not in ("GET", "HEAD"):
+        return HttpResponseNotAllowed(["GET", "HEAD"])
     contacts = list(client.contacts.prefetch_related("sites"))
     portal_users = list(_portal_accounts(client))
     sites = list(client.sites.order_by("-is_active", "name", "pk"))

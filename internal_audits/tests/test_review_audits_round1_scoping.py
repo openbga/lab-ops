@@ -7,9 +7,20 @@ import pytest
 from django.db import connection
 from django.urls import resolve, reverse
 
-from internal_audits.models import Audit, AuditAuditor, ChecklistQuestion, Finding, FindingLink
-from internal_audits.tests.test_review_audits_round1_access import GET_ONLY
+from internal_audits.models import (
+    Audit,
+    AuditAuditor,
+    ChecklistQuestion,
+    ExternalAssessment,
+    Finding,
+    FindingLink,
+)
+from internal_audits.tests.test_assessment_pages import record_visit
 from internal_audits.tests.test_review_audits_round1_access import addresses as addresses
+from internal_audits.tests.test_review_audits_round1_access import (
+    method_not_allowed,
+    record_external_finding,
+)
 
 pytestmark = pytest.mark.django_db
 
@@ -29,27 +40,35 @@ def test_nested_addresses_require_the_same_audit_and_finding(client, addresses, 
         period_to=date(2026, 12, 31),
         approach="Example.",
     )
+    other_assessment = record_visit(sup, body="Another assessing body")
+    other_parents = {"programme": other_programme.pk, "external": other_assessment.pk}
     nested = {
         name: resolve(address).kwargs
         for name, address in addresses.items()
         if len(resolve(address).kwargs) > 1 and name not in {"nc-detail", "capa-detail"}
     }
     cases = [
-        (name, {**fields, "pk": (other_programme if name.startswith("programme-") else other).pk})
+        (name, {**fields, "pk": other_parents.get(name.split("-")[0], other.pk)})
         for name, fields in nested.items()
     ]
     unlink = nested["finding-unlink"]
     another_finding = resolve(addresses["finding-close"]).kwargs
     cases.append(("finding-unlink", {**unlink, **another_finding}))
+    external_unlink = nested["external-link-remove"]
+    assessment = ExternalAssessment.objects.get(pk=external_unlink["pk"])
+    other_finding = record_external_finding(assessment, sup, reference="A.2")
+    cases.append(("external-link-remove", {**external_unlink, "finding_pk": other_finding.pk}))
     audit_revisions = dict(Audit.objects.values_list("pk", "revision"))
+    assessment_revisions = dict(ExternalAssessment.objects.values_list("pk", "revision"))
     for name, fields in cases:
         address = reverse(f"internal_audits:{name}", kwargs=fields)
         for method in ("get", "head", "post"):
             response = getattr(client, method)(address)
-            expected = 405 if name in GET_ONLY and method != "get" else 404
+            expected = 405 if method_not_allowed(name, method) else 404
             assert response.status_code == expected, (name, method)
             assert "no-store" in response.headers["Cache-Control"]
     assert dict(Audit.objects.values_list("pk", "revision")) == audit_revisions
+    assert dict(ExternalAssessment.objects.values_list("pk", "revision")) == assessment_revisions
 
 
 def test_installed_update_guards_cover_recorded_steps_and_report_fields():

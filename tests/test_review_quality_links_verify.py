@@ -34,7 +34,12 @@ from nonconformance.tests.test_links import audit_state, fresh, link, main, nc_u
 from nonconformance.tests.test_links import lis as lis
 from nonconformance.tests.test_links import owned as owned
 from nonconformance.tests.test_links import second as second
-from tests.test_review_quality_links import PostedControls, quality_post_drawn, record_input
+from tests.test_review_quality_links import (
+    PostedControls,
+    quality_post_drawn,
+    record_input,
+    relation_input,
+)
 from tests.test_review_quality_links import race_system as race_system
 
 pytestmark = pytest.mark.django_db
@@ -293,6 +298,7 @@ def test_a_competing_save_at_the_record_read_keeps_each_valid_form(
     if action == "record-link":
         fields = {
             "record_type": "order",
+            "reason": "Link the supporting records.",
             "system": str(race_system.pk),
             "identifier": "SYN-VERIFY-ORDER",
             "role": "involved",
@@ -305,10 +311,10 @@ def test_a_competing_save_at_the_record_read_keeps_each_valid_form(
         winner_fields = {"reason": "Second operator's saved reason."}
         read_name = "_record_and_external"
     else:
-        fields = {"relation": "related", "other": second.number}
+        fields = relation_input(second)
         winner_fields = {
-            "reason": "These incidents concern the same process.",
             **fields,
+            "reason": "Record a recurrence of the earlier incident.",
             "relation": "recurred_in",
         }
     address = nc_url(action, *ids)
@@ -358,12 +364,13 @@ def test_a_field_refusal_warns_when_the_record_changes_before_field_validation(
     owner_client, administrator = browser_for(agent), browser_for(admin)
     if failure == "unknown-number":
         address = nc_url("relation-add", owned.pk)
-        fields = {"other": "NC-999999", "relation": "related"}
+        fields = {**relation_input(second), "other": "NC-999999"}
         field_error = views.NO_RECORD
         kept_field = "other"
     else:
         address = nc_url("record-link", owned.pk)
         fields = {
+            "reason": "Link the supporting records.",
             "system": str(race_system.pk),
             "record_type": "lot",
             "identifier": "SYN-VERIFY-LOT",
@@ -378,7 +385,7 @@ def test_a_field_refusal_warns_when_the_record_changes_before_field_validation(
         quality_post_drawn(
             administrator,
             nc_url("relation-add", owned.pk),
-            {"other": second.number, "relation": "related"},
+            relation_input(second),
         )
         if failure == "system-retired":
             link_services.update_system(
@@ -435,6 +442,7 @@ def test_field_and_domain_refusals_on_a_previously_changed_record_warn_to_reload
     ids = [owned.pk]
     if action == "record-link":
         fields = {
+            "reason": "Link the supporting records.",
             "system": str(race_system.pk),
             "record_type": "order",
             "identifier": "SYN-NEW-RECORD",
@@ -451,7 +459,7 @@ def test_field_and_domain_refusals_on_a_previously_changed_record_warn_to_reload
             }[scenario]
         )
     elif action == "relation-add":
-        fields = {"relation": "related", "other": second.number}
+        fields = relation_input(second)
         fields.update(
             {
                 "duplicate": {},
@@ -469,12 +477,7 @@ def test_field_and_domain_refusals_on_a_previously_changed_record_warn_to_reload
     quality_post_drawn(
         supervisor,
         nc_url("record-link", owned.pk),
-        {
-            "system": race_system.pk,
-            "record_type": "lot",
-            "identifier": "SYN-OTHER-LOT",
-            "role": "reviewed",
-        },
+        record_input(race_system, "SYN-OTHER-LOT", record_type="lot", role="reviewed"),
     )
     before = audit_state()
     response = operator.post(address, {**fields, "expected_revision": revision})
@@ -770,6 +773,7 @@ def test_add_forms_refuse_a_mixed_case_scheme_and_keep_typing_on_an_insert_refus
         ),
     }
     if carrier == "quality":
+        posted["reason"] = "Link the supporting records."
         posted["expected_revision"] = drawn.context["form"]["expected_revision"].value()
     elif carrier == "ticket":
         posted["expected_revision"] = drawn.context["ticket_revision"]

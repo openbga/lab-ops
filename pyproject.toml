@@ -35,6 +35,10 @@ e2e = [
 ]
 
 [tool.pytest.ini_options]
+# Browser journeys use e2e/pytest.ini. Here the Playwright plugin also treats test
+# parameters named page or context as browser fixtures. Grouping them by browser
+# reorders transactional tests ahead of tests that rely on migration data.
+addopts = "-p no:playwright"
 DJANGO_SETTINGS_MODULE = "config.settings"
 python_files = ["test_*.py"]
 testpaths = [

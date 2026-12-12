@@ -146,6 +146,9 @@ def test_scoped_list_hidden_parent_and_missing_region_filter(
     client.force_login(every)
     response = client.get(reverse("clients:client-detail", args=[clinic.pk]))
     assert f'href="{parent_url}"'.encode() in response.content
+    refused = client.post(reverse("clients:client-detail", args=[clinic.pk]), {"name": "Refused"})
+    assert refused.status_code == 405
+    assert refused["Allow"] == "GET, HEAD"
     assert hidden.name.encode() in response.content
     assert set(client.get(listing, {"region": "none"}).context["page_obj"]) == {water, hidden}
 

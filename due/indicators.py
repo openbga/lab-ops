@@ -45,8 +45,7 @@ def _awaiting_review(rows, current):
 
 
 def review_work(scope):
-    if not indicators.can_manage(scope.user):
-        return None
+    # The count and reminders can check the grant inside their SQL statement.
     rows = Indicator.objects.filter(Exists(indicators.owners().filter(pk=scope.user.pk)))
     if not scope.supervising:
         rows = rows.filter(owner_id__in=scope.owners)

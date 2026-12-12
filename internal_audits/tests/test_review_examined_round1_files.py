@@ -191,15 +191,22 @@ def test_withdraw_form_counts_a_typed_line_break_once(client, running, sup, stor
         assert fresh(stored).withdrawal_reason.splitlines() == text.splitlines()
 
 
-def test_picker_states_the_per_file_and_batch_limits(client, running, aud, settings):
-    settings.ATTACHMENT_MAX_FILE_BYTES = 128 * 1024
+def test_picker_states_the_file_count_and_batch_size_limits(client, running, aud, settings):
     settings.ATTACHMENT_MAX_ENTRY_BYTES = 2 * 1024 * 1024
+    settings.ATTACHMENT_MAX_FILES = 3
     client.force_login(aud)
     page = client.get(url("files-add", running.pk))
-    field = page.context["form"]["files"].as_widget()
-    label = re.search(r'<label class="vr-drop vr-files-drop".*?</label>', field, re.S)
-    assert label is not None
-    hint = " ".join(strip_tags(label.group()).split())
+    field = page.context["form"]["files"]
+    markup = main(page)
+    native = re.search(r'<input\b[^>]*\btype="file"[^>]*>', markup)
+    assert native is not None
+    description = re.search(r'aria-describedby="([^"]+)"', native.group())
+    hint_id = f"{field.auto_id}-limits"
+    assert description is not None and hint_id in description.group(1).split()
+    limits = re.search(rf'<span\b[^>]*\bid="{re.escape(hint_id)}"[^>]*>(.*?)</span>', markup, re.S)
+    assert limits is not None
+    hint = " ".join(strip_tags(limits.group(1)).split())
+    assert f"{settings.ATTACHMENT_MAX_FILES} files" in hint
     assert human_size(settings.ATTACHMENT_MAX_ENTRY_BYTES) in hint
     # Adopted (round 1), adapted: the shared picker states the number of files and their total;
     # the page help now says just that, rather than promising the limit for each file there.

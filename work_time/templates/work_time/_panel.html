@@ -11,7 +11,7 @@
   {% if time_worked.entries %}
   <details class="vr-disclosure text-break">
     <summary>Time entries ({{ time_worked.entries|length }})</summary>
-    <ol class="vr-plain-list d-flex flex-column gap-3">
+    <ol class="vr-plain-list vr-link-list d-flex flex-column gap-3">
     {% for item in time_worked.entries %}{% with record=item.current %}
       <li>
         <div><strong>{{ record.person|person }}</strong>{% if record.entry %} · {{ record.entry.get_kind_display }}{% endif %}</div>
