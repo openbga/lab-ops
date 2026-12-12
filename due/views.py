@@ -66,7 +66,7 @@ def _display(row, source):
     number = row["number"] or ""
     return {
         **row,
-        "number": number if SAFE_REFERENCE.fullmatch(number) else row["destination"],
+        "number": number if SAFE_REFERENCE.fullmatch(number) else row["identity"],
         "label": source.label,
         "date_label": source.date_label,
         "url": source.url(row["identity"], row["destination"]),

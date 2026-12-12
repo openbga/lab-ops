@@ -39,7 +39,7 @@ def test_set_up_regional_team(page: Page, sign_in_as):
             assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
     page.locator("[data-vr-documentation-toggle]").first.click()
     panel = page.locator("#vr-documentation")
-    expect(panel).to_contain_text("See which countries make up each region")
+    expect(panel).to_contain_text("Select the laboratory's name under Performing laboratories")
     panel.get_by_role("button", name="Close documentation", exact=True).click()
     page.goto("/teams/")
     page.get_by_role("link", name="New team").click()
