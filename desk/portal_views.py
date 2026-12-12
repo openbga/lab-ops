@@ -18,7 +18,7 @@ from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.views.decorators.cache import never_cache
-from django.views.decorators.http import require_http_methods
+from django.views.decorators.http import require_http_methods, require_POST
 
 from approvals.selectors import with_approval_state
 from attachments.selectors import with_files
@@ -33,6 +33,7 @@ from pickups.outcomes import has_pickup, portal_pickup
 from taxonomy import terms
 from taxonomy.choices import Priority
 
+from . import ratings
 from .duplicate_links import duplicate_links
 from .models import AuthorCapacity, EntryKind, ServiceRequest, Status
 from .portal_dashboard import ordered_for_queue, ticket_list_query
@@ -44,7 +45,7 @@ from .portal_forms import (
     UnsentReplyForm,
     client_status,
 )
-from .portal_scope import portal_requests
+from .portal_scope import portal_requests, raised_by
 from .services import STALE
 from .visibility import client_visible, with_assistant_names
 
@@ -200,6 +201,7 @@ def _request_page(request, number, reply_form):
         reply_form = None
     if reply_form is None and can_reply:
         reply_form = ReplyForm(initial={"expected_revision": service_request.revision})
+    resolution_id = ratings.pending_resolution(actor=request.user, ticket=service_request)
     response = render(
         request,
         "desk/portal/request_detail.html",
@@ -222,6 +224,14 @@ def _request_page(request, number, reply_form):
                 :SIGNATURE_LIMIT
             ],
             "signature": _signature(service_request),
+            "rating_url": reverse(
+                "portal:request-rate",
+                args=[number, resolution_id],
+                query={"list": urlencode(list_params)} if list_params else None,
+            )
+            if resolution_id
+            else None,
+            "rating_choices": ratings.Rating.choices,
             "can_reply": can_reply,
             "reply_form": reply_form,
             "unsent_reply": unsent_reply,
@@ -238,6 +248,47 @@ def _request_page(request, number, reply_form):
     # they show, request_forms.templatetags). A refused reply drawn again is opened again.
     access.note(request, AccessKind.TICKET, ticket_id=service_request.pk)
     return response
+
+
+@transaction.non_atomic_requests
+@never_cache
+@client_required
+@require_POST
+def request_rate(request, number, resolution_id):
+    ticket = get_object_or_404(
+        portal_requests(request.user).filter(raised_by(request.user)), number=number
+    )
+    values = request.POST.getlist("rating")
+    try:
+        decision = ratings.decide(
+            actor=request.user,
+            ticket=ticket,
+            resolution_id=resolution_id,
+            choice=values[0] if len(values) == 1 else None,
+        )
+    except ServiceRequest.DoesNotExist:
+        raise Http404("No such ticket.") from None
+    except ValidationError as exc:
+        result, failed = exc.messages[0], True
+    else:
+        result = "Service rating saved." if decision.rating else "Question skipped."
+        failed = False
+    if request.headers.get("HX-Request"):
+        return render(
+            request,
+            "desk/portal/_rating.html",
+            {"result": result, "failed": failed},
+            status=422 if failed else 200,
+        )
+    messages.add_message(request, messages.ERROR if failed else messages.SUCCESS, result)
+    list_params = return_list_params(request, PortalRequestFilter)
+    return redirect(
+        reverse(
+            "portal:request-detail",
+            args=[number],
+            query={"list": urlencode(list_params)} if list_params else None,
+        )
+    )
 
 
 @transaction.non_atomic_requests  # the service opens its own; the redraw its own reading

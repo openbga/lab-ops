@@ -97,6 +97,8 @@ TRIGGERS = {
     ("desk_fulfilmentchange", "desk_fulfilment_immutable"): BEFORE_CHANGE,
     ("desk_notemention", "desk_note_mention_immutable"): BEFORE_CHANGE,
     ("desk_problemreason", "desk_problem_reason_history"): BEFORE_CHANGE,
+    ("desk_ratingdecision", "desk_rating_decision_immutable"): BEFORE_CHANGE,
+    ("desk_ratinginvitation", "desk_rating_invitation_immutable"): BEFORE_CHANGE,
     ("desk_replytemplate", "desk_reply_template_history"): BEFORE_CHANGE,
     ("desk_requestentry", "desk_entry_capacity"): BEFORE | INSERT,
     ("desk_requestentry", "desk_entry_immutable"): BEFORE_CHANGE,

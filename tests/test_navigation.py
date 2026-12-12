@@ -89,6 +89,7 @@ NON_PAGE_ROUTES = {
     "teams:member-remove",
     "teams:member-lead",
     # Clients and portal
+    "portal:request-rate",  # POST a rating or skip on the portal ticket
     # Setup: categories, service levels, external systems
     "taxonomy:category-move",
     "link_records:attachment-shown",

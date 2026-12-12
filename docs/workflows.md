@@ -484,6 +484,12 @@ on a report to download all its rows for that month. Supervisors and administrat
 within their ordinary ticket access and team leads see the teams they currently lead. Every
 report excludes restricted tickets.
 
+For service feedback, compare **Responses** with **Eligible resolutions** in
+**Service ratings**. A rating counts in the month of resolution. A skipped question
+counts only toward eligible resolutions. An administrator with unrestricted region access
+can open **Service rating settings**, select **Ask for service ratings**, enter a reason
+and select **Save settings**. This enables questions on future eligible resolutions.
+
 To review sample problem and requisition information tickets, open **Problem reasons** in
 **Desk reports**. Read the counts by client organization, site, category and reason.
 On a staff client organization page, use its **Problem reasons** section and choose a
@@ -1371,6 +1377,11 @@ shared with you. For an order with items listed on the ticket, check **Fulfilmen
 link. Send a reply to answer the laboratory. Replying to a resolved ticket or one
 waiting for you returns it to the laboratory. To continue a closed ticket, select **New
 follow-up ticket**. The new record links back to the closed one.
+
+If the laboratory asks about service on a resolved ticket you raised, select **Satisfied**,
+**Neutral**, **Dissatisfied** or **Skip**. Your choice saves immediately and leaves the
+ticket resolved. To ask for more help, send a reply. This reopens the ticket and ends the
+question for that resolution.
 
 If you approved an assistant to reply, it can post on a ticket you raised that is **With
 the laboratory** or **With a third party**. On **Waiting for you** or **Resolved**, send the

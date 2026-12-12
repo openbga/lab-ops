@@ -46,7 +46,7 @@
     }
   ],
   "good_to_know": [
-    "Use [[Send reply]] here on a ticket that is Waiting for you or Resolved. The reply returns it to the laboratory and changes its status to With the laboratory.",
+    "On a resolved ticket you raised, you may be asked to rate service. Your choice saves immediately. Only a reply sends the ticket back to the laboratory.",
     "A closed ticket takes no more replies. If it closes while you write, your text comes back unsent; select [[New follow-up ticket]] to send it there.",
     "Laboratory replies are signed with the team's name and the laboratory's name, never a person's.",
     "You never see the laboratory's internal notes, who is assigned, priorities, service clocks, complaint records or patient links.",
@@ -87,6 +87,20 @@
       ],
       "paragraphs": [
         "A reply can trigger a rule that moves the ticket to another team at the same performing laboratory. The rule does not read your message text."
+      ]
+    },
+    {
+      "title": "Service rating",
+      "paragraphs": [
+        "Only the account that raised this ticket through the portal can rate the service. The laboratory must have ratings on at resolution and when you answer. Restricted and privacy tickets never qualify.",
+        "Your account and organization must still be active and match the ticket. For a site ticket you need current access to that active site. You can rate your own ticket raised without a site even without a grant.",
+        "The question is optional. Choose once while the ticket is Resolved. The laboratory records your account, choice and time. Your choice saves immediately and cannot be changed.",
+        "Rating or skipping keeps your unsent reply and selected files in place. Without JavaScript the page reloads, so choose before drafting a reply.",
+        "Replying reopens the ticket. Reopening or closing it ends the question. If an old page is refused, open the ticket again to check for a new question. An earlier response stays with its resolution."
+      ],
+      "items": [
+        {"label": "Satisfied, Neutral or Dissatisfied", "description": "Rate service on this resolution. The choice keeps the ticket resolved. It adds no reply or complaint. The laboratory counts ratings in the month of resolution."},
+        {"label": "Skip", "description": "Dismiss the question for this resolution without giving a rating. Leaving the page without choosing lets you return while the question is still available."}
       ]
     },
     {
@@ -275,6 +289,10 @@
     "approvals/client_views.py",
     "approvals/templates/approvals/client/_summary.html",
     "desk/portal_views.py",
+    "desk/ratings.py",
+    "desk/rating_models.py",
+    "desk/templates/desk/portal/_rating.html",
+    "desk/tests/test_service_ratings.py",
     "desk/templates/desk/portal/request_detail.html",
     "desk/tests/test_portal.py",
     "docs/product.md",

@@ -300,9 +300,12 @@ def test_fixed_queries_paginated_breakdowns_and_complete_export(
         )
     reader = DeskReports(supervisor, now=END)
     period = reader.month(MONTH)
-    # One grouped query per breakdown, including the monthly problem reasons.
-    with django_assert_num_queries(14):
+    # The original 14 queries, plus one aggregate for all resolution and rating counts.
+    with django_assert_num_queries(15) as queries:
         reports = {table.slug: table for table in reader.tables(period)}
+    assert sum("desk_ratinginvitation" not in row["sql"] for row in queries) == 14
+    with django_assert_num_queries(1):
+        assert reader.export(period, "service-ratings") == reports["service-ratings"]
     first = reports["tickets-team"]
     assert first.group_count == first.total == PAGE_SIZE + 1
     assert first.has_next and not first.has_previous and len(first.rows) == PAGE_SIZE

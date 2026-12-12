@@ -1,0 +1,59 @@
+{
+  "id": "desk-rating-settings",
+  "routes": ["desk:rating-settings"],
+  "title": "Service rating settings",
+  "purpose": "Choose whether to ask portal requesters about service when the laboratory resolves a ticket.",
+  "summary": "Turn service ratings on or off for the whole laboratory. Only administrators with unrestricted region access can change this setting.",
+  "tasks": [
+    {
+      "title": "Start asking for ratings",
+      "steps": [
+        "In [[Desk reports]], open [[Service rating settings]].",
+        "Select [[Ask for service ratings]].",
+        "Enter a [[Reason]] and select [[Save settings]]."
+      ]
+    },
+    {
+      "title": "Pause ratings",
+      "steps": [
+        "Clear [[Ask for service ratings]].",
+        "Explain the change in [[Reason]] and select [[Save settings]]. Earlier counts remain in [[Desk reports]]."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Ratings start off. Turning them on adds no questions to tickets resolved while ratings were off.",
+    "The question appears in the portal for the original requester only. It sends no email.",
+    "Restricted and privacy tickets never qualify.",
+    "Turning ratings off also prevents answers from pages already open."
+  ],
+  "sections": [
+    {
+      "title": "Eligibility",
+      "paragraphs": [
+        "The current setting applies across all performing laboratories. It starts off. When region access is on, you need the Every region grant in addition to the administrator role.",
+        "On each eligible resolution the original requester can rate service once or skip while the ticket is Resolved. Their account and organization must still be active. Tickets for a site require current access to that active site. A ticket raised without a site can qualify without a grant.",
+        "Restricted and privacy tickets are excluded from the question and the counts. Closing an unresolved duplicate adds no question."
+      ]
+    },
+    {
+      "title": "Fields and actions",
+      "items": [
+        {"label": "Ask for service ratings", "description": "Select to offer the question on future eligible resolutions. Clear to stop new questions and answers. Turning it back on restores unanswered questions on still eligible resolutions. Resolutions recorded while off stay outside the counts."},
+        {"label": "Reason", "description": "Required. Explain the change in up to 2,000 characters. The audit history keeps your reason, your account and the previous and new settings."},
+        {"label": "Save settings", "description": "Saves a changed setting and returns to Desk reports. If another administrator saved first, review the current setting alongside your retained input before submitting again."},
+        {"label": "Cancel", "description": "Leave without changing the setting."}
+      ]
+    }
+  ],
+  "sources": [
+    "desk/urls.py",
+    "desk/rating_views.py",
+    "desk/templates/desk/reports/rating_settings.html",
+    "desk/rating_settings.py",
+    "desk/ratings.py",
+    "desk/rating_models.py",
+    "accounts/directory.py",
+    "desk/tests/test_service_ratings.py"
+  ]
+}

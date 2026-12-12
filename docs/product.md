@@ -1917,6 +1917,31 @@ Staff can download each report table as CSV for the selected month. The export c
 again and records the account, table, month, row count and checksum. The figures and downloads
 exclude conversation, hidden drafts, form answers and person-level external keys.
 
+### Service ratings
+
+From **Desk reports**, an administrator with unrestricted region access can open
+**Service rating settings** and give a reason to turn ratings on or off. Ratings start off.
+Only a change to **Resolved** while ratings are on can offer the question. Closing an
+unresolved duplicate does not qualify.
+
+Only the account that raised the ticket through the portal can answer. At resolution and
+when answering, the account and its client organization must still be active and match
+the ticket. A ticket for a site requires a current grant covering that active site.
+A requester can rate their own ticket raised without a site even without a grant.
+Restricted and privacy tickets are excluded from the question and the counts.
+
+The portal asks “How satisfied were you with the service on this request?” The requester
+can choose **Satisfied**, **Neutral**, **Dissatisfied** or **Skip** once while the ticket is
+**Resolved**. The choice is final and leaves the ticket resolved. A reply reopens the
+ticket and ends that invitation. Resolving the ticket again can start a new one.
+Turning ratings off prevents answers and keeps the counts. Turning them back on restores
+pending questions only for resolutions that are still eligible.
+
+**Service ratings** and its CSV count each eligible resolution in its resolution month
+within the reader's current Desk reports scope, including after a reopening or closure.
+A later answer counts in that same month. Responses include only the three ratings.
+A skipped or unanswered question still counts toward eligible resolutions.
+
 ### Request and approval counts
 
 From **Desk reports**, open **Request and approval counts** for the same month. The page uses

@@ -6,6 +6,7 @@ from . import (
     exports,
     follow_views,
     fulfilment_views,
+    rating_views,
     report_views,
     views,
 )
@@ -18,6 +19,7 @@ urlpatterns = [
     path("", views.request_list, name="request-list"),
     path("export/", exports.ticket_export, name="ticket-export"),
     path("reports/", report_views.reports, name="reports"),
+    path("reports/ratings/settings/", rating_views.settings, name="rating-settings"),
     path("reports/approvals/", report_views.approval_reports, name="approval-reports"),
     path(
         "reports/approvals/<slug:report>/export/",

@@ -1,0 +1,18 @@
+{% load ui %}
+{% if result %}
+{% notice tone=failed|yesno:"danger,success" blocking=failed %}<span tabindex="-1" autofocus>{{ result }}</span>{% endnotice %}
+{% else %}
+{# Swap only the question. The separate Reply form may already contain text and files. #}
+<div id="service-rating" hx-boost="true" hx-target="this" hx-sync="this:drop" hx-swap="innerHTML show:none" hx-push-url="false">
+{% panel title="How satisfied were you with the service on this request?" heading_id="rating-heading" class="mb-3" %}
+  <p id="rating-help">Optional. Your choice saves immediately and cannot be changed. The ticket stays resolved.</p>
+  <noscript><p>Choosing a rating or Skip reloads this page. Choose before writing a reply or attaching files.</p></noscript>
+  <div class="d-flex flex-wrap gap-2" role="group" aria-labelledby="rating-heading">
+    {% for value, label in choices %}
+      {% post_button action=action name="rating" value=value label=label describedby="rating-help" %}
+    {% endfor %}
+    {% post_button action=action name="rating" value="skip" label="Skip" describedby="rating-help" %}
+  </div>
+{% endpanel %}
+</div>
+{% endif %}

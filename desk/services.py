@@ -1253,6 +1253,12 @@ def _change_status(
         time_worked.ensure_resolvable(request)
     events = [Event.STATUS]
     pending = rule_actions.before_change(request, events, revisions=revisions)
+    offer_rating = False
+    if new == Status.RESOLVED and request.channel == Channel.PORTAL and request.client_id:
+        from . import ratings
+
+        offer_rating = ratings.hold_scope(request)
+        actor = settle(actor, request)
     now = timezone.now()
     if resolving:
         request.resolution_summary = summary
@@ -1267,7 +1273,7 @@ def _change_status(
         request.duplicate_of = duplicate_of
         after["duplicate_of_id"] = duplicate_of.pk
         event_data = {"duplicate": True}
-    _event(request, actor, "status_changed", **(event_data or {}), old=old, new=new)
+    event = _event(request, actor, "status_changed", **(event_data or {}), old=old, new=new)
     record_event(
         actor=actor,
         action="request.status_changed",
@@ -1277,6 +1283,8 @@ def _change_status(
         reason=(reason or "").strip(),
     )
     _save(request)
+    if offer_rating:
+        ratings.offer(request, event)
     if duplicate_of is not None:
         record_related_event(
             actor=actor,

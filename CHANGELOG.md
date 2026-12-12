@@ -30,6 +30,18 @@ Changes to OpenBGA Lab Ops, grouped by month and impact.
 
   </details>
 
+- **Added:** Ask clients to rate service (2026-12-12, Desk reports)
+
+  Portal requesters can rate service once per resolution. Desk reports show eligible resolutions and responses by rating.
+
+  <details><summary>Technical notes</summary>
+
+  Run `python manage.py migrate` before enabling Service rating settings in Desk reports.
+  Ratings start off. Only future eligible resolutions count. The migration cannot be reversed
+  once a setting or invitation is recorded.
+
+  </details>
+
 - **Added:** Assign and record client agreement reviews (2026-12-12, Client organizations)
 
   With Suppliers and agreements on, client managers can add an agreement file on an organization, name a reviewer and set the first review date. Due follows the current assignment. Reviewers can record an outcome, notes and the next date. Each review keeps its file version. Managers can end an agreement with a reason.

@@ -38,6 +38,7 @@ when the request was raised with a request form, and "Request again" while the f
 {% elif service_request.status == "resolved" %}
 {% notice tone="success" label="Resolved" %}The laboratory has resolved this ticket. If something is still wrong, reply and it goes back to the laboratory.{% endnotice %}
 {% endif %}
+{% if rating_url %}{% include "desk/portal/_rating.html" with action=rating_url choices=rating_choices csrf_token=csrf_token only %}{% endif %}
 {% if client_review %}
 {% panel title="Your decision" heading_id="client-approval-heading" class="mb-3" %}
   {% include "approvals/client/_summary.html" with review=client_review only %}

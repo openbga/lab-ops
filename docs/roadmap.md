@@ -95,6 +95,7 @@ supervisor reviews the response.
 | Feature | What you can do |
 | --- | --- |
 | [Request and approval counts](product.md#request-and-approval-counts) | Use **Desk reports** to check ticket volume by form, approval outcomes and elapsed times, missed deadlines, client decisions and team tasks by month. A form can name one number field for totals by outcome. Each table has an audited CSV. Restricted tickets are excluded for all roles. |
+| [Service ratings](product.md#service-ratings) | Laboratories can ask the original portal requester to rate service or skip the question once per resolution. **Desk reports** and the CSV count eligible resolutions and responses by rating for the month of resolution. Restricted and privacy tickets are excluded. |
 | [Service by client](product.md#desk-reports) | Use **Desk reports** to compare monthly ticket openings, service target outcomes and complaints for each client organization. The table and its CSV include activity on older tickets and exclude restricted tickets for all roles. |
 | Desk reports and list export | Supervisors and administrators see monthly ticket counts, service targets, elapsed times, complaints and corrected time worked within their current ticket scope. Team leads see the teams they lead. Restricted tickets are excluded from every report for every role. Each report table downloads as a CSV. Staff can also export the Tickets queue within their ordinary access, with its current filters and order. Every download is recorded |
 | Staff navigation and ticket workspace | Staff see their queues and counts beside the ticket list on wide screens. Split view and single-key shortcuts are individual choices, both off initially. Each opening records access. A highlight alone opens nothing. Service clock sorting groups tickets by urgency. On smaller screens, queues and record sections open from a button |
@@ -274,8 +275,7 @@ is still open. [Ask a client to approve a change](workflows.md#ask-the-client-to
 An internal note can tell the next shift about a promised callback. Staff still need
 to know whether anyone saw it. Likewise, **Partly filled** tells a clinic to expect
 more supplies but leaves it guessing which items are coming. These two gaps affect
-work already under way, so they come first. A rating gives clients a way to comment
-on the service once that work is done. All three changes can ship independently.
+work already under way, so they come first. The two changes can ship independently.
 
 Stock counts and service risks come later. Both need someone at the laboratory to
 keep a record up to date. A partial order alone cannot tell staff how much stock is
@@ -452,22 +452,6 @@ Ticket actions require separate approval for each change the assistant may make.
 - **Depends on:** [Supply order fulfilment](product.md#supply-order-fulfilment) and
   [ticket approvals](#ticket-approvals-and-tasks).
 - **Leaves out:** Stock deductions, substitutions, purchasing and shipment tracking.
-
-### A service rating after resolution
-
-- **Delivers:** When the laboratory enables ratings, ask “How satisfied were you with the
-  service on this request?” Only the original portal requester with current access can
-  answer, once per resolution, while the ticket is **Resolved**. They can choose Satisfied,
-  Neutral or Dissatisfied, or skip the question. **Desk reports** show eligible resolutions
-  and responses by rating for the month of resolution within the reader's current scope.
-  Exclude restricted and privacy tickets from both the question and the counts.
-- **Check:** Of three eligible resolutions, two receive ratings. Show two responses out of
-  three. A rating leaves the ticket resolved. A reply reopens it and invalidates the old
-  rating form. Keep any previous response with its resolution and count each resolution once.
-- **Basis:** WHO guidance distinguishes asking clients about service from waiting for
-  complaints. Barnsley and Rotherham's laboratory survey asks about courier service.
-- **Depends on:** [Client portal](#client-portal-and-email) and [Desk reports](product.md#desk-reports).
-- **Leaves out:** Free text, email surveys, staff rankings and automatic complaints.
 
 ## Later
 

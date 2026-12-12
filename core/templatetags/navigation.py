@@ -105,7 +105,7 @@ STAFF_NAV = (
         "Desk reports",
         "desk:reports",
         "layout-three-columns",
-        ("desk:approval-reports",),
+        ("desk:approval-reports", "desk:rating-settings"),
     ),
     NavItem(
         "to-decide",
