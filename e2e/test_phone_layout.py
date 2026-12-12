@@ -270,8 +270,9 @@ LIST_ACCOUNTS["/lab/ticket-email/held/"] = "demo_supervisor"
 # policy. It has a search box and sorts like the others.
 LIST_ACCOUNTS["/documents/to-read/"] = "demo_client_services"
 LIST_ACCOUNTS.update({url: "demo_supervisor" for url in LISTS if url.startswith("/privacy/")})
-# The demonstration assigns the approval and task to this account.
+# The demonstration assigns these items to the technical account.
 LIST_ACCOUNTS["/due/"] = "demo_technical"
+LIST_ACCOUNTS["/management-reviews/actions/"] = "demo_technical"
 LIST_ACCOUNTS["/approvals/to-decide/"] = LIST_ACCOUNTS["/task-work/"] = "demo_technical"
 THUMBBAR = 64  # the phone bottom bar, --vr-thumbbar-height
 SHEET = "Filter and sort"
@@ -377,7 +378,20 @@ def test_list_rows_come_first_behind_one_filter_and_sort_button(
 
                 page.goto(f"/requests/{ServiceRequest.objects.order_by('pk').first().pk}/")
         page.goto(url.format(attendee=attendee, clinic=clinic))
-        row = page.locator("table.vr-table tbody tr").first
+        if url == "/training/people/{attendee}/":
+            # This record opens on personnel details. Use the section link to reach its list.
+            page.get_by_role("button", name="On this page", exact=True).press("Enter")
+            sections = page.get_by_role("dialog", name="On this page")
+            expect(sections).to_be_focused()
+            sections.get_by_role("link", name="Training and acknowledgements", exact=True).press(
+                "Enter"
+            )
+            expect(page.locator("#training-heading")).to_be_focused()
+        tables = page.locator("table.vr-table")
+        table = (
+            tables.first if url in UNSORTED else tables.filter(has=page.locator("thead .vr-sort"))
+        )
+        row = table.locator("tbody tr").first
         expect(row).to_be_visible()
         # The first row starts in the first screen, above the thumb bar, with its title showing.
         top = row.bounding_box()["y"]
@@ -392,7 +406,7 @@ def test_list_rows_come_first_behind_one_filter_and_sort_button(
         # The toolbar, its search box and the table's own sort chips are out of the way.
         expect(grid_search(page, re.compile("^Filter"))).to_be_hidden()
         if url not in UNSORTED:  # the head holds the sort chips, which the sheet copies
-            expect(page.locator("table.vr-table > thead")).to_be_hidden()
+            expect(table.locator("thead")).to_be_hidden()
         summary = page.locator(".vr-filter-summary")
         expect(summary).to_contain_text("No filters")
 
