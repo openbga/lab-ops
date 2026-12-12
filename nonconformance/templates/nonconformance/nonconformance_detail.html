@@ -8,7 +8,7 @@ that typing kept across a time-limit sign-out keeps the revision it was typed ag
 (each with can_change: the owner or a supervisor on an open action of an open record, and
 can_finish: also its assignee), open_count, done_count, overdue_count, overdue_label ("2 overdue actions";
 "" when none or closed), today, links (linked tickets the reader
-may open now, each with can_remove), external_links (current linked records in other systems, each
+may open now, each with can_remove), equipment_links (None while unavailable), external_links (current linked records in other systems, each
 with url_on_host), relations (current links to other nonconformances, each with other and
 direction: related | recurrence_of | recurred_in), records_empty and relations_empty (those
 panels' empty text for this reader), no_systems (why Link a record is unavailable to a reader who
@@ -218,6 +218,36 @@ with the reason beside it. The server checks every change again.
     </div>
     {% endlist_results %}
   {% endpanel %}
+
+  {% if equipment_links is not None %}
+  {% panel title="Linked equipment" heading_id="equipment-heading" count=equipment_links|length table=True flush=True class="mb-3" %}
+    {% fill actions %}{% if can_work %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'equipment:link' nc.pk %}">Link equipment</a>{% endif %}{% endfill %}
+    {% list_results items=equipment_links empty_title="No linked equipment" empty_body="The owner or a supervisor can link equipment while this nonconformance is open." %}
+    <div class="vr-table-wrap">
+      <table class="table vr-table" aria-labelledby="equipment-heading">
+        <thead><tr>
+          <th scope="col">Equipment</th>
+          <th scope="col">Tag</th>
+          <th scope="col">Name</th>
+          <th scope="col" data-vr-col-priority="low">Linked</th>
+          {% if can_work %}<th scope="col" class="text-end"><span class="visually-hidden">Actions</span></th>{% endif %}
+        </tr></thead>
+        <tbody>
+          {% for row in equipment_links %}
+          <tr>
+            <th scope="row"><a class="vr-row-link vr-id" href="{% url 'equipment:detail' row.asset_id %}">{{ row.asset.number }}</a>{% if row.asset.retired_at %} {% status label="Retired" tone="neutral" plain=True %}{% endif %}</th>
+            <td class="vr-wrap">{{ row.asset.tag }}</td>
+            <td class="vr-wrap">{{ row.asset.name }}</td>
+            <td class="vr-nowrap"><time datetime="{{ row.added_at|date:'c' }}">{{ row.added_at|date:"Y-m-d" }}</time> by {{ row.added_by|person }}</td>
+            {% if can_work %}<td class="text-end vr-nowrap"><a class="btn btn-sm btn-outline-danger" href="{% url 'equipment:unlink' nc.pk row.pk %}">Remove<span class="visually-hidden"> {{ row.asset.number }}</span></a></td>{% endif %}
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% endlist_results %}
+  {% endpanel %}
+  {% endif %}
 
   {% panel title="Related nonconformances" heading_id="related-heading" count=relations|length table=True flush=True class="mb-3" %}
     {% fill actions %}{% if can_work %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'nonconformance:relation-add' nc.pk %}">Link a nonconformance</a>{% endif %}{% endfill %}

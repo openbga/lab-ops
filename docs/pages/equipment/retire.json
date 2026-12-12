@@ -1,0 +1,70 @@
+{
+  "id": "equipment-retire",
+  "routes": [
+    "equipment:retire"
+  ],
+  "title": "Retire equipment",
+  "purpose": "Mark equipment out of use and keep its record and history.",
+  "summary": "Retire a piece of equipment with a reason. Staff can still open its record, see past events and follow its existing nonconformance links.",
+  "tasks": [
+    {
+      "title": "Retire equipment",
+      "steps": [
+        "Enter why the item is leaving use in [[Reason]].",
+        "Select [[Retire equipment]]."
+      ]
+    },
+    {
+      "title": "Find the record later",
+      "steps": [
+        "On [[Equipment]], choose [[Retired]] under [[Show]] and select [[Apply]]."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Only supervisors and administrators with access to every region can retire equipment.",
+    "After retirement, staff can no longer edit the item or record or correct its events.",
+    "Retirement removes the item from [[Due]] and the current register view."
+  ],
+  "sections": [
+    {
+      "title": "Actions",
+      "paragraphs": [
+        "Supervisors and administrators with access to every region can retire current equipment. Retirement is permanent.",
+        "If the equipment changes while the form is open, saving is refused. Return to the record and review the latest details before opening the form again.",
+        "The form identifies this item by number, tag and name. Check the item before retiring it."
+      ],
+      "items": [
+        {
+          "label": "Reason",
+          "description": "Required, up to 2,000 characters. The record history keeps the reason with your name and the time."
+        },
+        {
+          "label": "Retire equipment",
+          "description": "Marks the equipment retired and returns to its record. The record keeps the date, person and reason. Its events, history and existing links remain available to staff who can read them."
+        },
+        {
+          "label": "Cancel",
+          "description": "Returns to the page where you opened the form without saving."
+        },
+        {
+          "label": "Signed out by a time limit",
+          "description": "Typing comes back in the same browser when you sign in again within 24 hours. If the equipment changed since you opened the form, the form preserves your input and refuses the save. Copy what you need, then return to the record and review the latest details. A form that was open in a dialog reopens on its own page if the action is still available."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "equipment/urls.py",
+    "equipment/views.py",
+    "equipment/models.py",
+    "equipment/selectors.py",
+    "equipment/forms.py",
+    "equipment/services.py",
+    "equipment/templates/equipment/form.html",
+    "equipment/tests/test_pages.py",
+    "core/form_surfaces.py",
+    "accounts/kept.py",
+    "templates/includes/kept_notice.html"
+  ]
+}

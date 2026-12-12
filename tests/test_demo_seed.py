@@ -22,6 +22,7 @@ from core.models import Announcement, AuditEvent, Lab, LabCertificate, LabModule
 from documents.changes import selectors as changes
 from documents.changes import signing as change_signing
 from documents.changes.models import ChangeRecord, ChangeState
+from equipment.models import Asset, Kind
 from jobs.models import NoticeStatus, NotSentReason
 from training.declarations import signing as declaration_signing
 from training.declarations.models import DeclarationAssignment, DeclarationResponse
@@ -189,6 +190,7 @@ def test_demo_seed_creates_synthetic_records_and_preserves_existing_data(
         assert not ChangeRecord.objects.exists()
         assert not DeclarationAssignment.objects.exists()
         assert not ChecklistRun.objects.exists()
+        assert not Asset.objects.exists()
         assert not OnboardingRun.objects.exists()
     else:
         assert modules.is_enabled("training")
@@ -202,6 +204,12 @@ def test_demo_seed_creates_synthetic_records_and_preserves_existing_data(
         run = ChecklistRun.objects.get()
         assert run.template.person.username == "demo_technical"
         assert run.template.title == "Dispatch desk opening"
+        asset = Asset.objects.get()
+        assert asset.tag == "DISP-01" and asset.custodian.username == "demo_technical"
+        assert asset.calibration_due_on and asset.maintenance_due_on
+        maintenance = asset.events.get()
+        assert maintenance.kind == Kind.MAINTENANCE
+        assert asset.maintenance_due_on == maintenance.next_due_on
         onboarding = OnboardingRun.objects.get()
         assert onboarding.client.account_number == "EXCLIN"
         assert (
@@ -226,6 +234,7 @@ def test_demo_seed_creates_synthetic_records_and_preserves_existing_data(
             reason="Pause the synthetic training register.",
         )
     onboarding_ids = set(OnboardingRun.objects.values_list("pk", flat=True))
+    asset_ids = set(Asset.objects.values_list("pk", flat=True))
     run_ids = set(ChecklistRun.objects.values_list("pk", flat=True))
     declaration_ids = set(DeclarationAssignment.objects.values_list("pk", flat=True))
     change_ids = set(ChangeRecord.objects.values_list("pk", flat=True))
@@ -256,6 +265,7 @@ def test_demo_seed_creates_synthetic_records_and_preserves_existing_data(
     assert not modules.is_enabled("training")
     assert LabModule.objects.filter(key="training").exists() is not existing_group
     assert set(ChecklistRun.objects.values_list("pk", flat=True)) == run_ids
+    assert set(Asset.objects.values_list("pk", flat=True)) == asset_ids
     assert set(OnboardingRun.objects.values_list("pk", flat=True)) == onboarding_ids
     assert set(DeclarationAssignment.objects.values_list("pk", flat=True)) == declaration_ids
     assert set(ChangeRecord.objects.values_list("pk", flat=True)) == change_ids

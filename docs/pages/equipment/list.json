@@ -1,0 +1,141 @@
+{
+  "id": "equipment-list",
+  "routes": [
+    "equipment:list"
+  ],
+  "title": "Equipment",
+  "purpose": "Find equipment and check calibration and maintenance due dates.",
+  "summary": "Find registered equipment, open its record and check upcoming or overdue calibration and maintenance dates.",
+  "tasks": [
+    {
+      "title": "Find equipment",
+      "steps": [
+        "Enter its tag, name or number in [[Search]] and select [[Apply]].",
+        "Select the equipment to open its record."
+      ]
+    },
+    {
+      "title": "Find overdue equipment",
+      "steps": [
+        "Choose [[Overdue]] under [[Show]].",
+        "Select a [[Performing laboratory]] if you want to narrow the list, then select [[Apply]]."
+      ]
+    },
+    {
+      "title": "Add an item to the register",
+      "steps": [
+        "If you manage equipment, select [[Register equipment]]."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "The register opens on current equipment. Choose [[Retired]] under [[Show]] to find equipment taken out of use.",
+    "Calibration and maintenance each have their own due date. Either one can make current equipment overdue.",
+    "A performing laboratory helps you find equipment. Staff can still read equipment recorded across the organization."
+  ],
+  "sections": [
+    {
+      "title": "Search and actions",
+      "items": [
+        {
+          "label": "Search",
+          "description": "Matches part of an equipment number, tag, name, serial number or location, ignoring capitalization. Enter up to 200 characters. Search and filters apply together."
+        },
+        {
+          "label": "Show",
+          "description": "Current includes all equipment still in use. Overdue shows current equipment with either due date before today in the deployment time zone. Retired shows equipment taken out of use. All includes current and retired equipment."
+        },
+        {
+          "label": "Performing laboratory",
+          "description": "Narrow the list to the laboratory on the equipment record. All laboratories is the default. Whole organization finds records without a performing laboratory. Inactive laboratories stay available in the filter."
+        },
+        {
+          "label": "Apply, Clear all and filter chips",
+          "description": "Apply combines the search and filters and returns to the first page. Clear all restores the default Current list and keeps your saved sort. Remove a chip to clear its filter."
+        },
+        {
+          "label": "Register equipment",
+          "description": "Supervisors and administrators with access to every region can open the form to add an item."
+        },
+        {
+          "label": "Filter and sort (phones)",
+          "description": "Open the filter panel to find the search, filters, column choices and sort options on a phone."
+        }
+      ]
+    },
+    {
+      "title": "Columns",
+      "paragraphs": [
+        "The list starts in tag order. Select a sortable heading or use the sort choices on a phone to reorder the full result."
+      ],
+      "items": [
+        {
+          "label": "Number",
+          "description": "The permanent equipment number, such as EQ-000001. It always stays visible. Select it to open the record."
+        },
+        {
+          "label": "Status",
+          "description": "Current or retired. Retired equipment no longer contributes to overdue work."
+        },
+        {
+          "label": "Tag and Name",
+          "description": "The laboratory's label and the name staff use to identify the equipment."
+        },
+        {
+          "label": "Performing laboratory",
+          "description": "The laboratory named on the record, or Whole organization for equipment without a named laboratory."
+        },
+        {
+          "label": "Location",
+          "description": "The recorded description of where the item is kept."
+        },
+        {
+          "label": "Custodian",
+          "description": "The person responsible for recording work on the equipment."
+        },
+        {
+          "label": "Calibration due and Maintenance due",
+          "description": "Each event type has its own next date. Not set means the register has no date for that type. On current equipment a date becomes Overdue on the following day. Due today and Due in show dates within 30 days. Later dates show Scheduled. Retired equipment shows its last saved dates."
+        }
+      ]
+    },
+    {
+      "title": "Table controls",
+      "items": [
+        {
+          "label": "Columns",
+          "description": "Choose which optional columns to show."
+        },
+        {
+          "label": "Rows per page",
+          "description": "Choose 25, 50 or 100 matching items per page. The default is 25. Use the page controls to move through the results."
+        },
+        {
+          "label": "Empty results",
+          "description": "No current equipment appears if the default list is empty. Choose Retired to check for retired equipment. If no items match your filters, check the spelling or use Clear all. Correct any highlighted filter before applying it again."
+        }
+      ]
+    },
+    {
+      "title": "Access",
+      "paragraphs": [
+        "Active staff can open equipment across performing laboratories while Equipment is on. Client portal accounts and system accounts have no access."
+      ]
+    }
+  ],
+  "sources": [
+    "equipment/urls.py",
+    "equipment/views.py",
+    "equipment/models.py",
+    "equipment/selectors.py",
+    "equipment/templates/equipment/list.html",
+    "equipment/tests/test_pages.py",
+    "locations/quality.py",
+    "equipment/templates/equipment/status.html",
+    "equipment/templates/equipment/date.html",
+    "core/due.py",
+    "core/lists.py",
+    "templates/includes/grid_toolbar.html",
+    "templates/includes/list_results.html"
+  ]
+}

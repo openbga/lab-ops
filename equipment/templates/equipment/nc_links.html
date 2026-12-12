@@ -1,0 +1,26 @@
+{% load ui nonconformance desk %}
+{% comment %}Current nonconformances linked to this item, when both modules are available.{% endcomment %}
+{% panel title="Nonconformances" heading_id="nonconformances-heading" count=nc_links|length table=True flush=True class="mb-3" %}
+  {% list_results items=nc_links empty_title="No linked nonconformances" empty_body="The owner or a supervisor can link equipment from an open nonconformance." %}
+  <div class="vr-table-wrap">
+    <table class="table vr-table" aria-labelledby="nonconformances-heading">
+      <thead><tr>
+        <th scope="col">Nonconformance</th>
+        <th scope="col">Title</th>
+        <th scope="col">Status</th>
+        <th scope="col" data-vr-col-priority="low">Linked</th>
+      </tr></thead>
+      <tbody>
+        {% for row in nc_links %}
+        <tr>
+          <th scope="row"><a class="vr-row-link vr-id" href="{% url 'nonconformance:detail' row.nonconformance_id %}">{{ row.nonconformance.number }}</a></th>
+          <td class="vr-wrap">{{ row.nonconformance.title }}</td>
+          <td>{% status label=row.nonconformance.get_status_display tone=row.nonconformance.status|nc_status_tone plain=True %}</td>
+          <td class="vr-nowrap"><time datetime="{{ row.added_at|date:'c' }}">{{ row.added_at|date:"Y-m-d" }}</time> by {{ row.added_by|person }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% endlist_results %}
+{% endpanel %}

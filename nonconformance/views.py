@@ -43,13 +43,14 @@ from core.concurrency import one_reading, reading_account
 from core.ids import whole_number
 from core.lists import list_response
 from core.models import AuditEvent
-from core.modules import ModuleOff
+from core.modules import ModuleOff, is_enabled
 from desk import services as desk_services
 from desk.forms import person_name, ticket_revision
 from desk.models import NUMBER_PREFIX as TICKET_PREFIX
 from desk.models import ComplaintReview
 from desk.permissions import is_supervisor
 from desk.selectors import staff_requests
+from equipment import selectors as equipment_access
 from links.identifiers import url_on_system_host
 from locations.quality import filter_laboratory
 
@@ -701,6 +702,8 @@ HISTORY_TITLES = {
     "nonconformance.effectiveness_cleared": "Effectiveness check cleared",
     "nonconformance.closed": "Closed",
     "nonconformance.reopened": "Reopened",
+    services.EQUIPMENT_LINKED: "Equipment linked",
+    services.EQUIPMENT_UNLINKED: "Equipment link removed",
     "nonconformance.ticket_linked": "Ticket linked",
     "nonconformance.ticket_unlinked": "Linked ticket removed",
     "nonconformance.file_added": "File added",
@@ -761,7 +764,7 @@ def _relation_detail(nc, values, numbers):
     return f"Recurrence of {other}" if later == nc.pk else f"Recurred in {other}"
 
 
-def _history(user, nc, actions):
+def _history(user, nc, actions, equipment):
     """The record's audit events and those of its actions, oldest first, as history items
     and progress stages. The
     linking or removal of a ticket the reader may not open now is left out entirely, its reason
@@ -850,6 +853,12 @@ def _history(user, nc, actions):
     items = []
     for event in events:
         before, after = event.before or {}, event.after or {}
+        detail = ""
+        if event.action in services.EQUIPMENT_EVENTS:
+            reference = equipment.get((after or before).get("equipment_link_id"))
+            if reference is None:
+                continue
+            detail = reference.asset.number
         changes = []
         if before:  # a change: the coded values it moved, before and after
             for key, (label, names) in CODED.items():
@@ -870,7 +879,6 @@ def _history(user, nc, actions):
                 if key in after and before.get(key) != after[key]:
                     old = people.get(before.get(key), "Nobody")
                     changes.append((label, old, people.get(after[key], "Nobody")))
-        detail = ""
         if event.action in FILE_EVENTS:
             detail = file_names.get((after or before).get("file_id"), "")
         if event.action in RECORD_EVENTS:
@@ -994,7 +1002,15 @@ def _detail_page(request, pk):
         next_step = "status"
     else:
         next_step = ""
-    history, stages = _history(user, nc, actions)
+    equipment = {}
+    equipment_links = None
+    if is_enabled("equipment") and equipment_access.can_read(user):
+        # Removed references remain available to history by their immutable number.
+        equipment = {
+            link.pk: link for link in nc.equipment_links.select_related("asset", "added_by")
+        }
+        equipment_links = [link for link in equipment.values() if link.removed_at is None]
+    history, stages = _history(user, nc, actions, equipment)
     toc = [
         ("progress-heading", "Progress"),
         ("details-heading", "Details"),
@@ -1004,6 +1020,11 @@ def _detail_page(request, pk):
         ("records-heading", f"Linked records ({len(external_links)})"),
         ("actions-heading", f"Actions ({len(actions)})"),
         ("tickets-heading", f"Linked tickets ({len(links)})"),
+        *(
+            [("equipment-heading", f"Linked equipment ({len(equipment_links)})")]
+            if equipment_links is not None
+            else []
+        ),
         ("related-heading", f"Related nonconformances ({len(relations)})"),
         ("files-heading", f"Files ({len(files)})"),
         ("capa-heading", f"CAPA ({len(capa_links)})"),
@@ -1045,6 +1066,7 @@ def _detail_page(request, pk):
             "overdue_label": overdue_label,
             "today": today,
             "links": links,
+            "equipment_links": equipment_links,
             "external_links": external_links,
             "no_systems": _no_systems() if work else "",
             "records_empty": (

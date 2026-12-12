@@ -96,6 +96,10 @@
           "description": "While it is on, staff can open Management reviews under Quality to see their assigned follow-up actions. Supervisors and administrators with access to every region can record meetings, assign actions, read live counts and open review and action histories."
         },
         {
+          "label": "Equipment",
+          "description": "While it is on, active staff see Equipment under Quality and can read the register. Supervisors and administrators with access to every region manage the register. They and the current custodian can record and correct events. Turning it off hides the register, equipment history and dates in Due. Nonconformance links and their history require both modules."
+        },
+        {
           "label": "Checklists",
           "description": "While it is on, staff can open Checklists under Quality and work their own or their active teams' assigned runs. Supervisors and administrators with access to every region manage templates and can work any run. Client managers can open Onboarding on client organizations they can read. Staff with assignments and current client access can work their assigned steps. Turning Checklists off hides recurring and onboarding work in Due and pauses recurring run generation. The scheduler catches up active schedules after it is turned back on."
         },

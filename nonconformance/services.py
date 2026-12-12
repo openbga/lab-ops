@@ -21,9 +21,12 @@ an open record links and removes records in other systems and other nonconforman
 closed).
 """
 
+import re
+
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import IntegrityError, transaction
-from django.db.models import Q
+from django.db.models import Q, Value
+from django.db.models.functions import Lower
 from django.http import Http404
 from django.utils import timezone
 
@@ -42,6 +45,8 @@ from desk import services as desk_services
 from desk.models import ComplaintReview, ServiceRequest
 from desk.permissions import is_supervisor
 from desk.selectors import locked_in_scope, staff_requests
+from equipment import selectors as equipment_access
+from equipment.models import NUMBER_PATTERN
 from links.services import quality_reference
 from locations.quality import UNCHANGED, resolve_laboratory
 
@@ -56,6 +61,7 @@ from .models import (
     ClientNotice,
     CorrectiveAction,
     Effectiveness,
+    EquipmentLink,
     ExternalLink,
     Impact,
     LinkRole,
@@ -1279,6 +1285,74 @@ def unlink_record(*, actor, nc, expected_revision, external_link, reason):
     )
     _save(nc)
     return external
+
+
+# Equipment is a reference on the nonconformance. Its own history and dates do not change.
+
+
+EQUIPMENT_LINKED = "nonconformance.equipment_linked"
+EQUIPMENT_UNLINKED = "nonconformance.equipment_unlinked"
+EQUIPMENT_EVENTS = (EQUIPMENT_LINKED, EQUIPMENT_UNLINKED)
+
+
+def _equipment_change(actor, nc, expected_revision):
+    lock_enabled(equipment_access.MODULE)
+    return _work(actor, nc, expected_revision)
+
+
+def _equipment_event(actor, nc, link, reason, *, removed=False):
+    reference = {"equipment_link_id": link.pk, "asset_id": link.asset_id}
+    record_event(
+        actor=actor,
+        action=EQUIPMENT_UNLINKED if removed else EQUIPMENT_LINKED,
+        obj=nc,
+        before=reference if removed else None,
+        after=None if removed else reference,
+        reason=reason,
+    )
+    _save(nc)
+    return link
+
+
+@acting_change
+@history.change
+def link_equipment(*, actor, nc, expected_revision, equipment, reason):
+    """Resolve the tag under the asset lock. Retired items can explain earlier problems."""
+    nc, actor = _equipment_change(actor, nc, expected_revision)
+    reason = _reason(reason)
+    value = _text(equipment, "equipment", "An equipment tag or number", 64)
+    candidates = equipment_access.assets(actor).select_for_update()
+    if re.fullmatch(NUMBER_PATTERN, value, re.IGNORECASE):
+        pk = whole_number(value[3:])
+        asset = candidates.filter(pk=pk).first() if pk and pk < 2**63 else None
+        if asset and asset.number != value.upper():
+            asset = None
+    else:
+        asset = candidates.alias(tag_key=Lower("tag")).filter(tag_key=Lower(Value(value))).first()
+    if asset is None:
+        raise ValidationError({"equipment": "No equipment has this tag or number."})
+    actor = _recheck(equipment_access.staff(actor), lambda current: can_work(current, nc), WORK)
+    if nc.equipment_links.filter(asset=asset, removed_at=None).exists():
+        raise ValidationError({"equipment": "This equipment is already linked."})
+    link = EquipmentLink.objects.create(nonconformance=nc, asset=asset, added_by=actor)
+    return _equipment_event(actor, nc, link, reason)
+
+
+@acting_change
+@history.change
+def unlink_equipment(*, actor, nc, expected_revision, link, reason):
+    nc, actor = _equipment_change(actor, nc, expected_revision)
+    link = (
+        nc.equipment_links.select_for_update()
+        .filter(pk=link.pk, asset__in=equipment_access.assets(actor), removed_at=None)
+        .first()
+    )
+    if link is None:
+        raise Http404("No such equipment link.")
+    actor = _recheck(equipment_access.staff(actor), lambda current: can_work(current, nc), WORK)
+    link.removed_by, link.removed_at, link.removal_reason = actor, timezone.now(), _reason(reason)
+    link.save(update_fields=["removed_by", "removed_at", "removal_reason"])
+    return _equipment_event(actor, nc, link, link.removal_reason, removed=True)
 
 
 # Links between nonconformances

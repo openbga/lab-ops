@@ -1,0 +1,181 @@
+{
+  "id": "equipment-detail",
+  "routes": [
+    "equipment:detail"
+  ],
+  "title": "Equipment",
+  "purpose": "Read one equipment record with its identifiers, due dates, events, linked nonconformances and history.",
+  "summary": "Check an item's custodian, due dates and past calibration or maintenance. The custodian and staff who manage equipment can record or correct events.",
+  "tasks": [
+    {
+      "title": "Check dates and past events",
+      "steps": [
+        "Read [[Calibration due]] and [[Maintenance due]] under the equipment number for the current dates.",
+        "Read [[Events]] for dates and notes saved for past work."
+      ]
+    },
+    {
+      "title": "Record or correct an event",
+      "steps": [
+        "Select [[Record event]], or [[Correct event]] beside an existing entry.",
+        "Check the event date, note and next due date before saving."
+      ]
+    },
+    {
+      "title": "Read a linked nonconformance",
+      "steps": [
+        "When [[Nonconformances]] is shown, select a number to open that record."
+      ]
+    },
+    {
+      "title": "Review changes",
+      "steps": [
+        "Select [[Record history]] to see earlier values and who changed them."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Each event updates only the due date for its own type. An event can leave that date blank.",
+    "Correcting an earlier event keeps any later event’s schedule. The earlier entry and correction reason stay in the history.",
+    "Retired equipment keeps its events, history and current links. It no longer appears in [[Due]]."
+  ],
+  "sections": [
+    {
+      "title": "Equipment details",
+      "items": [
+        {
+          "label": "Equipment number and Tag",
+          "description": "The permanent equipment number and the laboratory's own unique tag."
+        },
+        {
+          "label": "Name",
+          "description": "The name staff use to identify the equipment."
+        },
+        {
+          "label": "Custodian",
+          "description": "The assigned staff member, marked inactive if their account is inactive. An eligible supervisor or administrator can choose a new custodian on Edit equipment."
+        },
+        {
+          "label": "Performing laboratory and Location",
+          "description": "The laboratory responsible for the item, or Whole organization, and the saved description of where it is kept."
+        },
+        {
+          "label": "Manufacturer, Model and Serial number",
+          "description": "Optional identifiers entered by the laboratory."
+        },
+        {
+          "label": "Calibration due and Maintenance due",
+          "description": "The next date saved for each event type. An overdue date has passed. Compare Events and Record history to see how the dates were set."
+        },
+        {
+          "label": "Edit equipment",
+          "description": "Supervisors and administrators with access to every region can edit current equipment with a reason."
+        },
+        {
+          "label": "Retire equipment",
+          "description": "Supervisors and administrators with access to every region can retire current equipment with a reason. The record keeps who retired it and when."
+        },
+        {
+          "label": "Current and Retired",
+          "description": "The status appears beside the tag and name. Retired items show a Read-only notice and their last saved schedule."
+        },
+        {
+          "label": "Retired and Reason",
+          "description": "On retired equipment, Equipment details shows who retired it, the time in your display time zone and the reason they gave."
+        },
+        {
+          "label": "On this page",
+          "description": "Jump to Equipment details, Events, Nonconformances when present, or History. On smaller screens, open On this page first. The Equipment breadcrumb goes to the register."
+        }
+      ]
+    },
+    {
+      "title": "Events",
+      "paragraphs": [
+        "The current custodian or a supervisor or administrator with access to every region can save events while the equipment is current.",
+        "No events recorded yet means no work has been recorded on this item. Its current dates can still have been entered at registration or edited since."
+      ],
+      "items": [
+        {
+          "label": "Event type, Event date and Note",
+          "description": "Calibration or Maintenance, the day the work took place and the note entered by staff. The newest dates appear first. On the same date, the event added most recently appears first."
+        },
+        {
+          "label": "Next due date",
+          "description": "The next date recorded for that event. It can differ from the current due date if staff edited the schedule or recorded a later event."
+        },
+        {
+          "label": "Recorded by",
+          "description": "The person who saved the original entry. Check Record history for the person and time of any correction."
+        },
+        {
+          "label": "Record event",
+          "description": "Opens a form for a new calibration or maintenance event."
+        },
+        {
+          "label": "Correct event",
+          "description": "Opens a form to revise an event's date, note or next due date with a reason. The event type is fixed."
+        }
+      ]
+    },
+    {
+      "title": "Nonconformances",
+      "paragraphs": [
+        "This section appears while Nonconformance and corrective action is on. Retirement keeps existing links.",
+        "The links are part of the nonconformance's history.",
+        "No linked nonconformances appears until the owner of an open nonconformance or a supervisor adds a link from that record."
+      ],
+      "items": [
+        {
+          "label": "Nonconformance",
+          "description": "Opens a current linked nonconformance you can read. To add or remove a link, open the nonconformance."
+        },
+        {
+          "label": "Title and Status",
+          "description": "The current title and workflow status on the linked record."
+        },
+        {
+          "label": "Linked",
+          "description": "The day the link was added and the person who added it. The oldest link comes first."
+        }
+      ]
+    },
+    {
+      "title": "History",
+      "items": [
+        {
+          "label": "Record history",
+          "description": "Open the attributed history of equipment details, events and corrections, including earlier values and reasons. Compare revisions or export the history."
+        },
+        {
+          "label": "History",
+          "description": "The equipment page lists changes with the action, who made it and when. Open Record history for the underlying field changes."
+        }
+      ]
+    },
+    {
+      "title": "Access",
+      "paragraphs": [
+        "Active staff can open equipment across performing laboratories while Equipment is on. Client portal accounts and system accounts have no access.",
+        "After retirement, the equipment details and its events are read-only."
+      ]
+    }
+  ],
+  "sources": [
+    "equipment/urls.py",
+    "equipment/views.py",
+    "equipment/models.py",
+    "equipment/selectors.py",
+    "equipment/services.py",
+    "equipment/templates/equipment/detail.html",
+    "equipment/templates/equipment/nc_links.html",
+    "equipment/nc_links.py",
+    "equipment/history.py",
+    "equipment/tests/test_pages.py",
+    "equipment/tests/test_nc_links.py",
+    "equipment/templates/equipment/status.html",
+    "equipment/templates/equipment/date.html",
+    "templates/includes/record_history_link.html",
+    "templates/includes/context_nav.html"
+  ]
+}

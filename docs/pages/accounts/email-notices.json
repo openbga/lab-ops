@@ -54,6 +54,12 @@
       ]
     },
     {
+      "title": "Equipment reminders",
+      "paragraphs": [
+        "If the laboratory enables reminders in Due, custodians who accept email notices can receive reminders for their current equipment dates. An eligible supervisor or administrator who accepts email notices can receive the overdue escalation. The message links to Due."
+      ]
+    },
+    {
       "title": "Notices about your sign-in factors",
       "paragraphs": [
         "These are not ticket notices, and this setting does not turn them off. Where the deployment sends email, you are emailed when a superuser marks your password as compromised or removes your authenticator app or recovery codes, and when an authenticator app is added to your account (one notice, which mentions new recovery codes when the app was added with new ones), new recovery codes are issued (earlier ones no longer work) or your authenticator app is removed with its recovery codes on your own two-factor pages.",
@@ -78,6 +84,8 @@
     "routing/notices.py",
     "tests/test_rule_notifications.py",
     "desk/following.py",
-    "desk/follow_models.py"
+    "desk/follow_models.py",
+    "due/reminders.py",
+    "due/quality.py"
   ]
 }

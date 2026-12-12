@@ -10,6 +10,7 @@ from django.urls import reverse
 from checklists import selectors as checklists
 from checklists.onboarding import selectors as onboarding
 from clients.permissions import MANAGE_ROLES
+from equipment import selectors as equipment
 from internal_audits import selectors as audits
 from internal_audits.models import Audit, AuditStatus, ExternalFinding, Finding
 from labeval.history import scheduled_reviews
@@ -39,6 +40,9 @@ def sources(scope):
     if scope.modules.get("internal_audits"):
         yield from _audits(scope)
         yield _external_findings(scope)
+    if scope.modules.get("equipment"):
+        if not scope.supervising or equipment.can_manage(scope.user):
+            yield from _equipment(scope)
     if scope.modules.get("checklists"):
         if not scope.supervising or checklists.can_manage(scope.user):
             yield _checklists(scope)
@@ -256,3 +260,18 @@ def _onboarding(scope):
         url=lambda obj, target: reverse("checklists:onboarding-detail", args=[target]),
         reminder_owner="assignee_id",
     )
+
+
+def _equipment(scope):
+    assets = equipment.assets(scope.user).filter(retired_at=None)
+    if not scope.supervising:
+        assets = assets.filter(custodian_id__in=scope.owners)
+    for kind in ("calibration", "maintenance"):
+        yield Source(
+            key=f"equipment-{kind}",
+            label=f"Equipment {kind}",
+            rows=assets,
+            day=f"{kind}_due_on",
+            reference=register_number("EQ-", "pk"),
+            url=lambda obj, target: reverse("equipment:detail", args=[target]),
+        )

@@ -253,6 +253,10 @@ other record's number and choose **This nonconformance is a recurrence of it**; 
 that are connected in another way. Both records list the link. A link added by mistake is removed
 with **Remove** and a reason; the history keeps it.
 
+With **Equipment** on, use **Link equipment** under **Linked equipment** to associate an item
+from the register. The owner or a supervisor can add or remove a link while the nonconformance
+is open. [Equipment register](#equipment-register)
+
 ### 8. Link an external record
 
 From a ticket or organization, add a link, choose its source system and type, then enter the
@@ -973,6 +977,30 @@ with a reason on an open run.
 If a client organization becomes inactive, staff can still work its existing checklists.
 **Due** follows the step's current assignment and the reader's current access to the
 organization.
+
+### Equipment register
+
+1. An administrator turns on **Equipment** in **Regions and laboratories**. In **Equipment** under
+   **Quality**, a supervisor or administrator with access to every region selects **Register
+   equipment**. Enter a **Tag** such as `DISP-01`, a **Name** such as `Dispatch scale` and an
+   active **Custodian**. Add the identifying details and dates the laboratory has, then select
+   **Register equipment**.
+2. On current equipment, its custodian or a staff member who manages the register selects
+   **Record event**. Choose the **Event type**, enter the **Event date** and give a **Note**, such as
+   a service report reference. Enter the **Next due date** set by the laboratory, or leave it
+   blank to clear the date for that type. Select **Record event**.
+3. To fix an event entry, select **Correct event** and give the **Reason**. To change the current
+   schedule directly, a staff member who manages the register selects **Edit equipment**, updates
+   the date and gives the **Reason**. **Record history** keeps earlier values and who changed them.
+4. To take the item out of current work, a staff member who manages the register selects
+   **Retire equipment** and gives the **Reason**. On the register, choose **Retired** under **Show**
+   to find the record again.
+
+With **Nonconformance and corrective action** also on, open the nonconformance and select
+**Link equipment** under **Linked equipment**. Enter the **Equipment tag or number** and give the
+**Reason**, then select **Link equipment**. Find the nonconformance on the equipment page under
+**Nonconformances**. Remove an incorrect link from the open nonconformance with a reason. The
+nonconformance history keeps the link change.
 
 ### Record a proficiency testing event
 

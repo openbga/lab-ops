@@ -1,0 +1,117 @@
+{
+  "id": "equipment-create",
+  "routes": [
+    "equipment:create"
+  ],
+  "title": "Register equipment",
+  "purpose": "Add an item to the equipment register with its custodian and any dates the laboratory already tracks.",
+  "summary": "Add equipment to the register. Give it a unique tag and assign the staff member who will look after its record.",
+  "tasks": [
+    {
+      "title": "Register an item",
+      "steps": [
+        "Enter a [[Tag]] and [[Name]] and choose a [[Custodian]].",
+        "Fill in the equipment identifiers you have and select [[Register equipment]]."
+      ]
+    },
+    {
+      "title": "Record dates you already track",
+      "steps": [
+        "Enter [[Calibration due]] or [[Maintenance due]] when the laboratory has set a date."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Only supervisors and administrators with access to every region can register equipment.",
+    "The tag is the laboratory’s identifier. Saving also assigns a permanent equipment number.",
+    "You can register equipment before entering any events or due dates."
+  ],
+  "sections": [
+    {
+      "title": "Equipment details",
+      "items": [
+        {
+          "label": "Tag",
+          "description": "Required, up to 64 characters. Use the laboratory's unique identifier, such as DISP-01. Capitalization does not distinguish tags. EQ- followed by six or more digits is reserved for equipment numbers."
+        },
+        {
+          "label": "Name",
+          "description": "Required, up to 160 characters. Use the name staff recognize, such as Dispatch scale."
+        },
+        {
+          "label": "Custodian",
+          "description": "Required. Choose the active staff member responsible for the equipment. They can record and correct its events. Search the staff directory by name or username."
+        },
+        {
+          "label": "Performing laboratory",
+          "description": "Choose a performing laboratory, or leave Whole organization for equipment shared across the organization."
+        },
+        {
+          "label": "Location",
+          "description": "Optional, up to 160 characters. Describe where the equipment is kept."
+        },
+        {
+          "label": "Manufacturer",
+          "description": "Optional, up to 160 characters. Enter the name shown in your equipment records."
+        },
+        {
+          "label": "Model",
+          "description": "Optional, up to 160 characters. Enter the model shown in your equipment records."
+        },
+        {
+          "label": "Serial number",
+          "description": "Optional, up to 160 characters. Enter the serial number used to identify this item."
+        }
+      ]
+    },
+    {
+      "title": "Next dates",
+      "paragraphs": [
+        "The laboratory sets each date."
+      ],
+      "items": [
+        {
+          "label": "Calibration due",
+          "description": "Optional. Enter the next calibration date set by the laboratory or leave it blank if no date is recorded."
+        },
+        {
+          "label": "Maintenance due",
+          "description": "Optional. Enter the next maintenance date set by the laboratory or leave it blank if no date is recorded."
+        }
+      ]
+    },
+    {
+      "title": "Actions",
+      "paragraphs": [
+        "Supervisors and administrators with access to every region can register equipment while Equipment is on."
+      ],
+      "items": [
+        {
+          "label": "Register equipment",
+          "description": "Adds the item and opens its record. Its history starts with the registration."
+        },
+        {
+          "label": "Cancel",
+          "description": "Returns to the Equipment register without adding an item."
+        },
+        {
+          "label": "Signed out by a time limit",
+          "description": "Typing comes back in the same browser when you sign in again within 24 hours. A form that was open in a dialog reopens on its own page."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "equipment/urls.py",
+    "equipment/views.py",
+    "equipment/models.py",
+    "equipment/selectors.py",
+    "equipment/forms.py",
+    "equipment/services.py",
+    "equipment/templates/equipment/form.html",
+    "equipment/tests/test_pages.py",
+    "core/form_surfaces.py",
+    "accounts/kept.py",
+    "templates/includes/kept_notice.html"
+  ]
+}

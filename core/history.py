@@ -24,6 +24,7 @@ from django.utils.crypto import constant_time_compare, salted_hmac
 from .models import RecordRevision
 
 _MODULES = {
+    "equipment.history": ("equipment",),
     "checklists.history": ("checklist_template", "checklist_run"),
     "checklists.onboarding.history": ("client_onboarding",),
     "nonconformance.indicator_history": ("indicator", "indicator_value", "indicator_review"),
@@ -104,6 +105,7 @@ def owner_module(family):
         "internal_audits",
         "labeval",
         "documents",
+        "equipment",
         "management_reviews",
         "training",
     }
