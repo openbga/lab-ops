@@ -1,0 +1,18 @@
+{% load ui %}
+{% if entry.changes %}
+<ul>
+  {% for change in entry.changes %}
+    <li class="vr-break-anywhere">
+      <strong>{{ change.field }}</strong>
+      <div>Before: {% include "core/record_history_value.html" with value=change.before only %}</div>
+      <div>After: {% include "core/record_history_value.html" with value=change.after only %}</div>
+    </li>
+  {% endfor %}
+</ul>
+{% endif %}
+{% for signature in entry.signatures %}
+  <div class="vr-break-anywhere">Signature {{ signature.id }} · {{ signature.meaning }} · {{ signature.name }} · <time datetime="{% reader_time signature.at "c" %}">{% reader_time signature.at "Y-m-d H:i:s T" %}</time>{% if not signature.intact %} · Verification failed{% endif %}</div>
+{% endfor %}
+{% if show_entry_ids and entry.event_ids %}
+  <div class="vr-break-anywhere">Audit events · {{ entry.event_ids|join:", " }}</div>
+{% endif %}

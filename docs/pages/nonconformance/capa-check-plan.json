@@ -12,14 +12,14 @@
       "steps": [
         "On the CAPA select [[Plan check]] under Effectiveness check.",
         "Describe [[What will be checked]]: the records, results or measures, over which period, and what will show the actions worked.",
-        "Choose the day in [[Can be done from]] and select [[Save planned check]]."
+        "Give the [[Reason]] for the change. Choose the day in [[Can be done from]] and select [[Save planned check]]."
       ]
     },
     {
       "title": "Change the planned check",
       "steps": [
         "Select [[Change planned check]] under Effectiveness check.",
-        "Change what will be checked or the day, give the [[Reason]] once a revision of the plan is approved, and select [[Save planned check]].",
+        "Change what will be checked or the day, give the [[Reason]], and select [[Save planned check]].",
         "Send the plan for approval again."
       ]
     },
@@ -66,11 +66,11 @@
         },
         {
           "label": "Reason",
-          "description": "Shown only once a revision of the plan is approved, and then required, up to 4,000 characters. Kept with the change in the history."
+          "description": "Required, up to 4,000 characters. Explain why you are planning or changing this check, including before the first approval. Choose a saved reason if available or type your own. The history keeps your wording."
         },
         {
           "label": "Save planned check",
-          "description": "Saves what will be checked and the day, returns to the CAPA and confirms Effectiveness check planned. On a plan with an approved revision it also marks the plan changed, so the CAPA does not move to Effectiveness check until the plan is sent and approved again. The history records Effectiveness check planned, with Check from before and after when the day changed, and the reason when given; the text itself is not repeated there."
+          "description": "Saves what will be checked and the day, returns to the CAPA and confirms Effectiveness check planned. On a plan with an approved revision it also marks the plan changed, so the CAPA does not move to Effectiveness check until the plan is sent and approved again. The history records Effectiveness check planned, with Check from before and after when the day changed, and the reason; the text itself is not repeated there."
         },
         {
           "label": "Cancel",
@@ -120,6 +120,8 @@
     "nonconformance/templates/nonconformance/capa_detail.html",
     "nonconformance/templates/nonconformance/capa_approve.html",
     "accounts/kept.py",
-    "templates/includes/kept_notice.html"
+    "templates/includes/kept_notice.html",
+    "core/change_reasons.py",
+    "nonconformance/record_history.py"
   ]
 }

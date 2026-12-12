@@ -11,7 +11,7 @@
       "title": "Answer a check",
       "steps": [
         "Review the [[Readiness item]].",
-        "Enter your note in [[Answer]] and choose [[Record answer]]."
+        "Enter your note in [[Answer]], give a [[Reason]] and choose [[Record answer]]."
       ]
     },
     {
@@ -50,8 +50,12 @@
           "description": "Required. Describe what was checked and the result in up to 2,000 characters. A correction starts with the previous note and must change it."
         },
         {
+          "label": "Reason",
+          "description": "Why you are recording the first answer. Choose a suggested reason or type your own."
+        },
+        {
           "label": "Reason for correction",
-          "description": "Required only for a correction. Give the reason in up to 2,000 characters."
+          "description": "Required only for a correction. Give the reason in up to 2,000 characters. Choose a suggested reason or type your own."
         },
         {
           "label": "Record answer or Correct answer",
@@ -81,6 +85,7 @@
     "labeval/tests/test_release.py",
     "labeval/templates/labeval/release_form.html",
     "labeval/release_forms.py",
-    "labeval/register_forms.py"
+    "labeval/register_forms.py",
+    "core/change_reasons.py"
   ]
 }

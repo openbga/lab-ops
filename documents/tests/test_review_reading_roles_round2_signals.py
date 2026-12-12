@@ -121,7 +121,7 @@ def test_one_bulk_grant_uses_one_day_after_the_membership_and_lock(
         grants = [e for e in new_events if e.after["version"] == version.pk]
         if record_actor:
             assert [(e.actor_id, e.after["people"], e.reason) for e in grants] == [
-                (lead.pk, sorted([first.pk, second.pk]), "")
+                (lead.pk, sorted([first.pk, second.pk]), reading.READING_DELIVERY_REASON)
             ]
         else:
             assert {(e.actor_id, tuple(e.after["people"]), e.reason) for e in grants} == {

@@ -12,7 +12,8 @@
       "steps": [
         "Read [[What you sign]]. Check the system, version, intended use and configuration.",
         "Follow each plan under [[Coverage]]. Review the requirements, results and files.",
-        "Check [[Exceptions]] and [[Readiness]] for outstanding work and limits."
+        "Check [[Exceptions]] and [[Readiness]] for outstanding work and limits.",
+        "Read [[Changes since the last signature]] before continuing."
       ]
     },
     {
@@ -75,7 +76,7 @@
         },
         {
           "label": "Reason for the decision",
-          "description": "Required for every outcome. Explain the laboratory’s reasoning in up to 2,000 characters."
+          "description": "Required for every outcome. Explain the laboratory’s reasoning in up to 2,000 characters. Choose a suggested reason or type your own."
         },
         {
           "label": "Limits on use",
@@ -89,6 +90,10 @@
         {
           "label": "Sign as",
           "description": "Choose the capacity for this signature if you can sign for both roles."
+        },
+        {
+          "label": "Changes since the last signature",
+          "description": "See changes to the system since its last verified release signature, including any earlier proposal. The form shows available history when no numbered revision is linked to a prior signature."
         },
         {
           "label": "Your username",
@@ -154,6 +159,9 @@
     "core/signing_policy.py",
     "core/signing_forms.py",
     "labeval/signing_forms.py",
-    "templates/includes/signing_fields.html"
+    "templates/includes/signing_fields.html",
+    "labeval/record_history.py",
+    "templates/includes/signing_history.html",
+    "core/change_reasons.py"
   ]
 }

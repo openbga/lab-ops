@@ -181,7 +181,7 @@ STORY = (
                 120,
                 "demo_admin",
                 {"shipped-on": "today", "tracking": "TRK-TEST-0042"},
-                "",
+                "The carrier confirmed dispatch.",
             ),
             ("resolve", 1500, AGENT, "Forms delivered with the courier."),
             ("close", 1600, AGENT),
@@ -360,7 +360,13 @@ STORY = (
         "steps": (
             ("assign", 10, "demo_admin", "logistics", "demo_admin"),
             ("reply", 15, "demo_admin", "A courier is on the way; expect them within the hour."),
-            ("correct", 20, "demo_admin", {"courier": "Route 2 (west loop)"}, ""),
+            (
+                "correct",
+                20,
+                "demo_admin",
+                {"courier": "Route 2 (west loop)"},
+                "Dispatch assigned the west route.",
+            ),
             ("note", 30, "demo_admin", "Added to the next courier route."),
         ),
     },
@@ -690,7 +696,13 @@ STORY = (
         "steps": (
             ("assign", 10, TECH, "technical", TECH),
             ("note", 100, TECH, "Dilution factor 5; the elevated limit applies."),
-            ("correct", 110, TECH, {"needs-consult": False}, ""),
+            (
+                "correct",
+                110,
+                TECH,
+                {"needs-consult": False},
+                "The technical team confirmed no consultation was needed.",
+            ),
             ("reply", 150, TECH, "The reporting limit is multiplied by the dilution factor (5)."),
             (  # the client spoke last: waiting for our answer
                 "client_reply",
@@ -759,7 +771,13 @@ STORY = (
         "due_in": 16,
         "steps": (
             ("reply", 10, "demo_admin", "Booked on tomorrow morning's route."),
-            ("correct", 15, "demo_admin", {"courier": "Route 3 (north loop)"}, ""),
+            (
+                "correct",
+                15,
+                "demo_admin",
+                {"courier": "Route 3 (north loop)"},
+                "Dispatch assigned the north route.",
+            ),
         ),
     },
     {
@@ -786,7 +804,7 @@ STORY = (
                 120,
                 "demo_admin",
                 {"shipped-on": "today", "tracking": "TRK-TEST-0105"},
-                "",
+                "The carrier confirmed dispatch.",
             ),
             ("reply", 125, "demo_admin", "Your kits are on their way; tracking is on the ticket."),
             ("status", 125, "demo_admin", Status.WAITING_THIRD_PARTY),
@@ -811,7 +829,13 @@ STORY = (
         "assignee": "demo_admin",
         "age": 120,  # normal: on track
         "steps": (
-            ("correct", 30, "demo_admin", {"interface-reference": "MSG-TEST-0042"}, ""),
+            (
+                "correct",
+                30,
+                "demo_admin",
+                {"interface-reference": "MSG-TEST-0042"},
+                "The interface team identified the delayed message.",
+            ),
             ("reply", 60, "demo_admin", "We found the stuck messages and are resending them."),
         ),
     },
@@ -831,7 +855,15 @@ STORY = (
         "team": "client-services",
         "assignee": AGENT,
         "age": 90,  # answered on the call; details still missing
-        "steps": (("correct", 20, AGENT, {"checked-in-system": True}, ""),),
+        "steps": (
+            (
+                "correct",
+                20,
+                AGENT,
+                {"checked-in-system": True},
+                "Checked the order after the call.",
+            ),
+        ),
     },
     # Last, so the requests above keep their numbers: a complaint received and acknowledged,
     # with no decision recorded yet on whether to investigate (My work counts it).

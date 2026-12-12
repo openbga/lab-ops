@@ -39,6 +39,7 @@ def owned(module_on, lead, agent):
 @pytest.fixture
 def action(owned, tech, agent):
     item = services.add_action(
+        reason="Address the cause found in the review.",
         actor=agent,
         nc=owned,
         expected_revision=owned.revision,
@@ -75,12 +76,22 @@ SERVICES = {
         severity="minor",
     ),
     "investigation": lambda nc, agent, complaint, lead: services.record_investigation(
-        actor=agent, nc=nc, expected_revision=nc.revision, containment="C", root_cause="R"
+        reason="Record the findings of the review.",
+        actor=agent,
+        nc=nc,
+        expected_revision=nc.revision,
+        containment="C",
+        root_cause="R",
     ),
     "status": lambda nc, agent, complaint, lead: services.change_status(
-        actor=agent, nc=nc, expected_revision=nc.revision, status=Status.INVESTIGATING
+        reason="Move to the next stage of the investigation.",
+        actor=agent,
+        nc=nc,
+        expected_revision=nc.revision,
+        status=Status.INVESTIGATING,
     ),
     "add_action": lambda nc, agent, complaint, lead: services.add_action(
+        reason="Address the cause found in the review.",
         actor=agent,
         nc=nc,
         expected_revision=nc.revision,
@@ -89,7 +100,11 @@ SERVICES = {
         due_on=timezone.localdate(),
     ),
     "link": lambda nc, agent, complaint, lead: services.link_ticket(
-        actor=agent, nc=nc, expected_revision=nc.revision, request=complaint
+        reason="The ticket reports the same incident.",
+        actor=agent,
+        nc=nc,
+        expected_revision=nc.revision,
+        request=complaint,
     ),
     "open_from_complaint": lambda nc, agent, complaint, lead: services.open_from_complaint(
         actor=agent,
@@ -120,10 +135,19 @@ def test_a_supervisor_changed_since_the_request_began_cannot_close_or_reopen(
     owned, agent, lead, state
 ):
     nc = services.change_status(
-        actor=agent, nc=owned, expected_revision=owned.revision, status=Status.VERIFICATION
+        reason="Move to the next stage of the investigation.",
+        actor=agent,
+        nc=owned,
+        expected_revision=owned.revision,
+        status=Status.VERIFICATION,
     )
     nc = services.record_impact(
-        actor=agent, nc=nc, expected_revision=nc.revision, impact="none", impact_assessment="R"
+        reason="Document the results review.",
+        actor=agent,
+        nc=nc,
+        expected_revision=nc.revision,
+        impact="none",
+        impact_assessment="R",
     )
     nc = services.record_effectiveness(
         actor=agent, nc=nc, expected_revision=nc.revision, result="effective", note="Checked"
@@ -169,9 +193,16 @@ def test_a_custom_group_alone_does_not_qualify_a_person(owned, lead, agent, no_r
     nc = fresh(owned)
     with pytest.raises(ValidationError) as refused:
         if field == "owner":
-            services.set_owner(actor=lead, nc=nc, expected_revision=nc.revision, owner=no_role)
+            services.set_owner(
+                reason="Assign someone to investigate.",
+                actor=lead,
+                nc=nc,
+                expected_revision=nc.revision,
+                owner=no_role,
+            )
         elif field == "assignee":
             services.add_action(
+                reason="Address the cause found in the review.",
                 actor=lead,
                 nc=nc,
                 expected_revision=nc.revision,
@@ -181,6 +212,7 @@ def test_a_custom_group_alone_does_not_qualify_a_person(owned, lead, agent, no_r
             )
         else:
             services.record_impact(
+                reason="Document the results review.",
                 actor=lead,
                 nc=nc,
                 expected_revision=nc.revision,
@@ -206,9 +238,14 @@ def test_the_close_form_shows_the_client_notice_actions_and_check_it_closes(
     )
     nc = fresh(owned)
     nc = services.change_status(
-        actor=agent, nc=nc, expected_revision=nc.revision, status=Status.VERIFICATION
+        reason="Move to the next stage of the investigation.",
+        actor=agent,
+        nc=nc,
+        expected_revision=nc.revision,
+        status=Status.VERIFICATION,
     )
     nc = services.record_impact(
+        reason="Document the results review.",
         actor=agent,
         nc=nc,
         expected_revision=nc.revision,
@@ -253,7 +290,11 @@ def test_removing_a_link_to_a_ticket_out_of_reach_shows_nothing_of_it(
     client, owned, agent, lead, plain_ticket, restricted_category
 ):
     link = services.link_ticket(
-        actor=lead, nc=owned, expected_revision=owned.revision, request=plain_ticket
+        reason="The ticket reports the same incident.",
+        actor=lead,
+        nc=owned,
+        expected_revision=owned.revision,
+        request=plain_ticket,
     )
     type(plain_ticket).objects.filter(pk=plain_ticket.pk).update(category=restricted_category)
     client.force_login(agent)
@@ -275,7 +316,11 @@ def test_a_linked_restricted_ticket_is_in_the_history_of_those_who_may_open_it_o
     client, owned, agent, lead, restricted_ticket
 ):
     services.link_ticket(
-        actor=lead, nc=owned, expected_revision=owned.revision, request=restricted_ticket
+        reason="The ticket reports the same incident.",
+        actor=lead,
+        nc=owned,
+        expected_revision=owned.revision,
+        request=restricted_ticket,
     )
     url = reverse("nonconformance:detail", args=[owned.pk])
     client.force_login(lead)
@@ -353,7 +398,11 @@ def test_posting_the_status_the_record_already_has_says_so(client, owned, agent)
     client.force_login(agent)
     response = client.post(
         reverse("nonconformance:status", args=[owned.pk]),
-        {"expected_revision": owned.revision, "status": Status.OPEN},
+        {
+            "reason": "Proceed with the investigation.",
+            "expected_revision": owned.revision,
+            "status": Status.OPEN,
+        },
     )
     assert response.status_code == 200
     assert b"It already has this status." in response.content
@@ -380,7 +429,11 @@ def test_action_and_link_forms_post_the_revision_of_the_record_they_show(
     client, owned, action, agent, lead, plain_ticket
 ):
     link = services.link_ticket(
-        actor=lead, nc=fresh(owned), expected_revision=fresh(owned).revision, request=plain_ticket
+        reason="The ticket reports the same incident.",
+        actor=lead,
+        nc=fresh(owned),
+        expected_revision=fresh(owned).revision,
+        request=plain_ticket,
     )
     nc = fresh(owned)
     client.force_login(agent)
@@ -449,10 +502,19 @@ def test_record_controls_return_when_the_review_no_longer_counts(
 @pytest.fixture
 def checked(owned, agent):
     nc = services.change_status(
-        actor=agent, nc=fresh(owned), expected_revision=owned.revision, status="verification"
+        reason="Move to the next stage of the investigation.",
+        actor=agent,
+        nc=fresh(owned),
+        expected_revision=owned.revision,
+        status="verification",
     )
     nc = services.record_impact(
-        actor=agent, nc=nc, expected_revision=nc.revision, impact="none", impact_assessment="R"
+        reason="Document the results review.",
+        actor=agent,
+        nc=nc,
+        expected_revision=nc.revision,
+        impact="none",
+        impact_assessment="R",
     )
     return services.record_effectiveness(
         actor=agent,
@@ -465,6 +527,7 @@ def checked(owned, agent):
 
 def test_changing_an_action_clears_the_effectiveness_check(checked, agent, tech):
     action = services.add_action(
+        reason="Address the cause found in the review.",
         actor=agent,
         nc=checked,
         expected_revision=checked.revision,
@@ -502,6 +565,7 @@ def test_changing_an_action_clears_the_effectiveness_check(checked, agent, tech)
 def test_finishing_or_cancelling_an_action_keeps_the_check(owned, agent, tech):
     nc = fresh(owned)
     first = services.add_action(
+        reason="Address the cause found in the review.",
         actor=agent,
         nc=nc,
         expected_revision=nc.revision,
@@ -511,6 +575,7 @@ def test_finishing_or_cancelling_an_action_keeps_the_check(owned, agent, tech):
     )
     nc = fresh(owned)
     second = services.add_action(
+        reason="Address the cause found in the review.",
         actor=agent,
         nc=nc,
         expected_revision=nc.revision,
@@ -519,7 +584,11 @@ def test_finishing_or_cancelling_an_action_keeps_the_check(owned, agent, tech):
         due_on=timezone.localdate(),
     )
     nc = services.change_status(
-        actor=agent, nc=fresh(owned), expected_revision=fresh(owned).revision, status="verification"
+        reason="Move to the next stage of the investigation.",
+        actor=agent,
+        nc=fresh(owned),
+        expected_revision=fresh(owned).revision,
+        status="verification",
     )
     nc = services.record_effectiveness(
         actor=agent, nc=nc, expected_revision=nc.revision, result="no_action_needed", note="N"

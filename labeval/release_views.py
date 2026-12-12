@@ -305,7 +305,7 @@ def _signing(request, user, pk, version_pk, decision_pk):
         roles=roles,
         decision=decision,
         facts=review["facts"],
-    )
+    ).bind_history("eval", pk)
     title = "Confirm decision" if decision else "Sign decision"
     return {
         **_page(version, title),
@@ -371,4 +371,5 @@ def release_sign(request, pk, version_pk, decision_pk=None):
             form.data = form.data.copy()
             for name in ("expected_revision", "shown_digest"):
                 form.data[name] = form.initial.get(name, "")
+            form.data["history_boundary"] = form.signing_history.boundary
         return render(request, "labeval/release_sign.html", context)

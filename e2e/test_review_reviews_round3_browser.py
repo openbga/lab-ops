@@ -8,6 +8,7 @@ from django.urls import reverse
 from django.utils import timezone
 from helpers import field, sign_in
 from playwright.sync_api import expect
+from signing_helpers import fill_signature
 
 from accounts.models import SignInEvent, User
 from core.models import AuditEvent
@@ -41,6 +42,7 @@ def test_current_and_archived_reviews_wrap_long_signed_names_and_notes(page, dem
             outcome=ReviewOutcome.NO_CHANGE,
             note=old_note,
             expected_revision=document.revision,
+            reason="Complete the periodic document review.",
         )
 
     signer.first_name = signer.last_name = ""
@@ -55,6 +57,7 @@ def test_current_and_archived_reviews_wrap_long_signed_names_and_notes(page, dem
         outcome=ReviewOutcome.REVISION_NEEDED,
         note=current_note,
         expected_revision=document.revision,
+        reason="Complete the periodic document review.",
     )
 
     for role in ("supervisor", "client_services"):
@@ -129,13 +132,14 @@ def test_review_dialog_keeps_the_decision_after_a_name_correction(page, demo):
     answer.check()
     note = "Clarify the example on page two."
     field(dialog, "Note").fill(note)
-    field(dialog, "Your password").fill("synthetic typo")
+    fill_signature(dialog, signer.username, "synthetic typo")
     who = dialog.get_by_role("group", name="Sign-off")
     expect(who).to_contain_text(signer.get_full_name())
     signer.first_name = "Renée"
     signer.save(update_fields=["first_name"])
     failed_attempts = SignInEvent.objects.filter(kind=SignInEvent.Kind.REAUTHENTICATION_FAILED)
     count = failed_attempts.count()
+    field(dialog, "Reason").fill("Record the periodic review of this version.")
     dialog.get_by_role("button", name="Sign review").click()
     expect(dialog.get_by_text(services.SHOWN_CHANGED, exact=True).first).to_be_visible()
     expect(who).to_contain_text(signer.get_full_name())
@@ -145,7 +149,8 @@ def test_review_dialog_keeps_the_decision_after_a_name_correction(page, demo):
     assert failed_attempts.count() == count
     assert not Review.objects.filter(version=version).exists()
 
-    field(dialog, "Your password").fill(demo.password)
+    fill_signature(dialog, signer.username, demo.password)
+    field(dialog, "Reason").fill("Record the periodic review of this version.")
     dialog.get_by_role("button", name="Sign review").click()
     expect(dialog).to_be_hidden()
     row = panel.get_by_role("table", name="Reviews").locator("tbody tr").filter(has_text=note)
@@ -182,9 +187,10 @@ def test_leap_month_preview_and_signed_due_date_follow_the_signature_clock(page,
         f"on {year}-02-29 if you sign today"
     )
     dialog.get_by_label("No change needed", exact=True).check()
-    field(dialog, "Your password").fill(demo.password)
+    fill_signature(dialog, "demo_technical", demo.password)
 
     now += timedelta(seconds=2)
+    field(dialog, "Reason").fill("Record the periodic review of this version.")
     dialog.get_by_role("button", name="Sign review").click()
     expect(dialog).to_be_hidden()
     due = panel.get_by_text("Next review", exact=True).locator("xpath=following-sibling::dd")

@@ -12,7 +12,7 @@ from internal_audits import services
 from internal_audits.models import ExaminedRecord
 from internal_audits.tests.conftest import fresh, go
 from internal_audits.tests.test_examined import NOTE, add, record_args
-from internal_audits.tests.test_pages import hidden_fields, main, text, url
+from internal_audits.tests.test_pages import form_inputs, main, text, url
 from links import services as link_services
 
 pytestmark = pytest.mark.django_db
@@ -30,7 +30,7 @@ def open_form(client, user, name, *args):
     client.force_login(user)
     response = client.get(url(name, *args))
     assert response.status_code == 200, (name, response.status_code)
-    return hidden_fields(response)
+    return form_inputs(response)
 
 
 # --- 1. who and when ----------------------------------------------------------------------------
@@ -152,8 +152,13 @@ class TestForms:
         self, client, make_audit, aud, sup
     ):
         audit = make_audit(auditors=[aud])
-        go(services.state_independence, sup, audit)
-        audit = go(services.start, sup, audit)
+        go(
+            services.state_independence,
+            sup,
+            audit,
+            reason="The work selected is outside my responsibilities.",
+        )
+        audit = go(services.start, sup, audit, reason="The audit team is ready to begin.")
         client.force_login(aud)
         assert client.get(url("examined-add", audit.pk)).status_code == 302
         assert services.NOT_STATED in text(client.get(url("detail", audit.pk)))
@@ -247,11 +252,22 @@ class TestTicketVisibility:
         ordinary = make_ticket(subject="Ordinary subject BETA")
         audit = make_audit(lead=aud2, auditors=[sup])
         for who in (aud2, sup):
-            go(services.state_independence, who, audit)
-        audit = go(services.start, aud2, audit)
+            go(
+                services.state_independence,
+                who,
+                audit,
+                reason="The work selected is outside my responsibilities.",
+            )
+        audit = go(services.start, aud2, audit, reason="The audit team is ready to begin.")
         add(sup, audit, "ticket", secret.number)
         add(sup, audit, "ticket", ordinary.number)
-        go(services.prepare_report, aud2, audit, summary="Review complete.")
+        go(
+            services.prepare_report,
+            aud2,
+            audit,
+            summary="Review complete.",
+            reason="The team has completed its review.",
+        )
         client.force_login(aud2)
         response = client.get(url("report", audit.pk))
         assert response.status_code == 200
@@ -321,7 +337,9 @@ class TestRemovalForm:
 
     def test_the_form_removes_with_a_reason(self, client, running, aud, listed):
         drawn = open_form(client, aud, "examined-remove", running.pk, listed.pk)
-        missing = client.post(url("examined-remove", running.pk, listed.pk), {**drawn})
+        missing = client.post(
+            url("examined-remove", running.pk, listed.pk), {**drawn, "reason": ""}
+        )
         assert missing.status_code == 200 and fresh(listed).removed_at is None
         response = client.post(
             url("examined-remove", running.pk, listed.pk), {**drawn, "reason": "Wrong ticket."}
@@ -381,7 +399,13 @@ class TestRemovalForm:
 class TestLinkPage:
     @pytest.fixture
     def examined_link(self, running, aud, lis):
-        return go(services.link_examined_record, aud, running, **record_args(lis)).link
+        return go(
+            services.link_examined_record,
+            aud,
+            running,
+            **record_args(lis),
+            reason="Cite the external evidence.",
+        ).link
 
     def test_the_audit_is_listed_for_readers_with_a_role_while_the_module_is_on(
         self, client, running, examined_link, tech, agent, manager

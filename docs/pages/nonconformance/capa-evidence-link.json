@@ -12,7 +12,7 @@
       "steps": [
         "Under Evidence on the CAPA select [[Link a record]] on the action's row.",
         "Choose the [[System]] and [[Record type]], and type the [[Identifier]] as that system writes it, such as SHP-TEST-000117.",
-        "Give a [[Label]] that says what it shows if you like, and select [[Link record]]."
+        "Give the [[Reason]] for the change. Give a [[Label]] that says what it shows if you like, and select [[Link record]]."
       ]
     },
     {
@@ -113,6 +113,15 @@
           "description": "When a time limit signs you out, what you typed here is kept for 24 hours, for you in that browser only, and comes back on this page when you sign in again there (a form open in a dialog opens again on its own page). It keeps the version of the CAPA you typed against: if the CAPA changed since, the page says This record changed after you typed it, and saving is refused with your typing on the form."
         }
       ]
+    },
+    {
+      "title": "Change history",
+      "items": [
+        {
+          "label": "Reason",
+          "description": "Required, up to 4,000 characters. Explain why this record supports the action. Choose a saved reason if available or type your own. The history keeps your wording."
+        }
+      ]
     }
   ],
   "sources": [
@@ -132,6 +141,8 @@
     "links/templates/links/link_detail.html",
     "core/form_surfaces.py",
     "accounts/kept.py",
-    "templates/includes/kept_notice.html"
+    "templates/includes/kept_notice.html",
+    "core/change_reasons.py",
+    "nonconformance/record_history.py"
   ]
 }

@@ -152,6 +152,16 @@ Changes to OpenBGA Lab Ops, grouped by month and impact.
 
   </details>
 
+- **Added:** Review and export record history (2026-12-11, Security settings)
+
+  See why a record changed, compare saved revisions, review changes before signing and export the history with its signatures. Administrators can offer saved reasons.
+
+  <details><summary>Technical notes</summary>
+
+  Drain old web and job processes before running `python manage.py migrate`. Run `python manage.py check_history` to verify the database triggers before resuming writes on the new revision. Earlier events retain the details originally recorded and can appear as incomplete history. See `docs/operations.md` for upgrade and recovery steps.
+
+  </details>
+
 - **Added:** Review and sign region grants (2026-12-11, Access review)
 
   Reviewers can sign off on each region grant. With region access on, Audit review follows the reviewer’s current ticket and client access.

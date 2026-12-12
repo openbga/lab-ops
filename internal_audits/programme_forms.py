@@ -4,7 +4,8 @@ again in internal_audits.programme_services, whose refusals the views show on th
 
 from django import forms
 
-from core.forms import REASON_HELP, SearchFilter, StyledForm
+from core.change_reasons import reason_field
+from core.forms import SearchFilter, StyledForm
 from nonconformance.forms import RevisionForm
 
 from .forms import _text
@@ -57,18 +58,7 @@ class ProgrammeCreateForm(ProgrammeFields):
 
 
 class ProgrammeEditForm(ProgrammeFields, RevisionForm):
-    reason = _text(
-        "Reason",
-        rows=2,
-        required=False,
-        help_text="Why the programme changes. Needed once it has been approved; kept with the "
-        "change in the history.",
-    )
-
-    def __init__(self, *args, approved=False, **kwargs):
-        super().__init__(*args, **kwargs)
-        self.fields["reason"].required = approved
-        self.fields["reason"].label = "Reason" if approved else "Reason (optional)"
+    reason = reason_field(max_length=4000)
 
 
 # No default: the laboratory chooses each item's frequency (an empty first choice, so a form saved
@@ -121,14 +111,16 @@ class ItemForm(RevisionForm):
         "nonconformances or complaints.",
     )
 
-    def __init__(self, *args, approved=None, **kwargs):
-        """`approved`: editing an item an approval has included (True) or not (False); None when
-        adding one, which has no reason for the change."""
+    change_reason = reason_field(label="Reason for the change", max_length=4000)
+
+    def __init__(self, *args, editing=False, **kwargs):
         super().__init__(*args, **kwargs)
-        if approved is not None:
-            self.fields["change_reason"] = _text(
-                "Reason for the change" if approved else "Reason for the change (optional)",
-                rows=2,
-                required=approved,
-                help_text=REASON_HELP,
+        if not editing:
+            # On addition, the frequency justification is also the history reason.
+            del self.fields["change_reason"]
+            frequency = self.fields["reason"]
+            self.fields["reason"] = reason_field(
+                label=frequency.label,
+                max_length=frequency.max_length,
+                help_text=frequency.help_text,
             )

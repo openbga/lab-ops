@@ -64,7 +64,7 @@
         },
         {
           "label": "Reason for correction",
-          "description": "Required, up to 2,000 characters. Explain the recording error and how you recognized it."
+          "description": "Required, up to 2,000 characters. Explain the recording error and how you recognized it. Choose a suggested reason or type your own."
         },
         {
           "label": "Correct result",
@@ -89,6 +89,7 @@
     "labeval/exceptions.py",
     "attachments/forms.py",
     "attachments/inspection.py",
-    "labeval/templates/labeval/testing_form.html"
+    "labeval/templates/labeval/testing_form.html",
+    "core/change_reasons.py"
   ]
 }

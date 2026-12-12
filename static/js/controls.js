@@ -1212,9 +1212,28 @@
 
   // ---------------------------------------------------------------- init
 
+  // A saved reason supplies editable wording, including on multi-line fields.
+  // Keep text already entered, and submit only the resulting explanation.
+  function initReason(select) {
+    var group = select.closest("[data-vr-reason-picker]");
+    var input = document.getElementById(select.dataset.vrInsertReason);
+    if (!input || !group || !group.hidden) return;
+    group.hidden = false;
+    select.addEventListener("change", function () {
+      var text = select.value;
+      if (!text) return;
+      if (select.tomselect) select.tomselect.clear(true);
+      else select.value = "";
+      input.value = input.value ? input.value + "\n" + text : text;
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+      input.focus();
+    });
+  }
+
   function init(scope) {
     scope = scope || document;
     each(scope, "form", function (form) { form.noValidate = true; });
+    each(scope, "select[data-vr-insert-reason]", initReason);
     each(scope, "select", initSelect);
     each(scope, "[data-vr-address-country]", initAddress);
     each(scope, "input[data-vr-suggest]", initSuggest);

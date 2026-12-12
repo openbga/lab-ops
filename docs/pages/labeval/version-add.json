@@ -11,7 +11,7 @@
       "title": "Describe the change",
       "steps": [
         "Check the system and approved version above the form.",
-        "Review [[Version]] and [[Supplier]]. Describe [[What changed]]."
+        "Review [[Version]] and [[Supplier]]. In [[What changed]], explain the change and why this version needs evaluation."
       ]
     },
     {
@@ -43,7 +43,7 @@
         },
         {
           "label": "What changed",
-          "description": "Required, up to 2,000 characters. Explain how this differs from the last approved version or why it replaces an earlier proposal."
+          "description": "Required change summary. Compare with the previous approved version or explain why you are replacing a proposal. This is the reason shown in record history."
         },
         {
           "label": "Version",

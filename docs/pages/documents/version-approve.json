@@ -12,6 +12,7 @@
       "steps": [
         "Download the file with the link at the top of the form and read it.",
         "Check [[What you sign]]: the document, the version, the file and its checksum, the change summary and whether people need to read it.",
+        "Give a [[Reason]] before you submit.",
         "Enter [[Your username]], [[Your password]] and, if asked, [[Authenticator code]] and select [[Sign approval]]."
       ]
     },
@@ -75,6 +76,14 @@
         {
           "label": "Laboratory director",
           "description": "Shown when the laboratory profile records one: the director's name and title, for reference. It gives no right, and nothing is checked against it: who approves is decided by who holds the permission."
+        },
+        {
+          "label": "Reason",
+          "description": "Required. Choose a laboratory reason or type why you are approving this version. The reason stays in Record history."
+        },
+        {
+          "label": "Changes since the last signature",
+          "description": "Review the changes since the last signed approval or return before signing. Earlier entries may show only what was recorded at the time. If the record history changes while the form is open, review it again before submitting."
         }
       ]
     },
@@ -158,6 +167,9 @@
     "core/signing_forms.py",
     "core/signing_policy.py",
     "templates/includes/signing_fields.html",
-    "documents/tests/test_signing.py"
+    "documents/tests/test_signing.py",
+    "core/change_reasons.py",
+    "documents/record_history.py",
+    "templates/includes/signing_history.html"
   ]
 }

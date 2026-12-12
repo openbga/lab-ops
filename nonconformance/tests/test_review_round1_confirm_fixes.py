@@ -110,7 +110,11 @@ def test_a_save_that_finds_the_module_off_draws_no_module_menu(client, owned, ag
     monkeypatch.setattr("nonconformance.services.lock_enabled", switched_off)
     response = client.post(
         reverse("nonconformance:investigation", args=[owned.pk]),
-        {"expected_revision": owned.revision, "containment": "Synthetic"},
+        {
+            "reason": "Update the immediate response.",
+            "expected_revision": owned.revision,
+            "containment": "Synthetic",
+        },
     )
     assert response.status_code == 404
     assert b">Nonconformances<" not in response.content  # no menu entry of the module

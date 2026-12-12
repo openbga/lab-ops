@@ -152,6 +152,7 @@ def test_nc_action_history_and_effectiveness_follow_only_a_real_change(ctx, edit
     nc = flow.make_nc(ctx)
     due = timezone.localdate() + timedelta(days=2)
     action = services.add_action(
+        reason="Address the cause found in the review.",
         actor=ctx.agent,
         nc=nc,
         expected_revision=nc.revision,
@@ -161,7 +162,11 @@ def test_nc_action_history_and_effectiveness_follow_only_a_real_change(ctx, edit
     )
     nc.refresh_from_db()
     nc = services.change_status(
-        actor=ctx.agent, nc=nc, expected_revision=nc.revision, status=Status.VERIFICATION
+        reason="Move to the next stage of the investigation.",
+        actor=ctx.agent,
+        nc=nc,
+        expected_revision=nc.revision,
+        status=Status.VERIFICATION,
     )
     nc = services.record_effectiveness(
         actor=ctx.agent,
@@ -316,7 +321,11 @@ def test_due_date_can_change_with_an_unchanged_multiline_action_at_its_limit(
     client.force_login(ctx.agent)
     due = timezone.localdate() + timedelta(days=4)
     visible = "x" * (limit - 2) + "\ny"
-    values = {"description": "Compare receipts.", "due_on": due.isoformat()}
+    values = {
+        "description": "Compare receipts.",
+        "due_on": due.isoformat(),
+        "reason": "Include both shifts.",
+    }
     if kind == "capa":
         flow.investigate(ctx)
         record = ctx.capa

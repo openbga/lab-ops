@@ -65,7 +65,7 @@
         },
         {
           "label": "What was checked",
-          "description": "Required, up to 4,000 characters. What was checked and what it showed."
+          "description": "Required, up to 4,000 characters. What was checked and what it showed. This entry also gives the reason in history. You can insert a saved reason and edit it."
         },
         {
           "label": "Record effectiveness",
@@ -128,6 +128,8 @@
     "accounts/kept.py",
     "templates/includes/kept_notice.html",
     "nonconformance/capa_selectors.py",
-    "nonconformance/migrations/0008_capa_planned_check.py"
+    "nonconformance/migrations/0008_capa_planned_check.py",
+    "core/change_reasons.py",
+    "nonconformance/record_history.py"
   ]
 }

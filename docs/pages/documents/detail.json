@@ -108,6 +108,10 @@
         {
           "label": "Waiting for approval",
           "description": "Shown when you can approve the version in review. If the laboratory requires an independent decision, the document creator and version uploader cannot sign."
+        },
+        {
+          "label": "Record history",
+          "description": "Supervisors, administrators and approvers of this document's type can see who changed each field, when and why. Compare two recorded revisions, or print or export the history with its signatures. Each export is recorded. Use the version's Reading page to open a person's reading request history."
         }
       ]
     },
@@ -463,6 +467,8 @@
     "core/modules.py",
     "accounts/roles.py",
     "templates/includes/more_actions.html",
-    "templates/includes/history_panel.html"
+    "templates/includes/history_panel.html",
+    "documents/record_history.py",
+    "core/record_history_views.py"
   ]
 }

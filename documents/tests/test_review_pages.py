@@ -17,7 +17,7 @@ from attachments.inspection import inspect_bytes
 from core.models import LabModule, SignOff
 from documents import selectors, services
 from documents.models import Review, ReviewOutcome, Version, VersionFile
-from tests.signing_helpers import signing_data
+from tests.signing_helpers import history_fields, signing_data
 
 from .conftest import PASSWORD, grant
 from .test_reviews import (
@@ -77,6 +77,7 @@ def review_form(
         "outcome": outcome,
         "note": note,
         **signing_data(signer, password),
+        **history_fields(signer, "document", version_document.pk),
         "shown_digest": services.digest_shown(
             services.review_shown(
                 fresh(version_document), version_document.versions.order_by("-pk").first()
@@ -282,6 +283,7 @@ def test_a_stale_period_form_is_drawn_again_with_the_input_kept(
         title="Glucose assay, revised title",
         owner_team=team,
         expected_revision=drawn,
+        reason="Correct the details of the synthetic document.",
     )
     signed_in(client, lead)
     answer = client.post(
@@ -467,6 +469,7 @@ def test_a_form_drawn_before_the_document_changed_is_drawn_again(
         title="Glucose assay, revised title",
         owner_team=team,
         expected_revision=drawn,
+        reason="Correct the details of the synthetic document.",
     )
     answer = client.post(
         review_url(document, current),
@@ -499,6 +502,7 @@ def test_a_capability_removed_while_the_form_was_open_shows_it_stale_not_signed(
         title="Glucose assay, renamed",
         owner_team=document.owner_team,
         expected_revision=drawn,
+        reason="Correct the details of the synthetic document.",
     )
     lead.user_permissions.clear()
     answer = client.post(
@@ -529,6 +533,7 @@ def waiting(lead, director, document, pdf):
                 version_id=version.pk,
                 effective_from=timezone.localdate() + timedelta(days=4),
                 expected_revision=fresh(document).revision,
+                reason="Release the approved document for use.",
             )
         return fresh(version)
 
@@ -982,6 +987,7 @@ def test_the_revision_needed_notice(client, document, current, lead, director, t
         version_id=version.pk,
         effective_from=timezone.localdate() + timedelta(days=1),
         expected_revision=fresh(document).revision,
+        reason="Release the approved document for use.",
     )
     assert "found a revision needed" in text_of(client.get(detail_url(document)))
 

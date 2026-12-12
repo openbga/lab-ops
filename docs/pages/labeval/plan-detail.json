@@ -28,6 +28,13 @@
         "Select [[Edit requirement]] on the row or [[Edit approach]] above the plan.",
         "Record the change and explain why."
       ]
+    },
+    {
+      "title": "Find changes to a plan",
+      "steps": [
+        "Choose [[Record history]].",
+        "Choose two numbered revisions to compare their values."
+      ]
     }
   ],
   "good_to_know": [
@@ -91,6 +98,10 @@
         {
           "label": "History",
           "description": "Changes run oldest first, with the person, time, details and any reason given."
+        },
+        {
+          "label": "Record history",
+          "description": "Opens the system history, including changes to the software versions, plans and requirements, with numbered revisions to compare where available."
         }
       ]
     }
@@ -110,6 +121,8 @@
     "attachments/forms.py",
     "attachments/inspection.py",
     "core/signing.py",
-    "core/signing_policy.py"
+    "core/signing_policy.py",
+    "labeval/record_history.py",
+    "templates/includes/record_history_link.html"
   ]
 }

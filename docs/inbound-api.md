@@ -193,6 +193,10 @@ must have opened the record or the record must currently carry a non-person refe
 for that system. Staff removing a reference ends reference-based access, while the
 original system keeps its access through the immutable origin.
 
+Creation and its origin appear together in the record history under the system account.
+When the system adds another reference, the history records why it was added and the
+local link number. A replay does not add a second revision.
+
 ### Open a nonconformance
 
 All top-level fields in the example are required. The title allows 160 characters,

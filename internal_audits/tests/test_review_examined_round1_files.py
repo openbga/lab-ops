@@ -17,7 +17,7 @@ from core.models import AuditEvent
 from internal_audits import services, views
 from internal_audits.models import AuditFile, AuditFileBlob, AuditFileDownload
 from internal_audits.tests.conftest import fresh, go
-from internal_audits.tests.test_pages import hidden_fields, main, url
+from internal_audits.tests.test_pages import form_inputs, main, url
 from internal_audits.tests.test_review_audits_round1_forms import browser
 from links.models import ExternalRecordLink
 
@@ -32,6 +32,7 @@ def stored(running, aud):
         running,
         description="Bench readings",
         files=[inspect_bytes("bench-readings.txt", b"Result 24.5\n")],
+        reason="Keep the supporting evidence.",
     )
     return file
 
@@ -51,7 +52,7 @@ def test_upload_download_and_withdrawal_can_be_traced_by_request(running, aud, s
     upload = uploader.post(
         address,
         {
-            **hidden_fields(page),
+            **form_inputs(page),
             "description": description,
             "files": SimpleUploadedFile(name, data),
         },
@@ -80,7 +81,7 @@ def test_upload_download_and_withdrawal_can_be_traced_by_request(running, aud, s
     withdraw_address = url("file-withdraw", running.pk, row.pk)
     withdrawal = supervisor.post(
         withdraw_address,
-        {**hidden_fields(supervisor.get(withdraw_address)), "reason": "Superseded copy."},
+        {**form_inputs(supervisor.get(withdraw_address)), "reason": "Superseded copy."},
     )
     assert withdrawal.status_code == 302
     withdrawn = events_for(withdrawal).get()
@@ -138,7 +139,7 @@ def test_record_reference_text_is_absent_from_all_events_of_the_submission(
     submitted = client.post(
         address,
         {
-            **hidden_fields(page),
+            **form_inputs(page),
             "system": lis.pk,
             "record_type": "order",
             "identifier": identifier,
@@ -179,7 +180,7 @@ def test_withdraw_form_counts_a_typed_line_break_once(client, running, sup, stor
     address = url("file-withdraw", running.pk, stored.pk)
     page = client.get(address)
     text = "A" * (length - 2) + "\nB"
-    response = client.post(address, {**hidden_fields(page), "reason": text.replace("\n", "\r\n")})
+    response = client.post(address, {**form_inputs(page), "reason": text.replace("\n", "\r\n")})
     if length == 4001:
         assert response.status_code == 200 and "reason" in response.context["form"].errors
         assert fresh(stored).withdrawn_at is None
@@ -228,6 +229,7 @@ def test_a_batch_rolls_back_metadata_bytes_events_and_revision(running, aud, mon
                 expected_revision=revision,
                 files=files,
                 description="Results",
+                reason="Keep the supporting evidence.",
             )
     assert not AuditFile.objects.filter(audit=running).exists()
     assert not AuditFileBlob.objects.exists()
@@ -236,7 +238,12 @@ def test_a_batch_rolls_back_metadata_bytes_events_and_revision(running, aud, mon
     )
     assert not events.exists() and fresh(running).revision == revision
     services.add_files(
-        actor=aud, audit=running, expected_revision=revision, files=files, description="Results"
+        actor=aud,
+        audit=running,
+        expected_revision=revision,
+        files=files,
+        description="Results",
+        reason="Keep the supporting evidence.",
     )
     assert AuditFileBlob.objects.filter(file__audit=running).count() == events.count() == 2
     assert fresh(running).revision == revision + 1
@@ -245,7 +252,7 @@ def test_a_batch_rolls_back_metadata_bytes_events_and_revision(running, aud, mon
 def test_original_withdrawal_wins_across_two_supervisors(running, sup, sup2, stored):
     first, second = browser(sup), browser(sup2)
     address = url("file-withdraw", running.pk, stored.pk)
-    one, two = (hidden_fields(b.get(address)) for b in (first, second))
+    one, two = (form_inputs(b.get(address)) for b in (first, second))
     assert first.post(address, {**one, "reason": "Log attached twice."}).status_code == 302
     answer = second.post(address, {**two, "reason": "Superseded edition."})
     assert answer.status_code == 200
@@ -272,6 +279,7 @@ def test_files_panel_and_history_see_the_same_committed_batch(running, aud, tech
             running,
             description="Two readings",
             files=[inspect_bytes("first.txt", b"5.0\n"), inspect_bytes("second.txt", b"4.9\n")],
+            reason="Keep the supporting evidence.",
         )
 
     page = during_page(views, "_history", add_batch, lambda: reader.get(detail))
@@ -285,7 +293,7 @@ def test_files_panel_and_history_see_the_same_committed_batch(running, aud, tech
 def test_description_accepts_200_characters_and_refuses_201(client, running, aud):
     client.force_login(aud)
     address = url("files-add", running.pk)
-    original = hidden_fields(client.get(address))
+    original = form_inputs(client.get(address))
     accepted = "A" * 200
     refused = client.post(
         address,

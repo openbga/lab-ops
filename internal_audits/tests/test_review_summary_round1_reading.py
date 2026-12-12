@@ -48,13 +48,21 @@ def test_all_tables_keep_one_reading_through_a_signed_report(
                 requirement="Desk procedure",
                 evidence="Synthetic review note",
                 respond_by=due,
+                reason="Document the inspection evidence.",
             )
             if due:
                 late = finding
 
     def sign_and_close():
         prepare_and_sign(sup, audit, summary="Synthetic review finished.")
-        go(services.close_finding, sup, audit, finding=late, note="Response checked.")
+        go(
+            services.close_finding,
+            sup,
+            audit,
+            finding=late,
+            note="Response checked.",
+            reason="The correction has been checked.",
+        )
 
     original_months = summary._months
     isolation = []

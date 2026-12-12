@@ -37,6 +37,7 @@ STAFF = [
     "/lab/profile/certificates/new/",
     "/lab/contacts/privacy/",
     "/lab/security/",
+    "/lab/security/reasons/",
     "/lab/announcements/",
     "/lab/announcements/new/",
     "/lab/record-retention/",
@@ -140,6 +141,7 @@ LISTS = [
     "/teams/",
     "/setup/categories/",
     "/lab/announcements/",
+    "/lab/security/reasons/",
     "/quality/nonconformances/",
     "/quality/actions/",
     "/audit-review/changes/",
@@ -209,8 +211,18 @@ def test_list_rows_come_first_behind_one_filter_and_sort_button(page: Page, demo
     behind one "Filter and sort" button that opens a bottom sheet holding the whole toolbar and
     the sort links."""
     from accounts.models import User
+    from assistants.models import Activity
 
     post_announcement()
+    # A fresh demo has no connected assistants. Exercise the populated list in isolation.
+    reviewer = User.objects.get(username="demo_supervisor")
+    Activity.objects.create(
+        account=reviewer,
+        actor=reviewer,
+        client_name="Example assistant",
+        action=Activity.Action.REFUSAL,
+        outcome=Activity.Outcome.DENIED,
+    )
     attendee = User.objects.get(username="demo_client_services").pk
     page.set_viewport_size(phone)
     signed_in = None

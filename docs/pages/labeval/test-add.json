@@ -13,7 +13,7 @@
         "Enter a [[Test name]] and choose [[Requirements]].",
         "Set [[Test type]] to [[Scripted]].",
         "Fill in [[Steps]] and [[Expected results]].",
-        "Select [[Add test]]."
+        "Give a [[Reason]] for the test definition and select [[Add test]]."
       ]
     },
     {
@@ -22,7 +22,7 @@
         "Name the test and choose its requirements.",
         "Set [[Test type]] to [[Exploratory]].",
         "Describe the scope in [[What you examine]].",
-        "Select [[Add test]]."
+        "Give a [[Reason]] for the test definition and select [[Add test]]."
       ]
     }
   ],
@@ -73,6 +73,10 @@
           "description": "When copying a definition, the name, type and instructions start from the earlier test. Matching requirements still marked for laboratory testing are selected. Review or adapt them before saving."
         },
         {
+          "label": "Reason",
+          "description": "Why this definition is needed for the evaluation. Choose a suggested reason or type your own."
+        },
+        {
           "label": "Add test",
           "description": "Save the definition, its links, author and time. Open the test ready to record the first run. Prior results and files stay on the earlier plan."
         },
@@ -91,6 +95,7 @@
     "labeval/models/testing.py",
     "labeval/plans.py",
     "labeval/testing_forms.py",
-    "labeval/templates/labeval/testing_form.html"
+    "labeval/templates/labeval/testing_form.html",
+    "core/change_reasons.py"
   ]
 }

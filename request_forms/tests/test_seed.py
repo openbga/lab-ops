@@ -72,7 +72,12 @@ def test_demo_offers_each_laboratory_types_forms_to_its_organizations(monkeypatc
         assert (seeded <= clinic_forms) == ("EXCLIN" in accounts), preset
         assert (seeded <= water_forms) == ("EXWATER" in accounts), preset
     assert "material-request" not in clinic_forms | water_forms
-    assert common & set(RequestTemplate.objects.values_list("key", flat=True)) <= clinic_forms
+    # System changes and technical support tracking belong to the common
+    # preset but only staff can raise those tickets.
+    staff_only = {t.key for t in FORM_PRESETS["all"].templates if not t.offered_in_portal}
+    seeded = common & set(RequestTemplate.objects.values_list("key", flat=True))
+    assert seeded - staff_only <= clinic_forms & water_forms
+    assert staff_only.isdisjoint(clinic_forms | water_forms)
     # Each offering is the organizations of its types, by account code.
     for template in RequestTemplate.objects.filter(key__in=demo_offers()):
         codes = set(template.clients.values_list("account_number", flat=True))

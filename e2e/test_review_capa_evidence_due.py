@@ -25,6 +25,7 @@ def add_check(capa, description, due_on):
     return change(
         capa_services.add_action,
         capa,
+        reason="Address the cause found in the review.",
         kind="corrective",
         description=description,
         owner=actor("technical"),
@@ -53,7 +54,13 @@ def mixed_rows(capa):
 
     new_due = max(timezone.localdate(), extended.due_on, waiting.due_on) + timedelta(days=2)
     granted = request_date(capa, extended, new_due)
-    change(capa_services.decide_extension, capa, extension=granted, decision="granted")
+    change(
+        capa_services.decide_extension,
+        capa,
+        note="Allow time to complete the action.",
+        extension=granted,
+        decision="granted",
+    )
     next_date = new_due + timedelta(days=7)
     request_date(capa, extended, next_date)
 

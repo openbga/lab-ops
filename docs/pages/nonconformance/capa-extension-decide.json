@@ -12,13 +12,13 @@
       "steps": [
         "On the CAPA, select [[Decide]] on the request in the [[More time]] panel, or [[Decide on more time]] in the action's [[Actions]] menu.",
         "Read the [[Reason]] and the [[Date asked for]].",
-        "Choose [[Grant: move its due date to the date asked for]], add a note if you like, and select [[Record decision]]."
+        "Choose [[Grant: move its due date to the date asked for]], give the [[Reason]], and select [[Record decision]]."
       ]
     },
     {
       "title": "Refuse more time",
       "steps": [
-        "Choose [[Refuse: keep its due date]], give the reason in [[Note]] and select [[Record decision]]. Whoever asked reads it."
+        "Choose [[Refuse: keep its due date]], give the [[Reason]] and select [[Record decision]]. Whoever asked reads it."
       ]
     },
     {
@@ -82,8 +82,8 @@
           "description": "Required. Grant: move its due date to the date asked for, or Refuse: keep its due date. Without a choice: Choose whether to grant it."
         },
         {
-          "label": "Note",
-          "description": "Up to 2,000 characters. Optional when granting. Required when refusing (The reason for refusing is required.): whoever asked reads it. Shown with the decision in the More time panel and kept with the change in the history as its reason."
+          "label": "Reason",
+          "description": "Required, up to 2,000 characters. Explain why you grant or refuse the request. The person who asked can read your reason. Choose a saved reason if available or type your own. The history keeps your wording."
         },
         {
           "label": "Record decision",
@@ -136,6 +136,8 @@
     "nonconformance/templates/nonconformance/capa_form.html",
     "nonconformance/templates/nonconformance/capa_detail.html",
     "accounts/kept.py",
-    "templates/includes/kept_notice.html"
+    "templates/includes/kept_notice.html",
+    "core/change_reasons.py",
+    "nonconformance/record_history.py"
   ]
 }

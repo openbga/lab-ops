@@ -13,6 +13,7 @@ from django.utils import timezone
 
 from audit_review.sources import ReviewScope
 from clients.models import Client
+from core.history import read_history
 from core.lists import list_rows
 from core.models import AuditEvent
 from core.modules import ModuleOff
@@ -229,17 +230,29 @@ def test_category_restriction_before_and_after_capa(
     rule, (trend,) = create(lead, plain_category, grouping="client")
     client.force_login(lead)
     path = reverse("nonconformance:trend-capa", args=[trend.pk])
-    data = client.get(path).context["form"].initial
+    data = {**client.get(path).context["form"].initial, "reason": "Review this pattern of delays."}
     assert first.number not in data["problem"] and clinic.name not in data["title"]
+    rules = read_history(lead, "trend-rule", rule.pk)
+    assert rules.current and rules.title == rule.name
+    initial = read_history(lead, "trend", trend.pk)
+    assert initial.title == trend.number
+    assert not any(item.field == "Count" for item in initial.current)
+    assert first.number not in str(initial) and clinic.name not in str(initial)
     assert client.post(path, data).status_code == 302
     capa = Capa.objects.get()
     url = reverse("nonconformance:capa-detail", args=[capa.pk])
     assert client.get(url).context["trends"][0].pk == trend.pk
+    assert read_history(lead, "trend", trend.pk).entries[-1].reason == data["reason"]
+    assert read_history(lead, "capa", capa.pk).entries[-1].reason == data["reason"]
     RequestCategory.objects.filter(pk=plain_category.pk).update(is_restricted=True)
     ticket(client=clinic)
     ticket(client=clinic)
     assert trends.count_trends()["trends"] == 0
     assert not client.get(url).context["trends"]
+    with pytest.raises(Http404):
+        read_history(lead, "trend", trend.pk)
+    limited = read_history(lead, "capa", capa.pk)
+    assert data["reason"] not in str(limited) and "Linked trend " not in str(limited)
     assert not trends.staff_trends(lead).exists()
     assert Trend.objects.get().capa == capa
     module_on.is_enabled = False
@@ -410,7 +423,7 @@ def test_complaint_threshold_for_each_reader_and_their_decision(
     assert page.context["records"] == [first, second, sent]
     assert hidden.number not in page.content.decode()
     path = reverse("nonconformance:trend-capa", args=[trend.pk])
-    data = client.get(path).context["form"].initial
+    data = {**client.get(path).context["form"].initial, "reason": "Review this pattern of delays."}
     assert data["reading"] == reading(first, second, sent)
     assert trend.number not in data["problem"]
 
@@ -428,7 +441,7 @@ def test_complaint_threshold_for_each_reader_and_their_decision(
         )
     assert trends.count_trends()["trends"] == 0
     assert Trend.objects.filter(rule=rule, decision="").count() == 2
-    data = client.get(path).context["form"].initial
+    data = {**client.get(path).context["form"].initial, "reason": "Review this pattern of delays."}
     assert data["reading"] == reading(second, sent)
     assert client.post(path, data).status_code == 302
     capa = Capa.objects.get()
@@ -495,7 +508,13 @@ def test_quality_record_is_shared_but_its_ticket_and_history_obey_scope(
     nc = services.raise_nonconformance(
         actor=admin, title="Question", description="Synthetic", source="internal", severity="minor"
     )
-    link = services.link_ticket(actor=admin, nc=nc, expected_revision=nc.revision, request=hidden)
+    link = services.link_ticket(
+        reason="The ticket reports the same incident.",
+        actor=admin,
+        nc=nc,
+        expected_revision=nc.revision,
+        request=hidden,
+    )
     nc.refresh_from_db()
     client.force_login(lead)
     url = reverse("nonconformance:detail", args=[nc.pk])
@@ -505,7 +524,13 @@ def test_quality_record_is_shared_but_its_ticket_and_history_obey_scope(
     remove = reverse("nonconformance:ticket-unlink", args=[nc.pk, link.pk])
     assert client.get(remove).status_code == 404
     with pytest.raises(Http404):
-        services.link_ticket(actor=lead, nc=nc, expected_revision=nc.revision, request=hidden)
+        services.link_ticket(
+            reason="The ticket reports the same incident.",
+            actor=lead,
+            nc=nc,
+            expected_revision=nc.revision,
+            request=hidden,
+        )
     services.unlink_ticket(
         actor=admin, nc=nc, expected_revision=nc.revision, link=link, reason="Synthetic removal"
     )

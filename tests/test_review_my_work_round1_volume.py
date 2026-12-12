@@ -94,6 +94,7 @@ def fill_actions(reader, day):
             description=f"Check log {number}.",
             assignee=reader,
             due_on=day,
+            reason="Assign a follow-up check for the incomplete log.",
         )
         capa.refresh_from_db()
         capa_services.add_action(
@@ -105,6 +106,7 @@ def fill_actions(reader, day):
             owner=reader,
             due_on=day,
             done_when="Supervisor initials the entry.",
+            reason="Add a preventive review to catch missing log entries.",
         )
 
 
@@ -124,6 +126,7 @@ def fill_audit(reader, supervisor, team, then):
             expected_revision=0,
             action_classes="Correction",
             other_classes="Observation",
+            reason="Use the laboratory's standard finding classifications.",
         )
         audit = audits.create_audit(
             actor=supervisor,
@@ -135,8 +138,13 @@ def fill_audit(reader, supervisor, team, then):
             planned_to=day,
             **PLAN,
         )
-        go(audits.state_independence, supervisor, audit)
-        go(audits.start, supervisor, audit)
+        go(
+            audits.state_independence,
+            supervisor,
+            audit,
+            reason="Confirm the auditor does not perform the work under review.",
+        )
+        go(audits.start, supervisor, audit, reason="Start the audit on the planned date.")
         for number in range(RECORDS):
             record(
                 audit,

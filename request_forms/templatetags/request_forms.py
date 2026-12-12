@@ -98,6 +98,7 @@ def request_form_details(context, service_request, embedded=False):
             )
     return {
         "details": details,
+        "ticket_pk": service_request.pk,
         "staff": staff,
         "again_url": again_url,
         "embedded": embedded,

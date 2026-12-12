@@ -93,6 +93,7 @@ def test_nonconformance_closing_keeps_the_reviewed_scheme_with_each_record(
     current = nc.record()
     contents = b"Courier receipt for the returned packages.\n"
     (stored,) = services.add_files(
+        reason="Support the investigation with evidence.",
         actor=nc.owner,
         nc=current,
         expected_revision=current.revision,
@@ -107,6 +108,7 @@ def test_nonconformance_closing_keeps_the_reviewed_scheme_with_each_record(
         record = nc.record()
         rows.append(
             services.link_record(
+                reason="Include the record reviewed.",
                 actor=nc.owner,
                 nc=record,
                 expected_revision=record.revision,
@@ -165,6 +167,7 @@ def test_nonconformance_signer_can_distinguish_system_and_scheme_containing_comm
         system = link_services.create_system(actor=ctx.admin, key=code, name=name)
         record = nc.record()
         services.link_record(
+            reason="Include the record reviewed.",
             actor=nc.owner,
             nc=record,
             expected_revision=record.revision,
@@ -216,8 +219,8 @@ def test_four_evidence_history_entries_keep_the_action_and_link_type_at_the_time
     assert response.status_code == 200
     events = {item["title"]: item for item in response.context["history"]}
     expected = {
-        "Evidence file added": ("", False),
-        "Record linked as evidence": ("", True),
+        "Evidence file added": ("Document the completed work.", False),
+        "Record linked as evidence": ("Include the supporting record.", True),
         "Evidence record removed": ("Recorded on the other action.", True),
         "Evidence file withdrawn": ("Use the updated scan.", False),
     }

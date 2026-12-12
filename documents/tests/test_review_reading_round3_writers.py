@@ -241,6 +241,7 @@ def test_ownership_edit_assignment_and_join_leave_one_request_after_the_stale_fo
                 title=document.title,
                 owner_team=target,
                 expected_revision=revision,
+                reason="Correct the details of the synthetic document.",
             )
             assigning = pool.submit(in_thread(assign_from_old_form))
             first = assigning_pid.get(timeout=10)

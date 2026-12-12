@@ -26,6 +26,7 @@ def seed_decisions(users, now):
 
     step(
         capa_services.record_investigation,
+        reason="Identify why the posted rota differs.",
         extent="Compared the posted and approved rotas.",
         risk_level="",
         risk_reasoning="",
@@ -34,6 +35,7 @@ def seed_decisions(users, now):
     )
     action = step(
         capa_services.add_action,
+        reason="Prevent another missed update.",
         kind="corrective",
         description="Add a check for staff changes to the handover checklist.",
         owner=worker,
@@ -43,11 +45,12 @@ def seed_decisions(users, now):
     check_from = _day(now + timedelta(days=30))
     step(
         capa_services.plan_check,
+        reason="Verify the checklist is working.",
         check_plan="Check the posted rota against the next approved rota.",
         check_from=check_from,
     )
-    step(capa_services.submit_plan)
-    step(capa_services.approve_plan, actor=lead)
+    step(capa_services.submit_plan, note="The revised checklist is ready for review.")
+    step(capa_services.approve_plan, reason="The proposed actions address the cause.", actor=lead)
     step(
         capa_services.finish_action,
         actor=worker,
@@ -60,4 +63,4 @@ def seed_decisions(users, now):
         check_from=check_from,
         reason="One weekend may miss a change of shift lead.",
     )
-    step(capa_services.submit_plan)
+    step(capa_services.submit_plan, note="The revised checklist is ready for review.")

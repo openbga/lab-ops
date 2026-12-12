@@ -47,7 +47,7 @@
         },
         {
           "label": "Reason",
-          "description": "Required, up to 2,000 characters. Explain why responsibility is changing."
+          "description": "Required, up to 2,000 characters. Explain why responsibility is changing. Choose a suggested reason or type your own."
         },
         {
           "label": "Change owner",
@@ -67,6 +67,7 @@
     "labeval/register.py",
     "labeval/common.py",
     "labeval/models/register.py",
-    "labeval/templates/labeval/register_form.html"
+    "labeval/templates/labeval/register_form.html",
+    "core/change_reasons.py"
   ]
 }

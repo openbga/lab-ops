@@ -10,7 +10,7 @@
     {
       "title": "Start investigating",
       "steps": [
-        "On an Open CAPA select [[Change status]], choose [[Investigating]] in [[New status]] and select [[Change status]]."
+        "Give the [[Reason]] for the change. On an Open CAPA select [[Change status]], choose [[Investigating]] in [[New status]] and select [[Change status]]."
       ]
     },
     {
@@ -84,12 +84,12 @@
           "description": "Required. A form opened from the CAPA offers the moves allowed from the status shown: Investigating from Open, Open from Investigating, Effectiveness check from Implementing, Implementing from Effectiveness check. A form refused because the CAPA changed meanwhile keeps the status you chose among its choices. A form given back by kept typing that was typed against an earlier version of the CAPA offers every status a move can reach (Open, Investigating, Implementing and Effectiveness check); its save is refused as changed since."
         },
         {
-          "label": "Reason (optional)",
-          "description": "Up to 4,000 characters. Kept with the change in the history."
+          "label": "Reason",
+          "description": "Required, up to 4,000 characters. Explain why the CAPA is ready for this stage. Choose a saved reason if available or type your own. The history keeps your wording."
         },
         {
           "label": "Change status",
-          "description": "Saves the move and confirms Status changed. The history records Status changed with the status before and after, and the reason when given. Leaving Effectiveness check clears the result, the note and who recorded the check from the CAPA; a check already recorded stays listed under Effectiveness check."
+          "description": "Saves the move and confirms Status changed. The history records Status changed with the status before and after, and the reason. Leaving Effectiveness check clears the result, the note and who recorded the check from the CAPA; a check already recorded stays listed under Effectiveness check."
         },
         {
           "label": "Cancel",
@@ -126,7 +126,7 @@
         },
         {
           "label": "Signed out by a time limit",
-          "description": "When a time limit signs you out while Reason (optional) holds some text, what you typed and chose here is kept for 24 hours, for you in that browser only, and comes back on this page when you sign in again there. A status chosen with no reason typed is not kept. It keeps the version of the CAPA it was typed against: if the CAPA changed since, it comes back with the status you chose, even when that move is no longer offered, and saving is refused with your typing on the form."
+          "description": "When a time limit signs you out while Reason holds some text, what you typed and chose here is kept for 24 hours, for you in that browser only, and comes back on this page when you sign in again there. A status chosen with no reason typed is not kept. It keeps the version of the CAPA it was typed against: if the CAPA changed since, it comes back with the status you chose, even when that move is no longer offered, and saving is refused with your typing on the form."
         }
       ]
     }
@@ -141,6 +141,8 @@
     "nonconformance/templates/nonconformance/capa_detail.html",
     "nonconformance/tests/test_capa_services.py",
     "accounts/kept.py",
-    "nonconformance/migrations/0008_capa_planned_check.py"
+    "nonconformance/migrations/0008_capa_planned_check.py",
+    "core/change_reasons.py",
+    "nonconformance/record_history.py"
   ]
 }

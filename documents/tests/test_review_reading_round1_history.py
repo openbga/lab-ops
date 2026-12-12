@@ -145,10 +145,17 @@ def test_reading_changes_leave_only_the_expected_records(
     tech.save(update_fields=["first_name"])
     password_miss = "synthetic-incorrect-review-credential"
     reason = "Synthetic rotation complete."
+    assign_reason = "The assignee uses this procedure."
+    read_reason = "Reviewed the document and its current version."
     client.force_login(lead)
     assigned_page = reverse("documents:reading-assign", args=[doc.pk])
     assigned = client.post(
-        assigned_page, {"person": tech.pk, "expected_revision": fresh(doc).revision}
+        assigned_page,
+        {
+            "person": tech.pk,
+            "expected_revision": fresh(doc).revision,
+            "reason": assign_reason,
+        },
     )
     assert assigned.status_code == 302
     assignment = ReadingAssignment.objects.get(document=doc)
@@ -156,11 +163,17 @@ def test_reading_changes_leave_only_the_expected_records(
     client.force_login(tech)
     acknowledge_page = reverse("documents:acknowledge", args=[doc.pk, effective.pk])
     opened = client.get(acknowledge_page)
-    refused = client.post(acknowledge_page, signed_submission(opened, password_miss))
+    refused = client.post(
+        acknowledge_page,
+        signed_submission(opened, password_miss, reason=read_reason),
+    )
     assert refused.status_code == 200 and b"Incorrect password" in refused.content
     assert SignInEvent.objects.filter(user=tech, kind=SignInEvent.Kind.SIGNING_REFUSED).count() == 1
     assert not AuditEvent.objects.filter(action="document.reading_acknowledged").exists()
-    signed = client.post(acknowledge_page, signed_submission(refused))
+    signed = client.post(
+        acknowledge_page,
+        signed_submission(refused, reason=read_reason),
+    )
     assert signed.status_code == 302
     tech.first_name = "FixtureAfter"
     tech.save(update_fields=["first_name"])
@@ -178,7 +191,7 @@ def test_reading_changes_leave_only_the_expected_records(
             lead,
             {},
             {**target, "name": "FixtureBefore"},
-            "",
+            assign_reason,
             assigned,
             doc,
         ),
@@ -192,7 +205,7 @@ def test_reading_changes_leave_only_the_expected_records(
                 "because": "assigned",
                 "assignment": assignment.pk,
             },
-            "",
+            assign_reason,
             assigned,
             doc,
         ),
@@ -208,7 +221,7 @@ def test_reading_changes_leave_only_the_expected_records(
                 "signed_at": signature.signed_at.isoformat(),
                 "checksum": hashlib.sha256(signature.content.encode()).hexdigest(),
             },
-            "",
+            read_reason,
             signed,
             request,
         ),

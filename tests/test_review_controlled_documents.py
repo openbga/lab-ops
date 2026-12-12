@@ -120,6 +120,7 @@ def at_stage(module_on, lead, team, pdf):
                 document=document,
                 version_id=version.pk,
                 expected_revision=revision_of(document),
+                reason="The draft is ready for approval.",
             )
             if stage != "in_review":
                 services.approve_version(
@@ -127,6 +128,7 @@ def at_stage(module_on, lead, team, pdf):
                     document=document,
                     version_id=version.pk,
                     expected_revision=revision_of(document),
+                    reason="Checked the draft and its file.",
                 )
                 if stage != "approved":
                     day = timezone.localdate() + timedelta(days=int(stage == "scheduled"))
@@ -136,6 +138,7 @@ def at_stage(module_on, lead, team, pdf):
                         version_id=version.pk,
                         effective_from=day,
                         expected_revision=revision_of(document),
+                        reason="Release the approved document for use.",
                     )
                     if stage == "retired":
                         services.retire_document(
@@ -310,9 +313,12 @@ def test_each_document_approval_grant(at_stage, account_for_review, kind, audien
     session = review_session(actor)
     address = document_url("version-approve", document, version)
     if allowed:
-        assert session.post(address, signed_submission(session.get(address))).url == (
-            document_url("detail", document)
-        )
+        assert session.post(
+            address,
+            signed_submission(
+                session.get(address), reason="Reviewed the document and its current version."
+            ),
+        ).url == (document_url("detail", document))
         version.refresh_from_db()
         assert version.state == "approved" and version.approval.signed_by_id == actor.pk
     else:
@@ -375,7 +381,9 @@ def test_approval_displays_exact_file_facts_kept_in_signature(at_stage, director
         form.content.decode().split("<legend>What you sign</legend>")[1].split("</fieldset>")[0]
     )
     visible = " ".join(unescape(strip_tags(section)).split())
-    response = session.post(address, signed_submission(form))
+    response = session.post(
+        address, signed_submission(form, reason="Reviewed the document and its current version.")
+    )
     assert response.status_code == 302
     version.refresh_from_db()
     file_facts = signoffs.signed(version.approval)["record"]["version"]["file"]
@@ -405,7 +413,9 @@ def test_superseded_approval_is_refused_before_password_check(
     document, version = at_stage("in_review")
     signer = review_session(director)
     address = document_url("version-approve", document, version)
-    shown = signed_submission(signer.get(address))
+    shown = signed_submission(
+        signer.get(address), reason="Reviewed the document and its current version."
+    )
     if change == "approval":
         second = review_session(
             grant(make_user("second-signer", "technical"), "approve_procedures")
@@ -413,7 +423,9 @@ def test_superseded_approval_is_refused_before_password_check(
         assert (
             second.post(
                 address,
-                signed_submission(second.get(address)),
+                signed_submission(
+                    second.get(address), reason="Reviewed the document and its current version."
+                ),
             ).status_code
             == 302
         )
@@ -425,7 +437,11 @@ def test_superseded_approval_is_refused_before_password_check(
             else document_url("version-withdraw", document, version)
         )
         values = (
-            {"title": "Updated inventory", "owner_team": team.pk}
+            {
+                "title": "Updated inventory",
+                "owner_team": team.pk,
+                "reason": "Clarify the inventory title.",
+            }
             if change == "title"
             else {"reason": "Needs revision."}
         )
@@ -462,7 +478,9 @@ def test_approval_opened_before_account_or_module_change(
     document, version = at_stage("in_review")
     session = review_session(director)
     address = document_url("version-approve", document, version)
-    shown = signed_submission(session.get(address))
+    shown = signed_submission(
+        session.get(address), reason="Reviewed the document and its current version."
+    )
     if change == "grant":
         director.user_permissions.clear()
     elif change == "role":
@@ -559,6 +577,7 @@ def test_scheduling_today_against_another_action_commits_only_the_schedule(
             version_id=version.pk,
             effective_from=today,
             expected_revision=revision,
+            reason="Release the approved document for use.",
         )
 
     def other():
@@ -721,6 +740,7 @@ def test_document_detail_shows_the_title_as_signed_after_a_later_title_edit(
         version_id=version.pk,
         effective_from=timezone.localdate(),
         expected_revision=document.revision,
+        reason="Release the approved document for use.",
     )
     document.refresh_from_db()
     updated, _ = services.edit_document(
@@ -729,6 +749,7 @@ def test_document_detail_shows_the_title_as_signed_after_a_later_title_edit(
         title="Updated procedure title",
         owner_team=team,
         expected_revision=document.revision,
+        reason="Correct the details of the synthetic document.",
     )
     assert json.loads(version.approval.content)["record"]["document"]["title"] == title_at_approval
     client.force_login(tech)
@@ -791,7 +812,11 @@ def test_failure_to_record_approval_audit_rolls_back_the_whole_step(
     version = flow_examples.upload(lead, document, pdf)
     document.refresh_from_db()
     services.submit_version(
-        actor=lead, document=document, version_id=version.pk, expected_revision=document.revision
+        actor=lead,
+        document=document,
+        version_id=version.pk,
+        expected_revision=document.revision,
+        reason="The draft is ready for approval.",
     )
     document.refresh_from_db()
     revision = document.revision
@@ -803,7 +828,11 @@ def test_failure_to_record_approval_audit_rolls_back_the_whole_step(
     monkeypatch.setattr(services, "record_event", unavailable)
     with pytest.raises(RuntimeError, match="Synthetic audit write failure"):
         services.approve_version(
-            actor=director, document=document, version_id=version.pk, expected_revision=revision
+            actor=director,
+            document=document,
+            version_id=version.pk,
+            expected_revision=revision,
+            reason="Checked the draft and its file.",
         )
     document.refresh_from_db()
     version.refresh_from_db()
@@ -825,6 +854,7 @@ def test_case_insensitive_labels_apply_to_active_versions_of_the_same_document_o
         version_id=first.pk,
         effective_from=timezone.localdate(),
         expected_revision=document.revision,
+        reason="Release the approved document for use.",
     )
     with pytest.raises(ValidationError) as caught:
         flow_examples.upload(lead, document, pdf, label="rev-a")
@@ -844,6 +874,7 @@ def test_edit_history_shows_the_previous_and_new_title_and_team(client, module_o
         title="Revised workflow title",
         owner_team=new_team,
         expected_revision=document.revision,
+        reason="Correct the details of the synthetic document.",
     )
     assert changed
     event = AuditEvent.objects.get(
@@ -1421,6 +1452,7 @@ def test_stale_edit_shows_current_owner_separately_from_the_edit_being_kept(
         second.post(
             address,
             {
+                "reason": "Clarify the details of the document.",
                 "title": document.title,
                 "owner_team": new_team.pk,
                 "expected_revision": form_revision(second.get(address)),
@@ -1431,6 +1463,7 @@ def test_stale_edit_shows_current_owner_separately_from_the_edit_being_kept(
     refused = first.post(
         address,
         {
+            "reason": "Clarify the details of the document.",
             "title": "Updated inventory",
             "owner_team": team.pk,
             "expected_revision": old_revision,
@@ -1473,6 +1506,7 @@ def test_redrawn_retirement_shows_current_version_and_revision_from_the_same_rea
             answer = scheduling.post(
                 schedule_url,
                 {
+                    "reason": "Release the approved document for use.",
                     "expected_revision": before_schedule,
                     "effective_from": timezone.localdate(),
                 },
@@ -1518,7 +1552,10 @@ def test_edit_form_open_before_schedule_or_retirement_retains_input_and_can_be_r
     old_revision = form_revision(first.get(address))
     if later_change == "schedule":
         competing = document_url("version-schedule", document, version)
-        values = {"effective_from": timezone.localdate()}
+        values = {
+            "reason": "Release the approved document for use.",
+            "effective_from": timezone.localdate(),
+        }
     else:
         competing = document_url("retire", document)
         values = {"retired_on": timezone.localdate(), "reason": "No longer used."}
@@ -1532,7 +1569,11 @@ def test_edit_form_open_before_schedule_or_retirement_retains_input_and_can_be_r
         ).status_code
         == 302
     )
-    typed = {"title": "Edited inventory", "owner_team": team.pk}
+    typed = {
+        "reason": "Clarify the details of the document.",
+        "title": "Edited inventory",
+        "owner_team": team.pk,
+    }
     refused = first.post(address, {**typed, "expected_revision": old_revision})
     assert refused.status_code == 200 and b"changed after you opened" in refused.content
     assert refused.context["form"]["title"].value() == typed["title"]
@@ -1572,6 +1613,7 @@ def test_deactivation_waits_for_an_approval_already_being_committed(at_stage, di
                 document=document,
                 version_id=version.pk,
                 expected_revision=document.revision,
+                reason="Checked the draft and its file.",
             )
             future = pool.submit(deactivate)
             assert attempted.wait(timeout=10)

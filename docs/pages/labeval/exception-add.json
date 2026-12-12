@@ -11,14 +11,15 @@
       "title": "Record a test failure",
       "steps": [
         "Choose the run in [[Failed run]].",
-        "Describe [[What happened]] and the [[Effect on use]]. Choose [[Add exception]]."
+        "Describe [[What happened]] and the [[Effect on use]].",
+        "Give a [[Reason]] and choose [[Add exception]]."
       ]
     },
     {
       "title": "Report an unexpected event",
       "steps": [
         "Leave [[Failed run]] set to [[Other unexpected event]].",
-        "Complete both notes and choose [[Add exception]]."
+        "Complete the notes and give a [[Reason]]. Choose [[Add exception]]."
       ]
     }
   ],
@@ -54,6 +55,10 @@
           "description": "Describe what the problem changes for the work that relies on this software. Up to 2,000 characters."
         },
         {
+          "label": "Reason",
+          "description": "Why the failure or event needs an exception record. Choose a suggested reason or type your own."
+        },
+        {
           "label": "Add exception",
           "description": "Save both notes and the run reference with your name and the time. Use Resolve exception later to record the outcome."
         },
@@ -82,6 +87,7 @@
     "labeval/tests/test_release.py",
     "labeval/templates/labeval/release_form.html",
     "labeval/release_forms.py",
-    "labeval/register_forms.py"
+    "labeval/register_forms.py",
+    "core/change_reasons.py"
   ]
 }

@@ -127,7 +127,10 @@ def written_programme(*, approved=False, items=(AREA_ONE, AREA_TWO)):
         )
     if approved:
         ps.approve(
-            actor=actor, programme=current(programme), expected_revision=current(programme).revision
+            actor=actor,
+            programme=current(programme),
+            expected_revision=current(programme).revision,
+            reason="The planned coverage is sufficient.",
         )
     return current(programme)
 
@@ -201,6 +204,7 @@ def test_audit_staff_write_a_programme_and_a_supervisor_approves_it(
     expect(dialog).to_contain_text(AREA_ONE)
     expect(dialog).to_contain_text(AREA_TWO)
     no_sideways_scroll(page, f"signing dialog, {where}")
+    field(dialog, "Reason").fill("The planned coverage is sufficient.")
     submit = dialog.get_by_role("button", name="Approve programme", exact=True)
     submit.click()
     expect(dialog).to_contain_text(

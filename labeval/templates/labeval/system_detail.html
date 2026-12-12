@@ -31,6 +31,7 @@
 {% record_layout %}
   {% fill lead %}
     {% panel title="Details" heading_id="details-heading" %}
+    {% fill actions %}{% include 'includes/record_history_link.html' with history_family='eval' history_pk=system.pk only %}{% endfill %}
     <dl class="vr-facts">
       {% fact label="Owner" value=system.owner|person %}
       {% fact label="Registered" %}<time datetime="{% reader_time system.created_at "c" %}">{% reader_time system.created_at %}</time> by {{ system.created_by|person }}{% endfact %}

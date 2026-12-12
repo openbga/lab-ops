@@ -11,7 +11,7 @@
       "title": "Set up the lists (supervisors)",
       "steps": [
         "Type one risk level per line in [[Risk levels]], lowest first, as your procedure names them.",
-        "Type one method per line in [[Root-cause methods]] and select [[Save lists]]."
+        "Enter one method per line in [[Root-cause methods]]. After the first save, give the [[Reason]] before selecting [[Save lists]]."
       ]
     },
     {
@@ -31,6 +31,13 @@
       "title": "Read the lists and the watch period",
       "steps": [
         "Select [[CAPA lists]] above the CAPAs or Recurrences list. Staff who are not supervisors see the lists and the watch period without a form."
+      ]
+    },
+    {
+      "title": "Review changes",
+      "steps": [
+        "Select [[Record history]] to read the changes and reasons.",
+        "Choose two saved revisions to compare their values."
       ]
     }
   ],
@@ -103,6 +110,19 @@
           "description": "When a time limit signs a supervisor out, what they typed here is kept for 24 hours, for them in that browser only, and comes back on this page when they sign in again there. It keeps the version of the lists it was typed against: if the lists changed since, saving is refused with the typing on the form."
         }
       ]
+    },
+    {
+      "title": "Change history",
+      "items": [
+        {
+          "label": "Reason",
+          "description": "Required after the first save, up to 4,000 characters. Explain why the lists or recurrence period need to change. Choose a saved reason if available or type your own. The history keeps your wording."
+        },
+        {
+          "label": "Record history",
+          "description": "Compare revisions field by field, check who made each change and why, and print or export the history with any signatures. Earlier entries may be incomplete. Each export is recorded. Available after the first save."
+        }
+      ]
     }
   ],
   "sources": [
@@ -118,6 +138,9 @@
     "accounts/kept.py",
     "templates/includes/kept_notice.html",
     "nonconformance/recurrence.py",
-    "nonconformance/templates/nonconformance/recurrence_list.html"
+    "nonconformance/templates/nonconformance/recurrence_list.html",
+    "core/change_reasons.py",
+    "templates/includes/record_history_link.html",
+    "nonconformance/record_history.py"
   ]
 }

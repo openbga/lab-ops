@@ -41,8 +41,12 @@
       ],
       "items": [
         {
+          "label": "Insert a saved reason",
+          "description": "When saved reasons are available, select one to insert its wording. Check the text and edit it as needed, or type your own."
+        },
+        {
           "label": "Reason",
-          "description": "Required, up to 4,000 characters. Shown with the item in the Removed items panel, listed with it in the next approval, and kept in the programme's history."
+          "description": "Required, up to 4,000 characters. Shown with the item in the Removed items panel, listed with it in the next approval, and kept in the programme's history. The history keeps the text you save. Leave out patient details."
         },
         {
           "label": "Remove item",
@@ -94,6 +98,7 @@
     "internal_audits/migrations/0003_programme.py",
     "nonconformance/views.py",
     "accounts/kept.py",
-    "core/form_surfaces.py"
+    "core/form_surfaces.py",
+    "core/change_reasons.py"
   ]
 }

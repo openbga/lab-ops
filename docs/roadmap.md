@@ -73,6 +73,7 @@ last part ships, then move it to Built in that same change.
 | Quality work | Supervisors, approvers and auditors see applicable decisions and deadlines across the quality modules in use |
 | Laboratory setup and Records review | Administrators see gaps in routing and service targets, expiring certificates, jobs and notices. Reviewers see audit dates, emergency uses and unused accounts |
 | Electronic signatures | Staff enter their current username and password for each signature, plus an authenticator code when the laboratory requires it. Failed attempts have a separate limit and pause. A refusal appears in sign-in history and audit review. Signatures keep the record revision, meaning, printed name, time, sign-in method and factors used. Audit and access reviews use the same signatures as quality decisions. Historical reviews retain their original evidence. Security settings, a scheduled job and the `check_signatures` command report discrepancies. The laboratory can require independent signers by kind of decision ([open decision](#open-decisions) 11) |
+| Record history | Record history follows each supported record’s current read rules. Staff can see what changed, who changed it, when and why, and compare two saved revisions. Changes after creation require a reason. An administrator can offer saved wording that staff can edit before saving. Ticket form history follows ordinary staff ticket access and excludes patient-marked fields and their corrections. Signing forms for covered approvals, closings and reviews show the changes since the last applicable verified signature tied to a revision. The printable history and CSV include authorized fields, available history and verified signatures. Each export is recorded. Security settings and `check_history` check the database protections. Earlier events can be incomplete. Sealing history independently of the database remains [planned](#tamper-evident-audit-records), and validation records for Lab Ops itself remain [under exploration](#exploring) |
 | Quality records: nonconformances | An optional nonconformance and corrective action module, switched on by an administrator. A record has a source, severity, area and owner, five statuses, containment, root cause, the decision on reported results and the client notice, actions with a person and a due date, and an effectiveness check. A supervisor who is not the owner signs the closing (meaning Approved). Reopening takes a reason and keeps every signed closing. A record can be opened from a complaint or linked to tickets. Lists show open, mine and overdue work, with monthly counts by source and area. Files: the owner or a supervisor adds a file with a description while the record is open. Files are inspected and given a checksum, never changed or deleted, and withdrawn by a supervisor with a reason. Every staff role downloads files (a withdrawn file, supervisors only). Each download is recorded and listed for supervisors on the record. Linked records: a nonconformance links the orders, samples, reports, lots and other records it concerns or that were reviewed for it, as typed references to records in the laboratory's systems, shared with the tickets that carry them. Each is marked involved, reviewed and not affected, reviewed and affected, or corrected or replacement. The owner or a supervisor adds them while the record is open and removes them with a reason. A patient, participant or donor is never linked, and the application and the database refuse it. The text on what was reviewed now says how the results were reviewed and the conclusion, and text written before stays as written. Nonconformances can be linked as related or as a recurrence of an earlier one, and the link is listed and recorded on both records. The list's search finds a record by a linked record's identifier. Not built: files on other kinds of record, which come with the items that build those records; a preview of files in the page; checking that a linked record exists in the other system; and the downloads of a quality record's files in the Audit review workspace, which lists the access records of tickets. Recalls, field corrections, reports to authorities and requests for corrective action sent to suppliers stay in the laboratory's or manufacturer's own quality system |
 | Quality records: controlled documents | An optional controlled documents module, also switched on by an administrator. Procedures, policies, forms and external documents sit under the laboratory's own numbers. Each version is uploaded as a file with a change summary, sent for approval and approved with a signed sign-off by holders of the grant for its type. The approved version is given an effective date, which retires the version before it. Withdrawal and retirement take a reason, and nothing is deleted. Every staff role reads the current list and downloads the version in effect, and the laboratory director named on the profile is shown beside approvals. Review periods: a supervisor sets an optional review period for each document, with a reason. An approver of the document's type signs a review of the version in effect (meaning Reviewed) as no change needed or revision needed, with a note. The next review is worked out from the version's effective date and its last review that found no change needed. A Review due view is on the document list. Every staff role can export a master list as CSV, of the documents the list's view shows, with each one's version in effect, effective date, approver and day of approval as signed, review period, last and next review, owner team and retirement day. Reading: for each new version, the supervisor who uploads it records once whether people need to read it (yes unless they say otherwise). The approver sees the answer and signs it with the version. A supervisor assigns documents for reading to teams, roles and people, and removes assignments with a reason. Each version is asked of everyone assigned from the day it takes effect. A version that needs no new reading is asked only of those who did not acknowledge the version before. Someone assigned later, joining an assigned team or given an assigned role later is asked too. Each person has a To read list. A version is acknowledged with a signed sign-off (meaning Acknowledged) over its file's checksum. A request not acknowledged lapses, and is kept on record, when its version is no longer in effect. For each version, who has acknowledged, who has not and since when can be exported as CSV. Reading is never a condition for other work. Not built: a default review period for documents, an editor inside the application, line-by-line comparison of versions, parallel review routing and control of printed copies |
 | Quality records: [Training records](product.md#training-records) | An optional module for supervisors to record completed sessions by topic or controlled document version, with attendees, trainer, method and optional expiry or repeat interval. Record types cover general training, bloodborne pathogens, hazardous materials shipping, privacy and security awareness. A supervisor outside the attendee list can review each revision. Corrections keep the original records and reviews. Staff see their own training alongside their document acknowledgements when Controlled documents is on. |
@@ -98,7 +99,7 @@ The maintainers prioritized quality records ([open decision](#open-decisions) 1)
    review summary. Findings can open or join a CAPA.
 3. Document control is built, including review periods, the master list and read acknowledgement.
    Each version records whether people need to read it again.
-4. Shared signatures are built. Record history builds on those signatures.
+4. Shared signatures and record history are built. Staff can compare revisions before signing.
 5. The inbound API is built for opening and following quality records, attaching references and
    reading supply orders and pickups.
 
@@ -233,34 +234,6 @@ A small set of desk actions remains in Later.
 
 ## Next
 
-### Record history at the level of OpenBGA QM LIMS
-
-- **Delivers:** a reason for every change to a quality record, its actions and the laboratory's
-  quality settings after the first save, chosen from a list the laboratory keeps or typed. A change
-  without one is refused.
-- **History view:** each record's history is shown field by field, with the value before and after,
-  the person, the time and the reason, on nonconformances, CAPAs, audits, documents and ticket form
-  details. Two revisions of a record can be compared side by side. On the form that signs an
-  approval, a closing or a review, the record's history since its last signature is shown.
-- **Export:** a record's printable view and export carry its history and its signatures, in a
-  readable and a CSV form, and each export is recorded.
-- **Checks:** a test fails when a service that changes a stored record writes no change event. A
-  check, by command and on Security settings, confirms that the database triggers that keep history
-  append-only are present and enabled.
-- **Basis:** where Part 11 applies, 21 CFR §11.10(b) (accurate and complete copies in human readable
-  and electronic form) and §11.10(e) (secure, computer-generated, time-stamped audit trails of the
-  entries and actions that create, modify or delete records, where a change does not obscure what
-  was recorded before); FDA, Part 11 Scope and Application (2003), on enforcement discretion for
-  audit trails while the predicate rules still apply; FDA, Data Integrity and Compliance With Drug
-  CGMP, Questions and Answers (December 2018), Q1 (an audit trail that lets the course of events be
-  reconstructed) and Q7 (whoever reviews a record reviews its audit trail); FDA, Electronic Systems,
-  Electronic Records, and Electronic Signatures in Clinical Investigations, Questions and Answers
-  (October 2024), Q12 (the old and new value, who and when, and the reason for the change); ISO/IEC
-  17025:2017 §7.5.2 and ISO 15189:2022 §8.4.2 (original and amended data kept, with the date, what
-  changed and who changed it).
-- **Depends on:** signatures at the level of OpenBGA QM LIMS.
-- **Leaves out:** sealing the history against whoever controls the database, which is tamper-evident
-  audit records, and validation records of the system, which are being explored.
 
 ### Staff access by team
 
@@ -880,7 +853,7 @@ Each changes the order or a design. Until the maintainers decide, the default ap
 
 | # | Decision | Default applied |
 | --- | --- | --- |
-| 1 | How far the product goes into quality records for the whole laboratory, beyond those that touch clients | Decided 2026-12-01: further. Full CAPA, internal audits, document control with read acknowledgement, signatures and record history at the level of OpenBGA QM LIMS, and an inbound API for the other OpenBGA products lead Next. The other quality records keep the order on this page |
+| 1 | How far the product goes into quality records for the whole laboratory, beyond those that touch clients | Decided 2026-12-01: further. Full CAPA, internal audits, document control with read acknowledgement, signatures and record history were prioritized before an inbound API for the other OpenBGA products. The other quality records keep the order on this page |
 | 2 | Who approves controlled documents | An approver designation per document type and a laboratory director setting. The product never judges who qualifies |
 | 3 | What a sign-off asks for, and what the product says about signatures | The username and password are typed at each signing, and an authenticator code where the laboratory requires one for signing. A signing PIN apart from the password, as OpenBGA QM LIMS uses, is not planned unless the maintainers choose it. Counsel reads the wording under that item before a stable release |
 | 4 | Whether a preset may carry a rule's elements or periods when it names its source (competency elements and timing, privacy request periods, training intervals) | No. The laboratory enters them |

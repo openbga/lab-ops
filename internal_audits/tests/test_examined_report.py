@@ -18,7 +18,7 @@ from internal_audits.tests.conftest import PASSWORD, fresh, go, prepare_and_sign
 from internal_audits.tests.test_examined import NOTE, add, record_args, refused
 from internal_audits.tests.test_examined_files import add as add_file
 from internal_audits.tests.test_examined_files import log_file
-from internal_audits.tests.test_pages import hidden_fields, main, url
+from internal_audits.tests.test_pages import form_inputs, main, url
 from links import services as link_services
 from nonconformance.signing import SIGNED_CHANGED, facts_digest
 
@@ -39,7 +39,13 @@ def full(running, aud, sup, make_ticket, make_document, lis):
     add(aud, running, "ticket", ticket.number)
     add(aud, running, "quality", nc.number)
     add(aud, running, "document", document.number)
-    go(services.link_examined_record, aud, running, **record_args(lis))
+    go(
+        services.link_examined_record,
+        aud,
+        running,
+        **record_args(lis),
+        reason="Cite the external evidence.",
+    )
     add_file(aud, running)
     return running
 
@@ -92,8 +98,13 @@ class TestReportSigns:
         ordinary = make_ticket(subject="Ordinary subject")
         audit = make_audit(lead=aud2, auditors=[sup])
         for who in (aud2, sup):
-            go(services.state_independence, who, audit)
-        audit = go(services.start, aud2, audit)
+            go(
+                services.state_independence,
+                who,
+                audit,
+                reason="The work selected is outside my responsibilities.",
+            )
+        audit = go(services.start, aud2, audit, reason="The audit team is ready to begin.")
         add(sup, audit, "ticket", secret.number)
         add(sup, audit, "ticket", ordinary.number)
         prepare_and_sign(aud2, audit, summary="Done.", signer=aud2)
@@ -128,6 +139,7 @@ class TestReportSigns:
             Exception,
             services.prepare_report,
             actor=sup,
+            reason="Report the inspection.",
             audit=full,
             expected_revision=fresh(full).revision,
             summary="Done.",
@@ -138,9 +150,21 @@ class TestReportSigns:
         assert not SignOff.objects.filter(record_type="internal_audits.audit").exists()
 
     def test_the_digest_of_unchanged_facts_signs(self, full, sup, sup2):
-        prepared = go(services.prepare_report, sup, full, summary="Done.")
+        prepared = go(
+            services.prepare_report,
+            sup,
+            full,
+            summary="Done.",
+            reason="The team has completed its review.",
+        )
         digest = facts_digest(services.prepared_facts(prepared, sup2), sup2)
-        go(services.sign_report, sup2, prepared, shown_digest=digest)
+        go(
+            services.sign_report,
+            sup2,
+            prepared,
+            shown_digest=digest,
+            reason="The findings support the report.",
+        )
         assert fresh(full).status == AuditStatus.REPORTED
 
     def test_a_label_edit_of_an_examined_link_changes_the_facts(self, full, sup):
@@ -160,10 +184,16 @@ class TestReportSigns:
     def test_the_signing_page_is_refused_when_what_was_examined_changed(
         self, client, full, aud, sup, sup2, make_ticket
     ):
-        go(services.prepare_report, sup, full, summary="In order.")
+        go(
+            services.prepare_report,
+            sup,
+            full,
+            summary="In order.",
+            reason="The team has completed its review.",
+        )
         client.force_login(sup2)
         address = url("report", full.pk)
-        drawn = hidden_fields(client.get(address))
+        drawn = form_inputs(client.get(address))
         add(aud, full, "ticket", make_ticket(subject="Second").number)
         go(services.prepare_report, sup, full, summary="In order.", reason="New ticket.")
         drawn["expected_revision"] = fresh(full).revision  # only the checksum differs
@@ -174,7 +204,7 @@ class TestReportSigns:
         assert escape(SIGNED_CHANGED) in main(refused_page)
         assert fresh(full).status == AuditStatus.IN_PROGRESS
         # Drawn again with what is examined now: that checksum signs.
-        again = hidden_fields(refused_page)
+        again = form_inputs(refused_page)
         assert again["shown_digest"] != drawn["shown_digest"]
         signed = client.post(
             address, {**again, "confirm_username": sup2.username, "confirm_password": PASSWORD}
@@ -183,7 +213,13 @@ class TestReportSigns:
         assert fresh(full).status == AuditStatus.REPORTED
 
     def test_the_page_lists_what_the_report_signs(self, client, full, sup, sup2):
-        go(services.prepare_report, sup, full, summary="In order.")
+        go(
+            services.prepare_report,
+            sup,
+            full,
+            summary="In order.",
+            reason="The team has completed its review.",
+        )
         client.force_login(sup2)
         page = main(client.get(url("report", full.pk)))
         assert "What was examined" in page and "ORD-TEST-000101" in page
@@ -210,8 +246,13 @@ class TestAcknowledgement:
         secret = make_ticket(restricted=True, subject="Restricted subject")
         audit = make_audit(lead=sup, auditors=[aud2])
         for who in (sup, aud2):
-            go(services.state_independence, who, audit)
-        audit = go(services.start, sup, audit)
+            go(
+                services.state_independence,
+                who,
+                audit,
+                reason="The work selected is outside my responsibilities.",
+            )
+        audit = go(services.start, sup, audit, reason="The audit team is ready to begin.")
         add(sup, audit, "ticket", secret.number)
         audit = prepare_and_sign(sup, audit, summary="Done.")
         report = services.report_sign_off(audit)
@@ -246,7 +287,7 @@ class TestAcknowledgement:
         acknowledged = client.post(
             url("acknowledge", full.pk),
             {
-                **hidden_fields(response),
+                **form_inputs(response),
                 "confirm_username": manager.username,
                 "confirm_password": PASSWORD,
             },

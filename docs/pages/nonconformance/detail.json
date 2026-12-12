@@ -574,6 +574,15 @@
       "paragraphs": [
         "The owner cannot sign. If your laboratory requires an independent signer, staff who raised or worked on this record or its actions cannot sign either."
       ]
+    },
+    {
+      "title": "Change history",
+      "items": [
+        {
+          "label": "Record history",
+          "description": "Compare revisions field by field, check who made each change and why, and print or export the history with any signatures. Earlier entries may be incomplete. Each export is recorded. Ticket links and their reasons appear only for tickets you can open now."
+        }
+      ]
     }
   ],
   "sources": [
@@ -614,6 +623,8 @@
     "templates/layouts/document.html",
     "templates/includes/context_nav.html",
     "static/js/sidebar.js",
+    "templates/includes/record_history_link.html",
+    "nonconformance/record_history.py",
     "nonconformance/migrations/0013_external_origin.py",
     "inbound/quality.py",
     "nonconformance/inbound.py"

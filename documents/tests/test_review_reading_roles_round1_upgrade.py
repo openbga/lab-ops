@@ -24,7 +24,7 @@ from tests.test_review_controlled_documents import document_demo_commands  # noq
 
 from .test_reading_requests import ack, assign, remove
 from .test_reading_roles import assign_role
-from .test_reading_roles_migration import AFTER, BEFORE, migrate
+from .test_reading_roles_migration import AFTER, BEFORE, leaves, migrate  # noqa: F401
 from .test_reviews import approve, fresh, in_effect, new_document, schedule, submit, upload
 
 BASE = "fe7e4f2ec7915dd59bd6600994377ebd47844c5d"
@@ -219,7 +219,13 @@ def standing_records(document):
 
 @pytest.mark.django_db(transaction=True)
 def test_removed_and_signed_person_history_survives_a_migration_round_trip(
-    module_on, lead, director, tech, team, pdf
+    leaves,  # noqa: F811
+    module_on,
+    lead,
+    director,
+    tech,
+    team,
+    pdf,
 ):
     document = new_document(lead, team)
     version = in_effect(lead, director, document, pdf)
@@ -241,7 +247,12 @@ def test_removed_and_signed_person_history_survives_a_migration_round_trip(
 
 
 @pytest.mark.django_db(transaction=True)
-def test_reassigned_role_history_retains_guards_after_refused_reverse(module_on, lead, team):
+def test_reassigned_role_history_retains_guards_after_refused_reverse(
+    leaves,  # noqa: F811
+    module_on,
+    lead,
+    team,
+):
     document = new_document(lead, team)
     first, _ = assign_role(lead, document, "technical")
     remove(lead, document, first)

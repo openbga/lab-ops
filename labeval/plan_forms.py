@@ -3,6 +3,7 @@
 from django import forms
 
 from attachments.forms import AttachmentsField
+from core.change_reasons import reason_field
 from core.forms import REASON_HELP, StyledForm
 
 from .models import Requirement, RiskLevel
@@ -22,10 +23,7 @@ class PlanForm(DraftForm):
         help_text="Describe the checks these risks call for, or use individual requirements.",
     )
 
-    def __init__(self, *args, revising=False, **kwargs):
-        super().__init__(*args, **kwargs)
-        if revising:
-            self.fields["reason"] = NoteField(help_text="Explain why the plan needs to change.")
+    reason = reason_field(help_text="Explain why you are starting or changing this plan.")
 
 
 class RequirementForm(DraftForm):
@@ -51,11 +49,14 @@ class RequirementForm(DraftForm):
         "Keep real patient information out of files, names and notes.",
     )
 
+    reason = reason_field(help_text="Explain why this requirement is needed.")
+
     def __init__(self, *args, item=None, editing=False, **kwargs):
         super().__init__(*args, **kwargs)
         self.item = item
         if item or editing:
-            self.fields["reason"] = NoteField(label="Reason for change", help_text=REASON_HELP)
+            self.fields["reason"].label = "Reason for change"
+            self.fields["reason"].help_text = REASON_HELP
             if item and item.evidence_id:
                 self.fields["evidence"].help_text += (
                     " Leave blank to keep the current file. Choosing a laboratory test or no test "
@@ -85,8 +86,9 @@ class RequirementForm(DraftForm):
 
 
 class RemoveForm(DraftForm):
-    reason = NoteField(help_text="Explain why this requirement no longer belongs in the plan.")
+    reason = reason_field(help_text="Explain why this requirement no longer belongs in the plan.")
 
 
 class PlanApprovalForm(SoftwareSigningForm):
     signing_kind = "eval_plan"
+    reason = reason_field(help_text="Explain why the plan is ready to approve.")

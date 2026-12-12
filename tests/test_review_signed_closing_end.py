@@ -266,7 +266,11 @@ def test_genuine_closing_for_each_permitted_combination(impact, notice, needed, 
         plan.no_capa(ctx, nc)
     nc = fresh(nc)
     nc = services.change_status(
-        actor=ctx.agent, nc=nc, expected_revision=nc.revision, status=Status.VERIFICATION
+        reason="Move to the next stage of the investigation.",
+        actor=ctx.agent,
+        nc=nc,
+        expected_revision=nc.revision,
+        status=Status.VERIFICATION,
     )
     details = {}
     if notice == ClientNotice.TOLD:
@@ -276,6 +280,7 @@ def test_genuine_closing_for_each_permitted_combination(impact, notice, needed, 
             "client_told_by": ctx.helper,
         }
     nc = services.record_impact(
+        reason="Document the results review.",
         actor=ctx.agent,
         nc=nc,
         expected_revision=nc.revision,
@@ -331,6 +336,7 @@ def test_seed_clock_closings_survive_reopening_and_its_last_minute(
             plan.status(ctx, CapaStatus.EFFECTIVENESS_CHECK)
         else:
             record = service.change_status(
+                reason="Move to the next stage of the investigation.",
                 actor=ctx.agent,
                 nc=record,
                 expected_revision=record.revision,

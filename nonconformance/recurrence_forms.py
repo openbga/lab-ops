@@ -4,9 +4,10 @@ views show on these forms."""
 
 from django import forms
 
+from core.change_reasons import reason_field
 from core.forms import SearchFilter
 
-from .forms import RevisionForm, _text
+from .forms import RevisionForm
 from .models import RecurrenceDecision
 
 SHOW_WAITING, SHOW_MINE, SHOW_DECIDED, SHOW_ALL = "", "mine", "decided", "any"
@@ -36,8 +37,8 @@ class RecurrenceDecisionForm(RevisionForm):
         choices=RecurrenceDecision.choices,
         widget=forms.RadioSelect,
     )
-    note = _text(
-        "Note",
+    note = reason_field(
+        label="Note",
         max_length=2000,
         help_text="What you compared and why you decided. For example: the same labelling step "
         "failed again, so the corrective action did not hold; or: same area, but a different "

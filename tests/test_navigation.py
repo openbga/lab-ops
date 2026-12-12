@@ -93,6 +93,8 @@ NON_PAGE_ROUTES = {
     "dataimport:template",
     # Attachments (M2-B): a binary download
     "attachments:download",
+    "record_history:print",
+    "record_history:csv",
     "assistants:mcp",
     "assistants:token",
     "assistants:protected",

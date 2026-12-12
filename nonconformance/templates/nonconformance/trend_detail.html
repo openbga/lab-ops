@@ -17,6 +17,7 @@ is_supervisor. The decision is recorded once; every staff role reads the page.
   <li>{{ trend.visible_count }} in {{ trend.period_days }} day{{ trend.period_days|pluralize }}</li>
 {% endpage_meta %}{% endblock %}
 {% block page_actions %}
+{% include 'includes/record_history_link.html' with history_family='trend' history_pk=trend.pk only %}
 {% if can_decide %}<a class="btn btn-outline-secondary" href="{% url 'nonconformance:trend-decision' trend.pk %}">Link a CAPA or record no CAPA</a>
 <a class="btn btn-primary" href="{% url 'nonconformance:trend-capa' trend.pk %}">Start a CAPA</a>{% endif %}
 {% endblock %}
