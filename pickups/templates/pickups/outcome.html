@@ -8,11 +8,11 @@
   {% if form.pickup.history %}
     <details>
       <summary>Pickup history</summary>
-      <ol class="vr-timeline">
+      {% history_panel events=form.pickup.history embedded=True %}
         {% for item in form.pickup.history %}
           {% history_item title=item.get_status_display at=item.created_at actor=item.actor reason=item.reason %}
         {% endfor %}
-      </ol>
+      {% endhistory_panel %}
     </details>
     {% if form.pickup.summary.status != "pending" %}
       <p>Choose Pending to undo an outcome. Earlier decisions stay in the history.</p>

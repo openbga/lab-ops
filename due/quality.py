@@ -247,7 +247,7 @@ def _checklists(scope):
 
 
 def _onboarding(scope):
-    steps = onboarding.steps(scope.user).filter(outcome="", run__closed_at=None)
+    steps = onboarding.steps(scope.user, roles=scope.roles).filter(outcome="", run__closed_at=None)
     if not scope.supervising:
         steps = steps.filter(assignee_id__in=scope.owners)
     return Source(
@@ -267,7 +267,9 @@ def _onboarding(scope):
 
 
 def _agreements(scope):
-    records = agreements.agreements(scope.user).filter(client__isnull=False, ended_at=None)
+    records = agreements.agreements(scope.user, roles=scope.roles).filter(
+        client__isnull=False, ended_at=None
+    )
     if not scope.supervising:
         records = records.filter(reviewer_id__in=scope.owners)
     return Source(

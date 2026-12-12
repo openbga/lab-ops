@@ -6,6 +6,7 @@
     var panel = document.getElementById("vr-documentation");
     if (!panel) { return; }
     var destination = panel.querySelector("[data-vr-documentation-content]");
+    var update = panel.querySelector("[data-vr-documentation-update]");
     var separator = panel.querySelector("[role=separator]");
     var baseSource = document.querySelector("template[data-vr-documentation-source]");
     var formDialog = document.getElementById("vr-form-dialog");
@@ -60,9 +61,12 @@
       destination.replaceChildren(source.content.cloneNode(true));
       if (window.vrControls) { window.vrControls.init(destination); } // its search's clear button
       destination.scrollTop = 0;
+      var heading = destination.querySelector("h2");
+      if (wasReading) { heading.focus(); }
+      // A replacement heading in the same position can be silent in browse mode.
+      update.textContent = wasReading && id !== currentId ? "Help for " + heading.textContent : "";
       currentId = id;
       currentSource = source;
-      if (wasReading) { destination.querySelector("h2").focus(); }
     }
 
     function present() {
@@ -93,6 +97,7 @@
     function close() {
       open = false;
       destination.replaceChildren();
+      update.textContent = "";
       currentSource = null;
       currentId = null;
       render();

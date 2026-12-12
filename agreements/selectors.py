@@ -69,10 +69,11 @@ def client_managers(actor):
     return _staff(("admin", *MANAGE_ROLES)).filter(pk=getattr(actor, "pk", None))
 
 
-def _clients(actor):
+def _clients(actor, *, roles=None):
     if getattr(actor, "pk", None) is None:
         return Client.objects.none()
-    roles = effective_roles(actor)
+    if roles is None:
+        roles = effective_roles(actor)
     if not roles.intersection(ROLES):
         return Client.objects.none()
     # Keep the wider scope of a supervisor's ticket query only while that role holds.
@@ -88,11 +89,11 @@ def can_manage_client(actor, client):
     return _clients(actor).filter(Exists(client_managers(actor)), pk=client.pk).exists()
 
 
-def agreements(actor):
+def agreements(actor, *, roles=None):
     if getattr(actor, "pk", None) is None:
         return Agreement.objects.none()
     supplier_access = Q(supplier__isnull=False) & Exists(supplier_managers(actor))
-    client_access = Q(client__in=_clients(actor)) & (
+    client_access = Q(client__in=_clients(actor, roles=roles)) & (
         Exists(client_managers(actor)) | Q(reviewer_id=actor.pk)
     )
     return Agreement.objects.filter(supplier_access | client_access)

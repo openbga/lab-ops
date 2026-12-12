@@ -1466,6 +1466,24 @@ def test_changes_render_identifiers_for_each_release_model_with_a_retained_event
         "training.declarationassignment",
         "training.declarationresponse",
         "training.declarationreview",
+        # No matching agreement, supplier, onboarding run or pickup schedule is in scope.
+        "agreements.agreement",
+        "agreements.agreementfile",
+        "agreements.review",
+        "agreements.supplier",
+        "checklists.onboardingrun",
+        "checklists.onboardingstep",
+        "pickups.escalation",
+        "pickups.occurrence",
+        "pickups.outcome",
+        "pickups.schedule",
+        "pickups.stop",
+        # Continuity is off and the reviewer is a supervisor without the admin role.
+        "continuity.disruption",
+        "continuity.exercise",
+        "attachments.scanrequest",
+        "retention.holdchange",
+        "retention.reviewperiod",
     }
     assert private_types <= event_refs.keys()
     assert {

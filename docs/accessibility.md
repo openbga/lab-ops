@@ -26,9 +26,9 @@ invalid control states. They cannot decide whether a page meets every success cr
 
 | Check | Scope on the date above |
 | --- | --- |
-| Chromium 156 with axe-core 4.14.1 | Light and dark at 1366 × 860 and 390 × 844 CSS pixels. We used synthetic data for each of the 485 named pages in the Help inventory. |
-| Application pages | 472 routes opened in a running test application, including 271 forms. Additional states included a ticket beside its queue, open Help, a calendar, an invalid date and an open account menu. |
-| Conditional and error screens | 12 account screens, assistant consent and five error states rendered from the application templates with inert examples. These checks cover the visible page. They do not exercise real identity checks, enrolment, consent or delivery of links. |
+| Chromium 156 with axe-core 4.14.1 | We used synthetic examples for 616 named pages and forms in the Help inventory. The main checks ran in both themes at 1366 × 860 and 390 × 844 CSS pixels. The passkey checks used a virtual authenticator in both themes at widths of 360, 430 and 1280 pixels. |
+| Application pages | We opened 604 distinct routes in the running application, including 356 registered forms. We also checked a ticket beside its queue, open Help, a calendar, an invalid date and an open account menu. |
+| Conditional and error screens | We rendered 12 account screens, assistant consent and five error states with inert examples. The second-factor sign-in screen also ran in the passkey journey. A template example alone covers the visible page and cannot verify enrolment, consent or link delivery. |
 | Keyboard and speech | Firefox ESR 153.9 with Orca 43.1 on Debian 12. We drove the keyboard and checked focus, accessibility information and the words Orca passed to its speech system. |
 
 The keyboard and speech review covered sign-in, the dashboard, the staff ticket queue,
@@ -36,6 +36,10 @@ writing an internal note, opening and cancelling the file picker, the portal tic
 replying to a ticket, validation and cancellation on Add region, and changing theme.
 It checked that a failed note kept its internal audience. The file button exposed the
 action separately from the limits on size, count and type.
+
+We also followed a laboratory name from Regions and laboratories and opened Help while
+the Add region form was loading. When the form arrived, focus stayed in Help and Orca
+announced the new guide. Escape returned focus to the Help button.
 
 ## Known gaps
 

@@ -1096,6 +1096,10 @@ Changes to OpenBGA Lab Ops, grouped by month and impact.
 
 ### Low impact
 
+- **Fixed:** Announce a change of guide while reading Help (2026-12-12)
+
+  If a form finishes loading while you are reading Help, screen readers receive the new guide’s title. Focus stays on the heading in Help. Press Escape to return to the Help button.
+
 - **Fixed:** Apply client organization access to every request for its page (2026-12-12, Client organizations)
 
   A staff member who cannot open an organization gets the same page unavailable response for every request method. Staff with access can still read the page.
@@ -1112,6 +1116,10 @@ Changes to OpenBGA Lab Ops, grouped by month and impact.
 - **Fixed:** Keep keyboard focus in Help as a form loads (2026-12-12, Page help)
 
   When you open Help while a form is loading, you can keep reading the guide without the first field taking keyboard focus.
+
+- **Fixed:** Keep the current menu item selected for pickups and supply orders (2026-12-12)
+
+  **Client organizations** stays selected while you review or change a site's pickup schedule. **Tickets** stays selected while you record a pickup outcome or update a supply order.
 
 - **Fixed:** Make Correct time easier to select on phones (2026-12-12, Tickets)
 
