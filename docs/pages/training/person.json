@@ -20,6 +20,12 @@
         "Choose [[Entry type]].",
         "Select [[Apply]]."
       ]
+    },
+    {
+      "title": "Check assessments and task authorizations",
+      "steps": [
+        "Select [[Competency and task authorization]]."
+      ]
     }
   ],
   "good_to_know": [
@@ -33,6 +39,12 @@
       "title": "Access and navigation",
       "paragraphs": [
         "Open a person from People, or select a staff member’s name in a training record. The person’s name is in the title. Staff outside the supervisor and admin roles can read only their own training history."
+      ],
+      "items": [
+        {
+          "label": "Competency and task authorization",
+          "description": "Open the competency register filtered to this person. Select an area or task there to read its history."
+        }
       ]
     },
     {

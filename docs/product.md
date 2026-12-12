@@ -1049,6 +1049,26 @@ staff with records. Other staff see only their own completed training and review
 Controlled documents on, their history also shows their document acknowledgements. Recording,
 reviewing or repeating training is independent of other work in Lab Ops.
 
+### Competency and task authorization
+
+With Training records on, supervisors can record assessments for a staff member and an
+administrative area such as dispatch desk handoff. The laboratory supplies each element's name,
+date and method, the assessor's name and role, the assessment date, and an outcome of **Pass**
+or **Further work needed**. For either outcome, the next due date is the assessment date plus
+the laboratory's repeat interval in whole months. **Due** follows the latest assessment in each
+area for active staff. Each reassessment replaces the current result and keeps earlier results
+in history. A supervisor can correct the current result with a reason or void a mistaken record
+and enter it under the correct person and area.
+
+Task authorizations record the staff member, task or area, grant date and who authorized it.
+A supervisor can record a withdrawal with a date, the person who withdrew it and a reason.
+The task can be granted again after withdrawal. The record keeps the grant and withdrawal history
+and identifies the account that recorded each event. The laboratory decides who may carry out
+each task. Staff access in Lab Ops follows their account roles and grants.
+
+Supervisors and the admin role can view records for current and former staff. Other staff can
+read their own assessment and authorization histories.
+
 ### Internal audits
 
 The internal audits module records audits of the laboratory's own work against its requirements.
@@ -1543,7 +1563,7 @@ as scheduled access reviews, and appears in personal or oversight views for elig
 | Nonconformance and CAPA | Open corrective actions, planned or open CAPA actions, pending extension decisions for eligible supervisors, and dates from which CAPA effectiveness checks can be recorded. |
 | Internal audits | Planned audit starts and open finding response deadlines. A planned audit becomes overdue after its planned end. |
 | Controlled documents | Document reviews in the module's due or overdue window and requests to read effective versions. Reading uses the day asked. |
-| Training and Lab eVal | Training expiry or repeat dates and periodic reviews of active software. |
+| Training and Lab eVal | Training expiry or repeat dates, current competency assessment repeat dates for active staff, and periodic reviews of active software. |
 | Audit and access reviews | Activity reviews with an interval and a prior signature, and scheduled reviews of staff or all portal accounts for eligible reviewers. |
 | Privacy requests | Deadlines on requests that still await notification and that the reader can access with the patient-information capability. |
 | Laboratory certificates | Expired certificates and those ending within 90 days, for administrators. |

@@ -8,6 +8,8 @@ from core.models import LabModule
 from documents.selectors import in_effect
 from documents.services import laboratory_today
 
+from .competence.models import Outcome
+from .competence.services import grant_authorization, record_assessment
 from .models import TrainingRecord, TrainingType
 from .policies import MODULE
 from .services import create_record, review_record
@@ -65,4 +67,25 @@ def seed_records(ctx):
         trainer="Alex Example",
         attendees=[agent],
         repeat_months=6,
+    )
+    record_assessment(
+        actor=manager,
+        person=agent,
+        area="Dispatch desk",
+        assessed_on=completed,
+        assessor="Mira Example",
+        assessor_role="Service desk supervisor",
+        outcome=Outcome.PASS,
+        repeat_months=6,
+        elements=[
+            {"name": "Log a handoff", "assessed_on": completed, "method": "Observation"},
+            {"name": "Route a callback", "assessed_on": completed, "method": "Desk exercise"},
+        ],
+    )
+    grant_authorization(
+        actor=manager,
+        person=agent,
+        task="Dispatch handoff",
+        authorizer="Alex Example",
+        granted_on=today,
     )

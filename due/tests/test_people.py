@@ -18,6 +18,7 @@ from due.sources import scope_for
 from locations.models import PerformingLaboratory
 from teams.models import TeamMembership
 from training import services as training
+from training.competence import services as competence
 from training.models import TrainingType
 
 admin = fixtures.admin
@@ -175,6 +176,57 @@ def test_training_uses_current_roster_and_renewal_date(lead, tech, agent, team):
     module.is_enabled = False
     module.save(update_fields=["is_enabled"])
     assert due(agent, key) == []
+
+
+def test_competency_tracks_current_result_and_current_staff_only(lead, tech, agent, team):
+    module = LabModule.objects.create(key="training", is_enabled=True, revision=1)
+    TeamMembership.objects.create(team=team, user=tech, is_lead=True)
+    TeamMembership.objects.create(team=team, user=agent)
+    day = date(2025, 12, 31)
+    facts = {
+        "assessed_on": day,
+        "assessor": "Example evaluator",
+        "assessor_role": "Supervisor",
+        "outcome": "pass",
+        "elements": [{"name": "Handoff", "assessed_on": day, "method": "Observation"}],
+        "repeat_months": 2,
+    }
+    with at(TODAY):
+        entry = competence.record_assessment(actor=lead, person=agent, area="Dispatch", **facts)
+    key = "competency"
+    own = due(agent, key)
+    assert [(row["identity"], row["deadline"], row["late"]) for row in own] == [
+        (str(entry.record_id), date(2026, 2, 28), True)
+    ]
+    assert own[0]["url"] == reverse("training:competence:assessment", args=[entry.record_id])
+    assert due(tech, key, team=team) == []
+    assert due(lead, key) == []
+    assert due(lead, key, team=team) == due(lead, key, supervising=True) == own
+    with at(TODAY):
+        latest = competence.reassess(
+            actor=lead,
+            record_id=entry.record_id,
+            expected_revision=entry.revision,
+            **{**facts, "assessed_on": TODAY, "outcome": "further_work"},
+        )
+    assert due(agent, key, overdue=True) == []
+    assert [row["deadline"] for row in due(agent, key)] == [date(2026, 5, 31)]
+    agent.is_active = False
+    agent.save(update_fields=["is_active"])
+    assert due(lead, key, team=team) == due(lead, key, supervising=True) == []
+    agent.is_active = True
+    agent.save(update_fields=["is_active"])
+    with at(TODAY):
+        competence.void_assessment(
+            actor=lead,
+            record_id=entry.record_id,
+            expected_revision=latest.revision,
+            reason="Entered for the wrong person.",
+        )
+    assert due(agent, key) == []
+    module.is_enabled = False
+    module.save()
+    assert due(lead, key, supervising=True) == []
 
 
 def test_activity_review_uses_the_lab_day_and_current_interval(admin, tech, team, settings):

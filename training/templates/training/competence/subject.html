@@ -1,0 +1,7 @@
+{% load ui %}
+{% if entry %}
+  <dl class="vr-facts">
+    {% fact label=subject_label value=subject %}
+    {% fact label="Staff member" value=entry.name %}
+  </dl>
+{% endif %}

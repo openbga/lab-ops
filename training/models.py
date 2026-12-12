@@ -137,3 +137,7 @@ class Review(models.Model):
                 name="training_review_facts",
             )
         ]
+
+
+# Register the competency models in this app alongside training sessions.
+from .competence import models as competence_models  # noqa: E402, F401
